@@ -6,6 +6,7 @@
  */
 import { drainStep, drainHealAmount, splitHeal, drainCheckNeeded } from "./npc-drain.mjs";
 
+const MODULE_ID = "pf2e-dungeon-crawl";
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -24,7 +25,8 @@ export function describeDrainOffer(entry, targetName, { grabbed = false } = {}) 
  *  rollCheck(dc) -> { degree } | null (Athletics against the victim's Fortitude DC);
  *  conditionValue(actor, slug) -> number; applyCondition(target, slug, value) -> true | false | "negated" (raises to value);
  *  kill(target); rollDamage(formula, type) -> roll; applyDamage(roll, target);
- *  heal(amount) -> { performed, healed }; grantTempHp(actor, amount).
+ *  heal(amount) -> { performed, healed }; grantTempHp(actor, amount);
+ *  grantEffect(combatant, uuid) -> { performed, name?, already? } (#2847: the entry's `grantsEffect`, Vikandian's panache).
  * Returns `{ performed, text?, tone?, target?, healed?, died?, gmNote? }`; `performed: false` means nothing was spent.
  */
 export async function applyDrain(ctx, deps) {
@@ -44,6 +46,7 @@ export async function applyDrain(ctx, deps) {
   const parts = [];
   let died = false;
   let heals = true;
+  let drained = true; // #2847: the drain took (a victim that resists, or a kill, grants nothing)
 
   if (entry.kind === "damage") {
     const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
@@ -61,6 +64,7 @@ export async function applyDrain(ctx, deps) {
         notes.push(`${victim}: ${item.name} drained it to death but the death could not be applied (${err?.message ?? err}); mark it dead by hand.`);
       }
       heals = false;
+      drained = false;
     } else {
       const results = [];
       for (const [slug, value] of Object.entries(step.set)) {
@@ -74,6 +78,7 @@ export async function applyDrain(ctx, deps) {
       const failed = results.some(([, , r]) => r === "error" || r === "negated" || (step.kind === "first" && r === false));
       if (failed) {
         heals = false;
+        drained = false;
         if (!notes.length) notes.push(`${victim}: ${results.map(([s, v]) => `${cap(s)} ${v}`).join(" and ")} did not take effect; no healing was applied.`);
         parts.push(`${victim} resists the drain`);
       } else {
@@ -110,6 +115,18 @@ export async function applyDrain(ctx, deps) {
     parts.push("no healing");
   }
 
+  // #2847: the effect the drain grants on a success (Vikandian's panache), after the heal; also against an already-drained victim.
+  if (entry.grantsEffect && drained) {
+    try {
+      const granted = await deps.grantEffect(combatant, entry.grantsEffect);
+      const label = String(granted?.name ?? "the effect").replace(/^Effect:\s*/i, "").toLowerCase();
+      if (granted?.performed) parts.push(granted.already ? `already has ${label}` : `gains ${label}`);
+      else notes.push(`${nameOf(combatant)}: could not apply ${item.name}'s ${label}; add ${entry.grantsEffect} by hand.`);
+    } catch (err) {
+      notes.push(`${nameOf(combatant)}: could not apply ${item.name}'s effect (${err?.message ?? err}); add ${entry.grantsEffect} by hand.`);
+    }
+  }
+
   return {
     performed: true,
     tone: "success",
@@ -119,4 +136,20 @@ export async function applyDrain(ctx, deps) {
     text: parts.join("; "),
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * #2847: gives `combatant` the pack effect `uuid` (a drain entry's `grantsEffect`: Vikandian's Effect: Panache), once:
+ * `{ performed: true, name }`, `{ performed: true, name, already: true }` when the actor already carries an effect with
+ * that slug, `{ performed: false }` when the effect cannot be resolved. The copy is tagged `agentSelfEffect` so the
+ * combat-end sweep removes it like the module's other effects.
+ */
+export async function grantDrainEffect(combatant, uuid) {
+  const effect = await globalThis.fromUuid?.(uuid);
+  if (typeof effect?.toObject !== "function") return { performed: false };
+  const actor = combatant?.actor;
+  if (Array.from(actor?.itemTypes?.effect ?? []).some((e) => e?.slug === effect.slug)) return { performed: true, name: effect.name, already: true };
+  const { _id, ...source } = effect.toObject();
+  await actor.createEmbeddedDocuments("Item", [{ ...source, flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), agentSelfEffect: true } } }]);
+  return { performed: true, name: effect.name };
 }

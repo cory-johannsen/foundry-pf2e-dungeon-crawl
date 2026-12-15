@@ -22,8 +22,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 7,
-    "conditionalRider": 20,
-    "handledElsewhere": 201,
+    "conditionalRider": 19,
+    "handledElsewhere": 202,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
@@ -7836,8 +7836,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vool",

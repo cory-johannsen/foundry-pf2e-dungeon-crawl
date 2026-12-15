@@ -18,6 +18,11 @@
 - The vessel-blood sentence is flavour (a GM-only situation); not modelled and not a GM line.
 - Runtime change (`scripts/`, `data/`): world reload, no restart. Agents do not bump `module.json` (#2386). "Refs #2847, stays open"; after merge the ticket goes to `verification`.
 
+## Changes at execution (worker-2)
+
+- No version steps (#2386). The helper `grantDrainEffect` tags the copy `agentSelfEffect` so the combat-end sweep removes it, and returns `{ performed, name, already? }` (an existing effect of the same slug is `already`, the text says "already has panache"). A grant that fails or throws leaves the drain done and adds a GM note naming the effect UUID.
+- Live shape read-only (2026-12-14): `fromUuid` of the Panache UUID is an `effect` with `slug "effect-panache"`, `_id` the pack id, `system.duration { unit: "encounter", value: -1, expiry: null }`, `flags {}`; `actor.itemTypes.effect` is an Array. No actor owned panache at the time, so the post-creation `actorHasPanache` read is on the live-check list.
+
 ## Live shape of the fields read
 
 | Field | Compendium / on-disk shape | Live shape (how checked) |

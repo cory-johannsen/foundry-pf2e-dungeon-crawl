@@ -1005,6 +1005,34 @@
         "name": "Slurp Blood",
         "descriptionHash": "1d380b6444fa1a"
       }
+    },
+    {
+      "key": "drain|drink-blood-vikandian-1525",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "15257ed86aeb21",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "grantsEffect": "Compendium.pf2e.feat-effects.Item.uBJsxCzNhje8m8jj",
+      "reviewer": "#2847 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the Athletics check is always made; on a success Drained 1 (+1 if already drained, with no HP restored), a fixed 10 HP with the excess as temporary HP, and panache (the pack's Effect: Panache, granted on every success, including against an already-drained victim, since the clause is in the success sentence); no kill-at-Drained clause (unlike the Nosferatu Malefactor's); the vessel-blood sentence is a GM situation, not modelled; creatures with this exact text: Vikandian.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "15257ed86aeb21"
+      }
     }
   ]
 }

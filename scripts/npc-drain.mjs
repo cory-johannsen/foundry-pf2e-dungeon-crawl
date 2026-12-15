@@ -22,7 +22,6 @@ export const DRAIN_CONDITIONS = Object.freeze(["drained", "stupefied"]);
  * grabbed-creature save table, npc-grab-save.mjs, models it.)
  */
 export const LEFT_OUT = Object.freeze([
-  { name: "Drink Blood", actors: ["Vikandian"], reason: "the user also gains panache, a benefit the module does not model" },
   { name: "Drink Blood", actors: ["Zinogyvaz"], reason: "the user may also inject the victim with drider venom, an extra effect the module does not model" },
   { name: "Drink Blood", actors: ["Lenore Toriasti", "Lenore Toriasti (7-8)"], reason: "the heal has no excess-as-temporary-HP clause and the Athletics check is not an enriched check, so it matches none of the reviewed shapes" },
   { name: "Drink Blood", actors: ["Blood-Awakened Tree"], reason: "a roots Strike rider that adds piercing damage and heals half of it, not a drain of Drained" },
@@ -41,12 +40,13 @@ const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
 };
 
+const GRANTS_EFFECT_RE = /^Compendium\.[a-z0-9-]+\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
 const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
 
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "ability", "name", "descriptionHash", "targetRule", "checkRule", "kind", "conditions", "damage", "heal", "killAt", "maxDrained", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "ability", "name", "descriptionHash", "targetRule", "checkRule", "kind", "conditions", "damage", "heal", "killAt", "maxDrained", "grantsEffect", "reviewer", "fixture"], "entry", p);
   if (!/^drain\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be drain|<slug>");
   if (!ABILITIES.includes(e.ability)) p.push(`ability must be one of ${ABILITIES.join("/")}`);
   if (!isStr(e.name)) p.push("name required");
@@ -83,6 +83,8 @@ function entryProblems(e) {
   } else p.push("heal must be { shape: fixed, amount } or { shape: percentMax, percent }");
   if (e.killAt !== null && !(posInt(e.killAt))) p.push("killAt must be a positive integer or null");
   if (e.maxDrained !== null && !(posInt(e.maxDrained))) p.push("maxDrained must be a positive integer or null");
+  // #2847: an optional pack effect the user gains when the drain succeeds (Vikandian's panache)
+  if (e.grantsEffect !== undefined && !(typeof e.grantsEffect === "string" && GRANTS_EFFECT_RE.test(e.grantsEffect))) p.push("grantsEffect must be a pack effect UUID (Compendium.<system>.<pack>.Item.<16-character id>)");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, descriptionHash } equal to the entry's own");
