@@ -21,7 +21,7 @@
 
 - Both: free action, no traits, no frequency. Pack text for the common clause, verbatim: "Trigger Tisbah's starts her turn with half or less Hit Points remaining. Effect Tisbah is surrounded by a swirl of psychic energy that effortlessly moves small objects around her ... This effect remains for 2 rounds or until Tisbah is Unconscious, whichever comes first." The (3-4) text continues: "She deals 2d6 force damage to all creatures in a 20-foot emanation (DC 21 Reflex save) and is Stunned 1. She gains a +4 status bonus to damage when casting telekinetic projectile or telekinetic rend." The level 2 text: "gaining a +2 status bonus to damage when casting telekinetic projectile or telekinetic rend."
 - **Gate** (the Trigger): her own turn is starting and `hp.value <= hp.max / 2` (half or less). It fires once per turn start (the #2166 stamp). It is a free action so no actions are spent, and it may fire again on a later turn while still at half HP (the text has no frequency): the effect already on her is **replaced, not stacked**, and the damage and Stunned repeat on the (3-4) version.
-- **The save:** the (3-4) text's `@Check[reflex|dc:21]` carries no `basic`. RAW decision (owner-review point 1): a damaging area save with no stated degrees is a basic Reflex save, the same convention the breath family relies on; the plan applies basic.
+- **The save (exact text, no invented 'basic'):** the pack text reads "She deals @Damage[2d6[force]] damage to all creatures in a @Template[emanation|distance:20] (@Check[reflex|dc:21] save) and is Stunned 1." In plain words: 2d6 force damage to all creatures in a 20-foot emanation (DC 21 Reflex save). The check has no `basic` option and no degrees are listed, so the text is **silent on the outcome of each degree**. Plan default (the plain-save convention, for the dispatcher to confirm or change; owner-review point 1): a failure or critical failure takes the 2d6 force damage in full (no doubling, the text gives none); a success or critical success takes none. It is NOT applied as a basic save.
 - **The emanation** is 20 feet from Tisbah, hits **all creatures** (allies too) except Tisbah herself.
 - **Stunned 1** on Tisbah applies through `applyConditionWithReactions`, after the damage, as a start-of-turn condition: Stunned reduces her actions this turn (the module's condition handling already does this; Task 1 Step 1 confirms the order the AI sees).
 - **The damage bonus** is a module-built effect on Tisbah: a `FlatModifier` rule with selector `spell-damage`, type `status`, value 4 (or 2), predicate `["item:slug:telekinetic-projectile"]` and a second rule with `["item:slug:telekinetic-rend"]`; duration 2 rounds with expiry `turn-start`; it is also removed when Tisbah becomes Unconscious (Task 2 uses the module's existing end-on-condition mechanism if one exists for effects, else deletes the effect when `updateActor` sees Unconscious; Task 1 Step 1 checks which). The spell slugs are `telekinetic-projectile` and `telekinetic-rend` (checked in both Tisbah items).
@@ -42,7 +42,7 @@ Type branches: the two texts; at or above half HP versus below; first fire versu
 ## Review Focus
 
 - Not offered above half HP (Task 1).
-- The (3-4) text deals 2d6 force, basic Reflex DC 21, to every creature within 20 feet except Tisbah, and she is Stunned 1; the level 2 text does neither (Task 2).
+- The (3-4) text deals 2d6 force damage on a failed or critically failed Reflex DC 21 save (none on a success), to every creature within 20 feet except Tisbah, and she is Stunned 1; the level 2 text does neither (Task 2).
 - The damage bonus is +4 (3-4) or +2 (level 2), status, applies only to the two named spells, lasts 2 rounds, and does not stack with an existing copy (Task 2).
 - An Unconscious Tisbah loses the effect (Task 2).
 - A changed description drops the entry (Task 1).
@@ -50,7 +50,7 @@ Type branches: the two texts; at or above half HP versus below; first fire versu
 ## Wiring-red and mutation requirement
 
 - **Wiring red:** Task 2's test drives the real own-event collector (`emitTurnStart`), the reaction spec and the executor with a Tisbah at half HP, one ally and two enemies; it must **fail** while the table rows, the spec or the executor are absent.
-- **Mutations (each must turn the named test red, run once by hand and noted on the ticket):** firing above half HP (Task 1, gate test); swapping +4 and +2 (Task 2, effect-value test); making the save not basic (Task 2, halving test); stacking a second effect (Task 2, replace test); removing the Stunned application (Task 2).
+- **Mutations (each must turn the named test red, run once by hand and noted on the ticket):** firing above half HP (Task 1, gate test); swapping +4 and +2 (Task 2, effect-value test); making a success take damage (Task 2, degree test); stacking a second effect (Task 2, replace test); removing the Stunned application (Task 2).
 
 ---
 
@@ -83,7 +83,7 @@ Type branches: the two texts; at or above half HP versus below; first fire versu
 - Consumes: Task 1's entry shape and gate; `rollNpcAbilitySaveDetailed`, `applyConditionWithReactions` and the damage helper (injected; the same deps the own-event executors already receive).
 - Produces: `executeUnleashPsyche(args, deps) -> { performed, text, gmNote? }`.
 
-- [ ] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures, per the live-shape table): the (3-4) version damages an ally and an enemy in 20 feet but not Tisbah, halves on a success, doubles on a critical failure, zero on a critical success, applies Stunned 1 to Tisbah and creates one effect with +4; the level 2 version does none of the damage or Stunned and creates one effect with +2; a second use replaces the effect; the effect's rules carry exactly the two spell predicates; an Unconscious Tisbah has the effect removed. Wiring: `emitTurnStart` for a Tisbah at half HP offers and runs it; above half HP offers nothing. Run `npx vitest run tests/unleash-psyche-execute.test.mjs tests/unleash-psyche-wiring.test.mjs`: FAIL.
+- [ ] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures, per the live-shape table): the (3-4) version damages an ally and an enemy in 20 feet but not Tisbah, takes full damage on a failure and on a critical failure, none on a success or critical success, applies Stunned 1 to Tisbah and creates one effect with +4; the level 2 version does none of the damage or Stunned and creates one effect with +2; a second use replaces the effect; the effect's rules carry exactly the two spell predicates; an Unconscious Tisbah has the effect removed. Wiring: `emitTurnStart` for a Tisbah at half HP offers and runs it; above half HP offers nothing. Run `npx vitest run tests/unleash-psyche-execute.test.mjs tests/unleash-psyche-wiring.test.mjs`: FAIL.
 - [ ] **Step 2: Implement.**
 - [ ] **Step 3: Run to verify they pass**, plus `tests/turn-start-feat-trigger.test.mjs` (neighbour; `ls tests | grep -i turn-start`). PASS.
 - [ ] **Step 4: Run each mutation once by hand** and note on the ticket.
@@ -108,5 +108,5 @@ Type branches: the two texts; at or above half HP versus below; first fire versu
 - **Architecture impact:** one new `scripts/` file (`unleash-psyche.mjs`) imported by `npc-own-event.mjs`; Task 3 refreshes `docs/architecture.md`.
 - **Deployment impact:** `scripts/` and `data/`: world reload after the update, no restart, no `ops` ticket.
 - **Verification (live, ticket to `verification`):** Task 2 Step 5.
-- **Owner-review points:** (1) the (3-4) save is applied as a **basic** Reflex save although the text omits "basic"; (2) the effect is replaced, not stacked, on a repeat use while at half HP (the text has no frequency, so it can fire on every turn start at half HP or less); (3) Stunned 1 on Tisbah is applied after the damage and before she acts.
+- **Owner-review points:** (1) the text is silent on each degree's outcome (no `basic`, no degree list): the plan applies the plain-save convention, damage on a failure or critical failure only, not doubled; the dispatcher or owner may change it; (2) the effect is replaced, not stacked, on a repeat use while at half HP (the text has no frequency, so it can fire on every turn start at half HP or less); (3) Stunned 1 on Tisbah is applied after the damage and before she acts.
 - **Ordering:** edits `npc-reactions.mjs`, `npc-own-event.mjs`, `npc-trigger-abilities.mjs`, the audit fixture and `tools/npc-self-audit.mjs`, shared with #2833-#2835 and the Suck Blood plan: run one at a time.
