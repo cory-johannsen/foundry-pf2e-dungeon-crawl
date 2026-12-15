@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bestSpellstrikeEntry } from "../scripts/heuristic-spellstrike.mjs";
-import { armAgentTimeout } from "../scripts/dungeon-combat.mjs";
+import { armAgentTimeout, applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { isSpellstrikeCharged } from "../scripts/agent-feature-state.mjs";
 import { installGlobals, turnState, scriptedStrike, spellDoc, magusSetup, targetFixture } from "./helpers/magus-fixture.mjs";
 import { makeCombatant, makeStrike, makeWeapon, makeCombat } from "./helpers/feat-execution-fixture.mjs";
@@ -146,5 +146,19 @@ describe("bestSpellstrikeEntry (#2801)", () => {
     expect(bestSpellstrikeEntry([e({ baseSlug: "spellstrike:spell-swipe" }), e({ kind: "spellstrikeRecharge" })])).toBeNull();
     expect(bestSpellstrikeEntry([e({ cost: 3 })], { budget: 2 })).toBeNull();
     expect(bestSpellstrikeEntry(undefined)).toBeNull();
+  });
+});
+
+describe("the logged source (#2801 changed recordAgentAction's source to decisionInfo?.source ?? 'model')", () => {
+  it("a normal model decision through applyAgentDecision still logs 'model'; the heuristic's Spellstrike logs 'fallback'", async () => {
+    const t = magus({ outcomes: ["success", "success"] });
+    const pending = await getPendingAgentTurn(t.combat);
+    const strike = pending.candidates.find((c) => c.type === "strike");
+    expect(strike).toBeTruthy();
+    await applyAgentDecision(t.combat, "mag", strike.id, "r");
+    expect(log(t.combat)[0].source).toBe("model");
+    const h = magus();
+    await fire(h.combat, h.magus);
+    expect(log(h.combat)[0].source).toBe("fallback");
   });
 });
