@@ -15600,9 +15600,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     await whisperGmContent(`<p>${item.name}: its requirement no longer holds (the aura is off); not used.</p>`);
     return { performed: false };
   }
-  let targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
+  let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id) && !(descriptor.groundOnly && isAirborne(c.token)),
-  ), combat); // #2360: the host's hidden guardian takes the area too
+  );
+  if (descriptor.shape?.areaType) targets = withBondedGuardians(targets, combat); // #2360: an area also takes the host's hidden guardian (a single target does not)
   if (!targets.length) return { performed: false };
 
   // #1097: once per turn per target (Focus Beauty): a repeat is refused and

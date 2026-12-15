@@ -262,11 +262,15 @@ describe("the hooks: registered by the real registerBondHooks, active GM only, d
     const w = guardianWorld();
     installFoundry({ scenes: [w.scene] });
     const hooks = fakeHooks();
-    registerGuardianDefenseHooks(hooks);
-    const create = vi.spyOn(w.host, "createEmbeddedDocuments");
+    const reconcile = vi.fn(async () => ({ created: 0, updated: 0, removed: 0 }));
+    registerGuardianDefenseHooks(hooks, { reconcile });
     for (let i = 0; i < 5; i++) await hooks.fire("updateActor", w.guardian, {});
+    await hooks.fire("createItem", { type: "effect" });
     await vi.advanceTimersByTimeAsync(1);
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledTimes(1);
+    await hooks.fire("updateActor", w.guardian, {});
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reconcile).toHaveBeenCalledTimes(2);
   });
   it("a non-GM client does nothing", async () => {
     vi.useFakeTimers();

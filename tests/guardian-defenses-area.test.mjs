@@ -105,6 +105,11 @@ describe("the placement seam every area candidate builder reads (computeAreaPlac
     const [q] = await computeAreaPlacements(w.combat, centers(w), [], [w.host], 20);
     expect(idsOf(q.affectedAllies)).toEqual(["host", "guard"]);
   });
+  it("a cone over an ALLY host brings its guardian into affectedAllies", async () => {
+    const w = board(); everything();
+    const [p] = await computeConePlacements(w.combat, w.attacker.token, [w.host], 30, [w.host]);
+    expect(idsOf(p.affectedAllies)).toEqual(["host", "guard"]);
+  });
   it("a cone aimed at the host catches the guardian as well, and only with the host", async () => {
     const w = board(); everything();
     const [p] = await computeConePlacements(w.combat, w.attacker.token, [w.host], 30);
@@ -204,6 +209,7 @@ describe("a player-placed spell Region over the host", () => {
     const w = boardWithScene();
     let whispers = installFoundry({ scenes: [w.combat.scene] });
     await onRegionCreated(regionOf(w.combat.scene), {}, "gm1");
+    expect(whispers).toHaveLength(0);
     whispers = installFoundry({ scenes: [w.combat.scene], activeGm: false });
     await onRegionCreated(regionOf(w.combat.scene), {}, "player1");
     expect(whispers).toHaveLength(0);
