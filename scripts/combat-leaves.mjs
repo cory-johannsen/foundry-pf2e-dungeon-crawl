@@ -3514,7 +3514,7 @@ export function findManeuverWeapon(actor, slug) {
  * item's origin roll options), the actor itself as target, and only the
  * action traits that are valid effect traits. #914: tagged agent-created
  * for cleanupAgentSelfEffects. Shared by #934's NPC self-effects. */
-export function agentSelfEffectSource(combatant, item, effect, target = combatant) {
+export function agentSelfEffectSource(combatant, item, effect, target = combatant, { until = null } = {}) {
   const actor = combatant.actor;
   const tokenUuid = combatant.token?.uuid ?? null;
   const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
@@ -3527,6 +3527,9 @@ export function agentSelfEffectSource(combatant, item, effect, target = combatan
     _id: null,
     flags: { [MODULE_ID]: { agentSelfEffect: true } },
     system: {
+      // #2833: "until the end of its turn" for a pack effect with an unlimited duration (Bully's Rage): pf2e's own end-of-turn
+      // form (rounds, value 0, expiry turn-end), counted from the acting creature's initiative set below.
+      ...(until === "endOfTurn" ? { duration: { value: 0, unit: "rounds", expiry: "turn-end", sustained: false } } : {}),
       ...(initiative === null ? {} : { start: { value: globalThis.game?.time?.worldTime ?? 0, initiative } }),
       context: {
         origin: {

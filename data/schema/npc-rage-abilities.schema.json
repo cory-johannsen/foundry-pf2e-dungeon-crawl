@@ -33,6 +33,14 @@
         },
         {
           "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["damageTaken"] }
+          }
+        },
+        {
+          "type": "object",
           "required": ["type", "sense"],
           "additionalProperties": false,
           "properties": {

@@ -35,10 +35,11 @@ const timedEffects = (actor) => actor.effects.filter((e) => e.flags?.[MODULE]?.t
 
 describe('the data: every rage that leaves Fatigued says how long, from its real text', () => {
   const fatiguedEntries = entries.filter((e) => e.fatiguedAfter);
-  it('there are the seven fatiguedAfter entries, each with an explicit fatiguedSeconds (null = no stated duration)', () => {
+  it('there are the ten fatiguedAfter entries, each with an explicit fatiguedSeconds (null = no stated duration)', () => {
     expect(fatiguedEntries.map((e) => e.key).sort()).toEqual([
       'armags-rage|armag-twice-born', 'blood-frenzy|sea-devil-baron', 'blood-frenzy|sea-devil-invader', 'blood-frenzy|sea-devil-scout',
-      'drunken-rage|drunken-brawler', 'poison-frenzy|poison-eater', 'scent-of-blood|beast-eidolon',
+      'drunken-rage|drunken-brawler', 'fanatical-frenzy|cultist', 'fanatical-frenzy|groetus-chosen', 'fanatical-frenzy|vaggas', // #2833: no stated duration (null)
+      'poison-frenzy|poison-eater', 'scent-of-blood|beast-eidolon',
     ]);
     for (const e of fatiguedEntries) expect(e, e.key).toHaveProperty('fatiguedSeconds');
   });

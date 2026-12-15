@@ -463,6 +463,41 @@ the pack's Clockwork Infantry is a Gargantuan (4 x 4) troop, so any creature tou
 allies are offered. The Splinter Officer's different **Raise Defenses** (+1, "each undead that shares the officer's splintered soul")
 is not modelled. The reviewed rows are in `data/npc-ally-area-effects.json` and `data/npc-ally-single-effects.json`.
 
+### Fanatical Frenzy and Bully's Rage (#2833)
+
+An AI **cultist** (the Cultist, Screaming Grub Cultist and Priest, Vaggas the Fanatic, Groetus's Chosen, the Deskari Cultist and the
+Div Worshippers) can use **Fanatical Frenzy** (1 action) once it "has taken damage" and is neither Fatigued nor already in a
+frenzy. The frenzy lasts 1 minute: +1 status bonus to attack rolls, +2 status bonus to damage rolls and a -2 penalty to AC (a
+**status** penalty on the Groetus's Chosen, Vaggas, Deskari and Div texts, **untyped** on the Cultist texts, as each item's text
+words it). The creature can't stop it (no Dismiss entry), it ends on falling Unconscious or at the end of the encounter, and the
+creature is Fatigued afterwards. The text is RAW-silent on how long: the pack text is "After their frenzy, the cultist is fatigued."
+and states no duration, so the module's `fatiguedSeconds` is null and the Fatigued stays until removed or a rest. The rows are in
+`data/npc-rage-abilities.json`.
+
+An AI **Bugbear Bully** can use **Bully's Rage** (1 action) once it has dealt damage to a creature or knocked a creature Prone since the
+start of its previous turn (its event log for last turn or this turn holds a Strike or ability that damaged something, or a successful
+Trip against a target that was not already Prone, which records the creature it knocked Prone; a Trip against a creature already Prone knocks nothing down and does not count). It gains the compendium's
+`Effect: Bully's Rage` (+2 status bonus to Intimidation checks and damage), which the module ends at the end of the bully's turn
+(the pack effect has no duration of its own). The row is in `data/npc-event-history-abilities.json`.
+
+- **The damage record.** The module had no per-creature "has taken damage" record. `scripts/damage-taken-record.mjs` adds one: an
+  `updateActor` handler (active GM client only, registered once in `scripts/module.mjs`) sets the actor flag
+  `flags.pf2e-dungeon-crawl.tookDamage = { combatId, round }` when pf2e's own update option `damageTaken` is positive (it counts
+  damage absorbed by temporary HP). Fanatical Frenzy reads it by the live combat's id, so healing back to full does not undo it
+  and the next encounter starts clean.
+- **Limits, for the owner to review:** (1) "has taken damage" is read as damage taken **in this encounter**; damage in an earlier
+  encounter, off combat, or before the module recorded it is not counted. (2) pf2e fills the `damageTaken` update option on a direct
+  HP edit only for player-owned actors, so a hand edit of an NPC's HP is not counted, and neither are the module's own direct HP
+  writes that are not damage (heals, put-backs after a lethal hit such as Ferocity and Never Fall, deaths, a corpselight's 1 HP loss
+  and summon HP, all classified in `tests/damage-taken-direct-writes.test.mjs`). The module's one direct write that deals damage,
+  Share Life's guardian share (and the host's own share), records it; counting the host's own share as damage taken is a dispatcher-approved reading. (3) Bully's Rage's "or knocked a creature Prone" is read only
+  for the module's own **Trip** against a target not already Prone (the target's Prone state is read before the Trip applies the condition; a successful such Trip leaves `knockedProneIds` on the creature's event, and a Trip against an already-Prone target does not). Every other site applies Prone
+  with no record of who caused it (Knockdown and Improved Knockdown riders, an NPC ability's Prone rider, forced falls, a hazard or
+  mount), so a bully that only knocked a creature Prone another way is not offered the rage; it would need an origin-carrying
+  Prone record at those sites. (4) The module's log covers the bully's current and previous turn only, which is exactly the text's
+  window. (5) The Bully's Rage effect's end at the end of its turn is pf2e's own `turn-end` expiry (`updateCombat` runs the effect
+  tracker's refresh); the test drives a copy of pf2e's expiry rule, so the real engine's removal is unverified live.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

@@ -185,6 +185,39 @@ describe("the net-drop fallback (a direct HP edit with no damageTaken)", () => {
   });
 });
 
+describe("#2833: the shares are recorded as damage taken (a direct NPC HP write carries no damageTaken)", () => {
+  const withCombat = (w) => {
+    const all = [w.hostActor, ...w.guardians.map((g) => g.actor)];
+    for (const a of all) a.setFlag = vi.fn(async (_m, k, v) => { a.flags[k] = v; });
+    const combat = { id: "combatA", round: 3, combatants: all.map((actor) => ({ actor, actorId: actor.id })) };
+    globalThis.game.combats = [combat];
+    return combat;
+  };
+  it("the guardian's share and the host's own share are both recorded for the combat", async () => {
+    const w = makeScene({ host: { hp: 100 }, guardians: [{ hp: 30 }] });
+    withCombat(w);
+    await w.hostActor.takeLanded(10);
+    expect(w.guardians[0].actor.flags.tookDamage).toEqual({ combatId: "combatA", round: 3 });
+    expect(w.hostActor.flags.tookDamage).toEqual({ combatId: "combatA", round: 3 });
+  });
+  it("a share of 0 records nothing (D 1: the host takes 0, the guardian 1)", async () => {
+    const w = makeScene({ host: { hp: 100 }, guardians: [{ hp: 30 }] });
+    withCombat(w);
+    await w.hostActor.takeLanded(1);
+    expect(w.guardians[0].actor.flags.tookDamage).toEqual({ combatId: "combatA", round: 3 });
+    expect(w.hostActor.flags.tookDamage).toBeUndefined();
+  });
+  it("a heal records nothing, and with no combat nothing is recorded", async () => {
+    const w = makeScene({ host: { hp: 50 }, guardians: [{ hp: 30 }] });
+    withCombat(w);
+    await w.hostActor.takeLanded(-10);
+    expect(w.guardians[0].actor.flags.tookDamage).toBeUndefined();
+    globalThis.game.combats = [];
+    await w.hostActor.takeLanded(10);
+    expect(w.guardians[0].actor.flags.tookDamage).toBeUndefined();
+  });
+});
+
 describe("what is never split", () => {
   it("a heal (negative damageTaken and a rise), a temp HP gain and a non-HP update change nothing", async () => {
     const w = makeScene({ host: { hp: 50 }, guardians: [{ hp: 30 }] });

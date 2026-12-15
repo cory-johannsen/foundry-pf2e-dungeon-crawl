@@ -22,9 +22,9 @@ const entryOfActor = (actor) => matchEventEntry(entries, itemOf(byActor(actor)))
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 15 built texts (15 creatures), the 7 left-out items and the deferred Flea Swarm", () => {
-    expect(slice.entries).toHaveLength(15);
-    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(15);
+  it("holds the 16 built texts (16 creatures), the 7 left-out items and the deferred Flea Swarm", () => {
+    expect(slice.entries).toHaveLength(16); // #2833: + Bully's Rage
+    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(16);
     expect(slice.leftOut).toHaveLength(7);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f))).toBe(f.descriptionHash);
     const counts = {};
@@ -32,6 +32,7 @@ describe("the slice of real pf2e items", () => {
     expect(counts).toEqual({
       "Paracountess's Parry": 1, "Rime Shield": 4, "Soulfire Inhalation": 2, "Feed on Blood": 1, "Feast on Illness": 1,
       "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 1, "Feed": 1,
+      "Bully's Rage": 1,
     });
   });
 });
@@ -66,8 +67,8 @@ describe("the shipped table", () => {
     expect(entries).toHaveLength(slice.entries.length);
     for (const e of entries) expect(slice.entries.some((f) => f.name === e.name && f.descriptionHash === e.descriptionHash), e.key).toBe(true);
   });
-  it("uses only the three predicate kinds of creature-events.mjs", () => {
-    expect([...PREDICATE_TYPES].sort()).toEqual(["heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]);
+  it("uses only the four predicate kinds of creature-events.mjs", () => {
+    expect([...PREDICATE_TYPES].sort()).toEqual(["dealtDamageSince", "heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]); // #2833: + dealtDamageSince
     for (const e of entries) {
       expect(e.requirements.length, e.key).toBeGreaterThan(0);
       for (const p of e.requirements) expect(PREDICATE_TYPES, e.key).toContain(p.type);
@@ -91,6 +92,7 @@ describe("the shipped table", () => {
       // #1587: the Giant Flea needs a successful proboscis Strike; the Vampire Rival Necromancer a successful fangs Strike that dealt damage
       "Giant Flea": [1, [{ type: "lastActionWas", kind: "strike", limb: "proboscis", success: true }]],
       "Vampire Rival Necromancer": [1, [{ type: "lastActionWas", kind: "strike", limb: "fangs", success: true, damaged: true }]],
+      "Bugbear Bully": [1, [{ type: "dealtDamageSince" }]], // #2833
     };
     for (const [actor, [cost, req]] of Object.entries(want)) {
       const e = entryOfActor(actor.replace(/^(Rime Dragon \(\w+).*/, "$1"));
@@ -115,7 +117,12 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
       const linked = [...textOf(f).matchAll(/@UUID\[(Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]+)\]/g)].map((m) => m[1]);
       // The effect is what the item's own text links (Parry, Keep Up With Me!) and/or its selfEffect names (Parry, Rime Shield, Feast on Illness).
       const selfEffect = f.item.system.selfEffect?.uuid;
-      if (want[e.name]) {
+      if (e.name === "Bully's Rage") {
+        // #2833: the effect the text links is a +2 status Intimidation and damage modifier with an unlimited pack duration; the row ends it at the end of the turn.
+        expect(e.effect, e.key).toEqual({ uuid: effectUuid("a0nJK2mKHwWYzpdG"), until: "endOfTurn" });
+        expect(linked, e.key).toEqual([effectUuid("a0nJK2mKHwWYzpdG")]);
+        expect(e.reviewer, e.key).toContain("a0nJK2mKHwWYzpdG");
+      } else if (want[e.name]) {
         expect(e.effect, e.key).toEqual({ uuid: effectUuid(want[e.name]) });
         expect([...linked, ...(selfEffect ? [selfEffect] : [])].length, e.key).toBeGreaterThan(0);
         for (const u of [...linked, ...(selfEffect ? [selfEffect] : [])]) expect(u, e.key).toBe(effectUuid(want[e.name]));

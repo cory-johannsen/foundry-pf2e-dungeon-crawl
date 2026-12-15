@@ -160,6 +160,7 @@ const GROUPS = [
         "scripts/ability-memory.mjs",
         "scripts/undying-myth.mjs",
         "scripts/creature-events.mjs",
+        "scripts/damage-taken-record.mjs",
         "scripts/npc-event-history.mjs",
         "scripts/npc-event-history-apply.mjs",
         "scripts/npc-trigger-abilities.mjs",

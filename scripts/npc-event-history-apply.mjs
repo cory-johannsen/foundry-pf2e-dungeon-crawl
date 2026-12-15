@@ -16,7 +16,7 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
 /**
  * Applies `entry`. `ctx`: { combat, combatant, item, entry, target, damagedIds, slug }. `deps`:
- *  createEffect(recipient, uuid) -> boolean; grantTempHp(actor, amount); heal(formula) -> { performed, healed };
+ *  createEffect(recipient, uuid, until?) -> boolean; grantTempHp(actor, amount); heal(formula) -> { performed, healed };
  *  raiseCondition(actor, slug, value, flags?) -> { applied }; conditionValue(actor, slug) -> number;
  *  removeCondition(actor, slug); lowerCondition(actor, slug, by); rollSave(target, descriptor) -> outcome | null;
  *  recordExpiry(combat, entry); writeImmunity(target, seconds); now() -> world seconds;
@@ -69,7 +69,7 @@ export async function applyEventHistory(ctx, deps) {
 
   if (entry.effect) {
     const recipient = entry.rider?.kind === "allyEffect" ? target : combatant;
-    const ok = recipient?.actor ? await deps.createEffect(recipient, entry.effect.uuid) : false;
+    const ok = recipient?.actor ? await deps.createEffect(recipient, entry.effect.uuid, entry.effect.until ?? null) : false; // #2833: until "endOfTurn" for an effect whose pack copy has no end
     if (ok) {
       done = true;
       parts.push(recipient === combatant ? "gains its effect" : `gives its effect to ${nameOf(recipient)}`);

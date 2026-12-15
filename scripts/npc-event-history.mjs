@@ -147,7 +147,7 @@ function entryProblems(e) {
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
   if (!Array.isArray(e.requirements) || !e.requirements.length) p.push("requirements must be a non-empty list of predicates");
   else e.requirements.forEach((r, i) => p.push(...predicateProblems(r).map((m) => `requirements[${i}]: ${m}`)));
-  if (e.effect !== undefined && !(isObj(e.effect) && typeof e.effect.uuid === "string" && LINKED_EFFECT_UUID_RE.test(e.effect.uuid) && Object.keys(e.effect).length === 1)) p.push("effect must be { uuid } of a bestiary-effects item");
+  if (e.effect !== undefined && !(isObj(e.effect) && typeof e.effect.uuid === "string" && LINKED_EFFECT_UUID_RE.test(e.effect.uuid) && Object.keys(e.effect).every((k) => k === "uuid" || (k === "until" && e.effect.until === "endOfTurn")))) p.push("effect must be { uuid } of a bestiary-effects item, optionally with until: \"endOfTurn\" (#2833)");
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.heal !== undefined) p.push(...healProblems(e.heal));
   if (e.damage !== undefined) p.push(...damageProblems(e.damage));

@@ -52,7 +52,8 @@ import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
 import { MOUNT_BLOCKING_CONDITIONS, mountLockoutActive, activeMountOf, findMountSpot, mountPartnerIds } from "./mount.mjs";
 import { currentForm, formSharesSpaces } from "./form-state.mjs";
 import { getAbilityMemory } from "./ability-memory.mjs";
-import { rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, lastActionWas, usedAbilityRecently, heldCreatureTookDamage } from "./creature-events.mjs";
+import { rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, lastActionWas, usedAbilityRecently, heldCreatureTookDamage, dealtDamageSince } from "./creature-events.mjs";
+import { hasTakenDamage } from "./damage-taken-record.mjs"; // #2833
 import { footprint, overlaps } from "./placement.mjs";
 import { removeRune } from "./trigger-rune.mjs";
 import { actorSizeOf as areaActorSizeOf } from "./area-move.mjs";
@@ -1010,6 +1011,10 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         hpOf: (id) => combatantById(ctx.combat, id)?.actor?.system?.attributes?.hp?.value,
       });
     }
+    case "dealtDamageSince":
+      return dealtDamageSince(eventsOfCtx(ctx)); // #2833: Bully's Rage: damage dealt this turn or last (creature-events.mjs)
+    case "damageTaken":
+      return hasTakenDamage(actor, ctx.combat); // #2833: Fanatical Frenzy: the per-combat record (damage-taken-record.mjs)
     // #1686: the own-state predicates (npc-own-state.mjs) read the held items, HP and turn state.
     case "wieldingTwoMelee":
       return wieldingTwoMelee(heldItemsOf(actor));

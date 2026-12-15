@@ -9,7 +9,7 @@
 //
 //   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
 //   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
-//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, killed? (#1702), targetSize? (#1702), move?: { mode, feet } }
+//             outcome?, targetIds, damagedIds, knockedProneIds? (#2833), limb?, targetOffGuard?, killed? (#1702), targetSize? (#1702), move?: { mode, feet } }
 //
 // Everything above the flag helpers is pure.
 
@@ -90,6 +90,11 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
   else if (candidate.type === "breathWeapon" && Array.isArray(executionResult)) {
     event.damagedIds = unique(executionResult.filter((o) => o?.outcome && o.outcome !== "criticalSuccess").map((o) => o.targetId));
   }
+  // #2833: a Trip maneuver that hit knocks its target Prone (applyBaseManeuverOutcome(trip) -> increaseCondition("prone")). The one Prone site
+  // that has an origin: every other site applies Prone with no record of who caused it (see the README, Bully's Rage).
+  // RAW (dispatcher ruling): a creature already Prone is not knocked down, so only a target that was NOT Prone before the Trip resolved
+  // counts. `targetWasProne` is read by executeManeuverCandidate before the condition applies; closed world: absent -> not counted.
+  if (candidate.type === "maneuver" && candidate.slug === "trip" && HIT.has(executionResult?.outcome) && executionResult?.targetWasProne === false && candidate.targetId) event.knockedProneIds = unique([candidate.targetId]);
   if (kind === "cast" && typeof executionResult?.outcome === "string") event.outcome = executionResult.outcome;
   if (kind === "cast" && spell && typeof spell.cantrip === "boolean" && Number.isFinite(spell.rank)) {
     event.cantrip = spell.cantrip;
@@ -104,6 +109,18 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
 export function struckAndHitThisTurn(log, targetId) {
   if (targetId == null || !Array.isArray(log?.current)) return false;
   return log.current.some((e) => e && e.kind === "strike" && HIT.has(e.outcome) && Array.isArray(e.targetIds) && e.targetIds.includes(targetId));
+}
+
+/** #2833: has this creature dealt damage to a creature or knocked a creature Prone since the start of its previous turn (Bully's Rage)?
+ * `log.previous` (its last turn) or `log.current` (this turn) holds an event whose `damagedIds` is non-empty (a hit that dealt damage;
+ * a miss or a nothing-dealt hit has none) or whose `knockedProneIds` is non-empty (a successful Trip against a target not already Prone). Closed world: a missing or
+ * malformed log, event or list is false. Named limit: only the module's own Trip records "knocked Prone"; the other Prone sites
+ * (Knockdown riders, NPC ability riders, forced falls) carry no origin, so a creature that only knocked a creature Prone that way
+ * is not offered the ability. */
+export function dealtDamageSince(log) {
+  const l = normalize(log);
+  const some = (list) => Array.isArray(list) && list.length > 0;
+  return [...l.previous, ...l.current].some((e) => e && (some(e.damagedIds) || some(e.knockedProneIds)));
 }
 
 export const appendEvent = (log, event) => ({ ...normalize(log), current: [...normalize(log).current, event] });
@@ -219,7 +236,7 @@ export function heldCreatureTookDamage(log, predicate, { heldIds = [], hpOf = ()
 // --- the predicate vocabulary (for the reviewed table's validator) -------------
 
 /** The closed set of requirement predicate kinds this module evaluates. */
-export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage"]);
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince"]);
 
 const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
 const WINDOWS = ["turn", "lastTurn", "minute"];
@@ -268,6 +285,9 @@ export function predicateProblems(p) {
       only(["source", "noOtherAction"]);
       if (!HELD_SOURCES.includes(p.source)) out.push(`heldCreatureTookDamage: source must be one of ${HELD_SOURCES.join("/")}`);
       if (p.noOtherAction !== true) out.push("heldCreatureTookDamage: noOtherAction must be true");
+      return out;
+    case "dealtDamageSince": // #2833: no fields
+      only([]);
       return out;
     default:
       return [`unknown predicate type ${JSON.stringify(p.type)} (${PREDICATE_TYPES.join("/")})`];

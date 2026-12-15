@@ -20,6 +20,7 @@
  */
 import { readBond, bondTargetToken } from "./bond.mjs";
 import { whisperGmContent } from "./combat-primitives.mjs";
+import { recordDamageTakenFor } from "./damage-taken-record.mjs"; // #2833: these direct NPC HP writes carry no damageTaken option
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SHARE_LIFE_BEFORE = "pf2edcShareLifeBefore";
@@ -158,6 +159,8 @@ export async function handleShareLifeHpChange({ actor, changes, options, deps = 
       await note(deps, `<p><strong>Share Life:</strong> ${guardianName}'s ${split.guardianTaken} damage could not be applied: take it off its Hit Points by hand.</p>`);
       return { handled: true, split: null };
     }
+    await recordDamageTakenFor(ga, split.guardianTaken); // #2833: the guardian's share is damage it took
+    await recordDamageTakenFor(actor, split.hostTaken); // #2833: so is the host's own share (a direct GM edit carried no damageTaken)
     const ends = split.hostZero || split.guardianZero ? ` ${split.hostZero ? hostName : guardianName} is at 0 Hit Points: Share Life ends.` : "";
     await note(deps, `<p><strong>Share Life:</strong> ${damage} damage to ${hostName}: ${hostName} takes ${split.hostTaken}, ${guardianName} takes ${split.guardianTaken} (no resistances).${ends}</p>`);
     return { handled: true, split };

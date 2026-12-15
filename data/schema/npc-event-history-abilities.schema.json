@@ -58,6 +58,14 @@
             "source": { "enum": ["swallowed", "grabbed"] },
             "noOtherAction": { "const": true }
           }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "dealtDamageSince" }
+          }
         }
       ]
     },
@@ -173,7 +181,10 @@
           "type": "object",
           "required": ["uuid"],
           "additionalProperties": false,
-          "properties": { "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" } }
+          "properties": {
+            "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+            "until": { "const": "endOfTurn" }
+          }
         },
         "tempHp": { "$ref": "#/definitions/posInt" },
         "heal": {

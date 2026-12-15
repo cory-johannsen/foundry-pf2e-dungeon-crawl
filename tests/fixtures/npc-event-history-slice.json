@@ -473,6 +473,34 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Bully's Rage",
+   "descriptionHash": "1790808f5d76ae",
+   "actors": [
+    "Bugbear Bully"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bully's Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The bugbear bully has dealt damage to a creature or knocked a creature @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} since the start of its previous turn</p>\n<hr />\n<p><strong>Effect</strong> The bully gains a +2 status bonus to Intimidation checks and damage until the end of its turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.a0nJK2mKHwWYzpdG]{Effect: Bully's Rage}</p>"
+     }
+    }
+   }
   }
  ],
  "leftOut": [

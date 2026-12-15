@@ -76,8 +76,13 @@ function triggerProblems(t) {
   return p;
 }
 
+/** #2833: a requirement that reads the per-combat damage record (damage-taken-record.mjs): the creature "has taken damage" this
+ * encounter (Fanatical Frenzy). No other field. */
+export const DAMAGE_TAKEN = "damageTaken";
+
 function requirementValid(r) {
   if (!isObj(r)) return false;
+  if (r.type === DAMAGE_TAKEN) return Object.keys(r).length === 1;
   if (r.type === BLEEDING_NEARBY) return BLEEDING_SENSES.includes(r.sense) && Object.keys(r).length === 2;
   return REQUIREMENT_TYPES.includes(r.type) && typeof r.slug === "string" && r.slug !== "" && r.sense === undefined;
 }
@@ -90,7 +95,7 @@ function entryProblems(e) {
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be 0-3");
   if (typeof e.startsRage !== "boolean") p.push("startsRage must be a boolean");
-  if (!Array.isArray(e.requirements) || !e.requirements.every(requirementValid)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug or ${BLEEDING_NEARBY} with a sense (${BLEEDING_SENSES.join("/")})`);
+  if (!Array.isArray(e.requirements) || !e.requirements.every(requirementValid)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug, ${DAMAGE_TAKEN} alone or ${BLEEDING_NEARBY} with a sense (${BLEEDING_SENSES.join("/")})`);
   const t = e.tempHp;
   if (!(t === null || nonNegInt(t) || (isObj(t) && t.formula === "level+con"))) p.push("tempHp must be a non-negative integer, { formula: \"level+con\" } or null");
   const ac = e.ac;
@@ -286,10 +291,6 @@ export const RAGE_ABILITY_NAMES = Object.freeze([
 /** Rows of this family reviewed and left out (owned by #1586): each needs a requirement the self-ability
  * grammar cannot evaluate, so offering it would have the AI rage when it should not. Pinned by hash. */
 export const LEFT_OUT_RAGE = Object.freeze([
-  { name: "Fanatical Frenzy", actor: "Cultist", descriptionHash: "1c7ae9be4f4e7a", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
-  { name: "Fanatical Frenzy", actor: "Groetus's Chosen (3-4)", descriptionHash: "1e296f6319823b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
-  { name: "Fanatical Frenzy", actor: "Vaggas the Fanatic", descriptionHash: "0a61c0a830ff7b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
-  { name: "Fanatical Frenzy", actor: "Weak Div Worshipper", descriptionHash: "1e296f6319823b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
   { name: "Drunken Rage", actor: "Drunkard", descriptionHash: "0d98c7b5323cc0", owner: 1586, reason: "requires that the creature is drunk and ends when it sobers up (the module tracks neither)" },
 ]);
 

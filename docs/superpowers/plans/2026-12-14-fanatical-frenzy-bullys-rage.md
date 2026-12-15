@@ -66,10 +66,10 @@ Type branches: HP at max versus below; Fatigued or already frenzied; the event l
 - Produces: `hasTakenDamage(actor, combat) -> boolean` (the flag's `combatId` equals `combat.id`; false for a missing flag or no combat); `recordDamageTaken(actor, options, combat)` (writes the flag when `options.damageTaken > 0`, never throws); the requirement `{ type: "damageTaken" }` accepted by `requirementValid` and evaluated by `npcSelfRequirementHolds`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** read a Cultist, a Vaggas the Fanatic and a Groetus's Chosen (3-4) from the world; print each Fanatical Frenzy hash, `system.actions.value`, `hp`; print which attack selector the pack's own `Effect: Blood Frenzy` uses for an all-attacks modifier (`attack` vs `attack-roll`) from `bestiary-effects`; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** Table: the three rows load with no problems and match their real items; a changed text drops each; the Cultist row's AC is untyped and the other two are `status`; every row's `reviewer` names the proxy. Offer (compendium-shaped and live-shaped actors): offered when HP is below max and neither Fatigued nor frenzied; not offered at full HP, with Fatigued, or while `module-rage` is on; the started marker carries `FlatModifier` attack +1 status, damage +2 status, ac -2, no Dismiss entry (`noVoluntaryStop`), a 60-second expiry, and ends Fatigued with no duration; `hasTakenDamage` is false with no flag, a flag from another combat id, or no combat; `recordDamageTaken` writes on `damageTaken: 5`, writes on a hit fully absorbed by temp HP (`damageTaken > 0`, HP unchanged), and does not write on healing (`damageTaken < 0`), on `0` or on a missing option. Run `npx vitest run tests/npc-rage-fanatical-frenzy.test.mjs tests/npc-rage.test.mjs`: FAIL.
-- [ ] **Step 3: Implement** the rows, the predicate, the allow-list and the evaluator case; update the `LEFT_OUT_RAGE` list and its audit test.
-- [ ] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2833): Fanatical Frenzy rows`.
+- [x] **Step 2: Write the failing tests.** Table: the three rows load with no problems and match their real items; a changed text drops each; the Cultist row's AC is untyped and the other two are `status`; every row's `reviewer` names the proxy. Offer (compendium-shaped and live-shaped actors): offered when HP is below max and neither Fatigued nor frenzied; not offered at full HP, with Fatigued, or while `module-rage` is on; the started marker carries `FlatModifier` attack +1 status, damage +2 status, ac -2, no Dismiss entry (`noVoluntaryStop`), a 60-second expiry, and ends Fatigued with no duration; `hasTakenDamage` is false with no flag, a flag from another combat id, or no combat; `recordDamageTaken` writes on `damageTaken: 5`, writes on a hit fully absorbed by temp HP (`damageTaken > 0`, HP unchanged), and does not write on healing (`damageTaken < 0`), on `0` or on a missing option. Run `npx vitest run tests/npc-rage-fanatical-frenzy.test.mjs tests/npc-rage.test.mjs`: FAIL.
+- [x] **Step 3: Implement** the rows, the predicate, the allow-list and the evaluator case; update the `LEFT_OUT_RAGE` list and its audit test.
+- [x] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2833): Fanatical Frenzy rows`.
 
 ---
 
@@ -83,10 +83,10 @@ Type branches: HP at max versus below; Fatigued or already frenzied; the event l
 - Produces: `dealtDamageSince(log) -> boolean`; the requirement `{ type: "dealtDamageSince" }`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** read a Bugbear Bully; print its Bully's Rage hash; print one real creature log (`getCreatureLog`) after it hit a creature and after only missing; confirm how the event-history engine ends a self effect at the end of the turn (read `npc-event-history-apply.mjs`); record on the ticket. If it does not remove the effect at turn end, add that removal in this task.
-- [ ] **Step 2: Write the failing tests.** `dealtDamageSince`: true for a damaged event in `current`, in `previous`, false with neither, false with only a miss (`damagedIds: []`), false for a malformed or empty log; the row loads and matches the real item; offered after a damaging strike last turn, not offered with no events, not offered after only misses; the effect created is `Effect: Bully's Rage` and is gone after the creature's turn ends. Run: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/creature-events-damage-since.test.mjs tests/npc-event-history.test.mjs tests/npc-self-audit.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2833): Bully's Rage`.
+- [x] **Step 2: Write the failing tests.** `dealtDamageSince`: true for a damaged event in `current`, in `previous`, false with neither, false with only a miss (`damagedIds: []`), false for a malformed or empty log; the row loads and matches the real item; offered after a damaging strike last turn, not offered with no events, not offered after only misses; the effect created is `Effect: Bully's Rage` and is gone after the creature's turn ends. Run: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/creature-events-damage-since.test.mjs tests/npc-event-history.test.mjs tests/npc-self-audit.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2833): Bully's Rage`.
 
 ---
 
@@ -96,9 +96,9 @@ Type branches: HP at max versus below; Fatigued or already frenzied; the event l
 - Modify: `tests/fixtures/npc-self-ability-audit.json` and its coverage test (the Fanatical Frenzy and Bully's Rage rows move to offered; raise `MIN_OFFERED_COUNT`; regenerate with the audit tool as `tests/npc-self-audit.test.mjs` documents), `docs/architecture.md` (run `update-architecture-docs`: the new `damage-taken-record.mjs` and its importers)
 - Test: `tests/npc-rage-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement): through the real vocabulary builder and dispatcher, a damaged Cultist is offered Fanatical Frenzy and, when chosen, gains the marker; a Bugbear Bully with a damaging event is offered Bully's Rage. Run: FAIL before Tasks 1 and 2, PASS after.
-- [ ] **Step 2: Update the audit fixture and counts** and run the coverage tests. PASS.
-- [ ] **Step 3: Run each mutation above once by hand** and note on the ticket that its named test went red.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement): through the real vocabulary builder and dispatcher, a damaged Cultist is offered Fanatical Frenzy and, when chosen, gains the marker; a Bugbear Bully with a damaging event is offered Bully's Rage. Run: FAIL before Tasks 1 and 2, PASS after.
+- [x] **Step 2: Update the audit fixture and counts** and run the coverage tests. PASS.
+- [x] **Step 3: Run each mutation above once by hand** and note on the ticket that its named test went red.
 - [ ] **Step 4 (live gate, worker, owner-confirmed for any Foundry write):** a Cultist that took damage this encounter (also one whose only damage was absorbed by temp HP, and one healed back to full) frenzies; an undamaged one is not offered it. The Cultist frenzies (+1 attack, +2 damage, -2 AC for 60 seconds, Fatigued after); a Bugbear Bully that hit a creature last turn gains +2 damage until its turn ends. Record on the ticket.
 - [ ] **Step 5: Commit** `feat(#2833): audit rows`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2833, stays open"). Do not hand-bump `module.json`.
 
