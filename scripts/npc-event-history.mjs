@@ -25,6 +25,12 @@ export const LEFT_OUT = Object.freeze([
   { name: "Tooth Tug", reason: "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check" },
 ]);
 
+/** #1587: reviewed texts the table cannot offer yet, keyed by name AND hash because the same name is also an
+ * offered text elsewhere (the Giant Flea's Suck Blood). Never offered; no entry may match them. */
+export const DEFERRED = Object.freeze([
+  { name: "Suck Blood", descriptionHash: "1b25ea24adb6a4", actor: "Flea Swarm", reason: "its Requirement is the swarm's last action being Swarming Bites that dealt damage, and Swarming Bites has no executor (it has no @Template, so it is neither a save ability nor a breath weapon), so that action can never be in the event log; tracked in #2799 with the Mandragora Swarm's Blood Drain. The design that ships it (heal.perDamaged without temporary HP, a rider that reaches every damaged victim) is kept in docs/superpowers/plans/2026-12-12-suck-blood-and-feed.md under 'deferred to #2799'" },
+]);
+
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -122,10 +128,19 @@ function healProblems(h) {
   return p;
 }
 
+/** #1587: the only damage step is the last Strike's own damage at its minimum (Feed). */
+function damageProblems(d) {
+  const p = [];
+  if (!isObj(d)) return ["damage must be an object"];
+  noExtra(d, ["kind"], "damage", p);
+  if (d.kind !== "minimumOfStrike") p.push('damage.kind must be "minimumOfStrike"');
+  return p;
+}
+
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "effect", "tempHp", "heal", "rider", "frequency", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "effect", "tempHp", "heal", "rider", "damage", "frequency", "reviewer", "fixture"], "entry", p);
   if (!/^event-history\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be event-history|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -135,10 +150,11 @@ function entryProblems(e) {
   if (e.effect !== undefined && !(isObj(e.effect) && typeof e.effect.uuid === "string" && LINKED_EFFECT_UUID_RE.test(e.effect.uuid) && Object.keys(e.effect).length === 1)) p.push("effect must be { uuid } of a bestiary-effects item");
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.heal !== undefined) p.push(...healProblems(e.heal));
+  if (e.damage !== undefined) p.push(...damageProblems(e.damage));
   if (e.rider !== undefined) p.push(...riderProblems(e.rider));
   if (e.frequency !== undefined && !(isObj(e.frequency) && posInt(e.frequency.max) && PERS.includes(e.frequency.per))) p.push(`frequency must be { max, per: ${PERS.join("/")} }`);
   if (!isStr(e.reviewer)) p.push("reviewer required");
-  if (e.effect === undefined && e.tempHp === undefined && e.heal === undefined && e.rider === undefined) p.push("entry must have an effect, tempHp, heal or rider");
+  if (e.effect === undefined && e.tempHp === undefined && e.heal === undefined && e.rider === undefined && e.damage === undefined) p.push("entry must have an effect, tempHp, heal, rider or damage");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
   return p;

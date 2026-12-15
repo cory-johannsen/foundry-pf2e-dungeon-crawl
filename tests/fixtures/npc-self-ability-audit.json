@@ -22,8 +22,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 7,
-    "conditionalRider": 22,
-    "handledElsewhere": 199,
+    "conditionalRider": 20,
+    "handledElsewhere": 201,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
@@ -174,8 +174,8 @@
       {
         "ability": "Feed",
         "creatureCount": 3,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1688
       },
       {
@@ -449,7 +449,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "ticket": 2799
       },
       {
         "ability": "Swig",
@@ -2476,7 +2476,7 @@
     "Stay in the Fight!": 1758,
     "Stoke the Fervent": 1758,
     "Subsume": 1685,
-    "Suck Blood": 1688,
+    "Suck Blood": 2799,
     "Suck Innards": 1684,
     "Surgical Rend": 1763,
     "Swig": 1744,
@@ -3253,8 +3253,11 @@
       "ability": "Feed",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Vampire Taviah",
@@ -3623,8 +3626,11 @@
       "ability": "Suck Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Horba",

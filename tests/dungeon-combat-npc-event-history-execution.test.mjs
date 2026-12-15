@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { executeNpcSelfCandidate, eventHistoryCandidate, computeNpcSelfEntries, applyAgentDecision } from '../scripts/dungeon-combat.mjs';
 import { validateEventTable, setEventTable } from '../scripts/npc-event-history.mjs';
 import { appendEvent, rollTurn } from '../scripts/creature-events.mjs';
-import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate } from '../scripts/npc-event-history-apply.mjs';
+import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate, applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
 import { installGlobals, makeCombatant, makeCombat, MODULE_ID } from './helpers/feat-execution-fixture.mjs';
 
 // #1688 Task 5: executing the event-history abilities, against the real pf2e 8.7.2 items and the reviewed table.
@@ -277,6 +277,144 @@ describe('Feed on Blood (#1688)', () => {
       await handleEndsOnHealingActorUpdate(t, changes, {}, asHealer());
       expect(t.getCondition('drained')).not.toBeNull();
     });
+  });
+});
+
+describe('Suck Blood, the Giant Flea (#1587)', () => {
+  const proboscis = ev({ limb: 'proboscis', name: 'proboscis' });
+  it('regains 5 and gives the victim Drained 1, with no endsOnHealing flag (its text has no until-healed clause)', async () => {
+    const item = realItem('Suck Blood');
+    const w = world(item, { log: logOf(proboscis), npcActor: { hp: 10, max: 20 } });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 5 });
+    expect(w.actor.system.attributes.hp.value).toBe(15);
+    const drained = w.foe('f1').actor.getCondition('drained');
+    expect(drained.value).toBe(1);
+    expect(drained.setFlag).not.toHaveBeenCalled();
+  });
+  it('caps the healing at maximum HP', async () => {
+    const item = realItem('Suck Blood');
+    const w = world(item, { log: logOf(proboscis), npcActor: { hp: 17, max: 20 } });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 3 });
+    expect(w.actor.system.attributes.hp.value).toBe(20);
+  });
+  it('at full HP the victim is still drained and nothing is regained', async () => {
+    const item = realItem('Suck Blood');
+    const w = world(item, { log: logOf(proboscis), npcActor: { hp: 20, max: 20 } });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 0 });
+    expect(w.foe('f1').actor.getCondition('drained').value).toBe(1);
+  });
+  it('a victim already Drained 1 keeps it (no second application, no error) and the flea still heals', async () => {
+    const item = realItem('Suck Blood');
+    const victim = actorOf('f1', { type: 'character', conds: { drained: 1 } });
+    const w = world(item, { log: logOf(proboscis), npcActor: { hp: 10, max: 20 }, foes: [{ id: 'f1', actor: victim }] });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 5 });
+    expect(victim.increaseCondition).not.toHaveBeenCalled();
+    expect(victim.getCondition('drained').value).toBe(1);
+  });
+  it('a victim already Drained 2 is left at 2', async () => {
+    const item = realItem('Suck Blood');
+    const victim = actorOf('f1', { type: 'character', conds: { drained: 2 } });
+    const w = world(item, { log: logOf(proboscis), npcActor: { hp: 10, max: 20 }, foes: [{ id: 'f1', actor: victim }] });
+    await run(w, item);
+    expect(victim.getCondition('drained').value).toBe(2);
+  });
+});
+
+describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
+  const fangs = ev({ limb: 'fangs', name: 'fangs' });
+  // The live melee item: a `melee` type item whose damageRolls is a record keyed by id (the compendium shape is the same).
+  const melee = (name, slug, damage = '3d4+7', type = 'piercing') => ({ type: 'melee', name, slug, system: { damageRolls: { [`roll-${slug}`]: { damage, damageType: type } } } });
+  class DamageRoll {
+    constructor(formula) { this.formula = formula; }
+    async evaluate(opts = {}) {
+      this.evaluateOptions = opts;
+      const plain = this.formula.replace(/\[[a-z-]+\]/g, '').replace(/[()]/g, '');
+      const sum = (f) => f.split('+').reduce((n, part) => n + (Number(part.replace(/\s/g, '').replace(/^(\d+)d\d+$/, opts.minimize ? '$1' : '0')) || 0), 0);
+      this.total = sum(plain);
+      return this;
+    }
+    async alter(multiplier) { const scaled = new DamageRoll(this.formula); scaled.total = this.total * multiplier; scaled.evaluateOptions = this.evaluateOptions; return scaled; } // a basic save's success halves, a critical failure doubles
+  }
+  function victimActor() {
+    const v = actorOf('f1', { type: 'character', hp: 40, max: 40 });
+    v.applyDamage = vi.fn(async ({ damage }) => { v.system.attributes.hp.value -= damage.total; });
+    return v;
+  }
+  beforeEach(() => { globalThis.CONFIG.Dice.rolls = [DamageRoll]; });
+
+  it('deals the Fangs\' damage at its minimum (3d4+7 -> 10 piercing) and regains 10, capped at maximum HP', async () => {
+    const item = realItem('Feed');
+    const victim = victimActor();
+    const w = world(item, { log: logOf(fangs), npcActor: { hp: 8, max: 30 }, foes: [{ id: 'f1', actor: victim }] });
+    w.actor.items = [item, melee('Dagger', 'dagger', '1d4+1', 'slashing'), melee('Fangs', 'fangs')];
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 10 });
+    expect(w.actor.system.attributes.hp.value).toBe(18);
+    expect(victim.applyDamage).toHaveBeenCalledTimes(1);
+    const [{ damage }] = victim.applyDamage.mock.calls[0];
+    expect(damage.evaluateOptions).toEqual({ minimize: true });
+    expect(damage.formula).toBe('(3d4+7)[piercing]');
+    expect(damage.total).toBe(10);
+    expect(result.text).toMatch(/takes 10 damage \(the minimum\)/);
+    expect(victim.system.attributes.hp.value).toBe(30);
+    expect(victim.getCondition('drained')).toBeNull(); // Feed drains nothing
+  });
+  it('caps the healing at maximum HP', async () => {
+    const item = realItem('Feed');
+    const w = world(item, { log: logOf(fangs), npcActor: { hp: 25, max: 30 }, foes: [{ id: 'f1', actor: victimActor() }] });
+    w.actor.items = [item, melee('Fangs', 'fangs')];
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 5 });
+  });
+  it('matches the limb by slug or by name', async () => {
+    const item = realItem('Feed');
+    const victim = victimActor();
+    const w = world(item, { log: logOf(fangs), npcActor: { hp: 8, max: 30 }, foes: [{ id: 'f1', actor: victim }] });
+    w.actor.items = [item, { ...melee('Fangs', null), slug: undefined }];
+    const { result } = await run(w, item);
+    expect(result.performed).toBe(true);
+    expect(victim.applyDamage).toHaveBeenCalledTimes(1);
+  });
+  it('applyEventHistory itself deals nothing and heals nothing without a target, or when the dependency deals nothing', async () => {
+    const entry = TABLE.find((x) => x.name === 'Feed');
+    const heal = vi.fn(async () => ({ performed: true, healed: 10 }));
+    const minimumStrikeDamage = vi.fn(async () => ({ performed: true, total: 10 }));
+    const combatant = { id: 'c1', actor: {} };
+    const ctx = (target) => ({ combatant, item: { name: 'Feed' }, entry, target });
+    expect(await applyEventHistory(ctx(null), { heal, minimumStrikeDamage })).toEqual({ performed: false });
+    expect(await applyEventHistory(ctx({ id: 'f1' }), { heal, minimumStrikeDamage })).toEqual({ performed: false }); // a target with no actor
+    expect(minimumStrikeDamage).not.toHaveBeenCalled();
+    const none = vi.fn(async () => ({ performed: false }));
+    expect(await applyEventHistory(ctx({ id: 'f1', actor: {} }), { heal, minimumStrikeDamage: none })).toEqual({ performed: false });
+    expect(heal).not.toHaveBeenCalled();
+    const ok = await applyEventHistory(ctx({ id: 'f1', name: 'Foe', actor: {} }), { heal, minimumStrikeDamage });
+    expect(minimumStrikeDamage).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), 'fangs'); // the limb the entry's requirement names
+    expect(ok).toMatchObject({ performed: true, healed: 10 });
+    expect(ok.text).toMatch(/Foe takes 10 damage/);
+  });
+  it('spends nothing and heals nothing when the Strike\'s damage cannot be read', async () => {
+    for (const items of [
+      [], // no melee item at all
+      [melee('Dagger', 'dagger')], // not the limb the Strike used
+      [{ ...melee('Fangs', 'fangs'), type: 'weapon' }], // only a melee item's damage rolls are read
+      [{ type: 'melee', name: 'Fangs', slug: 'fangs', system: { damageRolls: {} } }],
+      [{ type: 'melee', name: 'Fangs', slug: 'fangs', system: { damageRolls: { a: { damage: '', damageType: 'piercing' } } } }],
+      [{ type: 'melee', name: 'Fangs', slug: 'fangs', system: { damageRolls: { a: { damage: '3d4+7' } } } }],
+    ]) {
+      const item = realItem('Feed');
+      const victim = victimActor();
+      const w = world(item, { log: logOf(fangs), npcActor: { hp: 8, max: 30 }, foes: [{ id: 'f1', actor: victim }] });
+      w.actor.items = [item, ...items];
+      const live = await eventHistoryCandidate(w.combat, w.npc, item);
+      const result = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'eventHistory', itemId: item.id, targetId: live.targetId });
+      expect(result, JSON.stringify(items)).toMatchObject({ performed: false });
+      expect(victim.applyDamage).not.toHaveBeenCalled();
+      expect(w.actor.system.attributes.hp.value).toBe(8);
+    }
   });
 });
 

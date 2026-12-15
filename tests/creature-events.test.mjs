@@ -4,6 +4,7 @@ import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, emptyLog,
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
   getCreatureLog, setCreatureLog, clearCreatureEvents, sizeAtMost, predicateProblems, struckAndHitThisTurn,
+  strikeDamageFormula,
 } from "../scripts/creature-events.mjs";
 import { lastActionSatisfies } from "../scripts/npc-strike-shapes.mjs";
 import { initAgentTurnState, recordLastAction, lastActionTypeOf } from "../scripts/agent-candidates.mjs";
@@ -412,5 +413,41 @@ describe("a Spellstrike's Strike is a strike event (#1874)", () => {
   it("other feats (and the recharge kinds) stay ability events", () => {
     expect(buildEvent({ type: "feat", kind: "spellstrikeRecharge", name: "Recharge Spellstrike" }, { performed: true }, meta()).kind).toBe("ability");
     expect(buildEvent({ type: "feat", kind: "targetedAction", name: "X", targetId: "orc" }, { performed: true }, meta()).kind).toBe("ability");
+  });
+});
+
+describe("strikeDamageFormula (#1587)", () => {
+  const melee = (name, slug, rolls) => ({ type: "melee", name, slug, system: { damageRolls: rolls } });
+  const fangs = melee("Fangs", "fangs", { a: { damage: "3d4+7", damageType: "piercing" } });
+  it("reads the named melee item's damage rolls as one typed DamageRoll formula", () => {
+    expect(strikeDamageFormula([melee("Dagger", "dagger", { x: { damage: "1d4", damageType: "slashing" } }), fangs], "fangs")).toBe("(3d4+7)[piercing]");
+    expect(strikeDamageFormula([melee("Claw", "claw", { a: { damage: "1d6+2", damageType: "slashing" }, b: { damage: "1d6", damageType: "fire" } })], "claw")).toBe("(1d6+2)[slashing] + (1d6)[fire]");
+  });
+  it("reads the live shape: a null slug, spaced formulas, null categories and two rolls (a live Jaws item)", () => {
+    const live = { type: "melee", name: "Jaws", slug: null, system: { damageRolls: { JGwhH2NpE2DVcmjj: { damage: "2d12 + 7", damageType: "piercing", category: null }, jzrOMpQFoNM0Ws7a: { damage: "1d6", damageType: "spirit", category: null } } } };
+    expect(strikeDamageFormula([live], "jaws")).toBe("(2d12 + 7)[piercing] + (1d6)[spirit]");
+    const cat = { ...live, system: { damageRolls: { a: { damage: "1d6", damageType: "fire", category: "persistent" }, b: { damage: "1d4", damageType: "fire", category: "precision" } } } };
+    expect(strikeDamageFormula([cat], "jaws")).toBe("(1d6)[persistent,fire] + (1d4)[precision,fire]");
+  });
+  it("matches the limb by slug or by name, normalised like the log's limb, in an Array, a Set or a Collection-like", () => {
+    expect(strikeDamageFormula(new Set([fangs]), "Fang")).toBe("(3d4+7)[piercing]");
+    expect(strikeDamageFormula({ [Symbol.iterator]: function* () { yield fangs; } }, "fangs")).toBe("(3d4+7)[piercing]");
+    expect(strikeDamageFormula([melee("Bite", "fangs", fangs.system.damageRolls)], "fangs")).toBe("(3d4+7)[piercing]"); // slug differs from the name
+    expect(strikeDamageFormula([melee("Fangs", undefined, fangs.system.damageRolls)], "fangs")).toBe("(3d4+7)[piercing]"); // name only
+    expect(strikeDamageFormula([melee("Fangs", null, fangs.system.damageRolls)], "fangs")).toBe("(3d4+7)[piercing]");
+  });
+  it("is null for another limb, a non-melee item, no rolls, a roll missing its damage or type, or no limb", () => {
+    expect(strikeDamageFormula([fangs], "claw")).toBeNull();
+    expect(strikeDamageFormula([{ ...fangs, type: "weapon" }], "fangs")).toBeNull();
+    expect(strikeDamageFormula([melee("Fangs", "fangs", {})], "fangs")).toBeNull();
+    expect(strikeDamageFormula([melee("Fangs", "fangs", undefined)], "fangs")).toBeNull();
+    expect(strikeDamageFormula([melee("Fangs", "fangs", { a: { damage: "3d4+7" } })], "fangs")).toBeNull();
+    expect(strikeDamageFormula([melee("Fangs", "fangs", { a: { damage: "  ", damageType: "piercing" } })], "fangs")).toBeNull();
+    expect(strikeDamageFormula([melee("Fangs", "fangs", { a: { damage: "3d4+7", damageType: "piercing" }, b: { damage: "1d6" } })], "fangs")).toBeNull();
+    expect(strikeDamageFormula([fangs], undefined)).toBeNull();
+    expect(strikeDamageFormula([fangs], "")).toBeNull();
+    expect(strikeDamageFormula([melee("", "", fangs.system.damageRolls)], "")).toBeNull();
+    expect(strikeDamageFormula(null, "fangs")).toBeNull();
+    expect(strikeDamageFormula([null, undefined], "fangs")).toBeNull();
   });
 });

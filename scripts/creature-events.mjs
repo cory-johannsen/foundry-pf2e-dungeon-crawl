@@ -162,6 +162,29 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
   return true;
 }
 
+/**
+ * #1587: the damage formula of the melee item the Strike used (`limb`, the event's limb: the item's slug or name,
+ * compared with `normLimb`), as one DamageRoll formula string, or null when it cannot be read. `items` is the
+ * actor's item collection (an Array, a Collection or a Set). A `melee` item's `system.damageRolls` is a record
+ * keyed by id, each `{ damage, damageType, category }` (category is null for plain damage live); every roll must carry both as non-empty strings (a missing type
+ * would change which resistance applies, so it is unreadable, not guessed). Closed world.
+ */
+export function strikeDamageFormula(items, limb) {
+  const want = normLimb(limb);
+  if (!want) return null;
+  const melee = Array.from(items ?? []).find((i) => i?.type === "melee" && [i.slug, i.name].some((n) => n != null && normLimb(n) === want));
+  const rolls = Object.values(melee?.system?.damageRolls ?? {});
+  if (!rolls.length) return null;
+  const parts = [];
+  for (const r of rolls) {
+    if (typeof r?.damage !== "string" || !r.damage.trim() || typeof r?.damageType !== "string" || !r.damageType.trim()) return null;
+    // a roll's category (persistent, precision, splash) leads the bracket, as the system writes it; the live value is null for plain damage
+    const tags = typeof r.category === "string" && r.category.trim() ? `${r.category.trim()},${r.damageType.trim()}` : r.damageType.trim();
+    parts.push(`(${r.damage.trim()})[${tags}]`);
+  }
+  return parts.join(" + ");
+}
+
 /** `usedAbilityRecently`: an entry of that name in the window (minute = within 60 s of `worldTime`). Its
  * event kind defaults to `ability`; #1864's optional `kind` names another (`strike`, `move`, ...) or `any`
  * (a move-plus-Strike ability logs as the kind of its candidate, so the row cannot assume one). */

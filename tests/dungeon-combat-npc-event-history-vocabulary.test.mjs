@@ -181,6 +181,84 @@ describe('Feast on Illness (#1688)', () => {
   });
 });
 
+describe('Suck Blood, the Giant Flea (#1587)', () => {
+  const proboscis = (over) => ev({ limb: 'proboscis', name: 'proboscis', ...over });
+  it('is offered after a successful proboscis Strike on a live target, targeting it', async () => {
+    const item = realItem('Suck Blood');
+    const out = await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(proboscis()), foes: [FOE] });
+    expect(out).toEqual([expect.objectContaining({ family: 'eventHistory', name: 'Suck Blood', cost: 1, targetId: 'f1', affectedIds: ['f1'] })]);
+    expect(out[0].summary).toMatch(/regains 5 HP/);
+    expect(out[0].summary).toMatch(/drained 1/);
+  });
+  it('is offered after a critical hit too', async () => {
+    const item = realItem('Suck Blood');
+    const out = await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(proboscis({ outcome: 'criticalSuccess' })), foes: [FOE] });
+    expect(out).toHaveLength(1);
+  });
+  it('is not offered after a miss, another limb, another last action or with an empty log', async () => {
+    const item = realItem('Suck Blood');
+    const a = npc({ items: [item], hp: 5, maxHp: 20 });
+    expect(await offered(a, { log: logOf(proboscis({ outcome: 'failure', damagedIds: [] })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(proboscis({ outcome: 'criticalFailure', damagedIds: [] })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(proboscis({ limb: 'claw', name: 'claw' })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(proboscis(), ev({ kind: 'move', name: 'stride', targetIds: [], damagedIds: [], move: { mode: 'land', feet: 20 } })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: null, foes: [FOE] })).toEqual([]);
+  });
+  it('is not offered when the target is dead, gone or immune to the ability', async () => {
+    const item = realItem('Suck Blood');
+    const a = npc({ items: [item], hp: 5, maxHp: 20 });
+    expect(await offered(a, { log: logOf(proboscis()), foes: [{ ...FOE, defeated: true }] })).toEqual([]);
+    expect(await offered(a, { log: logOf(proboscis()), foes: [] })).toEqual([]);
+    const immune = { ...FOE, actor: foe([], { flags: { 'pf2e-dungeon-crawl': { abilityImmunity: { 'suck-blood': 5000 } } } }) };
+    expect(await offered(a, { log: logOf(proboscis()), foes: [immune] })).toEqual([]);
+  });
+  it('is not offered when its text has changed', async () => {
+    const item = realItem('Suck Blood');
+    item.system.description.value = item.system.description.value.replace('regains', 'regains an extra');
+    expect(await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(proboscis()), foes: [FOE] })).toEqual([]);
+  });
+  it('is still offered at full HP: the victim is drained whatever the flea regains', async () => {
+    const item = realItem('Suck Blood');
+    expect(await offered(npc({ items: [item], hp: 20, maxHp: 20 }), { log: logOf(proboscis()), foes: [FOE] })).toHaveLength(1);
+  });
+  it('reads the live token and Set-shaped conditions of the foe', async () => {
+    const item = realItem('Suck Blood');
+    const live = { ...FOE, actor: foe([], { conditions: new Set(), system: { traits: { value: new Set(['humanoid']) } } }) };
+    const out = await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(proboscis()), foes: [live] });
+    expect(out).toHaveLength(1);
+  });
+});
+
+describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
+  const fangs = (over) => ev({ limb: 'fangs', name: 'fangs', ...over });
+  it('is offered after a successful fangs Strike that damaged a live target, targeting it', async () => {
+    const item = realItem('Feed');
+    const out = await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(fangs()), foes: [FOE] });
+    expect(out).toEqual([expect.objectContaining({ family: 'eventHistory', name: 'Feed', cost: 1, targetId: 'f1', affectedIds: ['f1'] })]);
+    expect(out[0].summary).toMatch(/minimum Strike damage/);
+    expect(out[0].summary).toMatch(/regains 10 HP/);
+  });
+  it('is not offered after a miss, a hit that dealt no damage, a dagger Strike or another action', async () => {
+    const item = realItem('Feed');
+    const a = npc({ items: [item], hp: 5, maxHp: 20 });
+    expect(await offered(a, { log: logOf(fangs({ outcome: 'failure', damagedIds: [] })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(fangs({ damagedIds: [] })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(fangs({ limb: 'dagger', name: 'dagger' })), foes: [FOE] })).toEqual([]);
+    expect(await offered(a, { log: logOf(fangs(), ev({ kind: 'ability', name: 'Other', targetIds: [], damagedIds: [] })), foes: [FOE] })).toEqual([]);
+  });
+  it('is still offered at full HP (the minimum damage lands whatever it regains)', async () => {
+    const item = realItem('Feed');
+    expect(await offered(npc({ items: [item], hp: 20, maxHp: 20 }), { log: logOf(fangs()), foes: [FOE] })).toHaveLength(1);
+  });
+  it('is not offered when the victim is dead or gone, or when the text has changed', async () => {
+    const item = realItem('Feed');
+    expect(await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(fangs()), foes: [{ ...FOE, defeated: true }] })).toEqual([]);
+    expect(await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(fangs()), foes: [] })).toEqual([]);
+    item.system.description.value = item.system.description.value.replace('minimum', 'maximum');
+    expect(await offered(npc({ items: [item], hp: 5, maxHp: 20 }), { log: logOf(fangs()), foes: [FOE] })).toEqual([]);
+  });
+});
+
 describe('Keep Up With Me! (#1688)', () => {
   const strike = ev();
   const ally = (id, square, extra = {}) => ({ id, square, actor: { ...foe(), type: 'npc', ...extra } });

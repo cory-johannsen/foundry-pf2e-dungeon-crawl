@@ -4,7 +4,7 @@ import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { PREDICATE_TYPES } from "../scripts/creature-events.mjs";
 import {
-  validateEventTable, matchEventEntry, getEventTable, setEventTable, LEFT_OUT,
+  validateEventTable, matchEventEntry, getEventTable, setEventTable, LEFT_OUT, DEFERRED,
 } from "../scripts/npc-event-history.mjs";
 
 // #1688: the reviewed event-history ability table, pinned per item by descriptionHash,
@@ -22,16 +22,16 @@ const entryOfActor = (actor) => matchEventEntry(entries, itemOf(byActor(actor)))
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 13 built texts (13 creatures) and the 7 left-out items", () => {
-    expect(slice.entries).toHaveLength(13);
-    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(13);
+  it("holds the 15 built texts (15 creatures), the 7 left-out items and the deferred Flea Swarm", () => {
+    expect(slice.entries).toHaveLength(15);
+    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(15);
     expect(slice.leftOut).toHaveLength(7);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f))).toBe(f.descriptionHash);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
     expect(counts).toEqual({
       "Paracountess's Parry": 1, "Rime Shield": 4, "Soulfire Inhalation": 2, "Feed on Blood": 1, "Feast on Illness": 1,
-      "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1,
+      "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 1, "Feed": 1,
     });
   });
 });
@@ -88,6 +88,9 @@ describe("the shipped table", () => {
       Tendriculos: [1, [{ type: "heldCreatureTookDamage", source: "swallowed", noOtherAction: true }]],
       Caulborn: [1, [{ type: "lastActionWas", kind: "strike", limb: "hand", success: true }]],
       Natbakh: [1, [{ type: "lastActionWas", kind: "strike", limb: "jaws", success: true, damaged: true }]],
+      // #1587: the Giant Flea needs a successful proboscis Strike; the Vampire Rival Necromancer a successful fangs Strike that dealt damage
+      "Giant Flea": [1, [{ type: "lastActionWas", kind: "strike", limb: "proboscis", success: true }]],
+      "Vampire Rival Necromancer": [1, [{ type: "lastActionWas", kind: "strike", limb: "fangs", success: true, damaged: true }]],
     };
     for (const [actor, [cost, req]] of Object.entries(want)) {
       const e = entryOfActor(actor.replace(/^(Rime Dragon \(\w+).*/, "$1"));
@@ -128,6 +131,8 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
     const heal = (name) => withText(name).map(({ e, text }) => [e.heal, [...text.matchAll(/@Damage\[(\d+d?\d*)\[healing\]\]/g)].map((m) => m[1])]);
     expect(heal("Feed on Blood")).toEqual([[{ formula: "4" }, ["4"]]]);
     expect(heal("Rampant Growth")).toEqual([[{ formula: "3d8" }, ["3d8"]]]);
+    expect(heal("Suck Blood")).toEqual([[{ formula: "5" }, ["5"]]]); // #1587: the Giant Flea
+    expect(heal("Feed")).toEqual([[{ formula: "10" }, ["10"]]]); // #1587: the Vampire Rival Necromancer
     for (const [h, found] of heal("Soulfire Inhalation")) {
       expect(h).toEqual({ perDamaged: 10, excessAsTempHp: true, tempHpMinutes: 1 });
       expect(found).toEqual(["10"]);
@@ -188,6 +193,16 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
     const [fb] = withText("Feed on Blood");
     expect(fb.e.rider).toEqual({ kind: "condition", slug: "drained", value: 1, endsOnHealing: true });
     expect(fb.text).toMatch(/Drained 1\}[^]*until it receives healing of any kind or amount/);
+    // #1587: Drained 1 with no until-healed clause (so no endsOnHealing); Feed drains nothing but deals the Fangs' minimum damage
+    const [sb] = withText("Suck Blood");
+    expect(sb.e.rider).toEqual({ kind: "condition", slug: "drained", value: 1 });
+    expect(sb.text).toMatch(/becomes @UUID\[[^\]]*\]\{Drained 1\}[^]*regains @Damage\[5\[healing\]\]/);
+    expect(sb.text).not.toMatch(/until it receives healing/);
+    const [fd] = withText("Feed");
+    expect(fd.e.rider).toBeUndefined();
+    expect(fd.e.damage).toEqual({ kind: "minimumOfStrike" });
+    expect(fd.text).toMatch(/dealing minimum jaws damage and regaining @Damage\[10\[healing\]\]/);
+    for (const x of entries.filter((y) => y.name !== "Feed")) expect(x.damage, x.key).toBeUndefined();
     const [ku] = withText("Keep Up With Me!");
     expect(ku.e.rider).toEqual({ kind: "allyEffect", rangeFeet: 30, excludeTraits: ["troop"] });
     expect(ku.text).toMatch(/one ally within 30 feet/);
@@ -198,6 +213,21 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
   it("only Drain Dreams carries a frequency (once per round, as its item says)", () => {
     for (const e of entries.filter((x) => x.name !== "Drain Dreams")) expect(e.frequency, e.key).toBeUndefined();
     for (const f of slice.entries) expect(f.item.system.frequency?.max ?? null, f.name).toBe(f.name === "Drain Dreams" ? 1 : null);
+  });
+});
+
+describe("the deferred Flea Swarm Suck Blood (#1587, blocked on #2799)", () => {
+  it("is listed with the hash of its real text, a reason naming #2799, and matches no entry", () => {
+    expect(DEFERRED).toHaveLength(1);
+    const [d] = DEFERRED;
+    const f = slice.deferred[0];
+    expect(d).toMatchObject({ name: "Suck Blood", descriptionHash: f.descriptionHash });
+    expect(descriptionHash(textOf(f))).toBe(d.descriptionHash);
+    expect(d.reason).toMatch(/Swarming Bites[^]*#2799/);
+    expect(textOf(f)).toMatch(/last action was Swarming Bites/);
+    expect(matchEventEntry(entries, itemOf(f))).toBeNull();
+    // the Giant Flea's Suck Blood is a different text and still matches its own entry
+    expect(entryOfActor("Giant Flea")).toBeTruthy();
   });
 });
 
@@ -273,6 +303,9 @@ describe("validateEventTable", () => {
       { ...good, tempHp: 0 },
       { ...good, heal: { formula: "lots" } },
       { ...good, heal: { perDamaged: 10 } },
+      { ...good, damage: { kind: "maximumOfStrike" } },
+      { ...good, damage: "minimumOfStrike" },
+      { ...good, damage: { kind: "minimumOfStrike", extra: 1 } },
       { ...good, frequency: { max: 1, per: "fortnight" } },
       { ...good, key: "parry" },
       { ...good, reviewer: "" },
