@@ -16,8 +16,8 @@ export const RAGE_MARKER_SLUG = "module-rage";
 export const RAGE_FLAG = "rage";
 /** #2834: the Drunkard's text bars the rage's temporary HP for a minute after it ends: the module effect that marks it (its slug and
  * its flag under the module id) and the check the temp HP grant makes. */
-export const RAGE_TEMP_LOCKOUT_SLUG = "module-rage-temp-lockout";
-export const RAGE_TEMP_LOCKOUT_FLAG = "tempHpLockout";
+export const RAGE_TEMP_LOCKOUT_SLUG = "module-rage-temp-lockout"; // OWNER APPROVAL NEEDED: the name is the module's own, not in the rules text
+export const RAGE_TEMP_LOCKOUT_FLAG = "tempHpLockout"; // OWNER APPROVAL NEEDED: the name is the module's own, not in the rules text
 export const END_CONDITIONS = Object.freeze(["duration", "noPerceivedEnemies", "unconscious", "combatEnd"]);
 /** What a raging creature may still do among concentrate actions, as the item's own text words it: `none` has
  * no ban, `all` bans every concentrate action, the rest keep exactly Seek, rage-trait actions and/or Casting a
@@ -87,6 +87,9 @@ export const DAMAGE_TAKEN = "damageTaken";
 /** #2834: "The drunkard is drunk" (the Drunkard's Drunken Rage). The module tracks no drunk state: it holds unless the GM marked the
  * creature sober (the actor flag `sober`, see combat-leaves-3.mjs). No other field. */
 export const DRUNK = "drunk";
+/** #2834: the actor flag (under the module id) the GM sets to true to mark a creature sober. OWNER APPROVAL NEEDED: the rules text has no
+ * such mechanism, and the module tracks no drunk state; this is the only way a creature stops being "drunk". */
+export const SOBER_FLAG = "sober";
 
 function requirementValid(r) {
   if (!isObj(r)) return false;

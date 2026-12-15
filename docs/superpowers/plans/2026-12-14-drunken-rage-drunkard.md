@@ -53,11 +53,11 @@ Type branches: drunk versus marked sober; Fatigued; already raging; a second rag
 **Interfaces:**
 - Produces: the requirement `{ type: "drunk" }`; the entry field `tempHpLockoutSeconds`; `grantedTempHp(entry, actor)` is 0 while the actor carries the lockout effect.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read a Drunkard from the world; print its Drunken Rage hash, `system.actions.value` and the rage marker effect's `system.duration` shape from a started rage (so the lockout effect copies it); record on the ticket.
-- [ ] **Step 2: Write the failing tests.** The row loads, matches the real item, and a changed text drops it; offered to a drunk, un-Fatigued, un-raging Drunkard, not when sober-flagged, Fatigued or raging; the marker rules carry temp HP 6, `FlatModifier` damage +4 (melee), AC -1, the Seek-only concentrate ban and no Dismiss entry; at the end (duration, Unconscious, combat end) no Fatigued is applied, no cooldown recharge is set, and a lockout effect with a 60-second expiry exists; a second rage while it exists starts but `grantedTempHp` is 0 and the temp HP is unchanged; after the expiry it grants 6 again; the Brawler row's behaviour is unchanged. Run `npx vitest run tests/npc-rage-drunkard.test.mjs tests/npc-rage.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2834): the Drunkard's Drunken Rage`.
+- [ ] **Step 1 (live gate, worker, read-only):** read a Drunkard from the world; print its Drunken Rage hash, `system.actions.value` and the rage marker effect's `system.duration` shape from a started rage (so the lockout effect copies it); record on the ticket. (SKIPPED by the worker: no live query was needed; the lockout copies `timedEffectDuration`, the shape `timed-fatigued.mjs` uses. Unverified live.)
+- [x] **Step 2: Write the failing tests.** The row loads, matches the real item, and a changed text drops it; offered to a drunk, un-Fatigued, un-raging Drunkard, not when sober-flagged, Fatigued or raging; the marker rules carry temp HP 6, `FlatModifier` damage +4 (melee), AC -1, the Seek-only concentrate ban and no Dismiss entry; at the end (duration, Unconscious, combat end) no Fatigued is applied, no cooldown recharge is set, and a lockout effect with a 60-second expiry exists; a second rage while it exists starts but `grantedTempHp` is 0 and the temp HP is unchanged; after the expiry it grants 6 again; the Brawler row's behaviour is unchanged. Run `npx vitest run tests/npc-rage-drunkard.test.mjs tests/npc-rage.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2834): the Drunkard's Drunken Rage`.
 
 ---
 
@@ -67,10 +67,10 @@ Type branches: drunk versus marked sober; Fatigued; already raging; a second rag
 - Modify: `tests/fixtures/npc-self-ability-audit.json` and its coverage test (the Drunkard's Drunken Rage row moves to offered; raise `MIN_OFFERED_COUNT`), `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: "Drunken Rage" to #2834 if #2833's plan has not already moved it)
 - Test: `tests/npc-rage-drunkard-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement): through the real vocabulary builder and dispatcher a Drunkard is offered Drunken Rage and, when chosen, gains the marker and 6 temp HP. Run: FAIL before Task 1, PASS after.
-- [ ] **Step 2: Update the audit fixture and counts**; run the coverage tests. PASS. Run each mutation once by hand and note on the ticket.
-- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Drunkard rages (6 temp HP, +4 melee damage, -1 AC), the rage ends at 60 seconds with no Fatigued, a second rage within the minute grants no temp HP. Record on the ticket.
-- [ ] **Step 4: Commit** `feat(#2834): audit row`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2834, stays open"). Do not hand-bump `module.json`.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement): through the real vocabulary builder and dispatcher a Drunkard is offered Drunken Rage and, when chosen, gains the marker and 6 temp HP. Run: FAIL before Task 1, PASS after.
+- [x] **Step 2: Update the audit fixture and counts**; run the coverage tests. PASS. Run each mutation once by hand and note on the ticket.
+- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Drunkard rages (6 temp HP, +4 melee damage, -1 AC), the rage ends at 60 seconds with no Fatigued, a second rage within the minute grants no temp HP. Record on the ticket. (SKIPPED by the worker: needs live Foundry writes; for the owner.)
+- [x] **Step 4: Commit** `feat(#2834): audit row`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2834, stays open"). Do not hand-bump `module.json`.
 
 ---
 
