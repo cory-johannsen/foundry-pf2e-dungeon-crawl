@@ -2512,8 +2512,8 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     if (entry.rider?.kind !== "allyEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
   }
   let targetId = null;
-  if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes") {
-    // the rider's target is the last action's first target, still standing and not immune
+  if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes" || entry.damage) {
+    // the rider's (or the minimum damage's) target is the last action's first target, still standing and not immune
     const target = combatantById(combat, last?.targetIds?.[0]);
     if (!target || target.isDefeated || !target.actor || hasAbilityImmunity(target.actor, slug)) return null;
     targetId = target.id;

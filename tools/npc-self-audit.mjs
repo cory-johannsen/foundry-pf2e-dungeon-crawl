@@ -184,7 +184,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
   // An array lists every owning ticket, ascending (an ability in two groups).
-  "Suck Blood": 1688,
+  "Suck Blood": 2799, // #1587: the Giant Flea is modeled (event-history); the Flea Swarm's waits for a Swarming Bites executor (#2799)
   "Feed": 1688,
   "Blood Soak": 2088, // #2088: Redcap, Shankfingers, Carl the Cobbler and Redcap Cavalry are modeled (corpse table); the Redcap Brigade's troop-segment text is left out
   "Bloodletting": 2088, // #2088: Father Skinsaw is modeled (trigger table, nearbyPersistentBleed); the other eight texts are different abilities

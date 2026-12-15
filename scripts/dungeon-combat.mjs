@@ -245,7 +245,7 @@ import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
-  lastActionWas, usedAbilityRecently, heldCreatureTookDamage, struckAndHitThisTurn,
+  lastActionWas, usedAbilityRecently, heldCreatureTookDamage, struckAndHitThisTurn, strikeDamageFormula,
 } from "./creature-events.mjs"; // #1688
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
@@ -13083,6 +13083,15 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
     },
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    // #1587 Feed: the Strike's own damage rolls evaluated minimised, applied once (resistances and weaknesses honoured by applyDamage).
+    minimumStrikeDamage: async (victim, limb) => {
+      const formula = strikeDamageFormula(combatant.actor?.items, limb);
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      if (!formula || !DamageRollClass) return { performed: false };
+      const roll = await new DamageRollClass(formula).evaluate({ minimize: true });
+      await applyBasicSaveDamage(roll, "failure", victim, combatant);
+      return { performed: true, total: roll.total };
+    },
     conditionValue: (actor, condition) => actor.getCondition?.(condition)?.value ?? 0,
     raiseCondition: async (actor, condition, value, flags = null) => {
       const existing = actor.getCondition?.(condition) ?? null;

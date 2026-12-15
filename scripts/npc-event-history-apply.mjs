@@ -19,7 +19,8 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
  *  createEffect(recipient, uuid) -> boolean; grantTempHp(actor, amount); heal(formula) -> { performed, healed };
  *  raiseCondition(actor, slug, value, flags?) -> { applied }; conditionValue(actor, slug) -> number;
  *  removeCondition(actor, slug); lowerCondition(actor, slug, by); rollSave(target, descriptor) -> outcome | null;
- *  recordExpiry(combat, entry); writeImmunity(target, seconds); now() -> world seconds.
+ *  recordExpiry(combat, entry); writeImmunity(target, seconds); now() -> world seconds;
+ *  minimumStrikeDamage(target, limb) -> { performed, total? } (#1587: the Strike's damage at its minimum).
  * Returns `{ performed, healed?, text, tone, target?, gmNote? }`; `performed: false` means nothing was spent.
  */
 export async function applyEventHistory(ctx, deps) {
@@ -38,6 +39,16 @@ export async function applyEventHistory(ctx, deps) {
     if (!outcome) return { performed: false };
     saved = outcome;
     done = true;
+  }
+
+  // #1587 Feed: the last Strike's own damage at its minimum, before the heal; nothing is spent when it cannot be dealt.
+  if (entry.damage?.kind === "minimumOfStrike") {
+    if (!target?.actor) return { performed: false };
+    const limb = entry.requirements.find((r) => r.type === "lastActionWas" && r.limb)?.limb;
+    const dealt = await deps.minimumStrikeDamage(target, limb);
+    if (!dealt?.performed) return { performed: false };
+    done = true;
+    parts.push(`${nameOf(target)} takes ${dealt.total} damage (the minimum)`);
   }
 
   if (entry.heal) {

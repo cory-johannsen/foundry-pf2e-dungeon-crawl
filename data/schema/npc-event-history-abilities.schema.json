@@ -162,7 +162,7 @@
       "type": "object",
       "required": ["key", "name", "descriptionHash", "cost", "requirements", "reviewer", "fixture"],
       "additionalProperties": false,
-      "anyOf": [{ "required": ["effect"] }, { "required": ["tempHp"] }, { "required": ["heal"] }, { "required": ["rider"] }],
+      "anyOf": [{ "required": ["effect"] }, { "required": ["tempHp"] }, { "required": ["heal"] }, { "required": ["rider"] }, { "required": ["damage"] }],
       "properties": {
         "key": { "type": "string", "pattern": "^event-history\\|[a-z0-9-]+$" },
         "name": { "type": "string", "minLength": 1 },
@@ -188,6 +188,12 @@
           ]
         },
         "rider": { "$ref": "#/definitions/rider" },
+        "damage": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "minimumOfStrike" } }
+        },
         "frequency": {
           "type": "object",
           "required": ["max", "per"],

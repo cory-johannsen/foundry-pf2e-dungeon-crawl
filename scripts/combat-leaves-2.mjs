@@ -2032,6 +2032,7 @@ export function eventHistoryEntry(combat, combatant, item, { entry, targetId, da
   if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
   if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
   else if (entry.heal) parts.push(`regains ${entry.heal.formula} HP`);
+  if (entry.damage) parts.push(`deals ${who(targetId)} minimum Strike damage`);
   const r = entry.rider;
   if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
   if (r?.kind === "healConditions") parts.push(`removes ${r.remove.join(" and ")}${r.reduce ? ` and lowers ${r.reduce.slug} by ${r.reduce.by}` : ""}`);

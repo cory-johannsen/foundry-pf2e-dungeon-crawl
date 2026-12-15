@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1688: reviewed event-history ability variants (every pf2e 8.7.2 text of the nine abilities in tests/fixtures/npc-event-history-slice.json, 13 texts). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are the closed predicate set of scripts/creature-events.mjs; cost 0 is a free action. The items left out and why are LEFT_OUT in scripts/npc-event-history.mjs.",
+  "note": "#1688: reviewed event-history ability variants (every pf2e 8.7.2 text of the nine abilities in tests/fixtures/npc-event-history-slice.json, 13 texts; #1587 adds the Giant Flea Suck Blood and the Vampire Rival Necromancer Feed). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are the closed predicate set of scripts/creature-events.mjs; cost 0 is a free action. The items left out and why are LEFT_OUT in scripts/npc-event-history.mjs.",
   "entries": [
     {
       "key": "event-history|paracountesss-parry",
@@ -392,6 +392,50 @@
         "name": "Drain Dreams",
         "cost": 1,
         "descriptionHash": "1e2785f612dddc"
+      }
+    },
+    {
+      "key": "event-history|suck-blood-giant-flea",
+      "name": "Suck Blood",
+      "descriptionHash": "16b5fc1c141609",
+      "cost": 1,
+      "requirements": [
+        { "type": "lastActionWas", "kind": "strike", "limb": "proboscis", "success": true }
+      ],
+      "heal": {
+        "formula": "5"
+      },
+      "rider": {
+        "kind": "condition",
+        "slug": "drained",
+        "value": 1
+      },
+      "reviewer": "#1587 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Giant Flea; last action was a successful proboscis Strike (the text does not require damage); the victim becomes Drained 1 and the flea regains @Damage[5[healing]]; no until-healed clause, so no endsOnHealing; a victim already Drained keeps the system's stacking",
+      "fixture": {
+        "name": "Suck Blood",
+        "cost": 1,
+        "descriptionHash": "16b5fc1c141609"
+      }
+    },
+    {
+      "key": "event-history|feed-vampire-rival-necromancer",
+      "name": "Feed",
+      "descriptionHash": "0caac664d4f68f",
+      "cost": 1,
+      "requirements": [
+        { "type": "lastActionWas", "kind": "strike", "limb": "fangs", "success": true, "damaged": true }
+      ],
+      "damage": {
+        "kind": "minimumOfStrike"
+      },
+      "heal": {
+        "formula": "10"
+      },
+      "reviewer": "#1587 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Vampire Rival Necromancer; most recent action was a successful jaws (the Fangs melee item) Strike that dealt damage; it deals minimum jaws damage (the Fangs' damage rolls evaluated minimised, 3d4+7 piercing = 10, applied as a second damage application) and regains @Damage[10[healing]]; the Strike's modifiers from effects are not included",
+      "fixture": {
+        "name": "Feed",
+        "cost": 1,
+        "descriptionHash": "0caac664d4f68f"
       }
     }
   ]

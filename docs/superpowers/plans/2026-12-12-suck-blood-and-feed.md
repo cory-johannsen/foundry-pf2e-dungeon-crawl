@@ -18,6 +18,13 @@
 - Foundry 14 only. Runtime change (`scripts/` and `data/`): world reload, no restart. The worker bumps `module.json` `version` (fetch first, never reuse a number) and the manifest `download` URL. This plan PR is docs-only and does not bump.
 - "Refs #1587, stays open". No closing keyword even negated.
 
+## Changes at execution (worker-2, accepted by the dispatcher)
+
+- Tasks 1 and 3 are built; Task 2 is deferred to #2799 (above). Version steps are dropped (#2386).
+- **No full-HP refusal exists, and none is wanted.** The plan assumed the offer is refused at full HP. The code offers every heal entry; the drain and the minimum damage still land, and the heal reports 0. The tests pin this (offered at full HP; `healed: 0`).
+- Feed's damage reads the melee item named by the entry's `lastActionWas.limb` (slug or name: the live `slug` is `null`, so the name carries it), with the live `damageRolls` shape (`{ damage, damageType, category }`, category null for plain damage). The helper is `strikeDamageFormula` in `scripts/creature-events.mjs`; the roll is evaluated with `{ minimize: true }` and applied once through `applyBasicSaveDamage(roll, "failure", ...)` (full damage, resistances honoured, defeat seam run). The Strike's modifiers from effects are not included.
+- A heal at full HP spends the action; the audit's `Suck Blood` ticket moves from #1688 to #2799 (the swarm), and the Giant Flea and Feed rows move to `handledElsewhere` (`MIN_OFFERED_COUNT` unchanged: +0).
+
 ## Review Focus
 
 - A miss, or a proboscis Strike that did not hit, does not offer Giant Flea's Suck Blood; neither does a different action as the last one (Task 1).
@@ -56,7 +63,10 @@
 
 ---
 
-### Task 2: Flea Swarm's Suck Blood (rider on every damaged victim)
+### Task 2 (deferred to #2799): Flea Swarm's Suck Blood (rider on every damaged victim)
+
+> **Deferred to #2799.** Not built in #1587: the swarm's Requirement is "last action was Swarming Bites, and it dealt damage", and Swarming Bites has no executor (no `@Template`, so neither a save ability nor a breath weapon; the Mandragora Swarm's Blood Drain is blocked the same way), so that action can never be in the event log and the entry would be unreachable. The design below is kept for whoever builds the Swarming Bites executor under #2799 (`heal.perDamaged` without temporary HP, `rider.targets: "damaged"`). The real text is pinned in `tests/fixtures/npc-event-history-slice.json` under `deferred`, and `DEFERRED` in `scripts/npc-event-history.mjs` lists it; the audit's `Suck Blood` ticket is #2799.
+
 
 **Files:**
 - Modify: `scripts/npc-event-history.mjs` (`healProblems`, `riderProblems`), `scripts/npc-event-history-apply.mjs` (the `condition` rider branch of `applyEventHistory`), `scripts/dungeon-combat.mjs` (`eventHistoryCandidate` ~16050, `applyNpcEventHistory` ~25905: the victim list), `data/npc-event-history-abilities.json`, `data/schema/npc-event-history-abilities.schema.json`, `tests/fixtures/npc-event-history-slice.json`
