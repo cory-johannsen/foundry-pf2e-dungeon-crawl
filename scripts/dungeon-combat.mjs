@@ -109,7 +109,7 @@ import {
   loadRiderTable, getRiderTable, matchRiderEntry, divineWeaponEntryFor, rollBreachType, breachEffectSource, mergeExtraRules, describeBreachTable, hasRiderEffect, riderEffectFlag,
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
-import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { applyDrain, describeDrainOffer, grantDrainEffect } from "./npc-drain-apply.mjs"; // #1684
 import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
 import { loadMoveSaveTable } from "./npc-move-save.mjs";
 import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #2380
@@ -13286,6 +13286,7 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
     grantTempHp: writeLargerTempHp,
+    grantEffect: grantDrainEffect, // #2847
   };
   return applyDrain({ combatant, item, entry, target, grabbed, dc }, deps);
 }

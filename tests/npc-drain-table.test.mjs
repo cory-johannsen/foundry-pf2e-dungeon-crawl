@@ -52,10 +52,10 @@ describe("the shipped table", () => {
     expect(problems).toEqual([]);
     expect(entries).toHaveLength(raw.entries.length);
   });
-  it("has one entry per distinct in-scope text: 25 Drink Blood (24 plus the Blood Hag's Drain Blood), 9 Drink Essence, 2 Slurp Blood", () => {
+  it("has one entry per distinct in-scope text: 26 Drink Blood (25 plus the Blood Hag's Drain Blood; #2847 adds Vikandian's), 9 Drink Essence, 2 Slurp Blood", () => {
     const hashes = new Set(slice.entries.filter(inScope).map(hashOf));
     const left = new Set(slice.entries.filter((f) => inScope(f) && leftOutRow(f)).map(hashOf));
-    expect(entries.filter((e) => e.ability === "drinkBlood")).toHaveLength(25);
+    expect(entries.filter((e) => e.ability === "drinkBlood")).toHaveLength(26);
     expect(entries.filter((e) => e.ability === "drinkEssence")).toHaveLength(9);
     expect(entries.filter((e) => e.ability === "slurpBlood")).toHaveLength(2);
     expect(entries).toHaveLength(hashes.size - left.size);
@@ -213,8 +213,10 @@ describe("the entries with their own rules", () => {
 });
 
 describe("the left-out abilities have no entry and say why", () => {
-  it("Vikandian, Drain Qi, Drain Thoughts, Drain Blood and Blood Drain rows (Suck Innards is modeled by the #2023 grab-save table, so it is no longer left out here)", () => {
-    for (const actor of ["Vikandian", "Zinogyvaz", "Lenore Toriasti", "Blood-Awakened Tree"]) { expect(entryOf(actor, "Drink Blood"), actor).toBeNull(); expect(leftOutRow(fx(actor, "Drink Blood")), actor).toBeDefined(); }
+  it("Zinogyvaz, Lenore Toriasti, Blood-Awakened Tree, Drain Qi, Drain Thoughts, Drain Blood and Blood Drain rows (Suck Innards is modeled by the #2023 grab-save table, so it is no longer left out here)", () => {
+    for (const actor of ["Zinogyvaz", "Lenore Toriasti", "Blood-Awakened Tree"]) { expect(entryOf(actor, "Drink Blood"), actor).toBeNull(); expect(leftOutRow(fx(actor, "Drink Blood")), actor).toBeDefined(); }
+    expect(entryOf("Vikandian", "Drink Blood")).toMatchObject({ heal: { amount: 10 }, killAt: null, grantsEffect: expect.stringContaining("feat-effects") }); // #2847: modeled, no longer left out
+    expect(leftOutRow(fx("Vikandian", "Drink Blood"))).toBeUndefined();
     expect(plain(fx("Vikandian"))).toMatch(/gaining panache/);
     for (const name of ["Drain Qi", "Drain Thoughts", "Blood Drain"]) for (const f of byName(name)) { expect(entryFor(f), `${f.actor} ${name}`).toBeNull(); expect(leftOutRow(f)).toBeDefined(); }
     for (const f of [...byName("Suck Innards"), ...byName("Drain Blood").filter(grabSaveDrainBlood)]) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeUndefined(); }
