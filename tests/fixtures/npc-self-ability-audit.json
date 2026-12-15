@@ -22,8 +22,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 2,
-    "conditionalRider": 19,
-    "handledElsewhere": 207,
+    "conditionalRider": 18,
+    "handledElsewhere": 208,
     "multiStep": 2,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
@@ -2093,8 +2093,8 @@
       {
         "ability": "Thrash",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1613
       },
       {
@@ -7960,8 +7960,11 @@
       "ability": "Thrash",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "areaDegree"
+      ]
     },
     {
       "creature": "Klacktel",
