@@ -9,8 +9,8 @@
  * immunities, weaknesses and resistances (`options.damageTaken`, or the stashed net HP drop). RAW, and the pf2e system's own order, is the reverse: halve
  * first, then the host's IWR. Example: the host has resistance 5 to fire and takes 20 fire damage. RAW: the host takes half (10), resists 5 and loses 5;
  * the guardian takes the remainder, 10, with no IWR. This module: 15 lands on the host, so the host loses 7 and the guardian 8. The two agree whenever the
- * host has no IWR that applies to the damage. The reason is the seam: the preUpdateActor/updateActor pair only sees the post-IWR HP change. A follow-up
- * ticket covers the RAW order.
+ * host has no IWR that applies to the damage. The reason is the seam: the preUpdateActor/updateActor pair only sees the post-IWR HP change. The RAW order is tracked
+ * in #2827.
  *
  * Shape: a pair on the stashed-HP pattern of fated-duel-guards.mjs. preUpdateActor stashes the host's HP before an update that sets it; updateActor (the
  * active GM) works out D, puts the host back to "its pre-hit HP minus its half" (`pf2edcShareLifeRevert`) and writes the guardian's remainder as a plain HP

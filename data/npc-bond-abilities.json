@@ -8,7 +8,7 @@
       "ability": "bond",
       "kind": "host",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Chakanaj (night-of-the-gray-death-bestiary)): 1 action, concentrate and move. Requirements: adjacent to a willing creature; the chakanaj enters its space and occupies it, moving with its host. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Chakanaj (night-of-the-gray-death-bestiary)): 1 action, concentrate and move. Requirements: adjacent to a willing creature; the chakanaj enters its space and occupies it, moving with its host. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     },
     {
       "name": "Bond with Ward",
@@ -16,7 +16,7 @@
       "ability": "bond",
       "kind": "ward",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Tattoo Guardian (pathfinder-bestiary-3)): 1 action, concentrate and move. Requirements: adjacent to its ward; the guardian enters its ward's space and occupies it, moving with its ward. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Tattoo Guardian (pathfinder-bestiary-3)): 1 action, concentrate and move. Requirements: adjacent to its ward; the guardian enters its ward's space and occupies it, moving with its ward. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     },
     {
       "name": "Bond with Ward",
@@ -24,7 +24,7 @@
       "ability": "bond",
       "kind": "ward",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Thorn Guardian (strength-of-thousands-bestiary)): 1 action, concentrate and move. Requirements: adjacent to its ward; the guardian enters its ward's space and occupies it, moving with its ward. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Thorn Guardian (strength-of-thousands-bestiary)): 1 action, concentrate and move. Requirements: adjacent to its ward; the guardian enters its ward's space and occupies it, moving with its ward. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     },
     {
       "name": "Peel Away",
@@ -32,7 +32,7 @@
       "ability": "release",
       "kind": "host",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Chakanaj (night-of-the-gray-death-bestiary)): 1 action, concentrate and move. Requirements: Bonded with a Host; the chakanaj removes itself from its host and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Chakanaj (night-of-the-gray-death-bestiary)): 1 action, concentrate and move. Requirements: Bonded with a Host; the chakanaj removes itself from its host and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     },
     {
       "name": "Fly Free",
@@ -40,7 +40,7 @@
       "ability": "release",
       "kind": "ward",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Tattoo Guardian (pathfinder-bestiary-3)): 1 action, concentrate and move. Requirements: Bonded with its Ward; the guardian removes itself from the ward and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Tattoo Guardian (pathfinder-bestiary-3)): 1 action, concentrate and move. Requirements: Bonded with its Ward; the guardian removes itself from the ward and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     },
     {
       "name": "Fly Free",
@@ -48,7 +48,7 @@
       "ability": "release",
       "kind": "ward",
       "cost": 1,
-      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Thorn Guardian (strength-of-thousands-bestiary)): 1 action, concentrate and move. Requirements: Bonded with its Ward; the guardian removes itself from the ward and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life, the higher AC or save and area effects on both are not modelled (#2359, #2360)."
+      "reviewer": "#2011 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/bond-lifecycle-slice.json; Thorn Guardian (strength-of-thousands-bestiary)): 1 action, concentrate and move. Requirements: Bonded with its Ward; the guardian removes itself from the ward and enters an adjacent space. The bond record (scripts/bond.mjs) and the hidden, co-located token are the model; Share Life is modelled per #2359 (scripts/share-life.mjs), with a recorded deviation: the damage that landed on the host after its own resistances is split, where RAW halves first (RAW order: #2827); the higher AC or save and area effects on both are not modelled (#2360)."
     }
   ]
 }
