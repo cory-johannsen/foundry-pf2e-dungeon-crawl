@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 36, partial: 21, unsupported: 31
+Counts: override: 38, partial: 21, unsupported: 29
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (36)
+## override (38)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Alchemical Shot | alchemical-shot | 2 |  | shape: gunslinger:alchemicalShot |
+| Blast Tackle | blast-tackle | 2 |  | shape: gunslinger:blastTackle |
 | Called Shot | called-shot | 2 |  | shape: gunslinger:calledShot |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
@@ -36,6 +37,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | shape: spellstrike:shattering |
+| Siegebreaker | siegebreaker | 2 |  | shape: gunslinger:siegebreaker |
 | Smoke Curtain | smoke-curtain | 2 |  | shape: gunslinger:smokeCurtain |
 | Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
 | Split Spellstrike | split-spellstrike | 2 |  | shape: spellstrike:split |
@@ -73,7 +75,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (31)
+## unsupported (29)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -99,10 +101,8 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
-| Blast Tackle | blast-tackle | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
-| Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |
 | Dance of Thunder | dance-of-thunder | 3 |  | has a frequency |

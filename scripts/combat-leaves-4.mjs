@@ -96,6 +96,7 @@ import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons
 import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
 import { pairedShotsPair, pairedShotsSummary } from "./paired-shots.mjs"; // #2276
 import { calledShotPartFor, calledShotSummary, calledShotWeapons } from "./called-shot.mjs"; // #2281
+import { blastTackleSummary, landSpeedFeet, siegebreakerSummary, siegebreakerWeapons } from "./siegebreaker.mjs"; // #2284
 import { trickShotDice, trickShotLevelOf, trickShotSummary, trickShotWeapons } from "./trick-shot.mjs"; // #2251
 import { easyDcForLevel } from "./skill-challenge-mechanics.mjs"; // #2251
 import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
@@ -1510,6 +1511,21 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
             const part = calledShotPartFor(o);
             const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${o.id}:${part}`, weapon);
             entries.push({ ...make("calledShot", slug, weapon, strikerSlug, o, calledShotSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name, part })), calledShotPart: part });
+          }
+        }
+      } else if (feat.kind === "siegebreaker" || feat.kind === "blastTackle") {
+        // #2284: a loaded kickback or scatter firearm or two-handed crossbow. Siegebreaker: a foe within a Stride and a square (Leap is not
+        // modelled); Blast Tackle: a foe in melee reach (the Grapple).
+        const reachFeet = feat.kind === "siegebreaker" ? landSpeedFeet(actor) + gridDistanceFt : 0;
+        for (const weapon of siegebreakerWeapons(actor)) {
+          const strike = strikeFor(weapon);
+          if (!strike) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          const inRange = feat.kind === "siegebreaker" ? (o) => landSpeedFeet(actor) > 0 && o.distanceFeet <= reachFeet + REACH_EPSILON : (o) => o.distanceSquares <= MELEE_REACH_SQUARES + REACH_EPSILON;
+          for (const o of foes.filter(inRange)) {
+            const summary = feat.kind === "siegebreaker" ? siegebreakerSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name }) : blastTackleSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name });
+            entries.push(make(feat.kind, slug, weapon, strikerSlug, o, summary));
           }
         }
       } else if (feat.kind === "trickShot") {
