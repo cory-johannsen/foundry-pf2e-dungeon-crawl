@@ -41,6 +41,15 @@ Compendium checked in `~/pf2e-data`; live shapes from the module's readers. Task
 
 Type branches: kickback vs scatter vs scatter-N vs two-handed crossbow vs none; parry vs no parry; each degree of the Strike; Grapple success, failure, critical failure; a target not adjacent after the Stride; a defeated target. Each is in the tests, with live-shaped weapons (trait Array, Set) beside plain values.
 
+## Changes at execution (worker-2, accepted by the dispatcher)
+
+Plan changed to use the item's own rule elements, and to put the code in a new module (#2388):
+
+- **The extra dice are the items' own rule elements, not `applyChargeExtraDamage`.** Siegebreaker carries `RollOption siegebreaker-damage` (domain `all`) and a `DamageDice` 3d8 bludgeoning on `firearm-weapon-group-damage` / `crossbow-weapon-group-damage`; Blast Tackle carries `RollOption blast-tackle` (domain `strike-damage`) and a `DamageDice` 3d6 precision. The executors switch the option on through `setStrikeToggle` (`combat-leaves.mjs`, #1980; no second toggle helper) just before the Strike and clear it in a `finally` on every exit path (a miss, a throw, the actor dying, a failed Grapple). The system then rolls one damage roll, doubled on a critical hit, with resistance applied once. The precision/3d8 checks the plan asked of `DamageRoll` are moot.
+- **No code in `dungeon-combat.mjs` beyond dispatch.** The executors, the effect source and the requirement reader are in the new `scripts/siegebreaker.mjs`, which takes a `core` object (`strideByPosture`, `rollAndApplyStrikeAtVariant`, `executeManeuverCandidate`, `getAgentTurnState`, `strikeUsable`, `chebyshevSquares`, `REACH_EPSILON`) and never imports `dungeon-combat.mjs`. `dungeon-combat.mjs` gets a `SIEGEBREAKER_CORE` constant and two dispatch lines. Wherever this plan says `executeSiegebreaker`/`executeBlastTackle`/`siegebreakerEffectSource` go "in `dungeon-combat.mjs`", read `scripts/siegebreaker.mjs`.
+- **No version bump.** The version steps are obsolete (#2386): the `assign-version` job numbers the merge; never touch `version` or `download`.
+- The Hardness bypass stays a card note, stated in the entry's limitations.
+
 ## Review Focus
 
 - Neither entry is offered without a kickback or scatter firearm or a two-handed crossbow (Task 1).
