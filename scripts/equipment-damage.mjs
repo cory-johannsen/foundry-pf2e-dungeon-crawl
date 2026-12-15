@@ -8,6 +8,8 @@
  * Result shape: `{ dealt, newHp, nowBroken, nowDestroyed, wasBroken }`.
  */
 
+import { weaponBackfill } from "./weapon-material.mjs";
+
 function effectiveHardness(hardness, bypassHardness, hardnessReduction) {
   if (bypassHardness === true) return 0;
   const base = Math.max(0, hardness - hardnessReduction);
@@ -52,7 +54,23 @@ export function itemBreak(item, { maxHardness = Infinity } = {}) {
 export function snapshotItem(liveItem) {
   if (!liveItem) return null;
   const hp = liveItem.system?.hp;
-  if (!hp || !Number.isFinite(hp.value) || !Number.isFinite(hp.max) || hp.max <= 0) return null;
+  if (!hp || !Number.isFinite(hp.value) || !Number.isFinite(hp.max)) return null;
+  if (hp.max <= 0) {
+    // #2829: a pack weapon is 0/0. A metal one gets its GM Core use-time stats;
+    // `backfill` tells the applier to persist max/hardness with the first damage.
+    const fill = weaponBackfill(liveItem);
+    if (!fill) return null;
+    return {
+      live: liveItem,
+      hp: fill.max,
+      max: fill.max,
+      hardness: fill.hardness,
+      brokenThreshold: fill.brokenThreshold,
+      broken: false,
+      destroyed: false,
+      backfill: { max: fill.max, hardness: fill.hardness },
+    };
+  }
   return {
     live: liveItem,
     hp: hp.value,

@@ -152,6 +152,25 @@ once the firearm is repaired, the GM clears it by hand, from the console:
 await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
 ```
 
+### Rust and held metal weapons (#2829)
+
+A Rust Monster (or vloriak, ore louse, ...) that hits can rust a metal item its target is holding, including a
+weapon. The compendium gives every weapon hit points 0/0 and hardness 0, so the module fills in the Game Master's
+Core numbers when the weapon is first damaged: a metal weapon is a thin iron or steel item (Hardness 5, HP 20,
+Broken Threshold 10; GM Core Table 11-4), and a Shoddy one has half the HP and Broken Threshold (10 and 5; Player
+Core, Item Damage). Rust ignores Hardness: 2d6 (doubled on a critical hit) comes straight off the HP. The first
+hit writes `system.hp.max` and `system.hardness` onto that owned weapon (never the compendium), so Foundry itself
+then shows it Broken (HP at or below half) or destroyed (0 HP), and the AI no longer uses a broken weapon.
+
+- Which weapons are metal comes from a reviewed table of every weapon in the pf2e pack
+  (`tests/fixtures/metal-base-items-review.json`); wooden, leather, firearm and composite-shaft weapons (club,
+  whip, spear, halberd, bows, guns...) and any unknown weapon are never targets. A weapon with real HP data keeps it.
+- Assumption (owner approval needed): silver, cold iron, adamantine, mithral and other precious-metal weapons use
+  the same iron/steel row, because the rules pages give no separate numbers (`OTHER_METAL_MATERIAL_ROW` in
+  `scripts/weapon-material.mjs`).
+- Order: worn armor, then a shield, then a held weapon, then other worn or held metal, then metal items lying on
+  the ground within reach. A weapon that is stowed or merely carried is not held and is not touched.
+
 ### Trick Shot: explosive objects (#2251)
 
 An AI Gunslinger with the Trick Shot feat and a loaded firearm or crossbow can shoot an explosive object instead of a foe.
