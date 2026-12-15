@@ -11,7 +11,7 @@
  *    frees it.
  *
  * Hiding the token is the model of "occupies the same space": nothing can target the guardian, so attacks land on the
- * host. NOT MODELLED (filed): the constant Share Life effect (#2359), the higher AC or saving throw of guardian and
+ * host. The constant Share Life effect is share-life.mjs (#2359, with a recorded deviation D1 from RAW, see there). NOT MODELLED (filed): the higher AC or saving throw of guardian and
  * host and area effects applying to both (#2360), and the Chakanaj's Impersonating (no model in the module).
  *
  * The reviewed entries are data/npc-bond-abilities.json (pinned by `descriptionHash`; a changed text disables its
@@ -24,6 +24,7 @@ import { chebyshevSquares } from "./combat-leaves.mjs";
 import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
 import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs";
 import { findPath } from "./pathfinding.mjs";
+import { stashShareLifeHp, handleShareLifeHpChange } from "./share-life.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 /** The actor flag a GM sets on a player character to make it a legal host/ward: the guardian's token id. */
@@ -329,7 +330,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 /** The scene's tokens whose actor is bonded (state `bonded`) to the host token `hostTokenId`. The raw flag is read: a
  * record whose host has just gone must still be found (readBond would clean it). */
-function guardiansBondedTo(scene, hostTokenId) {
+export function guardiansBondedTo(scene, hostTokenId) {
   const tokens = Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []);
   return tokens.filter((t) => {
     if (!t || t.id === hostTokenId) return false;
@@ -424,12 +425,17 @@ export async function handleHostDefeated(combatant, changes) {
   }
 }
 
-/** Registers the three hooks (one call from module.mjs, as registerMountHooks): the guardian follows its host's token and
+const SHARE_LIFE_DEPS = { guardiansBondedTo };
+
+/** Registers the hooks (one call from module.mjs, as registerMountHooks): the guardian follows its host's token and
  * is freed when its host is deleted or defeated. */
 export function registerBondHooks(hooks) {
   hooks.on("updateToken", (tokenDoc, changes, options, userId) => followHost(tokenDoc, changes ?? {}, options, userId));
   hooks.on("deleteToken", (tokenDoc) => handleHostTokenDeleted(tokenDoc));
   hooks.on("updateCombatant", (combatant, changes) => handleHostDefeated(combatant, changes ?? {}));
+  // #2359: the constant Share Life effect (share-life.mjs), on the stashed-HP pattern of the fated duel guard.
+  hooks.on("preUpdateActor", (actor, changes, options) => stashShareLifeHp(actor, changes, options, SHARE_LIFE_DEPS));
+  hooks.on("updateActor", (actor, changes, options) => handleShareLifeHpChange({ actor, changes, options, deps: SHARE_LIFE_DEPS }));
 }
 
 // ---- Retaliate -----------------------------------------------------------------------------------------------------

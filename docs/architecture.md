@@ -575,6 +575,10 @@ executors, the hook handlers that keep a bonded guardian's hidden token on its h
 deleted or defeated (registered by `module.mjs`), and Retaliate's bond gate and riders. `dungeon-combat.mjs` imports it
 for the candidate and executor dispatch, the bonded-guardian candidate filter and hidden-target check, and the Retaliate
 gate and riders.
+#2359 adds the constant Share Life effect: `share-life.mjs` (imports `bond.mjs` and `combat-primitives.mjs`'s
+`whisperGmContent`; nothing from the core or from `bond-lifecycle.mjs`) holds the split (`landedDamage`, `splitDamage`,
+`isSplitEligible`) and the `preUpdateActor` / `updateActor` pair on the stashed-HP pattern of `fated-duel-guards.mjs`;
+`bond-lifecycle.mjs` imports it, registers the pair in `registerBondHooks` and passes it `guardiansBondedTo`.
 #1762 adds NPC zone and area abilities: `zone-effect-region-behavior.mjs` (no imports; a third
 Region behavior beside the terrain and trigger ones, forwarding Foundry 14 token enter and exit
 events to a handler) is imported by `prose-zones.mjs` (the handler `onZoneEffectEvent`, which
@@ -1640,6 +1644,7 @@ graph LR
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
+    scripts_share_life_mjs["share-life.mjs"]
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
     scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
@@ -1866,6 +1871,7 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_combat_primitives_mjs
   scripts_bond_lifecycle_mjs --> scripts_placement_mjs
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
+  scripts_bond_lifecycle_mjs --> scripts_share_life_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_called_shot_mjs --> scripts_firearm_state_mjs
@@ -3323,6 +3329,8 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_share_life_mjs --> scripts_bond_mjs
+  scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
