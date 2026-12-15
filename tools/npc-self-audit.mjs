@@ -29,6 +29,7 @@ import { matchRiderEntry, LEFT_OUT as RIDER_LEFT_OUT } from "../scripts/npc-spel
 import { matchChooseOneEntry } from "../scripts/npc-choose-one.mjs"; // #1701
 import { initiativeActionFor } from "../scripts/npc-initiative-actions.mjs"; // #2051
 import { wordEntryFor } from "../scripts/word-of-advice.mjs"; // #2831
+import { areaDegreeEntryFor } from "../scripts/npc-area-degree.mjs"; // #2846
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -192,7 +193,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Blood Soak": 2088, // #2088: Redcap, Shankfingers, Carl the Cobbler and Redcap Cavalry are modeled (corpse table); the Redcap Brigade's troop-segment text is left out
   "Bloodletting": 2088, // #2088: Father Skinsaw is modeled (trigger table, nearbyPersistentBleed); the other eight texts are different abilities
   "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
-  "Thrash": 1613,
+  "Thrash": 1613, // #2846: Zogototaru's is modeled (the area-degree table); the other Thrash texts stay with #1613
   // #1702: the Busoborn Akata and Shrewd Busoborn Akata Grasping Tendrils (prose table) and Fungal Possession (its own
   // table) are built; what is left of the ticket's three one-offs is reviewed and never offered, with its reason.
   "Grasping Tendrils": Object.freeze({ neverOffered: "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)" }),
@@ -262,7 +263,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -378,6 +379,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   } catch {
     // not matched
   }
+  // #2846: the reviewed area-degree table (scripts/npc-area-degree.mjs) offers Zogototaru's Thrash at the best ally-free cone.
+  try {
+    if (areaDegreeEntryFor(item, areaDegreeTable ?? [])) handlers.push("areaDegree");
+  } catch {
+    // not matched
+  }
   // #1743: a reviewed teleport with extras (Ride the Moonbeams, Forest Step, Shadow Step) is the movement
   // parser's (scripts/npc-move-parse.mjs reads it through the timed self-state table).
   try {
@@ -447,8 +454,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -467,7 +474,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -477,7 +484,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

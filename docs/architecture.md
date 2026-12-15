@@ -560,6 +560,13 @@ imported by `dungeon-combat.mjs`, which never is imported back, #2388) holds the
 the Strikes, MAP and combined damage the player-side Flurry shares), after which the executor records the one-round recharge and applies
 the Sickened 1 rider through `applyConditionWithReactions` while the stance effect is live. `flurry-of-blows-logic.mjs`'s
 `isUnarmedMeleeStrike` also accepts an NPC `melee` item with the `unarmed` trait (it has no weapon category).
+#2846 adds Zogototaru's Thrash, a non-basic cone save whose damage and conditions differ by degree. `npc-area-degree.mjs` (reviewed table
+`data/npc-area-degree-abilities.json`, schema `data/schema/npc-area-degree-abilities.schema.json`; imports `npc-prose-table.mjs`'s
+`descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`, never back, #2388) holds the validator, loader, matcher,
+the per-degree outcome (`areaDegreeOutcome`) and the family name `areaDegree`. `npc-area-degree-execute.mjs` (imports `npc-area-degree.mjs`,
+`breath-multi-damage.mjs`'s `breathDamageRollFormula` and `inline-dc-bonus.mjs`) holds the offer (`areaDegreeEntries`: the cone placement that
+catches the most foes and no ally, the #915 convention) and the executor (`executeAreaDegree`: every creature inside the cone at execution rolls
+the save, takes one typed `DamageRoll` and the degree's conditions); the core hands it its collaborators in the frozen `AREA_DEGREE_CORE`.
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1545,6 +1552,8 @@ graph LR
     scripts_npc_ally_heal_parse_mjs["npc-ally-heal-parse.mjs"]
     scripts_npc_ally_single_table_mjs["npc-ally-single-table.mjs"]
     scripts_npc_ambush_mjs["npc-ambush.mjs"]
+    scripts_npc_area_degree_execute_mjs["npc-area-degree-execute.mjs"]
+    scripts_npc_area_degree_mjs["npc-area-degree.mjs"]
     scripts_npc_area_heal_mjs["npc-area-heal.mjs"]
     scripts_npc_area_move_abilities_mjs["npc-area-move-abilities.mjs"]
     scripts_npc_army_grab_table_mjs["npc-army-grab-table.mjs"]
@@ -2645,6 +2654,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
@@ -3112,6 +3123,10 @@ graph LR
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_breath_multi_damage_mjs
+  scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs

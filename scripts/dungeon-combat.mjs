@@ -565,6 +565,8 @@ import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, record
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
 import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, executeWordOfAdvice, WORD_OF_ADVICE_FAMILY } from "./word-of-advice.mjs"; // #2831
+import { loadAreaDegreeTable, areaDegreeEntryFor, getAreaDegreeTable, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs"; // #2846
+import { areaDegreeEntries, executeAreaDegree } from "./npc-area-degree-execute.mjs"; // #2846
 import { changeCharactersEntries, executeChangeCharacters, secondActAtTurnStart, CHANGE_CHARACTERS_FAMILY } from "./change-characters.mjs"; // #2130
 import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
@@ -4946,6 +4948,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadGlideTable(); // #2316: the Desmohund's Glide and Flying Leap
   await loadTwoStrikeTable(); // #2272: Irabel's Flurry of Blows
   await loadWordTable(); // #2831: the Vizier dragons' Word of Advice
+  await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
@@ -5129,6 +5132,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2831: a reviewed Word of Advice (the Vizier dragons) is offered per legal ally and never falls through to the parser.
       if (wordEntryFor(item, getWordTable())) {
         entries.push(...wordOfAdviceEntries(combat, combatant, item, wordEntryFor(item, getWordTable()), actionsRemaining, WORD_OF_ADVICE_CORE));
+        continue;
+      }
+      // #2846: a reviewed non-basic area save with per-degree outcomes (Zogototaru's Thrash), offered by its own rule and never the parser.
+      if (areaDegreeEntryFor(item, getAreaDegreeTable())) {
+        entries.push(...(await areaDegreeEntries(combat, combatant, item, areaDegreeEntryFor(item, getAreaDegreeTable()), actionsRemaining, AREA_DEGREE_CORE)));
         continue;
       }
       // #2130: Taljjae's reviewed Change Characters (offered by its own rule, never the parser).
@@ -12744,6 +12752,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadWordTable();
     return executeWordOfAdvice(combat, combatant, item, candidate, WORD_OF_ADVICE_CORE);
   }
+  // #2846: Zogototaru's Thrash (re-resolved live inside npc-area-degree-execute.mjs).
+  if (candidate.family === AREA_DEGREE_FAMILY) {
+    await loadAreaDegreeTable();
+    return executeAreaDegree(combat, combatant, item, candidate, AREA_DEGREE_CORE);
+  }
   // #2130: Taljjae's Change Characters (re-resolved live inside change-characters.mjs).
   if (candidate.family === CHANGE_CHARACTERS_FAMILY) return executeChangeCharacters(combat, combatant, item, candidate, CHANGE_CHARACTERS_CORE);
   // #2271: the Blindheim's Spotlight (re-resolved live inside blindheim-light.mjs).
@@ -14059,6 +14072,8 @@ const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, che
 
 /** #2831: the core collaborators word-of-advice.mjs gets (it never imports this file, #2388). */
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
+/** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
+const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });

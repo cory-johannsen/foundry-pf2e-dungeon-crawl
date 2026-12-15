@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "note": "#2846: reviewed non-basic area save abilities whose damage and conditions differ by degree (pf2e 8.7.2, tests/fixtures/npc-area-degree-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; a changed text disables it. The save is never basic: each degree lists its own damage and conditions.",
+  "entries": [
+    {
+      "key": "area-degree|thrash-zogototaru-07c9",
+      "name": "Thrash",
+      "descriptionHash": "07c98cd5592cb7",
+      "cost": 1,
+      "shape": {
+        "areaType": "cone",
+        "distanceFeet": 30
+      },
+      "save": "reflex",
+      "dc": 29,
+      "degrees": {
+        "criticalSuccess": {},
+        "success": {
+          "damage": [
+            {
+              "formula": "4d6",
+              "type": "fire"
+            }
+          ]
+        },
+        "failure": {
+          "damage": [
+            {
+              "formula": "4d6",
+              "type": "fire"
+            },
+            {
+              "formula": "4d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "damage": [
+            {
+              "formula": "6d6",
+              "type": "fire"
+            },
+            {
+              "formula": "6d6",
+              "type": "bludgeoning"
+            }
+          ],
+          "conditions": [
+            {
+              "slug": "prone",
+              "value": null,
+              "durationSeconds": null
+            }
+          ]
+        }
+      },
+      "specialNote": "Special (see the Thrash text, not modelled): the first Thrash destroys the pillars in area F2a, the worm's rear half then floats as a bridge, and creatures riding Zogototaru take a -2 circumstance penalty to Reflex saves against it.",
+      "reviewer": "#2846 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-area-degree-slice.json): Zogototaru; 30-foot cone, Reflex DC 29 (not basic); critical success no effect; success 4d6 fire; failure 4d6 fire and 4d6 bludgeoning and Clumsy 1 for 1 round; critical failure 6d6 fire and 6d6 bludgeoning and knocked Prone; creatures in the area are all affected (allies too, resolved against whoever is inside at execution)",
+      "fixture": {
+        "name": "Thrash",
+        "cost": 1,
+        "descriptionHash": "07c98cd5592cb7"
+      }
+    }
+  ]
+}

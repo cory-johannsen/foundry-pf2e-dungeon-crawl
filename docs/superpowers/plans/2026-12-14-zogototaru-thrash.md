@@ -100,5 +100,13 @@ Type branches: each of the four degrees; the Prone-versus-already-Prone target; 
 - **Architecture impact:** two new `scripts/` files imported from `agent-candidates.mjs` and `dungeon-combat.mjs`; Task 3 refreshes `docs/architecture.md`.
 - **Deployment impact:** `scripts/` and `data/`: world reload after the update, no restart, no `ops` ticket.
 - **Verification (live, ticket to `verification`):** Task 2 Step 5.
-- **Owner-review points:** (1) the Special paragraph (pillars, bridge, the -2 ride penalty) is a GM note, not modelled; (2) allies in the cone are hit, as for the breath family.
+- **Owner-review points:** (1) the Special paragraph (pillars, bridge, the -2 ride penalty) is a GM note, not modelled; (2) plan changed to follow the #915 convention (dispatcher, 2026-12-14): the offer is made only at the best placement that catches no ally (most foes, no ally; every placement catching an ally = not offered), and the cone resolves against every creature actually inside it at execution (RAW; an ally who walked in after the offer is still rolled). The breath family hits opponents only, so the earlier "as the breath family does" was wrong.
 - **Ordering:** shares `agent-candidates.mjs`, `dungeon-combat.mjs` seams and the audit fixture with the other open plans (#2845); run one at a time.
+
+
+## Changes at execution (#2846)
+
+- **Allies:** per owner-review point 2 above, the offer follows the #915 ally-free placement convention; execution rolls everyone in the cone. Tests: ally-free placement chosen, all placements catch an ally, an ally inside at execution is rolled, each of the four degrees.
+- **Files:** `scripts/npc-area-degree.mjs` also holds the offer's family name; `scripts/npc-area-degree-execute.mjs` holds the offer (`areaDegreeEntries`) and executor. No `agent-candidates.mjs` or `module.mjs` edit was needed: the offer is built in the `computeNpcSelfEntries` branch like the other reviewed tables, and the table loads from there and from the dispatch branch.
+- **Hash:** the live item hashes to `07c98cd5592cb7` (read-only live check), matching `~/pf2e-data`. The committed audit slice `tests/fixtures/npc-self-ability-slice.json` carried an older text shape of Thrash (no `options:` on the check/damage, split `@Damage`, id-linked conditions) that hashes to `1b88e6aa410229`; that one row was replaced with the live text so the audit sees the same item the table pins.
+- **Audit:** `tools/npc-self-audit.mjs` takes the area-degree table as a new last argument; Zogototaru's Thrash moves from `conditionalRider` to `handledElsewhere` (handler `areaDegree`); the other Thrash texts stay with #1613.
