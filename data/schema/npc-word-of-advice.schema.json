@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-word-of-advice.json (#2831)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "dice",
+        "type",
+        "rangeFeet",
+        "reviewer",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^word-of-advice\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "dice": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]?d6$"
+        },
+        "type": {
+          "const": "fire"
+        },
+        "rangeFeet": {
+          "const": 60
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cost": {
+              "const": 1
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "#2831: reviewed Word of Advice texts (the Vizier dragons, pf2e 8.7.2 Lost Omens Draconic Codex). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. dice is the extra fire damage of a Strike that hits, rangeFeet the distance from the dragon within which an ally may be commanded.",
+  "entries": [
+    {
+      "key": "word-of-advice|vizier-archdragon",
+      "name": "Word of Advice",
+      "descriptionHash": "047021b2f66beb",
+      "dice": "6d6",
+      "type": "fire",
+      "rangeFeet": 60,
+      "reviewer": "#2831 worker, read against the real pf2e 8.7.2 item text (lost-omens-bestiary draconic-codex vizier; carried by Vizier Archdragon, Vizier Archdragon (Spellcaster)): 1 action, frequency once per round, traits auditory, linguistic, mental, occult. 'An ally within 60 feet of the dragon can Stride once and Strike once, in any order. If it hits, the Strike deals an additional 6d6 fire damage.': the ally acts outside its own actions on the dragon's turn, at multiple attack penalty 0 (the penalty counts attacks on one's own turn; Ready names its own exception), the extra dice only on a hit and doubled on a critical hit. The pack effect needs an origin flag the module cannot set, so the module rolls the dice itself.",
+      "fixture": {
+        "name": "Word of Advice",
+        "cost": 1,
+        "descriptionHash": "047021b2f66beb"
+      }
+    },
+    {
+      "key": "word-of-advice|vizier-dragon-ancient",
+      "name": "Word of Advice",
+      "descriptionHash": "0ceef517c5ff1d",
+      "dice": "4d6",
+      "type": "fire",
+      "rangeFeet": 60,
+      "reviewer": "#2831 worker, read against the real pf2e 8.7.2 item text (lost-omens-bestiary draconic-codex vizier; carried by Vizier Dragon (Ancient), Vizier Dragon (Ancient, Spellcaster)): 1 action, frequency once per round, traits auditory, linguistic, mental, occult. 'An ally within 60 feet of the dragon can Stride once and Strike once, in any order. If it hits, the Strike deals an additional 4d6 fire damage.': the ally acts outside its own actions on the dragon's turn, at multiple attack penalty 0 (the penalty counts attacks on one's own turn; Ready names its own exception), the extra dice only on a hit and doubled on a critical hit. The pack effect needs an origin flag the module cannot set, so the module rolls the dice itself.",
+      "fixture": {
+        "name": "Word of Advice",
+        "cost": 1,
+        "descriptionHash": "0ceef517c5ff1d"
+      }
+    },
+    {
+      "key": "word-of-advice|vizier-dragon-adult",
+      "name": "Word of Advice",
+      "descriptionHash": "1c97353629c571",
+      "dice": "3d6",
+      "type": "fire",
+      "rangeFeet": 60,
+      "reviewer": "#2831 worker, read against the real pf2e 8.7.2 item text (lost-omens-bestiary draconic-codex vizier; carried by Vizier Dragon (Adult), Vizier Dragon (Adult, Spellcaster)): 1 action, frequency once per round, traits auditory, linguistic, mental, occult. 'An ally within 60 feet of the dragon can Stride once and Strike once, in any order. If it hits, the Strike deals an additional 3d6 fire damage.': the ally acts outside its own actions on the dragon's turn, at multiple attack penalty 0 (the penalty counts attacks on one's own turn; Ready names its own exception), the extra dice only on a hit and doubled on a critical hit. The pack effect needs an origin flag the module cannot set, so the module rolls the dice itself.",
+      "fixture": {
+        "name": "Word of Advice",
+        "cost": 1,
+        "descriptionHash": "1c97353629c571"
+      }
+    },
+    {
+      "key": "word-of-advice|vizier-dragon-young",
+      "name": "Word of Advice",
+      "descriptionHash": "0e742f54030472",
+      "dice": "2d6",
+      "type": "fire",
+      "rangeFeet": 60,
+      "reviewer": "#2831 worker, read against the real pf2e 8.7.2 item text (lost-omens-bestiary draconic-codex vizier; carried by Vizier Dragon (Young), Vizier Dragon (Young, Spellcaster)): 1 action, frequency once per round, traits auditory, linguistic, mental, occult. 'An ally within 60 feet of the dragon can Stride once and Strike once, in any order. If it hits, the Strike deals an additional 2d6 fire damage.': the ally acts outside its own actions on the dragon's turn, at multiple attack penalty 0 (the penalty counts attacks on one's own turn; Ready names its own exception), the extra dice only on a hit and doubled on a critical hit. The pack effect needs an origin flag the module cannot set, so the module rolls the dice itself.",
+      "fixture": {
+        "name": "Word of Advice",
+        "cost": 1,
+        "descriptionHash": "0e742f54030472"
+      }
+    }
+  ]
+}

@@ -191,6 +191,7 @@ const GROUPS = [
         "scripts/mortal-reflection-live.mjs", // #2372
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
+        "scripts/word-of-advice.mjs", // #2831
         "scripts/change-characters-logic.mjs", // #2130
         "scripts/change-characters.mjs", // #2130
         "scripts/npc-two-strike-save.mjs", // #2379

@@ -140,7 +140,7 @@ import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDama
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyMoveBonusDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -564,6 +564,7 @@ import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
+import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, executeWordOfAdvice, WORD_OF_ADVICE_FAMILY } from "./word-of-advice.mjs"; // #2831
 import { changeCharactersEntries, executeChangeCharacters, secondActAtTurnStart, CHANGE_CHARACTERS_FAMILY } from "./change-characters.mjs"; // #2130
 import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
@@ -4944,6 +4945,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
   await loadGlideTable(); // #2316: the Desmohund's Glide and Flying Leap
   await loadTwoStrikeTable(); // #2272: Irabel's Flurry of Blows
+  await loadWordTable(); // #2831: the Vizier dragons' Word of Advice
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
@@ -5122,6 +5124,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2272: a reviewed two-Strike ability (Irabel's Flurry of Blows) is offered per foe in reach and never falls through to the parser.
       if (twoStrikeEntryFor(item, getTwoStrikeTable())) {
         entries.push(...twoStrikeEntries(combat, combatant, item, twoStrikeEntryFor(item, getTwoStrikeTable()), actionsRemaining, TWO_STRIKE_CORE));
+        continue;
+      }
+      // #2831: a reviewed Word of Advice (the Vizier dragons) is offered per legal ally and never falls through to the parser.
+      if (wordEntryFor(item, getWordTable())) {
+        entries.push(...wordOfAdviceEntries(combat, combatant, item, wordEntryFor(item, getWordTable()), actionsRemaining, WORD_OF_ADVICE_CORE));
         continue;
       }
       // #2130: Taljjae's reviewed Change Characters (offered by its own rule, never the parser).
@@ -12732,6 +12739,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadTwoStrikeTable();
     return executeNpcTwoStrike(combat, combatant, item, candidate, TWO_STRIKE_CORE);
   }
+  // #2831: the Vizier dragons' Word of Advice (re-resolved live inside word-of-advice.mjs).
+  if (candidate.family === WORD_OF_ADVICE_FAMILY) {
+    await loadWordTable();
+    return executeWordOfAdvice(combat, combatant, item, candidate, WORD_OF_ADVICE_CORE);
+  }
   // #2130: Taljjae's Change Characters (re-resolved live inside change-characters.mjs).
   if (candidate.family === CHANGE_CHARACTERS_FAMILY) return executeChangeCharacters(combat, combatant, item, candidate, CHANGE_CHARACTERS_CORE);
   // #2271: the Blindheim's Spotlight (re-resolved live inside blindheim-light.mjs).
@@ -14044,6 +14056,9 @@ const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => actor?.getCondition?.(slug)?.value ?? 0, kill: killCombatant });
+
+/** #2831: the core collaborators word-of-advice.mjs gets (it never imports this file, #2388). */
+const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });
