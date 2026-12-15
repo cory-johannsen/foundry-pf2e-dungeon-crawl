@@ -1182,6 +1182,140 @@
       "fatiguedSeconds": 60,
       "cooldown": null,
       "reviewer": "Text read against the real pf2e item (Beast Eidolon). Requires a creature taking bleed damage within the eidolon's own scent range; 10 temporary HP, +4 status damage to every unarmed Strike (item:category:unarmed; the eidolon has only Horn and Hoof, but any unarmed Strike it gains counts), Off-Guard, can't end it or start another, 1 minute (no end for lacking an enemy), then Fatigued. The text has no Fatigued restriction on starting it; the linked compendium Effect applies the +4 to all damage, this entry follows the text (unarmed only)."
+    },
+    {
+      "key": "fanatical-frenzy|vaggas",
+      "name": "Fanatical Frenzy",
+      "descriptionHash": "0a61c0a830ff7b",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        },
+        {
+          "type": "damageTaken"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "damage",
+          "type": "status",
+          "value": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "fatiguedSeconds": null,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Vaggas the Fanatic). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
+    },
+    {
+      "key": "fanatical-frenzy|cultist",
+      "name": "Fanatical Frenzy",
+      "descriptionHash": "1c7ae9be4f4e7a",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        },
+        {
+          "type": "damageTaken"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -2
+      },
+      "modifiers": [
+        {
+          "selector": "attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "damage",
+          "type": "status",
+          "value": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "fatiguedSeconds": null,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Cultist, Screaming Grub Cultist and Screaming Grub Priest). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 penalty to AC (the text names no type, so it is untyped), 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
+    },
+    {
+      "key": "fanatical-frenzy|groetus-chosen",
+      "name": "Fanatical Frenzy",
+      "descriptionHash": "1e296f6319823b",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        },
+        {
+          "type": "damageTaken"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "damage",
+          "type": "status",
+          "value": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "fatiguedSeconds": null,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Groetus's Chosen (1-2) and (3-4), Deskari Cultist, Div Worshipper and its Weak, \"Enlightened\" and Weak \"Enlightened\" variants). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
     }
   ]
 }

@@ -106,6 +106,15 @@ export function struckAndHitThisTurn(log, targetId) {
   return log.current.some((e) => e && e.kind === "strike" && HIT.has(e.outcome) && Array.isArray(e.targetIds) && e.targetIds.includes(targetId));
 }
 
+/** #2833: has this creature dealt damage since the start of its previous turn? `log.previous` (its last turn) or `log.current`
+ * (this turn) holds an event whose `damagedIds` is non-empty (a hit that dealt damage; a miss or a nothing-dealt hit has none).
+ * Closed world: a missing or malformed log or event is false. "or knocked a creature Prone" (Bully's Rage) is not read: no event
+ * records it. */
+export function dealtDamageSince(log) {
+  const l = normalize(log);
+  return [...l.previous, ...l.current].some((e) => e && Array.isArray(e.damagedIds) && e.damagedIds.length > 0);
+}
+
 export const appendEvent = (log, event) => ({ ...normalize(log), current: [...normalize(log).current, event] });
 
 /** The creature's next turn starts: this turn becomes the previous turn, the one before is dropped. */
@@ -219,7 +228,7 @@ export function heldCreatureTookDamage(log, predicate, { heldIds = [], hpOf = ()
 // --- the predicate vocabulary (for the reviewed table's validator) -------------
 
 /** The closed set of requirement predicate kinds this module evaluates. */
-export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage"]);
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince"]);
 
 const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
 const WINDOWS = ["turn", "lastTurn", "minute"];
@@ -268,6 +277,9 @@ export function predicateProblems(p) {
       only(["source", "noOtherAction"]);
       if (!HELD_SOURCES.includes(p.source)) out.push(`heldCreatureTookDamage: source must be one of ${HELD_SOURCES.join("/")}`);
       if (p.noOtherAction !== true) out.push("heldCreatureTookDamage: noOtherAction must be true");
+      return out;
+    case "dealtDamageSince": // #2833: no fields
+      only([]);
       return out;
     default:
       return [`unknown predicate type ${JSON.stringify(p.type)} (${PREDICATE_TYPES.join("/")})`];

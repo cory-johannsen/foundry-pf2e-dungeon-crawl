@@ -463,6 +463,32 @@ the pack's Clockwork Infantry is a Gargantuan (4 x 4) troop, so any creature tou
 allies are offered. The Splinter Officer's different **Raise Defenses** (+1, "each undead that shares the officer's splintered soul")
 is not modelled. The reviewed rows are in `data/npc-ally-area-effects.json` and `data/npc-ally-single-effects.json`.
 
+### Fanatical Frenzy and Bully's Rage (#2833)
+
+An AI **cultist** (the Cultist, Screaming Grub Cultist and Priest, Vaggas the Fanatic, Groetus's Chosen, the Deskari Cultist and the
+Div Worshippers) can use **Fanatical Frenzy** (1 action) once it "has taken damage" and is neither Fatigued nor already in a
+frenzy. The frenzy lasts 1 minute: +1 status bonus to attack rolls, +2 status bonus to damage rolls and a -2 penalty to AC (a
+**status** penalty on the Groetus's Chosen, Vaggas, Deskari and Div texts, **untyped** on the Cultist texts, as each item's text
+words it). The creature can't stop it (no Dismiss entry), it ends on falling Unconscious or at the end of the encounter, and the
+creature is Fatigued afterwards (the text gives no duration, so the Fatigued stays until removed). The rows are in
+`data/npc-rage-abilities.json`.
+
+An AI **Bugbear Bully** can use **Bully's Rage** (1 action) once it has dealt damage to a creature since the start of its previous
+turn (its event log for last turn or this turn holds a Strike or ability that damaged something). It gains the compendium's
+`Effect: Bully's Rage` (+2 status bonus to Intimidation checks and damage), which the module ends at the end of the bully's turn
+(the pack effect has no duration of its own). The row is in `data/npc-event-history-abilities.json`.
+
+- **The damage record.** The module had no per-creature "has taken damage" record. `scripts/damage-taken-record.mjs` adds one: an
+  `updateActor` handler (active GM client only, registered once in `scripts/module.mjs`) sets the actor flag
+  `flags.pf2e-dungeon-crawl.tookDamage = { combatId, round }` when pf2e's own update option `damageTaken` is positive (it counts
+  damage absorbed by temporary HP). Fanatical Frenzy reads it by the live combat's id, so healing back to full does not undo it
+  and the next encounter starts clean.
+- **Limits, for the owner to review:** (1) "has taken damage" is read as damage taken **in this encounter**; damage in an earlier
+  encounter, off combat, before the module recorded it, or written straight into HP without the system's `damageTaken` option (a
+  hand edit of an NPC's HP) is not counted. (2) Bully's Rage's "or knocked a creature Prone" is **not** read (no event records
+  it): a bully that only knocked a creature Prone is not offered it. (3) The module's log covers the bully's current and previous turn
+  only, which is exactly the text's window.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

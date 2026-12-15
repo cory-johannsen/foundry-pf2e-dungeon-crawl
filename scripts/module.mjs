@@ -18,6 +18,7 @@ import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { loadSpellOutcomeSupport, rememberHpBeforeSleepUpdate, handleSleepActorUpdate } from "./npc-spell-outcome.mjs";
 import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate } from "./npc-event-history-apply.mjs"; // #1688
+import { handleDamageTakenUpdate } from "./damage-taken-record.mjs"; // #2833
 import { handleParryItemChange } from "./npc-own-state-apply.mjs"; // #1686
 import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
@@ -1308,6 +1309,7 @@ Hooks.on("updateActor", async (actor, changes, options) => {
 });
 // #2231: a troop at 0 HP disperses (a GM note; no condition).
 Hooks.on("updateActor", handleTroopUpdate);
+Hooks.on("updateActor", handleDamageTakenUpdate); // #2833: the per-combat "has taken damage" record (Fanatical Frenzy); active GM only, inside
 Hooks.on("updateActor", (actor, changes) => handleHazardHpChange(actor, changes)); // #2311: a hit that leaves the shelf standing
 /** #1065: the core `dead` status effect appearing on / leaving a party
  * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */

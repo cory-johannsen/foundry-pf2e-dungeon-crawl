@@ -13066,11 +13066,11 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
   const target = combatantById(combat, candidate.targetId);
   const slug = actionItemSlug(item);
   const deps = {
-    createEffect: async (recipient, uuid) => {
+    createEffect: async (recipient, uuid, until = null) => {
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        await recipient.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, recipient)]);
+        await recipient.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, recipient, { until })]);
         return true;
       } catch (err) {
         console.error(`${MODULE_ID} | #1688: applying ${item.name}'s effect failed:`, err?.message);

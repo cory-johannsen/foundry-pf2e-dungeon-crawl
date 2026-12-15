@@ -12,10 +12,10 @@ const allSelf = read('./fixtures/npc-self-ability-slice.json').entries;
 const hashOf = (item) => descriptionHash(item.system.description.value);
 
 describe('the shipped table', () => {
-  it('validates with no problems and one entry per distinct accepted text (25 rage family incl. Scent of Blood #2260 + 5 triggered frenzies, #1669)', () => {
+  it('validates with no problems and one entry per distinct accepted text (25 rage family incl. Scent of Blood #2260 + 3 Fanatical Frenzy texts #2833 + 5 triggered frenzies, #1669)', () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(30);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(30);
+    expect(entries).toHaveLength(33);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(33);
   });
   it('every entry states who reviewed it against the real item', () => {
     for (const e of entries) expect(e.reviewer, e.key).toMatch(/real pf2e item/);
@@ -104,13 +104,12 @@ describe('completeness', () => {
     expect(unaccounted).toEqual([]);
   });
   it('the left-out abilities have no entry and each names its missing mechanic and owner', () => {
-    expect(LEFT_OUT_RAGE.map((x) => x.name).sort()).toEqual(['Drunken Rage', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy']);
+    expect(LEFT_OUT_RAGE.map((x) => x.name).sort()).toEqual(['Drunken Rage']); // #2833: Fanatical Frenzy is modeled
     for (const x of LEFT_OUT_RAGE) {
       expect(x.owner, x.name).toBe(1586);
       expect(x.reason.length, x.name).toBeGreaterThan(15);
       expect(entries.some((e) => e.name === x.name && e.descriptionHash === x.descriptionHash), `${x.actor}: ${x.name}`).toBe(false);
     }
-    expect(entries.map((e) => e.name)).not.toContain('Fanatical Frenzy');
     // the Drunkard's Drunken Rage ("is drunk") is left out; the Drunken Brawler's is an entry
     expect(entries.filter((e) => e.name === 'Drunken Rage').map((e) => e.key)).toEqual(['drunken-rage|drunken-brawler']);
   });
