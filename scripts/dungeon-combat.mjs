@@ -11967,6 +11967,7 @@ async function executeManeuverCandidate(combat, combatant, candidate) {
   if (!outcome) {
     return { outcome: null, text: "no check result", gmNote: "No check result arrived -- resolve manually." };
   }
+  const targetWasProne = actorHasCondition(target.actor, "prone"); // #2833: read BEFORE the outcome applies Prone
   const result = await applyManeuverOutcome(
     candidate.slug,
     combat,
@@ -11975,7 +11976,7 @@ async function executeManeuverCandidate(combat, combatant, candidate) {
     outcome,
     candidate.skill ?? MANEUVER_DEFS[candidate.slug]?.skill,
   );
-  return { outcome, text: result };
+  return { outcome, text: result, targetWasProne };
 }
 
 const DEFAULT_TIMED_STRIKE_SEAM = Object.freeze({ pick: pickTimedStrike, strikeAt: (...args) => rollAndApplyStrikeAtVariant(...args) });

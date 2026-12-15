@@ -49,7 +49,7 @@ const proneEvent = (over = {}) => ({ round: 2, index: 0, worldTime: 990, kind: '
 describe('knocked a creature Prone', () => {
   it('buildEvent records the target of a Trip that succeeded or critically succeeded', () => {
     for (const outcome of ['success', 'criticalSuccess']) {
-      const e = buildEvent(tripCandidate(), { outcome, text: 'target is Prone' }, { round: 2 });
+      const e = buildEvent(tripCandidate(), { outcome, text: 'target is Prone', targetWasProne: false }, { round: 2 });
       expect(e, outcome).toMatchObject({ kind: 'other', targetIds: ['f1'], knockedProneIds: ['f1'] });
     }
   });
@@ -59,6 +59,12 @@ describe('knocked a creature Prone', () => {
     }
     for (const slug of ['shove', 'grapple', 'disarm']) {
       expect(buildEvent(tripCandidate({ slug }), { outcome: 'success', text: 'x' }, { round: 2 })?.knockedProneIds ?? [], slug).toEqual([]);
+    }
+  });
+  it('buildEvent: a Trip against a target already Prone, or with no pre-state read, knocks nobody down', () => {
+    for (const outcome of ['success', 'criticalSuccess']) {
+      expect(buildEvent(tripCandidate(), { outcome, text: 'x', targetWasProne: true }, { round: 2 })?.knockedProneIds ?? [], outcome).toEqual([]);
+      expect(buildEvent(tripCandidate(), { outcome, text: 'x' }, { round: 2 })?.knockedProneIds ?? [], `${outcome} unread`).toEqual([]);
     }
   });
   it('dealtDamageSince accepts a Prone event in this turn or the previous one, and ignores a malformed list', () => {
@@ -150,9 +156,9 @@ describe.skipIf(packsMissing)("Bully's Rage is offered by the creature's own eve
   });
   // The funnel's own write (applyAgentDecision -> recordCreatureEvent) for a Trip the bully used last turn, rolled to "previous" at its turn
   // start, then the real offer on the real item.
-  const afterTrip = async (outcome) => {
+  const afterTrip = async (outcome, prone = false) => {
     const w = bully(bullyItem(), { log: { current: [], previous: [], heldHpAtTurnEnd: {} } });
-    await recordCreatureEvent(w.combat, w.npc, tripCandidate(), { outcome, text: 'x' }, { strikeRecords: [], move: null });
+    await recordCreatureEvent(w.combat, w.npc, tripCandidate(), { outcome, text: 'x', targetWasProne: prone }, { strikeRecords: [], move: null });
     const rolled = rollTurn(w.combat.getFlag('x', 'creatureEvents').c1);
     w.combat.getFlag = (_m, key) => (key === 'creatureEvents' ? { c1: rolled } : undefined);
     return (await computeNpcSelfEntries(w.combat, w.npc, 3)).filter((e) => e.family === 'eventHistory');
@@ -162,6 +168,10 @@ describe.skipIf(packsMissing)("Bully's Rage is offered by the creature's own eve
     expect(await afterTrip('criticalSuccess')).toHaveLength(1);
     expect(await afterTrip('failure')).toEqual([]);
     expect(await afterTrip('criticalFailure')).toEqual([]);
+  });
+  it('not after a Trip against a target that was already Prone (nothing was knocked down)', async () => {
+    expect(await afterTrip('success', true)).toEqual([]);
+    expect(await afterTrip('criticalSuccess', true)).toEqual([]);
   });
   it('not with no events, with only misses, or with a stale log shape', async () => {
     expect(await offered(null)).toEqual([]);

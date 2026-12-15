@@ -92,7 +92,9 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
   }
   // #2833: a Trip maneuver that hit knocks its target Prone (applyBaseManeuverOutcome(trip) -> increaseCondition("prone")). The one Prone site
   // that has an origin: every other site applies Prone with no record of who caused it (see the README, Bully's Rage).
-  if (candidate.type === "maneuver" && candidate.slug === "trip" && HIT.has(executionResult?.outcome) && candidate.targetId) event.knockedProneIds = unique([candidate.targetId]);
+  // RAW (dispatcher ruling): a creature already Prone is not knocked down, so only a target that was NOT Prone before the Trip resolved
+  // counts. `targetWasProne` is read by executeManeuverCandidate before the condition applies; closed world: absent -> not counted.
+  if (candidate.type === "maneuver" && candidate.slug === "trip" && HIT.has(executionResult?.outcome) && executionResult?.targetWasProne === false && candidate.targetId) event.knockedProneIds = unique([candidate.targetId]);
   if (kind === "cast" && typeof executionResult?.outcome === "string") event.outcome = executionResult.outcome;
   if (kind === "cast" && spell && typeof spell.cantrip === "boolean" && Number.isFinite(spell.rank)) {
     event.cantrip = spell.cantrip;
@@ -111,7 +113,7 @@ export function struckAndHitThisTurn(log, targetId) {
 
 /** #2833: has this creature dealt damage to a creature or knocked a creature Prone since the start of its previous turn (Bully's Rage)?
  * `log.previous` (its last turn) or `log.current` (this turn) holds an event whose `damagedIds` is non-empty (a hit that dealt damage;
- * a miss or a nothing-dealt hit has none) or whose `knockedProneIds` is non-empty (a successful Trip). Closed world: a missing or
+ * a miss or a nothing-dealt hit has none) or whose `knockedProneIds` is non-empty (a successful Trip against a target not already Prone). Closed world: a missing or
  * malformed log, event or list is false. Named limit: only the module's own Trip records "knocked Prone"; the other Prone sites
  * (Knockdown riders, NPC ability riders, forced falls) carry no origin, so a creature that only knocked a creature Prone that way
  * is not offered the ability. */

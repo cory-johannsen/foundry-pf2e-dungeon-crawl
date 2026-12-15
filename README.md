@@ -476,7 +476,7 @@ and states no duration, so the module's `fatiguedSeconds` is null and the Fatigu
 
 An AI **Bugbear Bully** can use **Bully's Rage** (1 action) once it has dealt damage to a creature or knocked a creature Prone since the
 start of its previous turn (its event log for last turn or this turn holds a Strike or ability that damaged something, or a successful
-Trip, which records the creature it knocked Prone). It gains the compendium's
+Trip against a target that was not already Prone, which records the creature it knocked Prone; a Trip against a creature already Prone knocks nothing down and does not count). It gains the compendium's
 `Effect: Bully's Rage` (+2 status bonus to Intimidation checks and damage), which the module ends at the end of the bully's turn
 (the pack effect has no duration of its own). The row is in `data/npc-event-history-abilities.json`.
 
@@ -490,8 +490,8 @@ Trip, which records the creature it knocked Prone). It gains the compendium's
   HP edit only for player-owned actors, so a hand edit of an NPC's HP is not counted, and neither are the module's own direct HP
   writes that are not damage (heals, put-backs after a lethal hit such as Ferocity and Never Fall, deaths, a corpselight's 1 HP loss
   and summon HP, all classified in `tests/damage-taken-direct-writes.test.mjs`). The module's one direct write that deals damage,
-  Share Life's guardian share (and the host's own share), records it. (3) Bully's Rage's "or knocked a creature Prone" is read only
-  for the module's own **Trip** (a successful Trip leaves `knockedProneIds` on the creature's event). Every other site applies Prone
+  Share Life's guardian share (and the host's own share), records it; counting the host's own share as damage taken is a dispatcher-approved reading. (3) Bully's Rage's "or knocked a creature Prone" is read only
+  for the module's own **Trip** against a target not already Prone (the target's Prone state is read before the Trip applies the condition; a successful such Trip leaves `knockedProneIds` on the creature's event, and a Trip against an already-Prone target does not). Every other site applies Prone
   with no record of who caused it (Knockdown and Improved Knockdown riders, an NPC ability's Prone rider, forced falls, a hazard or
   mount), so a bully that only knocked a creature Prone another way is not offered the rage; it would need an origin-carrying
   Prone record at those sites. (4) The module's log covers the bully's current and previous turn only, which is exactly the text's
