@@ -1,6 +1,6 @@
 {
-  "offeredCount": 214,
-  "notOfferedCount": 497,
+  "offeredCount": 218,
+  "notOfferedCount": 493,
   "familyCounts": {
     "allyEffectArea": 19,
     "allyEffectSingle": 21,
@@ -15,15 +15,15 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
     "ownState": 11,
-    "rage": 25,
+    "rage": 29,
     "selfEffectAction": 26,
     "selfHeal": 63,
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "characterLinkedEffect": 7,
+    "characterLinkedEffect": 2,
     "conditionalRider": 19,
-    "handledElsewhere": 202,
+    "handledElsewhere": 203,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
@@ -104,13 +104,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "ticket": 1684
-      },
-      {
-        "ability": "Fanatical Frenzy",
-        "creatureCount": 4,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1586
       },
       {
         "ability": "Feast",
@@ -706,9 +699,9 @@
       {
         "ability": "Bully's Rage",
         "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1586
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "ticket": 2833
       },
       {
         "ability": "Call Dancers",
@@ -1047,7 +1040,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1586
+        "ticket": 2834
       },
       {
         "ability": "Eat a Pickle",
@@ -2032,7 +2025,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1758
+        "ticket": 2835
       },
       {
         "ability": "Stolen Scream",
@@ -2289,7 +2282,7 @@
       1671,
       1700
     ],
-    "Bully's Rage": 1586,
+    "Bully's Rage": 2833,
     "Call Dancers": 1758,
     "Call to Action": 1758,
     "Call to Halt": 1761,
@@ -2336,14 +2329,13 @@
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
-    "Drunken Rage": 1586,
+    "Drunken Rage": 2834,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
     "Evoke Fault": 1760,
     "Eye Pluck": {
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
     },
-    "Fanatical Frenzy": 1586,
     "Feast": 1685,
     "Feed": 1688,
     "Feed on Magic": {
@@ -2474,7 +2466,7 @@
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
     "Stay in the Fight!": 1758,
-    "Stoke the Fervent": 1758,
+    "Stoke the Fervent": 2835,
     "Subsume": 1685,
     "Suck Blood": 2799,
     "Suck Innards": 1684,
@@ -6097,10 +6089,8 @@
     {
       "creature": "Cultist",
       "ability": "Fanatical Frenzy",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 AC, +1 attack, +2 damage; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Dedicated Druid",
@@ -6490,10 +6480,8 @@
     {
       "creature": "Groetus's Chosen (3-4)",
       "ability": "Fanatical Frenzy",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 AC, +1 attack, +2 damage; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Iloise (7-8)",
@@ -6710,10 +6698,8 @@
     {
       "creature": "Vaggas the Fanatic",
       "ability": "Fanatical Frenzy",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 AC, +1 attack, +2 damage; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Abyssal Warhound Pack Leader",
@@ -6734,8 +6720,11 @@
       "ability": "Bully's Rage",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Evasive Vampire Count",
@@ -6938,10 +6927,8 @@
     {
       "creature": "Weak Div Worshipper",
       "ability": "Fanatical Frenzy",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 AC, +1 attack, +2 damage; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Weak Sewer Ooze (PFS Q18)",
