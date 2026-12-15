@@ -300,6 +300,7 @@ const GROUPS = [
         "scripts/maelstrom-flow.mjs",
         "scripts/sustaining-steel.mjs",
         "scripts/dispelling-spellstrike.mjs",
+        "scripts/heuristic-spellstrike.mjs",
         "scripts/arcane-shroud.mjs",
         "scripts/meteoric-spellstrike.mjs",
         "scripts/arcane-cascade-type.mjs",

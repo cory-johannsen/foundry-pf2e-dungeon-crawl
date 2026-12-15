@@ -713,6 +713,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 `arcane-shroud.mjs` (#2240) is the Magus feat Arcane Shroud: the pinned feat, the spells flagged on it (`arcaneShroudChoices`), the one-round effect builders (Invisibility is hand-built; Resist Energy has its choice answered), the aftereffect `executeSelfEffectFeat` applies on entering Arcane Cascade, and the hooks that end it with the stance or, for Invisibility, on a hostile action (`clearAntagonizeOnHostileAction`). It imports only `npc-prose-table.mjs`, `condition-uuid.mjs` and `sustaining-steel.mjs`; the effect-source builder and chat post are injected.
 
 `dispelling-spellstrike.mjs` (#2226) is the Magus feat Dispelling Spellstrike: the Magus's side (`sideActorUuids`, shared with `planDispelCast`), the dispellable-effect plan on a target (`npc-dispel.mjs`'s `chooseDispelTarget`/`effectCounteractDc`), the counteract modifier (the system's own `counteraction` statistic, falling back to the entry's check modifier) and the post-hit counteract through `dispelEffect` at rank half the level rounded up. `combat-leaves-4.mjs` filters the vocabulary with it and `executeSpellstrike` calls it after a hit.
+
+`heuristic-spellstrike.mjs` (#2801) is the heuristic fallback's Spellstrike: when `armAgentTimeout` falls back to `playHeuristicTurn`, it ranks the plain Spellstrike entries the AI's own vocabulary offers (highest spell rank, then the foe the plain Strike would hit, then list order), writes the pick and runs it through `applyAgentDecision` (so `executeSpellstrike`, MAP and the card record are the AI path's); with none offered or a refused cast the heuristic makes its plain Strike. It never imports `dungeon-combat.mjs`; `playHeuristicTurn` passes the combat functions in.
 #2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
 #2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The first time the module sees an NPC's firearm (`initNpcFirearms`, top of its agent turn) it records the model from live data: real `subitems` -> `"real"` (the system's own count, Reload through `attach`, never refilled), none plus a fitting ammo item -> a stat-block pistol. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
 
@@ -1475,6 +1477,7 @@ graph LR
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
+    scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
@@ -2454,6 +2457,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_spell_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_dispel_mjs
   scripts_dungeon_combat_mjs --> scripts_dispelling_spellstrike_mjs
+  scripts_dungeon_combat_mjs --> scripts_heuristic_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_counteract_targets_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_innate_cast_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_equipment_riders_mjs

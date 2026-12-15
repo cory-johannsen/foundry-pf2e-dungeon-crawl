@@ -155,6 +155,7 @@ import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, 
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { applyDispellingSpellstrike, sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
+import { playHeuristicSpellstrike } from "./heuristic-spellstrike.mjs"; // #2801
 import { recordedEffectsOn } from "./npc-counteract-targets.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
 import {
@@ -7056,8 +7057,9 @@ export async function playHeuristicTurn(
     // a single action left is spent on the strike if adjacent, else the move.
     const canMove = actionsLeft >= 2 || target.distanceSquares > 1;
     const canStrike = actionsLeft >= 2 || target.distanceSquares <= 1;
+    let moved = "already-there";
     if (canMove) {
-      const moved = await move(combat, combatant, target.combatant, target.distanceSquares);
+      moved = await move(combat, combatant, target.combatant, target.distanceSquares);
       // Already adjacent: nothing was done, nothing to log.
       if (moved !== "already-there") {
         await report(
@@ -7067,7 +7069,9 @@ export async function playHeuristicTurn(
       }
     }
     if (canMove && canStrike) await pace();
-    if (canStrike) {
+    // #2801: an offered Spellstrike is played instead of the plain Strike (the Stride above, if made, spent one action).
+    const spellstruck = canStrike && await playHeuristicSpellstrike(combat, combatant, { actionsLeft: actionsLeft - (canMove && moved !== "already-there" ? 1 : 0), preferTargetId: target.combatant.id }, { getPendingAgentTurn, applyAgentDecision, getAgentTurnState, setAgentTurnState });
+    if (canStrike && !spellstruck) {
       const outcome = await strike(combat, combatant, target.combatant);
       await report(
         { id: `strike:${target.combatant.id}`, type: "strike", targetId: target.combatant.id, summary: "Strike", cost: 1 },
@@ -16459,7 +16463,7 @@ export async function applyAgentDecision(
 
   // #925: one row on this combatant's consolidated turn card (replacing the
   // old per-decision GM whisper and stalled-move whisper). Never throws.
-  await recordAgentAction(combat, combatant, candidate, executionResult, rationale, "model", recordInfo);
+  await recordAgentAction(combat, combatant, candidate, executionResult, rationale, decisionInfo?.source ?? "model", recordInfo);
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
 
