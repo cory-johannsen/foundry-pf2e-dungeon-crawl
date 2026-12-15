@@ -608,6 +608,8 @@ and `markTargetTokenUuid`, so the existing #946 lifecycle removes them. The audi
 matched item as `handledElsewhere`.
 #1702 adds Grasping Tendrils and Fungal Possession: `prose-zones.mjs` gains the cone zone shape (`conePolygonPx`, `bestConeFacing`, `pointInPolygon`) and `withZoneTargetToggle` (the akata's own roll option, switched on by `dungeon-combat.mjs`'s two Strike wrappers for a target inside its own cone); `terrain.mjs`, `terrain-region-behavior.mjs` and `terrain-modes.mjs` carry the enemy-only zone field (`enemyOnlyOfTokenId`, resolved by an `isEnemyOf` option that `buildMoverCellCost` supplies); `creature-events.mjs` logs `killed` and `targetSize` on Strike events; and `npc-fungal-possession.mjs` (reviewed table `data/npc-fungal-possession.json`, schema `data/schema/npc-fungal-possession.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) is imported by `dungeon-combat.mjs`, whose `possessionCandidate`/`applyNpcFungalPossession` offer and run it.
 
+#2831 adds the Vizier dragons' Word of Advice. `word-of-advice.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `WORD_OF_ADVICE_CORE`; it imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`) holds the reviewed table `data/npc-word-of-advice.json` (schema `data/schema/npc-word-of-advice.schema.json`; four entries pinned by item name and `descriptionHash`, differing only in the extra fire dice), the loader, `wordEntryFor`, the offer (`wordAllies`, `wordOfAdviceEntries`: one `npcSelf` entry per module-controlled ally within 60 feet) and the executor (`executeWordOfAdvice`: the ally Strikes first when a foe is in reach, else Strides toward the nearest foe and then Strikes, at multiple attack penalty 0, with the extra dice from `npc-move-trailing.mjs`'s `applyMoveBonusDamage`).
+
 #1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
 `data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
@@ -1719,6 +1721,7 @@ graph LR
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
+    scripts_word_of_advice_mjs["word-of-advice.mjs"]
     scripts_zone_effect_region_behavior_mjs["zone-effect-region-behavior.mjs"]
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
@@ -2641,6 +2644,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
+  scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
@@ -3524,6 +3528,7 @@ graph LR
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
+  scripts_word_of_advice_mjs --> scripts_npc_prose_table_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_env_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_providers_decision_meta_mjs

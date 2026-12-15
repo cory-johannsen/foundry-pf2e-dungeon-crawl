@@ -72,11 +72,11 @@ Type branches: a hit versus a miss versus a critical hit; a foe in reach versus 
 **Interfaces:**
 - Produces: `wordEntryFor(item)` returns the entry whose name and hash match, else null; `wordAllies(...)` returns the eligible ally combatants (rules above), sorted most-useful first (nearest to a foe, then id); `wordOfAdviceEntries(...)` returns one npcSelf vocabulary entry per ally `{ itemId, slug, name, family: "wordOfAdvice", cost: 1, targetId, affectedIds: [ally.id], summary: "Word of Advice: <ally> Strides once and Strikes once, +<dice> fire on a hit" }` (the shape `twoStrikeEntries` returns).
 
-- [ ] **Step 1 (live gate, worker, read-only):** read one Vizier Dragon of each tier from the world, print `descriptionHash(item.system.description.value)` and `system.frequency`; confirm the four hashes and the name; print one ally combatant's `getFlag(MODULE_ID, "agentControlled")`. Record on the ticket.
-- [ ] **Step 2: Write the failing tests.** Table: four entries load with no problems and each matches its real item; a changed text or name drops it; the dice are `6d6`, `4d6`, `3d6`, `2d6`. Offer: an AI-controlled ally within 60 feet with a Strike is offered once; the dragon itself, a player-controlled ally, a defeated, Dying or Unconscious ally, an ally at 65 feet, an ally with no ready Strike, and an enemy are not; the entry is not offered when `actionsRemaining < 1`, when the one-round recharge is set, or when `system.frequency` is irrelevant (value 0 with `per: "round"` still offers it, as the live item shows); a live-shape fixture uses `combatantAllies`-shaped combatants with `getFlag`. Run `npx vitest run tests/word-of-advice-table.test.mjs tests/word-of-advice-offer.test.mjs`: FAIL.
-- [ ] **Step 3: Implement** the module, schema and data (copy `reviewer` and `fixture` as `npc-two-strike-abilities.json` does).
-- [ ] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-two-strike.test.mjs` (neighbour; `ls tests | grep -i two-strike`). PASS.
-- [ ] **Step 5: Commit** `feat(#2831): the Word of Advice table and offer`.
+- [x] **Step 1 (live gate, worker, read-only):** (skipped: live gate, left to the ops-verifier; hashes and name checked offline against the pack and the slice fixture in Step 0) read one Vizier Dragon of each tier from the world, print `descriptionHash(item.system.description.value)` and `system.frequency`; confirm the four hashes and the name; print one ally combatant's `getFlag(MODULE_ID, "agentControlled")`. Record on the ticket.
+- [x] **Step 2: Write the failing tests.** Table: four entries load with no problems and each matches its real item; a changed text or name drops it; the dice are `6d6`, `4d6`, `3d6`, `2d6`. Offer: an AI-controlled ally within 60 feet with a Strike is offered once; the dragon itself, a player-controlled ally, a defeated, Dying or Unconscious ally, an ally at 65 feet, an ally with no ready Strike, and an enemy are not; the entry is not offered when `actionsRemaining < 1`, when the one-round recharge is set, or when `system.frequency` is irrelevant (value 0 with `per: "round"` still offers it, as the live item shows); a live-shape fixture uses `combatantAllies`-shaped combatants with `getFlag`. Run `npx vitest run tests/word-of-advice-table.test.mjs tests/word-of-advice-offer.test.mjs`: FAIL.
+- [x] **Step 3: Implement** the module, schema and data (copy `reviewer` and `fixture` as `npc-two-strike-abilities.json` does).
+- [x] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-two-strike.test.mjs` (neighbour; `ls tests | grep -i two-strike`). PASS.
+- [x] **Step 5: Commit** `feat(#2831): the Word of Advice table and offer`.
 
 ---
 
@@ -90,10 +90,10 @@ Type branches: a hit versus a miss versus a critical hit; a foe in reach versus 
 - Consumes: Task 1; `core` = `{ strideByPosture, bestMoveMode, npcStrikeActions, npcStrikeSeries, isHitOutcome, applyMoveBonusDamage, detectableOpponents, pf2eDistanceFeet, setAbilityRecharge, isAbilityRecharged, actionItemSlug, applyChargeExtraDamage, DamageRoll }`.
 - Produces: `executeWordOfAdvice(...)` re-resolves the ally and entry live (a stale or illegal use returns `{ performed: false }` and spends nothing), chooses the order by the rule above, makes the Stride and one Strike at MAP variant 0, applies the extra damage after a hit through `applyMoveBonusDamage`, records the one-round recharge with `setAbilityRecharge(combat, combatant.id, slug, "1")`, and returns `{ performed: true, text: "<ally> Strides and Strikes at <foe>: <outcome>, +<dice> fire", tone: "success"|"neutral", gmNote? }`. It never throws: a Stride that fails is a note and the Strike still goes if a foe is in reach; if neither could happen nothing is spent and `performed: false`.
 
-- [ ] **Step 1: Write the failing tests.** (a) A foe in reach: Strike first, no Stride, `+6d6` fire after a hit; (b) no foe in reach: Stride then Strike; a disrupted Stride still allows the Strike when in reach; (c) a miss adds no damage; (d) a critical hit doubles the extra dice (assert the formula passed to `applyMoveBonusDamage`'s `deps.afterDamage` receives the critical outcome); (e) the ally's `getAgentTurnState(...).mapIncrement` is unchanged and the Strike variant argument is 0; (f) the once-per-round recharge is recorded exactly once, on a performed use only; (g) a stale ally (moved out of 60 feet) returns `performed: false` with nothing recorded; (h) the Strike action is the ally's first ready melee Strike. Run: FAIL.
-- [ ] **Step 2: Implement.** Re-resolve with `wordAllies`; pick the foe with `detectableOpponents` nearest to the ally; the Stride mode is `bestMoveMode(ally.actor.system.movement.speeds)`; the Strike series is `npcStrikeSeries(combat, ally, foe, action.slug, [0])`; no new damage code.
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/word-of-advice-execute.test.mjs tests/word-of-advice-offer.test.mjs`. PASS.
-- [ ] **Step 4: Commit** `feat(#2831): Word of Advice runs the ally's Stride and Strike`.
+- [x] **Step 1: Write the failing tests.** (a) A foe in reach: Strike first, no Stride, `+6d6` fire after a hit; (b) no foe in reach: Stride then Strike; a disrupted Stride still allows the Strike when in reach; (c) a miss adds no damage; (d) a critical hit doubles the extra dice (assert the formula passed to `applyMoveBonusDamage`'s `deps.afterDamage` receives the critical outcome); (e) the ally's `getAgentTurnState(...).mapIncrement` is unchanged and the Strike variant argument is 0; (f) the once-per-round recharge is recorded exactly once, on a performed use only; (g) a stale ally (moved out of 60 feet) returns `performed: false` with nothing recorded; (h) the Strike action is the ally's first ready melee Strike. Run: FAIL.
+- [x] **Step 2: Implement.** Re-resolve with `wordAllies`; pick the foe with `detectableOpponents` nearest to the ally; the Stride mode is `bestMoveMode(ally.actor.system.movement.speeds)`; the Strike series is `npcStrikeSeries(combat, ally, foe, action.slug, [0])`; no new damage code.
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/word-of-advice-execute.test.mjs tests/word-of-advice-offer.test.mjs`. PASS.
+- [x] **Step 4: Commit** `feat(#2831): Word of Advice runs the ally's Stride and Strike`.
 
 ---
 
@@ -107,12 +107,12 @@ Type branches: a hit versus a miss versus a critical hit; a foe in reach versus 
 **Interfaces:**
 - Consumes: Tasks 1 and 2.
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement above): through the real vocabulary builder and the dispatcher, a Vizier Dragon item with an AI ally in range is offered and, when chosen, performs the Stride and Strike; it fails before the two branches exist. Run: FAIL.
-- [ ] **Step 2: Add the three wiring edits** (about 12 lines in `dungeon-combat.mjs`, no logic: #2388) and update the audit rows and count.
-- [ ] **Step 3: Refresh `docs/architecture.md`** with `update-architecture-docs`. Do not hand-bump `module.json`.
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/word-of-advice-*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS. Then run each mutation in the section above once and note on the ticket that its named test went red.
-- [ ] **Step 5 (live gate, worker, owner-confirmed for any Foundry write):** a Vizier Dragon (Young) with an AI ally 30 feet from a foe: the ally Strides, Strikes and a hit adds `2d6` fire; a second use in the same round is not offered. Record on the ticket.
-- [ ] **Step 6: Commit** `feat(#2831): wire Word of Advice, audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2831, stays open").
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement above): through the real vocabulary builder and the dispatcher, a Vizier Dragon item with an AI ally in range is offered and, when chosen, performs the Stride and Strike; it fails before the two branches exist. Run: FAIL.
+- [x] **Step 2: Add the three wiring edits** (about 12 lines in `dungeon-combat.mjs`, no logic: #2388) and update the audit rows and count.
+- [x] **Step 3: Refresh `docs/architecture.md`** with `update-architecture-docs`. Do not hand-bump `module.json`.
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/word-of-advice-*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS. Then run each mutation in the section above once and note on the ticket that its named test went red.
+- [x] **Step 5 (live gate, worker, owner-confirmed for any Foundry write):** (skipped: live gate, left to the ops-verifier) a Vizier Dragon (Young) with an AI ally 30 feet from a foe: the ally Strides, Strikes and a hit adds `2d6` fire; a second use in the same round is not offered. Record on the ticket.
+- [x] **Step 6: Commit** `feat(#2831): wire Word of Advice, audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2831, stays open"). (one commit for the three; no push, no PR by instruction)
 
 ---
 

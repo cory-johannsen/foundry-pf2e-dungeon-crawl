@@ -23,8 +23,8 @@
   "shapeCounts": {
     "characterLinkedEffect": 2,
     "conditionalRider": 19,
-    "handledElsewhere": 203,
-    "multiStep": 6,
+    "handledElsewhere": 207,
+    "multiStep": 2,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
     "selfEffectOutsideGrammar": 6,
@@ -140,8 +140,8 @@
       {
         "ability": "Word of Advice",
         "creatureCount": 4,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1759
       },
       {
@@ -4656,8 +4656,11 @@
       "ability": "Word of Advice",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "wordOfAdvice"
+      ]
     },
     {
       "creature": "Vizier Archdragon (Spellcaster)",
@@ -4684,8 +4687,11 @@
       "ability": "Word of Advice",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "wordOfAdvice"
+      ]
     },
     {
       "creature": "Vizier Dragon (Adult)",
@@ -4698,8 +4704,11 @@
       "ability": "Word of Advice",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "wordOfAdvice"
+      ]
     },
     {
       "creature": "Vizier Dragon (Ancient)",
@@ -4718,8 +4727,11 @@
       "ability": "Word of Advice",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "wordOfAdvice"
+      ]
     },
     {
       "creature": "Vizier Dragon (Young)",
