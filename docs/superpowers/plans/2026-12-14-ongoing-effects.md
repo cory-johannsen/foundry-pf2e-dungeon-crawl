@@ -113,7 +113,7 @@ Type branches: AI versus player-controlled target; first application versus a re
 
 **Files:**
 - Create: `scripts/ongoing-schedule.mjs` (`dueRepeatSaves(actor, now)`, `runTurnStartSaves(combat, combatant, deps)`, `runWorldTimeDecay(now, deps)`, `onConditionGained(actor, slug, deps)` for Vanth's dying rule)
-- Modify: `scripts/executor` (Task 2's file): a repeat application of a stacking entry calls `stackStep`; `scripts/module.mjs` (one registration line for the `updateWorldTime` hook and the turn-start call), `scripts/dungeon-combat.mjs` (one call-through line)
+- Modify: `scripts/npc-ongoing-execute.mjs` (Task 2's file): a repeat application of a stacking entry calls `stackStep`; `scripts/module.mjs` (one registration line for the `updateWorldTime` hook and the turn-start call), `scripts/dungeon-combat.mjs` (one call-through line)
 - Test: `tests/ongoing-schedule.test.mjs` (new)
 
 - [ ] **Step 1 (live gate, worker, read-only):** read a creature's `dying` gain through the real condition hook and print the event the module sees; read `game.time.worldTime` before and after a time advance. Record on the ticket.
