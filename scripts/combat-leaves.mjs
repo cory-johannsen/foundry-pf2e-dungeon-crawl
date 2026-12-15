@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
+import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { areHostile, forcesWriteValue, isAlliedForceCombatant, readForces } from "./force-hostility.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
@@ -1501,8 +1502,8 @@ export async function computeConePlacements(
       return {
         centerType: "opponent",
         centerId: rawOpponents[i].id,
-        affected: contained(rawOpponents),
-        affectedAllies: contained(rawAllies),
+        affected: withBondedGuardians(contained(rawOpponents), combat, { asEntry: placementEntry }), // #2360
+        affectedAllies: withBondedGuardians(contained(rawAllies), combat, { asEntry: placementEntry }),
       };
     });
   } finally {
@@ -1579,8 +1580,8 @@ export async function computeAreaPlacements(
       return {
         centerType: centers[i].centerType,
         centerId: centers[i].centerId,
-        affected: contained(rawOpponents),
-        affectedAllies: contained(rawAllies),
+        affected: withBondedGuardians(contained(rawOpponents), combat, { asEntry: placementEntry }), // #2360
+        affectedAllies: withBondedGuardians(contained(rawAllies), combat, { asEntry: placementEntry }),
       };
     });
   } finally {

@@ -214,6 +214,7 @@ const GROUPS = [
         "scripts/bond.mjs",
         "scripts/bond-lifecycle.mjs", // #2011
         "scripts/share-life.mjs", // #2359
+        "scripts/guardian-defenses.mjs", // #2360
         "scripts/troop-defence.mjs", // #2270
         "scripts/troop-defence-hooks.mjs", // #2270
         "scripts/inline-dc-bonus.mjs", // #2270

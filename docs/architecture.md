@@ -581,6 +581,13 @@ gate and riders.
 `whisperGmContent`; nothing from the core or from `bond-lifecycle.mjs`) holds the split (`landedDamage`, `splitDamage`,
 `isSplitEligible`) and the `preUpdateActor` / `updateActor` pair on the stashed-HP pattern of `fated-duel-guards.mjs`;
 `bond-lifecycle.mjs` imports it, registers the pair in `registerBondHooks` and passes it `guardiansBondedTo`.
+#2360 adds the higher AC and saves of a bonded guardian and its host, and area effects on both: `guardian-defenses.mjs` (imports only
+`bond.mjs`'s `guardiansBondedTo`, which moved there from `bond-lifecycle.mjs`, still re-exported by it; nothing from the core) holds the
+comparison (`defenseDeltas`, `hostValueWithout`), the module-managed host effect (an untyped `FlatModifier` per statistic equal to the
+guardian's value minus the host's full value without that modifier, so the host ends at the higher value exactly), `reconcileDefenses`
+(idempotent) with its deferred, coalesced, active-GM hooks, `withBondedGuardians` and the player-placed Region note (`onRegionCreated`).
+`bond-lifecycle.mjs` registers the hooks in `registerBondHooks`; `combat-leaves.mjs` (`computeAreaPlacements`, `computeConePlacements`),
+`combat-leaves-4.mjs` (Briar's Hold) and `dungeon-combat.mjs` (the area executors, the square auto-hit placement) call `withBondedGuardians`.
 #1762 adds NPC zone and area abilities: `zone-effect-region-behavior.mjs` (no imports; a third
 Region behavior beside the terrain and trigger ones, forwarding Foundry 14 token enter and exit
 events to a handler) is imported by `prose-zones.mjs` (the handler `onZoneEffectEvent`, which
@@ -1483,6 +1490,7 @@ graph LR
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
+    scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
@@ -1877,6 +1885,7 @@ graph LR
   scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
+  scripts_bond_lifecycle_mjs --> scripts_guardian_defenses_mjs
   scripts_bond_lifecycle_mjs --> scripts_combat_leaves_mjs
   scripts_bond_lifecycle_mjs --> scripts_combat_primitives_mjs
   scripts_bond_lifecycle_mjs --> scripts_placement_mjs
@@ -2067,6 +2076,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
@@ -2183,6 +2193,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
+  scripts_combat_leaves_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
@@ -2564,6 +2575,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_spell_region_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
+  scripts_dungeon_combat_mjs --> scripts_guardian_defenses_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_medicine_mjs
   scripts_dungeon_combat_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_dungeon_combat_mjs --> scripts_fated_duel_feat_mjs
@@ -2845,6 +2857,7 @@ graph LR
   scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_guardian_defenses_mjs --> scripts_bond_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_dungeon_critical_deck_mjs
@@ -3542,7 +3555,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
-````
+```
 
 
 

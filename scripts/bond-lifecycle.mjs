@@ -11,15 +11,16 @@
  *    frees it.
  *
  * Hiding the token is the model of "occupies the same space": nothing can target the guardian, so attacks land on the
- * host. The constant Share Life effect is share-life.mjs (#2359, with a recorded deviation D1 from RAW, see there). NOT MODELLED (filed): the higher AC or saving throw of guardian and
- * host and area effects applying to both (#2360), and the Chakanaj's Impersonating (no model in the module).
+ * host. The constant Share Life effect is share-life.mjs (#2359, with a recorded deviation D1 from RAW, see there). The higher AC or saving throw of guardian and host and area effects applying to both are
+ * guardian-defenses.mjs (#2360). NOT MODELLED (filed): the Chakanaj's Impersonating (no model in the module).
  *
  * The reviewed entries are data/npc-bond-abilities.json (pinned by `descriptionHash`; a changed text disables its
  * entry). The module's combat helpers come from the leaf modules (combat-leaves.mjs, combat-primitives.mjs,
  * placement.mjs); this file imports nothing from dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { readBond, bondTargetToken } from "./bond.mjs";
+import { readBond, bondTargetToken, guardiansBondedTo } from "./bond.mjs";
+import { registerGuardianDefenseHooks } from "./guardian-defenses.mjs"; // #2360
 import { chebyshevSquares } from "./combat-leaves.mjs";
 import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
 import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs";
@@ -328,20 +329,8 @@ export async function executeBondAbility(combat, combatant, candidate, item, dep
 const isActiveGm = () => !!(globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** The scene's tokens whose actor is bonded (state `bonded`) to the host token `hostTokenId`. The raw flag is read: a
- * record whose host has just gone must still be found (readBond would clean it). */
-export function guardiansBondedTo(scene, hostTokenId) {
-  const tokens = Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []);
-  return tokens.filter((t) => {
-    if (!t || t.id === hostTokenId) return false;
-    try {
-      const raw = t.actor?.getFlag?.(MODULE_ID, "bond");
-      return raw?.state === "bonded" && raw.hostTokenId === hostTokenId;
-    } catch {
-      return false;
-    }
-  });
-}
+// guardiansBondedTo lives in bond.mjs (#2360); re-exported here for its existing callers.
+export { guardiansBondedTo };
 
 /**
  * The `updateToken` hook body: when a host's token moved (a Stride, a push, a teleport: any change that carries x or y or
@@ -436,6 +425,8 @@ export function registerBondHooks(hooks) {
   // #2359: the constant Share Life effect (share-life.mjs), on the stashed-HP pattern of the fated duel guard.
   hooks.on("preUpdateActor", (actor, changes, options) => stashShareLifeHp(actor, changes, options, SHARE_LIFE_DEPS));
   hooks.on("updateActor", (actor, changes, options) => handleShareLifeHpChange({ actor, changes, options, deps: SHARE_LIFE_DEPS }));
+  // #2360: the host uses the guardian's higher AC and saves (guardian-defenses.mjs), and a player-placed area over it is flagged.
+  registerGuardianDefenseHooks(hooks);
 }
 
 // ---- Retaliate -----------------------------------------------------------------------------------------------------

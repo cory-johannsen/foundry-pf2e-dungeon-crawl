@@ -91,3 +91,21 @@ export function bondedOrAdjacentToWard(actor, scene, { isAdjacent, selfToken } =
     return false;
   }
 }
+
+/**
+ * The scene's tokens whose actor is bonded (state `bonded`) to the host token `hostTokenId` (#2011; moved here by #2360 so
+ * guardian-defenses.mjs can use it without importing bond-lifecycle.mjs, which imports that module). The raw flag is read:
+ * a record whose host has just gone must still be found (readBond would clean it).
+ */
+export function guardiansBondedTo(scene, hostTokenId) {
+  const tokens = Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []);
+  return tokens.filter((t) => {
+    if (!t || t.id === hostTokenId) return false;
+    try {
+      const raw = t.actor?.getFlag?.(MODULE_ID, BOND_FLAG);
+      return raw?.state === "bonded" && raw.hostTokenId === hostTokenId;
+    } catch {
+      return false;
+    }
+  });
+}

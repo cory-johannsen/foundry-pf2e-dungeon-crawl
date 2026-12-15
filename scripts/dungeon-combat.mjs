@@ -365,6 +365,7 @@ import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.m
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
 import { placeSpellRegion } from "./spell-region.mjs"; // #2115
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
+import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
 import { fatedDuelEntries, executeFatedDuel } from "./fated-duel-feat.mjs"; // #2175
@@ -7589,8 +7590,8 @@ async function buildPendingAgentTurn(combat, timer) {
           placements = rawOpponents.map((center) => ({
             centerType: "opponent",
             centerId: center.id,
-            affected: withinRadius(center.token),
-            affectedAllies: withinRadiusAllies(center.token),
+            affected: withBondedGuardians(withinRadius(center.token), combat, { asEntry: placementEntry }), // #2360
+            affectedAllies: withBondedGuardians(withinRadiusAllies(center.token), combat, { asEntry: placementEntry }),
           }));
         } else {
           placements = await timer.time("areaPlacements", () =>
@@ -15602,6 +15603,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id) && !(descriptor.groundOnly && isAirborne(c.token)),
   );
+  if (descriptor.shape?.areaType) targets = withBondedGuardians(targets, combat); // #2360: an area also takes the host's hidden guardian (a single target does not)
   if (!targets.length) return { performed: false };
 
   // #1097: once per turn per target (Focus Beauty): a repeat is refused and
@@ -16102,9 +16104,9 @@ export async function applyAgentDecision(
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castArea") {
-    const targets = detectableOpponents(combat, combatant).filter((c) =>
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    );
+    ), combat); // #2360: the host's hidden guardian takes the area too
     if (targets.length)
       executionResult = await castAreaSpellAndApplySaves(
         combatant,
@@ -16137,9 +16139,9 @@ export async function applyAgentDecision(
         candidate.conditionsByOutcome,
       );
   } else if (candidate.type === "breathWeapon") {
-    const targets = detectableOpponents(combat, combatant).filter((c) =>
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    );
+    ), combat); // #2360: the host's hidden guardian takes the area too
     if (targets.length)
       executionResult = await castBreathWeaponAndApplyDamage(
         combat,
@@ -16211,9 +16213,9 @@ export async function applyAgentDecision(
         candidate.entryId,
       );
   } else if (candidate.type === "castAreaTier") {
-    const targets = detectableOpponents(combat, combatant).filter((c) =>
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    );
+    ), combat); // #2360: the host's hidden guardian takes the area too
     if (targets.length)
       executionResult = await castTierScalingAreaSpellAndApplySaves(
         combatant,
@@ -16295,9 +16297,9 @@ export async function applyAgentDecision(
         candidate.save,
       );
   } else if (candidate.type === "castAutoHitAreaTier") {
-    const targets = detectableOpponents(combat, combatant).filter((c) =>
+    const targets = withBondedGuardians(detectableOpponents(combat, combatant).filter((c) =>
       candidate.affectedIds.includes(c.id),
-    );
+    ), combat); // #2360: the host's hidden guardian takes the area too
     if (targets.length)
       executionResult = await castAutoHitAreaSpellAndApplyDamage(
         combatant,
