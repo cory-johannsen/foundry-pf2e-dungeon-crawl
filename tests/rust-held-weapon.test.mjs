@@ -66,6 +66,21 @@ describe.skipIf(!available)("Rust vs a held weapon (#2829)", () => {
     }
   });
 
+  it("a held halberd, spear and maul (metal heads) are targets: 5 / 20 / 10 back-filled, HP 20 -> 13", async () => {
+    for (const file of ["halberd", "spear", "maul"]) {
+      const w = packWeapon(file);
+      await rust(targetOf(w));
+      expect(w.update, file).toHaveBeenCalledWith({ "system.hp.value": 13, "system.hp.max": 20, "system.hardness": 5 });
+    }
+  });
+
+  it("a club, a whip and a bow are not targets", async () => {
+    const ws = ["club", "whip", "shortbow"].map((f) => packWeapon(f));
+    const lines = await rust(targetOf(...ws));
+    for (const w of ws) expect(w.update).not.toHaveBeenCalled();
+    expect(lines).toEqual(["Rust: no metal item"]);
+  });
+
   it("a club and a whip are not targets", async () => {
     const club = packWeapon("club");
     const whip = packWeapon("whip");

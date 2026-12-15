@@ -1,5 +1,5 @@
 {
- "reviewedAgainst": "pf2e 7.11.3 equipment pack",
+ "reviewedAgainst": "pf2e 8.7.2 pack (equipment weapon descriptions; AoN Weapons.aspx and Rules.aspx?ID=3189 GM Core Material Statistics: a multi-material object uses the strongest material)",
  "rows": [
   {
    "slug": "adze",
@@ -11,25 +11,25 @@
    "slug": "air-repeater",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "aklys",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: club (throwing club with cord); no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "alchemical-bomb",
    "type": "weapon",
    "metal": false,
-   "reason": "bomb: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: bomb flask; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "alchemical-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names only 'a metal bracket mounted on the side of the stock'; fails closed (owner to review)"
   },
   {
    "slug": "aldori-dueling-sword",
@@ -41,13 +41,13 @@
    "slug": "arbalest",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "arquebus",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "asp-coil",
@@ -59,31 +59,31 @@
    "slug": "atlatl",
    "type": "weapon",
    "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'shaped wood or antler' (pack 8.7.2 description)"
   },
   {
    "slug": "axe-musket",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'an axe blade attached near the muzzle'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "backpack-ballista",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'complex wooden device' (pack 8.7.2 description)"
   },
   {
    "slug": "backpack-catapult",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'wooden device' (pack 8.7.2 description)"
   },
   {
    "slug": "barricade-buster",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "bastard-sword",
@@ -106,38 +106,38 @@
   {
    "slug": "battle-lute",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'sturdy metal neck'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "battle-saddle",
    "type": "weapon",
-   "metal": false,
-   "reason": "axe: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'two large winglike blades'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bec-de-corbin",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'spike or fluke' and 'hammer head' (metal-headed hammer/pick, as warhammer and pick); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "big-boom-gun",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "black-powder-knuckle-dusters",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: knuckle dusters with 'hollowed spikes' (knuckle-duster is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bladed-diabolo",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'two bladed discs'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bladed-gauntlet",
@@ -148,14 +148,14 @@
   {
    "slug": "bladed-hoop",
    "type": "weapon",
-   "metal": false,
-   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'blades along its outer edge'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bladed-scarf",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'thin metal plates interwoven'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bladesweeper",
@@ -167,19 +167,19 @@
    "slug": "blowgun",
    "type": "weapon",
    "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: narrow tube; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "blunderbuss",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "bo-staff",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: staff; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "boarding-axe",
@@ -190,32 +190,32 @@
   {
    "slug": "boarding-pike",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'a longspear fitted with crossbars or hooks' (spear head, see longspear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "bola",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: weights on cords; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "boomerang",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'carved piece of wood' (pack 8.7.2 description)"
   },
   {
    "slug": "bow-staff",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names only 'a metal cap' on the staff; fails closed (owner to review)"
   },
   {
    "slug": "breaching-pike",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'heavy metal wedge as a spearhead'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "breastplate",
@@ -226,8 +226,8 @@
   {
    "slug": "broadspear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'spearhead ... in the shape of a long leaf' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "buckler",
@@ -257,13 +257,13 @@
    "slug": "cane-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "capturing-spetum",
    "type": "weapon",
    "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names no head material; fails closed (owner to review)"
   },
   {
    "slug": "chain-mail",
@@ -293,7 +293,7 @@
    "slug": "chakri",
    "type": "weapon",
    "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "clan-dagger",
@@ -305,7 +305,7 @@
    "slug": "clan-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "claw-blade",
@@ -317,43 +317,43 @@
    "slug": "club",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'stout wood' (pack 8.7.2 description)"
   },
   {
    "slug": "coat-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "combat-fishing-pole",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: pole; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "combat-grapnel",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names a 'grappling hook' without a material; fails closed (owner to review)"
   },
   {
    "slug": "combat-lure",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'weighted leather sack' (pack 8.7.2 description)"
   },
   {
    "slug": "composite-longbow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'horn, wood, and sinew' (pack 8.7.2 description)"
   },
   {
    "slug": "composite-shortbow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'horn, wood, and sinew' (pack 8.7.2 description)"
   },
   {
    "slug": "corset-knife",
@@ -364,14 +364,14 @@
   {
    "slug": "crescent-cross",
    "type": "weapon",
-   "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'combines a small scizore' (scizore is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "dagger",
@@ -382,20 +382,20 @@
   {
    "slug": "dagger-pistol",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a dagger blade attached beneath the barrel'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "daikyu",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'laminated bamboo, wood, and leather' (pack 8.7.2 description)"
   },
   {
    "slug": "dancers-spear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'wooden haft capped with a triangular metal blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "dandpatta",
@@ -406,8 +406,8 @@
   {
    "slug": "dart",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'short shaft of wood ending in a metal tip'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "dogslicer",
@@ -418,50 +418,50 @@
   {
    "slug": "donchak",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'long metal pole with a large chakram'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "double-barreled-musket",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "double-barreled-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "dragon-mouth-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "dueling-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "dueling-spear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'spade-like blade ... forked blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "dwarven-dorn-dergar",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'heavy, weighted cube of metal at the end of a long chain'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "dwarven-scattergun",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "dwarven-war-axe",
@@ -478,8 +478,8 @@
   {
    "slug": "elven-branched-spear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'tipped with a leaflike blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "elven-curve-blade",
@@ -490,20 +490,20 @@
   {
    "slug": "explosive-dogslicer",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'triple-bladed dogslicer' (dogslicer is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "exquisite-sword-cane",
    "type": "weapon",
-   "metal": false,
-   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a sword sheathed inside a hollow cane'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "exquisite-sword-cane-sheath",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: the cane sheath of the sword cane, used as a club; no material named; fails closed (owner to review)"
   },
   {
    "slug": "falcata",
@@ -521,55 +521,55 @@
    "slug": "fangwire",
    "type": "weapon",
    "metal": false,
-   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: 'thin' wire; no material named; fails closed (owner to review)"
   },
   {
    "slug": "fauchard",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'similar to a glaive' with a 'cutting edge' (blade); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "feng-huo-lun",
    "type": "weapon",
-   "metal": false,
-   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'flat steel rings feature several protruding blades'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "fighting-fan",
    "type": "weapon",
-   "metal": false,
-   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'blades along its outer edge'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "fighting-oar",
    "type": "weapon",
    "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says 'typically made of wood ... reinforced' without naming the metal; fails closed (owner to review)"
   },
   {
    "slug": "fighting-stick",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'piece of wood' (pack 8.7.2 description)"
   },
   {
    "slug": "filchers-fork",
    "type": "weapon",
    "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: 'two-pronged fork'; no material named; fails closed (owner to review)"
   },
   {
    "slug": "fire-lance",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a metal tube ... attached to the sharpened head of a javelin'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "fire-poi",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says 'a rare, light metal or ... fire-retardant fibers' (ambiguous); fails closed (owner to review)"
   },
   {
    "slug": "flail",
@@ -581,25 +581,25 @@
    "slug": "flingflenser",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "flintlock-musket",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "flintlock-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "flying-talon",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names a 'barbed hook' and 'chain' without a material; fails closed (owner to review)"
   },
   {
    "slug": "flyssa",
@@ -611,7 +611,7 @@
    "slug": "forked-bipod",
    "type": "weapon",
    "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: 'two-pronged' stabbing weapon; no material named; fails closed (owner to review)"
   },
   {
    "slug": "fortress-plate",
@@ -628,8 +628,8 @@
   {
    "slug": "frying-pan",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'cast-iron frying pan'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "full-plate",
@@ -640,20 +640,20 @@
   {
    "slug": "gada",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'large spherical head with a spike on top'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gaff",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: 'hooked staffs'; no material named; fails closed (owner to review)"
   },
   {
    "slug": "gakgung",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: composite reflex bow; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "gauntlet",
@@ -664,8 +664,8 @@
   {
    "slug": "gauntlet-bow",
    "type": "weapon",
-   "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a heavy metal glove with a built-in crossbow'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gauntlet-buckler",
@@ -676,8 +676,8 @@
   {
    "slug": "gill-hook",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'a spear [with] a specialized hook just before the tip' (spear head); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gladius",
@@ -688,20 +688,20 @@
   {
    "slug": "glaive",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'long, single-edged blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gnome-amalgam-musket",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: variant of 'a hooked hammer' (gnome-hooked-hammer is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gnome-flickmace",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names a 'ball at the end' of a 'chain' without a material; fails closed (owner to review)"
   },
   {
    "slug": "gnome-hooked-hammer",
@@ -719,7 +719,7 @@
    "slug": "greatclub",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'sturdy tree branch' (pack 8.7.2 description)"
   },
   {
    "slug": "greatpick",
@@ -737,25 +737,25 @@
    "slug": "griffon-cane",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "guisarme",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'long, often one-sided, curved blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "gun-sword",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a large sword with a powerful gun'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "halberd",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a long spike with an axe blade attached'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "half-plate",
@@ -767,13 +767,13 @@
    "slug": "halfling-sling-staff",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: staff cradling a sling; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "hammer-gun",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a hammer head built into the muzzle'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "hand-adze",
@@ -785,25 +785,25 @@
    "slug": "hand-cannon",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "hand-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "harmona-gun",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "harpoon",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'similar to a javelin but features a barbed head' (see javelin); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "hatchet",
@@ -815,7 +815,7 @@
    "slug": "heavy-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "hellknight-breastplate",
@@ -839,7 +839,7 @@
    "slug": "hongali-hornbow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'horns of great beasts ... small trees' (pack 8.7.2 description)"
   },
   {
    "slug": "hook-sword",
@@ -850,26 +850,26 @@
   {
    "slug": "horsechopper",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a long shaft ending in a blade with a large hook'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "injection-spear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'this spear's head' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "javelin",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'thin spear' (spear: 'metal shaft ending with a metal spike'; dart: 'metal tip'); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "jezail",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "jiu-huan-dao",
@@ -881,7 +881,7 @@
    "slug": "juggling-club",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: club; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "kalis",
@@ -917,13 +917,13 @@
    "slug": "kestros",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: sling; no metal named (pointed ammunition) (pack 8.7.2 description)"
   },
   {
    "slug": "khakkhara",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'topped by a pointed metal circle'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "khopesh",
@@ -976,20 +976,20 @@
   {
    "slug": "lance",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'spear-like weapon' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "lancer",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: a lance with crossbow fixtures; the description names no head material; fails closed (owner to review)"
   },
   {
    "slug": "leiomano",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: club inset with shark teeth (pack 8.7.2 description)"
   },
   {
    "slug": "light-hammer",
@@ -1025,7 +1025,7 @@
    "slug": "long-air-repeater",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "long-hammer",
@@ -1037,13 +1037,13 @@
    "slug": "longbow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'single piece of elm, hickory, or yew' (pack 8.7.2 description)"
   },
   {
    "slug": "longspear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'very long spear' (spear: 'metal shaft ending with a metal spike'); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "longsword",
@@ -1060,8 +1060,8 @@
   {
    "slug": "mace-multipistol",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'an iron-bound club' with the pistols 'in the mace's head'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "machete",
@@ -1073,7 +1073,7 @@
    "slug": "macuahuitl",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'wooden club' with obsidian blades (pack 8.7.2 description)"
   },
   {
    "slug": "main-gauche",
@@ -1090,38 +1090,38 @@
   {
    "slug": "maul",
    "type": "weapon",
-   "metal": false,
-   "reason": "hammer: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'massive warhammers' (warhammer is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "maul-spade",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: club-like shovel; no material named; fails closed (owner to review)"
   },
   {
    "slug": "meteor-hammer",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description names a 'long chain' and 'heavy weight' without a material; fails closed (owner to review)"
   },
   {
    "slug": "mikazuki",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says a 'thin length of metal string' on a wooden sansetsukon (mixed); fails closed (owner to review)"
   },
   {
    "slug": "mithral-tree",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'long, sweeping barrel reinforced with metal rings'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "monkeys-fist",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'knot wrapped around a metal weight'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "morningstar",
@@ -1132,14 +1132,14 @@
   {
    "slug": "naginata",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: '2-foot-long, slightly curved, swordlike blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "nightstick",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'nested, telescoping metal shafts'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "nodachi",
@@ -1151,7 +1151,7 @@
    "slug": "nunchaku",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says 'wooden or metal bars' (ambiguous); fails closed (owner to review)"
   },
   {
    "slug": "o-yoroi",
@@ -1162,8 +1162,8 @@
   {
    "slug": "ogre-hook",
    "type": "weapon",
-   "metal": false,
-   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'immense, curved picks' (pick is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "orc-knuckle-dagger",
@@ -1199,13 +1199,13 @@
    "slug": "pepperbox",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "phalanx-piercer",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says 'bone or wood reinforced with flexible metal strips' and 'iron-shod bolts' (mixed bow); fails closed (owner to review)"
   },
   {
    "slug": "pick",
@@ -1216,8 +1216,8 @@
   {
    "slug": "piercing-wind",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'fitted with an underslung curved blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "piranha-kiss",
@@ -1229,25 +1229,25 @@
    "slug": "poi",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: weights on ropes; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "polytool",
    "type": "weapon",
-   "metal": false,
-   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'small metal rod' with a 'long ceramic blade'; strongest material is the metal; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "probing-cane",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "ranseur",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'a long trident with a central prong' (see trident); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "rapier",
@@ -1258,8 +1258,8 @@
   {
    "slug": "rapier-pistol",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'shaped similarly to a rapier with a pistol down the length of the blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "razor-disc",
@@ -1271,31 +1271,31 @@
    "slug": "reinforced-stock",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "reinforced-wheels",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'tough, metal rims or a metal cap'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "repeating-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "repeating-hand-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "repeating-heavy-crossbow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "rhoka-sword",
@@ -1306,20 +1306,20 @@
   {
    "slug": "rope-dart",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'weighted, conical metal spike'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "rotary-bow",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "rungu",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: throwing club; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "sai",
@@ -1337,13 +1337,13 @@
    "slug": "sansetsukon",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'three wooden staff segments' (pack 8.7.2 description)"
   },
   {
    "slug": "sap",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says 'a leather sheath around a lead rod' (lead, not iron or steel); fails closed (owner to review)"
   },
   {
    "slug": "sawtooth-saber",
@@ -1372,20 +1372,20 @@
   {
    "slug": "scorpion-whip",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'razor-sharp blades set along its tip'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "scourge",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: description says metal barbs only 'can' be woven in; fails closed (owner to review)"
   },
   {
    "slug": "scythe",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'curved blade set at a right angle'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "shears",
@@ -1403,13 +1403,13 @@
    "slug": "shield-bow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "shield-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "shield-spikes",
@@ -1421,13 +1421,13 @@
    "slug": "shobhad-longrifle",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "shortbow",
    "type": "weapon",
    "metal": false,
-   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'single piece of wood' (pack 8.7.2 description)"
   },
   {
    "slug": "shortsword",
@@ -1438,8 +1438,8 @@
   {
    "slug": "shuan-ji",
    "type": "weapon",
-   "metal": false,
-   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a long spear point ... two crescent-shaped blades'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "shuriken",
@@ -1463,19 +1463,19 @@
    "slug": "slide-pistol",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "sling",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'leather cup attached to a pair of straps' (pack 8.7.2 description)"
   },
   {
    "slug": "spear",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a long metal shaft ending with a metal spike'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "spiked-chain",
@@ -1498,8 +1498,8 @@
   {
    "slug": "spirit-thresher",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'affixed to metal chains'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "splint-mail",
@@ -1511,19 +1511,19 @@
    "slug": "spoon-gun",
    "type": "weapon",
    "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "spraysling",
    "type": "weapon",
-   "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a thin blade affixed to the cup's edges'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "staff",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'long piece of wood' (pack 8.7.2 description)"
   },
   {
    "slug": "starknife",
@@ -1540,32 +1540,32 @@
   {
    "slug": "stiletto-pen",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'a stiletto blade that slides free'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "sukgung",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: firearm/crossbow/launcher: the pack 8.7.2 description does not say what the barrel, stock or mechanism is made of; fails closed (owner to review)"
   },
   {
    "slug": "sun-sling",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'staff with a head of woven netting' (the metal is ammunition) (pack 8.7.2 description)"
   },
   {
    "slug": "switchscythe",
    "type": "weapon",
-   "metal": false,
-   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'curved blade'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "sword-cane",
    "type": "weapon",
-   "metal": false,
-   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'slender, rapier-like sword concealed within a ... cane'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "swordstealer-shield",
@@ -1582,14 +1582,14 @@
   {
    "slug": "tamchal-chakram",
    "type": "weapon",
-   "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'sharp metal circle ... protruding blades'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "taw-launcher",
    "type": "weapon",
    "metal": false,
-   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: fires 'small wooden bullets'; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "tekko-kagi",
@@ -1612,26 +1612,26 @@
   {
    "slug": "tetsubo",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'heavy wood shod with iron studs' (strongest material is the iron); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "thorn-whip",
    "type": "weapon",
    "metal": false,
-   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'woven from plant fibers' (pack 8.7.2 description)"
   },
   {
    "slug": "three-peaked-tree",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'can be used as both a Trident and a Dawnsilver Tree' (trident head; mithral-tree barrel has metal rings); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "three-section-naginata",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'sweeping, curved blade along each of the outer sections'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "throwing-knife",
@@ -1643,19 +1643,19 @@
    "slug": "thunder-sling",
    "type": "weapon",
    "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: sling; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "thundermace",
    "type": "weapon",
-   "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'essentially a mace with a longer haft and larger, often flanged head' (mace is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "tonfa",
    "type": "weapon",
    "metal": false,
-   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: stick; no metal named (pack 8.7.2 description)"
   },
   {
    "slug": "tri-bladed-katar",
@@ -1666,26 +1666,26 @@
   {
    "slug": "tricky-pick",
    "type": "weapon",
-   "metal": false,
-   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'kobold pick ... damaging blades'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "trident",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'three-pronged, spear-like weapon' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "triggerbrand",
    "type": "weapon",
-   "metal": false,
-   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'a flintlock pistol and a shortsword' (shortsword is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "urumi",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'whiplike blades extend from the hilt'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "visap",
@@ -1709,19 +1709,19 @@
    "slug": "war-gavel",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'heavier wooden head' (pack 8.7.2 description)"
   },
   {
    "slug": "war-javelin",
    "type": "weapon",
    "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'sturdier woods with additional leather grips' (pack 8.7.2 description)"
   },
   {
    "slug": "war-lance",
    "type": "weapon",
-   "metal": false,
-   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'this lance appears shorter and stockier' (see lance); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "war-razor",
@@ -1738,62 +1738,62 @@
   {
    "slug": "wheel-blades",
    "type": "weapon",
-   "metal": false,
-   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'large blades have been attached to your chair's wheels'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "wheel-spikes",
    "type": "weapon",
-   "metal": false,
-   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'thick, sharp spikes'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "whip",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'thick strand ... often braided' leather (pack 8.7.2 description)"
   },
   {
    "slug": "whip-claw",
    "type": "weapon",
-   "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'claw-like daggers' (dagger is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "whip-staff",
    "type": "weapon",
    "metal": false,
-   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "not metal: 'alchemically treated wood' (pack 8.7.2 description)"
   },
   {
    "slug": "wish-blade",
    "type": "weapon",
-   "metal": false,
-   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "E: pack description: 'unique, alchemically treated metals'; metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "wish-knife",
    "type": "weapon",
-   "metal": false,
-   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'much like a wish blade' (see wish-blade); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "wrecker",
    "type": "weapon",
-   "metal": false,
-   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "metal": true,
+   "reason": "F: pack description: 'combines a dwarven dorn-dergar' (see dwarven-dorn-dergar: cube of metal); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "wrist-launcher",
    "type": "weapon",
    "metal": false,
-   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: slender tube; no material named; fails closed (owner to review)"
   },
   {
    "slug": "zhuazhi-bang",
    "type": "weapon",
    "metal": false,
-   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+   "reason": "unknown: 'articulated talons'; no material named; fails closed (owner to review)"
   },
   {
    "slug": "zulfikar",

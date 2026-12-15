@@ -48,6 +48,21 @@ describe.skipIf(!available)("weapon material back-fill (#2829)", () => {
     expect(snapshotItem(packWeapon(PACK_WEAPONS.whip))).toBeNull();
   });
 
+  // GM Core Material Statistics: "If an object consists of more than one
+  // material, the GM typically uses the statistics for the strongest material
+  // involved" -- a metal head makes a spear, halberd or maul a metal weapon.
+  it("composite weapons with a metal head take the 5 / 20 / 10 row by the strongest-material default", () => {
+    for (const file of ["halberd", "spear", "maul", "javelin", "trident", "glaive"]) {
+      expect(snapshotItem(packWeapon(file)), file).toMatchObject({ hp: 20, max: 20, hardness: 5, brokenThreshold: 10 });
+    }
+  });
+
+  it("wood, leather and string weapons stay non-targets", () => {
+    for (const file of ["club", "whip", "shortbow", "longbow", "staff", "sling", "greatclub"]) {
+      expect(snapshotItem(packWeapon(file)), file).toBeNull();
+    }
+  });
+
   it("an unknown material is not a target (fail closed)", () => {
     const mystery = packWeapon("club", { name: "Mystery", material: { type: "mystery-ore", grade: "low" } });
     mystery.system.baseItem = "no-such-weapon";

@@ -163,8 +163,15 @@ hit writes `system.hp.max` and `system.hardness` onto that owned weapon (never t
 then shows it Broken (HP at or below half) or destroyed (0 HP), and the AI no longer uses a broken weapon.
 
 - Which weapons are metal comes from a reviewed table of every weapon in the pf2e pack
-  (`tests/fixtures/metal-base-items-review.json`); wooden, leather, firearm and composite-shaft weapons (club,
-  whip, spear, halberd, bows, guns...) and any unknown weapon are never targets. A weapon with real HP data keeps it.
+  (`tests/fixtures/metal-base-items-review.json`, one cited reason per weapon). GM Core (Material Statistics) says an
+  object of several materials uses the statistics of the strongest material involved, so a weapon with a metal head,
+  blade or point is metal even on a wooden haft: spear, longspear, javelin, trident, harpoon, lance, halberd, glaive,
+  guisarme, ranseur, fauchard, naginata, scythe, maul, thundermace, tetsubo (iron studs), frying pan (cast iron),
+  and the other weapons whose pack description names a blade, spike, spearhead, hammer or pick head, metal part or
+  iron/steel. Wood and leather weapons (club, greatclub, staff, whip, bows, slings, war javelin, thorn whip...) are
+  never targets. Weapons whose pack description names no material at all (most firearms and crossbows, sap,
+  nunchaku, scourge, gaff...) fail closed as not metal and are marked `unknown:` in the review file for the owner
+  to rule on. A weapon with real HP data keeps it.
 - Assumption (owner approval needed): silver, cold iron, adamantine, mithral and other precious-metal weapons use
   the same iron/steel row, because the rules pages give no separate numbers (`OTHER_METAL_MATERIAL_ROW` in
   `scripts/weapon-material.mjs`).

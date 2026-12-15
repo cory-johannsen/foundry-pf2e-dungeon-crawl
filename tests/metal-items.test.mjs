@@ -49,8 +49,19 @@ describe("metal base-item review fixture (#1051)", () => {
       expect(r.reason.length).toBeGreaterThan(0);
     }
   });
-  it("classifies weapons: blades and metal-headed arms metal; bows, staves, clubs not", () => {
-    for (const b of ["longsword", "dagger", "battle-axe", "warhammer", "mace", "gauntlet"]) expect(isMetalItem(item(b)), b).toBe(true);
-    for (const b of ["longbow", "club", "staff", "sling", "whip", "javelin", "flintlock-pistol"]) expect(isMetalItem(item(b)), b).toBe(false);
+  it("classifies weapons: blades and metal-headed arms (incl. spears and polearms, #2829) metal; bows, staves, clubs not", () => {
+    for (const b of ["longsword", "dagger", "battle-axe", "warhammer", "mace", "gauntlet", "spear", "halberd", "maul", "javelin", "trident"]) expect(isMetalItem(item(b)), b).toBe(true);
+    for (const b of ["longbow", "club", "staff", "sling", "whip", "greatclub", "flintlock-pistol"]) expect(isMetalItem(item(b)), b).toBe(false);
+  });
+  // Written after the code (#2829 strongest-material review): every weapon row cites its source.
+  it("every weapon row cites the pack description; new metal rows name the strongest-material rule; unknowns fail closed", () => {
+    expect(review.reviewedAgainst).toContain("8.7.2");
+    for (const r of review.rows.filter((r) => r.type === "weapon")) {
+      if (/^(E|F): pack description/.test(r.reason)) {
+        expect(r.metal, r.slug).toBe(true);
+        expect(r.reason, r.slug).toContain("strongest-material");
+      }
+      if (r.reason.startsWith("unknown:")) expect(r.metal, r.slug).toBe(false);
+    }
   });
 });

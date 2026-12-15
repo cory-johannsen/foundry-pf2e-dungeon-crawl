@@ -16,8 +16,12 @@
  * Which weapons are metal is decided by isMetalItem (metal-items.mjs): the
  * reviewed base-weapon table (tests/fixtures/metal-base-items-review.json,
  * every 8.7.2 pack weapon classified) first, then an explicit metal
- * `system.material.type`. Anything else (wood, leather, firearms, composite
- * or unknown) is NOT metal and gets no stats -- unknown fails closed.
+ * `system.material.type`. GM Core Material Statistics: "If an object consists
+ * of more than one material, the GM typically uses the statistics for the
+ * strongest material involved", so a spear, halberd or maul with a metal head
+ * is metal. Wood and leather weapons, and weapons whose pack description does
+ * not name a metal part (most firearms and crossbows), are NOT metal and get
+ * no stats -- unknown fails closed.
  * Runes change nothing. Pure; no Foundry globals.
  */
 import { isMetalItem } from "./metal-items.mjs";
