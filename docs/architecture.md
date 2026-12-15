@@ -172,6 +172,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
 #2703 adds `timed-fatigued.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; it imports `condition-uuid.mjs` and `save-outcome-effects.mjs`'s `timedEffectDuration`, and only `combat-leaves-4.mjs` imports it): `applyFatiguedAfter` is the Fatigued a rage leaves behind. A rage entry's `fatiguedSeconds` (null when the feat text states no duration, the case for every rage but Scent of Blood) keeps the old indefinite `increaseCondition`; a stated one creates a pf2e effect whose duration is that long and whose single rule is an in-memory `GrantItem` of Fatigued, so the condition ends with the effect on world time. `rageDeps`'s `applyFatigued` is that function (one line in `combat-leaves-4.mjs`) and `endRage` in `npc-rage-execute.mjs` passes the entry's duration.
+
+#2834 adds `rage-temp-lockout.mjs` (never imports `dungeon-combat.mjs` or the combat leaves; it imports `npc-rage.mjs`'s slug and flag constants and `save-outcome-effects.mjs`'s `timedEffectDuration`, and only `combat-leaves-4.mjs` imports it): `applyTempHpLockout` is the Drunkard's "can't gain temporary HP from this action for 1 minute", a rule-less pf2e effect on world time that `endRage` creates for an entry with `tempHpLockoutSeconds` and that `grantedTempHp` (`npc-rage.mjs`, via `tempHpLockedOut`) reads. `rageDeps`'s `applyTempHpLockout` is that function (one line in `combat-leaves-4.mjs`).
 #2833 adds `damage-taken-record.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; it imports nothing, and only `combat-leaves-3.mjs`, `share-life.mjs` and `module.mjs` import it): the per-combat "has taken damage" record. `module.mjs` registers `handleDamageTakenUpdate` once as an `updateActor` handler (active GM client only), which writes the actor flag `tookDamage = { combatId, round }` when the system's `damageTaken` option is positive (temp HP absorption included); `npcSelfRequirementHolds` (`combat-leaves-3.mjs`) reads it through `hasTakenDamage` for the rage table's `damageTaken` requirement (Fanatical Frenzy), `share-life.mjs` calls `recordDamageTakenFor` for the guardian's and the host's own shares (its direct HP writes carry no `damageTaken` option), and for the event-history table's `dealtDamageSince` predicate (Bully's Rage, `creature-events.mjs`) it reads the creature log (a damaged creature, or a creature a successful Trip knocked Prone: `knockedProneIds`). An event-history effect entry may carry `until: "endOfTurn"`: `agentSelfEffectSource` (`combat-leaves.mjs`) then gives the copied effect pf2e's own end-of-turn duration.
 #2217 adds `treasure-dive.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; `combat-leaves-4.mjs` imports it, so it imports only `npc-prose-table.mjs`, `npc-carry.mjs`, `npc-move-parse.mjs` (`affectedCreaturesAlongPath`), `npc-reactions-spells.mjs` (`regainSpontaneousSlot`), `scene-marker.mjs`, `pathfinding.mjs`, `placement.mjs` and `combat-primitives.mjs`), Treasure Dive for Distracted Zaluraak and the Fortune Dragons. Its five rows are `hoardDive` entries of `data/npc-carry-abilities.json` (validated by `npc-carry.mjs`, which also accepts the `inMarker` clause in `requires`). `hoardDiveDescriptor` is one link in `npcMoveDescriptorFor`'s chain in `combat-leaves-4.mjs` (the row gate `carryRowGates` is handed in, so the `hoard` Scene marker Region test is the existing `inMarker` predicate); `carryActionDescriptor` skips `hoardDive` rows. `finishHoardDive` runs from one line in `executeNpcMoveCandidate`, after the walk, with its collaborators `rollSaveWithReactions` and `pushTokenStraight` in the frozen `HOARD_DIVE_CORE`: it makes every creature the walked path crosses roll the row's Reflex save, pushes a failure 10 ft and a critical failure 20 ft and Prone, regains one spontaneous slot and sets the `coveredInRiches` combatant flag. The Stride must pass through the `hoard` Region ("Strides or Burrows through their hoard"): `planNpcMove` hands a `hoardDive` plan to `planHoardDiveMove`, which keeps the ordinary posture walk when it already crosses the Region and otherwise bends the path through the cheapest-to-reach Region squares within the Speed (the planner's own `movementBlockedEdges`, `buildMoverCellCost` and `otherCombatantFootprints` are passed in), or reports `no-hoard-path` so the dive is not offered.
 
@@ -1655,6 +1657,7 @@ graph LR
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
+    scripts_rage_temp_lockout_mjs["rage-temp-lockout.mjs"]
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
@@ -2153,6 +2156,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_prose_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_rage_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_timed_fatigued_mjs
+  scripts_combat_leaves_4_mjs --> scripts_rage_temp_lockout_mjs
   scripts_combat_leaves_4_mjs --> scripts_aura_source_mjs
   scripts_combat_leaves_4_mjs --> scripts_fire_sources_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_summon_mjs
@@ -3336,6 +3340,8 @@ graph LR
   scripts_prose_zones_mjs --> scripts_blood_drinkers_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
+  scripts_rage_temp_lockout_mjs --> scripts_save_outcome_effects_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_saves_mjs
   scripts_reaction_intercept_core_mjs --> scripts_character_reaction_feats_mjs

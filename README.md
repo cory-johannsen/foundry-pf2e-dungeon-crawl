@@ -498,6 +498,30 @@ Trip against a target that was not already Prone, which records the creature it 
   window. (5) The Bully's Rage effect's end at the end of its turn is pf2e's own `turn-end` expiry (`updateCombat` runs the effect
   tracker's refresh); the test drives a copy of pf2e's expiry rule, so the real engine's removal is unverified live.
 
+### The Drunkard's Drunken Rage (#2834)
+
+An AI **Drunkard** (Pathfinder NPC Core) can use its **Drunken Rage** (1 action) while it is drunk and neither Fatigued nor already
+raging. Real text: "The drunkard flies into a drunken rage. They gain 6 temporary Hit Points that last until the drunken rage ends.
+While raging, they deal 4 additional damage with melee attacks and take a -1 penalty to AC. The drunkard can't use concentrate
+actions except Seek. The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up. The drunkard
+can't voluntarily stop raging. Once the rage ends, the drunkard can't gain temporary HP from this action for 1 minute." The module
+applies exactly that: 6 temporary HP (lost when the rage ends), +4 (untyped) to melee Strike damage, an untyped -1 AC, no concentrate
+action but Seek, no Dismiss entry, and it ends at 1 minute, on Unconscious or at the end of the encounter. The text has no Fatigued
+and no cooldown, so neither is applied. After the rage ends the creature carries a 1-minute effect, **Drunken Rage: no temporary HP**
+(slug `module-rage-temp-lockout`, no rules); a second rage started inside that minute still gives the +4 damage and -1 AC but no
+temporary HP. The **Drunken Brawler's** different Drunken Rage text is a separate row and is unchanged. The rows are in
+`data/npc-rage-abilities.json`.
+
+- **For the GM: drunk and sobering up.** The module tracks no drunk state, so a Drunkard is treated as drunk (and offered the rage)
+  unless you mark it sober: set the actor flag `flags.pf2e-dungeon-crawl.sober` to `true` (for example
+  `await actor.setFlag("pf2e-dungeon-crawl", "sober", true)` in a macro). A sober Drunkard is not offered the rage. The rage's end
+  "until the drunkard sobers up" is **not** automatic: the result line says so; delete the module's `Rage (module)` effect by hand to
+  end it (that also restores the temporary HP and starts the minute with no temporary HP).
+- **Owner-review readings:** (1) "is drunk" is true unless the `sober` flag is set; "sobers up" is a GM action. (2) The one-minute
+  bar on temporary HP is a rule-less effect on world time; it also starts when the rage ends with the encounter, and a second rage
+  that ends early restarts it. (3) The pack item's own rules put the +4 on every Strike that is not ranged (`strike-damage`); the
+  module uses the melee Strike selector, which is the text's "melee attacks".
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

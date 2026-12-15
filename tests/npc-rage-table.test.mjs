@@ -12,10 +12,10 @@ const allSelf = read('./fixtures/npc-self-ability-slice.json').entries;
 const hashOf = (item) => descriptionHash(item.system.description.value);
 
 describe('the shipped table', () => {
-  it('validates with no problems and one entry per distinct accepted text (25 rage family incl. Scent of Blood #2260 + 3 Fanatical Frenzy texts #2833 + 5 triggered frenzies, #1669)', () => {
+  it('validates with no problems and one entry per distinct accepted text (26 rage family incl. Scent of Blood #2260 and the Drunkard Drunken Rage #2834 + 3 Fanatical Frenzy texts #2833 + 5 triggered frenzies, #1669)', () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(33);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(33);
+    expect(entries).toHaveLength(34);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(34);
   });
   it('every entry states who reviewed it against the real item', () => {
     for (const e of entries) expect(e.reviewer, e.key).toMatch(/real pf2e item/);
@@ -104,14 +104,14 @@ describe('completeness', () => {
     expect(unaccounted).toEqual([]);
   });
   it('the left-out abilities have no entry and each names its missing mechanic and owner', () => {
-    expect(LEFT_OUT_RAGE.map((x) => x.name).sort()).toEqual(['Drunken Rage']); // #2833: Fanatical Frenzy is modeled
+    expect(LEFT_OUT_RAGE).toEqual([]); // #2833: Fanatical Frenzy is modeled; #2834: the Drunkard's Drunken Rage is the last one
     for (const x of LEFT_OUT_RAGE) {
       expect(x.owner, x.name).toBe(1586);
       expect(x.reason.length, x.name).toBeGreaterThan(15);
       expect(entries.some((e) => e.name === x.name && e.descriptionHash === x.descriptionHash), `${x.actor}: ${x.name}`).toBe(false);
     }
-    // the Drunkard's Drunken Rage ("is drunk") is left out; the Drunken Brawler's is an entry
-    expect(entries.filter((e) => e.name === 'Drunken Rage').map((e) => e.key)).toEqual(['drunken-rage|drunken-brawler']);
+    // #2834: both Drunken Rage texts are entries
+    expect(entries.filter((e) => e.name === 'Drunken Rage').map((e) => e.key)).toEqual(['drunken-rage|drunken-brawler', 'drunken-rage|drunkard']);
   });
   it('Blood Frenzy, Poison Frenzy (#1669) and Bully\'s Rage (#1586) are not in the family', () => {
     for (const n of ['Blood Frenzy', 'Poison Frenzy', "Bully's Rage"]) expect(RAGE_ABILITY_NAMES).not.toContain(n);

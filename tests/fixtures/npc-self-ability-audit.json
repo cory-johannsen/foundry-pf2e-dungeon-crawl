@@ -1,6 +1,6 @@
 {
-  "offeredCount": 218,
-  "notOfferedCount": 493,
+  "offeredCount": 219,
+  "notOfferedCount": 492,
   "familyCounts": {
     "allyEffectArea": 19,
     "allyEffectSingle": 21,
@@ -15,13 +15,13 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
     "ownState": 11,
-    "rage": 29,
+    "rage": 30,
     "selfEffectAction": 26,
     "selfHeal": 63,
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "characterLinkedEffect": 2,
+    "characterLinkedEffect": 1,
     "conditionalRider": 18,
     "handledElsewhere": 208,
     "multiStep": 2,
@@ -1034,13 +1034,6 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "Drunken Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 2834
       },
       {
         "ability": "Eat a Pickle",
@@ -2329,7 +2322,6 @@
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
-    "Drunken Rage": 2834,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
     "Evoke Fault": 1760,
@@ -6154,10 +6146,8 @@
     {
       "creature": "Drunkard",
       "ability": "Drunken Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 6 temporary HP, -1 AC, +4 damage with melee attacks; can't use concentrate actions except Seek; can't stop raging by choice; ends after 1 minute, when it falls unconscious; it ends if the drunkard sobers up: the GM ends the rage by hand; then no temporary HP from it for 1 minute"
     },
     {
       "creature": "Dwarf Battalion",

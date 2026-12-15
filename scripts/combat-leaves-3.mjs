@@ -1013,6 +1013,8 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     }
     case "dealtDamageSince":
       return dealtDamageSince(eventsOfCtx(ctx)); // #2833: Bully's Rage: damage dealt this turn or last (creature-events.mjs)
+    case "drunk":
+      return (actor?.getFlag?.(MODULE_ID, "sober") ?? actor?.flags?.[MODULE_ID]?.sober) !== true; // #2834: drunk unless the GM marked the creature sober
     case "damageTaken":
       return hasTakenDamage(actor, ctx.combat); // #2833: Fanatical Frenzy: the per-combat record (damage-taken-record.mjs)
     // #1686: the own-state predicates (npc-own-state.mjs) read the held items, HP and turn state.

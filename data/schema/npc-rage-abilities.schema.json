@@ -41,6 +41,14 @@
         },
         {
           "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["drunk"] }
+          }
+        },
+        {
+          "type": "object",
           "required": ["type", "sense"],
           "additionalProperties": false,
           "properties": {
@@ -118,6 +126,7 @@
         "durationSeconds": { "type": "integer", "minimum": 1 },
         "fatiguedAfter": { "type": "boolean" },
         "fatiguedSeconds": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] },
+        "tempHpLockoutSeconds": { "type": "integer", "minimum": 1 },
         "cooldown": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^([1-9][0-9]*|[1-9][0-9]?d[1-9][0-9]?\\*[1-9][0-9]*)$" }] },
         "reviewer": { "type": "string", "minLength": 10 },
         "triggered": { "enum": [true] },
