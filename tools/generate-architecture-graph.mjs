@@ -357,6 +357,7 @@ const GROUPS = [
         "scripts/paired-shots.mjs", // #2276
         "scripts/reposition-bonus-strides.mjs", // #2159
         "scripts/called-shot.mjs", // #2281
+        "scripts/siegebreaker.mjs", // #2284
         "scripts/trick-shot.mjs", // #2251
         "scripts/ostentatious-reload.mjs", // #2277
         "scripts/diabolic-impalement.mjs", // #2213

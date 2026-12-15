@@ -539,6 +539,45 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#2281 planner, read against pf2e 8.7.2 called-shot",
     },
   ],
+  // #2284: Siegebreaker (a class action) and Blast Tackle (a level 14 feat), the heavy Gunslinger Strikes (siegebreaker.mjs). The extra
+  // dice are the items' own rule elements, switched on around the Strike; the Requirements text parses to a `wielding` predicate nothing can
+  // evaluate (shotFeatRequirements bypasses it; siegebreakerWeapons checks it). The pack's Effect: Siegebreaker is not used (a ChoiceSet).
+  [
+    "siegebreaker",
+    {
+      kind: "siegebreaker",
+      verifiedText: [
+        "or Stride, then make a Strike with the required firearm or crossbow against an adjacent target.",
+        "This Strike deals an additional 3d8 bludgeoning damage and ignores 10 points of the target's Hardness",
+        "you become",
+        "Immobilized",
+        "a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait",
+        "Both effects last until the start of your next turn.",
+      ],
+      limitations: [
+        "Leap is not modelled: the move is a Stride.",
+        "The Hardness bypass (10 points, or the shield's) only matters against objects and shields, which the module does not resolve: it is a card note.",
+        "A force that would move the Gunslinger while Immobilized needs a check against its class DC: a card note.",
+      ],
+      reviewer: "#2284 planner, read against pf2e 8.7.2 siegebreaker",
+    },
+  ],
+  [
+    "blast-tackle",
+    {
+      kind: "blastTackle",
+      verifiedText: [
+        "Attempt to",
+        "Grapple; if you're wielding your weapon in both hands, you Release one hand to do so.",
+        "If your Grapple succeeds, you can immediately Strike the target of the Grapple with the required weapon",
+        "This Strike deals an additional 3d6 precision damage.",
+      ],
+      limitations: [
+        "Releasing a hand is a card note (hands are not tracked), and the one-hand reload and Strike while the creature stays Grabbed or Restrained is left out.",
+      ],
+      reviewer: "#2284 planner, read against pf2e 8.7.2 blast-tackle",
+    },
+  ],
   // #2277: Ostentatious Reload. A Performance check against an easy DC for the Gunslinger's level; a critical success reloads up
   // to two of the two wielded firearms, a success one, a failure drops one firearm and a round and a critical failure drops both
   // and two rounds, as loot tokens (ostentatious-reload.mjs, dropped-weapon.mjs). Its text has no misfire, so it is not gated on

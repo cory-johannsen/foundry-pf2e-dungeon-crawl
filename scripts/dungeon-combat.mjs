@@ -551,6 +551,7 @@ import { initNpcFirearms } from "./stat-block-firearm.mjs"; // #2744
 import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
 import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { executePairedShots } from "./paired-shots.mjs"; // #2276
+import { executeBlastTackle, executeSiegebreaker } from "./siegebreaker.mjs"; // #2284
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
@@ -14010,6 +14011,9 @@ const PAIRED_SHOTS_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentT
 /** #2281: the core collaborators called-shot.mjs gets (it never imports this file, #2388). */
 const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, REACH_EPSILON });
 
+/** #2284: the core collaborators siegebreaker.mjs gets (it never imports this file, #2388). */
+const SIEGEBREAKER_CORE = Object.freeze({ strideByPosture, rollAndApplyStrikeAtVariant, executeManeuverCandidate, getAgentTurnState, strikeUsable, chebyshevSquares });
+
 /** #2251: the core collaborators trick-shot.mjs gets (it never imports this file, #2388). */
 const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDialogsSuppressed, rollSharedDamageAndSaves, classDcOf, coverItemTokensForCombat, hasLineOfSight, pf2eDistanceFeet, REACH_EPSILON });
 
@@ -15083,6 +15087,8 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   if (kind === "penetratingFire") return executePenetratingFire(combat, combatant, candidate, now, { target, feet, noop }, PENETRATING_FIRE_CORE); // #2283
   if (kind === "pairedShots") return executePairedShots(combat, combatant, candidate, now, { target, feet, noop }, PAIRED_SHOTS_CORE); // #2276
   if (kind === "calledShot") return executeCalledShot(combat, combatant, candidate, now, { target, feet, noop }, CALLED_SHOT_CORE); // #2281
+  if (kind === "siegebreaker") return executeSiegebreaker(combat, combatant, candidate, now, { target, feet, noop }, SIEGEBREAKER_CORE); // #2284
+  if (kind === "blastTackle") return executeBlastTackle(combat, combatant, candidate, now, { target, feet, noop }, SIEGEBREAKER_CORE); // #2284
   return noop;
 }
 

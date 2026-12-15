@@ -56,10 +56,8 @@ export const MAGUS_LEFT_OUT = {
 };
 // #1879: the Gunslinger feats cut from the shot-modifier ticket, each with the mechanism it needs and the ticket that
 // tracks it (the generic reason would only say "requirement outside the closed set").
-export const GUNSLINGER_LEFT_OUT = {
-  siegebreaker: "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
-  "blast-tackle": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
-};
+// #2284: Siegebreaker and Blast Tackle are modelled now (siegebreaker.mjs), so none is left out.
+export const GUNSLINGER_LEFT_OUT = {};
 export const GROUPS = {
   // #997: magus and gunslinger classes (need Spellstrike/firearm state, not modeled).
   "magus-gunslinger": { fixture: "magus-gunslinger-feat-audit.json", match: (t) => t.includes("magus") || t.includes("gunslinger") },

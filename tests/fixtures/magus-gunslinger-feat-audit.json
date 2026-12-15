@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 36,
+  "override": 38,
   "partial": 21,
-  "unsupported": 31
+  "unsupported": 29
  },
  "entries": [
   {
@@ -242,6 +242,23 @@
    "reason": null
   },
   {
+   "name": "Blast Tackle",
+   "slug": "blast-tackle",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed crossbow or a firearm that has the kickback or scatter trait.</p><hr /><p>You throw yourself at an enemy, bracing your weapon against it and pulling it close before releasing a destructive shot. Attempt to @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple}; if you're wielding your weapon in both hands, you Release one hand to do so. If your Grapple succeeds, you can immediately Strike the target of the Grapple with the required weapon, even if it's a two-handed weapon you're holding in one hand. This Strike deals an additional 3d6 precision damage.</p>\n<p>As long the creature remains @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}, you can use just one hand to reload the weapon and Strike that creature with it.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:blastTackle"
+  },
+  {
    "name": "Called Shot",
    "slug": "called-shot",
    "pack": "pf2e.feats-srd",
@@ -469,6 +486,23 @@
    "outcome": "override",
    "shape": "spellstrike:shattering",
    "reason": null
+  },
+  {
+   "name": "Siegebreaker",
+   "slug": "siegebreaker",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm that has the kickback or scatter trait, or a two-handed crossbow.</p><hr /><p>With unbelievable force, you charge and smash your weapon into a target before digging in your heels and pulling the trigger. [[/act leap]] or Stride, then make a Strike with the required firearm or crossbow against an adjacent target. This Strike deals an additional 3d8 bludgeoning damage and ignores 10 points of the target's Hardness (if any), or of their shield's Hardness if the target uses Shield Block.</p>\n<p>After the Strike, you become @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} and position the required weapon defensively, as the parry trait, gaining a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait. Both effects last until the start of your next turn. If a force would move you while you're immobilized in this way, it must succeed at an appropriate check against your class DC.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.mXn36jST9Qu1u0zD]{Effect: Siegebreaker}</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:siegebreaker"
   },
   {
    "name": "Smoke Curtain",
@@ -1372,22 +1406,6 @@
    "reason": "no 'Choose a target within N feet.' sentence"
   },
   {
-   "name": "Blast Tackle",
-   "slug": "blast-tackle",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a two-handed crossbow or a firearm that has the kickback or scatter trait.</p><hr /><p>You throw yourself at an enemy, bracing your weapon against it and pulling it close before releasing a destructive shot. Attempt to @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple}; if you're wielding your weapon in both hands, you Release one hand to do so. If your Grapple succeeds, you can immediately Strike the target of the Grapple with the required weapon, even if it's a two-handed weapon you're holding in one hand. This Strike deals an additional 3d6 precision damage.</p>\n<p>As long the creature remains @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}, you can use just one hand to reload the weapon and Strike that creature with it.</p>",
-   "outcome": "unsupported",
-   "reason": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284"
-  },
-  {
    "name": "Break Them Down",
    "slug": "break-them-down",
    "pack": "pf2e.actionspf2e",
@@ -1421,22 +1439,6 @@
    "description": "<p><strong>Requirements</strong> A rope is within your reach, or you have a rope or grappling weapon in your hand.</p><hr /><p>You've learned to fight confidently while swinging from a line. You take hold of a nearby rope, throw a rope from your hand, or fire a grappling weapon at a solid surface, and then swing up to twice your Speed. You can make a Strike using a one-handed weapon or unarmed attack at any point during this movement. If you critically fail on this Strike, your movement ends at the point you attempted the Strike.</p><hr /><p><strong>Special</strong> If you have @UUID[Compendium.pf2e.feats-srd.Item.l1eCHNahsBb7rUkT]{Pirate Dedication} and you boarded or disembarked from a boat or similar vehicle during this movement, the Strike deals one additional weapon damage die.</p>",
    "outcome": "unsupported",
    "reason": "has a Special/other labelled block"
-  },
-  {
-   "name": "Siegebreaker",
-   "slug": "siegebreaker",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a firearm that has the kickback or scatter trait, or a two-handed crossbow.</p><hr /><p>With unbelievable force, you charge and smash your weapon into a target before digging in your heels and pulling the trigger. [[/act leap]] or Stride, then make a Strike with the required firearm or crossbow against an adjacent target. This Strike deals an additional 3d8 bludgeoning damage and ignores 10 points of the target's Hardness (if any), or of their shield's Hardness if the target uses Shield Block.</p>\n<p>After the Strike, you become @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} and position the required weapon defensively, as the parry trait, gaining a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait. Both effects last until the start of your next turn. If a force would move you while you're immobilized in this way, it must succeed at an appropriate check against your class DC.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.mXn36jST9Qu1u0zD]{Effect: Siegebreaker}</p>",
-   "outcome": "unsupported",
-   "reason": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284"
   },
   {
    "name": "Spellstrike",

@@ -182,6 +182,8 @@ for the self-subject Scuttle Away row.
 
 #2281 adds `called-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `CALLED_SHOT_CORE`; it imports `firearm-state.mjs` (the pure `scoreCalledShotPart`/`calledShotParts`, `isHeadless`, the weapon readers), `form-strikes.mjs` (`actorSpeedsOf`, the fly Speed), `condition-uuid.mjs` and `stunning-blows.mjs` (`totalHitPoints`)), the Gunslinger's Called Shot. `calledShotWeapons`, `calledShotPartFor` and `calledShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one entry per foe at its scored part); `executeCalledShot` makes one Strike through `rollAndApplyStrikeAtVariant` and, when the hit took hit points off the target, creates the hand-built effect items from `calledShotEffectSources` on the target (arms Enfeebled, head Stupefied, legs a Speed penalty, plus the minute-long second effect on a critical hit; mirroring the pack's `Effect: Called Shot` values, which carry interactive choices and no wings) or, for wings, lowers a flying target's token elevation through `lowerFlyingTarget` (dispatched from `executeGunslingerFeat`).
 
+#2284 adds `siegebreaker.mjs` (never imports `dungeon-combat.mjs`, #2388; the core hands it its collaborators in the frozen `SIEGEBREAKER_CORE`; it imports `firearm-state.mjs` (the weapon readers), `combat-leaves.mjs`'s `setStrikeToggle` and `condition-uuid.mjs`), the Gunslinger's Siegebreaker and Blast Tackle. `siegebreakerWeapons`, `landSpeedFeet` and the two summaries serve the offer (`combat-leaves-4.mjs`'s Gunslinger vocabulary); `executeSiegebreaker` Strides, switches the item's own `siegebreaker-damage` roll option on around one Strike and creates the hand-built `Effect: Siegebreaker` on the Gunslinger, and `executeBlastTackle` runs the Athletics Grapple and, on a success, the Strike with the feat's own `blast-tackle` option, each option cleared in a `finally`.
+
 #2251 adds `trick-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `TRICK_SHOT_CORE`; it imports `firearm-state.mjs` (the weapon readers), `scene-marker.mjs` (`markerRegionsOf`, `markerSlugsOf`) and `skill-challenge-mechanics.mjs` (`easyDcForLevel`)), the Gunslinger's Trick Shot (Explosive Barrel). `trickShotWeapons`, `trickShotObjectsOf` and `trickShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one target-less entry per weapon and per barrel cover token or `explosive` Scene Marker Region in sight and range; the core's turn builder passes `trickShotObjects` in the vocabulary context); `executeTrickShot` rolls the system's own Strike variant against a fixed easy DC (dispatched from `executeGunslingerFeat` before the target is read, since the Strike is at an object), then on a success destroys the object and bursts 20 feet through the core's `rollSharedDamageAndSaves` with the class DC.
 
 #2276 adds `paired-shots.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PAIRED_SHOTS_CORE`; it imports `firearm-state.mjs` (`twinShotPair`, `maxRangeFeet`, `misfireRulePinned`) and `flurry-of-blows-logic.mjs`), the Gunslinger's Paired Shots. `pairedShotsPair` names the two held weapons, each one's own Strike and the shorter range (read by the vocabulary branch in `combat-leaves-4.mjs`, which imports it); `executePairedShots` makes two Strikes through `rollAndApplyStrikeAtVariant`, each by its own action at the turn's current penalty, holds each hit's damage (`onDamage`), applies one combined roll through `buildCombinedDamageRoll` (resistances and weaknesses once, precision once via `keepPrecisionOnce`/`choosePrecisionHit` in `flurry-of-blows-logic.mjs`) and counts as two attacks (dispatched from `executeGunslingerFeat`). `gunslinger-shot-feats.mjs`'s `shotFeatRequirements` also bypasses the closed-set Requirements parse for it.
@@ -1645,6 +1647,7 @@ graph LR
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
+    scripts_siegebreaker_mjs["siegebreaker.mjs"]
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
     scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
@@ -2150,6 +2153,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_penetrating_fire_mjs
   scripts_combat_leaves_4_mjs --> scripts_paired_shots_mjs
   scripts_combat_leaves_4_mjs --> scripts_called_shot_mjs
+  scripts_combat_leaves_4_mjs --> scripts_siegebreaker_mjs
   scripts_combat_leaves_4_mjs --> scripts_trick_shot_mjs
   scripts_combat_leaves_4_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
@@ -2603,6 +2607,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_penetrating_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_paired_shots_mjs
+  scripts_dungeon_combat_mjs --> scripts_siegebreaker_mjs
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
@@ -3331,6 +3336,9 @@ graph LR
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
+  scripts_siegebreaker_mjs --> scripts_firearm_state_mjs
+  scripts_siegebreaker_mjs --> scripts_combat_leaves_mjs
+  scripts_siegebreaker_mjs --> scripts_condition_uuid_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
