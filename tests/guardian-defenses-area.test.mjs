@@ -262,3 +262,36 @@ describe("Briar's Hold, an NPC area ability with its own target scan (computeNpc
     expect(entry.affectedIds).toEqual(["host", "guard"]);
   });
 });
+
+// A real area NPC save ability (descriptor.shape.areaType "emanation": the text of #915's Terrifying Display fixture) through the
+// real candidate path and executeNpcAbilityCandidate: the host in the affected set brings its hidden guardian, which rolls its own Will save.
+describe("an NPC save ability with an area descriptor (executeNpcAbilityCandidate)", () => {
+  const EMANATION = '<p>Creatures within @Template[emanation|distance:50]{50 feet} must attempt a @Check[will|dc:27] save.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is frightened 1.</p><p><strong>Critical Failure</strong> The creature is frightened 2.</p>';
+  function world() {
+    const w = board();
+    const item = {
+      id: "i1", name: "Terrifying Display", slug: null, type: "action", update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}),
+      system: { actionType: { value: "action" }, actions: { value: 2 }, traits: { value: [] }, frequency: null, description: { value: EMANATION } },
+    };
+    w.attacker.actor.itemTypes.action = [item];
+    w.attacker.actor.items = Object.assign([item], { get: (id) => (id === "i1" ? item : undefined) });
+    for (const c of [w.host, w.guardian]) {
+      c.actor.saves = { will: { roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "failure" } } } }); return { degreeOfSuccess: 1 }; }) } };
+      c.actor.increaseCondition = vi.fn(async () => ({ setFlag: vi.fn(async () => {}) }));
+      c.actor.getCondition = () => null;
+    }
+    everything();
+    return w;
+  }
+  it("the guardian rolls its own Will save beside its host", async () => {
+    const w = world();
+    w.combat.getFlag(MODULE_ID, "agentTurnState").maneuverPicks = [{ type: "npcAbility", slug: "terrifying-display", targetId: null, rationale: "r" }];
+    const candidate = (await getPendingAgentTurn(w.combat)).candidates.find((c) => c.type === "npcAbility");
+    expect(candidate, "an area npcAbility candidate").toBeTruthy();
+    expect(candidate.affectedIds).toEqual(["host", "guard"]);
+    const r = await applyAgentDecision(w.combat, "npc", candidate.id, "r");
+    expect(r).not.toBeNull();
+    expect(w.host.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(w.guardian.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+  });
+});
