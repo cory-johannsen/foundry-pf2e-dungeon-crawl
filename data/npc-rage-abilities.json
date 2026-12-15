@@ -1226,7 +1226,7 @@
       "fatiguedAfter": true,
       "fatiguedSeconds": null,
       "cooldown": null,
-      "reviewer": "Text read against the real pf2e item, 8.7.2 (Vaggas the Fanatic). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Vaggas the Fanatic). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after (RAW-silent on how long: the pack text \"After their frenzy, the cultist is fatigued.\" states no duration, so fatiguedSeconds is null and the Fatigued stays until removed or rest), no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
     },
     {
       "key": "fanatical-frenzy|cultist",
@@ -1270,7 +1270,7 @@
       "fatiguedAfter": true,
       "fatiguedSeconds": null,
       "cooldown": null,
-      "reviewer": "Text read against the real pf2e item, 8.7.2 (Cultist, Screaming Grub Cultist and Screaming Grub Priest). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 penalty to AC (the text names no type, so it is untyped), 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Cultist, Screaming Grub Cultist and Screaming Grub Priest). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 penalty to AC (the text names no type, so it is untyped), 1 minute, can't voluntarily stop (no Dismiss), fatigued after (RAW-silent on how long: the pack text \"After their frenzy, the cultist is fatigued.\" states no duration, so fatiguedSeconds is null and the Fatigued stays until removed or rest), no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
     },
     {
       "key": "fanatical-frenzy|groetus-chosen",
@@ -1315,7 +1315,7 @@
       "fatiguedAfter": true,
       "fatiguedSeconds": null,
       "cooldown": null,
-      "reviewer": "Text read against the real pf2e item, 8.7.2 (Groetus's Chosen (1-2) and (3-4), Deskari Cultist, Div Worshipper and its Weak, \"Enlightened\" and Weak \"Enlightened\" variants). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after with no stated duration, no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
+      "reviewer": "Text read against the real pf2e item, 8.7.2 (Groetus's Chosen (1-2) and (3-4), Deskari Cultist, Div Worshipper and its Weak, \"Enlightened\" and Weak \"Enlightened\" variants). One action; +1 status to attack rolls and +2 status to damage rolls, a -2 status penalty to AC, 1 minute, can't voluntarily stop (no Dismiss), fatigued after (RAW-silent on how long: the pack text \"After their frenzy, the cultist is fatigued.\" states no duration, so fatiguedSeconds is null and the Fatigued stays until removed or rest), no temp HP, no concentrate ban. \"Has taken damage\" is read from the module's per-combat damage record (damage-taken-record.mjs): damage recorded this encounter, temp HP absorption included; damage before the record existed, off combat or in an earlier encounter is not counted (owner review). \"Not already in a frenzy\" is the rage engine's own refusal while a rage record or marker exists (#2833)."
     }
   ]
 }

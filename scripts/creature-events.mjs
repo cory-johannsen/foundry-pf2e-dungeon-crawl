@@ -9,7 +9,7 @@
 //
 //   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
 //   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
-//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, killed? (#1702), targetSize? (#1702), move?: { mode, feet } }
+//             outcome?, targetIds, damagedIds, knockedProneIds? (#2833), limb?, targetOffGuard?, killed? (#1702), targetSize? (#1702), move?: { mode, feet } }
 //
 // Everything above the flag helpers is pure.
 
@@ -90,6 +90,9 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
   else if (candidate.type === "breathWeapon" && Array.isArray(executionResult)) {
     event.damagedIds = unique(executionResult.filter((o) => o?.outcome && o.outcome !== "criticalSuccess").map((o) => o.targetId));
   }
+  // #2833: a Trip maneuver that hit knocks its target Prone (applyBaseManeuverOutcome(trip) -> increaseCondition("prone")). The one Prone site
+  // that has an origin: every other site applies Prone with no record of who caused it (see the README, Bully's Rage).
+  if (candidate.type === "maneuver" && candidate.slug === "trip" && HIT.has(executionResult?.outcome) && candidate.targetId) event.knockedProneIds = unique([candidate.targetId]);
   if (kind === "cast" && typeof executionResult?.outcome === "string") event.outcome = executionResult.outcome;
   if (kind === "cast" && spell && typeof spell.cantrip === "boolean" && Number.isFinite(spell.rank)) {
     event.cantrip = spell.cantrip;
@@ -106,13 +109,16 @@ export function struckAndHitThisTurn(log, targetId) {
   return log.current.some((e) => e && e.kind === "strike" && HIT.has(e.outcome) && Array.isArray(e.targetIds) && e.targetIds.includes(targetId));
 }
 
-/** #2833: has this creature dealt damage since the start of its previous turn? `log.previous` (its last turn) or `log.current`
- * (this turn) holds an event whose `damagedIds` is non-empty (a hit that dealt damage; a miss or a nothing-dealt hit has none).
- * Closed world: a missing or malformed log or event is false. "or knocked a creature Prone" (Bully's Rage) is not read: no event
- * records it. */
+/** #2833: has this creature dealt damage to a creature or knocked a creature Prone since the start of its previous turn (Bully's Rage)?
+ * `log.previous` (its last turn) or `log.current` (this turn) holds an event whose `damagedIds` is non-empty (a hit that dealt damage;
+ * a miss or a nothing-dealt hit has none) or whose `knockedProneIds` is non-empty (a successful Trip). Closed world: a missing or
+ * malformed log, event or list is false. Named limit: only the module's own Trip records "knocked Prone"; the other Prone sites
+ * (Knockdown riders, NPC ability riders, forced falls) carry no origin, so a creature that only knocked a creature Prone that way
+ * is not offered the ability. */
 export function dealtDamageSince(log) {
   const l = normalize(log);
-  return [...l.previous, ...l.current].some((e) => e && Array.isArray(e.damagedIds) && e.damagedIds.length > 0);
+  const some = (list) => Array.isArray(list) && list.length > 0;
+  return [...l.previous, ...l.current].some((e) => e && (some(e.damagedIds) || some(e.knockedProneIds)));
 }
 
 export const appendEvent = (log, event) => ({ ...normalize(log), current: [...normalize(log).current, event] });

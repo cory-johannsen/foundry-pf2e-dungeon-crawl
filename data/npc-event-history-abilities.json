@@ -452,7 +452,7 @@
         "uuid": "Compendium.pf2e.bestiary-effects.Item.a0nJK2mKHwWYzpdG",
         "until": "endOfTurn"
       },
-      "reviewer": "#2833, read against the real pf2e 8.7.2 item (Bugbear Bully): one action; \"The bugbear bully has dealt damage to a creature or knocked a creature Prone since the start of its previous turn\" is read as an event in the creature's log for its previous or current turn with a damaged creature (dealtDamageSince); \"or knocked a creature Prone\" is NOT read (no event records it, so a bully that only knocked a creature Prone is not offered it; owner review). The linked Effect: Bully's Rage (a0nJK2mKHwWYzpdG) is a +2 status FlatModifier on intimidation and damage with an unlimited pack duration, so the row ends it at the end of the bully's turn (until endOfTurn: pf2e's rounds 0 / turn-end form), as the text says.",
+      "reviewer": "#2833, read against the real pf2e 8.7.2 item (Bugbear Bully): one action; \"The bugbear bully has dealt damage to a creature or knocked a creature Prone since the start of its previous turn\" is read as an event in the creature's log for its previous or current turn with a damaged creature (dealtDamageSince); \"or knocked a creature Prone\" is read for the module's own Trip only (a successful Trip leaves knockedProneIds on its event); the other Prone sites carry no origin, so a bully that only knocked a creature Prone another way is not offered it (owner review). The linked Effect: Bully's Rage (a0nJK2mKHwWYzpdG) is a +2 status FlatModifier on intimidation and damage with an unlimited pack duration, so the row ends it at the end of the bully's turn (until endOfTurn: pf2e's rounds 0 / turn-end form), as the text says.",
       "fixture": {
         "name": "Bully's Rage",
         "cost": 1,

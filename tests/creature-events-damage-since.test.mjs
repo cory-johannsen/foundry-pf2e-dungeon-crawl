@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { computeNpcSelfEntries, executeNpcSelfCandidate, eventHistoryCandidate } from '../scripts/dungeon-combat.mjs';
-import { dealtDamageSince, predicateProblems, PREDICATE_TYPES, emptyLog } from '../scripts/creature-events.mjs';
+import { recordCreatureEvent } from '../scripts/combat-leaves-2.mjs';
+import { dealtDamageSince, predicateProblems, PREDICATE_TYPES, emptyLog, buildEvent, rollTurn } from '../scripts/creature-events.mjs';
 import { validateEventTable, setEventTable, matchEventEntry } from '../scripts/npc-event-history.mjs';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { installGlobals, MODULE_ID } from './helpers/feat-execution-fixture.mjs';
-import { remainingDuration } from './helpers/pf2e-expiry-sim.mjs';
+import { remainingDuration, installExpirySim } from './helpers/pf2e-expiry-sim.mjs';
 import { realPackItem, hashOfItem, realBullysRageEffect, HASHES, BULLYS_RAGE_EFFECT_ID, packsMissing } from './helpers/frenzy-pack-items.mjs';
 
 // #2833: Bully's Rage. Text: "Requirements The bugbear bully has dealt damage to a creature or knocked a creature Prone since the
@@ -37,6 +38,34 @@ describe('dealtDamageSince', () => {
     expect(PREDICATE_TYPES).toContain('dealtDamageSince');
     expect(predicateProblems({ type: 'dealtDamageSince' })).toEqual([]);
     expect(predicateProblems({ type: 'dealtDamageSince', window: 'turn' })).toEqual([expect.stringMatching(/unknown field/)]);
+  });
+});
+
+// "or knocked a creature Prone": a Trip maneuver that succeeded leaves `knockedProneIds` on its event (the module's own Trip is the one
+// origin-carrying Prone site: applyBaseManeuverOutcome(trip) -> increaseCondition("prone") on the target; its result is { outcome, text }).
+const tripCandidate = (over = {}) => ({ type: 'maneuver', slug: 'trip', skill: 'athletics', targetId: 'f1', ...over });
+const proneEvent = (over = {}) => ({ round: 2, index: 0, worldTime: 990, kind: 'other', name: 'Trip', targetIds: ['f1'], damagedIds: [], knockedProneIds: ['f1'], ...over });
+
+describe('knocked a creature Prone', () => {
+  it('buildEvent records the target of a Trip that succeeded or critically succeeded', () => {
+    for (const outcome of ['success', 'criticalSuccess']) {
+      const e = buildEvent(tripCandidate(), { outcome, text: 'target is Prone' }, { round: 2 });
+      expect(e, outcome).toMatchObject({ kind: 'other', targetIds: ['f1'], knockedProneIds: ['f1'] });
+    }
+  });
+  it('a failed Trip, a critical failure (the attacker falls), no check result, a Shove and a Grapple knock nobody Prone', () => {
+    for (const outcome of ['failure', 'criticalFailure', null]) {
+      expect(buildEvent(tripCandidate(), { outcome, text: 'x' }, { round: 2 })?.knockedProneIds ?? [], String(outcome)).toEqual([]);
+    }
+    for (const slug of ['shove', 'grapple', 'disarm']) {
+      expect(buildEvent(tripCandidate({ slug }), { outcome: 'success', text: 'x' }, { round: 2 })?.knockedProneIds ?? [], slug).toEqual([]);
+    }
+  });
+  it('dealtDamageSince accepts a Prone event in this turn or the previous one, and ignores a malformed list', () => {
+    expect(dealtDamageSince({ current: [], previous: [proneEvent()] })).toBe(true);
+    expect(dealtDamageSince({ current: [proneEvent()], previous: [] })).toBe(true);
+    expect(dealtDamageSince({ current: [proneEvent({ knockedProneIds: [] })], previous: [missEvent()] })).toBe(false);
+    expect(dealtDamageSince({ current: [proneEvent({ knockedProneIds: 'f1' })], previous: [] })).toBe(false);
   });
 });
 
@@ -119,6 +148,21 @@ describe.skipIf(packsMissing)("Bully's Rage is offered by the creature's own eve
     const out = await offered({ current: [], previous: [hitEvent()], heldHpAtTurnEnd: {} });
     expect(out).toEqual([expect.objectContaining({ name: ABILITY, family: 'eventHistory', cost: 1 })]);
   });
+  // The funnel's own write (applyAgentDecision -> recordCreatureEvent) for a Trip the bully used last turn, rolled to "previous" at its turn
+  // start, then the real offer on the real item.
+  const afterTrip = async (outcome) => {
+    const w = bully(bullyItem(), { log: { current: [], previous: [], heldHpAtTurnEnd: {} } });
+    await recordCreatureEvent(w.combat, w.npc, tripCandidate(), { outcome, text: 'x' }, { strikeRecords: [], move: null });
+    const rolled = rollTurn(w.combat.getFlag('x', 'creatureEvents').c1);
+    w.combat.getFlag = (_m, key) => (key === 'creatureEvents' ? { c1: rolled } : undefined);
+    return (await computeNpcSelfEntries(w.combat, w.npc, 3)).filter((e) => e.family === 'eventHistory');
+  };
+  it('after a Trip that knocked a creature Prone last turn; not after a Trip that failed', async () => {
+    expect(await afterTrip('success')).toEqual([expect.objectContaining({ name: ABILITY, family: 'eventHistory' })]);
+    expect(await afterTrip('criticalSuccess')).toHaveLength(1);
+    expect(await afterTrip('failure')).toEqual([]);
+    expect(await afterTrip('criticalFailure')).toEqual([]);
+  });
   it('not with no events, with only misses, or with a stale log shape', async () => {
     expect(await offered(null)).toEqual([]);
     expect(await offered({ current: [], previous: [], heldHpAtTurnEnd: {} })).toEqual([]);
@@ -166,6 +210,35 @@ describe.skipIf(packsMissing)("Bully's Rage resolves as the text says", () => {
     // the pack's own copy would never have ended (the reason for the override)
     const pack = realBullysRageEffect();
     expect(remainingDuration({ system: { ...pack.system, start: { value: 1000, initiative: 18 } } }, 1000, { initiative: 12, actor: 'other' }).expired).toBe(false);
+  });
+  // A real combat-turn advance. The removal itself is pf2e's own engine, which cannot run in vitest: EncounterPF2e#_onUpdate calls
+  // game.pf2e.effectTracker.refresh() on every combat update (pf2e.mjs 27297), which deletes each effect whose calculateRemainingDuration
+  // (pf2e.mjs 47412, copied READ-ONLY into tests/helpers/pf2e-expiry-sim.mjs) says expired. Here the module's own executor creates the
+  // effect on a live-shaped actor (documents with ids, deleted through deleteEmbeddedDocuments), and the turn advance runs that refresh.
+  // UNVERIFIED LIVE: the real EffectTracker/updateCombat run and the start.initiative pf2e stamps on a created effect.
+  it("the effect, created by the real executor on the bully's turn, is deleted by the turn-end refresh when the turn passes", async () => {
+    const item = bullyItem();
+    const w = bully(item, { log: { current: [], previous: [hitEvent()], heldHpAtTurnEnd: {} } });
+    const state = { worldTime: 1000 };
+    const turn = { initiative: 18, actor: w.actor }; // game.combat.combatant: the bully, then the next combatant
+    w.actor.effects = [];
+    w.actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { w.actor.effects = w.actor.effects.filter((e) => !ids.includes(e.id)); });
+    w.actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((src, i) => {
+      const doc = { id: `fx${i}`, name: src.name, system: structuredClone(src.system), parent: w.actor, flags: src.flags };
+      doc.system.start = { ...doc.system.start, value: state.worldTime }; // pf2e stamps the start time on creation
+      w.actor.effects.push(doc);
+      return doc;
+    }));
+    const sim = installExpirySim(w.actor, state, { combatant: turn });
+    const live = await eventHistoryCandidate(w.combat, w.npc, item);
+    await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'eventHistory', itemId: item.id, targetId: live.targetId });
+    expect(w.actor.effects.map((e) => e.name)).toEqual(["Effect: Bully's Rage"]);
+    await sim.tick(); // a combat update during its own turn
+    expect(w.actor.effects).toHaveLength(1);
+    turn.initiative = 12; turn.actor = { id: 'foe' }; // nextTurn: the foe acts (lower initiative)
+    await sim.tick();
+    expect(w.actor.effects).toEqual([]);
+    expect(w.actor.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
   });
   it('a failed effect creation spends nothing', async () => {
     const item = bullyItem();
