@@ -89,7 +89,12 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
     return { report: `${name}: no effect (${why})`, applied: false, piece, result, name, wasBroken: result.wasBroken };
   }
   try {
-    await equipment.live.update({ "system.hp.value": result.newHp });
+    // #2829: a back-filled weapon (pack HP 0/0) persists its use-time max and
+    // Hardness with the first damage, so pf2e derives Broken/Destroyed from them.
+    await equipment.live.update({
+      "system.hp.value": result.newHp,
+      ...(equipment.backfill ? { "system.hp.max": equipment.backfill.max, "system.hardness": equipment.backfill.hardness } : {}),
+    });
   } catch (err) {
     console.error(`${MODULE_ID} | #979: updating item HP failed:`, err?.message);
     return { report: "update failed", applied: false, piece, error: true, name };

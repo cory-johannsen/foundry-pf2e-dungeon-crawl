@@ -155,6 +155,7 @@ const GROUPS = [
         "scripts/rust-ability.mjs",
         "scripts/iwr-adjustments.mjs",
         "scripts/metal-items.mjs",
+        "scripts/weapon-material.mjs",
         "scripts/npc-self-parse.mjs",
         "scripts/ability-memory.mjs",
         "scripts/undying-myth.mjs",

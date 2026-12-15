@@ -152,6 +152,39 @@ once the firearm is repaired, the GM clears it by hand, from the console:
 await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
 ```
 
+### Rust and held metal weapons (#2829)
+
+A Rust Monster (or vloriak, ore louse, ...) that hits can rust a metal item its target is holding, including a
+weapon. The compendium gives every weapon hit points 0/0 and hardness 0, so the module fills in the Game Master's
+Core numbers when the weapon is first damaged: a metal weapon is a thin iron or steel item (Hardness 5, HP 20,
+Broken Threshold 10; GM Core Table 11-4), and a Shoddy one has half the HP and Broken Threshold (10 and 5; Player
+Core, Item Damage). Rust ignores Hardness: 2d6 (doubled on a critical hit) comes straight off the HP. The first
+hit writes `system.hp.max` and `system.hardness` onto that owned weapon (never the compendium), so Foundry itself
+then shows it Broken (HP at or below half) or destroyed (0 HP), and the AI no longer uses a broken weapon.
+
+- Which weapons are metal comes from a reviewed table of every weapon in the pf2e pack
+  (`tests/fixtures/metal-base-items-review.json`, one cited reason per weapon). GM Core (Material Statistics) says an
+  object of several materials uses the statistics of the strongest material involved, so a weapon with a metal head,
+  blade or point is metal even on a wooden haft: spear, longspear, javelin, trident, harpoon, lance, halberd, glaive,
+  guisarme, ranseur, fauchard, naginata, scythe, maul, thundermace, tetsubo (iron studs), frying pan (cast iron),
+  and the other weapons whose pack description names a blade, spike, spearhead, hammer or pick head, metal part or
+  iron/steel. Wood and leather weapons (club, greatclub, staff, whip, bows, slings, war javelin, thorn whip...) are
+  never targets. Weapons whose pack description names no material at all (most firearms and crossbows, sap,
+  nunchaku, scourge, gaff...) fail closed as not metal and are marked `unknown:` in the review file for the owner
+  to rule on. A weapon with real HP data keeps it.
+- Limits: 62 weapons are left as not metal because the pack text names no material: the firearms (a barrel being metal
+  is real-life knowledge, not rules text), most crossbows and launchers, and weapons such as nunchaku, sap, scourge,
+  fire-poi, mikazuki, phalanx-piercer, bow-staff, fighting-oar, gnome-flickmace, meteor-hammer, flying-talon,
+  combat-grapnel, capturing-spetum, lancer, filchers-fork, forked-bipod and gaff (every one is a row whose reason
+  starts `unknown:` in the review file). A GM can still adjudicate a rust hit on one of these by hand. Rows that
+  were flipped to metal must cite `E:` (the pack text names the metal part) or `F:` (a family variant of a named
+  `parent` weapon), and a test checks the whole table so a bad row cannot slip in.
+- Assumption (owner approval needed): silver, cold iron, adamantine, mithral and other precious-metal weapons use
+  the same iron/steel row, because the rules pages give no separate numbers (`OTHER_METAL_MATERIAL_ROW` in
+  `scripts/weapon-material.mjs`).
+- Order: worn armor, then a shield, then a held weapon, then other worn or held metal, then metal items lying on
+  the ground within reach. A weapon that is stowed or merely carried is not held and is not touched.
+
 ### Trick Shot: explosive objects (#2251)
 
 An AI Gunslinger with the Trick Shot feat and a loaded firearm or crossbow can shoot an explosive object instead of a foe.
