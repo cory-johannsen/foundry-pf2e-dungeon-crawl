@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { hasTakenDamage, recordDamageTaken, handleDamageTakenUpdate, TOOK_DAMAGE_FLAG } from '../scripts/damage-taken-record.mjs';
+import { hasTakenDamage, recordDamageTaken, recordDamageTakenFor, handleDamageTakenUpdate, TOOK_DAMAGE_FLAG } from '../scripts/damage-taken-record.mjs';
 import { foundrySetFlag } from './helpers/foundry-flag-store.mjs';
 
 // #2833: the per-combat "has taken damage" record. The system's own updateActor option `damageTaken` is a signed number
@@ -142,5 +142,28 @@ describe('registration in module.mjs', () => {
     expect(src.match(/Hooks\.on\("updateActor", handleDamageTakenUpdate\)/g)).toHaveLength(1);
     expect(src.match(/import \{[^}]*\bhandleDamageTakenUpdate\b[^}]*\} from "\.\/damage-taken-record\.mjs"/g)).toHaveLength(1);
     expect(src).toMatch(/^Hooks\.on\("updateActor", handleDamageTakenUpdate\)/m); // top level, column 0, beside the other updateActor handlers
+  });
+});
+
+describe('recordDamageTakenFor (the module\'s own direct HP writes that deal damage)', () => {
+  const inCombat = (a, combat = combatOf('combatA', 4)) => { globalThis.game = { combats: [{ ...combat, combatants: [{ actor: a, actorId: a.id }] }] }; };
+  it('records a positive amount for the combat the actor is in (by its combatant, by id)', async () => {
+    const a = actor();
+    inCombat(a);
+    expect(await recordDamageTakenFor(a, 3)).toBe(true);
+    expect(a.setFlag).toHaveBeenCalledWith(MODULE, TOOK_DAMAGE_FLAG, { combatId: 'combatA', round: 4 });
+    const byOwn = actor();
+    byOwn.combatant = { combat: combatOf('combatB', 1) };
+    globalThis.game = { combats: [] };
+    expect(await recordDamageTakenFor(byOwn, 1)).toBe(true);
+    expect(byOwn.setFlag).toHaveBeenCalledWith(MODULE, TOOK_DAMAGE_FLAG, { combatId: 'combatB', round: 1 });
+  });
+  it('records nothing for 0, a negative or an unreadable amount, or an actor in no combat', async () => {
+    const a = actor();
+    inCombat(a);
+    for (const amount of [0, -2, NaN, undefined, 'x']) expect(await recordDamageTakenFor(a, amount), String(amount)).toBe(false);
+    globalThis.game = { combats: [] };
+    expect(await recordDamageTakenFor(a, 5)).toBe(false);
+    expect(a.setFlag).not.toHaveBeenCalled();
   });
 });

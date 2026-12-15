@@ -10,7 +10,9 @@
  * is the live combat's id, so the record needs no clearing, survives healing and never leaks into the next encounter.
  *
  * Named limits: damage taken before this module recorded it (before the world loaded the module), off combat, or written
- * straight into HP without the system's `damageTaken` option (a direct HP edit on an NPC) is not counted; a creature damaged
+ * straight into HP without the system's `damageTaken` option (a direct HP edit on an NPC) is not counted, EXCEPT the module's own
+ * direct writes that deal damage, which call `recordDamageTakenFor` (Share Life's guardian share and host share;
+ * tests/damage-taken-direct-writes.test.mjs classifies every direct HP write); a creature damaged
  * in an earlier encounter is not "damaged" in this one (OWNER APPROVAL NEEDED: "has taken damage" read as this encounter).
  */
 
@@ -53,6 +55,18 @@ function combatOf(actor) {
   const own = actor?.combatant?.combat;
   if (own) return own;
   return globalThis.game?.combats?.find?.((c) => Array.from(c?.combatants ?? []).some((cc) => cc?.actor === actor || (actor?.id && cc?.actorId === actor.id))) ?? null;
+}
+
+/** Records `amount` damage dealt to `actor` by a direct HP write the module makes itself (such a write carries no `damageTaken`
+ * option for an NPC, so the `updateActor` handler never sees it). Same rules as `recordDamageTaken`: a positive finite amount and
+ * the actor's combat. Resolves true when it wrote; never throws. */
+export async function recordDamageTakenFor(actor, amount) {
+  try {
+    return await recordDamageTaken(actor, { damageTaken: amount }, combatOf(actor));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2833: recording a direct damage write failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** `updateActor`: records damage on the active GM client only (the hook fires on every client; one writer, not one per
