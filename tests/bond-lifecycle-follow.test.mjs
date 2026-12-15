@@ -252,10 +252,10 @@ describe("a deleted or defeated host frees the guardian", () => {
 });
 
 describe("registerBondHooks", () => {
-  it("registers updateToken, deleteToken and updateCombatant (and the #2359 Share Life pair), each wired to its handler", async () => {
+  it("registers updateToken, deleteToken and updateCombatant (and the #2359 Share Life pair) and the #2360 guardian-defense hooks, each wired to its handler", async () => {
     const registered = {};
     registerBondHooks({ on: (name, fn) => { (registered[name] ??= []).push(fn); } });
-    expect(Object.keys(registered).sort()).toEqual(["deleteToken", "preUpdateActor", "updateActor", "updateCombatant", "updateToken"]);
+    expect(Object.keys(registered).sort()).toEqual(["createItem", "createRegion", "deleteCombatant", "deleteItem", "deleteToken", "preUpdateActor", "updateActor", "updateCombatant", "updateItem", "updateToken"]);
     const scene = makeScene();
     const host = scene.add("host", 4, 4);
     const g = scene.add("g", 4, 4, { hidden: true, bond: bondedTo("host") });
