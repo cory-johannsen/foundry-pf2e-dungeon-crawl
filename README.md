@@ -172,6 +172,13 @@ then shows it Broken (HP at or below half) or destroyed (0 HP), and the AI no lo
   never targets. Weapons whose pack description names no material at all (most firearms and crossbows, sap,
   nunchaku, scourge, gaff...) fail closed as not metal and are marked `unknown:` in the review file for the owner
   to rule on. A weapon with real HP data keeps it.
+- Limits: 62 weapons are left as not metal because the pack text names no material: the firearms (a barrel being metal
+  is real-life knowledge, not rules text), most crossbows and launchers, and weapons such as nunchaku, sap, scourge,
+  fire-poi, mikazuki, phalanx-piercer, bow-staff, fighting-oar, gnome-flickmace, meteor-hammer, flying-talon,
+  combat-grapnel, capturing-spetum, lancer, filchers-fork, forked-bipod and gaff (every one is a row whose reason
+  starts `unknown:` in the review file). A GM can still adjudicate a rust hit on one of these by hand. Rows that
+  were flipped to metal must cite `E:` (the pack text names the metal part) or `F:` (a family variant of a named
+  `parent` weapon), and a test checks the whole table so a bad row cannot slip in.
 - Assumption (owner approval needed): silver, cold iron, adamantine, mithral and other precious-metal weapons use
   the same iron/steel row, because the rules pages give no separate numbers (`OTHER_METAL_MATERIAL_ROW` in
   `scripts/weapon-material.mjs`).

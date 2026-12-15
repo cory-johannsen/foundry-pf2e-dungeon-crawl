@@ -131,6 +131,7 @@
    "slug": "black-powder-knuckle-dusters",
    "type": "weapon",
    "metal": true,
+   "parent": "knuckle-duster",
    "reason": "F: knuckle dusters with 'hollowed spikes' (knuckle-duster is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -191,6 +192,7 @@
    "slug": "boarding-pike",
    "type": "weapon",
    "metal": true,
+   "parent": "longspear",
    "reason": "F: pack description: 'a longspear fitted with crossbars or hooks' (spear head, see longspear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -365,6 +367,7 @@
    "slug": "crescent-cross",
    "type": "weapon",
    "metal": true,
+   "parent": "scizore",
    "reason": "F: pack description: 'combines a small scizore' (scizore is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -677,6 +680,7 @@
    "slug": "gill-hook",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'a spear [with] a specialized hook just before the tip' (spear head); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -695,6 +699,7 @@
    "slug": "gnome-amalgam-musket",
    "type": "weapon",
    "metal": true,
+   "parent": "gnome-hooked-hammer",
    "reason": "F: pack description: variant of 'a hooked hammer' (gnome-hooked-hammer is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -803,6 +808,7 @@
    "slug": "harpoon",
    "type": "weapon",
    "metal": true,
+   "parent": "javelin",
    "reason": "F: pack description: 'similar to a javelin but features a barbed head' (see javelin); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -857,12 +863,14 @@
    "slug": "injection-spear",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'this spear's head' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "javelin",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'thin spear' (spear: 'metal shaft ending with a metal spike'; dart: 'metal tip'); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -977,6 +985,7 @@
    "slug": "lance",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'spear-like weapon' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1043,6 +1052,7 @@
    "slug": "longspear",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'very long spear' (spear: 'metal shaft ending with a metal spike'); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1091,6 +1101,7 @@
    "slug": "maul",
    "type": "weapon",
    "metal": true,
+   "parent": "warhammer",
    "reason": "F: pack description: 'massive warhammers' (warhammer is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1163,6 +1174,7 @@
    "slug": "ogre-hook",
    "type": "weapon",
    "metal": true,
+   "parent": "pick",
    "reason": "F: pack description: 'immense, curved picks' (pick is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1247,6 +1259,7 @@
    "slug": "ranseur",
    "type": "weapon",
    "metal": true,
+   "parent": "trident",
    "reason": "F: pack description: 'a long trident with a central prong' (see trident); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1625,6 +1638,7 @@
    "slug": "three-peaked-tree",
    "type": "weapon",
    "metal": true,
+   "parent": "trident",
    "reason": "F: pack description: 'can be used as both a Trident and a Dawnsilver Tree' (trident head; mithral-tree barrel has metal rings); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1649,6 +1663,7 @@
    "slug": "thundermace",
    "type": "weapon",
    "metal": true,
+   "parent": "mace",
    "reason": "F: pack description: 'essentially a mace with a longer haft and larger, often flanged head' (mace is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1673,12 +1688,14 @@
    "slug": "trident",
    "type": "weapon",
    "metal": true,
+   "parent": "spear",
    "reason": "F: pack description: 'three-pronged, spear-like weapon' (spear head, see spear); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "triggerbrand",
    "type": "weapon",
    "metal": true,
+   "parent": "shortsword",
    "reason": "F: pack description: 'a flintlock pistol and a shortsword' (shortsword is a metal table row); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1721,6 +1738,7 @@
    "slug": "war-lance",
    "type": "weapon",
    "metal": true,
+   "parent": "lance",
    "reason": "F: pack description: 'this lance appears shorter and stockier' (see lance); metal head/blade/point by the GM Core strongest-material default"
   },
   {
@@ -1775,12 +1793,14 @@
    "slug": "wish-knife",
    "type": "weapon",
    "metal": true,
+   "parent": "wish-blade",
    "reason": "F: pack description: 'much like a wish blade' (see wish-blade); metal head/blade/point by the GM Core strongest-material default"
   },
   {
    "slug": "wrecker",
    "type": "weapon",
    "metal": true,
+   "parent": "dwarven-dorn-dergar",
    "reason": "F: pack description: 'combines a dwarven dorn-dergar' (see dwarven-dorn-dergar: cube of metal); metal head/blade/point by the GM Core strongest-material default"
   },
   {

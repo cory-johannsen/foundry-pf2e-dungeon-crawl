@@ -64,4 +64,34 @@ describe("metal base-item review fixture (#1051)", () => {
       if (r.reason.startsWith("unknown:")) expect(r.metal, r.slug).toBe(false);
     }
   });
+  // Table-wide guard (#2829, written after the code): the weapons that were metal before the
+  // strongest-material review are frozen here; every weapon row that flipped to metal since must
+  // cite 'E:' (the 8.7.2 pack text names the metal part) or 'F:' (a family variant of a cited
+  // parent), and an 'F:' row must name a `parent` slug whose own row is metal and whose chain ends
+  // at an 'E:' row or at a pre-review metal weapon, so no row can slip in without a cited source.
+  const PRE_2829_METAL_WEAPONS = new Set(["adze","aldori-dueling-sword","asp-coil","bastard-sword","battle-axe","bladed-gauntlet","bladesweeper","boarding-axe","butchering-axe","butterfly-sword","buugeng","chain-sword","chakram","clan-dagger","claw-blade","corset-knife","dagger","dandpatta","dogslicer","dwarven-war-axe","earthbreaker","elven-curve-blade","falcata","falchion","flail","flyssa","gauntlet","gladius","gnome-hooked-hammer","greataxe","greatpick","greatsword","hand-adze","hatchet","hook-sword","jiu-huan-dao","kalis","kama","karambit","katana","katar","khopesh","knuckle-duster","kris","kukri","kusarigama","light-hammer","light-mace","light-pick","lion-scythe","liuyedao","long-hammer","longsword","mace","machete","main-gauche","mambele","morningstar","nodachi","orc-knuckle-dagger","orc-necksplitter","orc-skewermaul","palstave","panabas","pick","piranha-kiss","rapier","rhoka-sword","sai","sawtooth-saber","scimitar","scizore","shears","shield-boss","shield-spikes","shortsword","shuriken","sickle","sickle-saber","spiked-chain","spiked-gauntlet","spiral-rapier","starknife","talwar","tekko-kagi","temple-sword","tengu-gale-blade","throwing-knife","tri-bladed-katar","visap","wakizashi","war-flail","war-razor","warhammer","zulfikar"]);
+  it("every weapon row that flipped to metal cites E: or F:, and every F: row chains to a cited metal parent", () => {
+    const rows = review.rows.filter((r) => r.type === "weapon");
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    const resolves = (slug, seen = new Set()) => {
+      if (seen.has(slug)) return false;
+      seen.add(slug);
+      const row = bySlug.get(slug);
+      if (!row || row.metal !== true) return false;
+      if (PRE_2829_METAL_WEAPONS.has(slug) || row.reason.startsWith("E:")) return true;
+      return row.reason.startsWith("F:") && !!row.parent && resolves(row.parent, seen);
+    };
+    for (const r of rows) {
+      const flipped = r.metal === true && !PRE_2829_METAL_WEAPONS.has(r.slug);
+      if (flipped) expect(r.reason, r.slug).toMatch(/^(E|F): /);
+      if (/^(E|F): /.test(r.reason)) expect(flipped && r.metal, r.slug).toBe(true);
+      if (r.reason.startsWith("F:")) {
+        expect(r.parent, r.slug + " names a parent").toBeTruthy();
+        expect(resolves(r.parent), r.slug + " parent " + r.parent + " chains to an E: or pre-review metal row").toBe(true);
+      } else {
+        expect(r.parent, r.slug + " is not an F: row").toBeUndefined();
+      }
+    }
+    expect(rows.filter((r) => r.reason.startsWith("E:")).length + rows.filter((r) => r.reason.startsWith("F:")).length).toBe(80);
+  });
 });
