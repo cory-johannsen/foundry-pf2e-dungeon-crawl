@@ -781,6 +781,9 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 #2167 adds Clear as Air (the kineticist's invisibility impulse). `clear-as-air.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin and `combat-scoped-effect.mjs`; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `clear-as-air-feat.mjs`): the 10-minute reuse window (`conditionForUse`), the level tiers for a hostile action (`tierOf`, `onHostileAction`) and the module-built effect source. `clear-as-air-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `feat-action-shapes.mjs`, `antagonize.mjs` and `module-roll-marker.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the vocabulary entry `computeClearAsAirEntries`, the executor `executeClearAsAirFeat`, `extendClearAsAir` (the one function Sustain, #2490, calls), and the hostile-action handler (a `createChatMessage` hook registered from `module.mjs` plus a post-action step in `applyAgentDecision`): the hook skips messages marked `moduleRolled` (the module's own Strike rolls), so a module-driven Strike ends the effect once, after the whole candidate, from the post-action step. The feat is the allowlist's `conditionSelf` shape, pinned by description hash.
 
 #2170 adds Fresh Produce (the kineticist's healing wood impulse). `fresh-produce.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `fresh-produce-feat.mjs`): the healing formula (`produceHeal`, `(n+1)d4 + (5n+1)` by the kineticist's level), the produce's consumable source and flag (`produceSource`, `isProduce`), the withering predicates (`isWithered`, `producedInCombat`) and the max-HP cap. `fresh-produce-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` for `resolveAreaHealRecipients` and `feat-action-shapes.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the grow entries (one per creature in the kinetic aura, `computeFreshProduceEntries`), the grow executor, the `eatProduce` candidate any AI creature holding a piece is offered (`computeEatProduceEntries`, `executeEatProduce`: heal through `applyNpcSelfHeal`, the system's Effect: Fresh Produce in world time with the grower as origin, the piece deleted), `witherProduce`, and the hooks registered from `module.mjs` (`pf2e.startTurn` withers the grower's older pieces, `deleteCombat` withers every piece the combat grew, `createChatMessage` reads a player's own use card). The feat is the allowlist's `producePlant` shape, pinned by description hash.
+
+#2168 adds Walk Through the Conflagration (the kineticist's teleport impulse). `conflagration-walk.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `conflagration-walk-feat.mjs`): the whorl dice (`whorlDice`), persistent-fire detection (`hasPersistentFire`), the 5-10-5 distance (`feetBetween`) and the destination search over injected predicates (`pickDestination`). `conflagration-walk-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-3.mjs`, `pathfinding.mjs`, `placement.mjs`, `fire-sources.mjs`, `feat-action-sequences.mjs` and `feat-action-shapes.mjs`; imported by `dungeon-combat.mjs`): the vocabulary entries `computeConflagrationEntries` (one per whorl timing), the destination read from the scene (`conflagrationDestination`: a free square in sight within 120 ft beside a lit `fireSourcesOnScene` source or a creature with persistent fire damage) and the executor `executeConflagrationFeat`, which gets `rollNpcAbilitySave` and `applyBasicSaveDamage` from `dungeon-combat.mjs` as arguments (it never imports it), moves the token with a `displace` move (no movement reactions) and rolls one fire damage roll for the whorl. The feat is the allowlist's `conflagration` shape, pinned by description hash.
+
 #2379 adds the Strike-with-a-save abilities in three files that never import `dungeon-combat.mjs` (#2388). `npc-strike-save.mjs`
 #2494 adds Elemental Blast as an AI action. `elemental-blast.mjs` (imports `kinetic-state.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs`, `combat-leaves-3.mjs`, `combat-primitives.mjs`, `npc-own-event.mjs`, `trap-combat.mjs` and `module-roll-marker.mjs`; imported by `dungeon-combat.mjs`, which never gets more than the import, one entries line and one dispatch line, #2388): `damageTypeStanding` and `rankBlasts` (pure: weak, then neutral, resisted, immune; larger die; ranged unless adjacent; the 2-action blast first only with exactly two actions left), `blastEntries` (the `elementalBlast` vocabulary: one entry per enemy, ready config, damage type, melee/ranged and affordable cost, capped at 8, fail-closed) and `executeElementalBlast`, which drives the system's own `game.pf2e.ElementalBlast` (`attack` then `damage({ actionCost })`) with the user's target set to the enemy and restored in a `finally`, and applies the damage through `applyDamageWithProtection` with the defeat and own-event steps passed in from the dispatcher.
 
@@ -1496,6 +1499,8 @@ graph LR
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_condition_uuid_mjs["condition-uuid.mjs"]
+    scripts_conflagration_walk_feat_mjs["conflagration-walk-feat.mjs"]
+    scripts_conflagration_walk_mjs["conflagration-walk.mjs"]
     scripts_consume_soul_mjs["consume-soul.mjs"]
     scripts_corpse_cleanup_mjs["corpse-cleanup.mjs"]
     scripts_corpselight_hooks_mjs["corpselight-hooks.mjs"]
@@ -2450,6 +2455,16 @@ graph LR
   scripts_combat_three_ranged_strikes_mjs --> scripts_triangle_shot_logic_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_feat_action_shapes_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_combat_primitives_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_combat_leaves_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_combat_leaves_3_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_pathfinding_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_placement_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_fire_sources_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_feat_action_sequences_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_conflagration_walk_mjs
+  scripts_conflagration_walk_mjs --> scripts_npc_prose_table_mjs
   scripts_consume_soul_mjs --> scripts_npc_prose_table_mjs
   scripts_consume_soul_mjs --> scripts_combat_scoped_effect_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
@@ -2724,6 +2739,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
+  scripts_dungeon_combat_mjs --> scripts_conflagration_walk_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_counteract_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
@@ -2959,6 +2975,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_shapes_mjs --> scripts_clear_as_air_mjs
   scripts_feat_action_shapes_mjs --> scripts_fresh_produce_mjs
+  scripts_feat_action_shapes_mjs --> scripts_conflagration_walk_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_feint_off_guard_effect_mjs --> scripts_combat_scoped_effect_mjs
@@ -3080,6 +3097,7 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_clear_as_air_mjs
   scripts_kinetic_state_mjs --> scripts_fresh_produce_mjs
+  scripts_kinetic_state_mjs --> scripts_conflagration_walk_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
