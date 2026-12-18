@@ -1414,7 +1414,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], conflagrationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1504,6 +1504,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       type: 'feat', kind: 'clearAsAir',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  // #2168: Walk Through the Conflagration -- one entry per whorl timing (depart, arrive), the item's own cost; the slug carries the timing.
+  for (const entry of conflagrationEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'conflagration',
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null, choice: entry.choice,
     });
   }
   // #1120: an allowlisted spellshape feat sets the pending record; none is offered

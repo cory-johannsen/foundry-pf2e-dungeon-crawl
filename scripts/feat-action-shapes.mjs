@@ -41,6 +41,7 @@ import { summarizeSequence } from "./feat-action-sequences.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
 import { isReviewedClearAsAir, CLEAR_AS_AIR_HASH } from "./clear-as-air.mjs";
+import { isReviewedConflagration, CONFLAGRATION_HASH } from "./conflagration-walk.mjs";
 import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
@@ -358,6 +359,14 @@ export function explainTargetedFeat(item, opts = {}) {
         return { descriptor: null, reason: "clear as air metadata disagrees with the feat text" };
       }
       return { descriptor: { shape: "conditionSelf", params: { ...selfSpellMeta.conditionSelf }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
+    }
+
+    // #2168: Walk Through the Conflagration is its own shape: a teleport the module plans and executes; the description hash is the pin.
+    if (selfSpellMeta?.conflagration) {
+      if (selfSpellMeta.conflagration.hash !== CONFLAGRATION_HASH || !isReviewedConflagration(item.system?.description?.value) || !selfSpellMeta.requires?.length) {
+        return { descriptor: null, reason: "conflagration metadata disagrees with the feat text" };
+      }
+      return { descriptor: { shape: "conflagration", params: { ...selfSpellMeta.conflagration }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
     }
 
     const html = String(item.system?.description?.value ?? "");

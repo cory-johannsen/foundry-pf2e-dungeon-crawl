@@ -336,6 +336,8 @@ const GROUPS = [
         "scripts/kinetic-state.mjs",
         "scripts/clear-as-air.mjs", // #2167
         "scripts/clear-as-air-feat.mjs", // #2167
+        "scripts/conflagration-walk.mjs", // #2168
+        "scripts/conflagration-walk-feat.mjs", // #2168
         "scripts/spellshape-pending.mjs",
         "scripts/spellshape-state.mjs",
         "scripts/antagonize.mjs",

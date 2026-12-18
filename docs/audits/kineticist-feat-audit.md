@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 2, parses-with-state: 2, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 10
+Counts: override: 2, parses-with-state: 3, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 9
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
 
@@ -13,12 +13,13 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Effortless Impulse | effortless-impulse | free |  | shape: turnStart:effortless-impulse |
 | Imperious Aura | imperious-aura | free |  | shape: turnStart:imperious-aura |
 
-## parses-with-state (2)
+## parses-with-state (3)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Elemental Transformation | elemental-transformation | 1 |  | shape: spellEffectSelf; requires: gateDeactivated |
 | Clear as Air | clear-as-air | 2 |  | shape: conditionSelf; requires: auraActive, elementIs(air) |
+| Walk Through the Conflagration | walk-through-the-conflagration | 2 |  | shape: conflagration; requires: auraActive, elementIs(fire) |
 
 ## unsupported (77)
 
@@ -112,7 +113,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (10)
+## impulse-state (9)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -125,4 +126,3 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Drowning Mist | drowning-mist | 2 |  | a stance that makes the aura terrain and imposes breath-holding on creatures in it; aura terrain and breath tracking for it are not modelled; reason only, no ticket |
 | Igneogenesis | igneogenesis | 2 |  | creates a stone object from fire in the aura; object creation is not modelled; reason only, no ticket |
 | Rattle the Earth | rattle-the-earth | 2 |  | casts Earthquake with you as the source; the spell's area and terrain effects from the actor are not modelled; reason only, no ticket |
-| Walk Through the Conflagration | walk-through-the-conflagration | 2 |  | teleports between open flames in the aura; needs open-flame detection on the scene (#2168) |
