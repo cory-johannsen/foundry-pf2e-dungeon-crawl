@@ -65,6 +65,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
@@ -150,6 +152,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -226,6 +230,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -304,6 +310,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -392,6 +400,8 @@
         "max": 4
       },
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -478,6 +488,8 @@
         "max": 6
       },
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -539,6 +551,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -603,6 +617,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -683,6 +699,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
@@ -756,6 +774,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -836,6 +856,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -914,6 +936,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -992,6 +1016,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -1065,7 +1091,15 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "freeAtEndOfSourceTurn",
+        "criticalFailure": "saveNextTurn"
       },
       "curse": null,
       "effectUuid": null,
@@ -1140,7 +1174,15 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "freeAtEndOfSourceTurn",
+        "criticalFailure": "saveNextTurn"
       },
       "curse": null,
       "effectUuid": null,
@@ -1213,7 +1255,13 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": null,
+      "attacked": {
+        "failure": "free",
+        "criticalFailure": "keep"
       },
       "curse": null,
       "effectUuid": null,
@@ -1275,7 +1323,8 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         },
         "criticalFailure": {
           "none": false,
@@ -1300,13 +1349,19 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         }
       },
       "repeat": null,
       "stack": null,
       "dyingRaise": null,
-      "extend": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false
+      },
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
@@ -1367,7 +1422,8 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         },
         "criticalFailure": {
           "none": false,
@@ -1392,13 +1448,19 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         }
       },
       "repeat": null,
       "stack": null,
       "dyingRaise": null,
-      "extend": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false
+      },
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [

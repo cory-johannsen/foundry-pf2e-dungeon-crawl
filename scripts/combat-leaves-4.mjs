@@ -49,6 +49,7 @@ import { escapeWebCandidates } from "./flash-web.mjs";
 import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { entriesEndedByAttack } from "./sustained-effects.mjs";
+import { handleOngoingAttack } from "./ongoing-schedule.mjs"; // #2381
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { cleanupPendingExposures } from "./afflictions.mjs";
@@ -5255,6 +5256,9 @@ export async function handleAttackEndsCompulsion(message) {
       await endSustainedOnTarget(combat, actor, slug, entry, victim.id);
       await victim.actor?.decreaseCondition?.("fascinated", { forceRemove: true });
     }
+    const attackerTokenId = String(message.speaker?.token ?? "").split(".").pop();
+    const attacker = attackerTokenId ? combat.combatants.find((c) => c.tokenId === attackerTokenId) : null;
+    if (attacker) await handleOngoingAttack(combat, victim, attacker.id); // #2381: Beckoning Call, Worm Trill
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);
   }

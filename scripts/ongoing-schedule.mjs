@@ -8,12 +8,17 @@
  *    save against <ability>") and the next save one step on, at turn start or, outside combat, when world time passes it.
  *  - A stacking value (the Caresses) falls by 1 at each 24 hours of world time (`decayStep`), and the effect ends at 0 (`runWorldTimeDecay`).
  *  - Vanth's curse rises by 1 each time the target gains dying, to its maximum (`onConditionGained`); only a failure or critical failure does.
+ *  - An attack by the source on a creature carrying its group C record (`onAttacked`, from the attack-roll chat message through
+ *    `handleOngoingAttack`): per the entry's `attacked` rule the effect ends now (Worm Trill, a failure), ends at the end of the source's turn
+ *    (`freeAtEndOf`, ended by `runTurnEnd` from the `pf2e.endTurn` hook; Beckoning Call, a failure), allows a new Will save at the start of the
+ *    carrier's next turn (`attackSave`, rolled by `runTurnStartSaves`; Beckoning Call, a critical failure) or changes nothing (Worm Trill, a
+ *    critical failure).
  *
  * Each decay, rise or end is posted as one line. The time base is world time, an owner-review point of the spec. This file never imports
  * dungeon-combat.mjs (#2388): `deps` is { entryByKey(key), isAgentControlled(combatant), rollSave(combatant, { save, dc, traits }) -> degree |
  * null, post(html), whisper(html), actors() -> actor[], worldTime() }.
  */
-import { ongoingOf, saveDue, decayStep } from "./npc-ongoing-effects.mjs";
+import { ongoingOf, saveDue, decayStep, loadOngoingTable, getOngoingTable } from "./npc-ongoing-effects.mjs";
 import { curseOf, removeCurse } from "./curse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -59,12 +64,16 @@ async function endOngoing(actor, effect, record, reason, deps) {
 /** Resolves one due save for `actor` (a creature `combatant` the module rolls for, or a whisper for a player character). */
 async function resolveDue(actor, combatant, { effect, record }, deps, now) {
   const entry = deps.entryByKey?.(record.key);
-  if (!entry?.repeat) return;
-  const next = now + entry.repeat.everySeconds;
+  if (!entry?.repeat && !record.attackSave) return;
+  // A repeat save moves the next one a step on; the single save an attack allows (attackSave) is spent whatever the result.
+  const spent = { ...record, nextSaveAt: null, attackSave: false };
+  const next = entry?.repeat ? now + entry.repeat.everySeconds : null;
+  const stays = entry?.repeat ? { ...record, nextSaveAt: next } : spent;
+  const again = entry?.repeat ? stepWords(entry.repeat.everySeconds) : "it was attacked";
   const name = nameOf(actor);
   if (!deps.isAgentControlled(combatant)) {
-    await writeRecord(effect, { ...record, nextSaveAt: next });
-    await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (${stepWords(entry.repeat.everySeconds)}).</p>`);
+    await writeRecord(effect, stays);
+    await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (${again}).</p>`);
     return;
   }
   const outcome = await deps.rollSave(combatant, { save: record.save.stat, dc: record.save.dc, traits: record.traits ?? [] });
@@ -72,8 +81,8 @@ async function resolveDue(actor, combatant, { effect, record }, deps, now) {
     await deps.post?.(`<p>${esc(name)} ${outcome === "criticalSuccess" ? "critically succeeds" : "succeeds"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} ends.</p>`);
     await endOngoing(actor, effect, record, "a new save passed", deps);
   } else if (outcome === "failure" || outcome === "criticalFailure") {
-    await writeRecord(effect, { ...record, nextSaveAt: next });
-    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} stays (next save ${stepWords(entry.repeat.everySeconds)}).</p>`);
+    await writeRecord(effect, stays);
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} stays${entry?.repeat ? ` (next save ${stepWords(entry.repeat.everySeconds)})` : ""}.</p>`);
   }
 }
 
@@ -139,7 +148,7 @@ export async function onConditionGained(actor, slug, deps) {
   }
 }
 
-/** Registers the three hooks (called once from module.mjs). `deps()` builds the deps bag (it may be async); only the active GM's client acts, once. */
+/** Registers the four hooks (called once from module.mjs). `deps()` builds the deps bag (it may be async); only the active GM's client acts, once. */
 export function registerOngoingHooks(Hooks, { isActiveGM, deps }) {
   Hooks.on("updateWorldTime", async (worldTime) => {
     if (!isActiveGM()) return;
@@ -148,6 +157,10 @@ export function registerOngoingHooks(Hooks, { isActiveGM, deps }) {
   Hooks.on("updateCombat", async (combat, changes) => {
     if (!isActiveGM() || (changes?.turn === undefined && changes?.round === undefined)) return;
     await runTurnStartSaves(combat, combat?.combatant ?? null, await deps());
+  });
+  Hooks.on("pf2e.endTurn", async (combatant, combat) => {
+    if (!isActiveGM()) return;
+    await runTurnEnd(combat ?? combatant?.combat, combatant?.id, await deps());
   });
   Hooks.on("createItem", async (item) => {
     if (!isActiveGM() || item?.type !== "condition") return;
@@ -176,4 +189,68 @@ export async function scheduleDeps(core) {
       return [...seen.values()];
     },
   };
+}
+
+
+/** Removes the condition-expiry entries `source` made for combatant `targetId`, so a later condition from elsewhere is not taken by them. */
+async function dropExpiry(combat, targetId, source) {
+  const entries = list(combat?.getFlag?.(MODULE_ID, "npcAbilityExpiry"));
+  const kept = entries.filter((e) => !(e?.targetId === targetId && e?.source === source));
+  if (kept.length !== entries.length) await combat.setFlag(MODULE_ID, "npcAbilityExpiry", kept);
+}
+
+/**
+ * `attackerId` attacked `victim` (a combatant): for each group C record the victim carries from that attacker, the entry's `attacked` rule for the
+ * record's outcome (failure or critical failure): "free" ends the effect now, "freeAtEndOfSourceTurn" marks it to end when the attacker's turn
+ * ends, "saveNextTurn" allows one new Will save at the start of the victim's next turn, "keep" changes nothing. An attack by anyone else changes
+ * nothing. deps: { entryByKey, post, worldTime }.
+ */
+export async function onAttacked(combat, victim, attackerId, deps) {
+  const actor = victim?.actor;
+  if (!actor || attackerId == null) return;
+  for (const { effect, record } of recordsOf(actor)) {
+    if (record.sourceCombatantId !== attackerId) continue;
+    const rule = deps.entryByKey?.(record.key)?.attacked;
+    if (!rule) continue;
+    try {
+      const mode = record.outcome === "criticalFailure" ? rule.criticalFailure : rule.failure;
+      if (mode === "free") {
+        await dropExpiry(combat, victim.id, record.sourceAbility);
+        await endOngoing(actor, effect, record, "the creature was attacked", deps);
+      } else if (mode === "freeAtEndOfSourceTurn") await writeRecord(effect, { ...record, freeAtEndOf: attackerId });
+      else if (mode === "saveNextTurn") await writeRecord(effect, { ...record, attackSave: true, nextSaveAt: deps.worldTime?.() ?? 0 });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2381: ${record.sourceAbility}'s attacked rule for ${nameOf(actor)} failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** The end of combatant `endedId`'s turn: every record marked to end then (`freeAtEndOf`) is ended. */
+export async function runTurnEnd(combat, endedId, deps) {
+  if (endedId == null) return;
+  for (const victim of list(combat?.combatants)) {
+    for (const { effect, record } of recordsOf(victim?.actor)) {
+      if (record.freeAtEndOf !== endedId) continue;
+      try {
+        await dropExpiry(combat, victim.id, record.sourceAbility);
+        await endOngoing(victim.actor, effect, record, "freed when it was attacked", deps);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2381: ending ${record.sourceAbility} for ${nameOf(victim.actor)} failed:`, err?.message ?? err);
+      }
+    }
+  }
+}
+
+/** The attack-roll chat message's entry point (combat-leaves-4.mjs handleAttackEndsCompulsion): loads the table and applies `onAttacked`. Never throws. */
+export async function handleOngoingAttack(combat, victim, attackerId) {
+  try {
+    await loadOngoingTable();
+    await onAttacked(combat, victim, attackerId, {
+      entryByKey: (key) => list(getOngoingTable()).find((e) => e.key === key) ?? null,
+      post: (html) => globalThis.ChatMessage?.create?.({ content: html }),
+      worldTime: () => globalThis.game?.time?.worldTime ?? 0,
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2381: the attacked rule failed:`, err?.message ?? err);
+  }
 }

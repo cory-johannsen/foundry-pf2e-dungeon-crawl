@@ -1,7 +1,8 @@
 /**
  * #2381: offering and executing a reviewed ongoing-effect ability (the table of npc-ongoing-effects.mjs): Braincloud, Dancer's Curse,
- * Dreadful Prediction, Vanth's Curse, Isolating Words, Hurtful Critique, Wrath of Fate and the stacking Caresses (groups A and B; group C
- * is added with its own task). Everything is re-read now, and a use that no longer holds returns `{ performed: false }` with nothing spent.
+ * Dreadful Prediction, Vanth's Curse, Isolating Words, Hurtful Critique, Wrath of Fate, the stacking Caresses (groups A and B) and the
+ * extending emanations Beckoning Call, Worm Trill and Fiddle (group C). Everything is re-read now, and a use that no longer holds returns
+ * `{ performed: false }` with nothing spent.
  *
  * Per target: the Will save against the entry's DC through the module's own save path, then the degree's conditions, penalties and
  * immunity through the module's own degree path (`core.applyDegree`, which also tracks a timed condition's expiry), then, for an entry that
@@ -12,6 +13,16 @@
  *
  * A repeat application of a stacking entry (the Caresses) raises the stored value through `stackStep` and the condition with it.
  *
+ * Group C (an `extend` entry, an emanation around the source): every creature in range that is not an ally and not immune is a target. A
+ * creature that still carries this source's record (not run out, its granted conditions still there) is extended instead of hit again: it
+ * saves as usual when the entry says `resave` (Beckoning Call, Worm Trill; a pass gives the immunity and leaves the record alone, so a
+ * creature that saved is never extended), or gets no new save and is simply extended when it does not (Fiddle: "if the grig continues to
+ * Fiddle each round, the creature receives no additional saves"). The extension moves the record, the record effect's duration, the
+ * condition-expiry entries this ability made for the target and its penalty effect out by the entry's rounds (`extendStep`). A carrier
+ * whose record ran out or whose conditions were swept is replaced by a fresh application, the stale record effect deleted. The emanation is
+ * only offered when no ally would be caught in it (the cone's own rule); the compulsion, attacked and turn-end rules live in
+ * ongoing-schedule.mjs and `ongoingCompulsionOf` (npc-ongoing-effects.mjs).
+ *
  * #2388: this file never imports the combat core. `core` (dungeon-combat.mjs ONGOING_CORE): detectableOpponents(combat, combatant),
  * pf2eDistanceFeet(a, b, gridSize, gridFeet), actionItemSlug(item), featGatingTraits(item), isAbilityRecharged(combat, id, slug),
  * setAbilityRecharge(combat, id, slug, formula), getNpcAbilityImmunityUntil(combat, itemId, targetId), isImmuneToAbility(actor, item),
@@ -19,7 +30,7 @@
  * degree, { dc }), createEffect(combatant, item, target, rules, seconds, { name, description, flags }), curseApplied(effect, target),
  * computeConePlacements(combat, token, opponents, distanceFeet, allies), combatantAllies(combat, combatant), fromUuid(uuid).
  */
-import { ongoingEntryFor, ongoingOf, stackStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
+import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
 
@@ -78,7 +89,7 @@ function illegalReason(combat, combatant, item, entry, target, core, now) {
   if (core.isImmuneToAbility?.(target.actor, item)) return "immune";
   const traits = new Set(list(target.actor?.traits).length ? list(target.actor.traits) : list(target.actor?.system?.traits?.value));
   if (entry.excludeTraits.some((t) => traits.has(t))) return "excluded";
-  const carried = carriedRecord(target.actor, entry, combatant.id);
+  const carried = entry.extend ? null : carriedRecord(target.actor, entry, combatant.id);
   if (carried) {
     if (!entry.stack) return "carrying";
     if (stackStep(carried.record, "criticalFailure", entry).changed === false) return "capped";
@@ -87,6 +98,33 @@ function illegalReason(combat, combatant, item, entry, target, core, now) {
 }
 
 const carrying = (target, entry, combatant) => Boolean(carriedRecord(target.actor, entry, combatant.id));
+
+const ROUND_SECONDS = 6;
+const isDone = (record, now) => typeof record.expiresAt === "number" && now > record.expiresAt;
+
+/** The record `target` still carries from this source for an `extend` entry, or null: not run out, and every condition it granted still there
+ * (the sweep may have taken them at the start of the source's turn). */
+function liveCarrier(target, entry, sourceId, now) {
+  const carried = carriedRecord(target.actor, entry, sourceId);
+  if (!carried || isDone(carried.record, now)) return null;
+  const present = (carried.record.grants ?? []).every((g) => target.actor?.getCondition?.(g.slug));
+  return present ? carried : null;
+}
+
+/** Every creature in the entry's emanation around `combatant`, split: `hit` (legal targets, nearest first) and `allies` (legal targets that are
+ * the source's allies: the use is not made while any would be caught). */
+function emanationReach(combat, combatant, item, entry, core, now) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const allyIds = new Set(list(core.combatantAllies?.(combat, combatant)).map((c) => c.id));
+  const reached = list(combat.combatants)
+    .filter((c) => c?.token && c.actor && c.id !== combatant.id && !c.isDefeated)
+    .map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+    .filter(({ d }) => d <= entry.shape.rangeFeet)
+    .filter(({ c }) => !illegalReason(combat, combatant, item, entry, c, core, now))
+    .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)));
+  return { hit: reached.filter(({ c }) => !allyIds.has(c.id)).map(({ c }) => c), allies: reached.filter(({ c }) => allyIds.has(c.id)).map(({ c }) => c) };
+}
 
 /** The single-target candidates: foes in range, the ones not already carrying the effect first, then the nearest. */
 function singleTargets(combat, combatant, item, entry, core) {
@@ -145,6 +183,14 @@ export async function ongoingEntries(combat, combatant, item, entry, actionsRema
       return [vocabularyEntry(item, entry, core, {
         targetId: best.p.centerId ?? null, affectedIds: best.hit.map((c) => c.id),
         summary: `${item.name} (${entry.cost} actions): ${entry.shape.rangeFeet}-foot cone, ${what} (hits ${best.hit.map(nameOf).join(", ")})`,
+      })];
+    }
+    if (entry.shape.type === "emanation") {
+      const { hit, allies } = emanationReach(combat, combatant, item, entry, core, worldNow(core));
+      if (!hit.length || allies.length) return [];
+      return [vocabularyEntry(item, entry, core, {
+        targetId: hit[0].id, affectedIds: hit.map((c) => c.id),
+        summary: `${item.name} (${entry.cost} action${entry.cost === 1 ? "" : "s"}): ${entry.shape.rangeFeet}-foot emanation, ${what} (hits ${hit.map(nameOf).join(", ")})`,
       })];
     }
     return [];
@@ -212,15 +258,71 @@ async function writeRecord(effect, record) {
   return null;
 }
 
+const worse = (a, b) => (a === "criticalFailure" || b === "criticalFailure" ? "criticalFailure" : "failure");
+
+/** Moves one effect's own duration out by `seconds` (a rounds, seconds or unlimited duration; longer units are left). */
+async function extendEffectDuration(effect, seconds) {
+  const d = effect?.system?.duration;
+  if (!d || typeof d.value !== "number" || d.value < 0 || typeof effect.update !== "function") return;
+  if (d.unit === "rounds") await effect.update({ "system.duration.value": d.value + seconds / ROUND_SECONDS });
+  else if (d.unit === "seconds") await effect.update({ "system.duration.value": d.value + seconds });
+}
+
+/** Extends what `target` carries from `item` by the entry's rounds: the record, its effect, the condition-expiry entries and the penalty effect. */
+async function extendCarried(combat, item, entry, target, carried, outcome) {
+  const seconds = entry.extend.rounds * ROUND_SECONDS;
+  const next = { ...extendStep(carried.record, entry), outcome: worse(carried.record.outcome, outcome) };
+  await writeRecord(carried.effect, next);
+  await extendEffectDuration(carried.effect, seconds);
+  for (const effect of list(target.actor?.itemTypes?.effect)) {
+    if (effect !== carried.effect && effect.name === `${item.name} (penalty)` && effect.flags?.[MODULE_ID]?.npcAbilityPenalty) await extendEffectDuration(effect, seconds);
+  }
+  const entries = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
+  if (list(entries).some((e) => e?.targetId === target.id && e?.source === item.name)) {
+    await combat.setFlag(MODULE_ID, "npcAbilityExpiry", list(entries).map((e) => {
+      if (e?.targetId !== target.id || e?.source !== item.name) return e;
+      const round = e.expiry?.untilRoundTurn;
+      return {
+        ...e,
+        ...(round ? { expiry: { ...e.expiry, untilRoundTurn: { ...round, round: round.round + entry.extend.rounds } } } : {}),
+        ...(typeof e.expiresAtWorldTime === "number" ? { expiresAtWorldTime: e.expiresAtWorldTime + seconds } : {}),
+      };
+    }));
+  }
+  return next;
+}
+
+/** Deletes the record effects `target` still holds from this source for an `extend` entry that are not the live one (run out, or their conditions gone). */
+async function dropStaleRecords(target, entry, sourceId, live, now) {
+  const stale = list(target.actor?.itemTypes?.effect).filter((effect) => {
+    const rec = ongoingOf(effect);
+    return rec && rec.key === entry.key && rec.sourceCombatantId === sourceId && effect !== live?.effect;
+  });
+  if (stale.length && now != null) await target.actor.deleteEmbeddedDocuments?.("Item", stale.map((e) => e.id));
+}
+
 /** Resolves `item` against one target. Returns `{ line, notes }`. */
 async function resolveTarget(combat, combatant, item, entry, target, core, now, dc) {
   const notes = [];
   const traits = [...list(item.system?.traits?.value)];
+  const live = entry.extend ? liveCarrier(target, entry, combatant.id, now) : null;
+  if (entry.extend) await dropStaleRecords(target, entry, combatant.id, live, now);
+  // Fiddle: a creature still fiddled at gets no new save, only the extension.
+  if (live && !entry.extend.resave) {
+    await extendCarried(combat, item, entry, target, live, live.record.outcome);
+    return { line: `${nameOf(target)}: still affected, no new save (extended by ${durationWords(entry.extend.rounds * ROUND_SECONDS)})`, notes };
+  }
   const outcome = await core.rollSave(combatant, target, item, { save: entry.save.stat, dc, traits, rollOptions: [] });
   if (!DEGREES.includes(outcome)) return { line: `${nameOf(target)}: no save result`, notes: [`${nameOf(target)}: no save result; resolve ${item.name} by hand`] };
   const degree = entry.degrees[outcome];
   const carried = carriedRecord(target.actor, entry, combatant.id);
   const label = `${nameOf(target)} ${DEGREE_LABEL[outcome]} the Will DC ${dc} save`;
+
+  // Beckoning Call, Worm Trill: a creature already affected that fails again is extended, not hit again.
+  if (live && (outcome === "failure" || outcome === "criticalFailure")) {
+    await extendCarried(combat, item, entry, target, live, outcome);
+    return { line: `${label} (extended by ${durationWords(entry.extend.rounds * ROUND_SECONDS)})`, notes };
+  }
 
   // A further failure raises a stacking value it already carries.
   if (carried && entry.stack) {
@@ -268,6 +370,10 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
     if (!aim || aim.isDefeated) return noop;
     const placement = (await conePlacements(combat, combatant, entry, core)).find((p) => p.centerId === aim.id);
     targets = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
+  } else if (entry.shape.type === "emanation") {
+    const { hit, allies } = emanationReach(combat, combatant, item, entry, core, now);
+    if (allies.length) return noop;
+    targets = hit;
   } else {
     targets = [byId.get(candidate?.targetId)].filter(Boolean);
   }

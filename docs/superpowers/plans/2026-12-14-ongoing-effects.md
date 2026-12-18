@@ -130,10 +130,10 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Modify: `scripts/npc-ongoing-execute.mjs` (a reuse on a later round extends the effect on each already-affected creature by 1 round through `extendStep`; an immune creature is not extended), `scripts/sustained-effects.mjs` or the existing `withCompulsion` seam via a new `compulsion` record on the Beckoning Call effect (the creature must Stride closer, adjacent means it stays still: the existing `compelledCandidates`), `scripts/ongoing-schedule.mjs` (Beckoning Call's critical-failure new save if attacked)
 - Test: `tests/ongoing-extend.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests:** Beckoning Call fails: Fascinated 1 round and the AI's candidates are narrowed to approaching the rusalka (`compelledCandidates`); a reuse extends it by one round for all affected and not for a creature that saved (24-hour immunity); Worm Trill likewise and its critical failure is not ended by hostile actions; Fiddle: success gives a 10-minute immunity, failure Off-Guard and -10 Speed, critical failure also Slowed 1, and no new saves while the source fiddles on consecutive rounds. Run `npx vitest run tests/ongoing-extend.test.mjs tests/sustained-effects.test.mjs`: FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** `feat(#2381): extend-on-reuse effects`.
+- [x] **Step 1: Write the failing tests:** Beckoning Call fails: Fascinated 1 round and the AI's candidates are narrowed to approaching the rusalka (`compelledCandidates`); a reuse extends it by one round for all affected and not for a creature that saved (24-hour immunity); Worm Trill likewise and its critical failure is not ended by hostile actions; Fiddle: success gives a 10-minute immunity, failure Off-Guard and -10 Speed, critical failure also Slowed 1, and no new saves while the source fiddles on consecutive rounds. Run `npx vitest run tests/ongoing-extend.test.mjs tests/sustained-effects.test.mjs`: FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** `feat(#2381): extend-on-reuse effects`.
 
 ---
 

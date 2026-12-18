@@ -54,7 +54,7 @@ describe.each([[false], [true]])("the real turn builder offers the ongoing abili
     expect(ongoing(await pending(wiredBoard({ ability: "ravener", live, foes: [{ id: "foe", gx: 13 }] })))).toEqual([]); // 65 feet
     expect(ongoing(await pending(wiredBoard({ ability: "braincloud", live, itemOver: (i) => { i.system.description.value += "<p>Extra.</p>"; } })))).toEqual([]);
   });
-  it("the reviewed texts do not also reach the report-only save reader (no double offer); group C still does until its executor exists", async () => {
+  it("the reviewed texts do not also reach the report-only save reader (no double offer); group C is offered through its own entry too", async () => {
     setOngoingTable(validateOngoingTable(TABLES["npc-ongoing-effects"]).entries);
     for (const ability of ["braincloud", "dancers", "prediction-hag", "vanth", "isolating", "critique", "lamia", "ravener"]) {
       const s = wiredBoard({ ability, live });
@@ -66,8 +66,11 @@ describe.each([[false], [true]])("the real turn builder offers the ongoing abili
     for (const ability of ["fiddle", "trill", "beckoning-29"]) {
       const s = wiredBoard({ ability, live, foes: [{ id: "foe", gx: 2 }] });
       const ready = computeReadyNpcAbilities(s.combat, s.src, s.targets);
-      expect(ready.readyAreaAbilities.map((a) => a.name), ability).toEqual([s.item.name]);
-      expect(ongoing(await pending(s))).toEqual([]);
+      expect([...ready.readySingleTargetAbilities, ...ready.readyAreaAbilities].map((a) => a.name), ability).toEqual([]);
+      const out = ongoing(await pending(s));
+      expect(out, ability).toHaveLength(1);
+      expect(out[0].name).toBe(s.item.name);
+      expect((await pending(s)).npcSelfVocabulary.filter((e) => e.name === s.item.name), ability).toHaveLength(1);
     }
   });
 });
@@ -215,5 +218,116 @@ describe.each([[false], [true]])("the ongoing clock through the real core (live 
     const handlers = hooksFor(s);
     await handlers.createItem({ type: "condition", slug: "dying", actor: foe.actor });
     expect(foe.actor.getCondition("stupefied").value).toBe(3);
+  });
+});
+
+// #2381 Task 4 WIRING: group C through the same real entries. Offer: getPendingAgentTurn. Execution: applyAgentDecision (real save roller,
+// real applyNpcAbilityDegree and its condition-expiry store, real effect creator). Compulsion: the real candidate builder for the carrier's own
+// turn. Attacked rule: the real createChatMessage handler. Turn end: the real hook registration with the real core.
+describe.each([[false], [true]])("group C through the real entries (live shape %s)", (live) => {
+  const expiryOf = (s) => s.combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
+  const pickAndDecide = async (s, targetId) => {
+    const p = await pending(s);
+    turnState(s.combat).maneuverPicks = [{ type: "npcSelf", slug: ongoing(p)[0].slug, targetId, rationale: "r" }];
+    await api.getPendingAgentTurn(s.combat);
+    return api.applyAgentDecision(s.combat, "src", `npcSelf:${s.item.id}:${targetId}`, "r");
+  };
+  const nextRound = (s) => { globalThis.game.time.worldTime += 6; s.combat.round += 1; Object.assign(turnState(s.combat), { round: s.combat.round, actionsRemaining: 3 }); };
+  const lines = () => globalThis.ChatMessage.create.mock.calls.map((c) => c[0]?.content ?? "").join("\n");
+
+  it("Beckoning Call: one emanation entry, a failed save gives Fascinated through the real degree path, the record, the card, one action", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, foes: [{ id: "foe", gx: 2 }, { id: "foe2", gx: 3 }], degrees: { foe: "failure", foe2: "success" } });
+    const out = ongoing(await pending(s));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ family: "ongoing", name: "Beckoning Call", cost: 1, targetId: "foe" });
+    expect(out[0].affectedIds.sort()).toEqual(["foe", "foe2"]);
+    await pickAndDecide(s, "foe");
+    expect(s.byId("foe").actor.getCondition("fascinated")).toBeTruthy();
+    expect(s.byId("foe2").actor.getCondition("fascinated")).toBeFalsy();
+    expect(expiryOf(s).filter((e) => e.targetId === "foe" && e.conditionSlug === "fascinated")).toHaveLength(1);
+    expect(s.combat.getFlag(MODULE_ID, "npcAbilityImmunity")[s.item.id].foe2).toBe(1000 + 86400);
+    expect(ongoingOf(s.created.find((c) => c.target === "foe").doc)).toMatchObject({ outcome: "failure", expiresAt: 1006 });
+    expect(turnState(s.combat).actionsRemaining).toBe(2);
+    const record = logOf(s);
+    expect(record.summary).toBe("Beckoning Call");
+    expect(record.result.text).toMatch(/Beckoning Call: foe fails the Will DC 29 save \(Fascinated \(1 round\)/);
+    expect(JSON.stringify(record)).toMatch(/moving closer to the rusalka/);
+  });
+  it("a second use a round later extends the real condition-expiry entry and adds no second record, no second Fascinated", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    const [first] = expiryOf(s);
+    nextRound(s);
+    await pickAndDecide(s, "foe");
+    const entries = expiryOf(s).filter((e) => e.targetId === "foe" && e.conditionSlug === "fascinated");
+    expect(entries).toHaveLength(1);
+    expect(entries[0].expiresAtWorldTime).toBe(first.expiresAtWorldTime + 6);
+    expect(entries[0].expiry.untilRoundTurn.round).toBe(first.expiry.untilRoundTurn.round + 1);
+    expect(s.created).toHaveLength(1);
+    expect(ongoingOf(s.created[0].doc)).toMatchObject({ extendRounds: 1, expiresAt: 1012 });
+    expect(logOf(s).result.text).toMatch(/extended by 1 round/);
+  });
+  it("Fiddle: a second use extends the creature that still carries it with no new save", async () => {
+    const s = wiredBoard({ ability: "fiddle", live, foes: [{ id: "foe", gx: 2 }], degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    expect(s.byId("foe").actor.getCondition("off-guard")).toBeTruthy();
+    const rolls = s.byId("foe").actor.saves.will.roll.mock.calls.length;
+    nextRound(s);
+    await pickAndDecide(s, "foe");
+    expect(s.byId("foe").actor.saves.will.roll.mock.calls.length).toBe(rolls);
+    expect(ongoingOf(s.created.find((c) => ongoingOf(c.doc)).doc)).toMatchObject({ extendRounds: 1 });
+    expect(logOf(s).result.text).toMatch(/foe: still affected, no new save/);
+  });
+  it("the carrier's own turn is narrowed by the real candidate builder to the Stride toward the rusalka and ending the turn", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, foes: [{ id: "foe", gx: 9 }], degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    const foe = s.byId("foe");
+    s.combat.combatant = foe;
+    turnState(s.combat).combatantId = foe.id;
+    turnState(s.combat).actionsRemaining = 3;
+    const p = await api.getPendingAgentTurn(s.combat);
+    const types = p.candidates.map((c) => c.type);
+    expect(types.filter((t) => t !== "stride" && t !== "endTurn")).toEqual([]);
+    expect(p.candidates.find((c) => c.type === "stride")).toMatchObject({ targetId: "src", posture: "approach" });
+    expect(p.candidates.find((c) => c.type === "stride").summary).toMatch(/^Compelled by Beckoning Call/);
+  });
+  it("the real attack-roll handler: the rusalka's attack marks the carrier to be freed at the end of her turn; the real pf2e.endTurn hook then frees it", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    const foe = s.byId("foe");
+    globalThis.game.combats = { contents: [s.combat] };
+    s.combat.scene.id = "s";
+    foe.tokenId = "tok-foe";
+    s.src.tokenId = "tok-src";
+    const message = { flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-foe" } } } }, speaker: { scene: "s", token: "tok-src" } };
+    await api.handleAttackEndsCompulsion(message);
+    expect(ongoingOf(s.created[0].doc).freeAtEndOf).toBe("src");
+    expect(foe.actor.getCondition("fascinated")).toBeTruthy();
+    const handlers = {};
+    registerOngoingHooks({ on: (n, f) => (handlers[n] = f) }, { isActiveGM: () => true, deps: () => scheduleDeps(api.ONGOING_SCHEDULE_CORE) });
+    await handlers["pf2e.endTurn"](foe, s.combat);
+    expect(foe.actor.getCondition("fascinated")).toBeTruthy(); // the carrier's own turn end is not the rusalka's
+    await handlers["pf2e.endTurn"](s.src, s.combat);
+    expect(foe.actor.getCondition("fascinated")).toBeFalsy();
+    expect(lines()).toMatch(/Beckoning Call on <strong>foe<\/strong> ends/);
+  });
+  it("an attack by someone other than the rusalka changes nothing through the real handler", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    globalThis.game.combats = { contents: [s.combat] };
+    s.byId("foe").tokenId = "tok-foe";
+    await api.handleAttackEndsCompulsion({ flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-foe" } } } }, speaker: { scene: "s", token: "tok-other" } });
+    expect(ongoingOf(s.created[0].doc).freeAtEndOf).toBeUndefined();
+  });
+  it("Worm Trill: the worm's real attack on a failure ends the fascination now", async () => {
+    const s = wiredBoard({ ability: "trill", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    const foe = s.byId("foe");
+    globalThis.game.combats = { contents: [s.combat] };
+    foe.tokenId = "tok-foe";
+    s.src.tokenId = "tok-src";
+    await api.handleAttackEndsCompulsion({ flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-foe" } } } }, speaker: { scene: "s", token: "tok-src" } });
+    expect(foe.actor.getCondition("fascinated")).toBeFalsy();
+    expect(expiryOf(s)).toEqual([]);
   });
 });

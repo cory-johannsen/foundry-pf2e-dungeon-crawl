@@ -10,7 +10,9 @@
  * `flags.pf2e-dungeon-crawl.ongoing` on a module effect:
  * `{ key, sourceAbility, sourceCombatantId, sourceActorId, save: { stat, dc }, grants: [{ slug, value }], expiresAt (world seconds, null =
  * unlimited), nextSaveAt, decay: { everySeconds, nextAt } | null, maxValue, extendRounds, immuneUntil }`. The time base is world time
- * (`game.time.worldTime`), an owner-review point of the spec. This module never imports dungeon-combat.mjs (#2388).
+ * (`game.time.worldTime`), an owner-review point of the spec. A record also carries `outcome` (the degree it was made at), `freeAtEndOf` (a
+ * combatant id: freed at the end of that combatant's turn) and `attackSave` (a new Will save is due at the start of the carrier's next turn).
+ * This module never imports dungeon-combat.mjs (#2388).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 
@@ -18,8 +20,8 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const ROUND_SECONDS = 6;
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 
-/** The groups whose executor exists: A (a repeat save ends it) and B (a stacking, decaying value). Group C is added with its own task. */
-export const OFFERED_GROUPS = ["A", "B"];
+/** The groups whose executor exists: A (a repeat save ends it), B (a stacking, decaying value) and C (an extension on reuse, a compulsion). */
+export const OFFERED_GROUPS = ["A", "B", "C"];
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -29,7 +31,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 
-const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
 const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
 
 function degreeProblems(d, where, p) {
@@ -78,13 +80,15 @@ function entryProblems(e) {
   if (e.repeat !== null && !(isObj(e.repeat) && posInt(e.repeat.everySeconds))) p.push("repeat must be null or { everySeconds }");
   if (e.stack !== null && !(isObj(e.stack) && posInt(e.stack.onFailure) && posInt(e.stack.onCriticalFailure) && posInt(e.stack.max) && posInt(e.stack.decayEverySeconds))) p.push("stack must be null or { onFailure, onCriticalFailure, max, decayEverySeconds }");
   if (e.dyingRaise !== null && !(isObj(e.dyingRaise) && isStr(e.dyingRaise.slug) && posInt(e.dyingRaise.max))) p.push("dyingRaise must be null or { slug, max }");
-  if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds))) p.push("extend must be null or { rounds }");
+  if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds) && typeof e.extend.resave === "boolean")) p.push("extend must be null or { rounds, resave }");
+  if (e.compulsion !== null && !(isObj(e.compulsion) && e.compulsion.kind === "moveToward")) p.push("compulsion must be null or { kind: moveToward }");
+  if (e.attacked !== null && !(isObj(e.attacked) && ["free", "freeAtEndOfSourceTurn"].includes(e.attacked.failure) && ["keep", "saveNextTurn"].includes(e.attacked.criticalFailure))) p.push("attacked must be null or { failure: free|freeAtEndOfSourceTurn, criticalFailure: keep|saveNextTurn }");
   if (e.curse !== null && !(isObj(e.curse) && typeof e.curse.suppressible === "boolean")) p.push("curse must be null or { suppressible }");
   if (e.effectUuid !== null && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effectUuid must be null or a bestiary-effects item link by id");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");
   // An entry that keeps a module effect (a repeat save, a stack, a dying rule, the curse trait, an extension, a granted effect) states how long
   // that effect lasts for every degree that hits.
-  if ((e.repeat || e.stack || e.dyingRaise || e.curse || e.extend || e.effectUuid) && isObj(e.degrees))
+  if ((e.repeat || e.stack || e.dyingRaise || e.curse || e.extend || e.compulsion || e.attacked || e.effectUuid) && isObj(e.degrees))
     for (const d of DEGREES) if (isObj(e.degrees[d]) && e.degrees[d].none === false && e.degrees[d].recordSeconds === undefined) p.push(`degrees.${d}.recordSeconds required (the record's duration)`);
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -205,4 +209,26 @@ export function extendStep(record, entry) {
 /** Whether the record's repeat save is due at world time `now` (at or after `nextSaveAt`). */
 export function saveDue(record, now) {
   return typeof record?.nextSaveAt === "number" && now >= record.nextSaveAt;
+}
+
+const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
+
+/**
+ * The compulsion an ongoing record puts on combatant `combatantId` (Beckoning Call: spend every action moving closer to the source), in the shape
+ * `compulsionOf` (sustained-effects.mjs) returns, or null. A record binds while it has not run out (`expiresAt`, world seconds, null = unlimited)
+ * and its source is still in the fight. `withCompulsion` (combat-leaves-2.mjs) asks this after the sustained records.
+ */
+export function ongoingCompulsionOf(combat, combatantId, table = getOngoingTable(), now = globalThis.game?.time?.worldTime ?? 0) {
+  const combatants = list(combat?.combatants);
+  const me = combatants.find((c) => c?.id === combatantId);
+  for (const effect of list(me?.actor?.itemTypes?.effect)) {
+    const record = ongoingOf(effect);
+    const entry = record && list(table).find((e) => e.key === record.key);
+    if (!entry?.compulsion) continue;
+    if (typeof record.expiresAt === "number" && now > record.expiresAt) continue;
+    const source = combatants.find((c) => c?.id === record.sourceCombatantId);
+    if (!source || source.isDefeated) continue;
+    return { sourceCombatantId: source.id, abilitySlug: String(entry.key).split("|")[1], abilityName: record.sourceAbility, compulsion: entry.compulsion };
+  }
+  return null;
 }

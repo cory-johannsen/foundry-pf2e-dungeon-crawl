@@ -100,7 +100,7 @@ describe("the shipped table", () => {
     expect(d("ishti").criticalFailure.conditions[0].value).toBe(2);
     expect(d("matriarch").failure.conditions[0].value).toBe(2);
     expect(d("matriarch").criticalFailure.conditions[0].value).toBe(4);
-    expect(byKeyPart("beckoning-27").extend).toEqual({ rounds: 1 });
+    expect(byKeyPart("beckoning-27").extend).toEqual({ rounds: 1, resave: true });
     expect(byKeyPart("beckoning-27").excludeTraits).toEqual(["fey"]);
     expect(byKeyPart("beckoning-29").save.dc).toBe(29);
     expect(d("fiddle").success.immuneSeconds).toBe(600);
@@ -141,8 +141,8 @@ describe("the shipped table", () => {
     expect(validateOngoingTable({ entries: "x" }).entries).toEqual([]);
   });
 
-  it("offers groups A and B first; group C waits for its own task", () => {
-    expect(OFFERED_GROUPS).toEqual(["A", "B"]);
+  it("offers groups A, B and C (every group has its executor)", () => {
+    expect(OFFERED_GROUPS).toEqual(["A", "B", "C"]);
   });
 });
 
@@ -167,9 +167,9 @@ describe("the matcher", () => {
     expect(ongoingEntryFor(ongoingItem("fiddle-elite"), entries).save.dc).toBe(20);
   });
 
-  it.each([[false], [true]])("ongoingOffered answers only for the groups whose executor exists (live shape %s)", (live) => {
+  it.each([[false], [true]])("ongoingOffered answers for every group (live shape %s)", (live) => {
     for (const id of ["braincloud", "vanth", "lamia", "wrath"]) expect(ongoingOffered(ongoingItem(id, { live }), entries)?.group, id).toMatch(/^[AB]$/);
-    for (const id of ["beckoning-27", "trill", "fiddle", "fiddle-elite"]) expect(ongoingOffered(ongoingItem(id, { live }), entries), id).toBeNull();
+    for (const id of ["beckoning-27", "trill", "fiddle", "fiddle-elite"]) expect(ongoingOffered(ongoingItem(id, { live }), entries)?.group, id).toBe("C");
   });
 
   it("a renamed item, a null item and an empty table match nothing", () => {

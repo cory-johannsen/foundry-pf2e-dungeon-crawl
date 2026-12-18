@@ -75,12 +75,6 @@ describe.each([[false], [true]])("the offer (live shape %s)", (live) => {
     b.combat.round = 2;
     expect(await offer(b)).toHaveLength(1);
   });
-  it("group C waits for its own task: Fiddle, Worm Trill and Beckoning Call are not offered", async () => {
-    for (const ability of ["fiddle", "trill", "beckoning-29"]) {
-      const b = board({ ability, live, targets: [{ id: "t1", gx: 1 }] });
-      expect(await offer(b), ability).toEqual([]);
-    }
-  });
   it("offers a cone once at the ally-free placement", async () => {
     const b = board({ ability: "wrath", live, targets: [{ id: "t1", gx: 2 }, { id: "t2", gx: 3 }] });
     const out = await offer(b);
