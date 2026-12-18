@@ -23,8 +23,8 @@
   "shapeCounts": {
     "characterLinkedEffect": 1,
     "conditionalRider": 18,
-    "handledElsewhere": 208,
-    "multiStep": 2,
+    "handledElsewhere": 209,
+    "multiStep": 1,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
     "selfEffectOutsideGrammar": 6,
@@ -880,8 +880,8 @@
       {
         "ability": "Consume Soul",
         "creatureCount": 1,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1701
       },
       {
@@ -5635,8 +5635,11 @@
       "ability": "Consume Soul",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "consumeSoul"
+      ]
     },
     {
       "creature": "Ostiarius",

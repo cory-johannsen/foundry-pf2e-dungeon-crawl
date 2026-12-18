@@ -25,6 +25,7 @@ import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-s
 import { validateChooseOneTable, LEFT_OUT as CHOOSE_ONE_LEFT_OUT } from '../scripts/npc-choose-one.mjs'; // #1701
 import { validateInitiativeActionsTable } from '../scripts/npc-initiative-actions.mjs'; // #2051
 import { validateWordTable } from '../scripts/word-of-advice.mjs'; // #2831
+import { validateSoulTable } from '../scripts/consume-soul.mjs'; // #2832
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -104,7 +105,9 @@ const initiativeActionTable = validateInitiativeActionsTable(JSON.parse(readFile
 const areaDegreeTable = validateAreaDegreeTable(JSON.parse(readFileSync(new URL('../data/npc-area-degree-abilities.json', import.meta.url), 'utf8'))).entries;
 // #2831: the reviewed Word of Advice texts (the Vizier dragons) are part of what the parser offers.
 const wordTable = validateWordTable(JSON.parse(readFileSync(new URL('../data/npc-word-of-advice.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable));
+// #2832: the reviewed Consume Soul text (the Obcisidaemon) is part of what the parser offers.
+const soulTable = validateSoulTable(JSON.parse(readFileSync(new URL('../data/npc-consume-soul.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -209,7 +212,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the multiStep abilities each name their owners (#1588)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'multiStep').map((r) => r.ability))];
-    expect(abilities).toHaveLength(2); // #2831: Word of Advice is modeled (the reviewed table, offered per ally); #1956: Drain Light is modeled (prose table); #2033: Feed on Sorrow is modeled (nearbyCreature, healPerMatch); #1744: Swig (Dockhand), Wallow and Jury-Rig are modeled (gated table); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
+    expect(abilities).toHaveLength(1); // #2832: Consume Soul (Obcisidaemon) is modeled (the reviewed table, offered as one mode); #2831: Word of Advice is modeled (the reviewed table, offered per ally); #1956: Drain Light is modeled (prose table); #2033: Feed on Sorrow is modeled (nearbyCreature, healPerMatch); #1744: Swig (Dockhand), Wallow and Jury-Rig are modeled (gated table); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Feed on Sorrow']).toBeUndefined(); // #2033: modeled (nearbyCreature, healPerMatch)
@@ -219,7 +222,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       ['Vizier Archdragon (Spellcaster)', 'handledElsewhere', ['wordOfAdvice']], ['Vizier Dragon (Adult)', 'handledElsewhere', ['wordOfAdvice']],
       ['Vizier Dragon (Ancient)', 'handledElsewhere', ['wordOfAdvice']], ['Vizier Dragon (Young)', 'handledElsewhere', ['wordOfAdvice']],
     ]);
-    expect(t['Consume Soul']).toBe(1701);
+    expect(t['Consume Soul']).toBe(1701); // #2832: the ticket entry stays with the ability (Word of Advice's does); the Obcisidaemon row is modeled
+    expect(golden.rows.filter((r) => r.ability === 'Consume Soul').map((r) => [r.creature, r.shape, r.handlers])).toEqual([['Obcisidaemon', 'handledElsewhere', ['consumeSoul']]]);
     expect(t['Ectoplasmic Form']).toBeUndefined(); // #1743: modeled (timedSelfState)
     expect(t.Swig).toBe(1744);
     expect(t['Jury-Rig']).toBe(1744);
