@@ -74,6 +74,8 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
       // #1702: whether the Strike left its target defeated and the target's size (Fungal Possession); absent when unread.
       ...(typeof last.killed === "boolean" ? { killed: last.killed } : {}),
       ...(typeof last.targetSize === "string" && last.targetSize ? { targetSize: last.targetSize } : {}),
+      // #2397: a move-plus-Strike ability that Grabbed (Powerful Dive logs as the Strike it made).
+      ...grabbedIdsOf(executionResult),
     };
   }
   if (executionResult == null || executionResult.skipped) return null;
@@ -82,9 +84,7 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
     if (typeof executionResult === "string" && executionResult !== "moved" && executionResult !== "disrupted") return null;
     const moved = move ?? executionResult?.move ?? null;
     if (moved) event.move = { mode: moved.mode, feet: moved.feet };
-    // #2397: the creatures a move ability Grabbed (Powerful Dive), for Punishing Momentum's gate.
-    const grabbed = Array.isArray(executionResult?.grabbedIds) ? unique(executionResult.grabbedIds.filter((id) => typeof id === "string" && id)) : [];
-    if (grabbed.length) event.grabbedIds = grabbed;
+    Object.assign(event, grabbedIdsOf(executionResult));
     return event;
   }
   event.targetIds = unique(candidate.affectedIds ?? (candidate.targetId ? [candidate.targetId] : []));
