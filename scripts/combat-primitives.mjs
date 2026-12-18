@@ -426,14 +426,15 @@ export function combatantAllies(combat, combatant) {
 }
 
 /** #551: footprint-aware -- the nearest-cell gap, per axis, between the two
- * tokens' rectangles (width/height in cells, default 1), in squares. For two
+ * tokens' rectangles (width/height in cells, default 1, minimum 1), in squares. For two
  * 1x1 tokens this is the |top-left delta| / gridSize exactly. */
 export function footprintGapSquares(a, b, gridSize) {
   const axis = (aPos, aSize, bPos, bSize) => {
     const aMin = aPos / gridSize;
     const bMin = bPos / gridSize;
-    const aMax = aMin + ((aSize ?? 1) - 1);
-    const bMax = bMin + ((bSize ?? 1) - 1);
+    // #2899: a Tiny token (width/height 0.5) still occupies its square for adjacency, so a size under 1 counts as 1.
+    const aMax = aMin + (Math.max(aSize ?? 1, 1) - 1);
+    const bMax = bMin + (Math.max(bSize ?? 1, 1) - 1);
     return Math.max(aMin - bMax, bMin - aMax, 0);
   };
   return { dx: axis(a.x, a.width, b.x, b.width), dy: axis(a.y, a.height, b.y, b.height) };
