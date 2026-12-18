@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { executeNpcSelfCandidate, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { withForcedStrike } from "../scripts/combat-leaves-2.mjs";
 import { validateAllyAreaTable, setAllyAreaTable } from "../scripts/npc-ally-area-table.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
@@ -104,5 +105,35 @@ describe("Stoke the Fervent: offered, applied, and the forced Strike (#2835)", (
   it("a creature with no ready Strike is not forced (if able)", async () => {
     const out = await turnOf({ strike: false, others: [foeAt("foe", 3)] });
     expect(out.some((c) => c.type === "endTurn")).toBe(true);
+  });
+
+  describe("withForcedStrike, the wrapper the candidate chain calls", () => {
+    const marked = (agent) => {
+      const me = creature("me", 2, 1, { agent });
+      me.actor.itemTypes.effect.push({ id: "fx", flags: { [MODULE_ID]: { forcedStrike: { source: "Stoke the Fervent", sourceId: "st1" } } } });
+      return me;
+    };
+    const list = [{ id: "stride:x", type: "stride" }, { id: "strike:claw:foe", type: "strike", targetId: "foe" }, { id: "endTurn", type: "endTurn" }];
+    const state = { actionsRemaining: 1, attackActionUsed: false, mapIncrement: 0 };
+    const combat = { id: "c1", round: 1 };
+    const ready = [{ slug: "claw", label: "claw", variantCount: 3, reachSquares: 1 }];
+    it("narrows a creature the module drives, and leaves a player-controlled one alone", () => {
+      expect(withForcedStrike(list, combat, marked(true), state, ready, []).map((c) => c.type)).toEqual(["strike"]);
+      expect(withForcedStrike(list, combat, marked(false), state, ready, [])).toBe(list);
+    });
+    it("leaves an unmarked creature alone and reads the turn state it is given", () => {
+      expect(withForcedStrike(list, combat, creature("me", 2, 1), state, ready, [])).toBe(list);
+      expect(withForcedStrike(list, combat, marked(true), { ...state, actionsRemaining: 2 }, ready, [])).toBe(list);
+      expect(withForcedStrike(list, combat, marked(true), { ...state, attackActionUsed: true }, ready, [])).toBe(list);
+      expect(withForcedStrike(list, combat, marked(true), state, [], [])).toBe(list);
+    });
+    it("builds the ally Strikes nearest first from the ally list when no enemy Strike is offered", () => {
+      const out = withForcedStrike([{ id: "endTurn", type: "endTurn" }], combat, marked(true), state, ready, [{ id: "far", name: "far", distanceSquares: 1 }, { id: "near", name: "near", distanceSquares: 0 }]);
+      expect(out.map((c) => c.targetId)).toEqual(["near", "far"]);
+    });
+    it("never throws: an unreadable combatant returns the list", () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(withForcedStrike(list, combat, null, state, ready, [])).toBe(list);
+    });
   });
 });
