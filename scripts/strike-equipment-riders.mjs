@@ -16,6 +16,7 @@ import {
   unattendedCandidates,
 } from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
+import { disarmTargetItem } from "./combat-primitives.mjs"; // #2903
 import { rustAbilityOf, strikeMatchesLimbs } from "./rust-ability.mjs";
 import {
   EROSION_AURA,
@@ -236,7 +237,10 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
       return ctx.trigger === "strike" && strikeMatchesLimbs(ctx.strike, rust.limbs);
     },
     async run(combat, combatant, target, outcome, ctx = {}) {
-      const candidates = resolveEquipmentTargets(target.actor);
+      let candidates = resolveEquipmentTargets(target.actor);
+      // #2903: a Disarm rusts only the item it disarms (the one dropHeldItem acts on), if it is metal.
+      const disarmed = ctx.trigger === "disarm" ? disarmTargetItem(target.actor) : null;
+      if (ctx.trigger === "disarm") candidates = candidates.filter((c) => disarmed && c.snapshot.live === disarmed);
       if (ctx.shieldBlocked) {
         const shield = candidates.find((c) => c.role === "shield");
         if (shield && isMetalItem(shield.snapshot.live)) {
@@ -245,7 +249,7 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
         }
       }
       let chosen = chooseEquipmentTarget(candidates, { targeting: "metalItem", isMetal: isMetalItem });
-      if (!chosen) {
+      if (!chosen && ctx.trigger !== "disarm") {
         const unattended = collectUnattendedMetalItems(combat, combatant, {
           reachSquares: ctx.reachSquares ?? 1,
           distanceSquares: ctx.distanceSquares,

@@ -3471,6 +3471,7 @@ graph LR
   scripts_strategic_assessment_mjs --> scripts_dungeon_runner_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
   scripts_strike_equipment_riders_mjs --> scripts_metal_items_mjs
+  scripts_strike_equipment_riders_mjs --> scripts_combat_primitives_mjs
   scripts_strike_equipment_riders_mjs --> scripts_rust_ability_mjs
   scripts_strike_equipment_riders_mjs --> scripts_iwr_adjustments_mjs
   scripts_stunning_blows_mjs --> scripts_feat_action_sequences_mjs

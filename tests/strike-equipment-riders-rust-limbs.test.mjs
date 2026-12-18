@@ -114,8 +114,14 @@ describe.skipIf(!available)("Rust names its own Strike (#1051)", () => {
     expect(armor.update).not.toHaveBeenCalled();
   });
   it("a Disarm success rusts (Rust Monster), a miss does not", async () => {
+    // #2903: worn armor is not a Disarm target; the held item is rusted instead
     const d = await hit("Rust Monster", null, "success", { trigger: "disarm" });
-    expect(d.armor.update).toHaveBeenCalledTimes(1);
+    expect(d.armor.update).not.toHaveBeenCalled();
+    const sword = chainMail();
+    sword.type = "weapon";
+    sword.system.equipped = { carryType: "held", handsHeld: 1 };
+    await applyPassiveEquipmentRiders({}, attacker("Rust Monster"), { actor: { items: [sword] } }, "success", { trigger: "disarm" });
+    expect(sword.update).toHaveBeenCalledTimes(1);
     const m = await hit("Rust Monster", liveStrike("Antenna"), "failure");
     expect(m.armor.update).not.toHaveBeenCalled();
   });

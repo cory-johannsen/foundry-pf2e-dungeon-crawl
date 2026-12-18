@@ -146,8 +146,15 @@ describe("Rust (#979)", () => {
     await applyPassiveEquipmentRiders({}, npc("Rust"), target, "success", { strike: meleeStrike, damageRoll: dmg(5) });
     await applyPassiveEquipmentRiders({}, npc("Rust"), target, "failure", { strike: tongue });
     expect(armor.update).not.toHaveBeenCalled();
+    // #2903: a Disarm rusts the HELD item it disarms; worn armor is not a Disarm target.
     await applyPassiveEquipmentRiders({}, npc("Rust"), target, "success", { trigger: "disarm" });
-    expect(armor.update).toHaveBeenCalledTimes(1);
+    expect(armor.update).not.toHaveBeenCalled();
+    const sword = live({ baseItem: "longsword", hp: 20, name: "Sword" });
+    sword.type = "weapon";
+    sword.system.equipped = { carryType: "held", handsHeld: 1 };
+    await applyPassiveEquipmentRiders({}, npc("Rust"), { actor: { wornArmor: armor, items: [sword] } }, "success", { trigger: "disarm" });
+    expect(sword.update).toHaveBeenCalledTimes(1);
+    expect(armor.update).not.toHaveBeenCalled();
   });
 });
 

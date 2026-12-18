@@ -2898,12 +2898,17 @@ export function remainingTimeLabel(seconds) {
   return `${Math.max(1, Math.ceil(seconds))} seconds`;
 }
 
+/** #2903: the one item a Disarm acts on -- the target's first held item (a held shield counts as
+ * held; worn armor is never a Disarm target).  Both the critical-success drop and the Rust Monster's
+ * Disarm rust read it, so the item rusted is the item disarmed.  Null when nothing is held. */
+export function disarmTargetItem(actor) {
+  return heldItemsOf(actor)[0] ?? null;
+}
+
 /** #909: Disarm's critical success -- "the item falls to the ground in the
- * target's space": the target's first held item stops being held. */
+ * target's space": the target's Disarm target item (#2903) stops being held. */
 export async function dropHeldItem(actor) {
-  const item = Array.from(actor?.items ?? []).find(
-    (i) => i?.system?.equipped?.carryType === "held",
-  );
+  const item = disarmTargetItem(actor);
   if (!item) return null;
   await item.update({
     "system.equipped.carryType": "dropped",
