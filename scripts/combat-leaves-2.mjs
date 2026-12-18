@@ -7,7 +7,7 @@ import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
 import { takeAssessment } from "./strategic-assessment.mjs";
-import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun } from "./agent-candidates.mjs";
+import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { useUndyingMyth } from "./undying-myth.mjs";
@@ -41,6 +41,7 @@ import { resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { compulsionOf, compelledCandidates } from "./sustained-effects.mjs";
+import { forcedStrikeOn, forcedStrikeCandidates } from "./forced-strike.mjs"; // #2835
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { mountPartnerIds } from "./mount.mjs";
 import { formSharesSpaces, isRangedStrike } from "./form-state.mjs";
@@ -3439,6 +3440,42 @@ export function withCompulsion(list, combat, combatant) {
     });
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: narrowing a compelled creature's candidates failed:`, err?.message);
+    return list;
+  }
+}
+
+const forcedStrikeReported = new Set(); // #2835: one GM line per creature per round
+
+/** #2835: Stoke the Fervent's forced Strike. An affected module-driven creature on its last action of a turn it has not Struck in is narrowed to
+ * Strikes: enemies first, else the allies it can reach with a ready Strike, else its turn ends with a GM line (forced-strike.mjs holds the
+ * rule). `readyActions` are the creature's usable Strikes and `allies` the candidate builder's ally list (id, name, distanceSquares). */
+export function withForcedStrike(list, combat, combatant, turnState, readyActions, allies) {
+  try {
+    const marker = forcedStrikeOn(combatant.actor);
+    if (!marker) return list;
+    return forcedStrikeCandidates(
+      list,
+      combatant,
+      {
+        forced: true,
+        agentControlled: combatant.getFlag?.(MODULE_ID, "agentControlled") === true,
+        actionsRemaining: turnState?.actionsRemaining,
+        attackActionUsed: turnState?.attackActionUsed === true,
+        hasReadyStrike: Array.isArray(readyActions) && readyActions.length > 0,
+      },
+      {
+        allyStrikeCandidates: () =>
+          buildStrikeCandidates({ readyActions, opponents: [...(allies ?? [])].sort((a, b) => a.distanceSquares - b.distanceSquares), mapIncrement: turnState?.mapIncrement ?? 0 }),
+        report: (text) => {
+          const key = `${combat.id}:${combat.round}:${combatant.id}`;
+          if (forcedStrikeReported.has(key)) return;
+          forcedStrikeReported.add(key);
+          whisperGmContent(`<p>${text}</p>`).catch(() => {});
+        },
+      },
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2835: narrowing a creature that must Strike failed:`, err?.message);
     return list;
   }
 }
