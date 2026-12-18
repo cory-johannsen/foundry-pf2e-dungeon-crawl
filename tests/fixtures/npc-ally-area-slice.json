@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against Chaotic Spawning (#1967), with its linked effect, the Vescavor Queen and the two vescavor swarms (and their Ravenous Bites items) it reviews.",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against Chaotic Spawning (#1967), with its linked effect, the Vescavor Queen and the two vescavor swarms (and their Ravenous Bites items) it reviews. Stoke the Fervent (#2835): the Urdefhan Tormentor (Monster Core 2) and the two copies of the Urdefhan High Tormentor's text, with the two linked effects.",
  "entries": [
   {
    "pack": "strength-of-thousands-bestiary",
@@ -445,6 +445,82 @@
      "selfEffect": null,
      "description": {
       "value": "<p>Vofnir commands the Gorumite infantry to fight for the glory of Gorum as long as the troop is within earshot. Until the start of Vofnir's next turn, the Gorumite infantry's save DCs for their Fire Crossbows! and Raise Swords! actions increase to DC 33 and they gain a +2 status bonus to their saving throws.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Commanding Shout]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Stoke the Fervent",
+   "descriptionHash": "14464a6d191561",
+   "actors": [
+    "Urdefhan Tormentor"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Stoke the Fervent",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "divine",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The urdefhan lets out a battle cry, sending themself and their allies into a fanatical frenzy. The tormentor and each ally that hears the call gains a +1 status bonus to attack rolls, damage rolls, and saving throws, and takes a –1 status penalty to AC. Affected creatures must use at least one of their actions to Strike each round, if they're able (even if it means attacking an ally, object, or thin air). This lasts for [[/gmr 2d4 #rounds]]{2d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Stoke the Fervent",
+   "descriptionHash": "1671f2e6bcf89d",
+   "actors": [
+    "Urdefhan High Tormentor",
+    "Urdefhan High Tormentor (PFS 4-11)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Stoke the Fervent",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "divine",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The urdefhan lets out a battle cry, sending itself and its allies into a fanatical frenzy. Each ally that hears the call gains a +4 status bonus to attack rolls and damage rolls, a +2 status bonus to saving throws, and takes a -2 status penalty to AC. Affected allies must use at least one of their actions to Strike each round, if they are able (even if it means attacking an ally, object, or thin air).</p>\n<p>This lasts for [[/br 2d4 #rounds]]{2d4 rounds}.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Stoke the Fervent (High Tormentor)]</p>"
      }
     }
    }
@@ -1048,6 +1124,65 @@
       "fire-crossbows-inline-dc"
      ],
      "value": 2
+    }
+   ]
+  },
+  "eE3FEpjk2HdZDzSA": {
+   "name": "Effect: Stoke the Fervent",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 5
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage",
+      "saving-throw"
+     ],
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "status",
+     "value": -1
+    }
+   ]
+  },
+  "J6EwMsXtXg30eaiB": {
+   "name": "Effect: Stoke the Fervent (High Tormentor)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 5
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 4
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "status",
+     "value": -2
     }
    ]
   }

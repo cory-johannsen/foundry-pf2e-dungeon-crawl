@@ -25,6 +25,7 @@ import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
 import { applyAllyArea } from "./npc-ally-area-apply.mjs";
 import { withEndFlags } from "./troop-defence.mjs"; // #2270
+import { withForcedStrikeFlag, withRolledDuration } from "./forced-strike.mjs"; // #2835
 import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
@@ -4384,17 +4385,32 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     // the pack's rules read the selection from flags.system as well (npc-prose-execute.mjs does the same)
     return { ...preset, flags: { ...preset.flags, system: { ...preset.flags?.system, rulesSelections: { ...preset.flags?.system?.rulesSelections, [choice.flag]: value } } } };
   };
+  // #2835: a text that rolls its own duration (Stoke the Fervent's 2d4 rounds) rolls it ONCE for the whole use; a failed roll spends nothing.
+  let rolledRounds = null;
+  if (params.durationRounds) {
+    try {
+      rolledRounds = (await new Roll(params.durationRounds).evaluate()).total;
+    } catch (err) {
+      console.error(`#2835: rolling ${item.name}'s duration failed:`, err?.message);
+    }
+    if (!Number.isInteger(rolledRounds) || rolledRounds < 1) return { performed: false };
+  }
+  const forStoke = (source) => {
+    const timed = rolledRounds ? withRolledDuration(source, rolledRounds) : source;
+    return params.forcedStrike ? withForcedStrikeFlag(timed, item) : timed;
+  };
   // #2271: a replacesPrevious entry (the Theater Phantasm's Spotlight) first ends this designator's earlier effect and flags the new one.
   const designator = params.replacesPrevious ? spotlightKeyOf(combatant) : null;
   const lost = designator ? await removePreviousSpotlight(combat.scene, params.effectUuid, designator, effect?.name) : [];
   const flagged = (source) => (designator ? withSpotlightSource(source, designator) : source);
   // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
   const applied = await applyAllyArea(
-    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
+    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))]), // #2270: the end-condition flags; #2271: the designator flag
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target)))]), // #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
+      isAgentControlled: (target) => target.getFlag?.(MODULE_ID, "agentControlled") === true, // #2835
       onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {
         const roll = await new Roll(formula, combatant.actor.getRollData?.() ?? {}).evaluate();
