@@ -98,9 +98,12 @@ describe("the move event carries grabbedIds", () => {
     expect(buildEvent(cand, { move: { mode: "fly", feet: 40 } }, { name: "Powerful Dive" })).not.toHaveProperty("grabbedIds");
     expect(buildEvent(cand, { move: { mode: "fly", feet: 40 }, grabbedIds: [] }, { name: "Powerful Dive" })).not.toHaveProperty("grabbedIds");
   });
-  it("a Strike-kind candidate keeps its own event shape", () => {
-    const strike = buildEvent({ type: "npcMove", kind: "strike" }, { grabbedIds: ["pc"] }, { name: "Powerful Dive", strikeRecords: [{ slug: "claw", targetId: "pc", outcome: "success" }] });
-    expect(strike).toMatchObject({ kind: "strike", targetIds: ["pc"] });
+  it("a move-plus-Strike candidate (the dive: kind strike) logs the Strike it made and the creatures it Grabbed", () => {
+    const rec = [{ slug: "claw", targetId: "pc", outcome: "success" }];
+    const hit = buildEvent({ type: "npcMove", kind: "strike" }, { grabbedIds: ["pc"] }, { name: "Powerful Dive", strikeRecords: rec });
+    expect(hit).toMatchObject({ kind: "strike", name: "Powerful Dive", targetIds: ["pc"], grabbedIds: ["pc"] });
+    const prone = buildEvent({ type: "npcMove", kind: "strike" }, {}, { name: "Powerful Dive", strikeRecords: rec });
+    expect(prone).not.toHaveProperty("grabbedIds");
   });
 });
 

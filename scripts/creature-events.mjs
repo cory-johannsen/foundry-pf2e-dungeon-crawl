@@ -48,6 +48,12 @@ export function sizeAtMost(size, limit) {
 
 const unique = (ids) => [...new Set(ids.filter((id) => id != null))];
 
+/** #2397: `{ grabbedIds }` when the result names creatures a move ability Grabbed (Punishing Momentum's gate reads them), else `{}`. */
+function grabbedIdsOf(executionResult) {
+  const ids = Array.isArray(executionResult?.grabbedIds) ? unique(executionResult.grabbedIds.filter((id) => typeof id === "string" && id)) : [];
+  return ids.length ? { grabbedIds: ids } : {};
+}
+
 /**
  * The event an executed candidate leaves, or null when nothing happened (no
  * result, a skipped result, a stride that did not move).
