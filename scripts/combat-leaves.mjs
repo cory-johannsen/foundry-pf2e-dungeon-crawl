@@ -48,6 +48,7 @@ import { isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse } 
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { mirrorImmunity, resolveImmunityContext } from "./immunity-effect.mjs";
 import { readActorImmunity } from "./npc-ability-immunity-record.mjs";
+import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
 import { createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import { handleMemoryMarkerEnded } from "./save-outcome-hooks.mjs";
 import { readSustaining, recordSustaining, pendingMoveMarks, cellChanged } from "./sustained-effects.mjs";
@@ -3048,7 +3049,7 @@ export async function applyBestiaryEffect(combatant, item, target, effectName, {
         roll: null,
       },
     };
-    await target.actor.createEmbeddedDocuments("Item", [source]);
+    await target.actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)]); // #2878
     return true;
   } catch (err) {
     console.error(`${MODULE_ID} | #933: applying ${effectName} failed:`, err?.message);
@@ -3525,7 +3526,7 @@ export function agentSelfEffectSource(combatant, item, effect, target = combatan
   // target's own combatant. A copy made on another creature must count from the ORIGIN's turn (the acting NPC's),
   // so its initiative goes in with the world time, as for an effect a combatant applies.
   const initiative = Number.isFinite(combatant.initiative) ? combatant.initiative : null;
-  return foundry.utils.mergeObject(effect.toObject(), {
+  return withEndsWithCombat(foundry.utils.mergeObject(effect.toObject(), {
     _id: null,
     flags: { [MODULE_ID]: { agentSelfEffect: true } },
     system: {
@@ -3548,7 +3549,7 @@ export function agentSelfEffectSource(combatant, item, effect, target = combatan
       },
       traits: { value: traits },
     },
-  });
+  }));
 }
 
 export const timedStateOf = (effect) => effect?.flags?.[MODULE_ID]?.timedSelfState ?? null;
@@ -4281,7 +4282,7 @@ export function finalShotAftermathSource(combatant, item) {
       tokenIcon: { show: true },
       traits: { value: [] },
     },
-    flags: { [MODULE_ID]: { agentSelfEffect: true } },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true } }, // #2878: "until the start of your next turn"
   };
 }
 

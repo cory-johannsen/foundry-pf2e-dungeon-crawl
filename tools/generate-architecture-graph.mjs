@@ -196,6 +196,7 @@ const GROUPS = [
         "scripts/word-of-advice.mjs", // #2831
         "scripts/consume-soul.mjs", // #2832
         "scripts/forced-strike.mjs", // #2835
+        "scripts/combat-scoped-effect.mjs", // #2878
         "scripts/npc-ongoing-effects.mjs", // #2381
         "scripts/npc-ongoing-execute.mjs", // #2381
         "scripts/ongoing-schedule.mjs", // #2381

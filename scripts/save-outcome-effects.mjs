@@ -31,6 +31,7 @@ import { applyUnveilSecret } from "./unveil-secret.mjs";
 import { applyFlashWeb } from "./flash-web.mjs";
 import { applyStealBreath } from "./steal-breath.mjs";
 import { applySpellEffects } from "./npc-spell-outcome.mjs";
+import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
 import { selectChoice } from "./feat-effect-choices.mjs"; // #1761: a granted effect's preset ChoiceSet
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -100,7 +101,7 @@ export async function createTimedEffectFromRules(
     flags: flags ?? { [MODULE_ID]: { npcAbilityPenalty: true } },
   };
   // #1077: the created effect is returned so a caller can record its uuid.
-  const [created] = (await target.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+  const [created] = (await target.actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)])) ?? []; // #2878
   return created ?? null;
 }
 
@@ -400,7 +401,7 @@ async function applyGrantEffect(ctx, effect) {
       roll: null,
     },
   };
-  const [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+  const [created] = (await actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)])) ?? []; // #2878
   if (created) ctx.effectCreated?.(created);
   return describeOutcomeEffect(effect);
 }
@@ -669,7 +670,7 @@ async function applyOne(ctx, effect) {
           roll: null,
         },
       };
-      await ctx.target.actor.createEmbeddedDocuments("Item", [source]);
+      await ctx.target.actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)]); // #2878
       return describeOutcomeEffect(effect);
     }
     case "expose":

@@ -96,7 +96,7 @@ describe('restrictedQuickenedSource', () => {
     expect(src.type).toBe('effect');
     expect(src.system.rules).toEqual([{ key: 'GrantItem', uuid: 'Compendium.pf2e.conditionitems.Item.nlCjDvLMf2EkV2dl', inMemoryOnly: true }]);
     expect(src.system.duration).toEqual({ value: 1, unit: 'rounds', expiry: 'turn-end', sustained: false });
-    expect(src.flags[MODULE_ID]).toEqual({ agentSelfEffect: true, restrictedQuickened: { restrictTo: ['step', 'stride'], round: 4 } });
+    expect(src.flags[MODULE_ID]).toEqual({ agentSelfEffect: true, endsWithCombat: true, restrictedQuickened: { restrictTo: ['step', 'stride'], round: 4 } });
     expect(src.name).toContain('Bellowing Command');
   });
 });
