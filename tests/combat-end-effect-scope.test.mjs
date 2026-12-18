@@ -1,6 +1,6 @@
 // #2878: which module effects the combat-end sweep (cleanupAgentSelfEffectsPass) removes. Every source below is built by the REAL creation
-// function, then swept through the REAL pass. Combat-scoped (a number of rounds / until a turn: encounter time) -> removed; persistent
-// (minutes / hours / days, world time) -> kept. Pack effects: tests/fixtures/effect-duration-shapes-real.json (pf2e 8.7.2 bestiary-effects,
+// function, then swept through the REAL pass. Combat-scoped (rounds with an initiative-based turn-start / turn-end expiry) -> removed; persistent
+// (minutes / hours / days, rounds with a null or round-end expiry: world time) -> kept. Pack effects: tests/fixtures/effect-duration-shapes-real.json (pf2e 8.7.2 bestiary-effects,
 // descriptions stripped) and effect-scraping-clamor.json; durations by unit there: rounds, minutes, unlimited, encounter.
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -80,6 +80,7 @@ const COMBAT_SCOPED = [
   ["Arcane Shroud (until the end of your next turn), hand-built", async () => created.push(buildArcaneShroudEffect({ slug: "invisibility", level: 14 }))],
   ["Arcane Shroud, pack-shaped", async () => created.push(buildArcaneShroudEffect({ slug: "fleet-step", level: 14, source: { name: "Spell Effect: Fleet Step", type: "effect", system: { rules: [], duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false } }, flags: {} } }))],
   ["pack effect, 1 round turn-start, via agentSelfEffectSource", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(CLAMOR)))],
+  ["real pack effect: rounds + turn-start (Accelerating Inquest)", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.roundsTurnStart)))],
   ["pack effect, 1 round turn-end, via agentSelfEffectSource", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.roundsTurnEnd)))],
   ["pack unlimited effect ended 'until the end of its turn' (Bully's Rage)", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.unlimited), combatant, { until: "endOfTurn" }))],
   ["NPC ability effect, 6 seconds, agent-tagged (createTimedEffectFromRules)", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 6, { name: "six", flags: agentFlags }); }],
@@ -114,6 +115,22 @@ const PERSISTENT = [
   ["NPC ability effect, 1 hour", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 3600, { name: "hour", flags: agentFlags }); }],
   ["NPC ability effect, 1 day", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 86400, { name: "day", flags: agentFlags }); }],
   ["Tinker fallback, +1 for 1 minute", async () => created.push(tinkerFallbackEffectSource(combatant, itemOf(), combatant))],
+  // #2878 ruling: the key is an INITIATIVE-based expiry (turn-start / turn-end) on a duration in rounds. rounds + null expiry or round-end
+  // expires by world time alone (pf2e calculateRemainingDuration) and a minutes/hours/days effect is world time whatever its expiry.
+  ["rounds + null expiry (pack has none; synthetic) via agentSelfEffectSource", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.roundsNullExpirySynthetic)))],
+  ["real pack effect: rounds + round-end (Bone Dance)", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.roundsRoundEnd)))],
+  ["real pack effect: days + turn-start", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.daysTurnStart)))],
+  ["real pack effect: hours + turn-end", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.hoursTurnEnd)))],
+  ["real pack effect: minutes + turn-end", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.minutesTurnEnd)))],
+  ["real pack effect: encounter + turn-start (pf2e ends it itself)", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.encounterTurnStart)))],
+  ["rolled rounds on a null-expiry source (withRolledDuration keeps the expiry)", async () => created.push(withRolledDuration(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.roundsNullExpirySynthetic)), 5))],
+  ["bestiary effect, rounds + null expiry", async () => {
+    globalThis.game.packs = { get: () => ({ getIndex: async () => [{ _id: "x1", name: "n" }], getDocument: async () => doc({ ...SHAPES.roundsNullExpirySynthetic, name: "n" }) }) };
+    await applyBestiaryEffect(combatant, itemOf(), combatant, "n", { flags: agentFlags });
+  }],
+  ["save outcome grantEffect, rounds + null expiry", async () => {
+    await applyOutcomeEffects(ctxFor({ fromUuid: async () => doc(SHAPES.roundsNullExpirySynthetic) }), [{ kind: "grantEffect", name: "n", uuid: "Compendium.x.y" }]);
+  }],
   ["pack effect with the system's own 'encounter' unit (pf2e ends it itself)", async () => created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.encounter)))],
   ["save outcome grantEffect, pack effect in minutes", async () => {
     await applyOutcomeEffects(ctxFor({ fromUuid: async () => doc(SHAPES.minutes) }), [{ kind: "grantEffect", name: SHAPES.minutes.name, uuid: "Compendium.x.y" }]);
@@ -156,8 +173,8 @@ describe("#2878 persistent effects are NOT removed when the combat ends", () => 
 });
 
 describe("#2878 unlimited effects are already swept by the existing predicate (pinned)", () => {
-  it("mount speed, smothering grasp blinded, pack unlimited", async () => {
-    created.push(mountSpeedEffectSource({ speeds: { land: 30 } }), smotheringBlindSource({ sourceActor: actor, itemName: "Smothering Grasp" }), agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.unlimited)));
-    expect(await sweep("live")).toHaveLength(3);
+  it("mount speed, smothering grasp blinded, pack unlimited, pack unlimited + turn-start", async () => {
+    created.push(agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.unlimitedTurnStart)), mountSpeedEffectSource({ speeds: { land: 30 } }), smotheringBlindSource({ sourceActor: actor, itemName: "Smothering Grasp" }), agentSelfEffectSource(combatant, itemOf(), doc(SHAPES.unlimited)));
+    expect(await sweep("live")).toHaveLength(4);
   });
 });

@@ -201,5 +201,510 @@
    }
   },
   "type": "effect"
+ },
+ "roundsTurnStart": {
+  "_id": "daNNIj1yrIL3Q4ys",
+  "img": "icons/commodities/biological/organ-brain-pink-purple.webp",
+  "name": "Effect: Accelerating Inquest",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "fromSpell": false,
+   "level": {
+    "value": 8
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": "Pathfinder Book of the Dead"
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "accelerating-inquest"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "origin:mark:accelerating-inquest"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "unlimitedTurnStart": {
+  "_id": "wE4S9lwOhtaRAm9n",
+  "img": "systems/pf2e/icons/equipment/alchemical-items/alchemical-elixirs/comprehension-elixir.webp",
+  "name": "Effect: Active Mutagen",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": "Pathfinder Adventure: A Fistful of Flowers"
+   },
+   "rules": [
+    {
+     "attackModifier": 12,
+     "category": "unarmed",
+     "damage": {
+      "base": {
+       "damageType": "piercing",
+       "dice": 1,
+       "die": "d8",
+       "modifier": 5
+      }
+     },
+     "key": "Strike",
+     "label": "PF2E.BattleForm.Attack.Jaws",
+     "slug": "jaws",
+     "traits": [
+      "agile",
+      "unarmed"
+     ]
+    },
+    {
+     "attackModifier": 12,
+     "category": "unarmed",
+     "damage": {
+      "base": {
+       "damageType": "slashing",
+       "dice": 1,
+       "die": "d10",
+       "modifier": 5
+      }
+     },
+     "key": "Strike",
+     "label": "PF2E.BattleForm.Attack.Claw",
+     "slug": "claw",
+     "traits": [
+      "unarmed"
+     ]
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "athletics",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "value": -1
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "reflex",
+     "value": -2
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "daysTurnStart": {
+  "_id": "wHQZO70bSECtSUZn",
+  "img": "icons/environment/people/group.webp",
+  "name": "Effect: Ancestral Journey",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "days",
+    "value": 1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": "Pathfinder #176: Lost Mammoth Valley"
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "skill-check",
+      "will"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "roundsRoundEnd": {
+  "_id": "su00wEWPfn3za0fw",
+  "img": "icons/commodities/bones/bones-lizard-grey.webp",
+  "name": "Effect: Bone Dance",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "round-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 0
+   },
+   "fromSpell": false,
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Feybound"
+   },
+   "rules": [
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "system.attributes.hp.negativeHealing",
+     "value": true
+    },
+    {
+     "exceptions": [
+      "force",
+      "ghost-touch",
+      "spirit",
+      "vitality"
+     ],
+     "key": "Resistance",
+     "type": "all-damage",
+     "value": 5
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "minutesTurnEnd": {
+  "_id": "pvA97TXnq7wCbXp6",
+  "img": "systems/pf2e/icons/conditions/immobilized.webp",
+  "name": "Effect: Call to Halt (Success)",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "level": {
+    "value": 10
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": "Pathfinder #152: Legacy of the Lost God"
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "speed",
+     "type": "status",
+     "value": -10
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "encounterTurnStart": {
+  "_id": "nAHRwy8agswzdgFh",
+  "img": "systems/pf2e/icons/features/feats/ironblood-stance.webp",
+  "name": "Effect: Ironblood Stance",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "encounter",
+    "value": -1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder #209: Destroyer's Doom"
+   },
+   "rules": [
+    {
+     "attackModifier": 19,
+     "category": "unarmed",
+     "damage": {
+      "base": {
+       "damageType": "bludgeoning",
+       "dice": 3,
+       "die": "d8",
+       "modifier": 6
+      }
+     },
+     "group": "brawling",
+     "img": "systems/pf2e/icons/features/feats/ironblood-stance.webp",
+     "key": "Strike",
+     "label": "PF2E.SpecificRule.Stance.Attack.IronSweep",
+     "range": null,
+     "traits": [
+      "sweep",
+      "unarmed",
+      "nonlethal"
+     ]
+    },
+    {
+     "key": "Resistance",
+     "type": "all-damage",
+     "value": 2
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "hoursTurnEnd": {
+  "_id": "9e6iVkPpGqJYwMyb",
+  "img": "systems/pf2e/icons/equipment/alchemical-items/alchemical-tapas/brewers-regret.webp",
+  "name": "Effect: Brewer's Regret",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "hours",
+    "value": 1
+   },
+   "level": {
+    "value": 9
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": "Pathfinder Lost Omens The Grand Bazaar"
+   },
+   "rules": [
+    {
+     "adjustName": false,
+     "choices": [
+      {
+       "predicate": [
+        {
+         "or": [
+          "parent:origin:item:slug:brewers-regret",
+          {
+           "not": "parent:origin:item"
+          }
+         ]
+        }
+       ],
+       "value": "Compendium.pf2e.equipment-srd.Item.Brewer's Regret"
+      },
+      {
+       "predicate": [
+        {
+         "or": [
+          "parent:origin:item:slug:brewers-regret-greater",
+          {
+           "not": "parent:origin:item"
+          }
+         ]
+        }
+       ],
+       "value": "Compendium.pf2e.equipment-srd.Item.Brewer's Regret (Greater)"
+      }
+     ],
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.EquipmentVariety",
+     "rollOption": "brewers-regret"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      {
+       "or": [
+        "item:trait:death",
+        "item:trait:void"
+       ]
+      }
+     ],
+     "selector": "saving-throw",
+     "slug": "brewers-regret-bonus",
+     "type": "item",
+     "value": 2
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "upgrade",
+     "predicate": [
+      "brewers-regret:brewers-regret-greater"
+     ],
+     "selector": "saving-throw",
+     "slug": "brewers-regret-bonus",
+     "type": "item",
+     "value": 3
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  },
+  "type": "effect"
+ },
+ "roundsNullExpirySynthetic": {
+  "_id": "LWXdHlZQ2mttrp6R",
+  "img": "icons/magic/lightning/bolt-forked-large-green.webp",
+  "name": "SYNTHETIC rounds, null expiry (no pack effect has this shape)",
+  "system": {
+   "description": {
+    "value": ""
+   },
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "level": {
+    "value": 7
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder #201: Pactbreaker"
+   },
+   "rules": [
+    {
+     "key": "TempHP",
+     "value": 10
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "uuid": "Compendium.pf2e.conditionitems.Item.Quickened"
+    },
+    {
+     "itemType": "weapon",
+     "key": "ItemAlteration",
+     "mode": "add",
+     "predicate": [
+      "item:slug:vine"
+     ],
+     "property": "traits",
+     "value": "reach-15"
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  },
+  "type": "effect"
  }
 }

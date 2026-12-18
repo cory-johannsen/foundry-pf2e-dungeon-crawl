@@ -1,12 +1,12 @@
-// #2878: a guard so a NEW module effect source with a round/turn-based duration cannot ship without a decision on whether the combat-end
-// sweep (cleanupAgentSelfEffectsPass) removes it. Every `unit: "rounds"` / `expiry: "turn-start" | "turn-end"` site under scripts/ must be
+// #2878: a guard so a NEW module effect source with an initiative-based expiry cannot ship without a decision on whether the combat-end
+// sweep (cleanupAgentSelfEffectsPass) removes it. A rounds + null (or round-end) expiry runs on the world clock and needs no decision. Every `expiry: "turn-start" | "turn-end"` site under scripts/ must be
 // in a top-level declaration that sets `endsWithCombat` (or calls withEndsWithCombat), or be on ALLOWED below with a reason. Keyed by
 // file + the enclosing top-level declaration's name, never a line number. A stale entry fails too.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 
 const SCRIPTS = new URL("../scripts/", import.meta.url);
-const SITE = /unit:\s*"rounds"|expiry:\s*"turn-(start|end)"/;
+const SITE = /expiry:\s*"turn-(start|end)"/; // an initiative-based expiry; rounds + null expiry runs on the world clock (pf2e calculateRemainingDuration)
 const DECL = /^(?:export\s+)?(?:async\s+)?function\s+(\w+)|^(?:export\s+)?const\s+(\w+)\s*=/;
 const DECIDED = /endsWithCombat|withEndsWithCombat/;
 
@@ -26,14 +26,10 @@ export const ALLOWED = {
   "cover-fire.mjs#duckAcEffectSource": NOT_SWEPT,
   "cover-fire.mjs#rangedPenaltyEffectSource": NOT_SWEPT,
   "feint-off-guard-effect.mjs#buildFeintOffGuardEffect": NOT_SWEPT,
-  "hazard-buffs.mjs#hazardBuffSource": "swept by its own expiresAtWorldTime flag, not agentSelfEffect",
-  "imprison-turn.mjs#shortenedDuration": "pure duration arithmetic, no effect is created here",
   "maelstrom-flow.mjs#buildMaelstromFlowEffect": "deliberately not agentSelfEffect: destroys at its natural world-time expiry",
   "no-cause-for-alarm.mjs#buildImmunityEffect": "1 hour immunity: world time, persists; " + NOT_SWEPT,
-  "npc-aura-linked-abilities.mjs#AURA_LINKED_ABILITIES": "condition durations in a reviewed table, not effect items",
   "npc-cast-with-ability.mjs#balladEffectSource": "agentSelfEffect is stripped on purpose: a 1 minute boon ends by its own duration (#1249)",
   "npc-spell-weapon-riders.mjs#breachEffectSource": NOT_SWEPT,
-  "npc-timed-self-state.mjs#durationSpec": "reviewed-table parsing, no effect is created here",
   "npc-timed-self-state.mjs#durationFromSpec": "timedSelfState effects are deliberately not agentSelfEffect: they end at their own settle step",
   "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect": "timedSelfState family, deliberately not agentSelfEffect",
   "npc-timed-self-state.mjs#buildImbueRighteousnessEffect": "timedSelfState family, deliberately not agentSelfEffect",
@@ -93,6 +89,9 @@ describe("#2878 the guard itself", () => {
   });
   it("is green once the source sets endsWithCombat", () => {
     expect(scanSites({ "new-effect.mjs": source(", endsWithCombat: true") })[0].decided).toBe(true);
+  });
+  it("a rounds + null expiry source needs no decision (it expires by world time)", () => {
+    expect(scanSites({ "a.mjs": `export const x = () => ({ type: "effect", system: { duration: { value: 1, unit: "rounds", expiry: null } } });\n` })).toHaveLength(0);
   });
   it("catches a turn-end expiry with a non-rounds unit and ignores comments", () => {
     expect(scanSites({ "a.mjs": `export const x = () => ({ duration: { unit: "minutes", expiry: "turn-end" } });\n` })).toHaveLength(1);
