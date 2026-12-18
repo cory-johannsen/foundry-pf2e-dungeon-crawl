@@ -640,6 +640,8 @@ matched item as `handledElsewhere`.
 
 #2381 adds the ongoing-effect abilities (curses and lingering conditions). `npc-ongoing-effects.mjs` (#2388: imports only `npc-prose-table.mjs`'s `descriptionHash`) holds the reviewed table `data/npc-ongoing-effects.json` (schema `data/schema/npc-ongoing-effects.schema.json`; rows pinned by item name and `descriptionHash`), the loader, `ongoingOffered`, `ongoingCompulsionOf` and the record maths (`stackStep`, `decayStep`, `extendStep`, `saveDue`). `npc-ongoing-execute.mjs` (imports `npc-ongoing-effects.mjs`, `curse.mjs` and `inline-dc-bonus.mjs`; the core hands it its collaborators in the frozen `ONGOING_CORE`) offers the `npcSelf` entries (single targets, cones, and group C's emanations that are never offered while an ally would be caught) and applies a use: Will save, degree conditions and penalties, an extension of what a creature already carries (Beckoning Call, Worm Trill, Fiddle), and the `flags.pf2e-dungeon-crawl.ongoing` record on a module effect (a #1096 curse record for the curses). `ongoing-schedule.mjs` (imports `npc-ongoing-effects.mjs` and `curse.mjs`; the deps come from `ONGOING_SCHEDULE_CORE`) runs the clock registered from `module.mjs`: repeat saves at turn start (rolled for AI creatures, a GM whisper for player characters), stacking decay on `updateWorldTime`, Vanth's rise on a gained dying condition, and group C's attacked and turn-end rules (`onAttacked`, `runTurnEnd` on `pf2e.endTurn`). `combat-leaves-4.mjs` imports `ongoing-schedule.mjs` for `handleOngoingAttack`, which `handleAttackEndsCompulsion` calls on an attack-roll message; `combat-leaves-2.mjs` imports `npc-ongoing-effects.mjs` so `withCompulsion` also narrows a creature carrying a Beckoning Call record (`ongoingCompulsionOf`). `dungeon-combat.mjs` and `combat-leaves-3.mjs` import the table and executor, the latter only to skip the report-only save reader for a table-owned ability.
 
+#2382 adds the ended-by abilities (conditions held until an Escape, a number of Interact actions or a timer end them). `npc-ended-by.mjs` (imports only `npc-prose-table.mjs`'s `descriptionHash`) holds the reviewed table `data/npc-ended-by-abilities.json` (schema `data/schema/npc-ended-by-abilities.schema.json`; rows pinned by item name and `descriptionHash`), the loader, the `flags.pf2e-dungeon-crawl.endedBy` record readers (`endedByOf`, `endedByEffects`, `escapeEffectOf`) and `freeEndedBy`, which deletes the record effect and only the conditions it granted. `npc-ended-by-execute.mjs` (imports `npc-ended-by.mjs`, `inline-dc-bonus.mjs`, `save-outcome-effects.mjs`, `submerged-regions.mjs`, `breath-math.mjs`, `breath-hooks.mjs` and `area-move.mjs`; the core hands it its collaborators in the frozen `ENDED_BY_CORE`) offers the `endedBy` `npcSelf` entries, applies a use through `applyNpcAbilityDegree`, and counts Interact actions (`endedByInteract` candidates). `flash-web.mjs` imports `npc-ended-by.mjs` so the Escape candidate and `onEscapeMessage` also end an ended-by effect (the web is unchanged). `ended-by-gm-card.mjs` posts and binds the GM's whispered "Interact done (n of N)" card for a player victim, registered from `module.mjs`. `combat-leaves-3.mjs` imports the table only to skip the report-only save reader for a table-owned ability.
+
 #1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
 `data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
@@ -1505,6 +1507,7 @@ graph LR
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
     scripts_effect_start_stamp_mjs["effect-start-stamp.mjs"]
+    scripts_ended_by_gm_card_mjs["ended-by-gm-card.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
@@ -1612,6 +1615,8 @@ graph LR
     scripts_npc_drain_variants_mjs["npc-drain-variants.mjs"]
     scripts_npc_drain_mjs["npc-drain.mjs"]
     scripts_npc_dying_abilities_mjs["npc-dying-abilities.mjs"]
+    scripts_npc_ended_by_execute_mjs["npc-ended-by-execute.mjs"]
+    scripts_npc_ended_by_mjs["npc-ended-by.mjs"]
     scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
     scripts_npc_event_history_mjs["npc-event-history.mjs"]
     scripts_npc_fire_abilities_mjs["npc-fire-abilities.mjs"]
@@ -2075,6 +2080,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_ended_by_mjs
   scripts_combat_leaves_3_mjs --> scripts_light_of_avarice_mjs
   scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
@@ -2188,6 +2194,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_corpses_mjs
   scripts_combat_leaves_4_mjs --> scripts_curse_mjs
   scripts_combat_leaves_4_mjs --> scripts_flash_web_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_leaves_4_mjs --> scripts_sustained_effects_mjs
@@ -2722,6 +2729,9 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
   scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_ended_by_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_ended_by_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_ended_by_gm_card_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
@@ -2868,6 +2878,8 @@ graph LR
   scripts_encounter_scene_mjs --> scripts_environments_mjs
   scripts_encounter_scene_mjs --> scripts_light_model_mjs
   scripts_encounter_scene_mjs --> scripts_scene_level_mjs
+  scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_mjs
+  scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_equipment_damage_mjs --> scripts_weapon_material_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs
@@ -2908,6 +2920,7 @@ graph LR
   scripts_firearm_state_mjs --> scripts_npc_self_parse_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs
+  scripts_flash_web_mjs --> scripts_npc_ended_by_mjs
   scripts_flurry_of_blows_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_flurry_of_blows_mjs --> scripts_force_hostility_mjs
   scripts_flurry_of_blows_mjs --> scripts_defensive_advance_logic_mjs
@@ -3124,6 +3137,7 @@ graph LR
   scripts_module_mjs --> scripts_technology_control_combat_mjs
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
+  scripts_module_mjs --> scripts_ended_by_gm_card_mjs
   scripts_module_mjs --> scripts_npc_regeneration_mjs
   scripts_module_mjs --> scripts_aura_source_mjs
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
@@ -3244,6 +3258,14 @@ graph LR
   scripts_npc_drain_variants_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_dying_abilities_mjs --> scripts_pack_links_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_npc_ended_by_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_save_outcome_effects_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_submerged_regions_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_breath_math_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_breath_hooks_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_area_move_mjs
+  scripts_npc_ended_by_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_fire_abilities_mjs --> scripts_npc_prose_table_mjs

@@ -77,10 +77,10 @@ Type branches: AI versus player victim; Escape success versus failure; first Int
 - Produces: the row shape `{ key: "ended-by|<slug>|<creature>-<hash4>", name, descriptionHash, save { stat, dc }, shape?, requires?, degrees { criticalSuccess, success, failure, criticalFailure }, endedBy, effectUuid?, gmNotes, reviewer, fixture }`; `interactStep` counts one Interact (`done + 1`), returns `finished: true` at `needed`, and the `then` follow-up.
 
 - [ ] **Step 1 (live gate, worker, read-only):** read all 11 abilities' items from the world; print each hash against the table above, `system.actions.value`, `system.frequency` and traits; `fromUuid` the two pack effects and print `system.duration` and `system.rules`; read the Ether Spider's existing web trap handling to reuse its DC for Web Burst. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `interactStep` counts 1 to 3 for Viscous Choke and finishes on the third with the +2 Reflex follow-up, finishes at 1 for Cone of Chalk and at 2 for the Fork's critical failure; `timerExpired` is true at the gathlain's next turn start and after 1 round. Run `npx vitest run tests/npc-ended-by.test.mjs tests/npc-grab-save-table.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2382): the ended-by table and record steps`.
+- [x] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `interactStep` counts 1 to 3 for Viscous Choke and finishes on the third with the +2 Reflex follow-up, finishes at 1 for Cone of Chalk and at 2 for the Fork's critical failure; `timerExpired` is true at the gathlain's next turn start and after 1 round. Run `npx vitest run tests/npc-ended-by.test.mjs tests/npc-grab-save-table.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2382): the ended-by table and record steps`.
 
 ---
 
@@ -133,7 +133,7 @@ Type branches: AI versus player victim; Escape success versus failure; first Int
 - Modify: `tests/fixtures/npc-self-ability-audit.json` and `MIN_OFFERED_COUNT` in `tests/npc-self-parse-coverage.test.mjs` (the 11 texts move to offered), `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS` for the 10 abilities to #2382), `docs/architecture.md` (via `update-architecture-docs`: the new `scripts/` files and their importers)
 - Test: `tests/npc-ended-by-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 4, PASS after.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 4, PASS after.
 - [ ] **Step 2: Update the fixture and count**; run the coverage tests; refresh the architecture docs; run each mutation once by hand and note on the ticket.
 - [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Fuath's Viscous Choke on a test PC: the GM whisper button counts three Interacts and the +2 save is rolled; a Korred's Hair Snare on an AI creature: it Escapes by its Escape candidate. Record on the ticket.
 - [ ] **Step 4: Commit** `feat(#2382): audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2382, stays open"). Do not hand-bump `module.json`.

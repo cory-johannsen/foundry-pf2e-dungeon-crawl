@@ -22,9 +22,9 @@
   },
   "shapeCounts": {
     "conditionalRider": 16,
-    "handledElsewhere": 211,
+    "handledElsewhere": 214,
     "multiStep": 1,
-    "notSelfBuff": 97,
+    "notSelfBuff": 94,
     "requirementPredicate": 44,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
@@ -433,7 +433,7 @@
       {
         "ability": "Stick a Fork in It",
         "creatureCount": 2,
-        "shape": "notSelfBuff",
+        "shape": "handledElsewhere",
         "blockedBy": null
       },
       {
@@ -1236,7 +1236,7 @@
       {
         "ability": "Hair Snare",
         "creatureCount": 1,
-        "shape": "notSelfBuff",
+        "shape": "handledElsewhere",
         "blockedBy": null
       },
       {
@@ -4974,8 +4974,11 @@
       "ability": "Hair Snare",
       "family": null,
       "summary": null,
-      "shape": "notSelfBuff",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "endedBy"
+      ]
     },
     {
       "creature": "Morlock",
@@ -5424,8 +5427,11 @@
       "ability": "Stick a Fork in It",
       "family": null,
       "summary": null,
-      "shape": "notSelfBuff",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "endedBy"
+      ]
     },
     {
       "creature": "Aphorite Sharpshooter",
@@ -7520,8 +7526,11 @@
       "ability": "Stick a Fork in It",
       "family": null,
       "summary": null,
-      "shape": "notSelfBuff",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "endedBy"
+      ]
     },
     {
       "creature": "Meokdan",

@@ -200,6 +200,9 @@ const GROUPS = [
         "scripts/combat-scoped-effect.mjs", // #2878
         "scripts/npc-ongoing-effects.mjs", // #2381
         "scripts/npc-ongoing-execute.mjs", // #2381
+        "scripts/npc-ended-by.mjs", // #2382
+        "scripts/npc-ended-by-execute.mjs", // #2382
+        "scripts/ended-by-gm-card.mjs", // #2382
         "scripts/ongoing-schedule.mjs", // #2381
         "scripts/npc-area-degree.mjs", // #2846
         "scripts/npc-area-degree-execute.mjs", // #2846

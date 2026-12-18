@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { validateEndedByTable, endedByEntryFor, endedByOf, interactStep, ASSUMED_ESCAPE_KEYS, ASSUMED_RANGE_FEET } from "../scripts/npc-ended-by.mjs";
 import { SOURCES, endedItem, packItem, packEffect, endedEffect, baseRecord } from "./helpers/ended-by-fixture.mjs";
@@ -125,7 +126,7 @@ describe("what each row says (the text's own numbers)", () => {
   it("Web Burst: a 30-foot cone, once per day, Reflex 22, Immobilized until Escape DC 22 (the Ethereal Web Trap's own DC on the same creature)", () => {
     expect(rowOf("web")).toMatchObject({ shape: { type: "cone", rangeFeet: 30 }, frequency: { max: 1, per: "day" }, save: { stat: "reflex", dc: 22 } });
     expect(deg("web", "failure")).toMatchObject({ conditions: [{ slug: "immobilized", durationSeconds: null }], endedBy: { escape: { dc: 22 } } });
-    const trap = JSON.parse(readFileSync(`${process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`}/pathfinder-monster-core-2/ether-spider.json`, "utf8")).items.find((i) => i.name === "Ethereal Web Trap");
+    const trap = JSON.parse(readFileSync(`${requirePf2eDataDir().packsDir}/pathfinder-monster-core-2/ether-spider.json`, "utf8")).items.find((i) => i.name === "Ethereal Web Trap");
     expect(trap.system.description.value).toMatch(/Escape\]\{?[^)]*\)? DC 22|Escape\].*DC 22/s);
   });
   it("Hydraulic Asphyxiation: needs a submerged breath-holding target within 30 feet; Fortitude 18; Immobilized for 1 round and 1d4 rounds of air (twice on a critical failure)", () => {
