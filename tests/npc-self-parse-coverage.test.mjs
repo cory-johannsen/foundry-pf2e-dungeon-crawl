@@ -26,6 +26,8 @@ import { validateChooseOneTable, LEFT_OUT as CHOOSE_ONE_LEFT_OUT } from '../scri
 import { validateInitiativeActionsTable } from '../scripts/npc-initiative-actions.mjs'; // #2051
 import { validateWordTable } from '../scripts/word-of-advice.mjs'; // #2831
 import { validateSoulTable } from '../scripts/consume-soul.mjs'; // #2832
+import { validateOngoingTable } from '../scripts/npc-ongoing-effects.mjs'; // #2381
+import { SOURCES, HELD, packItem, heldItem } from './helpers/ongoing-fixture.mjs'; // #2381
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -107,7 +109,9 @@ const areaDegreeTable = validateAreaDegreeTable(JSON.parse(readFileSync(new URL(
 const wordTable = validateWordTable(JSON.parse(readFileSync(new URL('../data/npc-word-of-advice.json', import.meta.url), 'utf8'))).entries;
 // #2832: the reviewed Consume Soul text (the Obcisidaemon) is part of what the parser offers.
 const soulTable = validateSoulTable(JSON.parse(readFileSync(new URL('../data/npc-consume-soul.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable));
+// #2381: the reviewed ongoing-effect table (18 texts) is part of what the module offers.
+const ongoingTable = validateOngoingTable(JSON.parse(readFileSync(new URL('../data/npc-ongoing-effects.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -555,5 +559,30 @@ describe('the #1702 abilities in the golden audit', () => {
     expect(g).toMatchObject({ creatureCount: 2, shape: 'conditionalRider' });
     expect(g.neverOffered).toMatch(/familiar/);
     expect(g).not.toHaveProperty('ticket');
+  });
+});
+
+// #2381: the 18 reviewed ongoing-effect texts are handledElsewhere (handler "ongoing", and only that: the generic save reader skips them), never a
+// gap and never offered a second time. The offered count only counts rows with a `family`, so these rows leave MIN_OFFERED_COUNT as it is.
+describe('the reviewed ongoing-effect rows (#2381)', () => {
+  it('the golden slice rows are handledElsewhere with the ongoing handler only', () => {
+    const rows = golden.rows.filter((r) => ['Fiddle', 'Hurtful Critique', 'Wrath of Fate'].includes(r.ability));
+    expect(rows.map((r) => r.creature).sort()).toEqual(['Aphorite Sharpshooter', 'Elite Grig (PFS Q18)', 'Grig', 'Theletos']);
+    for (const r of rows) expect([r.ability, r.family, r.shape, r.handlers]).toEqual([r.ability, null, 'handledElsewhere', ['ongoing']]);
+  });
+  const args = [proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable];
+  it('every shipped row, read from its real pack text, audits as handledElsewhere by ongoing alone (offered once, no generic offer)', () => {
+    for (const key of Object.keys(SOURCES)) {
+      const row = auditRow({ actor: key, name: SOURCES[key][1], item: packItem(key) }, ...args);
+      expect([key, row.family, row.shape, row.handlers]).toEqual([key, null, 'handledElsewhere', ['ongoing']]);
+    }
+    expect(Object.keys(SOURCES)).toHaveLength(ongoingTable.length);
+  });
+  it('the held-out Cinder dragon All Becomes Flame texts are not ongoing rows', () => {
+    for (const key of Object.keys(HELD)) expect(auditRow({ actor: key, name: HELD[key][1], item: heldItem(key) }, ...args).handlers).not.toContain('ongoing');
+  });
+  it('without the table the same texts are not handled by ongoing (the pin is the table)', () => {
+    const none = [...args.slice(0, -1), []];
+    expect(auditRow({ actor: 'x', name: 'Fiddle', item: packItem('fiddle') }, ...none).handlers).not.toContain('ongoing');
   });
 });

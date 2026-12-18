@@ -115,18 +115,18 @@ export const baseRecord = (over = {}) => ({
 // ---------------------------------------------------------------------------------------------------------------------------------
 import { vi } from "vitest";
 import { installGlobals, makeCombatant, makeCombat } from "./feat-execution-fixture.mjs";
-import { actionItemSlug } from "../../scripts/combat-primitives.mjs";
+import { actionItemSlug, combatantAllies } from "../../scripts/combat-primitives.mjs";
 import { featGatingTraits, pf2eDistanceFeet, setAbilityRecharge, getNpcAbilityImmunityUntil } from "../../scripts/combat-leaves.mjs";
 import { isAbilityRecharged } from "../../scripts/combat-leaves-2.mjs";
 import { detectableOpponents } from "../../scripts/combat-leaves-3.mjs";
 
 /** A target creature. `live` gives the live condition shape (badge at `system.value.value`) and a Set of traits. */
-function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = false }) {
-  const c = makeCombatant({ id, gx, gy, disposition: 1, type });
-  c.name = id;
+function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = false, disposition = 1, name = id }) {
+  const c = makeCombatant({ id, gx, gy, disposition, type });
+  c.name = name;
   c.initiative = 5;
   const actor = c.actor;
-  actor.name = id;
+  actor.name = name;
   const conditions = new Map();
   const mk = (slug, value) => (live ? conditionItem(slug, value, `cond-${id}-${slug}`) : { id: `cond-${id}-${slug}`, slug, value, type: "condition" });
   actor.getCondition = (slug) => conditions.get(slug) ?? null;
@@ -217,7 +217,7 @@ export function board({ ability, live = false, targets = [{ id: "t1", gx: 1 }], 
     }),
     curseApplied: vi.fn(async (effect, target) => { calls.curse.push({ effect: effect.id, target: target.id }); }),
     computeConePlacements: vi.fn(async (_combat, _token, opponents) => opponents.map((o) => ({ centerType: "opponent", centerId: o.id, affected: opponents, affectedAllies: [] }))),
-    combatantAllies: () => [],
+    combatantAllies,
     fromUuid: vi.fn(async (uuid) => ({ toObject: () => ({ _id: "x", name: "Effect: Wrath of Fate", type: "effect", system: { rules: [{ key: "RollOption", option: "wrath-of-fate" }], duration: { unit: "unlimited", value: -1 } }, uuid }) })),
     worldTime: () => globalThis.game.time.worldTime,
   };
@@ -236,6 +236,17 @@ function recordEffectFrom({ name, flags, seconds, rules, id }) {
   };
   effect.setFlag = vi.fn(async (scope, key, value) => { effect.flags[scope] = { ...(effect.flags[scope] ?? {}), [key]: value }; return effect; });
   effect.delete = vi.fn(async () => {});
+  // a dotted-path update ("system.duration.value": 12), as the live document applies it
+  effect.update = vi.fn(async (changes) => {
+    for (const [path, value] of Object.entries(changes)) {
+      const keys = path.split(".");
+      const last = keys.pop();
+      let at = effect;
+      for (const k of keys) at = at[k] ??= {};
+      at[last] = value;
+    }
+    return effect;
+  });
   return effect;
 }
 

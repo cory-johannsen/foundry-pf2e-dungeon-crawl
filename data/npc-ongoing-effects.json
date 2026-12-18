@@ -19,6 +19,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -65,6 +66,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
@@ -94,6 +97,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -150,6 +154,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -182,6 +188,7 @@
       },
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -226,6 +233,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -260,6 +269,7 @@
       },
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -304,6 +314,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -338,6 +350,7 @@
       },
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -392,6 +405,8 @@
         "max": 4
       },
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -424,6 +439,7 @@
       },
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -478,6 +494,8 @@
         "max": 6
       },
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -507,6 +525,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -539,6 +558,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -570,6 +591,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -603,6 +625,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -635,6 +659,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -683,6 +708,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
@@ -712,6 +739,7 @@
       "frequency": null,
       "rechargeFormula": "1d4",
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -756,6 +784,8 @@
       "stack": null,
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -787,6 +817,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -836,6 +867,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -865,6 +898,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -914,6 +948,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -943,6 +979,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -992,6 +1029,8 @@
       },
       "dyingRaise": null,
       "extend": null,
+      "compulsion": null,
+      "attacked": null,
       "curse": {
         "suppressible": false
       },
@@ -1023,6 +1062,7 @@
       "excludeTraits": [
         "fey"
       ],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -1065,7 +1105,15 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "freeAtEndOfSourceTurn",
+        "criticalFailure": "saveNextTurn"
       },
       "curse": null,
       "effectUuid": null,
@@ -1098,6 +1146,7 @@
       "excludeTraits": [
         "fey"
       ],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -1140,7 +1189,15 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "freeAtEndOfSourceTurn",
+        "criticalFailure": "saveNextTurn"
       },
       "curse": null,
       "effectUuid": null,
@@ -1171,6 +1228,10 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [
+        "frost worm",
+        "pakano"
+      ],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -1213,7 +1274,13 @@
       "stack": null,
       "dyingRaise": null,
       "extend": {
-        "rounds": 1
+        "rounds": 1,
+        "resave": true
+      },
+      "compulsion": null,
+      "attacked": {
+        "failure": "free",
+        "criticalFailure": "keep"
       },
       "curse": null,
       "effectUuid": null,
@@ -1244,6 +1311,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -1275,7 +1343,8 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         },
         "criticalFailure": {
           "none": false,
@@ -1300,17 +1369,24 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         }
       },
       "repeat": null,
       "stack": null,
       "dyingRaise": null,
-      "extend": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false
+      },
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
-        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves."
+        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves.",
+        "Module limit: Fiddle lasts one round per use; a creature still affected is extended one round and gets no new save while the source fiddles on consecutive rounds (the pack Effect: Fiddle has no duration)."
       ],
       "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Grig (pathfinder-bestiary): 1 action, traits auditory, emotion, mental, primal; 30-foot emanation, Will DC 18: success is immune for 10 minutes; failure Off-Guard and a -10-foot status penalty to Speeds; critical failure also Slowed 1; while the grig fiddles each round the creature receives no further saves. The pack's Effect: Fiddle opens a ChoiceSet the module cannot answer, so the module builds the same rules itself.",
       "fixture": {
@@ -1336,6 +1412,7 @@
       "frequency": null,
       "rechargeFormula": null,
       "excludeTraits": [],
+      "excludeNames": [],
       "degrees": {
         "criticalSuccess": {
           "none": true,
@@ -1367,7 +1444,8 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         },
         "criticalFailure": {
           "none": false,
@@ -1392,17 +1470,24 @@
               "durationSeconds": 6
             }
           ],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": 6
         }
       },
       "repeat": null,
       "stack": null,
       "dyingRaise": null,
-      "extend": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false
+      },
+      "compulsion": null,
+      "attacked": null,
       "curse": null,
       "effectUuid": null,
       "gmNotes": [
-        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves."
+        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves.",
+        "Module limit: Fiddle lasts one round per use; a creature still affected is extended one round and gets no new save while the source fiddles on consecutive rounds (the pack Effect: Fiddle has no duration)."
       ],
       "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Elite Grig (pfs-season-5-bestiary quest 18, an extra text not in the spec): 1 action, traits auditory, emotion, mental, primal; 30-foot emanation, Will DC 20: success is immune for 10 minutes; failure Off-Guard and a -10-foot status penalty to Speeds; critical failure also Slowed 1; while the grig fiddles each round the creature receives no further saves. The pack's Effect: Fiddle opens a ChoiceSet the module cannot answer, so the module builds the same rules itself.",
       "fixture": {

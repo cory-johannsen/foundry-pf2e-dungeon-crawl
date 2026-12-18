@@ -249,11 +249,11 @@ describe.each([[false], [true]])("the registered hooks (live shape %s)", (live) 
     registerOngoingHooks(Hooks, { isActiveGM: () => gm, deps: () => deps });
     return { handlers, Hooks };
   }
-  it("registers updateWorldTime, updateCombat and createItem, and each acts for the active GM only", async () => {
+  it("registers updateWorldTime, updateCombat, pf2e.endTurn and createItem, and each acts for the active GM only", async () => {
     const b = await applied("lamia", "failure", { live });
     const { deps } = depsFor(b);
     const { handlers } = register(b, { gm: false, deps });
-    expect(Object.keys(handlers).sort()).toEqual(["createItem", "updateCombat", "updateWorldTime"]);
+    expect(Object.keys(handlers).sort()).toEqual(["createItem", "pf2e.endTurn", "updateCombat", "updateWorldTime"]);
     globalThis.game.time.worldTime = 1000 + DAY;
     await handlers.updateWorldTime[0](1000 + DAY);
     expect(stup(b)).toBe(1);

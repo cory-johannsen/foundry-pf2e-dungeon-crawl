@@ -41,6 +41,7 @@ import { resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { compulsionOf, compelledCandidates } from "./sustained-effects.mjs";
+import { ongoingCompulsionOf } from "./npc-ongoing-effects.mjs"; // #2381
 import { forcedStrikeOn, forcedStrikeCandidates } from "./forced-strike.mjs"; // #2835
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { mountPartnerIds } from "./mount.mjs";
@@ -3422,7 +3423,7 @@ export function gmSustainedDeps(combat, source) {
  * escape save. */
 export function withCompulsion(list, combat, combatant) {
   try {
-    const compulsion = compulsionOf(combat, combatant.id);
+    const compulsion = compulsionOf(combat, combatant.id) ?? ongoingCompulsionOf(combat, combatant.id); // #2381: Beckoning Call
     if (!compulsion) return list;
     const source = combatantById(combat, compulsion.sourceCombatantId);
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
