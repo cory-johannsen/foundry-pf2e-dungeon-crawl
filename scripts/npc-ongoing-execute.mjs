@@ -1,0 +1,308 @@
+/**
+ * #2381: offering and executing a reviewed ongoing-effect ability (the table of npc-ongoing-effects.mjs): Braincloud, Dancer's Curse,
+ * Dreadful Prediction, Vanth's Curse, Isolating Words, Hurtful Critique, Wrath of Fate and the stacking Caresses (groups A and B; group C
+ * is added with its own task). Everything is re-read now, and a use that no longer holds returns `{ performed: false }` with nothing spent.
+ *
+ * Per target: the Will save against the entry's DC through the module's own save path, then the degree's conditions, penalties and
+ * immunity through the module's own degree path (`core.applyDegree`, which also tracks a timed condition's expiry), then, for an entry that
+ * carries a repeat save, a stacking value, a Vanth-style dying rule or the curse trait, ONE module effect on the target holding the
+ * ongoing record (`flags.pf2e-dungeon-crawl.ongoing`, see npc-ongoing-effects.mjs) and, for a curse, #1096's curse record beside it so the
+ * existing suppress, counteract and curse card work on it unchanged. The conditions this use created are listed in the curse record's
+ * `grantedItemIds`, so lifting the curse takes them back.
+ *
+ * A repeat application of a stacking entry (the Caresses) raises the stored value through `stackStep` and the condition with it.
+ *
+ * #2388: this file never imports the combat core. `core` (dungeon-combat.mjs ONGOING_CORE): detectableOpponents(combat, combatant),
+ * pf2eDistanceFeet(a, b, gridSize, gridFeet), actionItemSlug(item), featGatingTraits(item), isAbilityRecharged(combat, id, slug),
+ * setAbilityRecharge(combat, id, slug, formula), getNpcAbilityImmunityUntil(combat, itemId, targetId), isImmuneToAbility(actor, item),
+ * rollSave(combatant, target, item, { save, dc, traits, rollOptions }) -> degree name | null, applyDegree(combat, combatant, item, target,
+ * degree, { dc }), createEffect(combatant, item, target, rules, seconds, { name, description, flags }), curseApplied(effect, target),
+ * computeConePlacements(combat, token, opponents, distanceFeet, allies), combatantAllies(combat, combatant), fromUuid(uuid).
+ */
+import { ongoingEntryFor, ongoingOf, stackStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
+import { buildCurseRecord } from "./curse.mjs";
+import { inlineDcBonus } from "./inline-dc-bonus.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const ONGOING_FAMILY = "ongoing";
+const NEAREST_TARGETS = 3;
+const DEGREE_LABEL = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" };
+const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
+const worldNow = (core) => (typeof core.worldTime === "function" ? core.worldTime() : (globalThis.game?.time?.worldTime ?? 0));
+const titleCase = (s) => String(s).replace(/(^|-)([a-z])/g, (_m, a, b) => (a ? " " : "") + b.toUpperCase());
+
+/** "for 1 hour", "for 1 minute", "unlimited" ... the duration words the card names. */
+export function durationWords(seconds) {
+  if (seconds == null) return "unlimited duration";
+  for (const [unit, size] of [["day", 86400], ["hour", 3600], ["minute", 60], ["round", 6]]) {
+    if (seconds % size === 0) return `${seconds / size} ${unit}${seconds / size === 1 ? "" : "s"}`;
+  }
+  return `${seconds} seconds`;
+}
+
+/** The effect a degree puts on the target, in words: "Stupefied 2 (1 hour)", "-1 circumstance penalty to attack-roll (1 minute)". */
+export function describeDegree(degree) {
+  if (!degree || degree.none) return "no effect";
+  const parts = [
+    ...degree.conditions.map((c) => `${titleCase(c.slug)}${c.value != null ? ` ${c.value}` : ""} (${durationWords(c.durationSeconds)})`),
+    ...degree.penalties.map((p) => `${p.value} ${p.type} penalty to ${p.selectors.join(", ")} (${durationWords(p.durationSeconds)})`),
+  ];
+  if (!parts.length && degree.recordSeconds !== undefined) parts.push(`the curse (${durationWords(degree.recordSeconds)})`);
+  return parts.join(", ") || "no effect";
+}
+
+/** The ongoing record effect on `actor` for `entry` from `sourceCombatantId`, or null. */
+export function carriedRecord(actor, entry, sourceCombatantId) {
+  for (const effect of list(actor?.itemTypes?.effect)) {
+    const rec = ongoingOf(effect);
+    if (rec && rec.key === entry.key && (sourceCombatantId == null || rec.sourceCombatantId === sourceCombatantId)) return { effect, record: rec };
+  }
+  return null;
+}
+
+/** Whether `entry` needs a module effect holding a record (a repeat save, a stacking value, a dying rule, the curse trait or a granted effect). */
+const needsRecord = (entry) => Boolean(entry.repeat || entry.stack || entry.dyingRaise || entry.curse || entry.extend || entry.effectUuid);
+
+function usableNow(combat, combatant, item, entry, core) {
+  const freq = item.system?.frequency;
+  if (entry.frequency?.per === "day" && freq && typeof freq.value === "number" && !(freq.value > 0)) return false;
+  return core.isAbilityRecharged(combat, combatant.id, core.actionItemSlug(item));
+}
+
+/** Why `target` cannot be chosen now, or null when it can. */
+function illegalReason(combat, combatant, item, entry, target, core, now) {
+  if (!target?.actor || !target.token || target.isDefeated || target.id === combatant.id) return "gone";
+  if (core.getNpcAbilityImmunityUntil(combat, item.id, target.id) > now) return "immune";
+  if (core.isImmuneToAbility?.(target.actor, item)) return "immune";
+  const traits = new Set(list(target.actor?.traits).length ? list(target.actor.traits) : list(target.actor?.system?.traits?.value));
+  if (entry.excludeTraits.some((t) => traits.has(t))) return "excluded";
+  const carried = carriedRecord(target.actor, entry, combatant.id);
+  if (carried) {
+    if (!entry.stack) return "carrying";
+    if (stackStep(carried.record, "criticalFailure", entry).changed === false) return "capped";
+  }
+  return null;
+}
+
+const carrying = (target, entry, combatant) => Boolean(carriedRecord(target.actor, entry, combatant.id));
+
+/** The single-target candidates: foes in range, the ones not already carrying the effect first, then the nearest. */
+function singleTargets(combat, combatant, item, entry, core) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const now = worldNow(core);
+  return core
+    .detectableOpponents(combat, combatant)
+    .filter((c) => !illegalReason(combat, combatant, item, entry, c, core, now))
+    .map((c) => ({ c, d: core.pf2eDistanceFeet(combatant.token, c.token, gridSize, gridFeet) }))
+    .filter(({ d }) => d <= entry.shape.rangeFeet)
+    .sort((a, b) => Number(carrying(a.c, entry, combatant)) - Number(carrying(b.c, entry, combatant)) || a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))
+    .map(({ c }) => c);
+}
+
+async function conePlacements(combat, combatant, entry, core) {
+  const foes = list(core.detectableOpponents(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
+  const allies = list(core.combatantAllies?.(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
+  return (await core.computeConePlacements(combat, combatant.token, foes, entry.shape.rangeFeet, allies)) ?? [];
+}
+
+const effectWords = (entry) => {
+  const worst = entry.degrees.criticalFailure.none ? entry.degrees.failure : entry.degrees.failure;
+  return describeDegree(worst);
+};
+
+function vocabularyEntry(item, entry, core, { targetId, affectedIds, summary }) {
+  return {
+    itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: ONGOING_FAMILY, cost: entry.cost, traits: core.featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null, targetId, affectedIds, summary,
+  };
+}
+
+/** The npcSelf vocabulary entries `item` offers `combatant`: one per legal target (the nearest few, those not already carrying the effect
+ * first) for a single-target text, one at the best ally-free placement for a cone. Never throws. */
+export async function ongoingEntries(combat, combatant, item, entry, actionsRemaining, core) {
+  try {
+    if (!OFFERED_GROUPS.includes(entry.group)) return [];
+    if (entry.cost > actionsRemaining || !usableNow(combat, combatant, item, entry, core)) return [];
+    const what = `Will DC ${entry.save.dc}: failure ${effectWords(entry)}`;
+    if (entry.shape.type === "single") {
+      return singleTargets(combat, combatant, item, entry, core).slice(0, NEAREST_TARGETS).map((foe) =>
+        vocabularyEntry(item, entry, core, {
+          targetId: foe.id, affectedIds: [foe.id],
+          summary: `${item.name} (${entry.cost} action${entry.cost === 1 ? "" : "s"}): ${nameOf(foe)}, ${what}${carrying(foe, entry, combatant) ? " (raises the value it already carries)" : ""}`,
+        }));
+    }
+    if (entry.shape.type === "cone") {
+      const now = worldNow(core);
+      const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
+      const placements = (await conePlacements(combat, combatant, entry, core))
+        .map((p) => ({ p, hit: (p.affected ?? []).map((o) => byId.get(o.id)).filter((c) => c && !illegalReason(combat, combatant, item, entry, c, core, now)) }))
+        .filter(({ p, hit }) => hit.length > 0 && !(p.affectedAllies?.length > 0));
+      const best = placements.reduce((a, b) => (!a || b.hit.length > a.hit.length ? b : a), null);
+      if (!best) return [];
+      return [vocabularyEntry(item, entry, core, {
+        targetId: best.p.centerId ?? null, affectedIds: best.hit.map((c) => c.id),
+        summary: `${item.name} (${entry.cost} actions): ${entry.shape.rangeFeet}-foot cone, ${what} (hits ${best.hit.map(nameOf).join(", ")})`,
+      })];
+    }
+    return [];
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2381: offering ${item?.name} failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds) {
+  const stackMax = entry.stack?.max ?? entry.dyingRaise?.max ?? null;
+  return {
+    key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
+    save: { stat: entry.save.stat, dc },
+    grants: degree.conditions.map((c) => ({ slug: c.slug, value: c.value ?? null })),
+    expiresAt: typeof degree.recordSeconds === "number" ? now + degree.recordSeconds : null,
+    nextSaveAt: entry.repeat ? now + entry.repeat.everySeconds : null,
+    decay: entry.stack ? { everySeconds: entry.stack.decayEverySeconds, nextAt: now + entry.stack.decayEverySeconds } : null,
+    maxValue: stackMax, extendRounds: 0,
+    immuneUntil: degree.immuneSeconds ? now + degree.immuneSeconds : null,
+    // what the schedule needs to roll and end it later: the save's traits, the outcome it was made at, the condition items this use created
+    traits: [...list(item.system?.traits?.value)], outcome, grantedItemIds: grantedIds,
+  };
+}
+
+const conditionIds = (actor, degree, before) =>
+  degree.conditions.map((c) => actor?.getCondition?.(c.slug)).filter((cond) => cond?.id && !before.has(cond.id)).map((cond) => cond.id);
+
+/** Gives the target the pack effect the entry names (Wrath of Fate's roll-twice toggle); the created id, or null. */
+async function grantEffect(combatant, item, target, entry, core) {
+  if (!entry.effectUuid) return null;
+  try {
+    const doc = await core.fromUuid(entry.effectUuid);
+    if (typeof doc?.toObject !== "function") return null;
+    const source = doc.toObject();
+    delete source._id;
+    source.system = { ...source.system, context: { origin: { actor: combatant.actor?.uuid ?? null, token: combatant.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] }, target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null }, roll: null } };
+    const [made] = (await target.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    return made?.id ?? null;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2381: granting ${entry.name}'s effect failed:`, err?.message ?? err);
+    return null;
+  }
+}
+
+/** The record effect for one hit: the module effect with the ongoing record and, for a curse, #1096's record. Returns the created effect or null. */
+async function createRecordEffect(combatant, item, target, entry, degree, record, dc, grantedIds, core) {
+  const flags = { [MODULE_ID]: { agentSelfEffect: true, ongoing: record } };
+  if (entry.curse) {
+    const curse = buildCurseRecord({ sourceAbility: entry.name, actor: combatant.actor, dc, suppressible: entry.curse.suppressible === true });
+    curse.grantedItemIds = grantedIds;
+    flags[MODULE_ID].curse = curse;
+  }
+  const words = describeDegree(degree);
+  return core.createEffect(combatant, item, target, [], degree.recordSeconds ?? null, {
+    name: `${entry.name}${entry.curse ? " (cursed)" : ""}`,
+    description: `<p>${entry.name}: ${words}.${entry.repeat ? ` A new Will DC ${dc} save is allowed ${durationWords(entry.repeat.everySeconds).replace(/^1 /, "once per ")}.` : ""}</p>`,
+    flags,
+  });
+}
+
+async function writeRecord(effect, record) {
+  if (typeof effect?.setFlag === "function") return effect.setFlag(MODULE_ID, "ongoing", record);
+  if (typeof effect?.update === "function") return effect.update({ [`flags.${MODULE_ID}.ongoing`]: record });
+  return null;
+}
+
+/** Resolves `item` against one target. Returns `{ line, notes }`. */
+async function resolveTarget(combat, combatant, item, entry, target, core, now, dc) {
+  const notes = [];
+  const traits = [...list(item.system?.traits?.value)];
+  const outcome = await core.rollSave(combatant, target, item, { save: entry.save.stat, dc, traits, rollOptions: [] });
+  if (!DEGREES.includes(outcome)) return { line: `${nameOf(target)}: no save result`, notes: [`${nameOf(target)}: no save result; resolve ${item.name} by hand`] };
+  const degree = entry.degrees[outcome];
+  const carried = carriedRecord(target.actor, entry, combatant.id);
+  const label = `${nameOf(target)} ${DEGREE_LABEL[outcome]} the Will DC ${dc} save`;
+
+  // A further failure raises a stacking value it already carries.
+  if (carried && entry.stack) {
+    const step = stackStep(carried.record, outcome, entry);
+    if (!step.changed) return { line: `${label} (${degree.none ? "no effect" : `already at ${step.value}`})`, notes };
+    const slug = carried.record.grants[0].slug;
+    const result = await core.applyDegree(combat, combatant, item, target, { none: false, conditions: [{ slug, value: step.value, durationSeconds: null }], penalties: [], immuneSeconds: null }, { dc });
+    await writeRecord(carried.effect, { ...carried.record, grants: [{ slug, value: step.value }] });
+    return { line: `${label} (${titleCase(slug)} rises to ${step.value}, maximum ${entry.stack.max}; ${result})`, notes };
+  }
+
+  const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
+  const applied = await core.applyDegree(combat, combatant, item, target, degree, { dc });
+  let tail = "";
+  if (!degree.none && needsRecord(entry) && degree.recordSeconds !== undefined) {
+    const grantedIds = conditionIds(target.actor, degree, before);
+    const granted = await grantEffect(combatant, item, target, entry, core);
+    if (granted) grantedIds.push(granted);
+    const record = buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds);
+    const effect = await createRecordEffect(combatant, item, target, entry, degree, record, dc, grantedIds, core);
+    if (effect && entry.curse) {
+      try {
+        await core.curseApplied?.(effect, target);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2381: the curse card for ${entry.name} failed:`, err?.message ?? err);
+      }
+    }
+    if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
+    if (entry.repeat) tail = `; a new save ${durationWords(entry.repeat.everySeconds).replace(/^1 /, "once per ")}`;
+  }
+  return { line: `${label} (${degree.none ? "no effect" : describeDegree(degree)}${degree.immuneSeconds ? `; immune for ${durationWords(degree.immuneSeconds)}` : ""}${tail}; ${applied})`, notes };
+}
+
+/** Runs `item` against `candidate`'s target (a cone against every foe in it). Returns `{ performed, text?, gmNote?, tone? }`. */
+export async function executeOngoing(combat, combatant, item, candidate, core) {
+  const noop = { performed: false };
+  const entry = ongoingEntryFor(item);
+  if (!entry || !OFFERED_GROUPS.includes(entry.group) || entry.cost > (candidate?.cost ?? entry.cost)) return noop;
+  if (!usableNow(combat, combatant, item, entry, core)) return noop;
+  const now = worldNow(core);
+  const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
+  let targets;
+  if (entry.shape.type === "cone") {
+    const aim = byId.get(candidate?.targetId);
+    if (!aim || aim.isDefeated) return noop;
+    const placement = (await conePlacements(combat, combatant, entry, core)).find((p) => p.centerId === aim.id);
+    targets = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
+  } else {
+    targets = [byId.get(candidate?.targetId)].filter(Boolean);
+  }
+  targets = targets.filter((t) => !illegalReason(combat, combatant, item, entry, t, core, now));
+  if (entry.shape.type === "single") {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridFeet = combat.scene?.grid?.distance ?? 5;
+    targets = targets.filter((t) => core.pf2eDistanceFeet(combatant.token, t.token, gridSize, gridFeet) <= entry.shape.rangeFeet);
+  }
+  if (!targets.length) return noop;
+
+  // Spend the use: a counted frequency, a once-per-round or recharging ability.
+  const uses = item.system?.frequency?.value;
+  if (entry.frequency?.per === "day" && typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+  const recharge = entry.rechargeFormula ?? (entry.frequency?.per === "round" ? "1" : null);
+  if (recharge) await core.setAbilityRecharge(combat, combatant.id, core.actionItemSlug(item), recharge);
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2381: posting ${item.name} failed:`, err?.message ?? err);
+  }
+
+  const dc = entry.save.dc + inlineDcBonus(combatant.actor, core.actionItemSlug(item));
+  const lines = [];
+  const notes = [];
+  for (const target of targets) {
+    try {
+      const r = await resolveTarget(combat, combatant, item, entry, target, core, now, dc);
+      lines.push(r.line);
+      notes.push(...r.notes);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2381: ${item.name} against ${nameOf(target)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(target)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
+    }
+  }
+  notes.push(...entry.gmNotes);
+  return { performed: true, tone: "success", text: `${item.name}: ${lines.join("; ")}`, gmNote: notes.join("\n") };
+}

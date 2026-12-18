@@ -628,6 +628,8 @@ matched item as `handledElsewhere`.
 
 #2835 adds Stoke the Fervent (the Urdefhan Tormentor and High Tormentor) as two rows of the reviewed ally-area table (`data/npc-ally-area-effects.json`), with two optional entry fields: `durationRounds` (a dice string rolled once per use by `applyNpcAllyEffect` in `combat-leaves-4.mjs`, written into every created effect's `system.duration`) and `forcedStrike`. `forced-strike.mjs` (#2388: imports nothing; imported by `combat-leaves-2.mjs`, `combat-leaves-4.mjs` and `npc-ally-area-apply.mjs`) holds the pure half: the effect-source helpers (`withRolledDuration`, `withForcedStrikeFlag`, the marker `flags.pf2e-dungeon-crawl.forcedStrike`), `forcedStrikeOn(actor)` and `forcedStrikeCandidates`, which narrows a module-driven affected creature's candidates to Strikes (enemies, else a reachable ally, else End turn with a GM line) on its last action of a turn it has not attacked in. `withForcedStrike` (`combat-leaves-2.mjs`) is the thin wrapper `dungeon-combat.mjs` calls in the `withSustained` chain beside `withCompulsion`; `npc-ally-area-apply.mjs` adds the GM note for an affected creature the module does not drive.
 
+#2381 adds the ongoing-effect abilities (curses and lingering conditions). `npc-ongoing-effects.mjs` (#2388: imports only `npc-prose-table.mjs`'s `descriptionHash`) holds the reviewed table `data/npc-ongoing-effects.json` (schema `data/schema/npc-ongoing-effects.schema.json`; rows pinned by item name and `descriptionHash`), the loader, `ongoingOffered` and the record maths (`stackStep`, `decayStep`, `saveDue`). `npc-ongoing-execute.mjs` (imports `npc-ongoing-effects.mjs`, `curse.mjs` and `inline-dc-bonus.mjs`; the core hands it its collaborators in the frozen `ONGOING_CORE`) offers the `npcSelf` entries and applies a use: Will save, degree conditions and penalties, and the `flags.pf2e-dungeon-crawl.ongoing` record on a module effect (a #1096 curse record for the curses). `ongoing-schedule.mjs` (imports `npc-ongoing-effects.mjs` and `curse.mjs`; the deps come from `ONGOING_SCHEDULE_CORE`) runs the clock registered from `module.mjs`: repeat saves at turn start (rolled for AI creatures, a GM whisper for player characters), stacking decay on `updateWorldTime`, and Vanth's rise on a gained dying condition. `dungeon-combat.mjs` and `combat-leaves-3.mjs` import the table and executor, the latter only to skip the report-only save reader for a table-owned ability.
+
 #1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
 `data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
@@ -1611,6 +1613,8 @@ graph LR
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
     scripts_npc_nearby_creature_apply_mjs["npc-nearby-creature-apply.mjs"]
     scripts_npc_nearby_creature_mjs["npc-nearby-creature.mjs"]
+    scripts_npc_ongoing_effects_mjs["npc-ongoing-effects.mjs"]
+    scripts_npc_ongoing_execute_mjs["npc-ongoing-execute.mjs"]
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
     scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
     scripts_npc_own_state_mjs["npc-own-state.mjs"]
@@ -1656,6 +1660,7 @@ graph LR
     scripts_npc_two_strike_mjs["npc-two-strike.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
+    scripts_ongoing_schedule_mjs["ongoing-schedule.mjs"]
     scripts_ostentatious_reload_mjs["ostentatious-reload.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
     scripts_pack_links_mjs["pack-links.mjs"]
@@ -2039,6 +2044,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_combat_leaves_3_mjs --> scripts_light_of_avarice_mjs
   scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
@@ -2674,6 +2680,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
   scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
@@ -2984,6 +2992,7 @@ graph LR
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
+  scripts_module_mjs --> scripts_ongoing_schedule_mjs
   scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_arcane_cascade_type_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
@@ -3212,6 +3221,10 @@ graph LR
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_npc_nearby_creature_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ongoing_effects_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_curse_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_npc_move_trailing_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
@@ -3332,6 +3345,8 @@ graph LR
   scripts_npc_two_strike_mjs --> scripts_linked_effect_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_two_strike_save_mjs
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
+  scripts_ongoing_schedule_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_ongoing_schedule_mjs --> scripts_curse_mjs
   scripts_ostentatious_reload_mjs --> scripts_firearm_state_mjs
   scripts_ostentatious_reload_mjs --> scripts_combat_primitives_mjs
   scripts_ostentatious_reload_mjs --> scripts_dropped_weapon_mjs

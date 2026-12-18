@@ -2,6 +2,7 @@ import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.m
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
+import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // #2381
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
@@ -143,6 +144,7 @@ import {
   applyOverwhelmTurnStart, // #2229
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
+  ONGOING_SCHEDULE_CORE, // #2381
   sweepSustainedEffects,
   runSustainedTurnStart,
   runImprisonedTurnStart,
@@ -1560,6 +1562,8 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 // #2127: Mist Escape ends at the world-clock limit or when the combat is deleted.
 safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
+// #2381: the ongoing effects' clock (repeat saves, decay, Vanth's dying rule): updateWorldTime, a turn change and a gained condition.
+safeRegister("registerOngoingHooks", () => registerOngoingHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, deps: () => scheduleDeps(ONGOING_SCHEDULE_CORE) }));
 // #2240: Arcane Shroud ends with the stance (its effect deleted, a turn boundary).
 safeRegister("registerArcaneShroudHooks", () => registerArcaneShroudHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM }));
 // #2225: the damage type Arcane Cascade carries (a spell cast, then the stance entered the same turn), read by Meteoric Spellstrike.

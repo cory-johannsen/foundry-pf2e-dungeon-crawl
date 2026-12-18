@@ -1,0 +1,179 @@
+/**
+ * #2381: the clock of the ongoing-effect abilities (npc-ongoing-execute.mjs makes the record, this file runs what happens to it over time).
+ *
+ *  - A repeat save (Braincloud once per day, Dancer's Curse once per hour) is due when world time reaches the record's `nextSaveAt`. An AI-
+ *    controlled creature rolls it at the start of its turn (`runTurnStartSaves`, through the module's own save path): a pass ends exactly that
+ *    effect and the condition items it granted (a curse through #1096's `removeCurse`, so counteract and the curse card keep working); a
+ *    failure sets the next save one step on. A player character is never rolled for: one GM whisper ("<name> may attempt a new Will DC <n>
+ *    save against <ability>") and the next save one step on, at turn start or, outside combat, when world time passes it.
+ *  - A stacking value (the Caresses) falls by 1 at each 24 hours of world time (`decayStep`), and the effect ends at 0 (`runWorldTimeDecay`).
+ *  - Vanth's curse rises by 1 each time the target gains dying, to its maximum (`onConditionGained`); only a failure or critical failure does.
+ *
+ * Each decay, rise or end is posted as one line. The time base is world time, an owner-review point of the spec. This file never imports
+ * dungeon-combat.mjs (#2388): `deps` is { entryByKey(key), isAgentControlled(combatant), rollSave(combatant, { save, dc, traits }) -> degree |
+ * null, post(html), whisper(html), actors() -> actor[], worldTime() }.
+ */
+import { ongoingOf, saveDue, decayStep } from "./npc-ongoing-effects.mjs";
+import { curseOf, removeCurse } from "./curse.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+const nameOf = (actor) => actor?.name ?? actor?.id ?? "The creature";
+const titleCase = (s) => String(s).replace(/(^|-)([a-z])/g, (_m, a, b) => (a ? " " : "") + b.toUpperCase());
+const stepWords = (seconds) => (seconds % 86400 === 0 ? `${seconds / 86400 === 1 ? "once per day" : `every ${seconds / 86400} days`}` : seconds % 3600 === 0 ? `${seconds / 3600 === 1 ? "once per hour" : `every ${seconds / 3600} hours`}` : `every ${seconds} seconds`);
+
+/** Every module effect on `actor` carrying an ongoing record: `[{ effect, record }]`. */
+export function recordsOf(actor) {
+  return list(actor?.itemTypes?.effect).map((effect) => ({ effect, record: ongoingOf(effect) })).filter((r) => r.record);
+}
+
+/** The records on `actor` whose repeat save is due at world time `now`. */
+export function dueRepeatSaves(actor, now) {
+  return recordsOf(actor).filter(({ record }) => saveDue(record, now));
+}
+
+async function writeRecord(effect, record) {
+  if (typeof effect?.setFlag === "function") return effect.setFlag(MODULE_ID, "ongoing", record);
+  if (typeof effect?.update === "function") return effect.update({ [`flags.${MODULE_ID}.ongoing`]: record });
+  return null;
+}
+
+/** Ends `effect` and what it granted: a curse through #1096's removeCurse, anything else by deleting the effect and the condition items this
+ * use created. A condition the use only raised (it was there already) is lowered by the value the record gave it. */
+async function endOngoing(actor, effect, record, reason, deps) {
+  const granted = [...new Set([...(record.grantedItemIds ?? []), ...(curseOf(effect)?.grantedItemIds ?? [])])];
+  if (curseOf(effect)) {
+    await removeCurse(effect, { reason }, { announce: deps.post, whisper: deps.whisper });
+  } else {
+    const ids = granted.filter((id) => !actor.items?.get || actor.items.get(id));
+    await actor.deleteEmbeddedDocuments("Item", [effect.id, ...ids]);
+    await deps.post?.(`<p>${esc(record.sourceAbility)} on <strong>${esc(nameOf(actor))}</strong> ends (${esc(reason)}).</p>`);
+  }
+  for (const grant of record.grants ?? []) {
+    const cond = actor.getCondition?.(grant.slug);
+    if (cond && !granted.includes(cond.id) && grant.value) for (let i = 0; i < grant.value; i++) await actor.decreaseCondition?.(grant.slug);
+  }
+}
+
+/** Resolves one due save for `actor` (a creature `combatant` the module rolls for, or a whisper for a player character). */
+async function resolveDue(actor, combatant, { effect, record }, deps, now) {
+  const entry = deps.entryByKey?.(record.key);
+  if (!entry?.repeat) return;
+  const next = now + entry.repeat.everySeconds;
+  const name = nameOf(actor);
+  if (!deps.isAgentControlled(combatant)) {
+    await writeRecord(effect, { ...record, nextSaveAt: next });
+    await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (${stepWords(entry.repeat.everySeconds)}).</p>`);
+    return;
+  }
+  const outcome = await deps.rollSave(combatant, { save: record.save.stat, dc: record.save.dc, traits: record.traits ?? [] });
+  if (outcome === "success" || outcome === "criticalSuccess") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalSuccess" ? "critically succeeds" : "succeeds"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} ends.</p>`);
+    await endOngoing(actor, effect, record, "a new save passed", deps);
+  } else if (outcome === "failure" || outcome === "criticalFailure") {
+    await writeRecord(effect, { ...record, nextSaveAt: next });
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} stays (next save ${stepWords(entry.repeat.everySeconds)}).</p>`);
+  }
+}
+
+/** The start of `combatant`'s turn: every repeat save of theirs that is due. */
+export async function runTurnStartSaves(combat, combatant, deps) {
+  const actor = combatant?.actor;
+  if (!actor) return;
+  const now = deps.worldTime();
+  for (const due of dueRepeatSaves(actor, now)) {
+    try {
+      await resolveDue(actor, combatant, due, deps, now);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2381: ${due.record.sourceAbility}'s repeat save for ${nameOf(actor)} failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** World time has moved to `now`: every stacking value steps down, and a player character's due save is whispered to the GM. */
+export async function runWorldTimeDecay(now, deps) {
+  for (const actor of deps.actors?.() ?? []) {
+    for (const due of recordsOf(actor)) {
+      try {
+        const { effect, record } = due;
+        if (record.decay) {
+          const step = decayStep(record, now);
+          const was = Number(record.grants?.[0]?.value) || 0;
+          if (step.value !== was) {
+            const slug = record.grants[0].slug;
+            for (let i = 0; i < was - step.value; i++) await actor.decreaseCondition?.(slug);
+            const next = { ...record, grants: [{ slug, value: step.value }], decay: { ...record.decay, nextAt: step.nextAt } };
+            await writeRecord(effect, next);
+            await deps.post?.(`<p>${esc(nameOf(actor))}'s ${esc(titleCase(slug))} from ${esc(record.sourceAbility)} falls to ${step.value}.</p>`);
+            if (step.ended) await endOngoing(actor, effect, next, `the ${slug} value decayed to 0`, deps);
+            continue;
+          }
+        }
+        if (actor.type === "character" && saveDue(record, now)) await resolveDue(actor, { actor }, due, { ...deps, isAgentControlled: () => false }, now);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2381: the clock for ${nameOf(actor)} failed:`, err?.message ?? err);
+      }
+    }
+  }
+}
+
+/** `actor` gained the condition `slug`: Vanth's stupefied value rises by 1 (to its maximum) on each gain of dying, for a failure or critical failure. */
+export async function onConditionGained(actor, slug, deps) {
+  if (!actor || slug !== "dying") return;
+  for (const { effect, record } of recordsOf(actor)) {
+    const entry = deps.entryByKey?.(record.key);
+    if (!entry?.dyingRaise || !["failure", "criticalFailure"].includes(record.outcome)) continue;
+    const grantSlug = record.grants?.[0]?.slug;
+    const was = Number(record.grants?.[0]?.value) || 0;
+    const value = Math.min(entry.dyingRaise.max, was + 1);
+    if (!grantSlug || value === was) continue;
+    try {
+      const current = Number(actor.getCondition?.(grantSlug)?.value) || was;
+      if (value > current) await actor.increaseCondition?.(grantSlug, { value: value - current });
+      await writeRecord(effect, { ...record, grants: [{ slug: grantSlug, value }] });
+      await deps.post?.(`<p>${esc(nameOf(actor))}'s ${esc(titleCase(grantSlug))} from ${esc(record.sourceAbility)} rises to ${value} (it gained the dying condition).</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2381: raising ${record.sourceAbility} on ${nameOf(actor)} failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** Registers the three hooks (called once from module.mjs). `deps()` builds the deps bag (it may be async); only the active GM's client acts, once. */
+export function registerOngoingHooks(Hooks, { isActiveGM, deps }) {
+  Hooks.on("updateWorldTime", async (worldTime) => {
+    if (!isActiveGM()) return;
+    await runWorldTimeDecay(worldTime, await deps());
+  });
+  Hooks.on("updateCombat", async (combat, changes) => {
+    if (!isActiveGM() || (changes?.turn === undefined && changes?.round === undefined)) return;
+    await runTurnStartSaves(combat, combat?.combatant ?? null, await deps());
+  });
+  Hooks.on("createItem", async (item) => {
+    if (!isActiveGM() || item?.type !== "condition") return;
+    await onConditionGained(item.actor ?? item.parent ?? null, item.slug ?? item.system?.slug, await deps());
+  });
+}
+
+/**
+ * The deps bag the hooks run with, built from `core` (dungeon-combat.mjs's ONGOING_SCHEDULE_CORE, #2388): loadTable(), table(), rollSave(combatant,
+ * { save, dc, traits }), post(html), whisper(html). `actors()` is every creature that can carry a record: the world's actors and the actors of every
+ * scene's tokens (an unlinked token's synthetic actor is its own creature), each once.
+ */
+export async function scheduleDeps(core) {
+  await core.loadTable();
+  return {
+    entryByKey: (key) => list(core.table()).find((e) => e.key === key) ?? null,
+    isAgentControlled: (combatant) => combatant?.getFlag?.(MODULE_ID, "agentControlled") === true,
+    rollSave: core.rollSave,
+    post: core.post,
+    whisper: core.whisper,
+    worldTime: () => globalThis.game?.time?.worldTime ?? 0,
+    actors: () => {
+      const seen = new Map();
+      for (const actor of list(globalThis.game?.actors)) seen.set(actor.uuid ?? actor.id, actor);
+      for (const scene of list(globalThis.game?.scenes)) for (const token of list(scene?.tokens)) if (token?.actor) seen.set(token.actor.uuid ?? token.actor.id, token.actor);
+      return [...seen.values()];
+    },
+  };
+}

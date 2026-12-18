@@ -11,6 +11,7 @@ import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.
 import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
+import { ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs"; // #2353
 import { inMarkerHolds } from "./scene-marker.mjs";
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs";
@@ -175,6 +176,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   const readySingleTargetAbilities = [];
   for (const item of actorActionItems(combatant.actor)) {
     if (blindheimEntryFor(item, getBlindheimTable())) continue; // #2271: the Blindheim's Spotlight is the reviewed light switch, not a report-only area save
+    if (ongoingOffered(item, getOngoingTable())) continue; // #2381: a reviewed ongoing-effect text has its own offer, not a report-only save
     if (isLightOfAvariceAction(item)) continue; // #2353: the Nalfeshnee's Light of Avarice is the reviewed prose entry, not a report-only save
     const descriptor = parseSaveAbility(item);
     if (!descriptor) continue;

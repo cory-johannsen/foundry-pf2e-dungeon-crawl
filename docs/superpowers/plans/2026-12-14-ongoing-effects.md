@@ -83,11 +83,11 @@ Type branches: AI versus player-controlled target; first application versus a re
 **Interfaces:**
 - Produces: the table row shape and the five pure functions above; none touches Foundry globals.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read the 14 abilities' items from the world; print each hash against the table above, `system.actions.value`, `system.frequency` and traits; `fromUuid` the three bestiary effects and print their `system.duration` and `system.rules`. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `stackStep` follows each row's numbers (Lamia: 1, 2, 3, 4, 4; Ishti and the Matriarch with +2 on a critical failure up to 4); `decayStep` reduces by 1 at each 86400-second step, never below 0, and reports `ended` at 0; `extendStep` adds the round; `saveDue` is true only at or after `nextSaveAt`. Run `npx vitest run tests/npc-ongoing-effects.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2381): the ongoing-effects table and record maths`.
+- [x] **Step 1 (live gate, worker, read-only):** read the 14 abilities' items from the world; print each hash against the table above, `system.actions.value`, `system.frequency` and traits; `fromUuid` the three bestiary effects and print their `system.duration` and `system.rules`. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `stackStep` follows each row's numbers (Lamia: 1, 2, 3, 4, 4; Ishti and the Matriarch with +2 on a critical failure up to 4); `decayStep` reduces by 1 at each 86400-second step, never below 0, and reports `ended` at 0; `extendStep` adds the round; `saveDue` is true only at or after `nextSaveAt`. Run `npx vitest run tests/npc-ongoing-effects.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2381): the ongoing-effects table and record maths`.
 
 ---
 
@@ -102,10 +102,10 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Consumes: Task 1's entry and record shapes.
 - Produces: `executeOngoing(ctx, deps) -> { performed, text, gmNote? }`; the created effect carries `flags.pf2e-dungeon-crawl.ongoing` as in Global Constraints.
 
-- [ ] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): each degree of each ability gives its conditions, values, durations and immunity (Braincloud unlimited Stupefied 2; Dancer's Clumsy 1 and Stupefied 1 and a 24-hour immunity; Vanth's four degrees with a permanent critical failure; All Becomes Flame's three durations as a curse record; Isolating Words 1 minute or permanent; Hurtful Critique through its effect; Wrath of Fate indefinite Slowed 1; the Lamia stack's first application); an immune target is skipped; nothing is spent when no legal target exists; the GM notes are on the card. Run `npx vitest run tests/npc-ongoing-execute.test.mjs`: FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass**, plus `tests/curse.test.mjs` and `tests/save-outcome-effects.test.mjs` (neighbours; `ls tests | grep -i "curse\|save-outcome"`). PASS.
-- [ ] **Step 4: Commit** `feat(#2381): apply ongoing effects`.
+- [x] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): each degree of each ability gives its conditions, values, durations and immunity (Braincloud unlimited Stupefied 2; Dancer's Clumsy 1 and Stupefied 1 and a 24-hour immunity; Vanth's four degrees with a permanent critical failure; All Becomes Flame's three durations as a curse record; Isolating Words 1 minute or permanent; Hurtful Critique through its effect; Wrath of Fate indefinite Slowed 1; the Lamia stack's first application); an immune target is skipped; nothing is spent when no legal target exists; the GM notes are on the card. Run `npx vitest run tests/npc-ongoing-execute.test.mjs`: FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass**, plus `tests/curse.test.mjs` and `tests/save-outcome-effects.test.mjs` (neighbours; `ls tests | grep -i "curse\|save-outcome"`). PASS.
+- [x] **Step 4: Commit** `feat(#2381): apply ongoing effects`.
 
 ---
 
@@ -116,11 +116,11 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Modify: `scripts/npc-ongoing-execute.mjs` (Task 2's file): a repeat application of a stacking entry calls `stackStep`; `scripts/module.mjs` (one registration line for the `updateWorldTime` hook and the turn-start call), `scripts/dungeon-combat.mjs` (one call-through line)
 - Test: `tests/ongoing-schedule.test.mjs` (new)
 
-- [ ] **Step 1 (live gate, worker, read-only):** read a creature's `dying` gain through the real condition hook and print the event the module sees; read `game.time.worldTime` before and after a time advance. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** an AI-controlled target with a due Will save rolls it at turn start; a pass ends only this source's effect (Braincloud once per day, Dancer's once per hour); a player-controlled target gets one GM whisper and no roll; a not-yet-due save rolls nothing; Vanth's stupefied value rises by 1 on each gain of dying up to the cap (4, or 6 for the Warrior) and a permanent critical failure never expires; the Lamia stack rises and decays by 1 per 24 hours of world time and the effect ends at 0. Run `npx vitest run tests/ongoing-schedule.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2381): ongoing-effect schedule`.
+- [x] **Step 1 (live gate, worker, read-only):** read a creature's `dying` gain through the real condition hook and print the event the module sees; read `game.time.worldTime` before and after a time advance. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** an AI-controlled target with a due Will save rolls it at turn start; a pass ends only this source's effect (Braincloud once per day, Dancer's once per hour); a player-controlled target gets one GM whisper and no roll; a not-yet-due save rolls nothing; Vanth's stupefied value rises by 1 on each gain of dying up to the cap (4, or 6 for the Warrior) and a permanent critical failure never expires; the Lamia stack rises and decays by 1 per 24 hours of world time and the effect ends at 0. Run `npx vitest run tests/ongoing-schedule.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2381): ongoing-effect schedule`.
 
 ---
 
