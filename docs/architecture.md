@@ -626,6 +626,8 @@ matched item as `handledElsewhere`.
 
 #2832 adds the Obcisidaemon's Consume Soul. `consume-soul.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `CONSUME_SOUL_CORE`; it imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`) holds the reviewed table `data/npc-consume-soul.json` (schema `data/schema/npc-consume-soul.schema.json`; one entry pinned by item name and `descriptionHash`), the loader, `soulEntryFor`, the AI's mode choice (`chooseSoulMode`: Healing at or below half HP and never blocked by a marker, else Empower Weapon with the rune the nearest foe is weakest to, else Empower Spell; the same Empower is not re-offered while its `consumeSoul` marker effect lasts), the one `npcSelf` entry it offers (`consumeSoulEntries`) and the executor (`executeConsumeSoul`: Healing through `applyNpcSelfHeal`, or a module effect with a `status` FlatModifier or an `AdjustStrike` rune rule scoped to the weapon's item id, ending at the end of the creature's next turn).
 
+#2835 adds Stoke the Fervent (the Urdefhan Tormentor and High Tormentor) as two rows of the reviewed ally-area table (`data/npc-ally-area-effects.json`), with two optional entry fields: `durationRounds` (a dice string rolled once per use by `applyNpcAllyEffect` in `combat-leaves-4.mjs`, written into every created effect's `system.duration`) and `forcedStrike`. `forced-strike.mjs` (#2388: imports nothing; imported by `combat-leaves-2.mjs`, `combat-leaves-4.mjs` and `npc-ally-area-apply.mjs`) holds the pure half: the effect-source helpers (`withRolledDuration`, `withForcedStrikeFlag`, the marker `flags.pf2e-dungeon-crawl.forcedStrike`), `forcedStrikeOn(actor)` and `forcedStrikeCandidates`, which narrows a module-driven affected creature's candidates to Strikes (enemies, else a reachable ally, else End turn with a GM line) on its last action of a turn it has not attacked in. `withForcedStrike` (`combat-leaves-2.mjs`) is the thin wrapper `dungeon-combat.mjs` calls in the `withSustained` chain beside `withCompulsion`; `npc-ally-area-apply.mjs` adds the GM note for an affected creature the module does not drive.
+
 #1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
 `data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
@@ -1504,6 +1506,7 @@ graph LR
     scripts_flash_web_mjs["flash-web.mjs"]
     scripts_flurry_of_blows_logic_mjs["flurry-of-blows-logic.mjs"]
     scripts_flurry_of_blows_mjs["flurry-of-blows.mjs"]
+    scripts_forced_strike_mjs["forced-strike.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
     scripts_form_strikes_mjs["form-strikes.mjs"]
     scripts_frequency_refill_mjs["frequency-refill.mjs"]
@@ -1989,6 +1992,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_leaves_2_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_leaves_2_mjs --> scripts_forced_strike_mjs
   scripts_combat_leaves_2_mjs --> scripts_action_tracker_log_mjs
   scripts_combat_leaves_2_mjs --> scripts_mount_mjs
   scripts_combat_leaves_2_mjs --> scripts_form_state_mjs
@@ -2125,6 +2129,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_defence_mjs
+  scripts_combat_leaves_4_mjs --> scripts_forced_strike_mjs
   scripts_combat_leaves_4_mjs --> scripts_spotlight_designation_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_abilities_mjs
@@ -3137,6 +3142,7 @@ graph LR
   scripts_npc_ability_parse_mjs --> scripts_sustained_effects_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_random_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_save_outcome_parse_mjs
+  scripts_npc_ally_area_apply_mjs --> scripts_forced_strike_mjs
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
