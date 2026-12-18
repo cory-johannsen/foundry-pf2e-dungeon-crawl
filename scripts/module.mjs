@@ -392,7 +392,7 @@ Hooks.once("init", () => {
     name: "PF2EDC.Settings.PhysicalDice.Name",
     hint: "PF2EDC.Settings.PhysicalDice.Hint",
     scope: "client",
-    config: true,
+    config: false, // shown with the player-side prompt (Task 2); until then nothing answers a request
     type: Boolean,
     default: false,
   });
@@ -400,7 +400,7 @@ Hooks.once("init", () => {
     name: "PF2EDC.Settings.PhysicalDiceTimeout.Name",
     hint: "PF2EDC.Settings.PhysicalDiceTimeout.Hint",
     scope: "world",
-    config: true,
+    config: false, // shown with the player-side prompt (Task 2)
     type: Number,
     default: DEFAULT_TIMEOUT_SECONDS,
     range: { min: MIN_TIMEOUT_SECONDS, max: 600, step: 5 },
