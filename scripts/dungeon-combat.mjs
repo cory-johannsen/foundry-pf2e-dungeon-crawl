@@ -4935,7 +4935,9 @@ export { immuneToCriticalHits };
  */
 export async function computeNpcSelfEntries(combat, combatant, actionsRemaining) {
   const actor = combatant?.actor;
-  if (actor?.type !== "npc") return [];
+  // #2846: a complex hazard (Zogototaru, a `hazard` actor in the pack) acts on its own turn; it is offered only its reviewed area-degree abilities.
+  const isHazard = actor?.type === "hazard";
+  if (actor?.type !== "npc" && !isHazard) return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   await loadTimedTable(); // #1743: ... and the timed self-state table
   await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
@@ -4972,6 +4974,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const entries = [];
   for (const item of actorActionItems(actor)) {
     try {
+      if (isHazard && !areaDegreeEntryFor(item, getAreaDegreeTable())) continue; // #2846
       // #1674: Inhabit Body / Abandon Body are recognized from the reviewed table, not the prose.
       const inhabit = inhabitEntryFor(item, inhabitTable);
       if (inhabit) {
