@@ -79,7 +79,7 @@ describe("elementalFormRank (#1857)", () => {
 
 describe.skipIf(!HAVE_DATA)("the shipped entry against the real 8.7.2 data", () => {
   it("is the one reviewed kineticist entry, gated on the deactivated gate", () => {
-    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce"]);
+    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration"]);
     expect(FEAT_STATE_META["elemental-transformation"]).toEqual({
       requires: [{ type: "gateDeactivated" }],
       spellEffectSelf: { effectUuid: EFFECT_UUID, choiceFlag: "spellEffectElementalForm" },

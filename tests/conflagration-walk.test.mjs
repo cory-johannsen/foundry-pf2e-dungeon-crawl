@@ -107,6 +107,16 @@ describe("pickDestination", () => {
     pickDestination({ ...base, footprint: { gw: 2, gh: 2 }, flameCells: [{ gx: 6, gy: 6 }], free: (cell) => { asked.push(cell); return true; } });
     expect(asked.every((c) => !(c.gx <= 6 && c.gx + 1 >= 6 && c.gy <= 6 && c.gy + 1 >= 6))).toBe(true);
   });
+  it("ties on distance break on the lowest row, then the lowest column", () => {
+    expect(pickDestination({ ...base, flameCells: [{ gx: 0, gy: 0 }] })).toEqual({ gx: 1, gy: 0 }); // (1,0), (0,1) and (1,1) are 5 ft away: row 0 wins
+  });
+  it("never stands on any flame square when several are adjacent (the other flame is skipped)", () => {
+    expect(pickDestination({ ...base, flameCells: [{ gx: 0, gy: 0 }, { gx: 1, gy: 0 }] })).toEqual({ gx: 0, gy: 1 });
+  });
+  it("rejects a far diagonal: 24 squares each way is 180 ft by the 5-10-5 count", () => {
+    expect(pickDestination({ ...base, flameCells: [{ gx: 24, gy: 24 }] })).toBeNull();
+    expect(pickDestination({ ...base, flameCells: [{ gx: 13, gy: 13 }] })).toEqual({ gx: 12, gy: 12 }); // 90 ft
+  });
   it("never offers the current cell", () => {
     expect(pickDestination({ ...base, start: { gx: 4, gy: 3 }, flameCells: [{ gx: 5, gy: 3 }] })).not.toEqual({ gx: 4, gy: 3 });
   });

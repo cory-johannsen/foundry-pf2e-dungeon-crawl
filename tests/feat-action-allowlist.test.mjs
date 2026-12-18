@@ -111,11 +111,11 @@ describe("state metadata (#1120)", () => {
   };
 
   it("ships the owner-approved Dizzying Spell (#1120), Reach Spell (#1856) and Elemental Transformation (#1857): no kinetic impulse, nothing else", () => {
-    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["clear-as-air", "dizzying-spell", "elemental-transformation", "fresh-produce", "reach-spell"]);
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["clear-as-air", "dizzying-spell", "elemental-transformation", "fresh-produce", "reach-spell", "walk-through-the-conflagration"]);
     expect(FEAT_STATE_META["dizzying-spell"]).toEqual({ modification: DIZZYING });
     expect(FEAT_STATE_META["reach-spell"]).toEqual({ modification: REACH });
     expect(featStateMeta("reach-spell")).toEqual({ modification: REACH });
-    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce"]); // #1857 Elemental Transformation; #2167 Clear as Air and #2170 Fresh Produce, the modelled impulses
+    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration"]); // #1857 Elemental Transformation; #2167 Clear as Air #2170 Fresh Produce and #2168 Walk Through the Conflagration, the modelled impulses
     expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell"]);
   });
   it("the real Dizzying Spell text from the pf2e pack parses to the spellshape descriptor", () => {

@@ -32,6 +32,7 @@ import { splitAbilityBlocks, renderPlain } from "./npc-self-parse.mjs";
 import { explainTargetedFeat, classifyElementalTransformation } from "./feat-action-shapes.mjs";
 import { CLEAR_AS_AIR_SLUG, isReviewedClearAsAir } from "./clear-as-air.mjs";
 import { FRESH_PRODUCE_SLUG, isReviewedFreshProduce } from "./fresh-produce.mjs";
+import { CONFLAGRATION_SLUG, isReviewedConflagration } from "./conflagration-walk.mjs";
 import { KINETIC_ELEMENTS, KINETIC_STATE_TEXT_RE, kineticRequiresHold, parseStateRequirement } from "./kinetic-requires.mjs";
 
 export { KINETIC_ELEMENTS, kineticRequiresHold };
@@ -150,7 +151,7 @@ export async function markJunctionUsed(actor, round) {
  */
 export const IMPULSE_STATE_REASONS = Object.freeze({
   "clear-as-air": "its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2167)",
-  "walk-through-the-conflagration": "teleports between open flames in the aura; needs open-flame detection on the scene (#2168)",
+  "walk-through-the-conflagration": "its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2168)",
   "two-element-infusion": "an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169)",
   "fresh-produce": "its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2170)",
   "crawling-fire": "summons a creature (a fire that crawls), which an impulse cannot yet request from the summon machinery; reason only, no ticket",
@@ -223,6 +224,8 @@ export function classifyImpulseState(entry) {
     if (entry.slug === CLEAR_AS_AIR_SLUG && isReviewedClearAsAir(entry.description)) return { outcome: "parses-with-state", shape: "conditionSelf", requires: [{ type: "auraActive" }, { type: "elementIs", element: "air" }] };
     // #2170: Fresh Produce's reviewed text (the description hash) reduces to the producePlant shape.
     if (entry.slug === FRESH_PRODUCE_SLUG && isReviewedFreshProduce(entry.description)) return { outcome: "parses-with-state", shape: "producePlant", requires: [{ type: "auraActive" }, { type: "elementIs", element: "wood" }] };
+    // #2168: Walk Through the Conflagration's reviewed text (the description hash) reduces to the conflagration shape.
+    if (entry.slug === CONFLAGRATION_SLUG && isReviewedConflagration(entry.description)) return { outcome: "parses-with-state", shape: "conflagration", requires: [{ type: "auraActive" }, { type: "elementIs", element: "fire" }] };
     const effectText = renderPlain(blocks.effect);
     if (KINETIC_STATE_TEXT_RE.test(effectText)) return { outcome: "impulse-state", reason: impulseStateReason(entry.slug) ?? "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)" };
     // Rules-implied gating: an impulse can't be used with the aura down, and is

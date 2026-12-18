@@ -427,6 +427,7 @@ import { shapedUnlocks } from "./kinetic-aura-unlock.mjs"; // #2915
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { blastEntries, executeElementalBlast } from "./elemental-blast.mjs"; // #2494
+import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
   REACTION_DECISION_TIMEOUT_MS,
   reactionItemsFor,
@@ -5597,7 +5598,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
       // "does it unlock something" check.
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
-      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf" || descriptor.shape === "conditionSelf" || descriptor.shape === "producePlant") continue; // #1120/#1857/#2167/#2170: offered by computeSpellshapeEntries / computeElementalTransformationEntries / computeClearAsAirEntries / computeFreshProduceEntries
+      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf" || descriptor.shape === "conditionSelf" || descriptor.shape === "producePlant" || descriptor.shape === "conflagration") continue; // #1120/#1857/#2167/#2168/#2170: offered by computeSpellshapeEntries / computeElementalTransformationEntries / computeClearAsAirEntries / computeFreshProduceEntries / computeConflagrationEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
@@ -7379,6 +7380,7 @@ async function buildPendingAgentTurn(combat, timer) {
     elementalBlastEntries: blastEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt), // #2494: Elemental Blast (fail-closed, never throws)
     freshProduceEntries: computeFreshProduceEntries(combat, combatant, turnState), // #2170: Fresh Produce (grow a healing piece for a creature in the aura)
     eatProduceEntries: computeEatProduceEntries(combatant.actor, turnState), // #2170: eat the Fresh Produce this creature holds
+    conflagrationEntries: computeConflagrationEntries(combat, combatant, turnState), // #2168: Walk Through the Conflagration (a teleport beside an open flame, a fire whorl before or after)
     // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
     reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     // #1390: the reviewed Gunslinger feats (Reloading Strike, Running Reload, Phalanx Breaker, Warning Shot).
@@ -15343,6 +15345,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "elementalBlast") return executeElementalBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2494
   if (candidate.kind === "freshProduce") return executeFreshProduceFeat(combat, combatant, candidate); // #2170
   if (candidate.kind === "eatProduce") return executeEatProduce(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero }); // #2170 (the defeat seam, for vitality damage to an undead eater)
+  if (candidate.kind === "conflagration") return executeConflagrationFeat(combat, combatant, candidate, { rollNpcAbilitySave, applyBasicSaveDamage }); // #2168
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586
