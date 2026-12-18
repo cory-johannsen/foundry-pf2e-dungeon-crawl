@@ -65,6 +65,7 @@ import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } fr
 import { endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { startRage, frenzyEntryFor, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages } from "./npc-rage-execute.mjs";
 import { applyFatiguedAfter } from "./timed-fatigued.mjs"; // #2703
+import { applyTempHpLockout } from "./rage-temp-lockout.mjs"; // #2834
 import { candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene, setFireController } from "./fire-sources.mjs";
 import { liveMinionsOf, summonRecordOf, resolveSummonChoice, summonSpellCreatures } from "./npc-summon.mjs";
@@ -4311,6 +4312,7 @@ export function rageDeps(combat = null) {
     now: () => globalThis.game?.time?.worldTime,
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
     applyFatigued: applyFatiguedAfter, // #2703: the entry's own Fatigued duration (null = none stated: indefinite)
+    applyTempHpLockout, // #2834: the Drunkard's "can't gain temporary HP from this action for 1 minute"
     // The cooldown runs on the combat flag the other recharges use, keyed by the rage item's slug.
     startCooldown: async (actor, record, entry) => {
       const fight = combat ?? timedCombatOf(actor);

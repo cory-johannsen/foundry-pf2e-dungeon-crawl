@@ -248,6 +248,7 @@ const GROUPS = [
         "scripts/npc-rage.mjs",
         "scripts/npc-rage-execute.mjs",
         "scripts/timed-fatigued.mjs",
+        "scripts/rage-temp-lockout.mjs", // #2834
         "scripts/pc-corpses.mjs",
         "scripts/corpse-cleanup.mjs",
         "scripts/corpselight.mjs",

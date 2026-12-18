@@ -41,6 +41,14 @@
         },
         {
           "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["drunk"] }
+          }
+        },
+        {
+          "type": "object",
           "required": ["type", "sense"],
           "additionalProperties": false,
           "properties": {
@@ -55,7 +63,7 @@
       "required": ["applies"],
       "additionalProperties": false,
       "properties": {
-        "applies": { "enum": ["melee", "strike", "weapon"] },
+        "applies": { "enum": ["melee", "strike", "weapon", "nonRanged"] },
         "weaponMatch": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "bonus": { "type": "integer", "minimum": 1 },
         "damageType": { "type": "string", "minLength": 1 },
@@ -118,6 +126,7 @@
         "durationSeconds": { "type": "integer", "minimum": 1 },
         "fatiguedAfter": { "type": "boolean" },
         "fatiguedSeconds": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] },
+        "tempHpLockoutSeconds": { "type": "integer", "minimum": 1 },
         "cooldown": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^([1-9][0-9]*|[1-9][0-9]?d[1-9][0-9]?\\*[1-9][0-9]*)$" }] },
         "reviewer": { "type": "string", "minLength": 10 },
         "triggered": { "enum": [true] },

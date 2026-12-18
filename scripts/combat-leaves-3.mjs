@@ -14,7 +14,7 @@ import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; //
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs"; // #2353
 import { inMarkerHolds } from "./scene-marker.mjs";
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs";
-import { bleedingNearbyInCombat } from "./npc-rage.mjs"; // #2260
+import { bleedingNearbyInCombat, SOBER_FLAG } from "./npc-rage.mjs"; // #2260, #2834
 import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest } from "./npc-nearby-creature.mjs";
 import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.mjs";
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
@@ -1013,6 +1013,8 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     }
     case "dealtDamageSince":
       return dealtDamageSince(eventsOfCtx(ctx)); // #2833: Bully's Rage: damage dealt this turn or last (creature-events.mjs)
+    case "drunk":
+      return (actor?.getFlag?.(MODULE_ID, SOBER_FLAG) ?? actor?.flags?.[MODULE_ID]?.[SOBER_FLAG]) !== true; // #2834: drunk unless the GM marked the creature sober
     case "damageTaken":
       return hasTakenDamage(actor, ctx.combat); // #2833: Fanatical Frenzy: the per-combat record (damage-taken-record.mjs)
     // #1686: the own-state predicates (npc-own-state.mjs) read the held items, HP and turn state.

@@ -14,6 +14,10 @@ import { conditionItemUuid } from "./condition-uuid.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const RAGE_MARKER_SLUG = "module-rage";
 export const RAGE_FLAG = "rage";
+/** #2834: the Drunkard's text bars the rage's temporary HP for a minute after it ends: the module effect that marks it (its slug and
+ * its flag under the module id) and the check the temp HP grant makes. */
+export const RAGE_TEMP_LOCKOUT_SLUG = "module-rage-temp-lockout"; // dispatcher-approved naming (#2834)
+export const RAGE_TEMP_LOCKOUT_FLAG = "tempHpLockout"; // dispatcher-approved naming (#2834)
 export const END_CONDITIONS = Object.freeze(["duration", "noPerceivedEnemies", "unconscious", "combatEnd"]);
 /** What a raging creature may still do among concentrate actions, as the item's own text words it: `none` has
  * no ban, `all` bans every concentrate action, the rest keep exactly Seek, rage-trait actions and/or Casting a
@@ -28,7 +32,8 @@ const BAN_ALLOWS = Object.freeze({
   exceptSeekRageAndCast: ["seek", "rage", "cast"],
 });
 export const CONCENTRATE_BANS = Object.freeze(Object.keys(BAN_ALLOWS));
-const APPLIES = Object.freeze(["melee", "strike", "weapon"]);
+/** `nonRanged` (#2834): every Strike that is not ranged, the Drunkard item's own `strike-damage` + `{not: "ranged"}` shape. */
+const APPLIES = Object.freeze(["melee", "strike", "weapon", "nonRanged"]);
 const REQUIREMENT_TYPES = Object.freeze(["notHasCondition", "hasCondition"]);
 /** #2260: a requirement that reads the scene, not a condition: a creature taking bleed damage within the actor's own
  * range of the named sense (Scent of Blood). The only sense a reviewed entry may name is scent. */
@@ -80,8 +85,16 @@ function triggerProblems(t) {
  * encounter (Fanatical Frenzy). No other field. */
 export const DAMAGE_TAKEN = "damageTaken";
 
+/** #2834: "The drunkard is drunk" (the Drunkard's Drunken Rage). The module tracks no drunk state: it holds unless the GM marked the
+ * creature sober (the actor flag `sober`, see combat-leaves-3.mjs). No other field. */
+export const DRUNK = "drunk";
+/** #2834: the actor flag (under the module id) the GM sets to true to mark a creature sober. dispatcher-approved naming (#2834): the rules
+ * text has no such mechanism, and the module tracks no drunk state; this is the only way a creature stops being "drunk". */
+export const SOBER_FLAG = "sober";
+
 function requirementValid(r) {
   if (!isObj(r)) return false;
+  if (r.type === DRUNK) return Object.keys(r).length === 1;
   if (r.type === DAMAGE_TAKEN) return Object.keys(r).length === 1;
   if (r.type === BLEEDING_NEARBY) return BLEEDING_SENSES.includes(r.sense) && Object.keys(r).length === 2;
   return REQUIREMENT_TYPES.includes(r.type) && typeof r.slug === "string" && r.slug !== "" && r.sense === undefined;
@@ -95,7 +108,7 @@ function entryProblems(e) {
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be 0-3");
   if (typeof e.startsRage !== "boolean") p.push("startsRage must be a boolean");
-  if (!Array.isArray(e.requirements) || !e.requirements.every(requirementValid)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug, ${DAMAGE_TAKEN} alone or ${BLEEDING_NEARBY} with a sense (${BLEEDING_SENSES.join("/")})`);
+  if (!Array.isArray(e.requirements) || !e.requirements.every(requirementValid)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug, ${DAMAGE_TAKEN} alone, ${DRUNK} alone or ${BLEEDING_NEARBY} with a sense (${BLEEDING_SENSES.join("/")})`);
   const t = e.tempHp;
   if (!(t === null || nonNegInt(t) || (isObj(t) && t.formula === "level+con"))) p.push("tempHp must be a non-negative integer, { formula: \"level+con\" } or null");
   const ac = e.ac;
@@ -118,6 +131,8 @@ function entryProblems(e) {
   // #2703: how long the Fatigued lasts, from the text; null = the text states no duration (it stays until removed).
   if (e.fatiguedAfter === true && !(e.fatiguedSeconds === null || posInt(e.fatiguedSeconds))) p.push("fatiguedSeconds must be null (no stated duration) or a positive integer when fatiguedAfter is true");
   else if (e.fatiguedAfter !== true && e.fatiguedSeconds !== undefined) p.push("fatiguedSeconds needs fatiguedAfter: true");
+  // #2834: "can't gain temporary HP from this action for 1 minute" once the rage ends (the Drunkard): seconds of lockout.
+  if (e.tempHpLockoutSeconds !== undefined && !posInt(e.tempHpLockoutSeconds)) p.push("tempHpLockoutSeconds must be a positive integer");
   if (!(e.cooldown === null || COOLDOWN_RE.test(String(e.cooldown)))) p.push("cooldown must be null, a round count or <dice>*<n>");
   if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
   // #1669: a triggered frenzy is offered only through the reaction framework (never as a self action), on `trigger`.
@@ -187,8 +202,14 @@ export function rageEntryFor(item, table = getRageTable()) {
 const levelOf = (actor) => actor?.level ?? actor?.system?.details?.level?.value ?? 0;
 const conModOf = (actor) => actor?.system?.abilities?.con?.mod ?? actor?.abilities?.con?.mod ?? 0;
 
+/** #2834: whether `actor` carries a live (not expired) lockout effect: an effect in `actor.itemTypes.effect` (an Array) with the lockout flag. */
+export function tempHpLockedOut(actor) {
+  return Array.from(actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.[RAGE_TEMP_LOCKOUT_FLAG] && e.isExpired !== true);
+}
+
 /** The temp HP the entry grants `actor`: its number, "level plus Constitution modifier", or 0. */
 export function grantedTempHp(entry, actor) {
+  if (entry?.tempHpLockoutSeconds && tempHpLockedOut(actor)) return 0; // #2834: inside the lockout minute the rage gives no temp HP
   const t = entry?.tempHp;
   if (t && typeof t === "object") return Math.max(0, levelOf(actor) + conModOf(actor));
   return Number.isFinite(t) && t > 0 ? t : 0;
@@ -249,7 +270,10 @@ const tag = (rule) => ({ ...rule, slug: RAGE_MARKER_SLUG });
 function damageRules(d) {
   const selector = d.applies === "melee" ? "melee-strike-damage" : d.applies === "weapon" ? `${d.weaponMatch}-damage` : "strike-damage";
   const out = [];
-  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus, ...(d.damageType ? { damageType: d.damageType } : {}) }));
+  // The item's own `self:effect:rage` predicate part is left out: this effect's slug is RAGE_MARKER_SLUG, so pf2e's roll option is
+  // `self:effect:module-rage` and it would never match; the effect lives only while raging, which that part tested.
+  const predicate = d.applies === "nonRanged" ? { predicate: [{ not: "ranged" }] } : {};
+  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus, ...predicate, ...(d.damageType ? { damageType: d.damageType } : {}) }));
   if (d.agileHalved) out.push(tag({ key: "AdjustModifier", selector, mode: "multiply", predicate: ["item:trait:agile"], priority: 95, value: 0.5 }));
   if (d.dice) {
     const [, n, die] = /^(\d+)(d\d+)/.exec(d.dice.formula);
@@ -290,9 +314,7 @@ export const RAGE_ABILITY_NAMES = Object.freeze([
 
 /** Rows of this family reviewed and left out (owned by #1586): each needs a requirement the self-ability
  * grammar cannot evaluate, so offering it would have the AI rage when it should not. Pinned by hash. */
-export const LEFT_OUT_RAGE = Object.freeze([
-  { name: "Drunken Rage", actor: "Drunkard", descriptionHash: "0d98c7b5323cc0", owner: 1586, reason: "requires that the creature is drunk and ends when it sobers up (the module tracks neither)" },
-]);
+export const LEFT_OUT_RAGE = Object.freeze([]); // #2834: the Drunkard's Drunken Rage is modeled now (the last row that was left out)
 
 /** The `parseSelfAbility` descriptor for an entry: family `rage`; the executor (npc-rage-execute.mjs) reads
  * everything else from the entry by `entryKey`. */
@@ -339,7 +361,7 @@ export function describeRage(entry, actor = null) {
   else if (entry.ac?.absolute !== undefined) gains.push(`AC ${entry.ac.absolute}`);
   if (entry.speedBonusFeet) gains.push(`+${entry.speedBonusFeet} ft Speed`);
   for (const d of entry.damage ?? []) {
-    const what = d.applies === "melee" ? "melee" : d.applies === "weapon" ? d.weaponMatch : "Strike";
+    const what = d.applies === "melee" ? "melee" : d.applies === "nonRanged" ? "non-ranged" : d.applies === "weapon" ? d.weaponMatch : "Strike";
     const parts = [d.bonus !== undefined ? `${d.bonus}${d.damageType ? ` ${d.damageType}` : ""}` : null, d.dice ? `${d.dice.formula} ${d.dice.type}` : null, d.persistent ? `${d.persistent.formula} persistent ${d.persistent.type}` : null].filter(Boolean);
     gains.push(`+${parts.join(" and +")} damage with ${what} attacks`);
   }
@@ -347,15 +369,21 @@ export function describeRage(entry, actor = null) {
   for (const m of entry.modifiers ?? []) gains.push(`${signed(m.value)} ${m.selector}${m.predicate?.includes("item:category:unarmed") ? " (unarmed Strikes only)" : ""}`);
   for (const slug of entry.grantsConditions ?? []) gains.push(`becomes ${slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("-")}`);
   const ends = ["after 1 minute", ...entry.endsWhen.filter((c) => ENDS_WORDS[c]).map((c) => `when ${ENDS_WORDS[c]}`)];
-  const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null].filter(Boolean);
+  const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null, entry.tempHpLockoutSeconds ? `then no temporary HP from it for ${entry.tempHpLockoutSeconds / 60} minute${entry.tempHpLockoutSeconds === 60 ? "" : "s"}` : null].filter(Boolean);
   const bits = [
     `starts a rage: ${gains.join(", ")}`,
     describeBan(entry),
     entry.noVoluntaryStop ? "can't stop raging by choice" : null,
     `ends ${ends.join(", ")}`,
+    soberNote(entry),
     ...after,
   ].filter(Boolean);
   return bits.join("; ");
+}
+
+/** #2834: the note a rage that ends when "the drunkard sobers up" carries (the module does not track sobering), or null. */
+export function soberNote(entry) {
+  return entry?.requirements?.some((r) => r?.type === DRUNK) ? "it ends if the drunkard sobers up: the GM ends the rage by hand" : null;
 }
 
 const FRENZY_LIMBS = Object.freeze({ "melee-strike": "melee Strikes" });

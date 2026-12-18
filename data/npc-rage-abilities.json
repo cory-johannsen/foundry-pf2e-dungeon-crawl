@@ -144,6 +144,44 @@
       "reviewer": "Text read against the real pf2e item (Drunken Brawler). temp HP 4 is from the text (the item's rules carry none); ends fatigued, loses the rage's temp HP, 1 minute before raging again."
     },
     {
+      "key": "drunken-rage|drunkard",
+      "name": "Drunken Rage",
+      "descriptionHash": "0d98c7b5323cc0",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        },
+        {
+          "type": "drunk"
+        }
+      ],
+      "tempHp": 6,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "nonRanged",
+          "bonus": 4
+        }
+      ],
+      "concentrateBan": "exceptSeek",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "tempHpLockoutSeconds": 60,
+      "reviewer": "Text read against the real pf2e item (Drunkard, Pathfinder NPC Core). Drunk is read as true unless the GM marks the creature sober (actor flag sober); \"The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up.\" The sobering clause is not modelled: the GM ends the rage by hand. Damage uses the item's own strike-damage selector with a not-ranged predicate. No Fatigued, no cooldown; the temp HP last until the rage ends and cannot be gained from this action again for 1 minute after (tempHpLockoutSeconds)."
+    },
+    {
       "key": "tainted-rage|horba",
       "name": "Tainted Rage",
       "descriptionHash": "0c48a828864713",

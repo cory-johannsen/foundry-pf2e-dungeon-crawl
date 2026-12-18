@@ -10,7 +10,7 @@
  */
 import {
   RAGE_FLAG, RAGE_MARKER_SLUG, rageEntryFor, getRageTable, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage,
-  rageEnds, rageDismissible, descriptorFromRageEntry, describeRage, concentrateBanDrops, describeBan,
+  rageEnds, rageDismissible, descriptorFromRageEntry, describeRage, concentrateBanDrops, describeBan, soberNote,
 } from "./npc-rage.mjs";
 import { CANDIDATE_TYPE_CLASS, FEAT_KIND_CLASS } from "./form-state.mjs";
 import { isLivingActor } from "./npc-reactions-death.mjs";
@@ -136,7 +136,7 @@ export async function startRage(combat, combatant, item, entry, deps, { bleeding
     return { performed: false };
   }
   await deps.postUsage(item);
-  return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}${bleeding ? ` (${bleeding.name} is bleeding)` : ""}`, tone: "success" };
+  return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}${bleeding ? ` (${bleeding.name} is bleeding)` : ""}${soberNote(entry) ? ` (${soberNote(entry)})` : ""}`, tone: "success" };
 }
 
 const warn = (what, err) => console.error(`${MODULE_ID} | #1668: ${what} failed:`, err?.message ?? err);
@@ -171,6 +171,13 @@ export async function endRage(actor, deps, { reason = "duration" } = {}) {
     if (next !== current) await deps.setTempHp(actor, next);
   } catch (err) {
     warn("removing the rage's temporary HP", err);
+  }
+  if (entry?.tempHpLockoutSeconds) {
+    try {
+      await deps.applyTempHpLockout(actor, entry.tempHpLockoutSeconds); // #2834: no temp HP from this action for the stated seconds, combat end included
+    } catch (err) {
+      warn("starting the temporary HP lockout", err);
+    }
   }
   if (reason !== "combatEnd") {
     if (entry?.fatiguedAfter) {

@@ -81,9 +81,9 @@ describe('the rows carry the numbers of the text', () => {
       expect(e.reviewer, e.key).toMatch(/damage record/);
     }
   });
-  it('the three Fanatical Frenzy rows are no longer left out (the Drunkard row stays, owned by #2834)', () => {
+  it('the three Fanatical Frenzy rows are no longer left out (nor is anything else: #2834 modeled the Drunkard row)', () => {
     expect(LEFT_OUT_RAGE.some((x) => x.name === NAME)).toBe(false);
-    expect(LEFT_OUT_RAGE.map((x) => x.name)).toEqual(['Drunken Rage']);
+    expect(LEFT_OUT_RAGE).toEqual([]);
   });
   it('the schema lists the damageTaken requirement and the validator accepts it only with no other field', () => {
     const schema = read('../data/schema/npc-rage-abilities.schema.json');
