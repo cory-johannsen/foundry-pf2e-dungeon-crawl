@@ -194,7 +194,20 @@ const guardianNameOfEffect = (item) => String(item?.name ?? "").replace(/^Effect
  * Brings the host effects on `scene` in line with the bonded pairs: creates, updates (only when the rules differ) and removes, with
  * one GM whisper per change. Idempotent (a second call changes nothing) and never throws. `deps`: whisper(html), worldActors.
  */
-export async function reconcileDefenses(scene, deps = {}) {
+export function reconcileDefenses(scene, deps = {}) {
+  // #2900: Foundry's embedded writes are async and fire the events that schedule the next reconcile, so two passes used to overlap,
+  // both saw "no effect yet" and both created one (the next pass then deleted the extra, whispering "end"). One pass per scene at a time.
+  const key = scene?.id ?? scene;
+  const run = (running.get(key) ?? Promise.resolve()).then(() => reconcileOnce(scene, deps));
+  const tail = run.catch(() => {});
+  running.set(key, tail);
+  tail.then(() => { if (running.get(key) === tail) running.delete(key); });
+  return run;
+}
+
+const running = new Map();
+
+async function reconcileOnce(scene, deps) {
   const result = { created: 0, updated: 0, removed: 0 };
   try {
     if (!scene) return result;
