@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,634 |
+| file size (lines) | 33,050 | 16,648 |
 | top-level symbols | 1,236 | 335 |
 | exported symbols (declaration lines starting `export`) | 437 | 145 |
 | module-level state bindings | 48 | 11 |
@@ -63,16 +63,16 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 5 | 56 | 1008 | 30 | 10 | 17% |
 | 6 | 60 | 1138 | 31 | 10 | 18% |
 | 7 | 129 | 3235 | 60 | 10 | 39% |
-| 8 | 223 | 6172 | 85 | 10 | 67% |
-| 9 | 283 | 8056 | 107 | 11 | 84% |
-| 10 | 307 | 8722 | 124 | 11 | 92% |
-| 11 | 318 | 9975 | 132 | 11 | 95% |
-| 12 | 322 | 11295 | 135 | 11 | 96% |
-| 13 | 324 | 11323 | 136 | 11 | 97% |
-| 14 | 333 | 12457 | 143 | 11 | 99% |
-| 15 | 335 | 12522 | 145 | 11 | 100% |
+| 8 | 223 | 6178 | 85 | 10 | 67% |
+| 9 | 283 | 8062 | 107 | 11 | 84% |
+| 10 | 307 | 8729 | 124 | 11 | 92% |
+| 11 | 318 | 9982 | 132 | 11 | 95% |
+| 12 | 322 | 11304 | 135 | 11 | 96% |
+| 13 | 324 | 11333 | 136 | 11 | 97% |
+| 14 | 333 | 12468 | 143 | 11 | 99% |
+| 15 | 335 | 12533 | 145 | 11 | 100% |
 
-The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **60 symbols (18%) and 1138 lines** and depend on nothing above them; layer 7 upward holds 275 symbols and 11384 lines, the orchestration the component ties together.
+The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **60 symbols (18%) and 1138 lines** and depend on nothing above them; layer 7 upward holds 275 symbols and 11395 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -83,29 +83,29 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **60 symbols
 | damage-reactions | reactions to damage, strike and attack execution | 37 | 1213 | 28 | 1 | 20 | 12 |
 | self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 26 | 1308 | 16 | 1 | 26 | 6 |
 | vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 63 | 1080 | 30 | 6 | 18 | 26 |
-| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1229 | 5 | 0 | 19 | 3 |
-| agent-turns | external agent-controlled turn decisions, Swallow Whole | 27 | 1032 | 8 | 0 | 17 | 14 |
-| strike-move-planning | strike and move planning, carry, stride, trample, posture | 33 | 1103 | 4 | 1 | 12 | 9 |
-| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 36 | 1058 | 17 | 0 | 13 | 18 |
+| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1231 | 5 | 0 | 19 | 3 |
+| agent-turns | external agent-controlled turn decisions, Swallow Whole | 27 | 1039 | 8 | 0 | 17 | 14 |
+| strike-move-planning | strike and move planning, carry, stride, trample, posture | 31 | 1099 | 3 | 0 | 12 | 8 |
+| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 38 | 1062 | 18 | 1 | 12 | 18 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 22 | 1211 | 3 | 1 | 30 | 3 |
 | summoning-own-state | summoning, own-state, purge, corpses and souls | 51 | 1121 | 17 | 1 | 25 | 33 |
-| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 17 | 1148 | 7 | 0 | 28 | 9 |
-| sustained-effects | sustained effects and compulsion | 4 | 642 | 2 | 0 | 35 | 2 |
+| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 17 | 1149 | 7 | 0 | 28 | 9 |
+| sustained-effects | sustained effects and compulsion | 4 | 643 | 2 | 0 | 35 | 2 |
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **260 symbols, 11051 lines** (78% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **260 symbols, 11062 lines** (78% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
 | foundation-timed-self-effects | 21 | 1208 | 5-12 | 1 |
-| foundation-other-reactions | 5 | 1146 | 8-14 | 0 |
-| foundation-feat-executors | 16 | 1145 | 3-13 | 0 |
-| foundation-strike-move-planning | 32 | 1100 | 0-11 | 1 |
-| foundation-agent-turns | 25 | 1013 | 5-10 | 0 |
+| foundation-other-reactions | 5 | 1148 | 8-14 | 0 |
+| foundation-feat-executors | 16 | 1146 | 3-13 | 0 |
+| foundation-strike-move-planning | 31 | 1099 | 3-11 | 0 |
+| foundation-agent-turns | 25 | 1020 | 5-10 | 0 |
 | foundation-summoning-own-state | 45 | 1005 | 0-14 | 1 |
-| foundation-executors | 30 | 984 | 7-11 | 0 |
-| foundation-other | 86 | 3450 | 0-14 | 8 |
+| foundation-executors | 31 | 985 | 0-11 | 1 |
+| foundation-other | 86 | 3451 | 0-14 | 8 |
 
 <details><summary>foundation-timed-self-effects</summary>
 
@@ -127,7 +127,7 @@ afflictionDeps, applyAuraBasicDamage, applyDevastatingEmanation, applyNpcAbility
 
 <details><summary>foundation-strike-move-planning</summary>
 
-NPC_STRIKE_EXECUTORS, applyAllHitRider, applyBasicSaveDamage, applyBasicSaveDamagePlusCriticalDeath, castMultiStrikeBundleAndApply, executeBundleWithBothHitRider, executeCastThenStrike, executeConstrictLike, executeEachInReach, executeEquipmentStrike, executeExtendedReachStrike, executeLastActionDispel, executeLastActionFollowUp, executeMultiStrikeVariant, executeNpcStrikeCandidate, executePointAreaSave, executeRend, executeSingleRollMultiAC, executeStrikeAgainstGrabbed, executeStrikePlusSelfBuff, executeStrikeWithAreaSave, executeStrikeWithBleedOnDamage, executeStrikeWithOnHit, executeTwoTargetStrikes, npcFlyAfterStrike, npcStrikeSeries, rollAndApplyStrikeAtVariant, rollAndApplyStrikeAtVariantMarked, runDispellingStrikeRider, runPassiveEquipmentRiders, spellshapeDeps, strikeSaveCore
+NPC_STRIKE_EXECUTORS, applyAllHitRider, applyBasicSaveDamage, applyBasicSaveDamagePlusCriticalDeath, castMultiStrikeBundleAndApply, executeBundleWithBothHitRider, executeCastThenStrike, executeConstrictLike, executeEachInReach, executeEquipmentStrike, executeExtendedReachStrike, executeLastActionDispel, executeLastActionFollowUp, executeMultiStrikeVariant, executeNpcStrikeCandidate, executePointAreaSave, executeRend, executeSingleRollMultiAC, executeStrikeAgainstGrabbed, executeStrikePlusSelfBuff, executeStrikeWithAreaSave, executeStrikeWithBleedOnDamage, executeStrikeWithOnHit, executeTwoTargetStrikes, npcFlyAfterStrike, npcStrikeSeries, rollAndApplyStrikeAtVariant, rollAndApplyStrikeAtVariantMarked, runDispellingStrikeRider, runPassiveEquipmentRiders, strikeSaveCore
 
 </details>
 
@@ -145,7 +145,7 @@ AREA_DEGREE_CORE, BLINDHEIM_CORE, CALLED_SHOT_CORE, CHANGE_CHARACTERS_CORE, CONS
 
 <details><summary>foundation-executors</summary>
 
-applyAttackSpellOutcome, applyBaseManeuverOutcome, applyManeuverOutcome, applyManeuverRiders, applySaveSpellOutcome, applySaveSpellOutcomeMarked, applySpellshapeEffects, castAreaSpellAndApplySaves, castAreaSpellAndApplySavesMarked, castAttackSpellAndApplyRoll, castAttackSpellAndApplyRollMarked, castAutoHitAreaSpellAndApplyDamage, castAutoHitAreaSpellAndApplyDamageMarked, castBreathWeaponAndApplyDamage, castBuffSpellAndApply, castChainSpellAndApplySaves, castDebuffSpellAndApplyCondition, castDualAreaAndApply, castDualAreaAndApplyMarked, castDualHealAndApply, castDualHealAndApplyMarked, castHealSpellAndApply, castHealSpellAndApplyMarked, castSpellAndApplySave, castTargetCountSpellAndApply, castTargetCountSpellAndApplyMarked, castTierScalingAreaSpellAndApplySaves, castTierScalingAreaSpellAndApplySavesMarked, killCombatant, saveOutcomeDeps
+applyAttackSpellOutcome, applyBaseManeuverOutcome, applyManeuverOutcome, applyManeuverRiders, applySaveSpellOutcome, applySaveSpellOutcomeMarked, applySpellshapeEffects, castAreaSpellAndApplySaves, castAreaSpellAndApplySavesMarked, castAttackSpellAndApplyRoll, castAttackSpellAndApplyRollMarked, castAutoHitAreaSpellAndApplyDamage, castAutoHitAreaSpellAndApplyDamageMarked, castBreathWeaponAndApplyDamage, castBuffSpellAndApply, castChainSpellAndApplySaves, castDebuffSpellAndApplyCondition, castDualAreaAndApply, castDualAreaAndApplyMarked, castDualHealAndApply, castDualHealAndApplyMarked, castHealSpellAndApply, castHealSpellAndApplyMarked, castSpellAndApplySave, castTargetCountSpellAndApply, castTargetCountSpellAndApplyMarked, castTierScalingAreaSpellAndApplySaves, castTierScalingAreaSpellAndApplySavesMarked, killCombatant, saveOutcomeDeps, spellshapeDeps
 
 </details>
 
@@ -167,8 +167,8 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 | 4 | feat-executors | 1 | 3 | 0 | 1 | - | 0 |
 | 5 | timed-self-effects | 1 | 3 | 0 | 2 | - | 0 |
 | 6 | agent-turns | 2 | 19 | 0 | 2 | - | 0 |
-| 7 | strike-move-planning | 1 | 3 | 0 | 1 | - | 0 |
-| 8 | executors | 6 | 74 | 0 | 4 | agent-turns (1) | 0 |
+| 7 | strike-move-planning | 0 | 0 | 0 | 0 | - | 0 |
+| 8 | executors | 7 | 77 | 0 | 5 | agent-turns (1) | 0 |
 | 9 | summoning-own-state | 6 | 116 | 0 | 5 | - | 0 |
 | 10 | vocabulary-entries | 21 | 321 | 0 | 16 | - | 0 |
 | 11 | self-entries | 12 | 367 | 0 | 10 | vocabulary-entries (1) | 0 |
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2437 | damage-reactions |
-| inChampionReaction | let | self-entries | 4082 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5526 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5527 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6061 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6145 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6146 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6732 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10634 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12028 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13449 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2440 | damage-reactions |
+| inChampionReaction | let | self-entries | 4085 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5529 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5530 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6064 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6148 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6149 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6735 | vocabulary-entries |
+| spellshapeDeps | let | executors | 10646 | executors |
+| timedStrikeSeam | let | timed-self-effects | 12040 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13461 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6081: `registerTurnStartFeatDeps(() => ({`
-- line 6838: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14135: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14136: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6084: `registerTurnStartFeatDeps(() => ({`
+- line 6841: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14147: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14148: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1875-line import block, plus 20 percent: **under 2,250 lines** (from 16,634 now). The foundation's 260 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1878-line import block, plus 20 percent: **under 2,300 lines** (from 16,648 now). The foundation's 260 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

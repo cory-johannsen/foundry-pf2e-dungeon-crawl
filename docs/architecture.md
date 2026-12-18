@@ -578,6 +578,8 @@ the save, takes one typed `DamageRoll` and the degree's conditions); the core ha
 
 #2863 adds `roll-for-actor.mjs`, an import-free helper for physical dice: `rollForActor(actor, roll, options)` replaces `await roll.evaluate()` for rolls made on behalf of an actor. For an actor owned by an online, opted-in player (told to the GM over the module socket as `physicalDice-state`) it sends the unevaluated roll as a `physicalDice-request` and returns the evaluated roll that comes back, marked `options.handRolled`; every other actor, a timeout, a closed dialog, a malformed reply or a socket error rolls digitally, once. `module.mjs` registers its two settings and the GM-side socket listener (`registerPhysicalDiceSocket`); the roll sites migrate to it in later PRs. It imports nothing, so no site that adopts it gains a cycle.
 
+#2397 adds Powerful Dive (the Wyvern, Bloom Wyvern, Bloodwing and Minognos-Ushad) and tightens Punishing Momentum's gate. `npc-powerful-dive.mjs` (pure; imports only `npc-prose-table.mjs` and `npc-trample.mjs`'s `sizeAtMost`) holds the reviewed table (`data/npc-powerful-dive.json`, hash-pinned, with a JSON schema), its validator, loader and matcher, `diveDescriptor` (a `shieldWallDescriptor`-shaped fly-then-claw-Strike move descriptor whose plan carries `dive`), `divePlanProblem` (the enemy must be the carrier's size or smaller; forward 20 ft as net distance and descend 10 ft read off the carrier's token elevation minus the target's, because the module has one fly height and no planned-path elevations), `applyDiveOnHit` (the free Grab, the default, or Prone) and `landDiver`. `npc-powerful-dive-execute.mjs` gathers the live inputs (the carrier's Punishing Momentum item, the creatures it holds through `heldCreaturesOf`, `applyGrabOnHit`) for one call-through line in `executeNpcMoveStrike`. `npcMoveDescriptorFor` and `planNpcMove` in `combat-leaves-4.mjs` each gain one call; the dive result's `grabbedIds` reach the creature event (`creature-events.mjs`), and `usedAbilityRecently` takes `target: "held"` (`npcSelfRequirementHolds` passes the held ids) so the four Punishing Momentum rows are offered only for a creature the dive Grabbed and the carrier still holds.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1631,6 +1633,8 @@ graph LR
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
     scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
     scripts_npc_own_state_mjs["npc-own-state.mjs"]
+    scripts_npc_powerful_dive_execute_mjs["npc-powerful-dive-execute.mjs"]
+    scripts_npc_powerful_dive_mjs["npc-powerful-dive.mjs"]
     scripts_npc_prose_abilities_mjs["npc-prose-abilities.mjs"]
     scripts_npc_prose_execute_mjs["npc-prose-execute.mjs"]
     scripts_npc_prose_table_mjs["npc-prose-table.mjs"]
@@ -2147,6 +2151,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_treasure_dive_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_powerful_dive_mjs
   scripts_combat_leaves_4_mjs --> scripts_reposition_bonus_strides_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_event_history_mjs
@@ -2507,6 +2512,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_mjs
   scripts_dungeon_combat_mjs --> scripts_spells_in_play_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
@@ -3276,6 +3283,12 @@ graph LR
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
   scripts_npc_own_state_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_powerful_dive_execute_mjs --> scripts_npc_powerful_dive_mjs
+  scripts_npc_powerful_dive_execute_mjs --> scripts_npc_move_trailing_mjs
+  scripts_npc_powerful_dive_execute_mjs --> scripts_combat_leaves_2_mjs
+  scripts_npc_powerful_dive_execute_mjs --> scripts_combat_primitives_mjs
+  scripts_npc_powerful_dive_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_powerful_dive_mjs --> scripts_npc_trample_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_toggle_mjs
   scripts_npc_prose_abilities_mjs --> scripts_form_state_mjs

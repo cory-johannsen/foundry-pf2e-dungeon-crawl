@@ -115,6 +115,8 @@ import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
 import { loadMoveSaveTable } from "./npc-move-save.mjs";
 import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #2380
 import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
+import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
+import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -7404,6 +7406,7 @@ async function buildPendingAgentTurn(combat, timer) {
   await ensureImpaleTable(combatant); // #1863
   await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
   await loadMoveSaveTable(); // #2380
+  await loadDiveTable(); // #2397
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () => {
@@ -8918,6 +8921,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1591
   await loadMoveSaveTable(); // #2380
+  await loadDiveTable(); // #2397
   const descriptor = item ? descriptorForCandidate(candidate, npcMoveDescriptorFor(combat, combatant, item), combatant.actor) : null; // #2317
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
@@ -9251,6 +9255,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
     return { ...result, moveStatus: "disrupted", strikeSkipped: "move disrupted" };
   }
   result.moveStatus = planned.steps.length ? "moved" : "stayed";
+  if (plan.dive) await landDiver(combatant.token, target.token); // #2397: the dive ends at the target's height
   const here = tokenCell(combatant.token, gridSize);
   const actions = npcMoveStrikeActions(combatant.actor, plan.strike.limbs, gridDistanceFt);
   const action = target.isDefeated ? null : npcMoveStrikeFrom(combat, combatant, target, here, actions, gridSize);
@@ -9289,6 +9294,11 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       // #1863: Cuetzmonquali's critical hit adds Restrained for the row's rounds (6 seconds each).
       applyRestrained: (t, rounds) => applyNpcAbilityDegree(combat, combatant, abilityItem, t, { conditions: [{ slug: "restrained", durationSeconds: rounds * 6 }] }),
     });
+    if (plan.dive) {
+      const dive = await executeDiveOnHit(combat, combatant, target, outcome, plan, action.slug); // #2397: the free Grab or Prone
+      if (dive.note) riders.push(dive.note);
+      if (dive.grabbedIds.length) result.grabbedIds = dive.grabbedIds;
+    }
     if (grab.note) {
       riders.push(grab.note);
       if (plan.grabOnHit.impaled) {

@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-powerful-dive.json (#2397)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "move",
+        "strike",
+        "onHit",
+        "reviewer",
+        "approvedBy",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "move": {
+          "type": "object",
+          "required": [
+            "mode",
+            "forwardFeet",
+            "descendFeet"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "fly"
+            },
+            "forwardFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "descendFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "strike": {
+          "type": "object",
+          "required": [
+            "limb",
+            "sizeAtMostCarrier"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "limb": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sizeAtMostCarrier": {
+              "type": "boolean"
+            }
+          }
+        },
+        "onHit": {
+          "type": "object",
+          "required": [
+            "default",
+            "alternative"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "const": "grab"
+            },
+            "alternative": {
+              "const": "prone"
+            }
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}
