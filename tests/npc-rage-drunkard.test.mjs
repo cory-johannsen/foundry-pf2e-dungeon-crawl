@@ -86,12 +86,22 @@ describe.skipIf(packsMissing)('the table row matches the real item', () => {
     expect(rules.find((r) => r.selector === 'ac').value).toBe(ROW.ac.delta);
     expect(rules.find((r) => r.selector === 'strike-damage').value).toBe(ROW.damage[0].bonus);
   });
+  it("the row's damage rule is the item's own: selector strike-damage, value 4, predicate not ranged (self:effect:rage dropped, see below)", () => {
+    const own = realDrunkardRage().system.rules.find((r) => r.selector === 'strike-damage');
+    expect(own.predicate).toContainEqual({ not: 'ranged' });
+    const built = rageMarkerRules(ROW).find((r) => r.selector === own.selector);
+    expect(built).toMatchObject({ key: own.key, selector: own.selector, value: own.value });
+    expect(built.predicate).toContainEqual({ not: 'ranged' });
+    // The module's effect has slug module-rage, so pf2e yields self:effect:module-rage, never the item's self:effect:rage:
+    // keeping that predicate part would silently never match. The effect only lives while raging, so it is redundant.
+    expect(JSON.stringify(built.predicate)).not.toContain('self:effect:rage');
+  });
 });
 
 describe('the rows carry the numbers of the text', () => {
   it('6 temp HP, -1 AC, +4 melee damage, Seek only, no voluntary stop, 60 s, no Fatigued, no cooldown, a 60 s temp HP lockout', () => {
     expect(ROW).toMatchObject({
-      cost: 1, startsRage: true, tempHp: 6, ac: { delta: -1 }, damage: [{ applies: 'melee', bonus: 4 }], concentrateBan: 'exceptSeek',
+      cost: 1, startsRage: true, tempHp: 6, ac: { delta: -1 }, damage: [{ applies: 'nonRanged', bonus: 4 }], concentrateBan: 'exceptSeek',
       noVoluntaryStop: true, durationSeconds: 60, fatiguedAfter: false, cooldown: null, tempHpLockoutSeconds: 60,
     });
     expect(ROW.endsWhen).toEqual(['duration', 'unconscious', 'combatEnd']);
@@ -99,11 +109,22 @@ describe('the rows carry the numbers of the text', () => {
     expect(ROW.fatiguedSeconds).toBeUndefined();
     expect(ROW.reviewer).toMatch(/real pf2e item/);
   });
-  it('the marker rules: untyped +4 to melee Strike damage, untyped -1 AC, and nothing else', () => {
+  it('the marker rules: untyped +4 to Strike damage that is not ranged (the item own selector and predicate), untyped -1 AC, and nothing else', () => {
     expect(rageMarkerRules(ROW)).toEqual([
       { key: 'FlatModifier', selector: 'ac', type: 'untyped', value: -1, slug: 'module-rage' },
-      { key: 'FlatModifier', selector: 'melee-strike-damage', type: 'untyped', value: 4, slug: 'module-rage' },
+      { key: 'FlatModifier', selector: 'strike-damage', type: 'untyped', value: 4, predicate: [{ not: 'ranged' }], slug: 'module-rage' },
     ]);
+  });
+  it('other rows that apply to melee still emit melee-strike-damage (no predicate)', () => {
+    const brawler = entries.find((e) => e.key === 'tainted-rage|horba');
+    const melee = entries.filter((e) => e.damage?.some((d) => d.applies === 'melee') && e.key !== ROW.key);
+    expect(melee.length).toBeGreaterThan(0);
+    for (const e of melee) {
+      const r = rageMarkerRules(e).find((x) => x.selector === 'melee-strike-damage');
+      expect(r, e.key).toBeDefined();
+      expect(r.predicate).toBeUndefined();
+    }
+    expect(brawler).toBeDefined();
   });
   it('the Drunkard is no longer left out', () => {
     expect(LEFT_OUT_RAGE).toEqual([]);
@@ -149,7 +170,7 @@ describe.skipIf(packsMissing)('offering', () => {
     expect(out[0]).toMatchObject({ name: 'Drunken Rage', cost: 1, targetId: null, entryKey: 'drunken-rage|drunkard' });
     expect(out[0].summary).toMatch(/6 temporary HP/);
     expect(out[0].summary).toMatch(/-1 AC/);
-    expect(out[0].summary).toMatch(/\+4 damage with melee attacks/);
+    expect(out[0].summary).toMatch(/\+4 damage with non-ranged attacks/);
     expect(out[0].summary).toMatch(/can't use concentrate actions except Seek/);
     expect(out[0].summary).toMatch(/can't stop raging by choice/);
     expect(out[0].summary).toMatch(/GM ends the rage by hand/);
@@ -190,7 +211,7 @@ describe.skipIf(packsMissing)('starting: marker, temp HP, ban, no Dismiss', () =
     const marker = s.actor.effects.find((e) => e.flags?.[MODULE]?.rage);
     expect(marker.system.slug).toBe('module-rage');
     expect(marker.system.duration).toMatchObject({ unit: 'minutes', value: 1 });
-    expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'melee-strike-damage', type: 'untyped', value: 4, slug: 'module-rage' });
+    expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'strike-damage', type: 'untyped', value: 4, predicate: [{ not: 'ranged' }], slug: 'module-rage' });
     expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'ac', type: 'untyped', value: -1, slug: 'module-rage' });
     expect(s.actor.system.attributes.hp.temp).toBe(6);
     expect(s.flags[MODULE].rage).toMatchObject({ entryKey: 'drunken-rage|drunkard', grantedTo: 6 });
@@ -293,7 +314,7 @@ describe.skipIf(packsMissing)('a second rage inside the lockout minute', () => {
     expect(out.text).not.toMatch(/temporary HP/);
     expect(s.actor.system.attributes.hp.temp).toBe(0);
     expect(s.flags[MODULE].rage).toMatchObject({ entryKey: 'drunken-rage|drunkard', grantedTo: 0 });
-    expect(s.actor.effects.find((e) => e.flags?.[MODULE]?.rage).system.rules).toContainEqual({ key: 'FlatModifier', selector: 'melee-strike-damage', type: 'untyped', value: 4, slug: 'module-rage' });
+    expect(s.actor.effects.find((e) => e.flags?.[MODULE]?.rage).system.rules).toContainEqual({ key: 'FlatModifier', selector: 'strike-damage', type: 'untyped', value: 4, predicate: [{ not: 'ranged' }], slug: 'module-rage' });
     const t = drunkard({ temp: 2 });
     await endFirst(t);
     t.actor.system.attributes.hp.temp = 2;

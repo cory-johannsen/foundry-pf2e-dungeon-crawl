@@ -16,8 +16,8 @@ export const RAGE_MARKER_SLUG = "module-rage";
 export const RAGE_FLAG = "rage";
 /** #2834: the Drunkard's text bars the rage's temporary HP for a minute after it ends: the module effect that marks it (its slug and
  * its flag under the module id) and the check the temp HP grant makes. */
-export const RAGE_TEMP_LOCKOUT_SLUG = "module-rage-temp-lockout"; // OWNER APPROVAL NEEDED: the name is the module's own, not in the rules text
-export const RAGE_TEMP_LOCKOUT_FLAG = "tempHpLockout"; // OWNER APPROVAL NEEDED: the name is the module's own, not in the rules text
+export const RAGE_TEMP_LOCKOUT_SLUG = "module-rage-temp-lockout"; // dispatcher-approved naming (#2834)
+export const RAGE_TEMP_LOCKOUT_FLAG = "tempHpLockout"; // dispatcher-approved naming (#2834)
 export const END_CONDITIONS = Object.freeze(["duration", "noPerceivedEnemies", "unconscious", "combatEnd"]);
 /** What a raging creature may still do among concentrate actions, as the item's own text words it: `none` has
  * no ban, `all` bans every concentrate action, the rest keep exactly Seek, rage-trait actions and/or Casting a
@@ -32,7 +32,8 @@ const BAN_ALLOWS = Object.freeze({
   exceptSeekRageAndCast: ["seek", "rage", "cast"],
 });
 export const CONCENTRATE_BANS = Object.freeze(Object.keys(BAN_ALLOWS));
-const APPLIES = Object.freeze(["melee", "strike", "weapon"]);
+/** `nonRanged` (#2834): every Strike that is not ranged, the Drunkard item's own `strike-damage` + `{not: "ranged"}` shape. */
+const APPLIES = Object.freeze(["melee", "strike", "weapon", "nonRanged"]);
 const REQUIREMENT_TYPES = Object.freeze(["notHasCondition", "hasCondition"]);
 /** #2260: a requirement that reads the scene, not a condition: a creature taking bleed damage within the actor's own
  * range of the named sense (Scent of Blood). The only sense a reviewed entry may name is scent. */
@@ -87,8 +88,8 @@ export const DAMAGE_TAKEN = "damageTaken";
 /** #2834: "The drunkard is drunk" (the Drunkard's Drunken Rage). The module tracks no drunk state: it holds unless the GM marked the
  * creature sober (the actor flag `sober`, see combat-leaves-3.mjs). No other field. */
 export const DRUNK = "drunk";
-/** #2834: the actor flag (under the module id) the GM sets to true to mark a creature sober. OWNER APPROVAL NEEDED: the rules text has no
- * such mechanism, and the module tracks no drunk state; this is the only way a creature stops being "drunk". */
+/** #2834: the actor flag (under the module id) the GM sets to true to mark a creature sober. dispatcher-approved naming (#2834): the rules
+ * text has no such mechanism, and the module tracks no drunk state; this is the only way a creature stops being "drunk". */
 export const SOBER_FLAG = "sober";
 
 function requirementValid(r) {
@@ -269,7 +270,10 @@ const tag = (rule) => ({ ...rule, slug: RAGE_MARKER_SLUG });
 function damageRules(d) {
   const selector = d.applies === "melee" ? "melee-strike-damage" : d.applies === "weapon" ? `${d.weaponMatch}-damage` : "strike-damage";
   const out = [];
-  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus, ...(d.damageType ? { damageType: d.damageType } : {}) }));
+  // The item's own `self:effect:rage` predicate part is left out: this effect's slug is RAGE_MARKER_SLUG, so pf2e's roll option is
+  // `self:effect:module-rage` and it would never match; the effect lives only while raging, which that part tested.
+  const predicate = d.applies === "nonRanged" ? { predicate: [{ not: "ranged" }] } : {};
+  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus, ...predicate, ...(d.damageType ? { damageType: d.damageType } : {}) }));
   if (d.agileHalved) out.push(tag({ key: "AdjustModifier", selector, mode: "multiply", predicate: ["item:trait:agile"], priority: 95, value: 0.5 }));
   if (d.dice) {
     const [, n, die] = /^(\d+)(d\d+)/.exec(d.dice.formula);
@@ -357,7 +361,7 @@ export function describeRage(entry, actor = null) {
   else if (entry.ac?.absolute !== undefined) gains.push(`AC ${entry.ac.absolute}`);
   if (entry.speedBonusFeet) gains.push(`+${entry.speedBonusFeet} ft Speed`);
   for (const d of entry.damage ?? []) {
-    const what = d.applies === "melee" ? "melee" : d.applies === "weapon" ? d.weaponMatch : "Strike";
+    const what = d.applies === "melee" ? "melee" : d.applies === "nonRanged" ? "non-ranged" : d.applies === "weapon" ? d.weaponMatch : "Strike";
     const parts = [d.bonus !== undefined ? `${d.bonus}${d.damageType ? ` ${d.damageType}` : ""}` : null, d.dice ? `${d.dice.formula} ${d.dice.type}` : null, d.persistent ? `${d.persistent.formula} persistent ${d.persistent.type}` : null].filter(Boolean);
     gains.push(`+${parts.join(" and +")} damage with ${what} attacks`);
   }

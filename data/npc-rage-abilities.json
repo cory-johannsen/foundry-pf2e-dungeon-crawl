@@ -164,7 +164,7 @@
       },
       "damage": [
         {
-          "applies": "melee",
+          "applies": "nonRanged",
           "bonus": 4
         }
       ],
@@ -179,7 +179,7 @@
       "fatiguedAfter": false,
       "cooldown": null,
       "tempHpLockoutSeconds": 60,
-      "reviewer": "Text read against the real pf2e item (Drunkard, Pathfinder NPC Core). Drunk is read as true unless the GM marks the creature sober (actor flag sober); sobering up ends the rage only by hand (the GM). No Fatigued, no cooldown; the temp HP last until the rage ends and cannot be gained from this action again for 1 minute after (tempHpLockoutSeconds)."
+      "reviewer": "Text read against the real pf2e item (Drunkard, Pathfinder NPC Core). Drunk is read as true unless the GM marks the creature sober (actor flag sober); \"The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up.\" The sobering clause is not modelled: the GM ends the rage by hand. Damage uses the item's own strike-damage selector with a not-ranged predicate. No Fatigued, no cooldown; the temp HP last until the rage ends and cannot be gained from this action again for 1 minute after (tempHpLockoutSeconds)."
     },
     {
       "key": "tainted-rage|horba",

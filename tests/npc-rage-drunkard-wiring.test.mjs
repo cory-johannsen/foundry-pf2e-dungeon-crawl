@@ -22,7 +22,7 @@ describe.skipIf(packsMissing)('the Drunkard\'s Drunken Rage is wired end to end'
     expect(out[0]).toMatchObject({ name: 'Drunken Rage', cost: 1, targetId: null, entryKey: 'drunken-rage|drunkard' });
     expect(out[0].summary).toMatch(/6 temporary HP/);
     expect(out[0].summary).toMatch(/-1 AC/);
-    expect(out[0].summary).toMatch(/\+4 damage with melee attacks/);
+    expect(out[0].summary).toMatch(/\+4 damage with non-ranged attacks/);
   });
 
   it('seam 1 (the dispatcher): choosing it gains the marker and 6 temporary HP, and the record names the Drunkard row', async () => {

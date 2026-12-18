@@ -6147,7 +6147,7 @@
       "creature": "Drunkard",
       "ability": "Drunken Rage",
       "family": "rage",
-      "summary": "starts a rage: 6 temporary HP, -1 AC, +4 damage with melee attacks; can't use concentrate actions except Seek; can't stop raging by choice; ends after 1 minute, when it falls unconscious; it ends if the drunkard sobers up: the GM ends the rage by hand; then no temporary HP from it for 1 minute"
+      "summary": "starts a rage: 6 temporary HP, -1 AC, +4 damage with non-ranged attacks; can't use concentrate actions except Seek; can't stop raging by choice; ends after 1 minute, when it falls unconscious; it ends if the drunkard sobers up: the GM ends the rage by hand; then no temporary HP from it for 1 minute"
     },
     {
       "creature": "Dwarf Battalion",

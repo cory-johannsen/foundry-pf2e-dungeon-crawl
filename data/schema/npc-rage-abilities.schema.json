@@ -63,7 +63,7 @@
       "required": ["applies"],
       "additionalProperties": false,
       "properties": {
-        "applies": { "enum": ["melee", "strike", "weapon"] },
+        "applies": { "enum": ["melee", "strike", "weapon", "nonRanged"] },
         "weaponMatch": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "bonus": { "type": "integer", "minimum": 1 },
         "damageType": { "type": "string", "minLength": 1 },

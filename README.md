@@ -505,7 +505,7 @@ raging. Real text: "The drunkard flies into a drunken rage. They gain 6 temporar
 While raging, they deal 4 additional damage with melee attacks and take a -1 penalty to AC. The drunkard can't use concentrate
 actions except Seek. The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up. The drunkard
 can't voluntarily stop raging. Once the rage ends, the drunkard can't gain temporary HP from this action for 1 minute." The module
-applies exactly that: 6 temporary HP (lost when the rage ends), +4 (untyped) to melee Strike damage, an untyped -1 AC, no concentrate
+applies exactly that: 6 temporary HP (lost when the rage ends), +4 (untyped) to Strike damage that is not ranged (the item's own `strike-damage` selector with a not-ranged predicate), an untyped -1 AC, no concentrate
 action but Seek, no Dismiss entry, and it ends at 1 minute, on Unconscious or at the end of the encounter. The text has no Fatigued
 and no cooldown, so neither is applied. After the rage ends the creature carries a 1-minute effect, **Drunken Rage: no temporary HP**
 (slug `module-rage-temp-lockout`, no rules); a second rage started inside that minute still gives the +4 damage and -1 AC but no
@@ -517,10 +517,12 @@ temporary HP. The **Drunken Brawler's** different Drunken Rage text is a separat
   `await actor.setFlag("pf2e-dungeon-crawl", "sober", true)` in a macro). A sober Drunkard is not offered the rage. The rage's end
   "until the drunkard sobers up" is **not** automatic: the result line says so; delete the module's `Rage (module)` effect by hand to
   end it (that also restores the temporary HP and starts the minute with no temporary HP).
-- **Owner-review readings:** (1) "is drunk" is true unless the `sober` flag is set; "sobers up" is a GM action. (2) The one-minute
+- **Not modelled:** the text's "The rage lasts for 1 minute, until the drunkard falls Unconscious, or until the drunkard sobers up." ends the rage on sobering up; the module has no drunk state, so the GM ends it by hand.
+- **Naming (dispatcher-approved, #2834):** the `sober` actor flag, the lockout effect slug `module-rage-temp-lockout` and its flag
+  `tempHpLockout` (all under `flags.pf2e-dungeon-crawl.*`) and the effect's name are implementation naming, not rules text.
+- **Readings:** (1) "is drunk" is true unless the `sober` flag is set; "sobers up" is a GM action. (2) The one-minute
   bar on temporary HP is a rule-less effect on world time; it also starts when the rage ends with the encounter, and a second rage
-  that ends early restarts it. (3) The pack item's own rules put the +4 on every Strike that is not ranged (`strike-damage`); the
-  module uses the melee Strike selector, which is the text's "melee attacks".
+  that ends early restarts it.
 
 ### Regions for AI spell casts (#2115)
 
