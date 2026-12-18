@@ -332,9 +332,11 @@
    "Trumpet Blast",
    "Fascinating Display",
    "Radiant Wings"
+  ],
+  "#2450 burst rows": [
+   "Otherworldly Laugh",
+   "Stunning Screech"
   ]
  },
- "partlyShipped": {
-  "Stunning Screech": "batch 1 ships the terror shrike's text; the vrock's (a burst with no stated range) is deferred, so the name stays in the audit's remainder"
- }
+ "partlyShipped": {}
 }

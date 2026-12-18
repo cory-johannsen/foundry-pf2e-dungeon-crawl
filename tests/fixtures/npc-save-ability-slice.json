@@ -7478,7 +7478,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",
@@ -8267,7 +8267,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary-2",

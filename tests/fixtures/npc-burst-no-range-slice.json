@@ -1,0 +1,79 @@
+{
+  "note": "#2450: the real pf2e 8.7.2 items for the two burst rows (compendium shape).",
+  "entries": [
+    {
+      "name": "Stunning Screech",
+      "descriptionHash": "14c00c9731c628",
+      "carriers": [
+        "Vrock"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Stunning Screech",
+        "system": {
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per minute.</p>\n<hr />\n<p><strong>Effect</strong> The vrock emits a shrill screech. Each non-demon creature within a @Template[burst|distance:30] must attempt a @Check[fortitude|dc:28] save. On a failure, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2}, and on a critical failure, it's @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3}.</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "frequency": {
+            "max": 1,
+            "per": "PT1M"
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "auditory",
+              "divine",
+              "incapacitation",
+              "sonic"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    },
+    {
+      "name": "Otherworldly Laugh",
+      "descriptionHash": "0eb60f756183f9",
+      "carriers": [
+        "Korred"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Otherworldly Laugh",
+        "system": {
+          "description": {
+            "value": "<p><strong>Frequency</strong> three times per day</p>\n<hr />\n<p><strong>Effect</strong> The korred unleashes an otherworldly laugh. Each non-fey creature within a @Template[burst|distance:30] must attempt a @Check[fortitude|dc:21] save. On a failure, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} on a critical failure).</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "frequency": {
+            "max": 3,
+            "per": "day",
+            "value": 3
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "auditory",
+              "fey",
+              "incapacitation",
+              "primal",
+              "sonic"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    }
+  ]
+}
