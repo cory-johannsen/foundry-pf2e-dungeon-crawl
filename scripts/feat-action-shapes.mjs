@@ -40,6 +40,7 @@ import { findFeatActionOverride } from "./feat-action-overrides.mjs";
 import { summarizeSequence } from "./feat-action-sequences.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
+import { isReviewedClearAsAir, CLEAR_AS_AIR_HASH } from "./clear-as-air.mjs";
 import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
@@ -349,6 +350,14 @@ export function explainTargetedFeat(item, opts = {}) {
         return { descriptor: null, reason: "elemental transformation metadata disagrees with the feat text" };
       }
       return { descriptor: { shape: "spellEffectSelf", params: { ...selfSpellMeta.spellEffectSelf }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
+    }
+
+    // #2167: Clear as Air is its own shape: the module builds the effect and owns its lifecycle; the description hash is the pin.
+    if (selfSpellMeta?.conditionSelf) {
+      if (selfSpellMeta.conditionSelf.hash !== CLEAR_AS_AIR_HASH || !isReviewedClearAsAir(item.system?.description?.value) || !selfSpellMeta.requires?.length) {
+        return { descriptor: null, reason: "clear as air metadata disagrees with the feat text" };
+      }
+      return { descriptor: { shape: "conditionSelf", params: { ...selfSpellMeta.conditionSelf }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
     }
 
     const html = String(item.system?.description?.value ?? "");

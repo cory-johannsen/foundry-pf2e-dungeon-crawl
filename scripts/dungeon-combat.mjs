@@ -418,6 +418,7 @@ import {
   isHostileCheckContext,
   hostileTargetIdsOf,
 } from "./antagonize.mjs";
+import { computeClearAsAirEntries, executeClearAsAirFeat, afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
 import {
   REACTION_DECISION_TIMEOUT_MS,
   reactionItemsFor,
@@ -5574,7 +5575,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
       // "does it unlock something" check.
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
-      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf") continue; // #1120/#1857: offered by computeSpellshapeEntries / computeElementalTransformationEntries
+      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf" || descriptor.shape === "conditionSelf") continue; // #1120/#1857/#2167: offered by computeSpellshapeEntries / computeElementalTransformationEntries / computeClearAsAirEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
@@ -7351,6 +7352,7 @@ async function buildPendingAgentTurn(combat, timer) {
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
     elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
+    clearAsAirEntries: computeClearAsAirEntries(combatant.actor, turnState), // #2167: Clear as Air (invisible until the end of the next turn)
     // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
     reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     // #1390: the reviewed Gunslinger feats (Reloading Strike, Running Reload, Phalanx Breaker, Warning Shot).
@@ -15291,6 +15293,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
+  if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586
@@ -16560,6 +16563,7 @@ export async function applyAgentDecision(
   await recordAgentAction(combat, combatant, candidate, executionResult, rationale, decisionInfo?.source ?? "model", recordInfo);
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
+  if (hostileIds.length) await afterHostileActionForClearAsAir(combatant.actor, { combat }); // #2167: a hostile action ends or weakens Clear as Air
 
   // #1668: a rage whose last enemy just fell (or whose creature just dropped) ends after the action.
   await checkRageEnds(combat, combatant);

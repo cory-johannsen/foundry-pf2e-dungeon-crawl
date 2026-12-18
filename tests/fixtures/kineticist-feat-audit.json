@@ -3,10 +3,10 @@
  "group": "kineticist",
  "counts": {
   "override": 2,
-  "parses-with-state": 1,
+  "parses-with-state": 2,
   "unsupported": 77,
   "noMechanicalOutcome": 5,
-  "impulse-state": 11
+  "impulse-state": 10
  },
  "entries": [
   {
@@ -70,6 +70,37 @@
    "requires": [
     {
      "type": "gateDeactivated"
+    }
+   ]
+  },
+  {
+   "name": "Clear as Air",
+   "slug": "clear-as-air",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "air",
+    "illusion",
+    "impulse",
+    "kineticist",
+    "overflow",
+    "primal"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Compact layers of air diffract and bend light around your body, making you appear as clear as the sky on a perfect day. You become @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible} until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed. If you activate your kinetic aura, the impulse conceals its elements, though any special effects of your aura might give away your location.</p>\n<p>This impulse weakens if you use it too frequently. Using it again within 10 minutes makes you @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} instead of invisible.</p>\n<hr />\n<p><strong>Level (10th)</strong> The impulse doesn't end if you take a hostile action, but if you're invisible, you become concealed instead of invisible until the start of your next turn.</p>\n<p><strong>Level (16th)</strong> Taking a hostile action has no effect on the impulse.</p>",
+   "outcome": "parses-with-state",
+   "shape": "conditionSelf",
+   "reason": null,
+   "requires": [
+    {
+     "type": "auraActive"
+    },
+    {
+     "type": "elementIs",
+     "element": "air"
     }
    ]
   },
@@ -1838,27 +1869,6 @@
    "description": "<p>You can realign your kinetic gate with a thought. Replace one of your impulse feats using the same process as reflow elements. You can replace only one, even if you have double reflow.</p>",
    "outcome": "impulse-state",
    "reason": "replaces one of your impulse feats outside combat; feat replacement is not modelled; reason only, no ticket"
-  },
-  {
-   "name": "Clear as Air",
-   "slug": "clear-as-air",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "air",
-    "illusion",
-    "impulse",
-    "kineticist",
-    "overflow",
-    "primal"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Compact layers of air diffract and bend light around your body, making you appear as clear as the sky on a perfect day. You become @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible} until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed. If you activate your kinetic aura, the impulse conceals its elements, though any special effects of your aura might give away your location.</p>\n<p>This impulse weakens if you use it too frequently. Using it again within 10 minutes makes you @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} instead of invisible.</p>\n<hr />\n<p><strong>Level (10th)</strong> The impulse doesn't end if you take a hostile action, but if you're invisible, you become concealed instead of invisible until the start of your next turn.</p>\n<p><strong>Level (16th)</strong> Taking a hostile action has no effect on the impulse.</p>",
-   "outcome": "impulse-state",
-   "reason": "an invisibility effect you Sustain, with a reuse penalty after it ends and a kinetic-aura condition; none of it modelled (#2167)"
   },
   {
    "name": "Crawling Fire",

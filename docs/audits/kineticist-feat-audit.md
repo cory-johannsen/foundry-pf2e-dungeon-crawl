@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 2, parses-with-state: 1, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 11
+Counts: override: 2, parses-with-state: 2, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 10
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
 
@@ -13,11 +13,12 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Effortless Impulse | effortless-impulse | free |  | shape: turnStart:effortless-impulse |
 | Imperious Aura | imperious-aura | free |  | shape: turnStart:imperious-aura |
 
-## parses-with-state (1)
+## parses-with-state (2)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Elemental Transformation | elemental-transformation | 1 |  | shape: spellEffectSelf; requires: gateDeactivated |
+| Clear as Air | clear-as-air | 2 |  | shape: conditionSelf; requires: auraActive, elementIs(air) |
 
 ## unsupported (77)
 
@@ -111,7 +112,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (11)
+## impulse-state (10)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -120,7 +121,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Extract Element | extract-element | 1 |  | not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket |
 | Fresh Produce | fresh-produce | 1 |  | creates an item a creature in your aura eats; needs a created-consumable path for an aura-targeted item (#2170) |
 | Omnikinesis | omnikinesis | 1 |  | replaces one of your impulse feats outside combat; feat replacement is not modelled; reason only, no ticket |
-| Clear as Air | clear-as-air | 2 |  | an invisibility effect you Sustain, with a reuse penalty after it ends and a kinetic-aura condition; none of it modelled (#2167) |
 | Crawling Fire | crawling-fire | 2 |  | summons a creature (a fire that crawls), which an impulse cannot yet request from the summon machinery; reason only, no ticket |
 | Drowning Mist | drowning-mist | 2 |  | a stance that makes the aura terrain and imposes breath-holding on creatures in it; aura terrain and breath tracking for it are not modelled; reason only, no ticket |
 | Igneogenesis | igneogenesis | 2 |  | creates a stone object from fire in the aura; object creation is not modelled; reason only, no ticket |
