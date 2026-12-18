@@ -1,8 +1,8 @@
 {
-  "offeredCount": 219,
-  "notOfferedCount": 492,
+  "offeredCount": 220,
+  "notOfferedCount": 491,
   "familyCounts": {
-    "allyEffectArea": 19,
+    "allyEffectArea": 20,
     "allyEffectSingle": 21,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -21,7 +21,6 @@
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "characterLinkedEffect": 1,
     "conditionalRider": 16,
     "handledElsewhere": 211,
     "multiStep": 1,
@@ -2014,13 +2013,6 @@
         "ticket": 1758
       },
       {
-        "ability": "Stoke the Fervent",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 2835
-      },
-      {
         "ability": "Stolen Scream",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2232,7 +2224,6 @@
     ]
   },
   "shapeTickets": {
-    "characterLinkedEffect": 1584,
     "conditionalRider": 1587,
     "multiStep": 1588,
     "requirementPredicate": 1586,
@@ -2458,7 +2449,6 @@
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
     "Stay in the Fight!": 1758,
-    "Stoke the Fervent": 2835,
     "Subsume": 1685,
     "Suck Blood": 2799,
     "Suck Innards": 1684,
@@ -3689,10 +3679,8 @@
     {
       "creature": "Urdefhan High Tormentor",
       "ability": "Stoke the Fervent",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies on the scene (earshot not measured) (): effect"
     },
     {
       "creature": "Urdefhan High Tormentor",

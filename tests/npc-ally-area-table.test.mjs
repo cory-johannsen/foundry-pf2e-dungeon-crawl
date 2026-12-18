@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 14 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(14);
+  it("holds the 16 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(16); // #2835: + the two Stoke the Fervent texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1, "Stoke the Fervent": 3 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -97,6 +97,8 @@ describe("radius, subject and filters equal the item's own text", () => {
     "05fe6386aebdc8": { name: "Scraping Clamor", feet: 30, self: true, filters: [{ type: "hears", understand: false }], effect: "wcNGbhwn3AuamtsX", cost: 1 },
     "15b259508f67fa": { name: "Commanding Shout", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Gorumite Infantry", "VUnzeDyz7gkJbS15"] }, { type: "notDeafened" }], effect: "F1JHRa75KBAjHOs1", cost: 1 },
     "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
+    "14464a6d191561": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "eE3FEpjk2HdZDzSA", cost: 2 }, // #2835
+    "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -122,6 +124,8 @@ describe("radius, subject and filters equal the item's own text", () => {
   it("includeSelf follows the text: 'themself and', 'Qormintur and', 'Each caligni' and 'the turtle and' name the creature; 'all allies' and 'Good allies' do not", () => {
     const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/, "05fe6386aebdc8": /all creatures within 30 feet/ };
     named["15b259508f67fa"] = /commands the Gorumite infantry/; // #2270: Vofnir is not among them
+    named["14464a6d191561"] = /sending themself and their allies/; // #2835: the user is named, and again in the rule sentence
+    named["1671f2e6bcf89d"] = /sending itself and its allies/; // #2835: only the opening sentence names the user (see the entry's OWNER REVIEW 1)
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
       if (e.descriptionHash === "15b259508f67fa") {
@@ -139,8 +143,8 @@ describe("radius, subject and filters equal the item's own text", () => {
       const f = byHash(e.descriptionHash);
       const traits = f.item.system.traits.value;
       const hears = e.filters.find((x) => x.type === "hears");
-      if (e.descriptionHash === "15b259508f67fa") {
-        // #2270: auditory, but the audience is the Gorumite infantry that are not Deafened (the auditory trait rule), not a hearing-range check
+      if (e.filters.some((x) => x.type === "notDeafened")) {
+        // #2270 (Commanding Shout), #2835 (Stoke the Fervent): auditory, but the audience is whoever is not Deafened (the auditory trait rule), not a hearing-range check
         expect(hears, e.key).toBeUndefined();
         expect(e.filters, e.key).toContainEqual({ type: "notDeafened" });
       } else if (traits.includes("auditory") || /who can hear/.test(plain(f))) {
@@ -161,6 +165,12 @@ describe("the linked effects carry every benefit the text names (the completenes
   it("every entry's effect is the one its text links (by name), and exists in the pack slice", () => {
     for (const e of entries.filter((x) => x.effectUuid)) {
       const linked = [...textOf(byHash(e.descriptionHash)).matchAll(/@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.([^\]]+)\]/g)].map((m) => m[1]);
+      // #2835: the Urdefhan Tormentor's text names no link (only the High Tormentor's does); its effect is paired by name, checked in npc-ally-area-stoke.test.mjs
+      if (e.descriptionHash === "14464a6d191561") {
+        expect(linked, e.key).toHaveLength(0);
+        expect(eff(e).name, e.key).toBe("Effect: Stoke the Fervent");
+        continue;
+      }
       expect(linked, e.key).toHaveLength(1);
       expect(eff(e), e.key).toBeTruthy();
       expect(eff(e).name, e.key).toBe(linked[0]);

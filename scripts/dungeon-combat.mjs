@@ -1338,6 +1338,7 @@ import {
   sustainAlliesInView,
   gmSustainedDeps,
   withCompulsion,
+  withForcedStrike,
   recordAgentAction,
   recordMythicEvent,
 } from "./combat-leaves-2.mjs"; // #2388
@@ -8052,7 +8053,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1424: information only -- the light of the mover's square and each target's.
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
-  const withSustained = (list) => withTechnologyControl(withCompulsion(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant), combat, combatant); // #2340, #2353: Retch joins
+  const withSustained = (list) => withTechnologyControl(withCompulsion(withForcedStrike(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant, turnState, readyActions, allies), combat, combatant), combat, combatant); // #2340, #2353: Retch joins; #2835: the forced Strike
   const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,

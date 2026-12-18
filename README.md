@@ -524,6 +524,34 @@ temporary HP. The **Drunken Brawler's** different Drunken Rage text is a separat
   bar on temporary HP is a rule-less effect on world time; it also starts when the rage ends with the encounter, and a second rage
   that ends early restarts it.
 
+### Stoke the Fervent (#2835)
+
+An AI **Urdefhan Tormentor** (level 5) or **Urdefhan High Tormentor** (level 10, and its PFS 4-11 copy) can use **Stoke the Fervent**
+(2 actions, once per day; auditory, divine, emotion, mental). Real text: "The urdefhan lets out a battle cry, sending themself and
+their allies into a fanatical frenzy. The tormentor and each ally that hears the call gains a +1 status bonus to attack rolls, damage
+rolls, and saving throws, and takes a -1 status penalty to AC. Affected creatures must use at least one of their actions to Strike
+each round, if they're able (even if it means attacking an ally, object, or thin air). This lasts for 2d4 rounds." (The High
+Tormentor's text: "Each ally that hears the call gains a +4 status bonus to attack rolls and damage rolls, a +2 status bonus to saving
+throws, and takes a -2 status penalty to AC. Affected allies must use at least one of their actions to Strike each round, if they are
+able ...") The module gives the user and every ally on the scene that is not Deafened the compendium's own `Effect: Stoke the Fervent`
+(or the High Tormentor's), so the numbers are the pack's. The 2d4 is rolled **once** per use (not the pack effect's fixed 5 rounds) and
+written into every effect; the card says how many rounds. The two rows are in `data/npc-ally-area-effects.json`.
+
+- **The forced Strike.** A creature the module drives, that wears the effect, has not made an attack action yet this turn and is on its
+  **last action**, is offered only Strikes: against an enemy it can reach; else against an ally it can reach (the text allows it); else
+  its turn ends with a GM whisper ("thin air": nothing to Strike, the action is spent). With more than one action left it may still
+  Stride first. A creature with no usable Strike is not forced ("if they're able"). A **player-controlled** affected creature gets the
+  effect and a GM note quoting the rule; the module cannot Strike for it.
+- **Readings (owner review):** the user is affected for both texts (the High Tormentor's opening sentence says "sending itself and
+  its allies"; its rule sentence says only "each ally"). The narrowing happens on the last action only, so a creature that ends its
+  turn early with actions left, or whose last action is not its choice, can still avoid the Strike.
+- **Named limits:** (a) "hears the call" has no range in the text, so it is scene-wide with a not-Deafened filter; walls, distance
+  and line of effect are **not** modelled. (b) A non-Strike attack-trait action (an attack spell, an attack-trait maneuver) counts
+  as the Strike because `attackActionUsed` is the approximation; this under-forces, never over-forces. (c) "Thin air / object" is
+  modelled as End turn plus a GM whisper (RAW: a Strike at thin air).
+- **Naming (implementation, not rules text):** the effect flag `flags.pf2e-dungeon-crawl.forcedStrike` and the table fields
+  `durationRounds` and `forcedStrike`.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

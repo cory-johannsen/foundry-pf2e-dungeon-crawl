@@ -330,6 +330,52 @@
         "cost": 1,
         "descriptionHash": "15b259508f67fa"
       }
+    },
+    {
+      "key": "ally-area|stoke-the-fervent",
+      "name": "Stoke the Fervent",
+      "descriptionHash": "14464a6d191561",
+      "cost": 2,
+      "distanceFeet": "scene",
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.eE3FEpjk2HdZDzSA",
+      "durationRounds": "2d4",
+      "forcedStrike": true,
+      "note": "the text gives no range: every creature on the scene that can hear (is not Deafened) is affected; each affected creature must use at least one action to Strike each round, if able",
+      "reviewer": "#2835 worker, Read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): 2 actions, once per day, auditory divine emotion mental. 'This lasts for 2d4 rounds' is rolled ONCE per use (durationRounds), where the linked pack effect carries a fixed 5 rounds; the executor writes the rolled rounds into every created effect and keeps the effect's own turn-start expiry. 'Affected creatures must use at least one of their actions to Strike each round, if they're able (even if it means attacking an ally, object, or thin air)' is the forcedStrike marker, read by scripts/forced-strike.mjs: a module-driven affected creature is narrowed to Strikes on its last action of a turn without one (enemies first, else a reachable ally, else its turn ends with a GM line for 'thin air'); a player-controlled one gets a GM note. OWNER REVIEW 1: the user is included (includeSelf) because the opening sentence reads 'sending itself and its allies' and the rule sentence names 'The tormentor and each ally that hears the call'. +1 status to attack rolls, damage rolls and saving throws and -1 status to AC are Effect: Stoke the Fervent (eE3FEpjk2HdZDzSA) as the pack ships it (FlatModifier attack/damage/saving-throw +1 status, ac -1 status); the text names no link, so the pairing is by name. OWNER REVIEW 2: 'hears the call' gives no range, so distanceFeet is 'scene' with the notDeafened filter (the auditory trait: an effect with it works only on a creature that can hear), the #2270 precedent; no distance or line of sight is measured. OWNER REVIEW 3: the forced Strike narrows only on the creature's last action (it may Stride first). NAMED LIMITS: (a) 'hears the call' has no range in the text, so it is scene-wide with a not-Deafened filter; walls, distance and line of effect are NOT modelled. (b) A non-Strike attack-trait action (an attack spell, an attack-trait maneuver) counts as the Strike because attackActionUsed is the approximation; this under-forces, never over-forces. (c) 'Thin air / object' is modelled as End turn plus a GM whisper (RAW: a Strike at thin air).",
+      "fixture": {
+        "name": "Stoke the Fervent",
+        "cost": 2,
+        "descriptionHash": "14464a6d191561"
+      }
+    },
+    {
+      "key": "ally-area|stoke-the-fervent-high-tormentor",
+      "name": "Stoke the Fervent",
+      "descriptionHash": "1671f2e6bcf89d",
+      "cost": 2,
+      "distanceFeet": "scene",
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.J6EwMsXtXg30eaiB",
+      "durationRounds": "2d4",
+      "forcedStrike": true,
+      "note": "the text gives no range: every creature on the scene that can hear (is not Deafened) is affected; each affected creature must use at least one action to Strike each round, if able",
+      "reviewer": "#2835 worker, Read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): 2 actions, once per day, auditory divine emotion mental. 'This lasts for 2d4 rounds' is rolled ONCE per use (durationRounds), where the linked pack effect carries a fixed 5 rounds; the executor writes the rolled rounds into every created effect and keeps the effect's own turn-start expiry. 'Affected creatures must use at least one of their actions to Strike each round, if they're able (even if it means attacking an ally, object, or thin air)' is the forcedStrike marker, read by scripts/forced-strike.mjs: a module-driven affected creature is narrowed to Strikes on its last action of a turn without one (enemies first, else a reachable ally, else its turn ends with a GM line for 'thin air'); a player-controlled one gets a GM note. OWNER REVIEW 1: the user is included (includeSelf) because the opening sentence reads 'sending itself and its allies' although its rule sentence says only 'Each ally that hears the call' and 'Affected allies'. +4 status to attack rolls and damage rolls, +2 status to saving throws and -2 status to AC are Effect: Stoke the Fervent (High Tormentor) (J6EwMsXtXg30eaiB), which the text links by name (FlatModifier attack/damage +4, saving-throw +2, ac -2). One text on two items (Urdefhan High Tormentor, and its PFS 4-11 copy). OWNER REVIEW 2: 'hears the call' gives no range, so distanceFeet is 'scene' with the notDeafened filter (the auditory trait), the #2270 precedent; no distance or line of sight is measured. OWNER REVIEW 3: the forced Strike narrows only on the creature's last action (it may Stride first). NAMED LIMITS: (a) 'hears the call' has no range in the text, so it is scene-wide with a not-Deafened filter; walls, distance and line of effect are NOT modelled. (b) A non-Strike attack-trait action (an attack spell, an attack-trait maneuver) counts as the Strike because attackActionUsed is the approximation; this under-forces, never over-forces. (c) 'Thin air / object' is modelled as End turn plus a GM whisper (RAW: a Strike at thin air).",
+      "fixture": {
+        "name": "Stoke the Fervent",
+        "cost": 2,
+        "descriptionHash": "1671f2e6bcf89d"
+      }
     }
   ]
 }

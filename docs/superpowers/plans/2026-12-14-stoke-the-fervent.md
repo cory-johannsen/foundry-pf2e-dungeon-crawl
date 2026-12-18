@@ -66,11 +66,11 @@ Type branches: AI versus player-controlled affected creature; one action versus 
 **Interfaces:**
 - Produces: the two optional entry fields; every effect created for the entry has `system.duration { value: <rolled>, unit: "rounds", expiry: "turn-start" }` and the flag `flags["pf2e-dungeon-crawl"].forcedStrike = { source: item.name, sourceId: item.id }`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read an Urdefhan Tormentor and High Tormentor from the world; print both hashes, `system.actions.value`, `system.frequency`; `fromUuid` both effect ids and print `system.duration` and `system.rules`; print one ally's `conditions` slug list (to confirm the Deafened read). Record on the ticket.
-- [ ] **Step 2: Write the failing tests.** Table: both rows load with no problems, match their real items, a changed text drops each; `durationRounds` and `forcedStrike` validated (a malformed dice string is rejected). Execution (compendium-shaped and live-shaped fixtures): the user and each hearing ally get the effect; a Deafened ally and an enemy do not; the dice is rolled once and every effect carries the same `system.duration.value`; the marker flag is on each created effect; the once-per-day frequency is spent; the High Tormentor row gives +4 / +2 / -2 and the Tormentor row +1 / -1. Run `npx vitest run tests/npc-ally-area-stoke.test.mjs tests/npc-ally-area.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2835): the Stoke the Fervent rows and rolled duration`.
+- [ ] **Step 1 (live gate, worker, read-only):** read an Urdefhan Tormentor and High Tormentor from the world; print both hashes, `system.actions.value`, `system.frequency`; `fromUuid` both effect ids and print `system.duration` and `system.rules`; print one ally's `conditions` slug list (to confirm the Deafened read). Record on the ticket. *(not run by worker-3: needs live Foundry; Step 0 was done against the pack files instead, see the ticket)*
+- [x] **Step 2: Write the failing tests.** Table: both rows load with no problems, match their real items, a changed text drops each; `durationRounds` and `forcedStrike` validated (a malformed dice string is rejected). Execution (compendium-shaped and live-shaped fixtures): the user and each hearing ally get the effect; a Deafened ally and an enemy do not; the dice is rolled once and every effect carries the same `system.duration.value`; the marker flag is on each created effect; the once-per-day frequency is spent; the High Tormentor row gives +4 / +2 / -2 and the Tormentor row +1 / -1. Run `npx vitest run tests/npc-ally-area-stoke.test.mjs tests/npc-ally-area.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** the two tests plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2835): the Stoke the Fervent rows and rolled duration`.
 
 ---
 
@@ -84,10 +84,10 @@ Type branches: AI versus player-controlled affected creature; one action versus 
 **Interfaces:**
 - Produces: `forcedStrikeCandidates(candidates, combatant, { actionsRemaining, attackActionUsed, agentControlled, forced }, { allyStrikeCandidates, report })` returns `candidates` unchanged unless `forced`, `agentControlled`, `!attackActionUsed` and `actionsRemaining === 1`; then, when a candidate of `type: "strike"` exists, the list is the strike candidates (enemy targets first, in their given order); else the result of `allyStrikeCandidates()` (Strike candidates against adjacent allies, built with `buildStrikeCandidates`); else `[endTurn]` and `report("<name> has nothing to Strike this round")`.
 
-- [ ] **Step 1: Write the failing tests.** Unchanged for: no marker; a player-controlled creature; two actions remaining; a Strike already made this turn (`attackActionUsed`); no ready Strike at all (no `strike` candidate and no ally Strike either: it is not forced only if it has no ready Strike action; a creature with a Strike but nothing in reach ends the turn with the report). Narrowed on the last action: an enemy Strike candidate set returns only the Strike candidates; with no enemy Strike but an adjacent ally, the ally Strike candidate; with nothing, `[endTurn]` and one report. Fixtures use live-shaped effect items (`flags` object) and candidate objects. Run `npx vitest run tests/forced-strike.test.mjs`: FAIL.
-- [ ] **Step 2: Implement** the pure module and the wrapper; the call-through line in `dungeon-combat.mjs`.
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/forced-strike.test.mjs tests/sustained-effects.test.mjs` (neighbour for `withCompulsion`). PASS.
-- [ ] **Step 4: Commit** `feat(#2835): affected creatures must Strike each round`.
+- [x] **Step 1: Write the failing tests.** Unchanged for: no marker; a player-controlled creature; two actions remaining; a Strike already made this turn (`attackActionUsed`); no ready Strike at all (no `strike` candidate and no ally Strike either: it is not forced only if it has no ready Strike action; a creature with a Strike but nothing in reach ends the turn with the report). Narrowed on the last action: an enemy Strike candidate set returns only the Strike candidates; with no enemy Strike but an adjacent ally, the ally Strike candidate; with nothing, `[endTurn]` and one report. Fixtures use live-shaped effect items (`flags` object) and candidate objects. Run `npx vitest run tests/forced-strike.test.mjs`: FAIL.
+- [x] **Step 2: Implement** the pure module and the wrapper; the call-through line in `dungeon-combat.mjs`.
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/forced-strike.test.mjs tests/sustained-effects.test.mjs` (neighbour for `withCompulsion`). PASS.
+- [x] **Step 4: Commit** `feat(#2835): affected creatures must Strike each round`.
 
 ---
 
@@ -97,10 +97,10 @@ Type branches: AI versus player-controlled affected creature; one action versus 
 - Modify: `tests/fixtures/npc-self-ability-audit.json` and its coverage test (the 4 Stoke the Fervent rows move to offered; raise `MIN_OFFERED_COUNT`; `grep -n "Stoke the Fervent" tests/fixtures/*.json`), `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: "Stoke the Fervent" to #2835 if not already moved), `docs/architecture.md` (via `update-architecture-docs`: the new `forced-strike.mjs` and its importer)
 - Test: `tests/npc-ally-area-stoke-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement): a Tormentor with two hearing allies and an enemy is offered Stoke the Fervent, and when chosen all three carry the effect and marker; the next decision of an ally on its last action without a Strike is narrowed to Strikes. Run: FAIL before Tasks 1 and 2, PASS after.
-- [ ] **Step 2: Update the audit fixture and counts**; run the coverage tests. PASS. Refresh `docs/architecture.md`. Run each mutation once by hand and note on the ticket.
-- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** an Urdefhan Tormentor with two allies and a foe: all gain the effect for a rolled 2d4 rounds; an ally that Strides with its first action Strikes with its last; an ally with no foe in reach and none adjacent ends its turn with a GM line. Record on the ticket.
-- [ ] **Step 4: Commit** `feat(#2835): audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2835, stays open"). Do not hand-bump `module.json`.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement): a Tormentor with two hearing allies and an enemy is offered Stoke the Fervent, and when chosen all three carry the effect and marker; the next decision of an ally on its last action without a Strike is narrowed to Strikes. Run: FAIL before Tasks 1 and 2, PASS after.
+- [x] **Step 2: Update the audit fixture and counts**; run the coverage tests. PASS. Refresh `docs/architecture.md`. Run each mutation once by hand and note on the ticket.
+- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** an Urdefhan Tormentor with two allies and a foe: all gain the effect for a rolled 2d4 rounds; an ally that Strides with its first action Strikes with its last; an ally with no foe in reach and none adjacent ends its turn with a GM line. Record on the ticket. *(not run by worker-3: needs live Foundry; Step 0 was done against the pack files instead, see the ticket)*
+- [x] **Step 4: Commit** `feat(#2835): audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2835, stays open"). Do not hand-bump `module.json`.
 
 ---
 

@@ -150,10 +150,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // reads: Fanatical Frenzy ("has taken damage") and the Drunkard's Drunken Rage ("is drunk"); see LEFT_OUT_RAGE in
   // scripts/npc-rage.mjs for each reason. #2260 modeled Scent of Blood (a bleeding creature in scent range).
   // #2833 modeled Fanatical Frenzy (the damageTaken record) and Bully's Rage (dealtDamageSince); the owners below were split off
-  // the #1584 audit gap: #2833, #2834 (the Drunkard's Drunken Rage) and #2835 (Stoke the Fervent).
+  // the #1584 audit gap: #2833, #2834 (the Drunkard's Drunken Rage); #2835 modeled Stoke the Fervent (two ally-area rows), the last characterLinkedEffect ability.
   "Drunken Rage": 2834,
   "Fanatical Frenzy": 2833,
-  "Stoke the Fervent": 2835,
   "Bully's Rage": 2833,
   // #1585: the statefulResource screen (spec
   // docs/superpowers/specs/2026-12-04-stateful-resource-screen-design.md).
