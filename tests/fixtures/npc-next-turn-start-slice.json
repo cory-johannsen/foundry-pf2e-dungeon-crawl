@@ -1,0 +1,40 @@
+{
+  "note": "#2447: the real pf2e 8.7.2 Blinding Mane item (compendium shape).",
+  "entries": [
+    {
+      "name": "Blinding Mane",
+      "descriptionHash": "1f242daad880bb",
+      "carriers": [
+        "Grisantian Lion"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Blinding Mane",
+        "system": {
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> Drawing upon the power of their grogrisant ancestor, the grisantian lion focuses and causes their mane to glow with bright light. All creatures within 20 feet must attempt a @Check[fortitude|dc:29] save.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] until its next turn begins.</p>\n<p><strong>Failure</strong> The target is blinded for 1 minute.</p>\n<p><strong>Critical Failure</strong> The target is blinded permanently.</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "frequency": {
+            "max": 1,
+            "per": "day"
+          },
+          "traits": {
+            "value": [
+              "incapacitation",
+              "light",
+              "primal",
+              "visual"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 {
-  "autoCount": 119,
-  "reportOnlyCount": 83,
+  "autoCount": 120,
+  "reportOnlyCount": 82,
   "notOfferedCount": 167,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 39,
+    "override": 40,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -223,12 +223,12 @@
     "multipleChecks": 6,
     "openEndedEffect": 2,
     "targetFilter": 2,
-    "unparsedBlock": 36,
+    "unparsedBlock": 35,
     "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 36,
+      "blockUnparsed": 35,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
       "notOffered": 160,
@@ -380,12 +380,6 @@
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Blinding Mane",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Bore into Brain",
@@ -2643,12 +2637,10 @@
     {
       "creature": "Grisantian Lion",
       "ability": "Blinding Mane",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 29, 20-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 29, 20-ft emanation; success: blinded (until its next turn begins); failure: blinded (1 minute); critical failure: blinded",
+      "reasons": []
     },
     {
       "creature": "Hellcat",

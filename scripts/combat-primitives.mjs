@@ -3367,6 +3367,20 @@ export function endOfTargetsNextTurn(combat, targetId) {
     : { round: nextRound, turn: index + 1 };
 }
 
+/** #2447: when a condition "until its next turn begins" ends: the (round, turn) of the start of the target's own next
+ * turn. `maneuverRiderExpired` holds from that slot on, so the condition goes as the turn begins, not as it ends
+ * (`endOfTargetsNextTurn` is the slot after the turn). A target still ahead this round: its slot this round; one that
+ * has acted or is acting now: its slot next round; one not in the combat: the same one-round rule. No rollover is
+ * needed at the last slot. */
+export function startOfTargetsNextTurn(combat, targetId) {
+  const turns = Array.from(combat.turns ?? combat.combatants ?? []);
+  const index = turns.findIndex((c) => c.id === targetId);
+  const round = combat.round ?? 0;
+  const turn = combat.turn ?? 0;
+  if (index < 0) return { round: round + 1, turn };
+  return { round: index > turn ? round : round + 1, turn: index };
+}
+
 /**
  * #1795: whether an ability's `requires` gate holds for `actor`: the roll options come from
  * `actor.getRollOptions()`; a missing method, a throw or an unreadable result counts as off.

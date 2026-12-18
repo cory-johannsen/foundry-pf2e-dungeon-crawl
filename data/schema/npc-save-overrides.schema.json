@@ -23,7 +23,7 @@
           "oneOf": [
             { "type": "null" },
             { "type": "integer", "minimum": 1 },
-            { "type": "string", "pattern": "^(untilNextTurn|while:[a-z-]+)$" }
+            { "type": "string", "pattern": "^(untilNextTurn|targetNextTurnStart|while:[a-z-]+)$" }
           ]
         },
         "requiresTrait": { "type": "string", "minLength": 1 },
