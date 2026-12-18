@@ -542,12 +542,13 @@ written into every effect; the card says how many rounds. The two rows are in `d
   its turn ends with a GM whisper ("thin air": nothing to Strike, the action is spent). With more than one action left it may still
   Stride first. A creature with no usable Strike is not forced ("if they're able"). A **player-controlled** affected creature gets the
   effect and a GM note quoting the rule; the module cannot Strike for it.
-- **Readings (owner review):** (1) the user is affected for both texts (the High Tormentor's opening sentence says "sending itself and
-  its allies"; its rule sentence says only "each ally"). (2) "Hears the call" gives no range, so every creature on the scene that is
-  not Deafened is affected, with no distance or line of sight measured (the auditory trait; the Commanding Shout precedent).
-  (3) The narrowing happens on the last action only, so a creature that ends its turn early with actions left, or whose last action
-  is not its choice, can still avoid the Strike. (4) Any attack-trait action (not only a Strike) counts as the creature's Strike for
-  the turn. (5) A Strike at an object or thin air is modelled as ending the turn with the GM line.
+- **Readings (owner review):** the user is affected for both texts (the High Tormentor's opening sentence says "sending itself and
+  its allies"; its rule sentence says only "each ally"). The narrowing happens on the last action only, so a creature that ends its
+  turn early with actions left, or whose last action is not its choice, can still avoid the Strike.
+- **Named limits:** (a) "hears the call" has no range in the text, so it is scene-wide with a not-Deafened filter; walls, distance
+  and line of effect are **not** modelled. (b) A non-Strike attack-trait action (an attack spell, an attack-trait maneuver) counts
+  as the Strike because `attackActionUsed` is the approximation; this under-forces, never over-forces. (c) "Thin air / object" is
+  modelled as End turn plus a GM whisper (RAW: a Strike at thin air).
 - **Naming (implementation, not rules text):** the effect flag `flags.pf2e-dungeon-crawl.forcedStrike` and the table fields
   `durationRounds` and `forcedStrike`.
 
