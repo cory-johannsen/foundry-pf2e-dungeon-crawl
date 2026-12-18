@@ -226,7 +226,8 @@ describe("executing Stoke the Fervent (#2835)", () => {
     const r = await run(combat, npc, item);
     expect(created(pc)).toHaveLength(1);
     expect(r.gmNote).toContain("pc");
-    expect(r.gmNote).not.toContain("ai:");
+    expect(r.gmNote).toMatch(/^Stoke the Fervent: pc must Strike this round/);
+    expect(r.gmNote).not.toMatch(/\bai\b/);
     expect(r.gmNote).toContain("must use at least one of their actions to Strike each round");
   });
 
