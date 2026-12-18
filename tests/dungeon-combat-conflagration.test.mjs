@@ -14,7 +14,7 @@ import { computeTargetedActionVocabularyEntries, applyAgentDecision, getPendingA
 import { buildFeatVocabulary, buildFeatCandidates } from "../scripts/agent-candidates.mjs";
 import { FEAT_KIND_CLASS } from "../scripts/form-state.mjs";
 import { computeConflagrationEntries, executeConflagrationFeat } from "../scripts/conflagration-walk-feat.mjs";
-import { CONFLAGRATION_HASH } from "../scripts/conflagration-walk.mjs";
+import { CONFLAGRATION_HASH, OVERFLOW_LIMIT_NOTE } from "../scripts/conflagration-walk.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID, G } from "./helpers/feat-execution-fixture.mjs";
 import { spellAreaRegion } from "./helpers/reaction-wiring-stubs.mjs";
 
@@ -370,6 +370,15 @@ describe.skipIf(!data.ok)("executing Walk Through the Conflagration through the 
     await getPendingAgentTurn(depart.combat);
     await applyAgentDecision(depart.combat, "atk", "feat:cf1:depart", "r");
     expect(depart.log.filter((e) => e.startsWith("damage:")).length).toBeGreaterThan(0);
+  });
+  it("the named overflow limit rides on the result and the card record as a GM note (aura deactivation and one-per-round are not modelled)", async () => {
+    const w = world({ picks: pickSlug("depart") });
+    await getPendingAgentTurn(w.combat);
+    await applyAgentDecision(w.combat, "atk", "feat:cf1:depart", "r");
+    const [record] = w.combat.getFlag(MODULE_ID, "agentLog");
+    expect(record.gmNote).toBe(OVERFLOW_LIMIT_NOTE);
+    expect(OVERFLOW_LIMIT_NOTE).toMatch(/overflow trait: aura deactivation and one-per-round not modelled; RAW:/);
+    expect(w.attacker.actor.itemTypes.effect.some((e) => e.slug === "effect-kinetic-aura")).toBe(true); // the aura is left up
   });
   it("the card names the whorl timing, the destination, the DC and that another creature would make it fail", async () => {
     const w = world({ picks: pickSlug("arrive"), degrees: { foeB: 2 } });
