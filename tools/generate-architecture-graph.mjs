@@ -74,6 +74,7 @@ const GROUPS = [
         "scripts/dungeon-remote.mjs",
         "scripts/dungeon-permissions.mjs",
         "scripts/player-choice.mjs",
+        "scripts/roll-for-actor.mjs",
         "scripts/choice-prompts.mjs",
         "scripts/agent-seat.mjs",
       ].includes(p),

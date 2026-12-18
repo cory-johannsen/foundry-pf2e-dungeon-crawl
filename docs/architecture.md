@@ -576,6 +576,8 @@ catches the most foes and no ally, the #915 convention) and the executor (`execu
 the save, takes one typed `DamageRoll` and the degree's conditions); the core hands it its collaborators in the frozen `AREA_DEGREE_CORE`.
 #2390 adds `npc-coupled-conditions.mjs`, an import-free leaf of pure helpers for the #1613 reviewed save-override table (`npc-save-overrides-table.mjs`, which gained `while:<condition>` durations, a per-condition `requiresTrait`/`excludesTrait` gate and a per-degree `after` rider). `actorTraitSet` reads an actor's traits on both live shapes (a prepared actor's Set, source data's Array) and reports null when unreadable; `conditionsForTarget` drops a gated condition unless its gate is met (unreadable traits fail closed: the ungated base still applies); `withThenConditions` and `applyRiderConditions` carry the `after` rider on the tracked expiry entry. `dungeon-combat.mjs` calls `conditionsForTarget` and `withThenConditions` from `applyNpcAbilityDegree`; `combat-leaves.mjs`'s `removeTrackedCondition` calls `applyRiderConditions` once the condition ends. The leaf imports nothing, so neither caller gains a cycle.
 
+#2863 adds `roll-for-actor.mjs`, an import-free helper for physical dice: `rollForActor(actor, roll, options)` replaces `await roll.evaluate()` for rolls made on behalf of an actor. For an actor owned by an online, opted-in player (told to the GM over the module socket as `physicalDice-state`) it sends the unevaluated roll as a `physicalDice-request` and returns the evaluated roll that comes back, marked `options.handRolled`; every other actor, a timeout, a closed dialog, a malformed reply or a socket error rolls digitally, once. `module.mjs` registers its two settings and the GM-side socket listener (`registerPhysicalDiceSocket`); the roll sites migrate to it in later PRs. It imports nothing, so no site that adopts it gains a cycle.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1412,6 +1414,7 @@ graph LR
     scripts_dungeon_permissions_mjs["dungeon-permissions.mjs"]
     scripts_dungeon_remote_mjs["dungeon-remote.mjs"]
     scripts_player_choice_mjs["player-choice.mjs"]
+    scripts_roll_for_actor_mjs["roll-for-actor.mjs"]
   end
   subgraph "Party-follow"
     scripts_dungeon_follow_mechanics_mjs["dungeon-follow-mechanics.mjs"]
@@ -3000,6 +3003,7 @@ graph LR
   scripts_meteoric_spellstrike_mjs --> scripts_spellstrike_mjs
   scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
