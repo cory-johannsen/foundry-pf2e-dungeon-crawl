@@ -14110,6 +14110,8 @@ const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, 
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
+/** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
+export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent });
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */

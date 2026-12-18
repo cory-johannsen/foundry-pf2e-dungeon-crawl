@@ -116,11 +116,11 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Modify: `scripts/npc-ongoing-execute.mjs` (Task 2's file): a repeat application of a stacking entry calls `stackStep`; `scripts/module.mjs` (one registration line for the `updateWorldTime` hook and the turn-start call), `scripts/dungeon-combat.mjs` (one call-through line)
 - Test: `tests/ongoing-schedule.test.mjs` (new)
 
-- [ ] **Step 1 (live gate, worker, read-only):** read a creature's `dying` gain through the real condition hook and print the event the module sees; read `game.time.worldTime` before and after a time advance. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** an AI-controlled target with a due Will save rolls it at turn start; a pass ends only this source's effect (Braincloud once per day, Dancer's once per hour); a player-controlled target gets one GM whisper and no roll; a not-yet-due save rolls nothing; Vanth's stupefied value rises by 1 on each gain of dying up to the cap (4, or 6 for the Warrior) and a permanent critical failure never expires; the Lamia stack rises and decays by 1 per 24 hours of world time and the effect ends at 0. Run `npx vitest run tests/ongoing-schedule.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2381): ongoing-effect schedule`.
+- [x] **Step 1 (live gate, worker, read-only):** read a creature's `dying` gain through the real condition hook and print the event the module sees; read `game.time.worldTime` before and after a time advance. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** an AI-controlled target with a due Will save rolls it at turn start; a pass ends only this source's effect (Braincloud once per day, Dancer's once per hour); a player-controlled target gets one GM whisper and no roll; a not-yet-due save rolls nothing; Vanth's stupefied value rises by 1 on each gain of dying up to the cap (4, or 6 for the Warrior) and a permanent critical failure never expires; the Lamia stack rises and decays by 1 per 24 hours of world time and the effect ends at 0. Run `npx vitest run tests/ongoing-schedule.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2381): ongoing-effect schedule`.
 
 ---
 

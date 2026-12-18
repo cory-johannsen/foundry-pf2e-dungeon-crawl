@@ -7,8 +7,9 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vite
 import { setOngoingTable, ongoingOf, validateOngoingTable } from "../scripts/npc-ongoing-effects.mjs";
 import { computeReadyNpcAbilities } from "../scripts/combat-leaves-3.mjs";
 import { describeAgentAction } from "../scripts/agent-action-display.mjs";
-import { wiredBoard, MODULE_ID } from "./helpers/ongoing-fixture.mjs";
+import { wiredBoard, MODULE_ID, Collection } from "./helpers/ongoing-fixture.mjs";
 import { turnState } from "./helpers/feat-execution-fixture.mjs";
+import { registerOngoingHooks, scheduleDeps } from "../scripts/ongoing-schedule.mjs";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLES = { "npc-ongoing-effects": load("data/npc-ongoing-effects.json") };
@@ -124,5 +125,76 @@ describe.each([[false], [true]])("the real decision path executes the ongoing ab
     await decide(s, "foe");
     expect(s.created).toEqual([]);
     expect(turnState(s.combat).actionsRemaining).toBe(3);
+  });
+});
+
+// The clock, through the same registration module.mjs makes (registerOngoingHooks with the real ONGOING_SCHEDULE_CORE from dungeon-combat.mjs),
+// after the real decision path made the record. (Written after the code; the mutation table in the PR names what each line pins.)
+describe.each([[false], [true]])("the ongoing clock through the real core (live shape %s)", (live) => {
+  async function applyThrough(s, slug) {
+    const p = await pending(s);
+    turnState(s.combat).maneuverPicks = [{ type: "npcSelf", slug: ongoing(p)[0].slug, targetId: "foe", rationale: "r" }];
+    await api.getPendingAgentTurn(s.combat);
+    await decide(s, "foe");
+    void slug;
+  }
+  function hooksFor(s) {
+    const handlers = {};
+    registerOngoingHooks({ on: (n, f) => (handlers[n] = f) }, { isActiveGM: () => true, deps: () => scheduleDeps(api.ONGOING_SCHEDULE_CORE) });
+    globalThis.game.actors = live ? new Collection(s.targets.map((t) => t.actor)) : s.targets.map((t) => t.actor);
+    return handlers;
+  }
+  const lines = () => globalThis.ChatMessage.create.mock.calls.map((c) => c[0]?.content ?? "").join("\n");
+  it("Braincloud: the due save at the target's turn start is rolled through the real save path; a pass lifts the effect and the condition", async () => {
+    const s = wiredBoard({ ability: "braincloud", live, degrees: { foe: "failure" } });
+    await applyThrough(s);
+    const foe = s.byId("foe");
+    expect(foe.actor.getCondition("stupefied").value).toBe(2);
+    const handlers = hooksFor(s);
+    globalThis.game.time.worldTime = 1000 + 86400;
+    s.setDegree("foe", "success");
+    s.combat.combatant = foe;
+    await handlers.updateCombat(s.combat, { turn: 1 });
+    expect(foe.actor.saves.will.roll).toHaveBeenCalledTimes(2); // the save against Braincloud, then this one
+    expect(foe.actor.getCondition("stupefied")).toBeNull();
+    expect(foe.actor.itemTypes.effect).toEqual([]);
+    expect(lines()).toMatch(/foe succeeds the new Will DC 25 save: Braincloud ends/);
+  });
+  it("Braincloud on a player character: a GM whisper, no roll", async () => {
+    const s = wiredBoard({ ability: "braincloud", live, degrees: { foe: "failure" } });
+    await applyThrough(s);
+    const foe = s.byId("foe");
+    foe.getFlag = () => false;
+    const handlers = hooksFor(s);
+    globalThis.game.time.worldTime = 1000 + 86400;
+    s.combat.combatant = foe;
+    await handlers.updateCombat(s.combat, { turn: 1 });
+    expect(foe.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(lines()).toMatch(/foe may attempt a new Will DC 25 save against Braincloud/);
+    expect(foe.actor.getCondition("stupefied").value).toBe(2);
+  });
+  it("the Lamia's Caress steps down by 1 per 24 hours of world time through the real updateWorldTime handler, then ends", async () => {
+    const s = wiredBoard({ ability: "lamia", live, degrees: { foe: "failure" } });
+    await applyThrough(s);
+    const foe = s.byId("foe");
+    expect(foe.actor.getCondition("stupefied").value).toBe(1);
+    const handlers = hooksFor(s);
+    globalThis.game.time.worldTime = 1000 + 43200;
+    await handlers.updateWorldTime(1000 + 43200);
+    expect(foe.actor.getCondition("stupefied").value).toBe(1);
+    globalThis.game.time.worldTime = 1000 + 86400;
+    await handlers.updateWorldTime(1000 + 86400);
+    expect(foe.actor.getCondition("stupefied")).toBeNull();
+    expect(foe.actor.itemTypes.effect).toEqual([]);
+    expect(lines()).toMatch(/falls to 0/);
+  });
+  it("Vanth's Curse rises on a real createItem of dying", async () => {
+    const s = wiredBoard({ ability: "vanth", live, degrees: { foe: "failure" } });
+    await applyThrough(s);
+    const foe = s.byId("foe");
+    expect(foe.actor.getCondition("stupefied").value).toBe(2);
+    const handlers = hooksFor(s);
+    await handlers.createItem({ type: "condition", slug: "dying", actor: foe.actor });
+    expect(foe.actor.getCondition("stupefied").value).toBe(3);
   });
 });

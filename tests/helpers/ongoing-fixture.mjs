@@ -140,6 +140,13 @@ function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = fa
   actor.system.traits = { ...actor.system.traits, value: [...traits] };
   if (live) actor.traits = new Set(traits);
   actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s, i) => ({ ...s, id: `granted-${id}-${i}` })));
+  // a deleted id leaves the effect list and the condition store (a condition item and an effect item are both embedded items)
+  actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => {
+    actor.itemTypes.effect = actor.itemTypes.effect.filter((e) => !ids.includes(e.id));
+    for (const [slug, cond] of [...conditions]) if (ids.includes(cond.id)) conditions.delete(slug);
+    actor.itemTypes.condition = [...conditions.values()];
+    return ids;
+  });
   return c;
 }
 
@@ -193,6 +200,8 @@ export function board({ ability, live = false, targets = [{ id: "t1", gx: 1 }], 
     }),
     createEffect: vi.fn(async (_c, _item, target, rules, seconds, opts) => {
       const effect = recordEffectFrom({ name: opts.name, flags: opts.flags, seconds, rules, id: `eff-${target.id}-${calls.effects.length}` });
+      effect.parent = target.actor; // an embedded item's `parent` is its actor (and `actor` the same getter)
+      effect.actor = target.actor;
       calls.effects.push({ target: target.id, rules, seconds, opts, effect });
       target.actor.itemTypes.effect = [...target.actor.itemTypes.effect, effect];
       return effect;
@@ -263,6 +272,8 @@ export function wiredBoard({ ability, live = false, foes = [{ id: "foe", gx: 1 }
     actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s) => {
       const doc = recordEffectFrom({ name: s.name, flags: s.flags, seconds: null, rules: s.system?.rules ?? [], id: `new-${c.id}-${created.length}` });
       doc.system = { ...s.system, duration: s.system?.duration ?? doc.system.duration };
+      doc.parent = actor;
+      doc.actor = actor;
       created.push({ target: c.id, source: s, doc });
       actor.itemTypes.effect = [...actor.itemTypes.effect, doc];
       return doc;

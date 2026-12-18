@@ -154,7 +154,7 @@ export async function ongoingEntries(combat, combatant, item, entry, actionsRema
   }
 }
 
-function buildRecord(entry, combatant, outcome, degree, now, dc) {
+function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds) {
   const stackMax = entry.stack?.max ?? entry.dyingRaise?.max ?? null;
   return {
     key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
@@ -165,7 +165,8 @@ function buildRecord(entry, combatant, outcome, degree, now, dc) {
     decay: entry.stack ? { everySeconds: entry.stack.decayEverySeconds, nextAt: now + entry.stack.decayEverySeconds } : null,
     maxValue: stackMax, extendRounds: 0,
     immuneUntil: degree.immuneSeconds ? now + degree.immuneSeconds : null,
-    outcome,
+    // what the schedule needs to roll and end it later: the save's traits, the outcome it was made at, the condition items this use created
+    traits: [...list(item.system?.traits?.value)], outcome, grantedItemIds: grantedIds,
   };
 }
 
@@ -233,12 +234,12 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
 
   const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
   const applied = await core.applyDegree(combat, combatant, item, target, degree, { dc });
-  const record = !degree.none && needsRecord(entry) && degree.recordSeconds !== undefined ? buildRecord(entry, combatant, outcome, degree, now, dc) : null;
   let tail = "";
-  if (record) {
+  if (!degree.none && needsRecord(entry) && degree.recordSeconds !== undefined) {
     const grantedIds = conditionIds(target.actor, degree, before);
     const granted = await grantEffect(combatant, item, target, entry, core);
     if (granted) grantedIds.push(granted);
+    const record = buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds);
     const effect = await createRecordEffect(combatant, item, target, entry, degree, record, dc, grantedIds, core);
     if (effect && entry.curse) {
       try {

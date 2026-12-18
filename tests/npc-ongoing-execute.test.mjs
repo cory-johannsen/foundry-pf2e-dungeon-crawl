@@ -101,7 +101,7 @@ describe.each([[false], [true]])("group A first application (live shape %s)", (l
     expect(r.performed).toBe(true);
     expect(b.calls.saves[0]).toMatchObject({ target: "t1", save: "will", dc: 25 });
     expect(degreeApplied(b).conditions).toEqual([{ slug: "stupefied", value: 2, durationSeconds: null }]);
-    expect(recordOf(b)).toMatchObject({ key: expect.stringContaining("ongoing|braincloud|shoggti"), sourceAbility: "Braincloud", sourceCombatantId: "src", save: { stat: "will", dc: 25 }, grants: [{ slug: "stupefied", value: 2 }], expiresAt: null, nextSaveAt: 1000 + 86400, decay: null, immuneUntil: null });
+    expect(recordOf(b)).toMatchObject({ key: expect.stringContaining("ongoing|braincloud|shoggti"), sourceAbility: "Braincloud", sourceCombatantId: "src", save: { stat: "will", dc: 25 }, grants: [{ slug: "stupefied", value: 2 }], expiresAt: null, nextSaveAt: 1000 + 86400, decay: null, immuneUntil: null, traits: ["attack", "mental", "occult"], grantedItemIds: ["cond-t1-stupefied"], outcome: "failure" });
     expect(b.effectsOn("t1")[0].system.duration.unit).toBe("unlimited");
     expect(curseOf(b)).toBeUndefined(); // no curse trait
     expect(r.text).toMatch(/Braincloud: t1 fails the Will DC 25 save \(Stupefied 2 \(unlimited duration\); a new save once per day/);
