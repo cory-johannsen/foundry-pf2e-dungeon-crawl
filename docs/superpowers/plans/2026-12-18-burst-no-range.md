@@ -79,3 +79,11 @@ Type branches: a creature with and without the excluded trait, on a Set and an A
 - **Verification (live, ticket to `verification`):** Task 2 Step 5.
 - **Owner-review points:** (1) the owner approves the two rows at plan time (umbrella #1613 rule); (2) reading the burst's size as the range of its centre (a reviewed reading, not a rule), recorded in each row; (3) the Korred's parenthesis read as "critical failure: Stunned 1 instead of Slowed 1" and success and critical success as no effect (the text is silent on them): the dispatcher can change that; (4) Derghodaemon's Stare stays out (#2885).
 - **Ordering:** data plus one constant: no conflict with the other open plans; can run any time.
+
+---
+
+## Changes at execution (#2450)
+
+- **Plan changed: not data-only.** `parseSaveAbility` returned null for a burst `@Template` with no range text *before* the reviewed-shape fallback was reached (`npc-ability-parse.mjs`, the burst branch), so the table's `shape.rangeFeet` was never read and the two validated rows were not offered. One hunk in that branch now takes the reviewed shape's `rangeFeet` when the entry matches the item (hash-pinned, so a changed text falls back to refusal) and its shape is a burst with a `rangeFeet`; any other burst with no stated range stays refused. No `dungeon-combat.mjs` change.
+- **Task 1 (`evil` joins the filter traits) is not part of this PR.** Neither row's filter needs it (`demon` and `fey` are already in `FILTER_TRAITS`); it belongs with #2885, which is held back.
+- The audit golden, the slice snapshot rows, `MIN_AUTO_COUNT` (119), the batch-1 deferred list and the remainder-class `shipped` map moved with the two abilities.

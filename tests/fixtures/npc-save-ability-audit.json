@@ -1,11 +1,11 @@
 {
-  "autoCount": 117,
+  "autoCount": 119,
   "reportOnlyCount": 83,
-  "notOfferedCount": 169,
+  "notOfferedCount": 167,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 37,
+    "override": 39,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -231,7 +231,7 @@
       "blockUnparsed": 36,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
-      "notOffered": 162,
+      "notOffered": 160,
       "openEndedEffect": 1,
       "randomTable": 1,
       "targetFilter": 1
@@ -994,12 +994,6 @@
         "blockedBy": "no recognizable outcome text"
       },
       {
-        "ability": "Otherworldly Laugh",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
         "ability": "Painful Exhalations",
         "creatureCount": 1,
         "shape": "notOffered",
@@ -1199,12 +1193,6 @@
       },
       {
         "ability": "Stunning Flurry",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Stunning Screech",
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
@@ -3770,9 +3758,9 @@
     {
       "creature": "Vrock",
       "ability": "Stunning Screech",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 28, 30-ft burst (non-demon only); success: no effect; failure: stunned 2; critical failure: stunned 3",
       "reasons": []
     },
     {
@@ -4044,9 +4032,9 @@
     {
       "creature": "Korred",
       "ability": "Otherworldly Laugh",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 21, 30-ft burst (non-fey only); success: no effect; failure: slowed 1 (1 round); critical failure: stunned 1",
       "reasons": []
     },
     {

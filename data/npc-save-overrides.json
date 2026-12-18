@@ -1299,6 +1299,134 @@
         "name": "Piercing Shriek",
         "descriptionHash": "1ee9b2cb1ab990"
       }
+    },
+    {
+      "key": "save-override|stunning-screech-14c00c",
+      "name": "Stunning Screech",
+      "save": "fortitude",
+      "descriptionHash": "14c00c9731c628",
+      "descriptor": {
+        "shape": {
+          "areaType": "burst",
+          "distanceFeet": 30,
+          "rangeFeet": 30
+        },
+        "targetFilter": {
+          "excludeTraits": [
+            "demon"
+          ],
+          "excludeNames": [],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 3,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Vrock. Read against pf2e 8.7.2: non-demon creatures in a 30 ft burst; success unaffected (the text lists only failure and critical failure); failure Stunned 2; critical failure Stunned 3. The text states the burst's size (distance:30) and no range: this row reads the burst's size as the range of its centre (rangeFeet 30), a reviewed reading and not a rule, approved by the owner on #2450. DC, traits, action cost and frequency come from the item. Carried by: Vrock.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2450#issuecomment-7853447806",
+      "fixture": {
+        "name": "Stunning Screech",
+        "descriptionHash": "14c00c9731c628"
+      }
+    },
+    {
+      "key": "save-override|otherworldly-laugh-0eb60f",
+      "name": "Otherworldly Laugh",
+      "save": "fortitude",
+      "descriptionHash": "0eb60f756183f9",
+      "descriptor": {
+        "shape": {
+          "areaType": "burst",
+          "distanceFeet": 30,
+          "rangeFeet": 30
+        },
+        "targetFilter": {
+          "excludeTraits": [
+            "fey"
+          ],
+          "excludeNames": [],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Korred. Read against pf2e 8.7.2: non-fey creatures in a 30 ft burst; success unaffected (the text lists only failure and critical failure); failure Slowed 1 for 1 round (6 seconds); critical failure Stunned 1 instead of Slowed 1 (the parenthesis replaces the failure result). The text states the burst's size (distance:30) and no range: this row reads the burst's size as the range of its centre (rangeFeet 30), a reviewed reading and not a rule, approved by the owner on #2450. DC, traits, action cost and frequency come from the item. Carried by: Korred.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2450#issuecomment-7853447806",
+      "fixture": {
+        "name": "Otherworldly Laugh",
+        "descriptionHash": "0eb60f756183f9"
+      }
     }
   ]
 }

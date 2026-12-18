@@ -976,8 +976,14 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
     if (shape.areaType === "burst") {
       // A burst's center must be in a stated range ("centered on a point
       // within 60 feet"); "within reach" or no range at all is not offered.
-      if (!rangeMatch) return null;
-      shape.rangeFeet = Number(rangeMatch[1]);
+      // #2450: unless a reviewed override states the burst's range itself
+      // (its size read as the range of its centre).
+      if (rangeMatch) shape.rangeFeet = Number(rangeMatch[1]);
+      else {
+        const reviewedShape = findReviewedEntry(item, renderPlain(html), check.type, { auraEntries })?.descriptor?.shape;
+        if (reviewedShape?.areaType !== "burst" || !Number.isInteger(reviewedShape.rangeFeet)) return null;
+        shape.rangeFeet = reviewedShape.rangeFeet;
+      }
     }
   } else if (groupRangeMatch) {
     shape = { areaType: "emanation", distanceFeet: Number(groupRangeMatch[1]) };

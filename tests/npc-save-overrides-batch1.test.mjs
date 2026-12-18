@@ -20,7 +20,8 @@ const MANE = "1f242daad880bb", DERG = "0c65360b1386db", DIRGE = "0e271b346bdfe1"
 const MEL_A = "016918cb30401c", MEL_B = "05b0850188fe25", MEL_C = "1a7e6566b7e94c", LAUGH = "0eb60f756183f9", SLEEP = "175bec3d0b2d1a";
 const BMUSK = "09e8526b6c0f92", MUSK = "1edf67a94e331d", SHRIKE = "08d3867ada3ba1", VROCK = "14c00c9731c628", BUZZ = "01963a4ce20344", PULSE = "14105d754eefee";
 const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE];
-const DEFERRED = { [MANE]: "until the start of its next turn", [DERG]: "no stated range", [DIRGE]: "predicated penalty", [MEL_A]: "rolled duration", [MEL_C]: "rolled duration", [LAUGH]: "burst with no stated range", [VROCK]: "burst with no stated range", [BUZZ]: "rolled duration", [PULSE]: "rolled duration" };
+// #2450: the Korred's Otherworldly Laugh and the Vrock's Stunning Screech left this list (reviewed burst rows).
+const DEFERRED = { [MANE]: "until the start of its next turn", [DERG]: "no stated range", [DIRGE]: "predicated penalty", [MEL_A]: "rolled duration", [MEL_C]: "rolled duration", [BUZZ]: "rolled duration", [PULSE]: "rolled duration" };
 
 beforeEach(() => setSaveOverridesTable(ALL_ROWS));
 afterEach(() => setSaveOverridesTable([]));
