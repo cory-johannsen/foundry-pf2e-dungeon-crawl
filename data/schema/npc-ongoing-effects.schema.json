@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-ongoing-effects.json (#2381)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "condition": {
+      "type": "object",
+      "required": ["slug", "durationSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "value": { "type": "integer", "minimum": 1 },
+        "durationSeconds": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "penalty": {
+      "type": "object",
+      "required": ["selectors", "type", "value", "durationSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "selectors": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "type": { "enum": ["circumstance", "status", "item"] },
+        "value": { "type": "integer", "maximum": -1 },
+        "durationSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "degree": {
+      "type": "object",
+      "required": ["none", "conditions", "penalties", "immuneSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "none": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
+        "immuneSeconds": { "type": ["integer", "null"], "minimum": 1 },
+        "recordSeconds": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^ongoing\\|[a-z0-9-]+\\|[a-z0-9-]+-[0-9a-f]{4}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "group": { "enum": ["A", "B", "C"] },
+        "cost": { "enum": [1, 2, 3] },
+        "save": {
+          "type": "object", "required": ["stat", "dc"], "additionalProperties": false,
+          "properties": { "stat": { "const": "will" }, "dc": { "type": "integer", "minimum": 1 } }
+        },
+        "shape": {
+          "type": "object", "required": ["type", "rangeFeet"], "additionalProperties": false,
+          "properties": { "type": { "enum": ["single", "cone", "emanation"] }, "rangeFeet": { "type": "integer", "minimum": 5 } }
+        },
+        "frequency": {
+          "type": ["object", "null"], "required": ["max", "per"], "additionalProperties": false,
+          "properties": { "max": { "type": "integer", "minimum": 1 }, "per": { "enum": ["round", "day"] } }
+        },
+        "excludeTraits": { "type": "array", "items": { "type": "string" } },
+        "degrees": {
+          "type": "object",
+          "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+          "additionalProperties": false,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/degree" },
+            "success": { "$ref": "#/definitions/degree" },
+            "failure": { "$ref": "#/definitions/degree" },
+            "criticalFailure": { "$ref": "#/definitions/degree" }
+          }
+        },
+        "repeat": {
+          "type": ["object", "null"], "required": ["everySeconds"], "additionalProperties": false,
+          "properties": { "everySeconds": { "type": "integer", "minimum": 1 } }
+        },
+        "stack": {
+          "type": ["object", "null"], "required": ["onFailure", "onCriticalFailure", "max", "decayEverySeconds"], "additionalProperties": false,
+          "properties": {
+            "onFailure": { "type": "integer", "minimum": 1 }, "onCriticalFailure": { "type": "integer", "minimum": 1 },
+            "max": { "type": "integer", "minimum": 1 }, "decayEverySeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "dyingRaise": {
+          "type": ["object", "null"], "required": ["slug", "max"], "additionalProperties": false,
+          "properties": { "slug": { "type": "string" }, "max": { "type": "integer", "minimum": 1 } }
+        },
+        "extend": {
+          "type": ["object", "null"], "required": ["rounds"], "additionalProperties": false,
+          "properties": { "rounds": { "type": "integer", "minimum": 1 } }
+        },
+        "curse": {
+          "type": ["object", "null"], "required": ["suppressible"], "additionalProperties": false,
+          "properties": { "suppressible": { "type": "boolean" } }
+        },
+        "effectUuid": { "type": ["string", "null"], "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+        "gmNotes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    }
+  }
+}

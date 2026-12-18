@@ -1,0 +1,1332 @@
+{
+  "version": 1,
+  "note": "#2381: the reviewed ongoing-effect texts, groups A to C (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. The three All Becomes Flame texts (Ravener, Cinder Archdragon, Cinder Dragon) are held out pending an owner decision: the existing save parser already models the Archdragon and Cinder Dragon curse (damageTypeCurse).",
+  "entries": [
+    {
+      "key": "ongoing|braincloud|shoggti-09dc",
+      "name": "Braincloud",
+      "descriptionHash": "09dc9624cd5159",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 25
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": {
+        "everySeconds": 86400
+      },
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Braincloud: the new save to remove stupefied is once per day when the creature makes its daily preparations; the module uses 24 hours of world time."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Shoggti item (pathfinder-bestiary-2): 1 action, traits attack, mental, occult, no frequency; touch (the tentacle), Will DC 25: fail or critically fail is Stupefied 2 with an unlimited duration; no immunity is stated. The new save once per day at daily preparations is world time (an owner-review point). Not a curse (no curse trait).",
+      "fixture": {
+        "name": "Braincloud",
+        "cost": 1,
+        "descriptionHash": "09dc9624cd5159"
+      }
+    },
+    {
+      "key": "ongoing|dancer-s-curse|caligni-dancer-1755",
+      "name": "Dancer's Curse",
+      "descriptionHash": "1755d218b9515c",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 18
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": null
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": null
+            },
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        }
+      },
+      "repeat": {
+        "everySeconds": 3600
+      },
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Caligni Dancer item (pathfinder-monster-core): 1 action, traits curse, mental, occult; touches a foe, Will DC 18: on a failure Clumsy 1 and Stupefied 1 that persist until the curse is removed, and the target is then temporarily immune for 24 hours. The text gives the immunity after a failure only, so a success sets none (the plan's table said 24-hour immunity without that limit). A new Will DC 18 save once per hour ends the curse; counteract removes it (#1096 record).",
+      "fixture": {
+        "name": "Dancer's Curse",
+        "cost": 1,
+        "descriptionHash": "1755d218b9515c"
+      }
+    },
+    {
+      "key": "ongoing|dreadful-prediction|moon-hag-1b09",
+      "name": "Dreadful Prediction",
+      "descriptionHash": "1b09a92eaee765",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 29
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": {
+        "max": 1,
+        "per": "round"
+      },
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [
+        "Dreadful Prediction: the target takes a -2 circumstance penalty to the save if it can see the moon; the module does not apply it."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Moon Hag (pathfinder-monster-core-2): 1 action, traits curse, mental, occult, frequency once per round, single creature within 30 feet, Will DC 29: failure Stupefied 2, critical failure Stupefied 3, until the curse is removed; the target is temporarily immune for 24 hours regardless of the outcome. The text states no repeat save, only removal of the curse (counteract, #1096 record). The -2 circumstance penalty to the save when the target can see the moon is a GM note.",
+      "fixture": {
+        "name": "Dreadful Prediction",
+        "cost": 1,
+        "descriptionHash": "1b09a92eaee765"
+      }
+    },
+    {
+      "key": "ongoing|dreadful-prediction|bittersweet-sister-1808",
+      "name": "Dreadful Prediction",
+      "descriptionHash": "1808787cab890d",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 38
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": {
+        "max": 1,
+        "per": "round"
+      },
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [
+        "Dreadful Prediction: the target takes a -2 circumstance penalty to the save if it can see the moon; the module does not apply it."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Bittersweet Sister (revenge-of-the-runelords-bestiary, text reads 'moon hag'): 1 action, traits curse, mental, occult, frequency once per round, single creature within 30 feet, Will DC 38: failure Stupefied 2, critical failure Stupefied 3, until the curse is removed; the target is temporarily immune for 24 hours regardless of the outcome. The text states no repeat save, only removal of the curse (counteract, #1096 record). The -2 circumstance penalty to the save when the target can see the moon is a GM note.",
+      "fixture": {
+        "name": "Dreadful Prediction",
+        "cost": 1,
+        "descriptionHash": "1808787cab890d"
+      }
+    },
+    {
+      "key": "ongoing|vanth-s-curse|vanth-0d1e",
+      "name": "Vanth's Curse",
+      "descriptionHash": "0d1ee9dbcd9a5d",
+      "group": "A",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 25
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": {
+        "max": 3,
+        "per": "day"
+      },
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 60
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 3600
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 3600
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": {
+        "slug": "stupefied",
+        "max": 4
+      },
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Vanth (pathfinder-monster-core): 2 actions, traits curse, divine, misfortune, frequency three times per day, by touching with the scythe, Will DC 25: critical success unaffected with 24-hour immunity; success Stupefied 1 for 1 minute (no immunity); failure Stupefied 2 for 1 hour, and each time the target gains the dying condition the stupefied value rises by 1 to a maximum of 4; critical failure as failure but permanent. The text carries the curse trait but names no removal; the curse record (#1096) lets counteract remove it.",
+      "fixture": {
+        "name": "Vanth's Curse",
+        "cost": 2,
+        "descriptionHash": "0d1ee9dbcd9a5d"
+      }
+    },
+    {
+      "key": "ongoing|vanth-s-curse|vanth-warrior-0cc8",
+      "name": "Vanth's Curse",
+      "descriptionHash": "0cc8cf8fffd126",
+      "group": "A",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 34
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": {
+        "max": 3,
+        "per": "day"
+      },
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 60
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": 3600
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 3600
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 3,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": {
+        "slug": "stupefied",
+        "max": 6
+      },
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Vanth Warrior (blood-lords-bestiary book 6): 2 actions, traits curse, divine, misfortune, frequency three times per day, by touching with the scythe, Will DC 34: critical success unaffected with 24-hour immunity; success Stupefied 2 for 1 minute (no immunity); failure Stupefied 3 for 1 hour, and each time the target gains the dying condition the stupefied value rises by 1 to a maximum of 6; critical failure as failure but permanent. The text carries the curse trait but names no removal; the curse record (#1096) lets counteract remove it.",
+      "fixture": {
+        "name": "Vanth's Curse",
+        "cost": 2,
+        "descriptionHash": "0cc8cf8fffd126"
+      }
+    },
+    {
+      "key": "ongoing|isolating-words|seraptis-00e7",
+      "name": "Isolating Words",
+      "descriptionHash": "00e76be8106dfc",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 37
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": 60
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [
+        "Isolating Words: the creature is mentally cut off from those around it for the duration, treats no one as an ally and any speech it hears is warped; the module records the effect and does not enforce this."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Seraptis item (pathfinder-monster-core): 1 action, traits curse, linguistic, mental; telepathic, creature within 30 feet, Will DC 37: failure cut off for 1 minute, critical failure permanent; the creature is immune for 24 hours regardless of the result. The module has no condition for 'treats no one as an ally': the curse record and its duration are modeled and the effect is a GM note (an owner-review point).",
+      "fixture": {
+        "name": "Isolating Words",
+        "cost": 1,
+        "descriptionHash": "00e76be8106dfc"
+      }
+    },
+    {
+      "key": "ongoing|hurtful-critique|aphorite-sharpshooter-069a",
+      "name": "Hurtful Critique",
+      "descriptionHash": "069a3ebddd5439",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 18
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 3600
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "attack-roll"
+              ],
+              "type": "circumstance",
+              "value": -1,
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "attack-roll"
+              ],
+              "type": "circumstance",
+              "value": -2,
+              "durationSeconds": 60
+            }
+          ],
+          "immuneSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Hurtful Critique: the penalty also ends when the creature makes a successful Strike against the sharpshooter, which gives it 1 hour of immunity; the module does not end it on that Strike."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Aphorite Sharpshooter item (pathfinder-monster-core-2): 1 action, traits auditory, emotion, linguistic, mental; target within 30 feet, Will DC 18: failure -1 circumstance penalty to attack rolls, critical failure -2, for 1 minute or until it makes a successful Strike against the sharpshooter; a critical success, or a Strike against the sharpshooter after failing, gives 1 hour of immunity. The module builds the penalty as a timed FlatModifier effect (the pack's Effect: Hurtful Critique opens a ChoiceSet prompt the module cannot answer); the Strike-ends rule is a GM note (an owner-review point).",
+      "fixture": {
+        "name": "Hurtful Critique",
+        "cost": 1,
+        "descriptionHash": "069a3ebddd5439"
+      }
+    },
+    {
+      "key": "ongoing|wrath-of-fate|theletos-0280",
+      "name": "Wrath of Fate",
+      "descriptionHash": "028070aaca8ee8",
+      "group": "A",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 26
+      },
+      "shape": {
+        "type": "cone",
+        "rangeFeet": 60
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.QSy3KaLI1AYTR7rP",
+      "gmNotes": [
+        "Wrath of Fate: the creature can choose to roll twice (taking the lower) when it attempts an attack, saving throw or skill check; regardless of the outcome it is no longer slowed after that roll. The module grants the system's Effect: Wrath of Fate toggle and does not remove the slowed condition after the roll."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Theletos item (pathfinder-monster-core-2): 2 actions, traits curse, divine, mental, misfortune; 60-foot cone, Will DC 26, recharge 1d4 rounds (the module's recharge store reads the text): failure Slowed 1 indefinitely. The roll-twice choice that ends it is the creature's; the pack's Effect: Wrath of Fate carries the RollTwice toggle and is granted, the slowed condition's removal after that roll is a GM note (an owner-review point).",
+      "fixture": {
+        "name": "Wrath of Fate",
+        "cost": 2,
+        "descriptionHash": "028070aaca8ee8"
+      }
+    },
+    {
+      "key": "ongoing|lamia-s-caress|lamia-1900",
+      "name": "Lamia's Caress",
+      "descriptionHash": "1900008b1c9558",
+      "group": "B",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 23
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": {
+        "onFailure": 1,
+        "onCriticalFailure": 1,
+        "max": 4,
+        "decayEverySeconds": 86400
+      },
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Lamia (pathfinder-monster-core): 2 actions, traits curse, mental, occult; touch, Will DC 23: failure Stupefied 1; each further failure raises the value by 1 to a maximum of 4; the value decreases by 1 every 24 hours (world time from the last change, an owner-review reading).",
+      "fixture": {
+        "name": "Lamia's Caress",
+        "cost": 2,
+        "descriptionHash": "1900008b1c9558"
+      }
+    },
+    {
+      "key": "ongoing|matriarch-s-caress|ishti-1356",
+      "name": "Matriarch's Caress",
+      "descriptionHash": "1356ea22499936",
+      "group": "B",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 40
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": {
+        "onFailure": 1,
+        "onCriticalFailure": 2,
+        "max": 4,
+        "decayEverySeconds": 86400
+      },
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Ishti (age-of-ashes-bestiary book 5): 2 actions, traits curse, mental, occult; touch, Will DC 40: failure Stupefied 1 (2 on a critical failure); each further failure raises the value by 1 (2 on a critical failure) to a maximum of 4; the value decreases by 1 every 24 hours (world time from the last change, an owner-review reading).",
+      "fixture": {
+        "name": "Matriarch's Caress",
+        "cost": 2,
+        "descriptionHash": "1356ea22499936"
+      }
+    },
+    {
+      "key": "ongoing|matriarch-s-caress|lamia-matriarch-19ca",
+      "name": "Matriarch's Caress",
+      "descriptionHash": "19cad9362fd0c9",
+      "group": "B",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 28
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 4,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": {
+        "onFailure": 1,
+        "onCriticalFailure": 2,
+        "max": 4,
+        "decayEverySeconds": 86400
+      },
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Lamia Matriarch (pathfinder-monster-core): 2 actions, traits curse, mental, occult; touch, Will DC 28: failure Stupefied 2 (4 on a critical failure); each further failure raises the value by 1 (2 on a critical failure) to a maximum of 4; the value decreases by 1 every 24 hours (world time from the last change, an owner-review reading).",
+      "fixture": {
+        "name": "Matriarch's Caress",
+        "cost": 2,
+        "descriptionHash": "19cad9362fd0c9"
+      }
+    },
+    {
+      "key": "ongoing|beckoning-call|rusalka-0039",
+      "name": "Beckoning Call",
+      "descriptionHash": "00393470154c30",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 27
+      },
+      "shape": {
+        "type": "emanation",
+        "rangeFeet": 300
+      },
+      "frequency": null,
+      "excludeTraits": [
+        "fey"
+      ],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": {
+        "rounds": 1
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Beckoning Call: a failing creature must spend each of its actions moving closer to the rusalka, avoiding obvious dangers, and stays still when adjacent; if the rusalka attacks it, it is freed at the end of the rusalka's turn (a critical failure may attempt a new save at the start of its next turn instead)."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Rusalka item (curtain-call-bestiary book 2): 1 action, traits auditory, concentrate, incapacitation, mental, primal; 300-foot emanation, non-fey creatures, Will DC 27: Fascinated for 1 round, a use on a later round extends it by 1 round for all affected; a success gives 24 hours of immunity; a failure must move closer (the compulsion seam), freed when attacked by the rusalka; a critical failure may save again at the start of its next turn if attacked.",
+      "fixture": {
+        "name": "Beckoning Call",
+        "cost": 1,
+        "descriptionHash": "00393470154c30"
+      }
+    },
+    {
+      "key": "ongoing|beckoning-call|rusalka-0282",
+      "name": "Beckoning Call",
+      "descriptionHash": "028273f1c965e6",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 29
+      },
+      "shape": {
+        "type": "emanation",
+        "rangeFeet": 300
+      },
+      "frequency": null,
+      "excludeTraits": [
+        "fey"
+      ],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": {
+        "rounds": 1
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Beckoning Call: a failing creature must spend each of its actions moving closer to the rusalka, avoiding obvious dangers, and stays still when adjacent; if the rusalka attacks it, it is freed at the end of the rusalka's turn (a critical failure may attempt a new save at the start of its next turn instead)."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Rusalka item (pathfinder-monster-core-2): 1 action, traits auditory, concentrate, incapacitation, mental, primal; 300-foot emanation, non-fey creatures, Will DC 29: Fascinated for 1 round, a use on a later round extends it by 1 round for all affected; a success gives 24 hours of immunity; a failure must move closer (the compulsion seam), freed when attacked by the rusalka; a critical failure may save again at the start of its next turn if attacked.",
+      "fixture": {
+        "name": "Beckoning Call",
+        "cost": 1,
+        "descriptionHash": "028273f1c965e6"
+      }
+    },
+    {
+      "key": "ongoing|worm-trill|frost-worm-0ad0",
+      "name": "Worm Trill",
+      "descriptionHash": "0ad042f0011163",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 32
+      },
+      "shape": {
+        "type": "emanation",
+        "rangeFeet": 100
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": {
+        "rounds": 1
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Worm Trill: creatures of the frost worm kind are not affected; on a critical failure the fascinated condition doesn't end if the frost worm uses hostile actions against the creature."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Frost Worm item (pathfinder-bestiary-2; Pakano's has the same text): 1 action, traits auditory, concentrate, mental, primal; non-frost-worm creatures within 100 feet, Will DC 32: Fascinated for 1 round, extended by 1 round on reuse for any creature already affected; a success is immune for 24 hours; on a critical failure hostile actions do not end it.",
+      "fixture": {
+        "name": "Worm Trill",
+        "cost": 1,
+        "descriptionHash": "0ad042f0011163"
+      }
+    },
+    {
+      "key": "ongoing|fiddle|grig-1762",
+      "name": "Fiddle",
+      "descriptionHash": "1762ca119d2fe7",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 18
+      },
+      "shape": {
+        "type": "emanation",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 600
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 600
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "off-guard",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "status",
+              "value": -10,
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "off-guard",
+              "durationSeconds": 6
+            },
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "status",
+              "value": -10,
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Grig (pathfinder-bestiary): 1 action, traits auditory, emotion, mental, primal; 30-foot emanation, Will DC 18: success is immune for 10 minutes; failure Off-Guard and a -10-foot status penalty to Speeds; critical failure also Slowed 1; while the grig fiddles each round the creature receives no further saves. The pack's Effect: Fiddle opens a ChoiceSet the module cannot answer, so the module builds the same rules itself.",
+      "fixture": {
+        "name": "Fiddle",
+        "cost": 1,
+        "descriptionHash": "1762ca119d2fe7"
+      }
+    },
+    {
+      "key": "ongoing|fiddle|elite-grig-1c5e",
+      "name": "Fiddle",
+      "descriptionHash": "1c5e908334db63",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 20
+      },
+      "shape": {
+        "type": "emanation",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 600
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 600
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "off-guard",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "status",
+              "value": -10,
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "off-guard",
+              "durationSeconds": 6
+            },
+            {
+              "slug": "slowed",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "status",
+              "value": -10,
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Fiddle: while the grig keeps fiddling each round the creature receives no additional saves."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 item on the Elite Grig (pfs-season-5-bestiary quest 18, an extra text not in the spec): 1 action, traits auditory, emotion, mental, primal; 30-foot emanation, Will DC 20: success is immune for 10 minutes; failure Off-Guard and a -10-foot status penalty to Speeds; critical failure also Slowed 1; while the grig fiddles each round the creature receives no further saves. The pack's Effect: Fiddle opens a ChoiceSet the module cannot answer, so the module builds the same rules itself.",
+      "fixture": {
+        "name": "Fiddle",
+        "cost": 1,
+        "descriptionHash": "1c5e908334db63"
+      }
+    }
+  ]
+}

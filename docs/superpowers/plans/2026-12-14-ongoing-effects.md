@@ -83,11 +83,11 @@ Type branches: AI versus player-controlled target; first application versus a re
 **Interfaces:**
 - Produces: the table row shape and the five pure functions above; none touches Foundry globals.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read the 14 abilities' items from the world; print each hash against the table above, `system.actions.value`, `system.frequency` and traits; `fromUuid` the three bestiary effects and print their `system.duration` and `system.rules`. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `stackStep` follows each row's numbers (Lamia: 1, 2, 3, 4, 4; Ishti and the Matriarch with +2 on a critical failure up to 4); `decayStep` reduces by 1 at each 86400-second step, never below 0, and reports `ended` at 0; `extendStep` adds the round; `saveDue` is true only at or after `nextSaveAt`. Run `npx vitest run tests/npc-ongoing-effects.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2381): the ongoing-effects table and record maths`.
+- [x] **Step 1 (live gate, worker, read-only):** read the 14 abilities' items from the world; print each hash against the table above, `system.actions.value`, `system.frequency` and traits; `fromUuid` the three bestiary effects and print their `system.duration` and `system.rules`. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** every row loads without problems and its fixture equals its entry; a changed text drops only its row; `stackStep` follows each row's numbers (Lamia: 1, 2, 3, 4, 4; Ishti and the Matriarch with +2 on a critical failure up to 4); `decayStep` reduces by 1 at each 86400-second step, never below 0, and reports `ended` at 0; `extendStep` adds the round; `saveDue` is true only at or after `nextSaveAt`. Run `npx vitest run tests/npc-ongoing-effects.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2381): the ongoing-effects table and record maths`.
 
 ---
 

@@ -1,0 +1,196 @@
+/**
+ * #2381: the reviewed ongoing-effect abilities (pf2e 8.7.2), groups A to C: effects with an unlimited duration, a stacking value, a repeat
+ * save or an extension on reuse (Braincloud, Dancer's Curse, Dreadful Prediction, Vanth's Curse, Isolating Words, Hurtful Critique, Wrath
+ * of Fate, Lamia's and Matriarch's Caress, Beckoning Call, Worm Trill, Fiddle).
+ *
+ * The reviewed table (data/npc-ongoing-effects.json) pins each text by `descriptionHash`: a changed text or name disables only its own row.
+ * This file holds the table's validator, loader and matcher and the pure record maths (no Foundry globals): `stackStep` (a stacking value
+ * rises on a failed save, capped), `decayStep` (it falls by 1 at each decay step of world time and ends at 0), `extendStep` (a reuse extends
+ * the effect by rounds) and `saveDue` (a repeat save is due at or after its time). The record itself lives in
+ * `flags.pf2e-dungeon-crawl.ongoing` on a module effect:
+ * `{ key, sourceAbility, sourceCombatantId, sourceActorId, save: { stat, dc }, grants: [{ slug, value }], expiresAt (world seconds, null =
+ * unlimited), nextSaveAt, decay: { everySeconds, nextAt } | null, maxValue, extendRounds, immuneUntil }`. The time base is world time
+ * (`game.time.worldTime`), an owner-review point of the spec. This module never imports dungeon-combat.mjs (#2388).
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const ROUND_SECONDS = 6;
+const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+
+/** The groups whose executor exists: A (a repeat save ends it) and B (a stacking, decaying value). Group C is added with its own task. */
+export const OFFERED_GROUPS = ["A", "B"];
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const posInt = (v) => Number.isInteger(v) && v > 0;
+const noExtra = (o, keys, where, problems) => {
+  const extra = Object.keys(o).filter((k) => !keys.includes(k));
+  if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
+};
+
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
+
+function degreeProblems(d, where, p) {
+  if (!isObj(d)) return p.push(`${where} must be an object`);
+  noExtra(d, DEGREE_KEYS, where, p);
+  if (typeof d.none !== "boolean") p.push(`${where}.none must be a boolean`);
+  if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be a list`);
+  else
+    for (const c of d.conditions) {
+      if (!isObj(c) || !/^[a-z][a-z-]*$/.test(String(c.slug))) p.push(`${where}: a condition needs a kebab-case slug`);
+      else {
+        noExtra(c, ["slug", "value", "durationSeconds"], `${where}.conditions`, p);
+        if (c.value !== undefined && !posInt(c.value)) p.push(`${where}: condition value must be a positive integer`);
+        if (!(c.durationSeconds === null || posInt(c.durationSeconds))) p.push(`${where}: condition durationSeconds must be seconds or null`);
+      }
+    }
+  if (!Array.isArray(d.penalties)) p.push(`${where}.penalties must be a list`);
+  else
+    for (const x of d.penalties) {
+      if (!isObj(x) || !Array.isArray(x.selectors) || !x.selectors.length || !["circumstance", "status", "item"].includes(x.type) || !Number.isInteger(x.value) || x.value >= 0 || !posInt(x.durationSeconds))
+        p.push(`${where}: a penalty needs selectors, a type, a negative value and durationSeconds`);
+    }
+  if (!(d.immuneSeconds === null || posInt(d.immuneSeconds))) p.push(`${where}.immuneSeconds must be seconds or null`);
+  if (d.recordSeconds !== undefined && !(d.recordSeconds === null || posInt(d.recordSeconds))) p.push(`${where}.recordSeconds must be seconds or null`);
+}
+
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  noExtra(e, ENTRY_KEYS, "entry", p);
+  if (!/^ongoing\|[a-z0-9-]+\|[a-z0-9-]+-[0-9a-f]{4}$/.test(String(e.key))) p.push("key must be ongoing|<ability-slug>|<creature-slug>-<hash4>");
+  if (!isStr(e.name)) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!["A", "B", "C"].includes(e.group)) p.push("group must be A, B or C");
+  if (![1, 2, 3].includes(e.cost)) p.push("cost must be 1, 2 or 3 actions");
+  if (!isObj(e.save) || e.save.stat !== "will" || !posInt(e.save.dc)) p.push("save must be { stat: will, dc }");
+  if (!isObj(e.shape) || !["single", "cone", "emanation"].includes(e.shape.type) || !(Number.isInteger(e.shape.rangeFeet) && e.shape.rangeFeet >= 5)) p.push("shape must be { type: single|cone|emanation, rangeFeet }");
+  if (e.frequency !== null && !(isObj(e.frequency) && posInt(e.frequency.max) && ["round", "day"].includes(e.frequency.per))) p.push("frequency must be null or { max, per: round|day }");
+  if (!Array.isArray(e.excludeTraits) || !e.excludeTraits.every(isStr)) p.push("excludeTraits must be a list of traits");
+  if (!isObj(e.degrees) || !DEGREES.every((d) => d in e.degrees)) p.push("degrees must hold all four degrees");
+  else {
+    noExtra(e.degrees, DEGREES, "degrees", p);
+    for (const d of DEGREES) degreeProblems(e.degrees[d], `degrees.${d}`, p);
+  }
+  if (e.repeat !== null && !(isObj(e.repeat) && posInt(e.repeat.everySeconds))) p.push("repeat must be null or { everySeconds }");
+  if (e.stack !== null && !(isObj(e.stack) && posInt(e.stack.onFailure) && posInt(e.stack.onCriticalFailure) && posInt(e.stack.max) && posInt(e.stack.decayEverySeconds))) p.push("stack must be null or { onFailure, onCriticalFailure, max, decayEverySeconds }");
+  if (e.dyingRaise !== null && !(isObj(e.dyingRaise) && isStr(e.dyingRaise.slug) && posInt(e.dyingRaise.max))) p.push("dyingRaise must be null or { slug, max }");
+  if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds))) p.push("extend must be null or { rounds }");
+  if (e.curse !== null && !(isObj(e.curse) && typeof e.curse.suppressible === "boolean")) p.push("curse must be null or { suppressible }");
+  if (e.effectUuid !== null && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effectUuid must be null or a bestiary-effects item link by id");
+  if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");
+  if (!isStr(e.reviewer)) p.push("reviewer required");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } with the entry's own values");
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad or duplicate entry is dropped with a problem; the rest still load.
+ * Mirrors data/schema/npc-ongoing-effects.schema.json. */
+export function validateOngoingTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const keys = new Set();
+  const pins = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.key ? ` (${e.key})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (keys.has(e.key)) return problems.push(`${where}: duplicate key`);
+    if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    keys.add(e.key);
+    pins.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no entries; failures are not cached. */
+export async function loadOngoingTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-ongoing-effects.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateOngoingTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #2381: skipping ongoing-effects table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2381: ongoing-effects table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadOngoingTable` has resolved. */
+export function getOngoingTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setOngoingTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The entry whose name and description hash both match `item`, or null. A changed text matches no entry. */
+export function ongoingEntryFor(item, table = getOngoingTable()) {
+  if (!item || !Array.isArray(table) || !table.length) return null;
+  const hash = descriptionHash(item?.system?.description?.value);
+  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** The ongoing record on an effect (a document or a source), or null. */
+export function ongoingOf(effect) {
+  const rec = effect?.flags?.[MODULE_ID]?.ongoing ?? effect?.getFlag?.(MODULE_ID, "ongoing");
+  return isObj(rec) ? rec : null;
+}
+
+const valueOf = (record) => Number(record?.grants?.[0]?.value) || 0;
+
+/**
+ * The stacking value after one more save of `degree` ("failure" or "criticalFailure" raises it, anything else leaves it): the record's
+ * current value plus the entry's step, capped at the entry's maximum. `changed` is false when nothing moved (a pass, or already at the cap).
+ */
+export function stackStep(record, degree, entry) {
+  const current = valueOf(record);
+  const stack = entry?.stack;
+  if (!stack || !record?.grants?.length) return { value: current, changed: false };
+  const step = degree === "criticalFailure" ? stack.onCriticalFailure : degree === "failure" ? stack.onFailure : 0;
+  const value = Math.min(stack.max, current + step);
+  return { value, changed: value !== current };
+}
+
+/**
+ * The record's value after its decay steps at world time `now`: 1 less at each `decay.everySeconds` step that has come due (a long gap
+ * takes several), never below 0; `ended` once it reaches 0. A record with no decay, or whose first step has not come, is unchanged.
+ */
+export function decayStep(record, now) {
+  const current = valueOf(record);
+  const decay = record?.decay;
+  if (!decay || !(decay.everySeconds > 0) || typeof decay.nextAt !== "number") return { value: current, nextAt: decay?.nextAt ?? null, ended: false };
+  if (now < decay.nextAt) return { value: current, nextAt: decay.nextAt, ended: false };
+  const steps = Math.floor((now - decay.nextAt) / decay.everySeconds) + 1;
+  const value = Math.max(0, current - steps);
+  return { value, nextAt: decay.nextAt + steps * decay.everySeconds, ended: value === 0 };
+}
+
+/** The record after a reuse extends it by the entry's rounds: the expiry moves out (an unlimited record stays unlimited) and the rounds are counted. */
+export function extendStep(record, entry) {
+  const rounds = entry?.extend?.rounds;
+  if (!rounds || !record) return record;
+  return {
+    ...record,
+    expiresAt: typeof record.expiresAt === "number" ? record.expiresAt + rounds * ROUND_SECONDS : record.expiresAt,
+    extendRounds: (record.extendRounds ?? 0) + rounds,
+  };
+}
+
+/** Whether the record's repeat save is due at world time `now` (at or after `nextSaveAt`). */
+export function saveDue(record, now) {
+  return typeof record?.nextSaveAt === "number" && now >= record.nextSaveAt;
+}
