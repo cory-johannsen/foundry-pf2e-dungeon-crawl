@@ -15,7 +15,7 @@ import { footprint } from "./placement.mjs";
 import { fireSourcesOnScene } from "./fire-sources.mjs";
 import { classDcOf } from "./feat-action-sequences.mjs";
 import {
-  CONFLAGRATION_SLUG, RANGE_FEET, WHORL_FEET, hasPersistentFire, pickDestination, whorlDice, whorlFormula, conflagrationNote,
+  CONFLAGRATION_SLUG, RANGE_FEET, WHORL_FEET, hasPersistentFire, pickDestination, whorlDice, whorlFormula, conflagrationNote, OVERFLOW_LIMIT_NOTE,
 } from "./conflagration-walk.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -189,5 +189,5 @@ export async function executeConflagrationFeat(combat, combatant, candidate, dep
     ? `${item.name}: teleports to (${cell.gx}, ${cell.gy}); a fire whorl ${WHORLS[whorl]} (${whorlFormula(actor.level)} fire, basic Reflex DC ${dc})`
     : `${item.name}: the teleport failed after the fire whorl ${WHORLS[whorl]} (${whorlFormula(actor.level)} fire, basic Reflex DC ${dc})`;
   const body = lines.length ? `: ${lines.join("; ")}` : ", no creature in the area";
-  return { performed: true, attacks: 0, text: `${head}${body}. ${conflagrationNote()}`, tone: moved ? "success" : "failure" };
+  return { performed: true, attacks: 0, text: `${head}${body}. ${conflagrationNote()}`, tone: moved ? "success" : "failure", gmNote: OVERFLOW_LIMIT_NOTE };
 }
