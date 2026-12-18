@@ -65,7 +65,7 @@ export function landSpeedFeet(actor) {
 
 /**
  * The hand-built `Effect: Siegebreaker` on the Gunslinger: Immobilized and a circumstance bonus to AC (+2 with parry, else +1) until the
- * start of its next turn (counted from its own initiative as #1762 does). Tagged agentSelfEffect so combat end removes it.
+ * start of its next turn (counted from its own initiative as #1762 does). Tagged agentSelfEffect + endsWithCombat so combat end removes it (its in-memory Immobilized goes with it).
  */
 export function siegebreakerEffectSource({ parry = false, initiative = null, worldTime = globalThis.game?.time?.worldTime ?? 0, item = null } = {}) {
   return {
@@ -83,7 +83,7 @@ export function siegebreakerEffectSource({ parry = false, initiative = null, wor
       tokenIcon: { show: true },
       traits: { value: [] },
     },
-    flags: { [MODULE_ID]: { agentSelfEffect: true } },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true } },
   };
 }
 
