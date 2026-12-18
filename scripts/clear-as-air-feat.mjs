@@ -7,6 +7,7 @@ import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { findFeatItem, kineticImpulseRequirementsHold } from "./combat-primitives.mjs";
 import { featGatingTraits, targetedActionUsable } from "./combat-leaves.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
+import { MODULE_ROLLED_FLAG } from "./module-roll-marker.mjs";
 import {
   CLEAR_AS_AIR_SLUG, CLEAR_AS_AIR_EFFECT_SLUG, CLEAR_AS_AIR_LAST_USE_FLAG,
   conditionForUse, onHostileAction, clearAsAirEffectSource, clearAsAirNote,
@@ -125,12 +126,15 @@ function isHealingOnly(message) {
   return kinds instanceof Set && kinds.has("healing") && !kinds.has("damage");
 }
 
-/** createChatMessage (active GM only): a hostile roll by an actor with the effect. Never throws. */
+/** createChatMessage (active GM only): a hostile roll by an actor with the effect that the module did not roll itself (a hand roll). Never throws. */
 export async function handleHostileActionForClearAsAir(message, deps = {}) {
   try {
     if (!deps.isActiveGM?.()) return;
     const context = message?.flags?.pf2e?.context;
     if (!isHostileCheckContext(context) || isHealingOnly(message)) return;
+    // "The impulse ends after that action is COMPLETED": a roll the module made itself is one step of a candidate it is still executing (a Strike's
+    // attack, then its damage, while the Invisible attacker keeps its off-guard rider); applyAgentDecision's post-action step ends it when the whole candidate is done.
+    if (message?.flags?.[MODULE_ID]?.[MODULE_ROLLED_FLAG] === true) return;
     const actor = deps.actorOf?.(message);
     if (!actor) return;
     await afterHostileActionForClearAsAir(actor, { combat: deps.activeCombat?.() ?? null });

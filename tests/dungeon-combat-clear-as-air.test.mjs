@@ -320,17 +320,57 @@ describe("hostile actions end or weaken it (#2167)", () => {
   });
 });
 
-describe.skipIf(!data.ok)("an AI Strike while Invisible ends the effect through applyAgentDecision (#2167)", () => {
-  it("level 6: a hostile Strike candidate removes the effect after the action; level 16 keeps it", async () => {
-    for (const [level, deleted] of [[6, 1], [16, 0]]) {
-      const fx = effectItem();
-      const { attacker, combat } = setup({ level, effects: [fx], picks: [{ type: "strike", targetId: "opp", rationale: "r" }] });
-      await getPendingAgentTurn(combat);
-      const strike = (await getPendingAgentTurn(combat)).candidates.find((c) => c.type === "strike");
-      expect(strike, "a strike candidate").toBeTruthy();
-      await applyAgentDecision(combat, "atk", strike.id, "r");
-      expect(fx.delete.mock.calls.length, `level ${level}`).toBe(deleted);
-      void attacker;
-    }
+describe.skipIf(!data.ok)("an AI Strike while Invisible ends the effect after the Strike completes (#2167)", () => {
+  /** The Strike's roll and damage mocks post the messages the system would (module-rolled, as withModuleRoll marks them), through the real createChatMessage handler. */
+  async function strikeRun({ level, live = false, msgFlags = { [MODULE_ID]: { moduleRolled: true } } }) {
+    const fx = effectItem();
+    const { attacker, combat } = setup({ level, live, effects: [fx], picks: [{ type: "strike", targetId: "opp", rationale: "r" }] });
+    const deps = { isActiveGM: () => true, actorOf: () => attacker.actor, activeCombat: () => combat };
+    const seen = [];
+    const post = (type, name) => async () => {
+      await handleHostileActionForClearAsAir({ speaker: { actor: "atk" }, flags: { ...msgFlags, pf2e: { context: { type, options: ["item:trait:attack"] } } } }, deps);
+      seen.push(`${name}:${fx.delete.mock.calls.length}`);
+    };
+    const strikeAction = attacker.actor.system.actions[0];
+    strikeAction.variants.forEach((v) => { v.roll = vi.fn(post("attack-roll", "attack")); });
+    strikeAction.damage = vi.fn(post("damage-roll", "damage"));
+    strikeAction.critical = vi.fn(post("damage-roll", "damage"));
+    await getPendingAgentTurn(combat);
+    const strike = (await getPendingAgentTurn(combat)).candidates.find((c) => c.type === "strike");
+    expect(strike, "a strike candidate").toBeTruthy();
+    await applyAgentDecision(combat, "atk", strike.id, "r");
+    return { fx, seen };
+  }
+  for (const live of [false, true]) {
+    const shape = live ? "live-shaped" : "plain";
+    it(`level 6 (${shape}): the module-rolled attack and damage messages leave the effect on; it is gone once the Strike has resolved`, async () => {
+      const { fx, seen } = await strikeRun({ level: 6, live });
+      expect(seen.length, "the Strike rolled").toBeGreaterThan(0);
+      for (const entry of seen) expect(entry.endsWith(":0"), `${entry}: still invisible while the Strike resolves`).toBe(true);
+      expect(fx.delete.mock.calls.length).toBe(1);
+    });
+    it(`level 6 (${shape}): a miss (an attack roll and no damage roll) ends it after the attack`, async () => {
+      const { fx, seen } = await strikeRun({ level: 6, live });
+      expect(seen[0]).toBe("attack:0");
+      expect(fx.delete.mock.calls.length).toBe(1);
+    });
+  }
+  it("level 16 keeps the effect through and after the Strike", async () => {
+    const { fx } = await strikeRun({ level: 16 });
+    expect(fx.delete).not.toHaveBeenCalled();
+  });
+  it("a roll message NOT marked module-rolled (a hand roll by the actor) still ends it at the roll, as before", async () => {
+    const { seen } = await strikeRun({ level: 6, msgFlags: {} });
+    expect(seen[0]).toBe("attack:1");
+  });
+  it("the module-rolled flag is the only thing the handler skips", async () => {
+    const fx = effectItem();
+    const actor = { id: "k", level: 6, itemTypes: { effect: [fx] } };
+    const deps = { isActiveGM: () => true, actorOf: () => actor, activeCombat: () => null };
+    const ctx = { type: "attack-roll", options: [] };
+    await handleHostileActionForClearAsAir({ speaker: { actor: "k" }, flags: { [MODULE_ID]: { moduleRolled: true }, pf2e: { context: ctx } } }, deps);
+    expect(fx.delete).not.toHaveBeenCalled();
+    await handleHostileActionForClearAsAir({ speaker: { actor: "k" }, flags: { [MODULE_ID]: { moduleRolled: false }, pf2e: { context: ctx } } }, deps);
+    expect(fx.delete).toHaveBeenCalledTimes(1);
   });
 });
