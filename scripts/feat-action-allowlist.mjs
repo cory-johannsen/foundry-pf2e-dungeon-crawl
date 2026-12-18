@@ -47,8 +47,8 @@ export const MYTHIC_POOL_MAX = 3;
  * kinetic-aura/gate impulses stay out until #1120.
  */
 export const FEAT_ALLOWLIST = {
-  // #1857: Elemental Transformation is the one reviewed kineticist entry (every impulse stays out).
-  kineticist: new Set(["elemental-transformation"]),
+  // #1857: Elemental Transformation is a reviewed kineticist entry; #2167 adds Clear as Air, the one reviewed impulse (every other impulse stays out).
+  kineticist: new Set(["elemental-transformation", "clear-as-air"]),
   // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
@@ -84,6 +84,13 @@ export const FEAT_STATE_META = {
     requires: [{ type: "gateDeactivated" }],
     spellEffectSelf: { effectUuid: "Compendium.pf2e.spell-effects.Item.Qp0dlhJaCzXIx73r", choiceFlag: "spellEffectElementalForm" },
   },
+  // #2167: Clear as Air (pf2e 8.7.2, 2 actions, air/illusion/impulse). Impulse gating is the rules-implied one every impulse
+  // carries (aura up, the impulse's own element); `conditionSelf.hash` is the descriptionHash pin of the reviewed text
+  // (scripts/clear-as-air.mjs), so any change to the feat disables the entry. The effect is module-built (no system effect exists).
+  "clear-as-air": {
+    requires: [{ type: "auraActive" }, { type: "elementIs", element: "air" }],
+    conditionSelf: { hash: "08e33095d4f6be" },
+  },
   "dizzying-spell": {
     modification: {
       kind: "addRider",
@@ -107,6 +114,7 @@ export function featStateMeta(slug) {
   if (meta.requires !== undefined && !validateKineticRequires(meta.requires)) return null;
   if (meta.modification !== undefined && !validateModification(meta.modification)) return null;
   if (meta.spellEffectSelf !== undefined && !(typeof meta.spellEffectSelf?.effectUuid === "string" && typeof meta.spellEffectSelf?.choiceFlag === "string" && meta.spellEffectSelf.effectUuid && meta.spellEffectSelf.choiceFlag)) return null;
+  if (meta.conditionSelf !== undefined && !(typeof meta.conditionSelf?.hash === "string" && /^[0-9a-f]{14}$/.test(meta.conditionSelf.hash))) return null;
   if (meta.requires === undefined && meta.modification === undefined) return null;
   return meta;
 }

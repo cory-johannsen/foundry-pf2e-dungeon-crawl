@@ -6,6 +6,7 @@ import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // #2381
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
+import { registerClearAsAirHooks } from "./clear-as-air-feat.mjs"; // #2167
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -1588,6 +1589,8 @@ safeRegister("registerOngoingHooks", () => registerOngoingHooks(Hooks, { isActiv
 safeRegister("registerArcaneShroudHooks", () => registerArcaneShroudHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM }));
 // #2225: the damage type Arcane Cascade carries (a spell cast, then the stance entered the same turn), read by Meteoric Spellstrike.
 safeRegister("registerArcaneCascadeTypeHooks", () => registerArcaneCascadeTypeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, activeCombat: () => game.combat, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
+// #2167: a hostile roll by a kineticist under Clear as Air ends or weakens the effect (by level).
+safeRegister("registerClearAsAirHooks", () => registerClearAsAirHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, activeCombat: () => game.combat, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout

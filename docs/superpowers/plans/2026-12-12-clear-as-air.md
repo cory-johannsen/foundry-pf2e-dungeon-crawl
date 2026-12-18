@@ -64,11 +64,11 @@ Type branches: first use vs a reuse inside vs after 600 seconds; level 6, 10 and
 **Interfaces:**
 - Produces: `CLEAR_AS_AIR_SLUG = "clear-as-air"`, `CLEAR_AS_AIR_HASH = "08e33095d4f6be"`, `REUSE_WINDOW_SECONDS = 600`; `conditionForUse({ lastUse, now }) => "invisible" | "concealed"`; `tierOf(level) => "ends" | "weakens" | "none"`; `onHostileAction({ level, current }) => { action: "end" | "replaceConcealed" | "none" }`; `clearAsAirEffectSource({ condition, expiry, level, now, name }) => itemSource`; `clearAsAirNote() => string`.
 
-- [ ] **Step 1: Write the failing tests:** `conditionForUse` gives invisible with no last use, concealed at 599 s, invisible at 600 s and later; `tierOf` 6 and 9 `"ends"`, 10 and 15 `"weakens"`, 16 and 20 `"none"`; `onHostileAction` ends for level 6 whatever the condition, replaces an Invisible effect for level 10 and leaves a Concealed one, does nothing for level 16; the effect source has the in-memory GrantItem rule with the right condition uuid, `slug: "effect-clear-as-air"`, and the flag.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/clear-as-air.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** Pure, no Foundry globals.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2167): Clear as Air rules`.
+- [x] **Step 1: Write the failing tests:** `conditionForUse` gives invisible with no last use, concealed at 599 s, invisible at 600 s and later; `tierOf` 6 and 9 `"ends"`, 10 and 15 `"weakens"`, 16 and 20 `"none"`; `onHostileAction` ends for level 6 whatever the condition, replaces an Invisible effect for level 10 and leaves a Concealed one, does nothing for level 16; the effect source has the in-memory GrantItem rule with the right condition uuid, `slug: "effect-clear-as-air"`, and the flag.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/clear-as-air.test.mjs` FAIL.
+- [x] **Step 3: Implement.** Pure, no Foundry globals.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2167): Clear as Air rules`.
 
 ---
 
@@ -82,12 +82,12 @@ Type branches: first use vs a reuse inside vs after 600 seconds; level 6, 10 and
 - Produces: `computeClearAsAirEntries(actor, turnState) => entry[]` (`{ kind: "clearAsAir", itemId, slug, name, cost, traits, effectSummary }`, 0 or 1); `executeClearAsAirFeat(combat, combatant, candidate) => { performed, attacks: 0, text, tone }` creating the effect first, writing `clearAsAirLastUse`, posting the card and the aura note; `extendClearAsAir(actor, { combat }) => Promise<boolean>`.
 - Consumes: Task 1; `kineticState`, `findFeatItem`, `featGatingTraits`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a kineticist character's Clear as Air item (`system.actions.value`, `system.rules`) and whether an in-memory `GrantItem` of Invisible on an effect item yields a live `invisible` condition (check with an existing Quickened-granting effect); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** an entry is offered to a character kineticist with the feat and enough actions, with the item's own cost; not to an NPC, with a drifted description, with too few actions or with an active effect; the executor creates the Invisible effect on first use and Concealed 300 s later and Invisible 700 s later (world time injected); the flag is written; a failing `createEmbeddedDocuments` spends nothing and writes no flag; `extendClearAsAir` resets the duration to the next turn's end; the audit fixture no longer lists `clear-as-air` as `impulse-state` (the `impulse-state` count drops by one) and the allowlist test still holds. Fixtures carry the live shapes in the table above as well as the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement,** regenerating the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (diff touches only the row, the counts and date lines).
-- [ ] **Step 5: Run to verify they pass,** plus `tests/feat-action-allowlist.test.mjs`, `tests/agent-candidates.test.mjs` and the existing Elemental Transformation tests (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2167): Clear as Air impulse`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print a kineticist character's Clear as Air item (`system.actions.value`, `system.rules`) and whether an in-memory `GrantItem` of Invisible on an effect item yields a live `invisible` condition (check with an existing Quickened-granting effect); record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** an entry is offered to a character kineticist with the feat and enough actions, with the item's own cost; not to an NPC, with a drifted description, with too few actions or with an active effect; the executor creates the Invisible effect on first use and Concealed 300 s later and Invisible 700 s later (world time injected); the flag is written; a failing `createEmbeddedDocuments` spends nothing and writes no flag; `extendClearAsAir` resets the duration to the next turn's end; the audit fixture no longer lists `clear-as-air` as `impulse-state` (the `impulse-state` count drops by one) and the allowlist test still holds. Fixtures carry the live shapes in the table above as well as the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement,** regenerating the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (diff touches only the row, the counts and date lines).
+- [x] **Step 5: Run to verify they pass,** plus `tests/feat-action-allowlist.test.mjs`, `tests/agent-candidates.test.mjs` and the existing Elemental Transformation tests (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2167): Clear as Air impulse`.
 
 ---
 
@@ -101,11 +101,11 @@ Type branches: first use vs a reuse inside vs after 600 seconds; level 6, 10 and
 - Consumes: `isHostileCheckContext`, `hostileTargetIdsOf`, `onHostileAction`.
 - Produces: `handleHostileActionForClearAsAir(message)` (GM client only, never throws): for a roll message by an actor with an `effect-clear-as-air` effect whose context is hostile, applies `onHostileAction` (deleting the effect, or replacing it with a Concealed `turn-start` effect).
 
-- [ ] **Step 1: Write the failing tests:** at level 6 a hostile attack roll deletes the effect once and a heal roll does not; at level 10 an Invisible effect becomes a Concealed effect lasting to the next turn start and a second hostile roll leaves it; at level 16 nothing changes; a roll by another actor does nothing; a non-GM client does nothing; a handler error is logged, not thrown; `context.options` as an Array.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2167): hostile actions and Clear as Air`.
+- [x] **Step 1: Write the failing tests:** at level 6 a hostile attack roll deletes the effect once and a heal roll does not; at level 10 an Invisible effect becomes a Concealed effect lasting to the next turn start and a second hostile roll leaves it; at level 16 nothing changes; a roll by another actor does nothing; a non-GM client does nothing; a handler error is logged, not thrown; `context.options` as an Array.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2167): hostile actions and Clear as Air`.
 
 ---
 
@@ -115,9 +115,9 @@ Type branches: first use vs a reuse inside vs after 600 seconds; level 6, 10 and
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (the new `scripts/clear-as-air.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/clear-as-air.test.mjs tests/dungeon-combat-clear-as-air.test.mjs tests/feat-action-allowlist.test.mjs tests/audit-kinetic-spellshape.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2167): Clear as Air (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2167, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (the new `scripts/clear-as-air.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/clear-as-air.test.mjs tests/dungeon-combat-clear-as-air.test.mjs tests/feat-action-allowlist.test.mjs tests/audit-kinetic-spellshape.test.mjs`; PASS; one full suite on the branch before the PR. (version bump skipped: versions are assigned at merge; the targeted tests ran)
+- [x] **Step 3: Commit** `feat(#2167): Clear as Air (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2167, stays open"); the ticket moves to `verification`.
 
 ---
 

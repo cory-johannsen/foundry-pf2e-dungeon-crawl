@@ -761,6 +761,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 #2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The first time the module sees an NPC's firearm (`initNpcFirearms`, top of its agent turn) it records the model from live data: real `subitems` -> `"real"` (the system's own count, Reload through `attach`, never refilled), none plus a fitting ammo item -> a stat-block pistol. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
 
 `meteoric-spellstrike.mjs` (#2225) is the Magus feat Meteoric Spellstrike: the ranged Strikes and their first range increment (`meteoricStrikes`, `meteoricReachFeet`), who stands on the line between Magus and target (`creaturesOnLine`, over `lineCells`), the flat double-rank trail damage (`applyMeteoricTrail`) and the damage type it reads (`readMeteoricType`). It imports `combat-primitives.mjs`, `cover-items.mjs` and `spellstrike.mjs`; line of effect and defeat handling are injected. `arcane-cascade-type.mjs` (#2225) keeps the record it reads: createChatMessage / createItem / deleteItem hooks (registered in `module.mjs`) note the damage type of a spell cast this turn and copy it to the Arcane Cascade record when the stance is entered the same turn.
+
+#2167 adds Clear as Air (the kineticist's invisibility impulse). `clear-as-air.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin and `combat-scoped-effect.mjs`; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `clear-as-air-feat.mjs`): the 10-minute reuse window (`conditionForUse`), the level tiers for a hostile action (`tierOf`, `onHostileAction`) and the module-built effect source. `clear-as-air-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `feat-action-shapes.mjs`, `antagonize.mjs` and `module-roll-marker.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the vocabulary entry `computeClearAsAirEntries`, the executor `executeClearAsAirFeat`, `extendClearAsAir` (the one function Sustain, #2490, calls), and the hostile-action handler (a `createChatMessage` hook registered from `module.mjs` plus a post-action step in `applyAgentDecision`): the hook skips messages marked `moduleRolled` (the module's own Strike rolls), so a module-driven Strike ends the effect once, after the whole candidate, from the post-action step. The feat is the allowlist's `conditionSelf` shape, pinned by description hash.
 #2379 adds the Strike-with-a-save abilities in three files that never import `dungeon-combat.mjs` (#2388). `npc-strike-save.mjs`
 (reviewed table `data/npc-strike-save-abilities.json`, 9 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
 schema `data/schema/npc-strike-save-abilities.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) holds the validator, loader,
@@ -1458,6 +1460,8 @@ graph LR
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
+    scripts_clear_as_air_feat_mjs["clear-as-air-feat.mjs"]
+    scripts_clear_as_air_mjs["clear-as-air.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
     scripts_combat_leaves_3_mjs["combat-leaves-3.mjs"]
@@ -1965,6 +1969,14 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_feat_action_shapes_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_combat_primitives_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_combat_leaves_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_antagonize_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_module_roll_marker_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_clear_as_air_mjs
+  scripts_clear_as_air_mjs --> scripts_npc_prose_table_mjs
+  scripts_clear_as_air_mjs --> scripts_combat_scoped_effect_mjs
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
@@ -2655,6 +2667,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_imprison_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_sequences_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
+  scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_counteract_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
@@ -2865,6 +2878,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_feat_action_sequences_mjs
   scripts_feat_action_shapes_mjs --> scripts_marked_target_requirements_mjs
   scripts_feat_action_shapes_mjs --> scripts_kinetic_requires_mjs
+  scripts_feat_action_shapes_mjs --> scripts_clear_as_air_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
@@ -2972,6 +2986,7 @@ graph LR
   scripts_journal_suggestion_map_mjs --> scripts_environments_mjs
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
+  scripts_kinetic_state_mjs --> scripts_clear_as_air_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
@@ -3011,6 +3026,7 @@ graph LR
   scripts_module_mjs --> scripts_ongoing_schedule_mjs
   scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_arcane_cascade_type_mjs
+  scripts_module_mjs --> scripts_clear_as_air_feat_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
