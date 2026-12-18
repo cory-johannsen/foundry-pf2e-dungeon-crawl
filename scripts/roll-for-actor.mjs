@@ -169,13 +169,19 @@ export function registerPhysicalDiceSocket(deps = defaultDeps()) {
   });
 }
 
+/** The one place this file touches `socket.on`: kept in its own function so the #2642 registration-timing guard
+ * tracks it by name (it is only ever called from the ready-time `registerPhysicalDiceSocket`). */
+function listenOnSocket(handler) {
+  return game.socket.on(SOCKET, handler);
+}
+
 function defaultDeps() {
   return {
     users: () => Array.from(game.users ?? []),
     stateFor: (userId) => physicalDiceStateFor(userId),
     agentUserId: () => game.settings.get(MODULE_ID, "agentUserId") || null,
     emit: (msg) => game.socket.emit(SOCKET, msg),
-    onMessage: (handler) => game.socket.on(SOCKET, handler),
+    onMessage: (handler) => listenOnSocket(handler),
     isGm: () => !!game.user?.isGM,
     timeoutSeconds: () => game.settings.get(MODULE_ID, PHYSICAL_DICE_TIMEOUT_SETTING),
     setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
