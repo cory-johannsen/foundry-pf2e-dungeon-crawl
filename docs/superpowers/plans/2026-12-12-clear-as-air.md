@@ -64,11 +64,11 @@ Type branches: first use vs a reuse inside vs after 600 seconds; level 6, 10 and
 **Interfaces:**
 - Produces: `CLEAR_AS_AIR_SLUG = "clear-as-air"`, `CLEAR_AS_AIR_HASH = "08e33095d4f6be"`, `REUSE_WINDOW_SECONDS = 600`; `conditionForUse({ lastUse, now }) => "invisible" | "concealed"`; `tierOf(level) => "ends" | "weakens" | "none"`; `onHostileAction({ level, current }) => { action: "end" | "replaceConcealed" | "none" }`; `clearAsAirEffectSource({ condition, expiry, level, now, name }) => itemSource`; `clearAsAirNote() => string`.
 
-- [ ] **Step 1: Write the failing tests:** `conditionForUse` gives invisible with no last use, concealed at 599 s, invisible at 600 s and later; `tierOf` 6 and 9 `"ends"`, 10 and 15 `"weakens"`, 16 and 20 `"none"`; `onHostileAction` ends for level 6 whatever the condition, replaces an Invisible effect for level 10 and leaves a Concealed one, does nothing for level 16; the effect source has the in-memory GrantItem rule with the right condition uuid, `slug: "effect-clear-as-air"`, and the flag.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/clear-as-air.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** Pure, no Foundry globals.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2167): Clear as Air rules`.
+- [x] **Step 1: Write the failing tests:** `conditionForUse` gives invisible with no last use, concealed at 599 s, invisible at 600 s and later; `tierOf` 6 and 9 `"ends"`, 10 and 15 `"weakens"`, 16 and 20 `"none"`; `onHostileAction` ends for level 6 whatever the condition, replaces an Invisible effect for level 10 and leaves a Concealed one, does nothing for level 16; the effect source has the in-memory GrantItem rule with the right condition uuid, `slug: "effect-clear-as-air"`, and the flag.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/clear-as-air.test.mjs` FAIL.
+- [x] **Step 3: Implement.** Pure, no Foundry globals.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2167): Clear as Air rules`.
 
 ---
 
