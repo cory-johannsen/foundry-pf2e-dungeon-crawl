@@ -11846,14 +11846,15 @@ export function bindSuffocationCardRender(message, html) {
  * applyConditionOnSuccess precedent. Returns a short description for the
  * GM whisper. */
 async function applyManeuverOutcome(slug, combat, combatant, target, outcome, skillUsed = MANEUVER_DEFS[slug]?.skill) {
+  // #979: Rust also triggers on a successful Disarm.  #2896: it runs BEFORE the base outcome, so a
+  // critical-success Disarm rusts the item while it is still held and only then drops it.
+  const rustLines = slug === "disarm"
+    ? await applyPassiveEquipmentRiders(combat, combatant, target, outcome, { trigger: "disarm" }).catch(() => [])
+    : [];
   const base = await applyBaseManeuverOutcome(slug, combat, combatant, target, outcome);
   // #911: feat riders land after (and never undo) the base RAW outcome.
   const riders = await applyManeuverRiders(combat, combatant, target, slug, outcome, skillUsed);
-  // #979: Rust also triggers on a successful Disarm.
-  if (slug === "disarm") {
-    const lines = await applyPassiveEquipmentRiders(combat, combatant, target, outcome, { trigger: "disarm" }).catch(() => []);
-    riders.push(...lines);
-  }
+  riders.push(...rustLines);
   return [base, ...riders].join("; ");
 }
 
