@@ -109,6 +109,7 @@ const GROUPS = [
         "scripts/npc-ability-parse.mjs",
         "scripts/npc-ability-overrides.mjs",
         "scripts/npc-save-overrides-table.mjs",
+        "scripts/npc-coupled-conditions.mjs",
         "scripts/npc-aura-linked-abilities.mjs",
         "scripts/area-move.mjs",
         "scripts/npc-area-move-abilities.mjs",

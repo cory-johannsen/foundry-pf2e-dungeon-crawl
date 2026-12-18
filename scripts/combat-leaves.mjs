@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
@@ -3465,6 +3466,7 @@ export async function removeTrackedCondition(combat, entry) {
   try {
     const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
     await target?.actor?.decreaseCondition?.(entry.conditionSlug, { forceRemove: true });
+    await applyRiderConditions(target?.actor, entry.then); // #2390: the rider that waits for this condition to end
   } catch (err) {
     console.error(`${MODULE_ID} | #915: removing expired ${entry.conditionSlug} failed:`, err.message);
   }

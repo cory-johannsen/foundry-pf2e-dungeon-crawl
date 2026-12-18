@@ -1,11 +1,11 @@
 {
-  "autoCount": 110,
-  "reportOnlyCount": 90,
+  "autoCount": 117,
+  "reportOnlyCount": 83,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 30,
+    "override": 37,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -101,6 +101,13 @@
   },
   "overrideGmNoted": [
     {
+      "creature": "Mandragora",
+      "ability": "Piercing Shriek",
+      "notes": [
+        "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+      ]
+    },
+    {
       "creature": "Black Dragon (Adult, Spellcaster)",
       "ability": "Corrupt Water",
       "notes": [
@@ -171,6 +178,13 @@
       ]
     },
     {
+      "creature": "Shoggti",
+      "ability": "Fascinating Display",
+      "notes": [
+        "The fascinated creature can't use reactions while fascinated: deny its reactions by hand until the fascination ends."
+      ]
+    },
+    {
       "creature": "Giant Skunk",
       "ability": "Spray Blinding Musk",
       "notes": [
@@ -207,18 +221,18 @@
   "reasonCounts": {
     "inlineRoll": 17,
     "multipleChecks": 6,
-    "openEndedEffect": 3,
+    "openEndedEffect": 2,
     "targetFilter": 2,
-    "unparsedBlock": 42,
+    "unparsedBlock": 36,
     "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 42,
+      "blockUnparsed": 36,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
       "notOffered": 162,
-      "openEndedEffect": 2,
+      "openEndedEffect": 1,
       "randomTable": 1,
       "targetFilter": 1
     },
@@ -282,12 +296,6 @@
         "creatureCount": 2,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Regal Shriek",
-        "creatureCount": 2,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Thought Whispers",
@@ -680,12 +688,6 @@
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
-        "ability": "Fascinating Display",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
         "ability": "Fiddle",
         "creatureCount": 1,
         "shape": "blockUnparsed",
@@ -1016,12 +1018,6 @@
         "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
-        "ability": "Piercing Shriek",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
         "ability": "Pluck Dream",
         "creatureCount": 1,
         "shape": "notOffered",
@@ -1038,12 +1034,6 @@
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Radiant Wings",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Rainbow Flight",
@@ -1128,12 +1118,6 @@
         "creatureCount": 1,
         "shape": "targetFilter",
         "blockedBy": "targetFilter"
-      },
-      {
-        "ability": "Sickening Display",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Sleep Gas",
@@ -1286,12 +1270,6 @@
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
-        "ability": "Trumpet Blast",
-        "creatureCount": 1,
-        "shape": "openEndedEffect",
-        "blockedBy": "openEndedEffect"
-      },
-      {
         "ability": "Vanth's Curse",
         "creatureCount": 1,
         "shape": "blockUnparsed",
@@ -1389,12 +1367,10 @@
     {
       "creature": "Alce",
       "ability": "Regal Shriek",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 20, 60-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 20, 60-ft emanation; success: frightened 1; failure: frightened 2, slowed 1 (while frightened); critical failure: frightened 3, paralyzed (while frightened)",
+      "reasons": []
     },
     {
       "creature": "Ankylosaurus",
@@ -1537,12 +1513,10 @@
     {
       "creature": "Cythnigot",
       "ability": "Sickening Display",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 17, 10-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 17, 10-ft emanation; success: off-guard (until end of its next turn); failure: sickened 1, off-guard (while sickened); critical failure: sickened 2, off-guard (while sickened)",
+      "reasons": []
     },
     {
       "creature": "Daeodon",
@@ -1772,12 +1746,10 @@
     {
       "creature": "Griffon",
       "ability": "Regal Shriek",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 20, 60-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 20, 60-ft emanation; success: frightened 1; failure: frightened 2, slowed 1 (while frightened); critical failure: frightened 3, paralyzed (while frightened)",
+      "reasons": []
     },
     {
       "creature": "Guthallath",
@@ -2042,12 +2014,10 @@
     {
       "creature": "Quetz Coatl",
       "ability": "Radiant Wings",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 29, 30-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 29, 30-ft emanation; success: dazzled (1 round); failure: dazzled (1 minute); critical failure: dazzled (1 minute), stunned 3",
+      "reasons": []
     },
     {
       "creature": "Raja-Krodha",
@@ -2829,11 +2799,12 @@
     {
       "creature": "Mandragora",
       "ability": "Piercing Shriek",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 23, 30-ft emanation (non-mandragora only); outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 23, 30-ft emanation (non-mandragora only); success: sickened 1; failure: sickened 2; critical failure: sickened 2, slowed 1 (while sickened)",
+      "reasons": [],
+      "gmNotes": [
+        "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
       ]
     },
     {
@@ -4226,11 +4197,12 @@
     {
       "creature": "Shoggti",
       "ability": "Fascinating Display",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 25, 30-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 25, 30-ft emanation; success: sickened 1; failure: fascinated (1 minute); critical failure: fascinated (1 minute)",
+      "reasons": [],
+      "gmNotes": [
+        "The fascinated creature can't use reactions while fascinated: deny its reactions by hand until the fascination ends."
       ]
     },
     {
@@ -4271,12 +4243,10 @@
     {
       "creature": "Trumpet Archon",
       "ability": "Trumpet Blast",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 34, 100-ft emanation (non-archon only); outcome resolved by the GM",
-      "reasons": [
-        "openEndedEffect"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 34, 100-ft emanation (non-archon only); success: off-guard; failure: stunned 1, off-guard (while stunned); critical failure: paralyzed (1 round)",
+      "reasons": []
     },
     {
       "creature": "Vampire Squid",

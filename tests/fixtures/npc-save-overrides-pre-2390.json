@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "note": "#1613: reviewed outcomes for NPC save abilities the grammar cannot read. Each entry is pinned to its text by descriptionHash (npc-prose-table.mjs) and needs the owner's approval comment in approvedBy. Edit by hand only through a reviewed PR.",
+  "entries": [
+    {
+      "key": "save-override|menacing-growl-077757",
+      "name": "Menacing Growl",
+      "save": "will",
+      "descriptionHash": "077757aab3db45",
+      "descriptor": {
+        "rechargeFormula": "1d4",
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 4,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Hellcat. Read against pf2e 8.7.2: crit success unaffected and immune 24 hours; success Frightened 1; failure Frightened 2; crit failure Frightened 4. Shape (burst 15 within 30 ft) and the non-fiend filter come from the grammar. The text's 'can't issue another Menacing Growl for 1d4 rounds' is a cooldown, carried as rechargeFormula (its inline roll has no #Recharge tag, so the grammar does not read it). Carried by: Hellcat.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Menacing Growl",
+        "descriptionHash": "077757aab3db45"
+      }
+    },
+    {
+      "key": "save-override|menacing-growl-1b74e4",
+      "name": "Menacing Growl",
+      "save": "will",
+      "descriptionHash": "1b74e4972369cd",
+      "descriptor": {
+        "rechargeFormula": "1d4",
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 4,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Greater Hellcat: same outcome as the hellcat's, DC 37 from the item. Carried by: Greater Hellcat.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Menacing Growl",
+        "descriptionHash": "1b74e4972369cd"
+      }
+    },
+    {
+      "key": "save-override|sleep-gas-175bec",
+      "name": "Sleep Gas",
+      "save": "will",
+      "descriptionHash": "175bec3d0b2d1a",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stupefied",
+                "value": 1,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "unconscious",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "unconscious",
+                "value": null,
+                "durationSeconds": 3600
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Verdurous Ooze. Read against pf2e 8.7.2: crit success unaffected and immune to Sleep Gas 24 hours; success Stupefied 1 for 1 round; failure Unconscious, waking automatically after 1 minute; crit failure Unconscious, waking after 1 hour. Waking is the condition's own expiry. Shape (20 ft emanation) and the living-only filter come from the grammar. Carried by: Verdurous Ooze.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Sleep Gas",
+        "descriptionHash": "175bec3d0b2d1a"
+      }
+    },
+    {
+      "key": "save-override|spray-blinding-musk-09e852",
+      "name": "Spray Blinding Musk",
+      "save": "fortitude",
+      "descriptionHash": "09e8526b6c0f92",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 3,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "blinded",
+                "value": null,
+                "durationSeconds": 6
+              },
+              {
+                "slug": "sickened",
+                "value": 3,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [
+              {
+                "type": "untyped",
+                "value": -2,
+                "selectors": [
+                  "stealth"
+                ],
+                "durationSeconds": 86400
+              }
+            ],
+            "immuneSeconds": null,
+            "gmNote": "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
+          }
+        }
+      },
+      "reviewer": "Giant Skunk. Read against pf2e 8.7.2: success Sickened 1; failure Sickened 3; crit failure Blinded 1 round, Sickened 3 and a -2 penalty to Stealth for 24 hours (the text's linked Effect: Musk is the same -2 Stealth FlatModifier, applied as the timed penalty). Shape: 15 ft cone. Carried by: Giant Skunk.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Spray Blinding Musk",
+        "descriptionHash": "09e8526b6c0f92"
+      }
+    },
+    {
+      "key": "save-override|spray-musk-1edf67",
+      "name": "Spray Musk",
+      "save": "fortitude",
+      "descriptionHash": "1edf67a94e331d",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [
+              {
+                "type": "untyped",
+                "value": -2,
+                "selectors": [
+                  "stealth"
+                ],
+                "durationSeconds": 86400
+              }
+            ],
+            "immuneSeconds": null,
+            "gmNote": "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
+          }
+        }
+      },
+      "reviewer": "Skunk. Read against pf2e 8.7.2: success Sickened 1; failure Sickened 2; crit failure Sickened 2 and a -2 penalty to Stealth for 24 hours (Effect: Musk). Shape: 10 ft line. Carried by: Skunk.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Spray Musk",
+        "descriptionHash": "1edf67a94e331d"
+      }
+    },
+    {
+      "key": "save-override|stunning-screech-08d386",
+      "name": "Stunning Screech",
+      "save": "will",
+      "descriptionHash": "08d3867ada3ba1",
+      "descriptor": {
+        "immuneSeconds": 60,
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "terror bird"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Terror Shrike. Read against pf2e 8.7.2: non-terror-bird creatures in a 30 ft emanation; success unaffected; failure Stunned 1; crit failure Stunned 2; every creature that saved is temporarily immune for 1 minute whatever the result (descriptor immuneSeconds). The filter names the creature kind (excludeNames 'terror bird', matched against the target's name); the grammar cannot read 'terror bird' because the item is a terror shrike. Carried by: Terror Shrike.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Stunning Screech",
+        "descriptionHash": "08d3867ada3ba1"
+      }
+    }
+  ]
+}
