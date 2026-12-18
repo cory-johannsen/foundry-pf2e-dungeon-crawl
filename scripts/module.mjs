@@ -1,3 +1,4 @@
+import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket } from "./roll-for-actor.mjs"; // #2863
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
@@ -385,6 +386,24 @@ Hooks.once("init", () => {
     type: String,
     default: "",
     choices: agentUserChoices(game.users, game.i18n.localize("PF2EDC.Settings.AgentUserId.Default")),
+  });
+  // #2863: a player rolls their own characters' module-run dice by hand (read on their client, told to the GM).
+  game.settings.register(MODULE_ID, PHYSICAL_DICE_SETTING, {
+    name: "PF2EDC.Settings.PhysicalDice.Name",
+    hint: "PF2EDC.Settings.PhysicalDice.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+  });
+  game.settings.register(MODULE_ID, PHYSICAL_DICE_TIMEOUT_SETTING, {
+    name: "PF2EDC.Settings.PhysicalDiceTimeout.Name",
+    hint: "PF2EDC.Settings.PhysicalDiceTimeout.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    default: DEFAULT_TIMEOUT_SECONDS,
+    range: { min: MIN_TIMEOUT_SECONDS, max: 600, step: 5 },
   });
   // #1095: GM confirmation before a player character's suffocation save rolls.
   game.settings.register(MODULE_ID, "suffocationConfirm", {
@@ -850,6 +869,7 @@ Hooks.once("init", registerReactionInterception);
 Hooks.once("init", installActionRestriction);
 Hooks.once("ready", registerRoomDescriptionSocket);
 // #2642: the Stunning Blows / Triangle Shot GM relays need game.socket, which only exists at ready.
+Hooks.once("ready", () => safeRegister("registerPhysicalDiceSocket", () => registerPhysicalDiceSocket())); // #2863
 Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
 Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));
 Hooks.once("ready", () => safeRegister("registerDevotedGuardianSocket", () => registerDevotedGuardianSocket())); // #2586
