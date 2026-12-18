@@ -573,6 +573,9 @@ import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntr
 import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, executeWordOfAdvice, WORD_OF_ADVICE_FAMILY } from "./word-of-advice.mjs"; // #2831
 import { loadSoulTable, soulEntryFor, getSoulTable, consumeSoulEntries, executeConsumeSoul, CONSUME_SOUL_FAMILY } from "./consume-soul.mjs"; // #2832
 import { loadOngoingTable, ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { loadEndedByTable, endedByEntryFor, getEndedByTable } from "./npc-ended-by.mjs"; // #2382
+import { endedByEntries, executeEndedBy, executeInteract, ENDED_BY_FAMILY } from "./npc-ended-by-execute.mjs"; // #2382
+import { postInteractCard } from "./ended-by-gm-card.mjs"; // #2382
 import { ongoingEntries, executeOngoing, ONGOING_FAMILY } from "./npc-ongoing-execute.mjs"; // #2381
 import { loadAreaDegreeTable, areaDegreeEntryFor, getAreaDegreeTable, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs"; // #2846
 import { areaDegreeEntries, executeAreaDegree } from "./npc-area-degree-execute.mjs"; // #2846
@@ -4963,6 +4966,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadWordTable(); // #2831: the Vizier dragons' Word of Advice
   await loadSoulTable(); // #2832: the Obcisidaemon's Consume Soul
   await loadOngoingTable(); // #2381: the reviewed ongoing-effect texts
+  await loadEndedByTable(); // #2382: the reviewed ended-by texts
   await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
@@ -5158,6 +5162,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2381: a reviewed ongoing-effect text (a curse, a stack, a repeat save) is offered per legal target and never falls through to the parser.
       if (ongoingOffered(item, getOngoingTable())) {
         entries.push(...(await ongoingEntries(combat, combatant, item, ongoingOffered(item, getOngoingTable()), actionsRemaining, ONGOING_CORE)));
+        continue;
+      }
+      // #2382: a reviewed ended-by text (a condition held until an Escape, Interact actions or a timer ends it), offered per legal target and never the parser.
+      if (endedByEntryFor(item, getEndedByTable())) {
+        entries.push(...(await endedByEntries(combat, combatant, item, endedByEntryFor(item, getEndedByTable()), actionsRemaining, ENDED_BY_CORE)));
         continue;
       }
       // #2846: a reviewed non-basic area save with per-degree outcomes (Zogototaru's Thrash), offered by its own rule and never the parser.
@@ -7391,6 +7400,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // Curse, ...), the third category sent to the same once-per-turn call.
   await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
   await loadOngoingTable(); // #2381: ... and the reviewed ongoing-effect texts
+  await loadEndedByTable(); // #2382: ... and the reviewed ended-by texts
   const npcAbilityVocabulary = await timer.time("npcAbility", () =>
     computeNpcAbilityVocabulary(
       combat,
@@ -12807,6 +12817,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadOngoingTable();
     return executeOngoing(combat, combatant, item, candidate, ONGOING_CORE);
   }
+  // #2382: a reviewed ended-by text (re-resolved live inside npc-ended-by-execute.mjs).
+  if (candidate.family === ENDED_BY_FAMILY) {
+    await loadEndedByTable();
+    return executeEndedBy(combat, combatant, item, candidate, ENDED_BY_CORE);
+  }
   // #2846: Zogototaru's Thrash (re-resolved live inside npc-area-degree-execute.mjs).
   if (candidate.family === AREA_DEGREE_FAMILY) {
     await loadAreaDegreeTable();
@@ -14129,6 +14144,8 @@ const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, che
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
+/** #2382: the core collaborators npc-ended-by-execute.mjs gets (it never imports this file, #2388). */
+export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, computeConePlacements, combatantAllies, getAgentTurnState, lastActionSatisfies, rollTotal: rollDiceTotal, applyFall: applyFallToCombatant, loseAirDeps: () => ({ startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null), announce: (html) => ChatMessage.create({ content: html }) }), interactCard: postInteractCard });
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
@@ -16544,6 +16561,11 @@ export async function applyAgentDecision(
   } else if (candidate.type === "endTimedSelfState") {
     // #1743: the free-action early end of a timed self-state (Ectoplasmic Form).
     const result = await endTimedSelfState(combat, combatant, { reason: "earlyEnd", effectId: candidate.effectId });
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "endedByInteract") {
+    // #2382: an Interact toward an ended-by effect (npc-ended-by-execute.mjs counts it).
+    const result = await executeInteract(combat, combatant, candidate, ENDED_BY_CORE);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "swirlTimedSelfState") {

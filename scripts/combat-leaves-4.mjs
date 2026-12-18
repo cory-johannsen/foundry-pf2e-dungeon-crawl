@@ -48,6 +48,7 @@ import { recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpsesNear, isConsumedBy } from "./corpses.mjs";
 import { restoreCursesOf } from "./curse.mjs";
 import { escapeWebCandidates } from "./flash-web.mjs";
+import { endedByInteractCandidates } from "./npc-ended-by-execute.mjs"; // #2382
 import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { entriesEndedByAttack } from "./sustained-effects.mjs";
@@ -997,6 +998,8 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
     for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
     // #1663: a creature caught in a Flash Web may Escape the web (1 action).
     for (const c of escapeWebCandidates(combatant, webDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeWeb" });
+    // #2382: an Interact toward an ended-by effect on this creature, or on an adjacent ally of it (1 action).
+    for (const c of endedByInteractCandidates(combat, combatant, { combatantAllies, pf2eDistanceFeet })) entries.push({ ...c, itemId: null, descriptorKey: "endedByInteract" });
     // #1421: a swallowed creature may Escape from inside the swallower (1 action).
     for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
   }

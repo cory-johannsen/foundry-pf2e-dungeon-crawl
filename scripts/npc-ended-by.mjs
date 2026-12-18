@@ -208,3 +208,41 @@ export function interactStep(record) {
   const finished = done >= i.needed;
   return { record: { ...record, interact: { ...i, done } }, finished, followUp: finished ? i.then : null };
 }
+
+const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
+
+/**
+ * Whether the effect still holds its victim: not expired, and, when the use created conditions, at least one of them is still on the actor (the
+ * module's condition expiry or the GM may have taken them). A record that granted nothing (a penalty, a breath hold) holds while the effect is there.
+ */
+export function endedByLive(actor, effect) {
+  const rec = endedByOf(effect);
+  if (!rec || effect?.isExpired) return false;
+  const granted = list(rec.grantedItemIds);
+  if (!granted.length) return true;
+  const present = new Set(list(actor?.itemTypes?.condition).map((c) => c?.id));
+  return granted.some((id) => present.has(id));
+}
+
+/** The live effects on `actor` carrying an ended-by record, in the order the actor lists them. */
+export const endedByEffects = (actor) => list(actor?.itemTypes?.effect).filter((e) => endedByOf(e) && endedByLive(actor, e));
+
+/** The first live effect on `actor` that an Escape can end (its record carries an Escape DC), or null. */
+export const escapeEffectOf = (actor) => endedByEffects(actor).find((e) => endedByOf(e).escape) ?? null;
+
+/**
+ * Ends an ended-by effect: deletes the record effect and ONLY the condition items this use created (`grantedItemIds`), never another source's
+ * Immobilized. Items already gone are skipped. Never throws; returns the ids it deleted.
+ */
+export async function freeEndedBy(actor, effect) {
+  try {
+    const rec = endedByOf(effect);
+    const present = new Set([...list(actor?.itemTypes?.condition), ...list(actor?.itemTypes?.effect)].map((i) => i?.id));
+    const ids = [effect?.id, ...list(rec?.grantedItemIds)].filter((id) => id && present.has(id));
+    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    return ids;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2382: ending ${effect?.name ?? "an ended-by effect"} failed:`, err?.message ?? err);
+    return [];
+  }
+}
