@@ -796,7 +796,8 @@
           "type": "usedAbilityRecently",
           "name": "Powerful Dive",
           "window": "turn",
-          "kind": "any"
+          "kind": "any",
+          "target": "held"
         }
       ],
       "strikeOption": {
@@ -823,7 +824,8 @@
           "type": "usedAbilityRecently",
           "name": "Powerful Dive",
           "window": "turn",
-          "kind": "any"
+          "kind": "any",
+          "target": "held"
         }
       ],
       "strikeOption": {
@@ -850,7 +852,8 @@
           "type": "usedAbilityRecently",
           "name": "Powerful Dive",
           "window": "turn",
-          "kind": "any"
+          "kind": "any",
+          "target": "held"
         }
       ],
       "strikeOption": {
@@ -877,7 +880,8 @@
           "type": "usedAbilityRecently",
           "name": "Powerful Dive",
           "window": "turn",
-          "kind": "any"
+          "kind": "any",
+          "target": "held"
         }
       ],
       "strikeOption": {

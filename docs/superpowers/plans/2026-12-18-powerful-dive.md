@@ -121,3 +121,14 @@ Type branches: Grab versus Prone; a hit versus a miss; a target Larger than the 
 - **Verification (live, ticket to `verification`):** Task 4 Step 3.
 - **Owner-review points:** (1) the owner approves each of the four rows at plan time (umbrella rule); (2) Grab as the AI default; (3) the forward-20 and descend-10 rule is checked on the planned path.
 - **Ordering:** edits `combat-leaves-3.mjs`, `combat-leaves-4.mjs`, `creature-events.mjs` and the `dungeon-combat.mjs` seams shared with the #2833-#2835 chain and the other open plans: run one at a time.
+
+---
+
+## Changes at execution (#2397)
+
+- **One PR for all four tasks** (one table module, one planner gate, one executor line, one event field and gate).
+- **Plan changed: the path has no elevations.** `planNpcMove` returns grid cells only, and the module has one fly height (`FLY_ELEVATION_FT`, 10 ft). The dispatcher approved this reading (RAW: "must both move forward at least 20 feet and descend at least 10 feet"), recorded as named limits in each row's `reviewer`: (a) forward 20 is net distance: the planned walk is at least 20 ft AND its end square is at least 20 ft from the start square; (b) descend 10 is the carrier's token `elevation` at the start minus the landing elevation (the target's token `elevation`), so a grounded carrier cannot dive and a target at the carrier's own height does not qualify; (c) the carrier lands at the target's elevation once the movement ends (`landDiver`).
+- **Consequence, stated for the owner:** the AI's plain Stride is a land move and no generic Fly action is offered, so a carrier on the ground is offered no dive and nothing flies it up. A dive is offered only to a carrier already airborne (a GM-placed elevated token, or one that a Fly-mode move of its own raised to the fly height). After a dive it lands, so it dives once per descent.
+- **The dive logs as a Strike, not a move:** a move-plus-Strike candidate is `kind: "strike"` (`kindOf`), so `buildEvent`'s Strike branch (and the move branch) carry the new `grabbedIds`. Punishing Momentum's `kind: any` predicate reads either.
+- **Free Grab is `untilNextTurn`:** it reuses `applyGrabOnHit` with the grabber's-next-turn expiry, like the other move-plus-Strike grabs; the Escape DC is left to the existing escape handling.
+- Task 4's audit fixture needed no change: the four Punishing Momentum rows were already offered; their requirement gained `target: "held"` only.

@@ -1005,7 +1005,7 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
       });
     case "usedAbilityRecently":
-      return usedAbilityRecently(eventsOfCtx(ctx), predicate, { round: ctx.combat?.round ?? 0, worldTime: globalThis.game?.time?.worldTime ?? 0 });
+      return usedAbilityRecently(eventsOfCtx(ctx), predicate, { round: ctx.combat?.round ?? 0, worldTime: globalThis.game?.time?.worldTime ?? 0, heldIds: predicate.target === "held" ? (heldCreaturesOf(ctx.combat, ctx.combatantId).grabbed ?? []).map((c) => c.id) : [] }); // #2397
     case "heldCreatureTookDamage": {
       const held = heldCreaturesOf(ctx.combat, ctx.combatantId)[predicate.source] ?? [];
       return heldCreatureTookDamage(eventsOfCtx(ctx), predicate, {

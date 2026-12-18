@@ -1088,6 +1088,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.grabOnHit?.impaled) riders.push(`impales the target on a hit (it stays Grabbed and is carried along${plan.grabOnHit.escapeDc ? `; Escape DC ${plan.grabOnHit.escapeDc}` : ""}${plan.grabOnHit.criticalRestrainedRounds ? `; Restrained ${plan.grabOnHit.criticalRestrainedRounds} round on a critical hit` : ""})`);
   else if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
+  if (plan.dive) riders.push(`a dive: forward ${plan.dive.forwardFeet}+ ft and down ${plan.dive.descendFeet}+ ft, claw an enemy its size or smaller; on a hit a free ${plan.dive.onHit.default === "grab" ? "Grab" : "Prone"} or ${plan.dive.onHit.alternative === "prone" ? "Prone" : "Grab"}`); // #2397
   if (plan.strikeDamageBonus && !(posture === "reposition" && plan.strike)) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
   // #1898: the multi-Strike bonus damage.
   if (multiStrikes?.bonusDamage) {

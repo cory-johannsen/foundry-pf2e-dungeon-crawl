@@ -15,6 +15,7 @@ import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hoardDiveDescriptor, planHoardDiveMove } from "./treasure-dive.mjs"; // #2217
+import { diveDescriptor, diveEntryFor, divePlanProblem } from "./npc-powerful-dive.mjs"; // #2397
 import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
 import { clearDamageSources, presetChoices } from "./npc-trigger-abilities.mjs";
 import { loadEventTable, matchEventEntry } from "./npc-event-history.mjs";
@@ -3253,7 +3254,7 @@ export function carryRowGates(combat, combatant, entry) {
  * the generic parse, which would drop the impale), else the parsed, carry-table and fire-table chain. */
 export function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
   if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
-  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? moveSaveDescriptor(combatant, item) ?? hoardDiveDescriptor(combat, combatant, item, carryRowGates) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
+  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? moveSaveDescriptor(combatant, item) ?? hoardDiveDescriptor(combat, combatant, item, carryRowGates) ?? diveDescriptor(diveEntryFor(item), item) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
 }
 
 /**
@@ -3643,6 +3644,11 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
   const walk = planPostureWalk(combat, combatant, "approach", target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
   if (walk.status !== "ok") return { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   const steps = walk.waypoint.steps;
+  if (plan.dive) {
+    // #2397: Powerful Dive -- an enemy the carrier's size or smaller; forward and down enough, read off the token elevations.
+    const why = divePlanProblem(plan.dive, { carrierSize: combatant.actor?.system?.traits?.size?.value, targetSize: target.actor?.system?.traits?.size?.value, startElevation: combatant.token?.elevation ?? 0, landingElevation: target.token?.elevation ?? 0, start, steps, gridDistanceFt });
+    if (why) return { ok: false, reason: why };
+  }
   if (plan.strike.timing === "end") {
     const action = npcMoveStrikeFrom(combat, combatant, target, steps.at(-1) ?? start, actions, gridSize);
     if (!action) return { ok: false, reason: "out-of-reach" };

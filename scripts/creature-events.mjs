@@ -48,6 +48,12 @@ export function sizeAtMost(size, limit) {
 
 const unique = (ids) => [...new Set(ids.filter((id) => id != null))];
 
+/** #2397: `{ grabbedIds }` when the result names creatures a move ability Grabbed (Punishing Momentum's gate reads them), else `{}`. */
+function grabbedIdsOf(executionResult) {
+  const ids = Array.isArray(executionResult?.grabbedIds) ? unique(executionResult.grabbedIds.filter((id) => typeof id === "string" && id)) : [];
+  return ids.length ? { grabbedIds: ids } : {};
+}
+
 /**
  * The event an executed candidate leaves, or null when nothing happened (no
  * result, a skipped result, a stride that did not move).
@@ -74,6 +80,8 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
       // #1702: whether the Strike left its target defeated and the target's size (Fungal Possession); absent when unread.
       ...(typeof last.killed === "boolean" ? { killed: last.killed } : {}),
       ...(typeof last.targetSize === "string" && last.targetSize ? { targetSize: last.targetSize } : {}),
+      // #2397: a move-plus-Strike ability that Grabbed (Powerful Dive logs as the Strike it made).
+      ...grabbedIdsOf(executionResult),
     };
   }
   if (executionResult == null || executionResult.skipped) return null;
@@ -82,6 +90,7 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
     if (typeof executionResult === "string" && executionResult !== "moved" && executionResult !== "disrupted") return null;
     const moved = move ?? executionResult?.move ?? null;
     if (moved) event.move = { mode: moved.mode, feet: moved.feet };
+    Object.assign(event, grabbedIdsOf(executionResult));
     return event;
   }
   event.targetIds = unique(candidate.affectedIds ?? (candidate.targetId ? [candidate.targetId] : []));
@@ -205,11 +214,15 @@ export function strikeDamageFormula(items, limb) {
 /** `usedAbilityRecently`: an entry of that name in the window (minute = within 60 s of `worldTime`). Its
  * event kind defaults to `ability`; #1864's optional `kind` names another (`strike`, `move`, ...) or `any`
  * (a move-plus-Strike ability logs as the kind of its candidate, so the row cannot assume one). */
-export function usedAbilityRecently(log, predicate, { worldTime = 0 } = {}) {
+export function usedAbilityRecently(log, predicate, { worldTime = 0, heldIds = [] } = {}) {
   const l = normalize(log);
   const want = slug(predicate?.name);
   const kind = predicate?.kind ?? "ability";
-  const named = (entries) => entries.filter((e) => (kind === "any" || e?.kind === kind) && slug(e?.name) === want);
+  // #2397: `target: "held"` -- the event must record (`grabbedIds`) a creature the actor still holds; an event with no
+  // recorded id never satisfies it (fails closed).
+  const held = predicate?.target === "held" ? new Set(Array.isArray(heldIds) ? heldIds : []) : null;
+  const grabbedHeld = (e) => !held || (Array.isArray(e?.grabbedIds) && e.grabbedIds.some((id) => held.has(id)));
+  const named = (entries) => entries.filter((e) => (kind === "any" || e?.kind === kind) && slug(e?.name) === want && grabbedHeld(e));
   switch (predicate?.window) {
     case "turn":
       return named(l.current).length > 0;
@@ -276,7 +289,8 @@ export function predicateProblems(p) {
       return out;
     }
     case "usedAbilityRecently":
-      only(["name", "window", "kind"]);
+      only(["name", "window", "kind", "target"]);
+      if (p.target !== undefined && p.target !== "held") out.push('usedAbilityRecently: target must be "held"'); // #2397
       if (p.kind !== undefined && !(p.kind === "any" || EVENT_KINDS.includes(p.kind))) out.push(`usedAbilityRecently: kind must be any or one of ${EVENT_KINDS.join("/")}`);
       if (!isStr(p.name)) out.push("usedAbilityRecently: name required");
       if (!WINDOWS.includes(p.window)) out.push(`usedAbilityRecently: window must be one of ${WINDOWS.join("/")}`);

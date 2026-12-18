@@ -1,0 +1,124 @@
+{
+  "note": "#2397: the real pf2e 8.7.2 Powerful Dive items (compendium shape).",
+  "entries": [
+    {
+      "name": "Powerful Dive",
+      "descriptionHash": "0c86ab759e77be",
+      "carriers": [
+        "Wyvern"
+      ],
+      "size": "lg",
+      "item": {
+        "type": "action",
+        "name": "Powerful Dive",
+        "system": {
+          "description": {
+            "value": "<p>The wyvern Flies up to their fly Speed and must both move forward at least 20 feet and descend at least 10 feet. If they end the movement within melee reach of at least one enemy their size or smaller, they can make a claw Strike against that enemy. If the claw hits, as a free action, the wyvern can either automatically Grab the target or knock it @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "move"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    },
+    {
+      "name": "Powerful Dive",
+      "descriptionHash": "177199a5b84cff",
+      "carriers": [
+        "Bloom Wyvern"
+      ],
+      "size": "lg",
+      "item": {
+        "type": "action",
+        "name": "Powerful Dive",
+        "system": {
+          "description": {
+            "value": "<p>The wyvern Flies up to its fly Speed and must both move forward at least 20 feet and descend at least 10 feet. If it ends the movement within melee reach of at least one enemy its size or smaller, it can make a claw Strike against that enemy. If the claw hits, as a free action the wyvern can either automatically @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Grab] the target or knock it @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "move"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    },
+    {
+      "name": "Powerful Dive",
+      "descriptionHash": "1c84e8a893ca3f",
+      "carriers": [
+        "Bloodwing"
+      ],
+      "size": "huge",
+      "item": {
+        "type": "action",
+        "name": "Powerful Dive",
+        "system": {
+          "description": {
+            "value": "<p>Bloodwing Flies up to her fly Speed and must both move forward at least 20 feet and descend at least 10 feet. If she ends the movement within melee reach of at least one enemy her size or smaller, she can make a claw Strike against that enemy. If the claw hits, as a free action Bloodwing can either automatically Grab the target or knock it @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "value": [
+              "move"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    },
+    {
+      "name": "Powerful Dive",
+      "descriptionHash": "1f2113a9186e57",
+      "carriers": [
+        "Minognos-Ushad"
+      ],
+      "size": "huge",
+      "item": {
+        "type": "action",
+        "name": "Powerful Dive",
+        "system": {
+          "description": {
+            "value": "<p>Minognos-Ushad Flies up to her fly Speed and must both move forward at least 20 feet and descend at least 10 feet. If she ends her movement within melee reach of at least one enemy her size or smaller, she can make a claw Strike against that enemy. If the claw hits, as a free action she can either automatically @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Grab] the target or knock it @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+          },
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "move"
+            ]
+          },
+          "category": "offensive"
+        }
+      }
+    }
+  ]
+}

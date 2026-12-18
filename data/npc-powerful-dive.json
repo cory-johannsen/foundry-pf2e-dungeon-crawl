@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "note": "#2397: reviewed Powerful Dive texts (Wyvern, Bloom Wyvern, Bloodwing, Minognos-Ushad), each pinned to its item by descriptionHash (npc-prose-table.mjs); changed text disables the entry. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-powerful-dive-slice.json. The dive's path rule, the claw Strike with its size filter and the free Grab or Prone are carried here, not by the movement grammar.",
+  "entries": [
+    {
+      "key": "powerful-dive|wyvern-0c86ab",
+      "name": "Powerful Dive",
+      "descriptionHash": "0c86ab759e77be",
+      "move": {
+        "mode": "fly",
+        "forwardFeet": 20,
+        "descendFeet": 10
+      },
+      "strike": {
+        "limb": "claw",
+        "sizeAtMostCarrier": true
+      },
+      "onHit": {
+        "default": "grab",
+        "alternative": "prone"
+      },
+      "reviewer": "Wyvern. Read against pf2e 8.7.2: a 2-action Fly that must move forward at least 20 feet and descend at least 10 feet; at its end a claw Strike at an enemy within melee reach their size or smaller; on a hit a free Grab or Prone. Named limits: the module has a single fly height (FLY_ELEVATION_FT) and no planned-path elevations, so the descent is the carrier's token elevation at the start minus the landing elevation (the target's), and a grounded carrier cannot dive; 'forward' is read as net distance (the walk is at least 20 feet AND ends at least 20 feet from its start). The AI chooses Grab by default (it enables Punishing Momentum) and Prone when the carrier has no Punishing Momentum or already holds the target. Carried by: Wyvern.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2397#issuecomment-7851964490",
+      "fixture": {
+        "name": "Powerful Dive",
+        "descriptionHash": "0c86ab759e77be"
+      }
+    },
+    {
+      "key": "powerful-dive|bloom-wyvern-177199",
+      "name": "Powerful Dive",
+      "descriptionHash": "177199a5b84cff",
+      "move": {
+        "mode": "fly",
+        "forwardFeet": 20,
+        "descendFeet": 10
+      },
+      "strike": {
+        "limb": "claw",
+        "sizeAtMostCarrier": true
+      },
+      "onHit": {
+        "default": "grab",
+        "alternative": "prone"
+      },
+      "reviewer": "Bloom Wyvern. Read against pf2e 8.7.2: a 2-action Fly that must move forward at least 20 feet and descend at least 10 feet; at its end a claw Strike at an enemy within melee reach their size or smaller; on a hit a free Grab or Prone. Named limits: the module has a single fly height (FLY_ELEVATION_FT) and no planned-path elevations, so the descent is the carrier's token elevation at the start minus the landing elevation (the target's), and a grounded carrier cannot dive; 'forward' is read as net distance (the walk is at least 20 feet AND ends at least 20 feet from its start). The AI chooses Grab by default (it enables Punishing Momentum) and Prone when the carrier has no Punishing Momentum or already holds the target. Carried by: Bloom Wyvern.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2397#issuecomment-7851964490",
+      "fixture": {
+        "name": "Powerful Dive",
+        "descriptionHash": "177199a5b84cff"
+      }
+    },
+    {
+      "key": "powerful-dive|bloodwing-1c84e8",
+      "name": "Powerful Dive",
+      "descriptionHash": "1c84e8a893ca3f",
+      "move": {
+        "mode": "fly",
+        "forwardFeet": 20,
+        "descendFeet": 10
+      },
+      "strike": {
+        "limb": "claw",
+        "sizeAtMostCarrier": true
+      },
+      "onHit": {
+        "default": "grab",
+        "alternative": "prone"
+      },
+      "reviewer": "Bloodwing. Read against pf2e 8.7.2: a 2-action Fly that must move forward at least 20 feet and descend at least 10 feet; at its end a claw Strike at an enemy within melee reach their size or smaller; on a hit a free Grab or Prone. Named limits: the module has a single fly height (FLY_ELEVATION_FT) and no planned-path elevations, so the descent is the carrier's token elevation at the start minus the landing elevation (the target's), and a grounded carrier cannot dive; 'forward' is read as net distance (the walk is at least 20 feet AND ends at least 20 feet from its start). The AI chooses Grab by default (it enables Punishing Momentum) and Prone when the carrier has no Punishing Momentum or already holds the target. Carried by: Bloodwing.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2397#issuecomment-7851964490",
+      "fixture": {
+        "name": "Powerful Dive",
+        "descriptionHash": "1c84e8a893ca3f"
+      }
+    },
+    {
+      "key": "powerful-dive|minognos-ushad-1f2113",
+      "name": "Powerful Dive",
+      "descriptionHash": "1f2113a9186e57",
+      "move": {
+        "mode": "fly",
+        "forwardFeet": 20,
+        "descendFeet": 10
+      },
+      "strike": {
+        "limb": "claw",
+        "sizeAtMostCarrier": true
+      },
+      "onHit": {
+        "default": "grab",
+        "alternative": "prone"
+      },
+      "reviewer": "Minognos-Ushad. Read against pf2e 8.7.2: a 2-action Fly that must move forward at least 20 feet and descend at least 10 feet; at its end a claw Strike at an enemy within melee reach their size or smaller; on a hit a free Grab or Prone. Named limits: the module has a single fly height (FLY_ELEVATION_FT) and no planned-path elevations, so the descent is the carrier's token elevation at the start minus the landing elevation (the target's), and a grounded carrier cannot dive; 'forward' is read as net distance (the walk is at least 20 feet AND ends at least 20 feet from its start). The AI chooses Grab by default (it enables Punishing Momentum) and Prone when the carrier has no Punishing Momentum or already holds the target. Carried by: Minognos-Ushad.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2397#issuecomment-7851964490",
+      "fixture": {
+        "name": "Powerful Dive",
+        "descriptionHash": "1f2113a9186e57"
+      }
+    }
+  ]
+}
