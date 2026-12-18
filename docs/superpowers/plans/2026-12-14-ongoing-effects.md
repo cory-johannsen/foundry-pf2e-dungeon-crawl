@@ -143,10 +143,10 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Modify: `tests/fixtures/npc-self-ability-audit.json` and the offered-count floor `MIN_OFFERED_COUNT` in `tests/npc-self-parse-coverage.test.mjs` (the abilities' rows move to offered), `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS` for each of the 14 to #2381), `docs/architecture.md` (via `update-architecture-docs`: the three new `scripts/` files and their importers)
 - Test: `tests/npc-ongoing-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 4, PASS after.
-- [ ] **Step 2: Update the fixture and count**; run the coverage tests; refresh the architecture docs; run each mutation once by hand and note on the ticket.
-- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Shoggti's Braincloud on a test PC: Stupefied 2 unlimited, a GM whisper when the daily save is due; a Lamia's Caress failed twice gives Stupefied 2 and decays after 24 hours of world time; a Rusalka's Beckoning Call pulls an AI creature toward it and extends on reuse. Record on the ticket.
-- [ ] **Step 4: Commit** `feat(#2381): audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2381, stays open"). Do not hand-bump `module.json`.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 4, PASS after.
+- [x] **Step 2: Update the fixture and count**; run the coverage tests; refresh the architecture docs; run each mutation once by hand and note on the ticket.
+- [x] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Shoggti's Braincloud on a test PC: Stupefied 2 unlimited, a GM whisper when the daily save is due; a Lamia's Caress failed twice gives Stupefied 2 and decays after 24 hours of world time; a Rusalka's Beckoning Call pulls an AI creature toward it and extends on reuse. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 4: Commit** `feat(#2381): audit rows and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2381, stays open"). Do not hand-bump `module.json`.
 
 ---
 
