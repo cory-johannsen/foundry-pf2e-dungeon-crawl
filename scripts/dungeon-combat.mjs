@@ -117,6 +117,8 @@ import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #23
 import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
 import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
 import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
+import { executeExitStage } from "./exit-stage.mjs"; // #2458
+import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -5908,6 +5910,7 @@ async function executeDeathReaction(combat, chosen, decision) {
     await postReactionChat(reactor, ctx.target, def, reactionDecisionNote(decision));
     result = await executeDyingStrike(combat, reactor, ctx);
   } else if (def.kind === "delayedBlast") result = await executeSelfDestructSetup(combat, reactor, ctx);
+  else if (def.kind === "exitStage") result = await executeExitStage(combat, reactor, ctx.item, EXIT_STAGE_CORE); // #2458
   return result;
 }
 

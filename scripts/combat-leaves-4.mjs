@@ -15,6 +15,7 @@ import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hoardDiveDescriptor, planHoardDiveMove } from "./treasure-dive.mjs"; // #2217
+import { isExitStageItem } from "./exit-stage.mjs"; // #2458
 import { diveDescriptor, diveEntryFor, divePlanProblem } from "./npc-powerful-dive.mjs"; // #2397
 import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
 import { clearDamageSources, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -2221,6 +2222,8 @@ export function collectDeathReactionOptions(combat, reactor, { allowDefeated = f
       if (everHandled) continue;
       const params = parseDelayedBlast(item);
       if (params) options.push({ reactor, def, ctx: { item, params } });
+    } else if (def.kind === "exitStage") {
+      if (isExitStageItem(item)) options.push({ reactor, def, ctx: { item } }); // #2458
     }
   }
   return options;

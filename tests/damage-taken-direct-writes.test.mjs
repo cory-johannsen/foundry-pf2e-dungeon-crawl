@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 // own share); heals, set-to-0 restorations, put-backs, deaths ("dies" is not damage), HP loss (RAW: not damage) and HP initialisation do not.
 const CLASSES = {
   'combat-leaves-3.mjs': [['put-back', 1, 'executeFerocity: stays at 1 HP after the lethal hit (the hit itself went through applyDamage)']],
+  'exit-stage.mjs': [['put-back', 1, 'executeExitStage: retains 1 HP after the lethal hit (the hit itself went through applyDamage)']], // #2458
   'npc-trigger-abilities.mjs': [['put-back', 1, 'useNeverFall: remains standing at standHp after the lethal hit']],
   'fated-duel-guards.mjs': [['put-back', 1, 'the duel revert writes the pre-hit HP back']],
   'undying-myth.mjs': [['heal', 1, 'useUndyingMyth: restores HP']],

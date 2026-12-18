@@ -543,6 +543,16 @@ export const REACTION_DEFS = Object.freeze([
     priority: 1,
     policy: always,
   }),
+  // #2458: Taljjae's Exit Stage (hash-pinned in collectDeathReactionOptions): 1 HP, a teleport, a broken mask.
+  Object.freeze({
+    id: "exit-stage",
+    label: "Exit Stage",
+    match: /^Exit Stage$/i,
+    triggers: ["reducedToZero"],
+    kind: "exitStage",
+    priority: 8,
+    policy: always,
+  }),
   // #1019: reactions to ANOTHER creature dropping or dying. `subject` is a
   // declarative filter over that creature (see subjectMatches in
   // npc-reactions-death.mjs). Always automatic, like the #959 rows.
