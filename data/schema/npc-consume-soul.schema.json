@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-consume-soul.json (#2832)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "cost",
+        "healFormula",
+        "runes",
+        "statusBonus",
+        "reviewer",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^consume-soul\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "cost": {
+          "const": 2
+        },
+        "healFormula": {
+          "const": "8d8+64"
+        },
+        "runes": {
+          "type": "array",
+          "const": [
+            "greater-flaming",
+            "greater-frost",
+            "greater-shock",
+            "wounding"
+          ]
+        },
+        "statusBonus": {
+          "const": 2
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cost": {
+              "const": 2
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

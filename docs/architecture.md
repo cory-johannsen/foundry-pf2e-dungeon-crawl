@@ -617,6 +617,8 @@ matched item as `handledElsewhere`.
 
 #2831 adds the Vizier dragons' Word of Advice. `word-of-advice.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `WORD_OF_ADVICE_CORE`; it imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`) holds the reviewed table `data/npc-word-of-advice.json` (schema `data/schema/npc-word-of-advice.schema.json`; four entries pinned by item name and `descriptionHash`, differing only in the extra fire dice), the loader, `wordEntryFor`, the offer (`wordAllies`, `wordOfAdviceEntries`: one `npcSelf` entry per module-controlled ally within 60 feet) and the executor (`executeWordOfAdvice`: the ally Strikes first when a foe is in reach, else Strides toward the nearest foe and then Strikes, at multiple attack penalty 0, with the extra dice from `npc-move-trailing.mjs`'s `applyMoveBonusDamage`).
 
+#2832 adds the Obcisidaemon's Consume Soul. `consume-soul.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `CONSUME_SOUL_CORE`; it imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`) holds the reviewed table `data/npc-consume-soul.json` (schema `data/schema/npc-consume-soul.schema.json`; one entry pinned by item name and `descriptionHash`), the loader, `soulEntryFor`, the AI's mode choice (`chooseSoulMode`: Healing at or below half HP and never blocked by a marker, else Empower Weapon with the rune the nearest foe is weakest to, else Empower Spell; the same Empower is not re-offered while its `consumeSoul` marker effect lasts), the one `npcSelf` entry it offers (`consumeSoulEntries`) and the executor (`executeConsumeSoul`: Healing through `applyNpcSelfHeal`, or a module effect with a `status` FlatModifier or an `AdjustStrike` rune rule scoped to the weapon's item id, ending at the end of the creature's next turn).
+
 #1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
 `data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
@@ -1451,6 +1453,7 @@ graph LR
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_condition_uuid_mjs["condition-uuid.mjs"]
+    scripts_consume_soul_mjs["consume-soul.mjs"]
     scripts_corpse_cleanup_mjs["corpse-cleanup.mjs"]
     scripts_corpselight_hooks_mjs["corpselight-hooks.mjs"]
     scripts_corpselight_mjs["corpselight.mjs"]
@@ -2355,6 +2358,7 @@ graph LR
   scripts_combat_three_ranged_strikes_mjs --> scripts_triangle_shot_logic_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
+  scripts_consume_soul_mjs --> scripts_npc_prose_table_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
@@ -2654,6 +2658,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
+  scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs

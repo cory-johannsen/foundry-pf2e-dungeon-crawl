@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "note": "#2832: the reviewed Consume Soul text (the Obcisidaemon, pf2e 8.7.2 Pathfinder Monster Core 2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. The Ravener, Urbulinex and Python abilities named Consume Soul are different texts and are not entries.",
+  "entries": [
+    {
+      "key": "consume-soul|obcisidaemon",
+      "name": "Consume Soul",
+      "descriptionHash": "04a9d9251624fc",
+      "cost": 2,
+      "healFormula": "8d8+64",
+      "runes": ["greater-flaming", "greater-frost", "greater-shock", "wounding"],
+      "statusBonus": 2,
+      "reviewer": "#2832 worker, read against the real pf2e 8.7.2 item text (pathfinder-monster-core-2 obcisidaemon): 2 actions, trait divine, no frequency. One of three modes: Empower Spell (+2 status bonus to spell DCs and spell attack modifiers until the end of its next turn), Empower Weapon (greater flaming, greater frost, greater shock or wounding rune on its weapon until the end of its next turn), Healing (healing, vitality: 8d8+64 Hit Points). The text names no rule for choosing; the module's heuristic (Healing at or below half HP, else the rune the nearest foe is weakest to, else Spell) is an owner-review point. The resurrection sentence is a GM note (the souls are not tracked). The pack's Effect: Consume Soul opens a ChoiceSet and adjusts item:slug:halberd, so the module builds the same rules itself (a status FlatModifier, an AdjustStrike property-runes rule scoped to the weapon's item id).",
+      "fixture": {
+        "name": "Consume Soul",
+        "cost": 2,
+        "descriptionHash": "04a9d9251624fc"
+      }
+    }
+  ]
+}
