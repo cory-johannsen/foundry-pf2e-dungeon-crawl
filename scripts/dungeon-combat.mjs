@@ -934,6 +934,7 @@ import {
   describeAlternativeRoll,
   statisticModifier,
   endOfTargetsNextTurn,
+  startOfTargetsNextTurn,
   abilityRequiresHold,
   roundUseKey,
   planRaise,
@@ -15514,6 +15515,15 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           targetId: target.id,
           conditionSlug: condition.slug,
           expiry: { untilRoundTurn: endOfTargetsNextTurn(combat, target.id) },
+          expiresAtWorldTime: null,
+          source: item.name,
+        });
+      } else if (duration === "targetNextTurnStart") {
+        // #2447: "until its next turn begins" (Blinding Mane's success).
+        await recordExpiry({
+          targetId: target.id,
+          conditionSlug: condition.slug,
+          expiry: { untilRoundTurn: startOfTargetsNextTurn(combat, target.id) },
           expiresAtWorldTime: null,
           source: item.name,
         });

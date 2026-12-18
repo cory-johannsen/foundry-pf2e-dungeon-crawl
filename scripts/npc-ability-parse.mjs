@@ -1219,6 +1219,7 @@ function durationLabel(durationSeconds) {
     return `${durationSeconds.dice} ${durationSeconds.unit ?? "rounds"}`;
   }
   if (durationSeconds === "untilNextTurn") return "until end of its next turn";
+  if (durationSeconds === "targetNextTurnStart") return "until its next turn begins"; // #2447
   if (durationSeconds === "actorNextTurnEnd") return "until the end of the source's next turn unless sustained";
   if (typeof durationSeconds === "string" && durationSeconds.startsWith("while:")) {
     return `while ${durationSeconds.slice("while:".length)}`;

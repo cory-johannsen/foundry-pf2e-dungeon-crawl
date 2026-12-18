@@ -1427,6 +1427,64 @@
         "name": "Otherworldly Laugh",
         "descriptionHash": "0eb60f756183f9"
       }
+    },
+    {
+      "key": "save-override|blinding-mane-1f242d",
+      "name": "Blinding Mane",
+      "save": "fortitude",
+      "descriptionHash": "1f242daad880bb",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "blinded",
+                "value": null,
+                "durationSeconds": "targetNextTurnStart"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "blinded",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "blinded",
+                "value": null,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Grisantian Lion. Read against pf2e 8.7.2: all creatures within 20 feet (allies included, the text says all creatures); critical success unaffected; success Blinded until its next turn begins (durationSeconds targetNextTurnStart, #2447: the condition ends as the target's next turn begins); failure Blinded for 1 minute; critical failure Blinded permanently. Shape (20 ft emanation), DC, traits, action cost and the once-per-day frequency come from the item. Carried by: Grisantian Lion.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2447#issuecomment-7853219567",
+      "fixture": {
+        "name": "Blinding Mane",
+        "descriptionHash": "1f242daad880bb"
+      }
     }
   ]
 }

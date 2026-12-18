@@ -94,3 +94,13 @@ Type branches: target before, after or at the current turn; target not in the co
 - **Verification (live, ticket to `verification`):** Task 3 Step 5.
 - **Owner-review points:** (1) the owner approves the Blinding Mane row at plan time (umbrella #1613 rule), and any further row Step 1 adds; (2) the conditional scope (other rows only when fully modelled) is the spec's call, with the planning read's finding that the reaction and rider texts are out; (3) the "once per day" frequency and the "all creatures" reading (allies in the 20 feet included).
 - **Ordering:** edits `combat-primitives.mjs` and a `dungeon-combat.mjs` branch beside the #2448 (rolled durations) plan's, which also touches the `applyNpcAbilityDegree` duration branches: run one at a time.
+
+---
+
+## Changes at execution (#2447)
+
+- **One PR for all three tasks** (one function, one engine branch, one row).
+- **Row shape follows the shipped table, not the plan's sketch:** the descriptor carries only `degrees`; the 20-foot emanation, Fortitude DC 29 and the once-per-day frequency come from the item's own text (the grammar reads "All creatures within 20 feet"), exactly like the Menacing Growl row. `affectsAllies` is true, which is the owner-approved "all creatures" reading.
+- **Other texts (Task 3 Step 1):** Web and Web (At Will) are spell items, not NPC action items; Trip Snare and Disappoint Feaster were not found with a start-of-next-turn form in the pack (read against the pf2e 8.7.2 packs). No row added for any of them; the reaction and rider texts the plan lists stay in #1613's remainder.
+- **Live shape:** a prepared item carries `frequency.value` (the uses left, from `max`); the compendium source has none and the offer path skips an ability whose `value` is not a number, so the wiring test gives the item the live shape.
+- The audit golden (119 to 120 auto), the slice snapshot row, `MIN_AUTO_COUNT`, the batch-1 deferred list and the remainder-class `shipped` map moved with Blinding Mane.
