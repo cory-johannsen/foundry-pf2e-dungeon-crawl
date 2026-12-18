@@ -22,8 +22,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 1,
-    "conditionalRider": 18,
-    "handledElsewhere": 209,
+    "conditionalRider": 16,
+    "handledElsewhere": 211,
     "multiStep": 1,
     "notSelfBuff": 97,
     "requirementPredicate": 44,
@@ -467,9 +467,9 @@
       {
         "ability": "Unleash Psyche",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1701
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "ticket": 2845
       },
       {
         "ability": "Absorb Memories",
@@ -2477,7 +2477,7 @@
     },
     "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
-    "Unleash Psyche": 1701,
+    "Unleash Psyche": 2845,
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
@@ -6918,16 +6918,22 @@
       "ability": "Unleash Psyche",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Tisbah",
       "ability": "Unleash Psyche",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Weak Div Worshipper",

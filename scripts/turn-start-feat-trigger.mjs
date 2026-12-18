@@ -12,6 +12,7 @@
 import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs";
 import { kineticState } from "./kinetic-state.mjs";
 import { buildSustainCandidates } from "./sustained-effects.mjs";
+import { executeUnleashPsyche } from "./unleash-psyche.mjs"; // #2845
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -209,7 +210,18 @@ export async function executeTurnStartSustain({ combat, reactor, ctx = {} }, dep
   return result?.performed ? { ...result, tone: result.tone ?? "success" } : NOT_PERFORMED;
 }
 
-const EXECUTORS = { turnStartStance: executeTurnStartStance, turnStartSustain: executeTurnStartSustain };
+/**
+ * Unleash Psyche (#2845): the pinned row is re-matched here (the executor in unleash-psyche.mjs imports no table), then it runs with
+ * `deps.psyche` (the combat core's collaborators). args: { combat, reactor, ctx: { item, entry } }.
+ */
+export async function executeTurnStartPsyche({ combat, reactor, ctx = {} }, deps) {
+  if (!live(reactor)) return NOT_PERFORMED;
+  const entry = matchTriggerEntry(getTriggerTable(), ctx.item);
+  if (!entry || entry.key !== ctx.entry?.key || entry.trigger !== "turnStart" || !entry.psyche) return NOT_PERFORMED;
+  return executeUnleashPsyche({ combat, reactor, item: ctx.item, entry }, deps.psyche);
+}
+
+const EXECUTORS = { turnStartStance: executeTurnStartStance, turnStartSustain: executeTurnStartSustain, unleashPsyche: executeTurnStartPsyche };
 
 /**
  * `ownDeps` (the combat core's own-event deps) with `execute` taking the two turn-start kinds here and handing every other

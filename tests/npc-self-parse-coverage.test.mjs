@@ -50,7 +50,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 215; // #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 215; // #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include); #2845: +0 (Tisbah's two Unleash Psyche texts move to handledElsewhere)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -187,7 +187,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(15); // #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(14); // #2845: Unleash Psyche (Tisbah, both texts) moved to handledElsewhere (trigger table); #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
@@ -406,7 +406,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Read the Cards']).toBeUndefined(); // #2051: handled by the initiative-actions table
     expect(t['Blood Soak']).toBe(2088); // #2088: modeled; the Redcap Brigade's text stays with the tracker
     expect(t.Bloodletting).toBe(2088); // #2088
-    expect(t['Unleash Psyche']).toBe(1701);
+    expect(t['Unleash Psyche']).toBe(2845); // #2845: Tisbah's two texts are modeled (trigger table, unleashPsyche)
     expect(t['Debilitating Strike']).toBeUndefined(); // #1701: handled by the choose-one table
     expect(t['Precise Debilitations']).toBeUndefined();
   });
@@ -416,7 +416,9 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(built).toHaveLength(13);
     for (const r of built) expect(r, `${r.creature}: ${r.ability}`).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['chooseOne'] });
     expect(CHOOSE_ONE_LEFT_OUT.map((x) => [x.name, x.ticket])).toEqual([['Unleash Psyche', undefined]]); // #2051: Read the Cards and Warning Hoot are built
-    expect(liveRows.filter((r) => r.ability === 'Unleash Psyche').every((r) => r.family === null && r.shape !== 'handledElsewhere')).toBe(true);
+    const psyche = liveRows.filter((r) => r.ability === 'Unleash Psyche'); // #2845: both Tisbah texts are handledElsewhere through the trigger table
+    expect(psyche).toHaveLength(2);
+    for (const r of psyche) expect(r, r.creature).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['triggerAbility'], blockedBy: null });
   });
 
   it('Read the Cards and Warning Hoot (one slice row each: the slice dedupes identical texts, 17 and 2 creatures) are handledElsewhere through the initiative-actions table and nothing else moved (#2051)', () => {

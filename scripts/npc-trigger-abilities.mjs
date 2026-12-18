@@ -8,6 +8,7 @@
  * `descriptionHash`; a changed text disables only that entry. Shaped like
  * npc-event-history.mjs. Pure apart from the table load and the actor flag.
  */
+import { psycheProblems } from "./unleash-psyche.mjs"; // #2845
 import { descriptionHash, LINKED_EFFECT_UUID_RE } from "./npc-prose-table.mjs";
 import { selectChoice } from "./feat-effect-choices.mjs";
 
@@ -117,7 +118,7 @@ function effectProblems(e, i) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "bodyguard", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "bodyguard", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "psyche", "reviewer", "fixture"], "entry", p);
   if (!/^[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -176,6 +177,11 @@ function entryProblems(e) {
   if (e.notesOn !== undefined && !(Array.isArray(e.notesOn) && e.notesOn.length && e.notesOn.every((d) => DEGREES.includes(d)))) p.push("notesOn must be a non-empty list of degrees");
   // #2166: a turnStart stance entry (Imperious Aura) lists the reviewed stance feat slugs it may run.
   if (e.stances !== undefined && !(Array.isArray(e.stances) && e.stances.length && e.stances.every((x) => typeof x === "string" && /^[a-z0-9-]+$/.test(x)))) p.push("stances must be a non-empty list of feat slugs");
+  // #2845: Tisbah's Unleash Psyche rows carry a `psyche` block and run only from the turnStart trigger.
+  if (e.psyche !== undefined) {
+    p.push(...psycheProblems(e.psyche));
+    if (e.trigger !== "turnStart") p.push("psyche entries must use the turnStart trigger");
+  }
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== 0 || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost: 0, descriptionHash } equal to the entry's own");

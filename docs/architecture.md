@@ -562,6 +562,11 @@ imported by `dungeon-combat.mjs`, which never is imported back, #2388) holds the
 the Strikes, MAP and combined damage the player-side Flurry shares), after which the executor records the one-round recharge and applies
 the Sickened 1 rider through `applyConditionWithReactions` while the stance effect is live. `flurry-of-blows-logic.mjs`'s
 `isUnarmedMeleeStrike` also accepts an NPC `melee` item with the `unarmed` trait (it has no weapon category).
+#2845 adds Tisbah's two Unleash Psyche texts. `unleash-psyche.mjs` (imports nothing from the combat core; imported by `npc-trigger-abilities.mjs`
+for the row validator `psycheProblems`, by `npc-own-event.mjs` for the option builder `unleashPsycheOptions`, by `turn-start-feat-trigger.mjs` for the
+executor and by `module.mjs` for the `createItem` hook) holds the gate (half HP or less), the module-built +2/+4 spell-damage effect, the executor and the
+Unconscious handler. The rows live in `data/npc-trigger-abilities.json` (`psyche`); the core hands the executor its collaborators in the frozen
+`UNLEASH_PSYCHE_CORE`, reached through the turn-start deps (`psyche`).
 #2846 adds Zogototaru's Thrash, a non-basic cone save whose damage and conditions differ by degree. `npc-area-degree.mjs` (reviewed table
 `data/npc-area-degree-abilities.json`, schema `data/schema/npc-area-degree-abilities.schema.json`; imports `npc-prose-table.mjs`'s
 `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`, never back, #2388) holds the validator, loader, matcher,
@@ -1726,6 +1731,7 @@ graph LR
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
+    scripts_unleash_psyche_mjs["unleash-psyche.mjs"]
     scripts_unsettling_movement_hooks_mjs["unsettling-movement-hooks.mjs"]
     scripts_unsettling_movement_mjs["unsettling-movement.mjs"]
     scripts_until_healed_mjs["until-healed.mjs"]
@@ -3097,6 +3103,8 @@ graph LR
   scripts_module_mjs --> scripts_mount_mjs
   scripts_module_mjs --> scripts_bond_lifecycle_mjs
   scripts_module_mjs --> scripts_troop_defence_hooks_mjs
+  scripts_module_mjs --> scripts_unleash_psyche_mjs
+  scripts_module_mjs --> scripts_combat_primitives_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
@@ -3210,6 +3218,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_creature_events_mjs
   scripts_npc_own_event_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
+  scripts_npc_own_event_mjs --> scripts_unleash_psyche_mjs
   scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
@@ -3310,6 +3319,7 @@ graph LR
   scripts_npc_timed_self_state_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_timed_self_state_mjs --> scripts_breath_math_mjs
   scripts_npc_timed_self_state_mjs --> scripts_npc_suspended_effects_mjs
+  scripts_npc_trigger_abilities_mjs --> scripts_unleash_psyche_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_prose_table_mjs
@@ -3484,6 +3494,7 @@ graph LR
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
+  scripts_turn_start_feat_trigger_mjs --> scripts_unleash_psyche_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ui_ai_action_log_view_mjs

@@ -318,6 +318,49 @@
         "cost": 0,
         "descriptionHash": "1cb3ff369884b3"
       }
+    },
+    {
+      "key": "unleash-psyche|tisbah-3-4",
+      "name": "Unleash Psyche",
+      "descriptionHash": "092eeb2471e7bf",
+      "trigger": "turnStart",
+      "psyche": {
+        "bonus": 4,
+        "damage": {
+          "formula": "2d6",
+          "type": "force",
+          "feet": 20,
+          "save": {
+            "stat": "reflex",
+            "dc": 21
+          }
+        },
+        "selfCondition": {
+          "slug": "stunned",
+          "value": 1
+        }
+      },
+      "reviewer": "Checked against the pf2e 8.7.2 text (Tisbah (3-4), pfs-season-5-bestiary, level 4; free action, no traits, no frequency): trigger 'starts her turn with half or less Hit Points remaining'; 2d6 force damage to all creatures in a 20-foot emanation (Reflex DC 21, no basic and no degrees listed, so a failure or critical failure takes it in full and a success or critical success takes none); Tisbah is Stunned 1; +4 status bonus to damage when casting telekinetic projectile or telekinetic rend for 2 rounds or until Unconscious.",
+      "fixture": {
+        "name": "Unleash Psyche",
+        "cost": 0,
+        "descriptionHash": "092eeb2471e7bf"
+      }
+    },
+    {
+      "key": "unleash-psyche|tisbah",
+      "name": "Unleash Psyche",
+      "descriptionHash": "1a26aad1f63f1e",
+      "trigger": "turnStart",
+      "psyche": {
+        "bonus": 2
+      },
+      "reviewer": "Checked against the pf2e 8.7.2 text (Tisbah, pfs-season-5-bestiary, level 2; free action, no traits, no frequency): same trigger; no damage and no Stunned; +2 status bonus to damage when casting telekinetic projectile or telekinetic rend for 2 rounds or until Unconscious.",
+      "fixture": {
+        "name": "Unleash Psyche",
+        "cost": 0,
+        "descriptionHash": "1a26aad1f63f1e"
+      }
     }
   ]
 }
