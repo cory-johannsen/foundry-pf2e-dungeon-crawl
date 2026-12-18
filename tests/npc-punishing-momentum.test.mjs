@@ -38,7 +38,7 @@ function mk({ id, gx, gy, disposition, speeds = { land: 30 }, size = "med", type
   return c;
 }
 
-const DIVE = { round: 1, index: 0, worldTime: 0, kind: "strike", name: "Powerful Dive", outcome: "success", targetIds: ["pc"], damagedIds: ["pc"], limb: "claw" };
+const DIVE = { round: 1, index: 0, worldTime: 0, kind: "strike", name: "Powerful Dive", outcome: "success", targetIds: ["pc"], damagedIds: ["pc"], limb: "claw", grabbedIds: ["pc"] }; // #2397: the gate wants the grabbed id
 
 /** A wyvern at (1,1) holding `pc` (west of it) Grabbed; `gob` far east. Powerful Dive is in its log unless `dive` is false. */
 async function board({ dive = true, description, actor = "Wyvern", stinger = true, width = 30 } = {}) {

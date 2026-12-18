@@ -82,6 +82,9 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
     if (typeof executionResult === "string" && executionResult !== "moved" && executionResult !== "disrupted") return null;
     const moved = move ?? executionResult?.move ?? null;
     if (moved) event.move = { mode: moved.mode, feet: moved.feet };
+    // #2397: the creatures a move ability Grabbed (Powerful Dive), for Punishing Momentum's gate.
+    const grabbed = Array.isArray(executionResult?.grabbedIds) ? unique(executionResult.grabbedIds.filter((id) => typeof id === "string" && id)) : [];
+    if (grabbed.length) event.grabbedIds = grabbed;
     return event;
   }
   event.targetIds = unique(candidate.affectedIds ?? (candidate.targetId ? [candidate.targetId] : []));
@@ -205,11 +208,15 @@ export function strikeDamageFormula(items, limb) {
 /** `usedAbilityRecently`: an entry of that name in the window (minute = within 60 s of `worldTime`). Its
  * event kind defaults to `ability`; #1864's optional `kind` names another (`strike`, `move`, ...) or `any`
  * (a move-plus-Strike ability logs as the kind of its candidate, so the row cannot assume one). */
-export function usedAbilityRecently(log, predicate, { worldTime = 0 } = {}) {
+export function usedAbilityRecently(log, predicate, { worldTime = 0, heldIds = [] } = {}) {
   const l = normalize(log);
   const want = slug(predicate?.name);
   const kind = predicate?.kind ?? "ability";
-  const named = (entries) => entries.filter((e) => (kind === "any" || e?.kind === kind) && slug(e?.name) === want);
+  // #2397: `target: "held"` -- the event must record (`grabbedIds`) a creature the actor still holds; an event with no
+  // recorded id never satisfies it (fails closed).
+  const held = predicate?.target === "held" ? new Set(Array.isArray(heldIds) ? heldIds : []) : null;
+  const grabbedHeld = (e) => !held || (Array.isArray(e?.grabbedIds) && e.grabbedIds.some((id) => held.has(id)));
+  const named = (entries) => entries.filter((e) => (kind === "any" || e?.kind === kind) && slug(e?.name) === want && grabbedHeld(e));
   switch (predicate?.window) {
     case "turn":
       return named(l.current).length > 0;
@@ -276,7 +283,8 @@ export function predicateProblems(p) {
       return out;
     }
     case "usedAbilityRecently":
-      only(["name", "window", "kind"]);
+      only(["name", "window", "kind", "target"]);
+      if (p.target !== undefined && p.target !== "held") out.push('usedAbilityRecently: target must be "held"'); // #2397
       if (p.kind !== undefined && !(p.kind === "any" || EVENT_KINDS.includes(p.kind))) out.push(`usedAbilityRecently: kind must be any or one of ${EVENT_KINDS.join("/")}`);
       if (!isStr(p.name)) out.push("usedAbilityRecently: name required");
       if (!WINDOWS.includes(p.window)) out.push(`usedAbilityRecently: window must be one of ${WINDOWS.join("/")}`);
