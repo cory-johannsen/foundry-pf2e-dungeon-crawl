@@ -47,8 +47,8 @@ export const MYTHIC_POOL_MAX = 3;
  * kinetic-aura/gate impulses stay out until #1120.
  */
 export const FEAT_ALLOWLIST = {
-  // #1857: Elemental Transformation is a reviewed kineticist entry; #2167 adds Clear as Air, the one reviewed impulse (every other impulse stays out).
-  kineticist: new Set(["elemental-transformation", "clear-as-air"]),
+  // #1857: Elemental Transformation is a reviewed kineticist entry; #2167 adds Clear as Air and #2168 Walk Through the Conflagration, the reviewed impulses (every other impulse stays out).
+  kineticist: new Set(["elemental-transformation", "clear-as-air", "walk-through-the-conflagration"]),
   // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
@@ -91,6 +91,13 @@ export const FEAT_STATE_META = {
     requires: [{ type: "auraActive" }, { type: "elementIs", element: "air" }],
     conditionSelf: { hash: "08e33095d4f6be" },
   },
+  // #2168: Walk Through the Conflagration (pf2e 8.7.2, 2 actions, fire/impulse/overflow/teleportation). The impulse gating is the
+  // rules-implied one every impulse carries (aura up, the impulse's own element); `conflagration.hash` is the descriptionHash pin of
+  // the reviewed text (scripts/conflagration-walk.mjs), so any change to the feat disables the entry.
+  "walk-through-the-conflagration": {
+    requires: [{ type: "auraActive" }, { type: "elementIs", element: "fire" }],
+    conflagration: { hash: "1f535871cc4696" },
+  },
   "dizzying-spell": {
     modification: {
       kind: "addRider",
@@ -115,6 +122,7 @@ export function featStateMeta(slug) {
   if (meta.modification !== undefined && !validateModification(meta.modification)) return null;
   if (meta.spellEffectSelf !== undefined && !(typeof meta.spellEffectSelf?.effectUuid === "string" && typeof meta.spellEffectSelf?.choiceFlag === "string" && meta.spellEffectSelf.effectUuid && meta.spellEffectSelf.choiceFlag)) return null;
   if (meta.conditionSelf !== undefined && !(typeof meta.conditionSelf?.hash === "string" && /^[0-9a-f]{14}$/.test(meta.conditionSelf.hash))) return null;
+  if (meta.conflagration !== undefined && !(typeof meta.conflagration?.hash === "string" && /^[0-9a-f]{14}$/.test(meta.conflagration.hash))) return null;
   if (meta.requires === undefined && meta.modification === undefined) return null;
   return meta;
 }

@@ -419,6 +419,7 @@ import {
   hostileTargetIdsOf,
 } from "./antagonize.mjs";
 import { computeClearAsAirEntries, executeClearAsAirFeat, afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
+import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
   REACTION_DECISION_TIMEOUT_MS,
   reactionItemsFor,
@@ -5576,7 +5577,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
       // "does it unlock something" check.
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
-      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf" || descriptor.shape === "conditionSelf") continue; // #1120/#1857/#2167: offered by computeSpellshapeEntries / computeElementalTransformationEntries / computeClearAsAirEntries
+      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf" || descriptor.shape === "conditionSelf" || descriptor.shape === "conflagration") continue; // #1120/#1857/#2167/#2168: offered by computeSpellshapeEntries / computeElementalTransformationEntries / computeClearAsAirEntries / computeConflagrationEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
@@ -7354,6 +7355,7 @@ async function buildPendingAgentTurn(combat, timer) {
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
     elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
     clearAsAirEntries: computeClearAsAirEntries(combatant.actor, turnState), // #2167: Clear as Air (invisible until the end of the next turn)
+    conflagrationEntries: computeConflagrationEntries(combat, combatant, turnState), // #2168: Walk Through the Conflagration (a teleport beside an open flame, a fire whorl before or after)
     // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
     reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     // #1390: the reviewed Gunslinger feats (Reloading Strike, Running Reload, Phalanx Breaker, Warning Shot).
@@ -15295,6 +15297,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
+  if (candidate.kind === "conflagration") return executeConflagrationFeat(combat, combatant, candidate, { rollNpcAbilitySave, applyBasicSaveDamage }); // #2168
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586

@@ -101,8 +101,8 @@ describe("FEAT_STATE_META and explainTargetedFeat (#1120)", () => {
   it("ships only the approved Dizzying Spell, Reach Spell (#1856) and Elemental Transformation (#1857): no kinetic impulse is approved", async () => {
     delete FEAT_STATE_META[FIXTURE];
     FEAT_ALLOWLIST.kineticist.delete(FIXTURE);
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["elemental-transformation", "clear-as-air", "dizzying-spell", "reach-spell"]);
-    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air"]);
+    expect(Object.keys(FEAT_STATE_META)).toEqual(["elemental-transformation", "clear-as-air", "walk-through-the-conflagration", "dizzying-spell", "reach-spell"]);
+    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "walk-through-the-conflagration"]);
     expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell", "reach-spell"]);
   });
   it("an allowlisted impulse with reviewed state metadata parses, carrying `requires`", () => {
