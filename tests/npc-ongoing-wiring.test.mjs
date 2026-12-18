@@ -34,7 +34,7 @@ const slugOf = (s) => (s.item.slug ?? s.item.name.toLowerCase().replace(/[^a-z0-
 describe.each([[false], [true]])("the real turn builder offers the ongoing abilities (live shape %s)", (live) => {
   it.each([
     ["braincloud", "Braincloud", 1], ["dancers", "Dancer's Curse", 1], ["prediction-hag", "Dreadful Prediction", 1], ["vanth", "Vanth's Curse", 2],
-    ["lamia", "Lamia's Caress", 2], ["isolating", "Isolating Words", 1], ["critique", "Hurtful Critique", 1],
+    ["lamia", "Lamia's Caress", 2], ["isolating", "Isolating Words", 1], ["critique", "Hurtful Critique", 1], ["ravener", "All Becomes Flame", 1],
   ])("%s is offered against a foe in reach", async (ability, name, cost) => {
     const s = wiredBoard({ ability, live });
     const out = ongoing(await pending(s));
@@ -50,11 +50,13 @@ describe.each([[false], [true]])("the real turn builder offers the ongoing abili
   it("is not offered with too few actions, no foe in reach or a changed text", async () => {
     expect(ongoing(await pending(wiredBoard({ ability: "vanth", live, actions: 1 })))).toEqual([]);
     expect(ongoing(await pending(wiredBoard({ ability: "braincloud", live, foes: [{ id: "foe", gx: 4 }] })))).toEqual([]);
+    expect(ongoing(await pending(wiredBoard({ ability: "ravener", live, foes: [{ id: "foe", gx: 12 }] })))).toHaveLength(1); // 60 feet
+    expect(ongoing(await pending(wiredBoard({ ability: "ravener", live, foes: [{ id: "foe", gx: 13 }] })))).toEqual([]); // 65 feet
     expect(ongoing(await pending(wiredBoard({ ability: "braincloud", live, itemOver: (i) => { i.system.description.value += "<p>Extra.</p>"; } })))).toEqual([]);
   });
   it("the reviewed texts do not also reach the report-only save reader (no double offer); group C still does until its executor exists", async () => {
     setOngoingTable(validateOngoingTable(TABLES["npc-ongoing-effects"]).entries);
-    for (const ability of ["braincloud", "dancers", "prediction-hag", "vanth", "isolating", "critique", "lamia"]) {
+    for (const ability of ["braincloud", "dancers", "prediction-hag", "vanth", "isolating", "critique", "lamia", "ravener"]) {
       const s = wiredBoard({ ability, live });
       const ready = computeReadyNpcAbilities(s.combat, s.src, s.targets);
       expect([...ready.readySingleTargetAbilities, ...ready.readyAreaAbilities].map((a) => a.name), ability).toEqual([]);
@@ -84,6 +86,23 @@ describe.each([[false], [true]])("the real decision path executes the ongoing ab
     expect(record.summary).toBe("Braincloud");
     expect(record.result.text).toMatch(/foe fails the Will DC 25 save \(Stupefied 2 \(unlimited duration\); a new save once per day/);
     expect(JSON.stringify(record)).toMatch(/daily preparations/);
+  });
+  it("the Ravener's All Becomes Flame: offered once, a failed Will DC 42 save makes a 1-hour non-suppressible curse record and the curse card, immunity in the combat flag", async () => {
+    const s = wiredBoard({ ability: "ravener", live, degrees: { foe: "failure" }, picks: [{ type: "npcSelf", slug: "all-becomes-flame", targetId: "foe", rationale: "r" }] });
+    const p = await pending(s);
+    expect(ongoing(p)).toHaveLength(1);
+    // the report-only reader and the #915 save path do not also offer it
+    expect(p.npcSelfVocabulary.filter((e) => e.name === "All Becomes Flame")).toHaveLength(1);
+    s.combat.getFlag(MODULE_ID, "agentTurnState").maneuverPicks = [{ type: "npcSelf", slug: ongoing(p)[0].slug, targetId: "foe", rationale: "r" }];
+    await api.getPendingAgentTurn(s.combat);
+    await decide(s, "foe");
+    const effect = s.created[0].doc;
+    expect(effect.flags[MODULE_ID].curse).toMatchObject({ sourceAbility: "All Becomes Flame", suppressible: false });
+    expect(effect.flags[MODULE_ID].ongoing).toMatchObject({ expiresAt: 1000 + 3600, save: { dc: 42 } });
+    expect(s.combat.getFlag(MODULE_ID, "npcAbilityImmunity")[s.item.id].foe).toBe(1000 + 86400);
+    const cards = globalThis.ChatMessage.create.mock.calls.map((c) => c[0]).filter((m) => m?.flags?.[MODULE_ID]?.curseCard);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].content).toMatch(/foe<\/strong> is cursed \(All Becomes Flame\)/);
   });
   it("Dancer's Curse: the curse record and the card, the immunity in the combat flag", async () => {
     const s = wiredBoard({ ability: "dancers", live, degrees: { foe: "failure" }, picks: [{ type: "npcSelf", slug: "dancer-s-curse", targetId: "foe", rationale: "r" }] });

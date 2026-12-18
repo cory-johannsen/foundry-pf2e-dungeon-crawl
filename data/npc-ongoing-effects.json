@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2381: the reviewed ongoing-effect texts, groups A to C (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. The three All Becomes Flame texts (Ravener, Cinder Archdragon, Cinder Dragon) are held out pending an owner decision: the existing save parser already models the Archdragon and Cinder Dragon curse (damageTypeCurse).",
+  "note": "#2381: the reviewed ongoing-effect texts, groups A to C (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. Only the Cinder Archdragon and Cinder Dragon (Ancient) All Becomes Flame texts are held out: the existing save parser (#915) already models them as an automatic damageTypeCurse and they stay on that path. The Ravener's All Becomes Flame is a row (a curse record with GM notes).",
   "entries": [
     {
       "key": "ongoing|braincloud|shoggti-09dc",
@@ -551,6 +551,71 @@
         "name": "Isolating Words",
         "cost": 1,
         "descriptionHash": "00e76be8106dfc"
+      }
+    },
+    {
+      "key": "ongoing|all-becomes-flame|ravener-10ed",
+      "name": "All Becomes Flame",
+      "descriptionHash": "10edc07c406c0d",
+      "group": "A",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 42
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 60
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "excludeTraits": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": 6
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": 3600
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400,
+          "recordSeconds": 86400
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "curse": {
+        "suppressible": false
+      },
+      "effectUuid": null,
+      "gmNotes": [
+        "All Becomes Flame: while cursed, the creature's spells gain the fire trait and deal fire damage whatever their original type, and so do the magical items it holds or wields (a frost rune's cold becomes fire); the module cannot rewrite a creature's damage types here, so this is a GM note.",
+        "All Becomes Flame: the cursed creature can try to suppress the curse as a concentrate action with a Will DC 42 save (DC 44 on a critical failure), which suppresses it until the end of its turn; the #1096 free-action suppression cannot model that save, so the curse is not suppressible from its card (suppressible false) and the GM resolves the suppression."
+      ],
+      "reviewer": "#2381 worker, read against the real pf2e 8.7.2 Ravener item (pathfinder-monster-core-2): 1 action, traits curse, fire, primal, no frequency; a creature within 60 feet, Will DC 42, the target is temporarily immune for 1 day whatever the result; success cursed 1 round, failure 1 hour, critical failure 1 day. The text converts spells and held magic items (not all damage) to fire, a GM note; suppression is a Will DC 42 save (DC 44 on a critical failure) the #1096 free-action suppression cannot model, so suppressible is false and the DC is stated in the note. Owner ruling on the plan's ABF row (dispatcher, option a): only the Cinder Archdragon and Cinder Dragon (Ancient) texts stay on the automatic #915 damageTypeCurse path.",
+      "fixture": {
+        "name": "All Becomes Flame",
+        "cost": 1,
+        "descriptionHash": "10edc07c406c0d"
       }
     },
     {

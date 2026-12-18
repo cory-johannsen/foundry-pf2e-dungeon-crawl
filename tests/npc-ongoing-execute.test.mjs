@@ -185,6 +185,25 @@ describe.each([[false], [true]])("group A first application (live shape %s)", (l
     expect(degreeApplied(s)).toMatchObject({ none: true, immuneSeconds: 86400 });
     expect(s.effectsOn("t1")).toEqual([]);
   });
+  it("the Ravener's All Becomes Flame: Will DC 42 at 60 feet; a curse record of 1 round / 1 hour / 1 day, immune 24 hours whatever the result, not suppressible, the conversion and suppression save as the GM note", async () => {
+    const want = { success: 1000 + 6, failure: 1000 + 3600, criticalFailure: 1000 + 86400 };
+    for (const [d, expiresAt] of Object.entries(want)) {
+      const b = board({ ability: "ravener", live, degrees: { t1: d }, targets: [{ id: "t1", gx: 12 }] });
+      const r = await run(b);
+      expect(b.calls.saves[0]).toMatchObject({ dc: 42, save: "will" });
+      expect(degreeApplied(b)).toMatchObject({ conditions: [], immuneSeconds: 86400 });
+      expect(recordOf(b)).toMatchObject({ expiresAt, grants: [], immuneUntil: 1000 + 86400 });
+      expect(curseOf(b)).toMatchObject({ sourceAbility: "All Becomes Flame", suppressible: false });
+      expect(b.calls.curse).toHaveLength(1);
+      expect(r.gmNote).toMatch(/fire trait/);
+      expect(r.gmNote).toMatch(/Will DC 42.*DC 44/);
+    }
+    const cs = board({ ability: "ravener", live, degrees: { t1: "criticalSuccess" } });
+    await run(cs);
+    expect(degreeApplied(cs)).toMatchObject({ none: true, immuneSeconds: 86400 });
+    expect(cs.effectsOn("t1")).toEqual([]);
+    expect(cs.calls.curse).toEqual([]);
+  });
   it("Hurtful Critique: a -1 (-2) circumstance penalty to attack rolls for a minute; a critical success gives 1 hour of immunity", async () => {
     const f = board({ ability: "critique", live, degrees: { t1: "failure" }, targets: [{ id: "t1", gx: 5 }] });
     const r = await run(f);

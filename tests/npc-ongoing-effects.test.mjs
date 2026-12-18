@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { validateOngoingTable, ongoingEntryFor, ongoingOffered, stackStep, decayStep, extendStep, saveDue, setOngoingTable, getOngoingTable, OFFERED_GROUPS } from "../scripts/npc-ongoing-effects.mjs";
-import { SOURCES, packItem, ongoingItem, baseRecord } from "./helpers/ongoing-fixture.mjs";
+import { parseSaveAbility } from "../scripts/npc-ability-parse.mjs";
+import { SOURCES, HELD, heldItem, packItem, ongoingItem, baseRecord } from "./helpers/ongoing-fixture.mjs";
 
 // #2381: the reviewed ongoing-effect table (groups A to C), pinned per text by descriptionHash against the real pf2e 8.7.2 items, and
 // the pure record maths (stack, decay, extend, due save).
@@ -38,10 +39,37 @@ describe("the shipped table", () => {
     expect(entry.curse !== null).toBe(item.system.traits.value.includes("curse"));
   });
 
-  it("matches the plan's hash table: the three held All Becomes Flame texts are not rows, the Bittersweet Sister and Elite Grig texts are", () => {
+  it("matches the plan's hash table: only the two automatic All Becomes Flame texts are held out; the Ravener, Bittersweet Sister and Elite Grig texts are rows", () => {
     const hashes = new Set(entries.map((e) => e.descriptionHash));
-    for (const held of ["10edc07c406c0d", "146615f1ebc86e", "19842814db9124"]) expect(hashes.has(held)).toBe(false);
-    for (const extra of ["1808787cab890d", "1c5e908334db63"]) expect(hashes.has(extra)).toBe(true);
+    for (const held of ["146615f1ebc86e", "19842814db9124"]) expect(hashes.has(held)).toBe(false);
+    for (const extra of ["10edc07c406c0d", "1808787cab890d", "1c5e908334db63"]) expect(hashes.has(extra)).toBe(true);
+    expect(JSON.parse(readFileSync(new URL("../data/npc-ongoing-effects.json", import.meta.url), "utf8")).note).toMatch(/Only the Cinder Archdragon and Cinder Dragon \(Ancient\) All Becomes Flame texts are held out/);
+  });
+
+  it("the Ravener's All Becomes Flame: Will DC 42 at 60 feet, curse of 1 round / 1 hour / 1 day, 24-hour immunity whatever the result, not suppressible by the free action, the conversion and the Will DC 42 (44) suppression stated as notes", () => {
+    const e = byKeyPart("ravener");
+    expect(e.shape).toEqual({ type: "single", rangeFeet: 60 });
+    expect(e.curse).toEqual({ suppressible: false });
+    expect(e.degrees.criticalSuccess).toMatchObject({ none: true, immuneSeconds: 86400 });
+    expect(e.degrees.success).toMatchObject({ none: false, conditions: [], immuneSeconds: 86400, recordSeconds: 6 });
+    expect(e.degrees.failure).toMatchObject({ immuneSeconds: 86400, recordSeconds: 3600 });
+    expect(e.degrees.criticalFailure).toMatchObject({ immuneSeconds: 86400, recordSeconds: 86400 });
+    const notes = e.gmNotes.join(" ");
+    expect(notes).toMatch(/spells.*fire trait.*magical items/i);
+    expect(notes).toMatch(/Will DC 42 save \(DC 44 on a critical failure\).*until the end of its turn/i);
+    expect(notes).toMatch(/free-action suppression/i);
+  });
+
+  it("the Archdragon and Cinder Dragon (Ancient) All Becomes Flame texts are not matched or offered by this table and still parse as an automatic damageTypeCurse", () => {
+    for (const id of Object.keys(HELD)) {
+      const item = heldItem(id);
+      expect(descriptionHash(item.system.description.value), id).toBe(HELD[id][2]);
+      expect(entries.some((e) => e.descriptionHash === HELD[id][2]), id).toBe(false);
+      expect(ongoingOffered(item, entries), id).toBeNull();
+      const parsed = parseSaveAbility({ ...item, name: item.name });
+      expect(parsed, id).toBeTruthy();
+      for (const k of ["success", "failure", "criticalFailure"]) expect(parsed.degrees[k].effects[0], `${id} ${k}`).toMatchObject({ kind: "damageTypeCurse", to: "fire" });
+    }
   });
 
   it("states each degree's numbers as the text does", () => {

@@ -34,9 +34,18 @@ export const SOURCES = {
   trill: ["pathfinder-bestiary-2/frost-worm.json", "Worm Trill", "0ad042f0011163"],
   fiddle: ["pathfinder-bestiary/grig.json", "Fiddle", "1762ca119d2fe7"],
   "fiddle-elite": ["pfs-season-5-bestiary/quests/elite-grig-pfs-q18.json", "Fiddle", "1c5e908334db63"],
+  ravener: ["pathfinder-monster-core-2/ravener.json", "All Becomes Flame", "10edc07c406c0d"],
 };
 
+/** The two All Becomes Flame texts that are NOT rows: the existing #915 parser models them as an automatic damageTypeCurse (#2381 ruling). */
+export const HELD = {
+  archdragon: ["lost-omens-bestiary/draconic-codex/cinder/cinder-archdragon.json", "All Becomes Flame", "146615f1ebc86e"],
+  ancient: ["pathfinder-monster-core-2/cinder-dragon-ancient.json", "All Becomes Flame", "19842814db9124"],
+};
+
+
 const files = new Map();
+export const heldItem = (id) => structuredClone(JSON.parse(readFileSync(`${check.packsDir}/${HELD[id][0]}`, "utf8")).items.find((i) => i.name === HELD[id][1] && i.type === "action"));
 const fileOf = (rel) => {
   if (!files.has(rel)) files.set(rel, JSON.parse(readFileSync(`${check.packsDir}/${rel}`, "utf8")));
   return files.get(rel);
