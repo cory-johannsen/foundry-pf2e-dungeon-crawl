@@ -23,6 +23,7 @@ import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOn
 import { normLimb } from "./creature-events.mjs"; // #1701
 import { strikeSaveEntryFor } from "./npc-strike-save.mjs"; // #2379
 import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
+import { unleashPsycheOptions } from "./unleash-psyche.mjs"; // #2845
 import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -217,6 +218,10 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     }
     if (def.kind === "turnStartSustain") { // #2166: Effortless Impulse, one option per Sustain candidate
       options.push(...effortlessImpulseOptions({ combat, reactor, def, item, trigger, ctx }));
+      continue;
+    }
+    if (def.kind === "unleashPsyche") { // #2845: Tisbah's Unleash Psyche, only at half HP or less
+      options.push(...unleashPsycheOptions({ reactor, def, item, trigger, ctx }, matchTriggerEntry(table, item)));
       continue;
     }
     const entry = matchTriggerEntry(table, item);

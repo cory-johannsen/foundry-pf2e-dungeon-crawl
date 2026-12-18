@@ -99,6 +99,36 @@
         "notes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "notesOn": { "$ref": "#/definitions/degrees" },
         "stances": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "psyche": {
+          "type": "object",
+          "required": ["bonus"],
+          "additionalProperties": false,
+          "properties": {
+            "bonus": { "enum": [2, 4] },
+            "damage": {
+              "type": "object",
+              "required": ["formula", "type", "feet", "save"],
+              "additionalProperties": false,
+              "properties": {
+                "formula": { "type": "string", "pattern": "^\\d+d\\d+$" },
+                "type": { "type": "string", "minLength": 1 },
+                "feet": { "type": "integer", "minimum": 1 },
+                "save": {
+                  "type": "object",
+                  "required": ["stat", "dc"],
+                  "additionalProperties": false,
+                  "properties": { "stat": { "enum": ["fortitude", "reflex", "will"] }, "dc": { "type": "integer", "minimum": 1 } }
+                }
+              }
+            },
+            "selfCondition": {
+              "type": "object",
+              "required": ["slug", "value"],
+              "additionalProperties": false,
+              "properties": { "slug": { "type": "string", "minLength": 1 }, "value": { "type": "integer", "minimum": 1 } }
+            }
+          }
+        },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
           "type": "object",

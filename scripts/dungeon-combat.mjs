@@ -6057,12 +6057,19 @@ const ownEventDeps = () => ({
   logNotOffered: (combat, reactor, trigger, labels) => logNotOffered({ combat, reactor, trigger, labels }, { append: appendAgentActionRecord, render: renderAgentTurnCard }), // #2143
   ...(ownEventDepsOverride ?? {}),
 });
+/** #2845: the collaborators unleash-psyche.mjs gets (it never imports this file, #2388): the plain-save damage is applyBasicSaveDamage's full-damage branch. */
+const UNLEASH_PSYCHE_CORE = Object.freeze({
+  emanation: resolveAreaHealRecipients, rollSave: rollNpcAbilitySave, applyCondition: applyConditionWithReactions,
+  applyFullDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker),
+  postUsage: postNpcSelfUsage,
+});
 // #2166: the turn-start trigger (turn-start-feat-trigger.mjs) fires through these deps; module.mjs's updateCombat handler calls it.
 registerTurnStartFeatDeps(() => ({
   isActiveGm: isActiveGmClient, isModuleCombat, emitOwnEvent, ownEventDeps,
   selfEffectVocabulary: computeSelfEffectVocabularyEntries, runSelfEffectFeat: executeSelfEffectFeat,
   executeSustain: (combat, combatant, candidate) => executeSustain(combatant, candidate, sustainDepsFor(combat, combatant)),
   secondAct: (combat, combatant) => secondActAtTurnStart(combat, combatant, CHANGE_CHARACTERS_CORE), // #2130
+  psyche: UNLEASH_PSYCHE_CORE, // #2845
   markStanceUsed: async (combat, combatantId) => setAgentTurnState(combat, combatantId, { ...getAgentTurnState(combat, combatantId), stanceUsed: true }),
 }));
 

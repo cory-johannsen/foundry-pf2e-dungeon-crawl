@@ -193,7 +193,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Feed": 1688,
   "Blood Soak": 2088, // #2088: Redcap, Shankfingers, Carl the Cobbler and Redcap Cavalry are modeled (corpse table); the Redcap Brigade's troop-segment text is left out
   "Bloodletting": 2088, // #2088: Father Skinsaw is modeled (trigger table, nearbyPersistentBleed); the other eight texts are different abilities
-  "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
+  "Unleash Psyche": 2845, // #2845: Tisbah's two texts are modeled (trigger table, unleashPsyche)
   "Thrash": 1613, // #2846: Zogototaru's is modeled (the area-degree table); the other Thrash texts stay with #1613
   // #1702: the Busoborn Akata and Shrewd Busoborn Akata Grasping Tendrils (prose table) and Fungal Possession (its own
   // table) are built; what is left of the ticket's three one-offs is reviewed and never offered, with its reason.

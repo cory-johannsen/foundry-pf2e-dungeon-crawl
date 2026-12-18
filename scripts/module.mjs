@@ -318,6 +318,8 @@ import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
+import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
+import { isActiveGmClient } from "./combat-primitives.mjs"; // #2845
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
@@ -1565,6 +1567,7 @@ safeRegister("registerArcaneCascadeTypeHooks", () => registerArcaneCascadeTypeHo
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout
+safeRegister("registerUnleashPsycheHooks", () => registerUnleashPsycheHooks(Hooks, { isActiveGm: isActiveGmClient })); // #2845: Tisbah loses Unleash Psyche when Unconscious
 safeRegister("registerSpellRegionHooks", () => registerSpellRegionHooks(Hooks)); // #2115: an AI cast's fire or darkness Region ends with its duration or the combat
 safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719
 

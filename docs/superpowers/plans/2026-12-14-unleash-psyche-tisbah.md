@@ -110,3 +110,11 @@ Type branches: the two texts; at or above half HP versus below; first fire versu
 - **Verification (live, ticket to `verification`):** Task 2 Step 5.
 - **Owner-review points:** (1) the text is silent on each degree's outcome (no `basic`, no degree list): the plan applies the plain-save convention, damage on a failure or critical failure only, not doubled; the dispatcher or owner may change it; (2) the effect is replaced, not stacked, on a repeat use while at half HP (the text has no frequency, so it can fire on every turn start at half HP or less); (3) Stunned 1 on Tisbah is applied after the damage and before she acts.
 - **Ordering:** edits `npc-reactions.mjs`, `npc-own-event.mjs`, `npc-trigger-abilities.mjs`, the audit fixture and `tools/npc-self-audit.mjs`, shared with #2833-#2835 and the Suck Blood plan: run one at a time.
+
+## Changes at execution (#2845)
+
+- **Save:** the row carries no `basic` (the plan's Task 1 file list said `basic: true`, its constraints said plain): a failure or critical failure takes the 2d6 in full, a success or critical success none.
+- **Registration:** the executor is registered in `turn-start-feat-trigger.mjs` (`EXECUTORS.unleashPsyche`), not through `dungeon-combat.mjs`; the core adds one dep (`psyche: UNLEASH_PSYCHE_CORE`) to the turn-start deps. `npc-trigger-table.test.mjs` does not exist; the neighbours are `npc-trigger-abilities-*.test.mjs`.
+- **Linked effect:** the live and pack items carry `selfEffect` = the psychic class's `Effect: Unleash Psyche` (feat-effects `939OHjW9y8uCmDk3`, +2 x spell rank on psychic spells), which is a different effect from the text's +2/+4 on two spells; the module-built effect is used and the linked one is never created.
+- **Unconscious:** a `createItem` hook (`registerUnleashPsycheHooks`, module.mjs) deletes the flagged effect when an Unconscious condition is created.
+- **Live read** of both hashes was not possible (the live client was unreachable); the pack JSON hashes matched live for #2846. Pending on the ticket.

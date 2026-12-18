@@ -739,6 +739,18 @@ export const REACTION_DEFS = Object.freeze([
     decision: true,
     featItem: true,
   }),
+  // #2845: Tisbah's Unleash Psyche (a free `action` item, Trigger "starts her turn with half or less Hit Points remaining"): runs on its own at the
+  // start of her turn through the #2166 turnStart trigger; the reviewed rows (data/npc-trigger-abilities.json `psyche`) hold both texts.
+  Object.freeze({
+    id: "unleash-psyche",
+    label: "Unleash Psyche",
+    match: /^Unleash Psyche\b/i,
+    triggers: ["turnStart"],
+    kind: "unleashPsyche",
+    priority: 5,
+    policy: always,
+    free: true,
+  }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
   // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
   // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text
