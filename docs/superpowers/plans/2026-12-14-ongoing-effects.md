@@ -102,10 +102,10 @@ Type branches: AI versus player-controlled target; first application versus a re
 - Consumes: Task 1's entry and record shapes.
 - Produces: `executeOngoing(ctx, deps) -> { performed, text, gmNote? }`; the created effect carries `flags.pf2e-dungeon-crawl.ongoing` as in Global Constraints.
 
-- [ ] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): each degree of each ability gives its conditions, values, durations and immunity (Braincloud unlimited Stupefied 2; Dancer's Clumsy 1 and Stupefied 1 and a 24-hour immunity; Vanth's four degrees with a permanent critical failure; All Becomes Flame's three durations as a curse record; Isolating Words 1 minute or permanent; Hurtful Critique through its effect; Wrath of Fate indefinite Slowed 1; the Lamia stack's first application); an immune target is skipped; nothing is spent when no legal target exists; the GM notes are on the card. Run `npx vitest run tests/npc-ongoing-execute.test.mjs`: FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass**, plus `tests/curse.test.mjs` and `tests/save-outcome-effects.test.mjs` (neighbours; `ls tests | grep -i "curse\|save-outcome"`). PASS.
-- [ ] **Step 4: Commit** `feat(#2381): apply ongoing effects`.
+- [x] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): each degree of each ability gives its conditions, values, durations and immunity (Braincloud unlimited Stupefied 2; Dancer's Clumsy 1 and Stupefied 1 and a 24-hour immunity; Vanth's four degrees with a permanent critical failure; All Becomes Flame's three durations as a curse record; Isolating Words 1 minute or permanent; Hurtful Critique through its effect; Wrath of Fate indefinite Slowed 1; the Lamia stack's first application); an immune target is skipped; nothing is spent when no legal target exists; the GM notes are on the card. Run `npx vitest run tests/npc-ongoing-execute.test.mjs`: FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass**, plus `tests/curse.test.mjs` and `tests/save-outcome-effects.test.mjs` (neighbours; `ls tests | grep -i "curse\|save-outcome"`). PASS.
+- [x] **Step 4: Commit** `feat(#2381): apply ongoing effects`.
 
 ---
 

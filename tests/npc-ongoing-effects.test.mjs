@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { validateOngoingTable, ongoingEntryFor, stackStep, decayStep, extendStep, saveDue, setOngoingTable, getOngoingTable, OFFERED_GROUPS } from "../scripts/npc-ongoing-effects.mjs";
+import { validateOngoingTable, ongoingEntryFor, ongoingOffered, stackStep, decayStep, extendStep, saveDue, setOngoingTable, getOngoingTable, OFFERED_GROUPS } from "../scripts/npc-ongoing-effects.mjs";
 import { SOURCES, packItem, ongoingItem, baseRecord } from "./helpers/ongoing-fixture.mjs";
 
 // #2381: the reviewed ongoing-effect table (groups A to C), pinned per text by descriptionHash against the real pf2e 8.7.2 items, and
@@ -96,6 +96,15 @@ describe("the shipped table", () => {
     expect(r.problems.length).toBeGreaterThan(0);
   });
 
+  it("every hitting degree of a record-keeping row states its record's duration", () => {
+    for (const e of entries.filter((x) => x.repeat || x.stack || x.dyingRaise || x.curse || x.extend || x.effectUuid))
+      for (const d of Object.values(e.degrees)) if (!d.none) expect(d.recordSeconds, e.key).not.toBeUndefined();
+    const t = raw();
+    const braincloud = t.entries.find((e) => e.name === "Braincloud");
+    delete braincloud.degrees.failure.recordSeconds;
+    expect(validateOngoingTable(t).entries).toHaveLength(entries.length - 1);
+  });
+
   it("drops a duplicate key and rejects a non-table", () => {
     const t = raw();
     t.entries.push(structuredClone(t.entries[0]));
@@ -128,6 +137,11 @@ describe("the matcher", () => {
     expect(ongoingEntryFor(ongoingItem("vanth"), entries).save.dc).toBe(25);
     expect(ongoingEntryFor(ongoingItem("vanth-warrior"), entries).save.dc).toBe(34);
     expect(ongoingEntryFor(ongoingItem("fiddle-elite"), entries).save.dc).toBe(20);
+  });
+
+  it.each([[false], [true]])("ongoingOffered answers only for the groups whose executor exists (live shape %s)", (live) => {
+    for (const id of ["braincloud", "vanth", "lamia", "wrath"]) expect(ongoingOffered(ongoingItem(id, { live }), entries)?.group, id).toMatch(/^[AB]$/);
+    for (const id of ["beckoning-27", "trill", "fiddle", "fiddle-elite"]) expect(ongoingOffered(ongoingItem(id, { live }), entries), id).toBeNull();
   });
 
   it("a renamed item, a null item and an empty table match nothing", () => {

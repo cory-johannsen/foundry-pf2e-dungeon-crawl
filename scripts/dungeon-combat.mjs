@@ -566,6 +566,8 @@ import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; 
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
 import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, executeWordOfAdvice, WORD_OF_ADVICE_FAMILY } from "./word-of-advice.mjs"; // #2831
 import { loadSoulTable, soulEntryFor, getSoulTable, consumeSoulEntries, executeConsumeSoul, CONSUME_SOUL_FAMILY } from "./consume-soul.mjs"; // #2832
+import { loadOngoingTable, ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { ongoingEntries, executeOngoing, ONGOING_FAMILY } from "./npc-ongoing-execute.mjs"; // #2381
 import { loadAreaDegreeTable, areaDegreeEntryFor, getAreaDegreeTable, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs"; // #2846
 import { areaDegreeEntries, executeAreaDegree } from "./npc-area-degree-execute.mjs"; // #2846
 import { changeCharactersEntries, executeChangeCharacters, secondActAtTurnStart, CHANGE_CHARACTERS_FAMILY } from "./change-characters.mjs"; // #2130
@@ -4951,6 +4953,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadTwoStrikeTable(); // #2272: Irabel's Flurry of Blows
   await loadWordTable(); // #2831: the Vizier dragons' Word of Advice
   await loadSoulTable(); // #2832: the Obcisidaemon's Consume Soul
+  await loadOngoingTable(); // #2381: the reviewed ongoing-effect texts
   await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
@@ -5140,6 +5143,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2832: the Obcisidaemon's reviewed Consume Soul is offered as one mode and never falls through to the parser.
       if (soulEntryFor(item, getSoulTable())) {
         entries.push(...consumeSoulEntries(combat, combatant, item, soulEntryFor(item, getSoulTable()), actionsRemaining, CONSUME_SOUL_CORE));
+        continue;
+      }
+      // #2381: a reviewed ongoing-effect text (a curse, a stack, a repeat save) is offered per legal target and never falls through to the parser.
+      if (ongoingOffered(item, getOngoingTable())) {
+        entries.push(...(await ongoingEntries(combat, combatant, item, ongoingOffered(item, getOngoingTable()), actionsRemaining, ONGOING_CORE)));
         continue;
       }
       // #2846: a reviewed non-basic area save with per-degree outcomes (Zogototaru's Thrash), offered by its own rule and never the parser.
@@ -7370,6 +7378,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #915: NPC save-based special abilities (Terrifying Display, Vanth's
   // Curse, ...), the third category sent to the same once-per-turn call.
   await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
+  await loadOngoingTable(); // #2381: ... and the reviewed ongoing-effect texts
   const npcAbilityVocabulary = await timer.time("npcAbility", () =>
     computeNpcAbilityVocabulary(
       combat,
@@ -12772,6 +12781,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadSoulTable();
     return executeConsumeSoul(combat, combatant, item, candidate, CONSUME_SOUL_CORE);
   }
+  // #2381: a reviewed ongoing-effect text (re-resolved live inside npc-ongoing-execute.mjs).
+  if (candidate.family === ONGOING_FAMILY) {
+    await loadOngoingTable();
+    return executeOngoing(combat, combatant, item, candidate, ONGOING_CORE);
+  }
   // #2846: Zogototaru's Thrash (re-resolved live inside npc-area-degree-execute.mjs).
   if (candidate.family === AREA_DEGREE_FAMILY) {
     await loadAreaDegreeTable();
@@ -14094,6 +14108,8 @@ const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, che
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
+/** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
+const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */

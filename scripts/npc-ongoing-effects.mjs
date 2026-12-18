@@ -29,7 +29,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 
-const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
 const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
 
 function degreeProblems(d, where, p) {
@@ -68,6 +68,7 @@ function entryProblems(e) {
   if (!isObj(e.save) || e.save.stat !== "will" || !posInt(e.save.dc)) p.push("save must be { stat: will, dc }");
   if (!isObj(e.shape) || !["single", "cone", "emanation"].includes(e.shape.type) || !(Number.isInteger(e.shape.rangeFeet) && e.shape.rangeFeet >= 5)) p.push("shape must be { type: single|cone|emanation, rangeFeet }");
   if (e.frequency !== null && !(isObj(e.frequency) && posInt(e.frequency.max) && ["round", "day"].includes(e.frequency.per))) p.push("frequency must be null or { max, per: round|day }");
+  if (e.rechargeFormula !== null && !/^[1-9]\d?d[1-9]\d?$/.test(String(e.rechargeFormula))) p.push("rechargeFormula must be null or dice like 1d4");
   if (!Array.isArray(e.excludeTraits) || !e.excludeTraits.every(isStr)) p.push("excludeTraits must be a list of traits");
   if (!isObj(e.degrees) || !DEGREES.every((d) => d in e.degrees)) p.push("degrees must hold all four degrees");
   else {
@@ -81,6 +82,10 @@ function entryProblems(e) {
   if (e.curse !== null && !(isObj(e.curse) && typeof e.curse.suppressible === "boolean")) p.push("curse must be null or { suppressible }");
   if (e.effectUuid !== null && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effectUuid must be null or a bestiary-effects item link by id");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");
+  // An entry that keeps a module effect (a repeat save, a stack, a dying rule, the curse trait, an extension, a granted effect) states how long
+  // that effect lasts for every degree that hits.
+  if ((e.repeat || e.stack || e.dyingRaise || e.curse || e.extend || e.effectUuid) && isObj(e.degrees))
+    for (const d of DEGREES) if (isObj(e.degrees[d]) && e.degrees[d].none === false && e.degrees[d].recordSeconds === undefined) p.push(`degrees.${d}.recordSeconds required (the record's duration)`);
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } with the entry's own values");
@@ -142,6 +147,13 @@ export function ongoingEntryFor(item, table = getOngoingTable()) {
   if (!item || !Array.isArray(table) || !table.length) return null;
   const hash = descriptionHash(item?.system?.description?.value);
   return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** `ongoingEntryFor`, but only for a row whose group has an executor (OFFERED_GROUPS): the dispatcher and the report-only save reader both
+ * ask this, so a text whose group is not built yet stays with the reader that offered it before. */
+export function ongoingOffered(item, table = getOngoingTable()) {
+  const entry = ongoingEntryFor(item, table);
+  return entry && OFFERED_GROUPS.includes(entry.group) ? entry : null;
 }
 
 /** The ongoing record on an effect (a document or a source), or null. */

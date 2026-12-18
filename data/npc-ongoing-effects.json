@@ -17,6 +17,7 @@
         "rangeFeet": 5
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -41,7 +42,8 @@
             }
           ],
           "penalties": [],
-          "immuneSeconds": null
+          "immuneSeconds": null,
+          "recordSeconds": null
         },
         "criticalFailure": {
           "none": false,
@@ -90,6 +92,7 @@
         "rangeFeet": 5
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -177,6 +180,7 @@
         "max": 1,
         "per": "round"
       },
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -254,6 +258,7 @@
         "max": 1,
         "per": "round"
       },
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -331,6 +336,7 @@
         "max": 3,
         "per": "day"
       },
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -416,6 +422,7 @@
         "max": 3,
         "per": "day"
       },
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -498,6 +505,7 @@
         "rangeFeet": 30
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -560,6 +568,7 @@
         "rangeFeet": 30
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -636,6 +645,7 @@
         "rangeFeet": 60
       },
       "frequency": null,
+      "rechargeFormula": "1d4",
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -710,6 +720,7 @@
         "rangeFeet": 5
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -787,6 +798,7 @@
         "rangeFeet": 5
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -864,6 +876,7 @@
         "rangeFeet": 5
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -941,6 +954,7 @@
         "rangeFeet": 300
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [
         "fey"
       ],
@@ -1015,6 +1029,7 @@
         "rangeFeet": 300
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [
         "fey"
       ],
@@ -1089,6 +1104,7 @@
         "rangeFeet": 100
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -1161,6 +1177,7 @@
         "rangeFeet": 30
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
@@ -1252,6 +1269,7 @@
         "rangeFeet": 30
       },
       "frequency": null,
+      "rechargeFormula": null,
       "excludeTraits": [],
       "degrees": {
         "criticalSuccess": {
