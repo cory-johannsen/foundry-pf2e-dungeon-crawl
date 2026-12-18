@@ -5,6 +5,7 @@ import { ABILITIES, validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, de
 import { graspProblems, graspMatches, graspTargets, describeGraspOffer, applySmotheringGrasp, smotheringBlindSource, GRASP_ABILITY } from "../scripts/smothering-grasp.mjs";
 import { applyGrabSave } from "../scripts/npc-grab-save-apply.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
 import { realSmotheringGrasp, liveFormSmotheringGrasp, SMOTHERING_HASH } from "./helpers/smothering-pack.mjs";
 
@@ -14,7 +15,8 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const raw = load("data/npc-grab-save-abilities.json");
 const schema = load("data/schema/npc-grab-save-abilities.schema.json");
 const { entries, problems } = validateGrabSaveTable(raw);
-const entry = entries.find((e) => e.ability === GRASP_ABILITY);
+const entry = entries.find((e) => e.ability === GRASP_ABILITY && e.descriptionHash === SMOTHERING_HASH); // #2382: the Omox's Smother is a second smotheringGrasp row
+const omoxEntry = entries.find((e) => e.ability === GRASP_ABILITY && e.name === "Smother");
 const real = realSmotheringGrasp();
 
 describe("the entry", () => {
@@ -22,7 +24,7 @@ describe("the entry", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries.filter((e) => e.ability === GRASP_ABILITY)).toHaveLength(1);
+    expect(entries.filter((e) => e.ability === GRASP_ABILITY)).toHaveLength(2); // the Slime Pool's Smothering Grasp and the Omox's Smother (#2382)
     expect(entry).toMatchObject({ name: "Smothering Grasp", descriptionHash: SMOTHERING_HASH, requires: "heldGrabbedOrRestrained", save: "fortitude", dc: 38, blinded: { whileGrabbed: true }, holdBreath: { whileGrabbed: true } });
     expect(entry).not.toHaveProperty("damage");
     expect(entry.fixture).toEqual({ name: entry.name, descriptionHash: entry.descriptionHash });
@@ -220,5 +222,42 @@ describe("applySmotheringGrasp", () => {
   it("never throws on a throwing save", async () => {
     const r = await applySmotheringGrasp(ctx, mkDeps("failure", { rollSave: async () => { throw new Error("dice"); } }));
     expect(r.performed).toBe(false);
+  });
+});
+
+// #2382: the Omox's Smother, a second smotheringGrasp row (pf2e 8.7.2, pathfinder-monster-core: Fortitude DC 32, singular "the omox").
+describe("the Omox's Smother row (#2382)", () => {
+  const omox = () => JSON.parse(readFileSync(`${requirePf2eDataDir().packsDir}/pathfinder-monster-core/omox.json`, "utf8")).items.find((i) => i.name === "Smother" && i.type === "action");
+  it("is valid against the schema and the runtime validator, pinned to the real Omox text", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
+    expect(graspProblems(omoxEntry)).toEqual([]);
+    expect(omoxEntry).toMatchObject({ key: "grab-save|smother-omox-0c03", name: "Smother", descriptionHash: "0c03ca5c770500", requires: "heldGrabbedOrRestrained", save: "fortitude", dc: 32, blinded: { whileGrabbed: true }, holdBreath: { whileGrabbed: true } });
+    expect(omoxEntry).not.toHaveProperty("damage");
+    expect(omoxEntry.fixture).toEqual({ name: "Smother", descriptionHash: "0c03ca5c770500" });
+    expect(descriptionHash(omox().system.description.value)).toBe(omoxEntry.descriptionHash);
+  });
+  it("the real Omox item matches exactly this row, in the pack shape and in the live shape (slug set, traits a Set), and the Slime Pool's text does not", () => {
+    const item = omox();
+    expect(grabSaveEntryFor(item, entries)).toBe(omoxEntry);
+    const live = { ...structuredClone(item), slug: "smother", traits: new Set(item.system.traits.value) };
+    expect(grabSaveEntryFor(live, entries)).toBe(omoxEntry);
+    expect(grabSaveEntryFor(real.item, entries)).toBe(entry);
+    expect(graspMatches(real.item, omoxEntry)).toBe(false);
+    expect(graspMatches(item, entry)).toBe(false);
+  });
+  it("a changed text drops only the Omox row", () => {
+    const changed = omox();
+    changed.system.description.value += "<p>Extra.</p>";
+    expect(grabSaveEntryFor(changed, entries)).toBeNull();
+    expect(grabSaveEntryFor(real.item, entries)).toBe(entry);
+  });
+  it("offers the same way as the Slime Pool's: only a creature this omox holds and that is not already smothered, with the entry's own DC in the summary", () => {
+    const user = { id: "omox" };
+    const held = { id: "pc", actor: { id: "pc" }, token: {} };
+    const deps = { heldIds: () => ["pc"], hasCondition: (_a, slug) => slug === "grabbed", inReach: () => true, hasBlindEffect: () => false };
+    expect(graspTargets({ combatant: user, entry: omoxEntry, pool: [held], deps }).map((t) => t.id)).toEqual(["pc"]);
+    expect(graspTargets({ combatant: user, entry: omoxEntry, pool: [held], deps: { ...deps, heldIds: () => [] } })).toEqual([]);
+    expect(describeGraspOffer(omoxEntry, "Pc")).toMatch(/Fortitude DC 32 \(not basic\)/);
   });
 });

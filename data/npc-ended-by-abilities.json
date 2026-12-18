@@ -1,0 +1,1050 @@
+{
+  "version": 1,
+  "note": "#2382: the reviewed ended-by texts (conditions held until an Escape, Interact actions or a timer end them), pf2e 8.7.2. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. The Omox's Smother is a row of the grab-save table (smotheringGrasp), not of this one.",
+  "entries": [
+    {
+      "key": "ended-by|hair-snare|korred-0d85",
+      "name": "Hair Snare",
+      "descriptionHash": "0d85d236ce2b18",
+      "cost": 1,
+      "save": {
+        "stat": "reflex",
+        "dc": 21
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "rechargeFormula": "1d4",
+      "requires": null,
+      "targetFilter": null,
+      "replaces": true,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "circumstance",
+              "value": -10
+            }
+          ],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 21
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 21
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Hair Snare: the previous snare drops to the ground, no longer animated, when the korred uses Hair Snare again (the module removes it)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Korred, pathfinder-bestiary-2, 1 action, incapacitation primal): an adjacent creature attempts a Reflex DC 21 save; the korred cannot use it again for 1d4 rounds. Failure: a -10-foot circumstance penalty to all Speeds until it Escapes or the korred uses Hair Snare again; critical failure: Immobilized until it Escapes (DC 21) or the korred uses Hair Snare again. The penalty is the item's own Effect: Hair Snare FlatModifier (selector all-speeds, circumstance, -10).",
+      "fixture": {
+        "name": "Hair Snare",
+        "cost": 1,
+        "descriptionHash": "0d85d236ce2b18"
+      }
+    },
+    {
+      "key": "ended-by|ravenous-earthunholy|urglid-12f0",
+      "name": "Ravenous Earthunholy",
+      "descriptionHash": "12f00fb515b5b0",
+      "cost": 1,
+      "save": {
+        "stat": "reflex",
+        "dc": 30
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": null
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": null,
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "restrained",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 30
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "restrained",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 30
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Ravenous Earthunholy: a creature restrained by this ability for 3 rounds is buried 6 feet deep and begins suffocating within 1 minute; a buried creature must be dug up to be freed (Burial, GM Core). Burial has no model: track it by hand.",
+        "A creature slain by Ravenous Earth rises as a Ghoul the next midnight (the module does not raise it)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Urglid, pathfinder-monster-core-2, 1 action, concentrate earth): the creature must succeed at a Reflex DC 30 save or become Restrained (Escape DC 30). The text states no range: the offered range is the named constant ASSUMED_RANGE_FEET (OWNER APPROVAL NEEDED). Burial after 3 rounds and the Ghoul are GM notes.",
+      "fixture": {
+        "name": "Ravenous Earthunholy",
+        "cost": 1,
+        "descriptionHash": "12f00fb515b5b0"
+      }
+    },
+    {
+      "key": "ended-by|amber-strikes|sorvuth-ka-086e",
+      "name": "Amber Strikes",
+      "descriptionHash": "086e2fa9e71d15",
+      "cost": 1,
+      "save": null,
+      "shape": {
+        "type": "single",
+        "rangeFeet": null
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": "lastStrike",
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": null,
+      "options": [
+        {
+          "id": "crystallize",
+          "name": "Crystallize",
+          "skipIf": "immobilized",
+          "save": {
+            "stat": "reflex",
+            "dc": 48
+          },
+          "degrees": {
+            "criticalSuccess": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "success": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "failure": {
+              "none": false,
+              "conditions": [
+                {
+                  "slug": "immobilized",
+                  "durationSeconds": null
+                },
+                {
+                  "slug": "off-guard",
+                  "durationSeconds": null
+                }
+              ],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": true,
+              "endedBy": {
+                "escape": {
+                  "dc": 48,
+                  "assumed": true
+                },
+                "interact": null,
+                "recordSeconds": null
+              }
+            },
+            "criticalFailure": {
+              "none": false,
+              "conditions": [
+                {
+                  "slug": "immobilized",
+                  "durationSeconds": null
+                },
+                {
+                  "slug": "off-guard",
+                  "durationSeconds": null
+                }
+              ],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": true,
+              "endedBy": {
+                "escape": {
+                  "dc": 48,
+                  "assumed": true
+                },
+                "interact": null,
+                "recordSeconds": null
+              }
+            }
+          }
+        },
+        {
+          "id": "inject",
+          "name": "Inject",
+          "skipIf": "sickened",
+          "save": {
+            "stat": "fortitude",
+            "dc": 48
+          },
+          "degrees": {
+            "criticalSuccess": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "success": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "failure": {
+              "none": false,
+              "conditions": [
+                {
+                  "slug": "sickened",
+                  "value": 2,
+                  "durationSeconds": null
+                }
+              ],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "criticalFailure": {
+              "none": false,
+              "conditions": [
+                {
+                  "slug": "sickened",
+                  "value": 3,
+                  "durationSeconds": null
+                }
+              ],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            }
+          }
+        },
+        {
+          "id": "splash",
+          "name": "Splash",
+          "skipIf": null,
+          "save": null,
+          "degrees": {
+            "criticalSuccess": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "success": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "failure": {
+              "none": false,
+              "conditions": [
+                {
+                  "slug": "dazzled",
+                  "durationSeconds": "untilNextTurn"
+                }
+              ],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            },
+            "criticalFailure": {
+              "none": true,
+              "conditions": [],
+              "penalties": [],
+              "holdBreath": false,
+              "airLoss": null,
+              "falls": false,
+              "endedBy": null
+            }
+          }
+        }
+      ],
+      "gmNotes": [
+        "Amber Strikes: while the target is Sickened by Inject, Sorvuth-ka's blood attempts to counteract any effect that would restore Hit Points to it (counteract rank 10, +38): roll the counteract by hand.",
+        "Amber Strikes: Splash creates a blood pool in a square adjacent to the target (not placed by the module).",
+        "Amber Strikes: Crystallize's Escape DC is not stated; the module uses the ability's own DC 48 (OWNER APPROVAL NEEDED)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Sorvuth-Ka, pathfinder-monster-core-2, 1 action): requires that its previous action was a successful Strike against the target; a free action when that Strike was a critical hit; the target takes one of three options. Crystallize: Reflex DC 48 or Immobilized and Off-Guard until it Escapes, falling if flying. Inject: Fortitude DC 48 or Sickened 2 (3 on a critical failure). Splash: dazzled until the end of its next turn. The AI picks Crystallize unless the target is already Immobilized, then Inject unless it is already Sickened, then Splash (the plan's call, OWNER APPROVAL NEEDED).",
+      "fixture": {
+        "name": "Amber Strikes",
+        "cost": 1,
+        "descriptionHash": "086e2fa9e71d15"
+      }
+    },
+    {
+      "key": "ended-by|cone-of-chalk|living-graffiti-chalk-10b0",
+      "name": "Cone of Chalk",
+      "descriptionHash": "10b04090539dea",
+      "cost": 2,
+      "save": {
+        "stat": "reflex",
+        "dc": 20
+      },
+      "shape": {
+        "type": "cone",
+        "rangeFeet": 15
+      },
+      "frequency": null,
+      "rechargeFormula": "1d4",
+      "requires": null,
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "blinded",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": {
+              "needed": 1,
+              "by": "victim",
+              "then": "end"
+            },
+            "recordSeconds": 6
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "blinded",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": {
+              "needed": 1,
+              "by": "victim",
+              "then": "end"
+            },
+            "recordSeconds": 6
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Living Graffiti (Chalk), pathfinder-bestiary-3, 2 actions): each creature in a 15-foot cone attempts a Reflex DC 20 save or is Blinded for 1 round or until it Interacts to wipe the chalk from its eyes; it cannot use it again for 1d4 rounds. The text has no worse degree: a critical failure is a failure.",
+      "fixture": {
+        "name": "Cone of Chalk",
+        "cost": 2,
+        "descriptionHash": "10b04090539dea"
+      }
+    },
+    {
+      "key": "ended-by|viscous-choke|fuath-1b61",
+      "name": "Viscous Choke",
+      "descriptionHash": "1b614f95f9d30f",
+      "cost": 2,
+      "save": {
+        "stat": "reflex",
+        "dc": 17
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": {
+        "max": 1,
+        "per": "day"
+      },
+      "rechargeFormula": null,
+      "requires": null,
+      "targetFilter": "airBreathing",
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": true,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": {
+              "needed": 3,
+              "by": "victimOrAdjacent",
+              "then": {
+                "saveStat": "reflex",
+                "dc": 17,
+                "bonus": 2
+              }
+            },
+            "recordSeconds": 60
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": true,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": {
+              "needed": 3,
+              "by": "victimOrAdjacent",
+              "then": {
+                "saveStat": "reflex",
+                "dc": 17,
+                "bonus": 2
+              }
+            },
+            "recordSeconds": 60
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Viscous Choke: a creature that fails the follow-up save is still choking and needs 3 more Interact actions (the count restarts: the film returns; the text does not say, so the module reads it that way)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Fuath, pathfinder-monster-core-2, 2 actions, once per day): the fuath surrounds the head of one air-breathing creature within 30 feet in a film of viscous water for 1 minute; the target must succeed at a Reflex DC 17 save or begin to choke and must hold its breath to avoid drowning. A total of 3 Interact actions by the choking creature or creatures adjacent to it (not consecutive, any creature) wipes the film away, allowing a new Reflex save with a +2 circumstance bonus to end the effect.",
+      "fixture": {
+        "name": "Viscous Choke",
+        "cost": 2,
+        "descriptionHash": "1b614f95f9d30f"
+      }
+    },
+    {
+      "key": "ended-by|stick-a-fork-in-it|animated-cookware-swarm-00eb",
+      "name": "Stick a Fork in It",
+      "descriptionHash": "00ebf7f7b430bd",
+      "cost": 1,
+      "save": {
+        "stat": "reflex",
+        "dc": 17
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": null,
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "circumstance",
+              "value": -10
+            }
+          ],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "circumstance",
+              "value": -10
+            }
+          ],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 17
+            },
+            "interact": {
+              "needed": 2,
+              "by": "victim",
+              "then": "end"
+            },
+            "recordSeconds": null
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Stick a Fork in It: the -10-foot penalty lasts only while the creature stays in the swarm's space, which the module does not track: remove the effect when it leaves.",
+        "Stick a Fork in It (failure): the target also can't Step until it leaves the swarm's space (not enforced)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Animated Cookware Swarm, season-of-ghosts-bestiary, 1 action): a single creature attempts a Reflex DC 17 save. Critical success: unaffected. Success: a -10-foot circumstance penalty to Speeds while it remains in the swarm's space. Failure: as success, and it can't Step until it leaves the space. Critical failure: Immobilized until it Escapes (DC 17) or uses 2 Interact actions. The penalty is the item's own Effect: Stick a Fork in It FlatModifier (all-speeds, circumstance, -10).",
+      "fixture": {
+        "name": "Stick a Fork in It",
+        "cost": 1,
+        "descriptionHash": "00ebf7f7b430bd"
+      }
+    },
+    {
+      "key": "ended-by|stick-a-fork-in-it|animated-silverware-swarm-13f4",
+      "name": "Stick a Fork in It",
+      "descriptionHash": "13f427f5d032d4",
+      "cost": 1,
+      "save": {
+        "stat": "reflex",
+        "dc": 17
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": null,
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "circumstance",
+              "value": -10
+            }
+          ],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "selectors": [
+                "all-speeds"
+              ],
+              "type": "circumstance",
+              "value": -10
+            }
+          ],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": null,
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 17
+            },
+            "interact": {
+              "needed": 2,
+              "by": "victim",
+              "then": "end"
+            },
+            "recordSeconds": null
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Stick a Fork in It: the -10-foot penalty lasts only while the creature stays in the swarm's space, which the module does not track: remove the effect when it leaves.",
+        "Stick a Fork in It (failure): the target also can't Step until it leaves the swarm's space (not enforced)."
+      ],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Animated Silverware Swarm, pathfinder-monster-core-2, 1 action): a single creature attempts a Reflex DC 17 save. Critical success: unaffected. Success: a -10-foot circumstance penalty to Speeds while it remains in the swarm's space. Failure: as success, and it can't Step until it leaves the space. Critical failure: Immobilized until it Escapes (DC 17) or uses 2 Interact actions. The penalty is the item's own Effect: Stick a Fork in It FlatModifier (all-speeds, circumstance, -10).",
+      "fixture": {
+        "name": "Stick a Fork in It",
+        "cost": 1,
+        "descriptionHash": "13f427f5d032d4"
+      }
+    },
+    {
+      "key": "ended-by|web-burst|ether-spider-1315",
+      "name": "Web Burst",
+      "descriptionHash": "131500300b4285",
+      "cost": 2,
+      "save": {
+        "stat": "reflex",
+        "dc": 22
+      },
+      "shape": {
+        "type": "cone",
+        "rangeFeet": 30
+      },
+      "frequency": {
+        "max": 1,
+        "per": "day"
+      },
+      "rechargeFormula": null,
+      "requires": null,
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 22
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": {
+            "escape": {
+              "dc": 22
+            },
+            "interact": null,
+            "recordSeconds": null
+          }
+        }
+      },
+      "options": null,
+      "gmNotes": [],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Ether Spider, pathfinder-monster-core-2, 2 actions, once per day): each creature in a 30-foot cone is Immobilized, as ethereal web trap, unless it succeeds at a Reflex DC 22 save. The Ethereal Web Trap on the same creature reads 'Immobilized and stuck to the nearest surface (Escape DC 22)': the Escape DC is 22.",
+      "fixture": {
+        "name": "Web Burst",
+        "cost": 2,
+        "descriptionHash": "131500300b4285"
+      }
+    },
+    {
+      "key": "ended-by|hydraulic-asphyxiation|merfolk-wavecaller-088b",
+      "name": "Hydraulic Asphyxiation",
+      "descriptionHash": "088b98579fdd5d",
+      "cost": 1,
+      "save": {
+        "stat": "fortitude",
+        "dc": 18
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": "submergedBreathHolding",
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": {
+            "formula": "1d4",
+            "multiplier": 1
+          },
+          "falls": false,
+          "endedBy": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "immobilized",
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": {
+            "formula": "1d4",
+            "multiplier": 2
+          },
+          "falls": false,
+          "endedBy": null
+        }
+      },
+      "options": null,
+      "gmNotes": [],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Merfolk Wavecaller, pathfinder-monster-core, 1 action, divine water): requires that the target is fully submerged in water, within 30 feet and holding its breath; a Fortitude DC 18 save or Immobilized for 1 round and it immediately loses 1d4 rounds' worth of air (twice that on a critical failure).",
+      "fixture": {
+        "name": "Hydraulic Asphyxiation",
+        "cost": 1,
+        "descriptionHash": "088b98579fdd5d"
+      }
+    },
+    {
+      "key": "ended-by|rootbound|gathlain-wanderer-0df7",
+      "name": "Rootbound",
+      "descriptionHash": "0df7b031b02693",
+      "cost": 2,
+      "save": {
+        "stat": "fortitude",
+        "dc": 17
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": "notFlying",
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "grabbed",
+              "durationSeconds": "actorNextTurnStart"
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "grabbed",
+              "durationSeconds": "actorNextTurnStart"
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        }
+      },
+      "options": null,
+      "gmNotes": [],
+      "reviewer": "#2382 worker, read against the real pf2e 8.7.2 item text (Gathlain Wanderer, feybound-bestiary, 2 actions): requires that the gathlain isn't using its wings to fly (read as: its token is at elevation 0); an adjacent creature must succeed at a Fortitude DC 17 save or be Grabbed by the wing-tip vines until the start of the gathlain's next turn. The text has no worse degree: a critical failure is a failure.",
+      "fixture": {
+        "name": "Rootbound",
+        "cost": 2,
+        "descriptionHash": "0df7b031b02693"
+      }
+    }
+  ]
+}
