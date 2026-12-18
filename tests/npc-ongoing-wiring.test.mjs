@@ -330,4 +330,22 @@ describe.each([[false], [true]])("group C through the real entries (live shape %
     expect(foe.actor.getCondition("fascinated")).toBeFalsy();
     expect(expiryOf(s)).toEqual([]);
   });
+  it("a frost worm ally does not block Worm Trill through the real turn builder and decision path; a non-frost worm ally does", async () => {
+    const frost = wiredBoard({ ability: "trill", live, foes: [{ id: "foe", gx: 1 }, { id: "ally", gx: 2, disposition: -1, name: "Frost Worm", traits: ["animal", "cold"] }], degrees: { foe: "failure" } });
+    const out = ongoing(await pending(frost));
+    expect(out).toHaveLength(1);
+    expect(out[0].affectedIds).toEqual(["foe"]);
+    await pickAndDecide(frost, "foe");
+    expect(frost.byId("foe").actor.getCondition("fascinated")).toBeTruthy();
+    expect(frost.byId("ally").actor.saves.will.roll).not.toHaveBeenCalled();
+    const other = wiredBoard({ ability: "trill", live, foes: [{ id: "foe", gx: 1 }, { id: "ally", gx: 2, disposition: -1, name: "Giant Worm", traits: ["animal"] }] });
+    expect(ongoing(await pending(other))).toEqual([]);
+  });
+  it("Fiddle: a success gives the 10-minute immunity and nothing else", async () => {
+    const s = wiredBoard({ ability: "fiddle", live, foes: [{ id: "foe", gx: 2 }], degrees: { foe: "success" } });
+    await pickAndDecide(s, "foe");
+    expect(s.combat.getFlag(MODULE_ID, "npcAbilityImmunity")[s.item.id].foe).toBe(1000 + 600);
+    expect(s.byId("foe").actor.getCondition("off-guard")).toBeFalsy();
+    expect(s.created).toEqual([]);
+  });
 });

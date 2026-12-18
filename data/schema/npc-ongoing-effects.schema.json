@@ -45,7 +45,7 @@
     },
     "entry": {
       "type": "object",
-      "required": ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"],
+      "required": ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"],
       "additionalProperties": false,
       "properties": {
         "key": { "type": "string", "pattern": "^ongoing\\|[a-z0-9-]+\\|[a-z0-9-]+-[0-9a-f]{4}$" },
@@ -67,6 +67,7 @@
         },
         "rechargeFormula": { "type": ["string", "null"], "pattern": "^[1-9][0-9]?d[1-9][0-9]?$" },
         "excludeTraits": { "type": "array", "items": { "type": "string" } },
+        "excludeNames": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "degrees": {
           "type": "object",
           "required": ["criticalSuccess", "success", "failure", "criticalFailure"],

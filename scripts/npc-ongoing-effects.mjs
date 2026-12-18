@@ -31,7 +31,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 
-const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
 const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
 
 function degreeProblems(d, where, p) {
@@ -72,6 +72,7 @@ function entryProblems(e) {
   if (e.frequency !== null && !(isObj(e.frequency) && posInt(e.frequency.max) && ["round", "day"].includes(e.frequency.per))) p.push("frequency must be null or { max, per: round|day }");
   if (e.rechargeFormula !== null && !/^[1-9]\d?d[1-9]\d?$/.test(String(e.rechargeFormula))) p.push("rechargeFormula must be null or dice like 1d4");
   if (!Array.isArray(e.excludeTraits) || !e.excludeTraits.every(isStr)) p.push("excludeTraits must be a list of traits");
+  if (!Array.isArray(e.excludeNames) || !e.excludeNames.every(isStr)) p.push("excludeNames must be a list of lower-case creature names (a kind the text excludes that has no trait, like the frost worm)");
   if (!isObj(e.degrees) || !DEGREES.every((d) => d in e.degrees)) p.push("degrees must hold all four degrees");
   else {
     noExtra(e.degrees, DEGREES, "degrees", p);

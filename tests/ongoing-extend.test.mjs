@@ -4,7 +4,7 @@ import { validateOngoingTable, setOngoingTable, ongoingOf, ongoingOffered, ongoi
 import { ongoingEntries, executeOngoing, carriedRecord, ONGOING_FAMILY } from "../scripts/npc-ongoing-execute.mjs";
 import { onAttacked, runTurnEnd, runTurnStartSaves, registerOngoingHooks } from "../scripts/ongoing-schedule.mjs";
 import { withCompulsion } from "../scripts/combat-leaves-2.mjs";
-import { board, MODULE_ID, conditionItem, ongoingItem } from "./helpers/ongoing-fixture.mjs";
+import { board, MODULE_ID, conditionItem, ongoingItem, creatureOf } from "./helpers/ongoing-fixture.mjs";
 
 // #2381 Task 4: group C (Beckoning Call, Worm Trill, Fiddle): emanations, extension on reuse, the compulsion seam, the attacked rules.
 // Real pf2e 8.7.2 items (through the fixture helper), the shipped table, scripted saves. Plain and live-shaped fixtures.
@@ -421,3 +421,60 @@ describe.each([[false], [true]])("attacked by the source (live shape %s)", (live
 });
 
 void conditionItem;
+
+// Dispatcher ruling on #2897: a trait or kind a text excludes ("each non-frost worm creature", "each non-fey creature") is applied BEFORE the
+// ally check, so an excluded ally neither blocks the offer or the use nor is a target. Real pack creatures supply the traits.
+const traitsOf = (key) => creatureOf(key).system.traits.value;
+const FROST_WORM = { name: "Frost Worm", traits: traitsOf("trill") }; // animal, cold: no worm trait, so the row names the kind
+const PAKANO = { name: "Pakano (Level 12)", traits: ["animal", "chaotic", "cold", "evil"] };
+const FEY = { name: "Grig", traits: traitsOf("fiddle") };
+describe.each([[false], [true]])("target exclusions come before the ally check (live shape %s)", (live) => {
+  const ally = (who, over = {}) => ({ id: "ally", gx: 2, disposition: -1, ...who, ...over });
+  it("the Worm Trill row names the frost worm kind", () => {
+    const r = RAW.entries.find((e) => e.name === "Worm Trill");
+    expect(r.excludeNames).toEqual(["frost worm", "pakano"]);
+    for (const e of RAW.entries.filter((x) => x.name !== "Worm Trill")) expect(e.excludeNames, e.key).toEqual([]);
+  });
+  it("the validator rejects a malformed excludeNames list", () => {
+    const bad = structuredClone(RAW);
+    bad.entries[0].excludeNames = "frost worm";
+    expect(validateOngoingTable(bad).problems.join()).toMatch(/excludeNames must be a list/);
+  });
+  it.each([["a frost worm", FROST_WORM], ["Pakano", PAKANO]])("%s ally within 100 feet does not block Worm Trill, offer or use, and is not a target", async (_n, who) => {
+    const b = board({ ability: "trill", live, targets: [{ id: "t1", gx: 1 }, ally(who)] });
+    const out = await offer(b);
+    expect(out).toHaveLength(1);
+    expect(out[0].affectedIds).toEqual(["t1"]);
+    const r = await run(b);
+    expect(r.performed).toBe(true);
+    expect(b.calls.saves.map((s) => s.target)).toEqual(["t1"]);
+    expect(b.effectsOn("ally")).toEqual([]);
+  });
+  it("a frost worm that is a foe is not a target either; the others are", async () => {
+    const b = board({ ability: "trill", live, targets: [{ id: "t1", gx: 1 }, { id: "worm", gx: 2, ...FROST_WORM }] });
+    expect((await offer(b))[0].affectedIds).toEqual(["t1"]);
+    await run(b);
+    expect(b.calls.saves.map((s) => s.target)).toEqual(["t1"]);
+  });
+  it("a worm of another kind ally DOES block Worm Trill (offer and use)", async () => {
+    const b = board({ ability: "trill", live, targets: [{ id: "t1", gx: 1 }, ally({ name: "Giant Worm", traits: ["animal"] })] });
+    expect(await offer(b)).toEqual([]);
+    expect(await run(b)).toEqual({ performed: false });
+    expect(b.calls.saves).toEqual([]);
+  });
+  it("a fey ally does NOT block Beckoning Call and is not a target; a non-fey ally does", async () => {
+    const fey = board({ ability: "beckoning-29", live, targets: [{ id: "t1", gx: 1 }, ally(FEY)] });
+    expect((await offer(fey))[0].affectedIds).toEqual(["t1"]);
+    expect((await run(fey)).performed).toBe(true);
+    expect(fey.calls.saves.map((s) => s.target)).toEqual(["t1"]);
+    const plain = board({ ability: "beckoning-29", live, targets: [{ id: "t1", gx: 1 }, ally({ name: "Ogre", traits: ["giant"] })] });
+    expect(await offer(plain)).toEqual([]);
+    expect(await run(plain)).toEqual({ performed: false });
+  });
+  it("an ally with no actor neither blocks nor is hit", async () => {
+    const b = board({ ability: "trill", live, targets: [{ id: "t1", gx: 1 }, ally({ name: "Ghost" })] });
+    b.byId("ally").actor = null;
+    expect((await offer(b))[0].affectedIds).toEqual(["t1"]);
+    expect((await run(b)).performed).toBe(true);
+  });
+});

@@ -20,7 +20,8 @@
  * Fiddle each round, the creature receives no additional saves"). The extension moves the record, the record effect's duration, the
  * condition-expiry entries this ability made for the target and its penalty effect out by the entry's rounds (`extendStep`). A carrier
  * whose record ran out or whose conditions were swept is replaced by a fresh application, the stale record effect deleted. The emanation is
- * only offered when no ally would be caught in it (the cone's own rule); the compulsion, attacked and turn-end rules live in
+ * only offered when no ally would be caught in it (the cone's own rule). A creature the text excludes (`excludeTraits`, or `excludeNames` for a
+ * kind with no trait, the frost worm) is dropped before that ally check: it neither blocks the use nor is a target; the compulsion, attacked and turn-end rules live in
  * ongoing-schedule.mjs and `ongoingCompulsionOf` (npc-ongoing-effects.mjs).
  *
  * #2388: this file never imports the combat core. `core` (dungeon-combat.mjs ONGOING_CORE): detectableOpponents(combat, combatant),
@@ -89,6 +90,9 @@ function illegalReason(combat, combatant, item, entry, target, core, now) {
   if (core.isImmuneToAbility?.(target.actor, item)) return "immune";
   const traits = new Set(list(target.actor?.traits).length ? list(target.actor.traits) : list(target.actor?.system?.traits?.value));
   if (entry.excludeTraits.some((t) => traits.has(t))) return "excluded";
+  // a kind the text excludes that carries no trait of its own ("each non-frost worm creature"): matched on the creature's name
+  const named = [target.actor?.name, target.name].filter(Boolean).map((n) => String(n).toLowerCase().replace(/[-_]+/g, " "));
+  if ((entry.excludeNames ?? []).some((x) => named.some((n) => n.includes(x)))) return "excluded";
   const carried = entry.extend ? null : carriedRecord(target.actor, entry, combatant.id);
   if (carried) {
     if (!entry.stack) return "carrying";

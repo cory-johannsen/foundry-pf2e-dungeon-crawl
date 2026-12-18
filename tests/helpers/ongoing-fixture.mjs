@@ -121,12 +121,12 @@ import { isAbilityRecharged } from "../../scripts/combat-leaves-2.mjs";
 import { detectableOpponents } from "../../scripts/combat-leaves-3.mjs";
 
 /** A target creature. `live` gives the live condition shape (badge at `system.value.value`) and a Set of traits. */
-function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = false, disposition = 1 }) {
+function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = false, disposition = 1, name = id }) {
   const c = makeCombatant({ id, gx, gy, disposition, type });
-  c.name = id;
+  c.name = name;
   c.initiative = 5;
   const actor = c.actor;
-  actor.name = id;
+  actor.name = name;
   const conditions = new Map();
   const mk = (slug, value) => (live ? conditionItem(slug, value, `cond-${id}-${slug}`) : { id: `cond-${id}-${slug}`, slug, value, type: "condition" });
   actor.getCondition = (slug) => conditions.get(slug) ?? null;
