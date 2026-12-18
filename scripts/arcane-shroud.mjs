@@ -88,7 +88,7 @@ export function buildArcaneShroudEffect({ slug, level, energy, source = null, st
   base.system = { ...(base.system ?? {}), level: { value: rank }, duration: DURATION(), ...(start ? { start } : {}) };
   base.flags = {
     ...(base.flags ?? {}),
-    [MODULE_ID]: { ...(base.flags?.[MODULE_ID] ?? {}), agentSelfEffect: true, arcaneShroud: true, arcaneShroudSpell: slug, ...(slug === "invisibility" ? { arcaneShroudInvisibility: true } : {}) },
+    [MODULE_ID]: { ...(base.flags?.[MODULE_ID] ?? {}), agentSelfEffect: true, endsWithCombat: true, arcaneShroud: true, arcaneShroudSpell: slug, ...(slug === "invisibility" ? { arcaneShroudInvisibility: true } : {}) },
   };
   if (slug === "resist-energy") {
     const type = ENERGIES.includes(energy) ? energy : "fire";

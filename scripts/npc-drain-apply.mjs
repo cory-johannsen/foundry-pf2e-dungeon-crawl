@@ -4,6 +4,7 @@
  * the drain state machine (drainStep), the heal split and the kill. Every Foundry-touching step is injected
  * (`deps`), so the file imports only the pure drain module.
  */
+import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
 import { drainStep, drainHealAmount, splitHeal, drainCheckNeeded } from "./npc-drain.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -150,6 +151,6 @@ export async function grantDrainEffect(combatant, uuid) {
   const actor = combatant?.actor;
   if (Array.from(actor?.itemTypes?.effect ?? []).some((e) => e?.slug === effect.slug)) return { performed: true, name: effect.name, already: true };
   const { _id, ...source } = effect.toObject();
-  await actor.createEmbeddedDocuments("Item", [{ ...source, flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), agentSelfEffect: true } } }]);
+  await actor.createEmbeddedDocuments("Item", [withEndsWithCombat({ ...source, flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), agentSelfEffect: true } } })]);
   return { performed: true, name: effect.name };
 }

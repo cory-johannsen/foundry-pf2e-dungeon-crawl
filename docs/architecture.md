@@ -628,7 +628,9 @@ matched item as `handledElsewhere`.
 
 #2832 adds the Obcisidaemon's Consume Soul. `consume-soul.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `CONSUME_SOUL_CORE`; it imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`) holds the reviewed table `data/npc-consume-soul.json` (schema `data/schema/npc-consume-soul.schema.json`; one entry pinned by item name and `descriptionHash`), the loader, `soulEntryFor`, the AI's mode choice (`chooseSoulMode`: Healing at or below half HP and never blocked by a marker, else Empower Weapon with the rune the nearest foe is weakest to, else Empower Spell; the same Empower is not re-offered while its `consumeSoul` marker effect lasts), the one `npcSelf` entry it offers (`consumeSoulEntries`) and the executor (`executeConsumeSoul`: Healing through `applyNpcSelfHeal`, or a module effect with a `status` FlatModifier or an `AdjustStrike` rune rule scoped to the weapon's item id, ending at the end of the creature's next turn).
 
-#2835 adds Stoke the Fervent (the Urdefhan Tormentor and High Tormentor) as two rows of the reviewed ally-area table (`data/npc-ally-area-effects.json`), with two optional entry fields: `durationRounds` (a dice string rolled once per use by `applyNpcAllyEffect` in `combat-leaves-4.mjs`, written into every created effect's `system.duration`) and `forcedStrike`. `forced-strike.mjs` (#2388: imports nothing; imported by `combat-leaves-2.mjs`, `combat-leaves-4.mjs` and `npc-ally-area-apply.mjs`) holds the pure half: the effect-source helpers (`withRolledDuration`, `withForcedStrikeFlag`, the marker `flags.pf2e-dungeon-crawl.forcedStrike`), `forcedStrikeOn(actor)` and `forcedStrikeCandidates`, which narrows a module-driven affected creature's candidates to Strikes (enemies, else a reachable ally, else End turn with a GM line) on its last action of a turn it has not attacked in. `withForcedStrike` (`combat-leaves-2.mjs`) is the thin wrapper `dungeon-combat.mjs` calls in the `withSustained` chain beside `withCompulsion`; `npc-ally-area-apply.mjs` adds the GM note for an affected creature the module does not drive.
+#2878 adds `combat-scoped-effect.mjs` (pure, imports nothing; imported by `combat-leaves.mjs`, `forced-strike.mjs`, `save-outcome-effects.mjs` and `npc-drain-apply.mjs`): `withEndsWithCombat` flags an agent-tagged effect `endsWithCombat` when its own duration is in rounds, so `cleanupAgentSelfEffectsPass` removes it when the encounter ends (minutes, hours and days are world time and stay); the fixed-duration sources (Final Shot, Arcane Shroud, the Quickened effects) carry the flag literally, and `tests/combat-end-effect-guard.test.mjs` fails for any round/turn-based effect source that neither decides nor is allow-listed.
+
+#2835 adds Stoke the Fervent (the Urdefhan Tormentor and High Tormentor) as two rows of the reviewed ally-area table (`data/npc-ally-area-effects.json`), with two optional entry fields: `durationRounds` (a dice string rolled once per use by `applyNpcAllyEffect` in `combat-leaves-4.mjs`, written into every created effect's `system.duration`) and `forcedStrike`. `forced-strike.mjs` (#2388: imports only `combat-scoped-effect.mjs`; imported by `combat-leaves-2.mjs`, `combat-leaves-4.mjs` and `npc-ally-area-apply.mjs`) holds the pure half: the effect-source helpers (`withRolledDuration`, `withForcedStrikeFlag`, the marker `flags.pf2e-dungeon-crawl.forcedStrike`), `forcedStrikeOn(actor)` and `forcedStrikeCandidates`, which narrows a module-driven affected creature's candidates to Strikes (enemies, else a reachable ally, else End turn with a GM line) on its last action of a turn it has not attacked in. `withForcedStrike` (`combat-leaves-2.mjs`) is the thin wrapper `dungeon-combat.mjs` calls in the `withSustained` chain beside `withCompulsion`; `npc-ally-area-apply.mjs` adds the GM note for an affected creature the module does not drive.
 
 #2381 adds the ongoing-effect abilities (curses and lingering conditions). `npc-ongoing-effects.mjs` (#2388: imports only `npc-prose-table.mjs`'s `descriptionHash`) holds the reviewed table `data/npc-ongoing-effects.json` (schema `data/schema/npc-ongoing-effects.schema.json`; rows pinned by item name and `descriptionHash`), the loader, `ongoingOffered`, `ongoingCompulsionOf` and the record maths (`stackStep`, `decayStep`, `extendStep`, `saveDue`). `npc-ongoing-execute.mjs` (imports `npc-ongoing-effects.mjs`, `curse.mjs` and `inline-dc-bonus.mjs`; the core hands it its collaborators in the frozen `ONGOING_CORE`) offers the `npcSelf` entries (single targets, cones, and group C's emanations that are never offered while an ally would be caught) and applies a use: Will save, degree conditions and penalties, an extension of what a creature already carries (Beckoning Call, Worm Trill, Fiddle), and the `flags.pf2e-dungeon-crawl.ongoing` record on a module effect (a #1096 curse record for the curses). `ongoing-schedule.mjs` (imports `npc-ongoing-effects.mjs` and `curse.mjs`; the deps come from `ONGOING_SCHEDULE_CORE`) runs the clock registered from `module.mjs`: repeat saves at turn start (rolled for AI creatures, a GM whisper for player characters), stacking decay on `updateWorldTime`, Vanth's rise on a gained dying condition, and group C's attacked and turn-end rules (`onAttacked`, `runTurnEnd` on `pf2e.endTurn`). `combat-leaves-4.mjs` imports `ongoing-schedule.mjs` for `handleOngoingAttack`, which `handleAttackEndsCompulsion` calls on an attack-roll message; `combat-leaves-2.mjs` imports `npc-ongoing-effects.mjs` so `withCompulsion` also narrows a creature carrying a Beckoning Call record (`ongoingCompulsionOf`). `dungeon-combat.mjs` and `combat-leaves-3.mjs` import the table and executor, the latter only to skip the report-only save reader for a table-owned ability.
 
@@ -1460,6 +1462,7 @@ graph LR
     scripts_combat_leaves_mjs["combat-leaves.mjs"]
     scripts_combat_primitives_mjs["combat-primitives.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
+    scripts_combat_scoped_effect_mjs["combat-scoped-effect.mjs"]
     scripts_combat_three_ranged_strikes_mjs["combat-three-ranged-strikes.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_transform_mjs["combatant-transform.mjs"]
@@ -2281,6 +2284,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_item_destruction_dialog_mjs
   scripts_combat_leaves_mjs --> scripts_immunity_effect_mjs
   scripts_combat_leaves_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_combat_leaves_mjs --> scripts_combat_scoped_effect_mjs
   scripts_combat_leaves_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_leaves_mjs --> scripts_save_outcome_hooks_mjs
   scripts_combat_leaves_mjs --> scripts_sustained_effects_mjs
@@ -2879,6 +2883,7 @@ graph LR
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
+  scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
   scripts_form_giggles_mjs --> scripts_placement_mjs
   scripts_form_state_mjs --> scripts_agent_candidates_mjs
@@ -3189,6 +3194,7 @@ graph LR
   scripts_npc_counteract_targets_mjs --> scripts_counteract_mjs
   scripts_npc_counteract_targets_mjs --> scripts_curse_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
+  scripts_npc_drain_apply_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_variants_mjs
@@ -3420,6 +3426,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_flash_web_mjs
   scripts_save_outcome_effects_mjs --> scripts_steal_breath_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_spell_outcome_mjs
+  scripts_save_outcome_effects_mjs --> scripts_combat_scoped_effect_mjs
   scripts_save_outcome_effects_mjs --> scripts_feat_effect_choices_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs

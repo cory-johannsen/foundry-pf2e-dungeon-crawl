@@ -188,6 +188,6 @@ describe("Chaotic Spawning gives the effect to the vescavor swarms in 100 ft onl
     const ally = member("ally", 3, 1, { name: "Bystander", traits: ["humanoid"] });
     const { queen, combat } = setup(item, { allies: [ally] });
     await run(combat, queen, item);
-    expect(created(ally)[0].flags[MODULE_ID]).toEqual({ agentSelfEffect: true });
+    expect(created(ally)[0].flags[MODULE_ID]).toEqual({ agentSelfEffect: true, endsWithCombat: true });
   });
 });

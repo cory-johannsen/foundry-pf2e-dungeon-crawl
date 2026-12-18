@@ -66,7 +66,7 @@ export function restrictedQuickenedSource({ name, abilityName, restrictTo, round
       tokenIcon: { show: true },
       traits: { value: [] },
     },
-    flags: { [MODULE_ID]: { agentSelfEffect: true, restrictedQuickened: { restrictTo: [...restrictTo], round } } },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true, restrictedQuickened: { restrictTo: [...restrictTo], round } } },
   };
 }
 

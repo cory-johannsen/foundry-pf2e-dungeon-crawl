@@ -218,7 +218,7 @@ export function anchoriteQuickenedSource() {
       tokenIcon: { show: true },
       traits: { value: [] },
     },
-    flags: { [MODULE_ID]: { agentSelfEffect: true, quickenedRestriction: ["recall-knowledge", "step"] } },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true, quickenedRestriction: ["recall-knowledge", "step"] } },
   };
 }
 

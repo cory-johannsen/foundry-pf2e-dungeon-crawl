@@ -5,6 +5,8 @@
  * module-driven creature wearing it is narrowed, on its last action of a turn it has not Struck in, to Strikes (the way
  * sustained-effects.mjs narrows a compelled creature). Pure: no Foundry globals, no imports.
  */
+import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** The flag (under flags[MODULE_ID]) on the created effect: `{ source: <ability name>, sourceId: <item id> }`. */
@@ -23,7 +25,7 @@ export function withForcedStrikeFlag(source, item) {
 /** `source` with `rounds` as its duration: the text rolls its own duration (2d4 rounds), where the pack effect carries a fixed one. The
  * effect's own unit-independent fields (expiry kind, sustained) are kept; the unit becomes rounds. */
 export function withRolledDuration(source, rounds) {
-  return { ...source, system: { ...source.system, duration: { ...source.system?.duration, value: rounds, unit: "rounds" } } };
+  return withEndsWithCombat({ ...source, system: { ...source.system, duration: { ...source.system?.duration, value: rounds, unit: "rounds" } } }); // #2878: rounds are encounter time
 }
 
 /** The forced-Strike marker on one of `actor`'s effects (`itemTypes.effect`, an Array), or null. */
