@@ -118,15 +118,15 @@ describe.skipIf(!available)("Rust Monster antenna Disarm (#2896)", () => {
     expect(sword.system.equipped.carryType).toBe("held");
   });
 
-  it("critical success on armor + weapon: Rust picks the armor (armor > weapon), the held weapon is still dropped", async () => {
+  it("critical success on worn armor + held weapon: the held weapon (the Disarm target) is rusted and dropped, armor untouched (#2903)", async () => {
     const sword = packWeapon("longsword");
     const armor = packWeapon("longsword", { carryType: "worn", handsHeld: 0, name: "Plate" });
     const { opponent, combat } = setup({ outcome: "criticalSuccess", weapon: sword });
     opponent.actor.items.push(armor);
     opponent.actor.wornArmor = armor;
     await applyAgentDecision(combat, "atk", "maneuver:disarm:opp");
-    expect(armor.system.hp.value).toBe(6);
-    expect(sword.system.hp.max).toBe(0); // never back-filled: not the rusted item
+    expect(sword.system.hp.value).toBe(6);
+    expect(armor.system.hp.max).toBe(0); // never back-filled: not the rusted item
     expect(sword.system.equipped.carryType).toBe("dropped");
   });
 
