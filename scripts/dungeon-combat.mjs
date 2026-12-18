@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { conditionsForTarget, withThenConditions } from "./npc-coupled-conditions.mjs";
 import { controlDc, withControlExtras, withTechnologyControl } from "./technology-control-combat.mjs"; // #2340
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
@@ -15468,7 +15469,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   // source and ability) so a Sustain can move them and a lapse can remove them.
   const recordExpiry = (entry) => recordNpcAbilityExpiry(combat, sustain ? { ...entry, sustain } : entry);
   const applied = [];
-  for (const condition of degree.none ? [] : degree.conditions) {
+  for (const condition of degree.none ? [] : conditionsForTarget(degree.conditions, target.actor)) { // #2390: trait-gated conditions
     const name = condition.value != null ? `${condition.slug} ${condition.value}` : condition.slug;
     try {
       // #1102: a Sustain refreshes a condition already in place; it is not a new incoming condition.
@@ -15533,6 +15534,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           },
           expiresAtWorldTime: (globalThis.game?.time?.worldTime ?? 0) + duration,
           source: item.name,
+          ...withThenConditions(degree, condition.slug), // #2390: Fascinating Display's rider once the fascination ends
         });
       }
     } catch (err) {

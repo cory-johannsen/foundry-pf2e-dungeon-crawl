@@ -19,8 +19,17 @@
       "properties": {
         "slug": { "type": "string", "minLength": 1 },
         "value": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] },
-        "durationSeconds": { "$ref": "#/definitions/seconds" }
-      }
+        "durationSeconds": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 1 },
+            { "type": "string", "pattern": "^(untilNextTurn|while:[a-z-]+)$" }
+          ]
+        },
+        "requiresTrait": { "type": "string", "minLength": 1 },
+        "excludesTrait": { "type": "string", "minLength": 1 }
+      },
+      "not": { "required": ["requiresTrait", "excludesTrait"] }
     },
     "penalty": {
       "type": "object",
@@ -42,7 +51,16 @@
         "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
         "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
         "immuneSeconds": { "$ref": "#/definitions/seconds" },
-        "gmNote": { "type": "string", "minLength": 1 }
+        "gmNote": { "type": "string", "minLength": 1 },
+        "after": {
+          "type": "object",
+          "required": ["slug", "conditions"],
+          "additionalProperties": false,
+          "properties": {
+            "slug": { "type": "string", "minLength": 1 },
+            "conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/condition" } }
+          }
+        }
       }
     },
     "descriptor": {

@@ -378,6 +378,927 @@
         "name": "Stunning Screech",
         "descriptionHash": "08d3867ada3ba1"
       }
+    },
+    {
+      "key": "save-override|piercing-shriek-004649",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "004649907bd38d",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Bruorsivi Mandragora. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Bruorsivi Mandragora.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "004649907bd38d"
+      }
+    },
+    {
+      "key": "save-override|piercing-shriek-043fa3",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "043fa381fd9c45",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Wraithvine Offshoot. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Wraithvine Offshoot.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "043fa381fd9c45"
+      }
+    },
+    {
+      "key": "save-override|piercing-shriek-0558e5",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "0558e5e84998b4",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Mandragora Swarm. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Mandragora Swarm.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "0558e5e84998b4"
+      }
+    },
+    {
+      "key": "save-override|radiant-wings-0c516c",
+      "name": "Radiant Wings",
+      "save": "will",
+      "descriptionHash": "0c516c149df1d3",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "dazzled",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "dazzled",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "dazzled",
+                "value": null,
+                "durationSeconds": 60
+              },
+              {
+                "slug": "stunned",
+                "value": 3,
+                "durationSeconds": null,
+                "requiresTrait": "unholy"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Quetz Coatl. Read against pf2e 8.7.2: enemies: crit success unaffected and immune for 24 hours; success Dazzled 1 round; failure Dazzled 1 minute; crit failure as failure, and Stunned 3 as well if unholy. DC, traits, action cost and frequency come from the item. Carried by: Quetz Coatl.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Radiant Wings",
+        "descriptionHash": "0c516c149df1d3"
+      }
+    },
+    {
+      "key": "save-override|sickening-display-0cc0be",
+      "name": "Sickening Display",
+      "save": "will",
+      "descriptionHash": "0cc0be59c89ebc",
+      "descriptor": {
+        "immuneSeconds": 60,
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "untilNextTurn"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              },
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Vlorian Cythnigot. Read against pf2e 8.7.2: immune for 1 minute once it attempts the save; success Off-Guard until its next turn; failure Sickened 1 and Off-Guard while sickened; crit failure Sickened 2 and Off-Guard while sickened. DC, traits, action cost and frequency come from the item. Carried by: Vlorian Cythnigot.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Sickening Display",
+        "descriptionHash": "0cc0be59c89ebc"
+      }
+    },
+    {
+      "key": "save-override|fascinating-display-104026",
+      "name": "Fascinating Display",
+      "save": "will",
+      "descriptionHash": "104026f53b4df9",
+      "descriptor": {
+        "immuneSeconds": 60,
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "after": {
+              "slug": "fascinated",
+              "conditions": [
+                {
+                  "slug": "sickened",
+                  "value": 1,
+                  "durationSeconds": null
+                }
+              ]
+            }
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "after": {
+              "slug": "fascinated",
+              "conditions": [
+                {
+                  "slug": "sickened",
+                  "value": 2,
+                  "durationSeconds": null
+                }
+              ]
+            },
+            "gmNote": "The fascinated creature can't use reactions while fascinated: deny its reactions by hand until the fascination ends."
+          }
+        }
+      },
+      "reviewer": "Shoggti. Read against pf2e 8.7.2: immune for 1 minute after the save; success Sickened 1; failure Fascinated 1 minute then Sickened 1; crit failure Fascinated 1 minute (no reactions, a GM note) then Sickened 2. DC, traits, action cost and frequency come from the item. Carried by: Shoggti.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Fascinating Display",
+        "descriptionHash": "104026f53b4df9"
+      }
+    },
+    {
+      "key": "save-override|piercing-shriek-134139",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "13413991591252",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Lesser Bruorsivi Mandragora. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Lesser Bruorsivi Mandragora.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "13413991591252"
+      }
+    },
+    {
+      "key": "save-override|regal-shriek-14d555",
+      "name": "Regal Shriek",
+      "save": "will",
+      "descriptionHash": "14d55575bfbccf",
+      "descriptor": {
+        "immuneSeconds": 600,
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:frightened",
+                "requiresTrait": "animal"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 3,
+                "durationSeconds": null
+              },
+              {
+                "slug": "paralyzed",
+                "value": null,
+                "durationSeconds": "while:frightened",
+                "requiresTrait": "animal"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Griffon, Mythic Griffon. Read against pf2e 8.7.2: temporarily immune for 10 minutes whatever the result; success Frightened 1; failure Frightened 2 and animals Slowed 1 while frightened; crit failure Frightened 3 and animals Paralyzed while frightened. DC, traits, action cost and frequency come from the item. Carried by: Griffon, Mythic Griffon.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Regal Shriek",
+        "descriptionHash": "14d55575bfbccf"
+      }
+    },
+    {
+      "key": "save-override|piercing-shriek-17c3da",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "17c3da4f372356",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Germinated Mandragora. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Germinated Mandragora.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "17c3da4f372356"
+      }
+    },
+    {
+      "key": "save-override|sickening-display-18b58a",
+      "name": "Sickening Display",
+      "save": "will",
+      "descriptionHash": "18b58a5c744147",
+      "descriptor": {
+        "immuneSeconds": 60,
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "untilNextTurn"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              },
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Cythnigot. Read against pf2e 8.7.2: immune for 1 minute once it attempts the save; success Off-Guard until its next turn; failure Sickened 1 and Off-Guard while sickened; crit failure Sickened 2 and Off-Guard while sickened. DC, traits, action cost and frequency come from the item. Carried by: Cythnigot.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Sickening Display",
+        "descriptionHash": "18b58a5c744147"
+      }
+    },
+    {
+      "key": "save-override|trumpet-blast-191901",
+      "name": "Trumpet Blast",
+      "save": "fortitude",
+      "descriptionHash": "191901136349ca",
+      "descriptor": {
+        "immuneSeconds": 600,
+        "targetFilter": {
+          "excludeTraits": [
+            "archon"
+          ],
+          "excludeNames": [],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "stunned",
+                "value": 1,
+                "durationSeconds": null
+              },
+              {
+                "slug": "off-guard",
+                "value": null,
+                "durationSeconds": "while:stunned"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "paralyzed",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Trumpet Archon. Read against pf2e 8.7.2: non-archons: immune for 10 minutes; success Off-Guard; failure Stunned 1 and Off-Guard while stunned; crit failure Paralyzed for 1 round. DC, traits, action cost and frequency come from the item. Carried by: Trumpet Archon.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Trumpet Blast",
+        "descriptionHash": "191901136349ca"
+      }
+    },
+    {
+      "key": "save-override|regal-shriek-1cdfbc",
+      "name": "Regal Shriek",
+      "save": "will",
+      "descriptionHash": "1cdfbc8e79be67",
+      "descriptor": {
+        "immuneSeconds": 600,
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:frightened",
+                "requiresTrait": "animal"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 3,
+                "durationSeconds": null
+              },
+              {
+                "slug": "paralyzed",
+                "value": null,
+                "durationSeconds": "while:frightened",
+                "requiresTrait": "animal"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Alce. Read against pf2e 8.7.2: temporarily immune for 10 minutes whatever the result; success Frightened 1; failure Frightened 2 and animals Slowed 1 while frightened; crit failure Frightened 3 and animals Paralyzed while frightened. DC, traits, action cost and frequency come from the item. Carried by: Alce.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Regal Shriek",
+        "descriptionHash": "1cdfbc8e79be67"
+      }
+    },
+    {
+      "key": "save-override|piercing-shriek-1ee9b2",
+      "name": "Piercing Shriek",
+      "save": "will",
+      "descriptionHash": "1ee9b2cb1ab990",
+      "descriptor": {
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [
+            "mandragora"
+          ],
+          "livingOnly": false
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "sickened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "slowed",
+                "value": 1,
+                "durationSeconds": "while:sickened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "gmNote": "As long as the creature remains sickened, this slowed condition value can't be reduced below 1: do not lower Slowed by hand while Sickened lasts."
+          }
+        }
+      },
+      "reviewer": "Mandragora. Read against pf2e 8.7.2: non-mandragora creatures in the emanation: crit success unaffected; success Sickened 1; failure Sickened 2; crit failure Sickened 2 and Slowed 1 for as long as it is sickened (the floor of 1 is a GM note). DC, traits, action cost and frequency come from the item. Carried by: Mandragora.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Piercing Shriek",
+        "descriptionHash": "1ee9b2cb1ab990"
+      }
     }
   ]
 }

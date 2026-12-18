@@ -574,6 +574,8 @@ the per-degree outcome (`areaDegreeOutcome`) and the family name `areaDegree`. `
 `breath-multi-damage.mjs`'s `breathDamageRollFormula` and `inline-dc-bonus.mjs`) holds the offer (`areaDegreeEntries`: the cone placement that
 catches the most foes and no ally, the #915 convention) and the executor (`executeAreaDegree`: every creature inside the cone at execution rolls
 the save, takes one typed `DamageRoll` and the degree's conditions); the core hands it its collaborators in the frozen `AREA_DEGREE_CORE`.
+#2390 adds `npc-coupled-conditions.mjs`, an import-free leaf of pure helpers for the #1613 reviewed save-override table (`npc-save-overrides-table.mjs`, which gained `while:<condition>` durations, a per-condition `requiresTrait`/`excludesTrait` gate and a per-degree `after` rider). `actorTraitSet` reads an actor's traits on both live shapes (a prepared actor's Set, source data's Array) and reports null when unreadable; `conditionsForTarget` drops a gated condition unless its gate is met (unreadable traits fail closed: the ungated base still applies); `withThenConditions` and `applyRiderConditions` carry the `after` rider on the tracked expiry entry. `dungeon-combat.mjs` calls `conditionsForTarget` and `withThenConditions` from `applyNpcAbilityDegree`; `combat-leaves.mjs`'s `removeTrackedCondition` calls `applyRiderConditions` once the condition ends. The leaf imports nothing, so neither caller gains a cycle.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1587,6 +1589,7 @@ graph LR
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_cost_scaled_area_save_mjs["npc-cost-scaled-area-save.mjs"]
+    scripts_npc_coupled_conditions_mjs["npc-coupled-conditions.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
     scripts_npc_drain_apply_mjs["npc-drain-apply.mjs"]
     scripts_npc_drain_variants_apply_mjs["npc-drain-variants-apply.mjs"]
@@ -2231,6 +2234,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
@@ -2426,6 +2430,7 @@ graph LR
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_dungeon_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_dungeon_combat_mjs --> scripts_breath_multi_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_module_roll_marker_mjs

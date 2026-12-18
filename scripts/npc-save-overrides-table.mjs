@@ -23,20 +23,48 @@ const AREA_TYPES = ["burst", "cone", "emanation", "line"];
 const HASH_RE = /^[0-9a-f]{14}$/;
 const secondsOk = (v) => v === null || (Number.isInteger(v) && v > 0);
 
+const COND_KEYS = ["slug", "value", "durationSeconds", "requiresTrait", "excludesTrait"];
+/** A condition's duration: null, whole seconds, the executor's `untilNextTurn`, or #2390's `while:<slug>` (the
+ * condition lasts as long as another one the same degree applies; #933's tracked expiry). */
+const durationOk = (v) => secondsOk(v) || v === "untilNextTurn" || (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
+
+function conditionProblems(c, where) {
+  const p = [];
+  if (!isObj(c) || !KNOWN_CONDITION_SLUGS.includes(c.slug)) return [`${where}: unknown condition slug`];
+  if (!(c.value === null || (Number.isInteger(c.value) && c.value > 0))) p.push(`${where}: value must be null or a positive integer`);
+  if (!durationOk(c.durationSeconds)) p.push(`${where}: duration must be null, a positive whole number of seconds, untilNextTurn or while:<condition> (rolled and start-of-turn durations are not supported by this table)`);
+  for (const k of ["requiresTrait", "excludesTrait"]) if (c[k] !== undefined && !nonEmpty(c[k])) p.push(`${where}.${k} must be a non-empty string`);
+  if (c.requiresTrait !== undefined && c.excludesTrait !== undefined) p.push(`${where}: requiresTrait and excludesTrait cannot both be set`);
+  for (const k of Object.keys(c)) if (!COND_KEYS.includes(k)) p.push(`${where}: unknown condition field ${k}`);
+  return p;
+}
+
+/** #2390: `after` = { slug, conditions }: applied once the degree's own timed `slug` condition ends (Fascinating
+ * Display's "once the fascination ends, Sickened 1"). The follow-ups are untimed and ungated. */
+function afterProblems(a, d, where) {
+  if (a === undefined) return [];
+  const w = `${where}.after`;
+  if (!isObj(a)) return [`${w} must be an object`];
+  const p = [];
+  if (!KNOWN_CONDITION_SLUGS.includes(a.slug)) p.push(`${w}.slug must be a known condition`);
+  else if (!(Array.isArray(d.conditions) && d.conditions.some((c) => isObj(c) && c.slug === a.slug && Number.isInteger(c.durationSeconds)))) p.push(`${w}: the degree must apply ${a.slug} for a fixed number of seconds`);
+  if (!Array.isArray(a.conditions) || !a.conditions.length) p.push(`${w}.conditions must be a non-empty array`);
+  else a.conditions.forEach((c, i) => {
+    const bad = conditionProblems(c, `${w}.conditions[${i}]`);
+    p.push(...bad);
+    if (!bad.length && (c.durationSeconds !== null || c.requiresTrait !== undefined || c.excludesTrait !== undefined)) p.push(`${w}.conditions[${i}]: a follow-up has no duration and no trait gate`);
+  });
+  for (const k of Object.keys(a)) if (!["slug", "conditions"].includes(k)) p.push(`${w}: unknown field ${k}`);
+  return p;
+}
+
 function degreeProblems(d, where) {
   const p = [];
   if (!isObj(d)) return [`${where} must be an object`];
   if (typeof d.none !== "boolean") p.push(`${where}.none must be a boolean`);
   if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
-  else {
-    d.conditions.forEach((c, i) => {
-      if (!isObj(c) || !KNOWN_CONDITION_SLUGS.includes(c.slug)) p.push(`${where}.conditions[${i}]: unknown condition slug`);
-      else {
-        if (!(c.value === null || (Number.isInteger(c.value) && c.value > 0))) p.push(`${where}.conditions[${i}]: value must be null or a positive integer`);
-        if (!secondsOk(c.durationSeconds)) p.push(`${where}.conditions[${i}]: duration must be null or a positive whole number of seconds (rolled and start-of-turn durations are not supported by this table)`);
-      }
-    });
-  }
+  else d.conditions.forEach((c, i) => p.push(...conditionProblems(c, `${where}.conditions[${i}]`)));
+  p.push(...afterProblems(d.after, d, where));
   if (!Array.isArray(d.penalties)) p.push(`${where}.penalties must be an array`);
   else {
     d.penalties.forEach((x, i) => {
@@ -47,7 +75,7 @@ function degreeProblems(d, where) {
   }
   if (!(d.immuneSeconds === null || (Number.isInteger(d.immuneSeconds) && d.immuneSeconds > 0))) p.push(`${where}.immuneSeconds must be null or a positive integer`);
   if (d.gmNote !== undefined && !nonEmpty(d.gmNote)) p.push(`${where}.gmNote must be a non-empty string`);
-  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
+  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote", "after"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
   return p;
 }
 

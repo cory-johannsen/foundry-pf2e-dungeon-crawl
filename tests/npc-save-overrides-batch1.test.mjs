@@ -8,7 +8,9 @@ import { validateSaveOverridesTable, setSaveOverridesTable } from "../scripts/np
 // the real pf2e 8.7.2 NPC actions (tests/fixtures/npc-save-overrides-batch1-slice.json, every carrier of each text).
 const SLICE = JSON.parse(readFileSync(new URL("./fixtures/npc-save-overrides-batch1-slice.json", import.meta.url), "utf8")).entries;
 const SHIPPED = JSON.parse(readFileSync(new URL("../data/npc-save-overrides.json", import.meta.url), "utf8"));
-const { entries: TABLE, problems } = validateSaveOverridesTable(SHIPPED);
+const { entries: ALL_ROWS, problems } = validateSaveOverridesTable(SHIPPED);
+// #2390 adds rows to the same table; this file pins batch 1's own six.
+const TABLE = ALL_ROWS.filter((e) => e.approvedBy.endsWith("#issuecomment-7661033276"));
 const byHash = (h) => SLICE.find((e) => e.descriptionHash === h);
 const itemOf = (h) => structuredClone(byHash(h).item);
 const parse = (h, items = []) => parseSaveAbility(itemOf(h), { siblings: items });
@@ -20,7 +22,7 @@ const BMUSK = "09e8526b6c0f92", MUSK = "1edf67a94e331d", SHRIKE = "08d3867ada3ba
 const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE];
 const DEFERRED = { [MANE]: "until the start of its next turn", [DERG]: "no stated range", [DIRGE]: "predicated penalty", [MEL_A]: "rolled duration", [MEL_C]: "rolled duration", [LAUGH]: "burst with no stated range", [VROCK]: "burst with no stated range", [BUZZ]: "rolled duration", [PULSE]: "rolled duration" };
 
-beforeEach(() => setSaveOverridesTable(TABLE));
+beforeEach(() => setSaveOverridesTable(ALL_ROWS));
 afterEach(() => setSaveOverridesTable([]));
 
 describe("the shipped batch 1 table (#1613)", () => {
