@@ -3257,7 +3257,7 @@ export function carryActionDescriptor(combat, combatant, item) {
     plan: {
       kind: "move", modes, speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       // #1864: the table row this descriptor came from (dropAtEnd, strikeOption); it is the only row whose carry this move may use.
       ...(via.requires || via.dropAtEnd || via.strikeOption ? { carryVia: via } : {}),
     },

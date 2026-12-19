@@ -226,6 +226,7 @@ const GROUPS = [
         "scripts/npc-powerful-dive.mjs", // #2397
         "scripts/npc-powerful-dive-execute.mjs", // #2397
         "scripts/npc-ability-gates.mjs", // #2970
+        "scripts/demoralize-on-hit.mjs", // #2691
         "scripts/exit-stage.mjs", // #2458
         "scripts/exit-stage-core.mjs", // #2458
         "scripts/blindheim-light.mjs", // #2271
