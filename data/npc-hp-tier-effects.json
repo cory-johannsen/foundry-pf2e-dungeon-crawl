@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "note": "#2730: Shadow's Displeasure HP tiers, pinned per item by descriptionHash; read by scripts/hp-tier-effect.mjs. The thresholds are the reviewed ones; the validator accepts no others.",
+  "entries": [
+    {
+      "key": "hp-tier|unshadowed-anchor-root",
+      "name": "Shadow's Displeasure",
+      "descriptionHash": "092cc0210f0a07",
+      "tiers": [
+        {
+          "below": 150,
+          "clumsy": 1,
+          "stupefied": 1
+        },
+        {
+          "below": 100,
+          "clumsy": 2,
+          "stupefied": 2
+        },
+        {
+          "below": 50,
+          "clumsy": 2,
+          "stupefied": 2,
+          "unconscious": true
+        }
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Unshadowed Anchor Root, strength-of-thousands-bestiary book 6, passive): fewer than 150 HP is Clumsy 1 and Stupefied 1 until healed to 150 HP or more, 2 when below 100 HP, Unconscious below 50 HP. Carried by: Unshadowed Anchor Root. Unshadowed Mariama's shorter text (Unconscious below 50 only) is not an entry (spec: four creatures).",
+      "fixture": {
+        "name": "Shadow's Displeasure",
+        "descriptionHash": "092cc0210f0a07"
+      }
+    },
+    {
+      "key": "hp-tier|unshadowed-haibram",
+      "name": "Shadow's Displeasure",
+      "descriptionHash": "18346b8c8e79f1",
+      "tiers": [
+        {
+          "below": 150,
+          "clumsy": 1,
+          "stupefied": 1
+        },
+        {
+          "below": 100,
+          "clumsy": 2,
+          "stupefied": 2
+        },
+        {
+          "below": 50,
+          "clumsy": 2,
+          "stupefied": 2,
+          "unconscious": true
+        }
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Unshadowed Haibram, strength-of-thousands-bestiary book 6, passive): fewer than 150 HP is Clumsy 1 and Stupefied 1 until healed to 150 HP or more, 2 when below 100 HP, Unconscious below 50 HP. Carried by: Unshadowed Haibram. Unshadowed Mariama's shorter text (Unconscious below 50 only) is not an entry (spec: four creatures).",
+      "fixture": {
+        "name": "Shadow's Displeasure",
+        "descriptionHash": "18346b8c8e79f1"
+      }
+    },
+    {
+      "key": "hp-tier|unshadowed-koride",
+      "name": "Shadow's Displeasure",
+      "descriptionHash": "161268f8ad0317",
+      "tiers": [
+        {
+          "below": 150,
+          "clumsy": 1,
+          "stupefied": 1
+        },
+        {
+          "below": 100,
+          "clumsy": 2,
+          "stupefied": 2
+        },
+        {
+          "below": 50,
+          "clumsy": 2,
+          "stupefied": 2,
+          "unconscious": true
+        }
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Unshadowed Koride, strength-of-thousands-bestiary book 6, passive): fewer than 150 HP is Clumsy 1 and Stupefied 1 until healed to 150 HP or more, 2 when below 100 HP, Unconscious below 50 HP. Carried by: Unshadowed Koride. Unshadowed Mariama's shorter text (Unconscious below 50 only) is not an entry (spec: four creatures).",
+      "fixture": {
+        "name": "Shadow's Displeasure",
+        "descriptionHash": "161268f8ad0317"
+      }
+    },
+    {
+      "key": "hp-tier|unshadowed-okoro",
+      "name": "Shadow's Displeasure",
+      "descriptionHash": "15ba8b13027b42",
+      "tiers": [
+        {
+          "below": 150,
+          "clumsy": 1,
+          "stupefied": 1
+        },
+        {
+          "below": 100,
+          "clumsy": 2,
+          "stupefied": 2
+        },
+        {
+          "below": 50,
+          "clumsy": 2,
+          "stupefied": 2,
+          "unconscious": true
+        }
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Unshadowed Okoro, strength-of-thousands-bestiary book 6, passive): fewer than 150 HP is Clumsy 1 and Stupefied 1 until healed to 150 HP or more, 2 when below 100 HP, Unconscious below 50 HP. Carried by: Unshadowed Okoro. Unshadowed Mariama's shorter text (Unconscious below 50 only) is not an entry (spec: four creatures).",
+      "fixture": {
+        "name": "Shadow's Displeasure",
+        "descriptionHash": "15ba8b13027b42"
+      }
+    }
+  ]
+}
