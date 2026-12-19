@@ -16,11 +16,25 @@ export const PHYSICAL_DICE_TIMEOUT_SETTING = "physicalDiceTimeoutSeconds";
 export const DEFAULT_TIMEOUT_SECONDS = 60;
 export const MIN_TIMEOUT_SECONDS = 10;
 const OWNER = 3;
+/** Request ids the GM cancelled (overridden or timed out) that this player client has not answered yet. */
+const CANCELLED = new Set();
 
 /** userId -> true when that player's client has told us it rolls its characters' dice by hand. */
 const STATE = new Map();
 /** id -> { id, userId, userName, actorName, settle } for every request still waiting for an answer. */
 const PENDING = new Map();
+let PENDING_LISTENER = null;
+/** The combat tracker re-renders its "waiting for <player>'s dice" line through this (set from the UI file). */
+export function setPendingListener(fn) {
+  PENDING_LISTENER = typeof fn === "function" ? fn : null;
+}
+const pendingChanged = () => {
+  try {
+    PENDING_LISTENER?.();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2863: the pending-roll listener failed:`, err?.message ?? err);
+  }
+};
 
 export function setPhysicalDiceState(userId, on) {
   if (!userId) return;
@@ -31,6 +45,8 @@ export const physicalDiceStateFor = (userId) => STATE.get(userId) === true;
 export function resetPhysicalDiceForTests() {
   STATE.clear();
   PENDING.clear();
+  PENDING_LISTENER = null;
+  CANCELLED.clear();
 }
 
 /** The pending requests, for the combat tracker's "waiting for <player>'s dice" line. */
@@ -100,6 +116,7 @@ export async function rollForActor(actor, roll, options = {}, deps = defaultDeps
       if (done) return;
       done = true;
       PENDING.delete(id);
+      pendingChanged();
       if (timer !== null) deps.clearTimeout(timer);
       resolve(result);
     };
@@ -107,10 +124,11 @@ export async function rollForActor(actor, roll, options = {}, deps = defaultDeps
       if (done) return;
       done = true;
       PENDING.delete(id);
+      pendingChanged();
       if (timer !== null) deps.clearTimeout(timer);
       try {
         if (why === "noAnswer") deps.postChat(deps.noAnswerLine(user, actor));
-        if (why === "override") deps.emit({ type: "physicalDice-cancel", id, userId: user.id });
+        if (why === "override" || why === "noAnswer") deps.emit({ type: "physicalDice-cancel", id, userId: user.id });
       } catch (err) {
         console.error(`${MODULE_ID} | #2863: posting the fallback line failed:`, err?.message ?? err);
       }
@@ -139,6 +157,7 @@ export async function rollForActor(actor, roll, options = {}, deps = defaultDeps
       return void digital("noAnswer");
     };
     PENDING.set(id, { id, userId: user.id, userName: user.name, actorName: actor?.name ?? "", settle });
+    pendingChanged();
     try {
       timer = deps.setTimeout(() => settle({ kind: "timeout" }), seconds * 1000);
       deps.emit({ type: "physicalDice-request", id, userId: user.id, roll: sent, flavor: options.flavor ?? null });
@@ -161,12 +180,46 @@ export function handlePhysicalDiceMessage(msg) {
   }
 }
 
-/** Registered on every client; only the GM's listener acts on replies and state (the player-side request handler is
- * added with the player prompt). */
+/** The player's client: runs a `physicalDice-request` addressed to this user. The roll is rebuilt from the GM's unevaluated JSON and
+ * evaluated here, so this user's own dice configuration applies (a manual method prompts their entry dialog). Replies once with the
+ * evaluated JSON, or `roll: null` when it could not be evaluated (closed dialog, error), which the GM treats as no answer. A
+ * `physicalDice-cancel` for the id (the GM overrode or the wait ended) suppresses the reply. */
+export async function handlePlayerRequest(msg, deps = defaultDeps()) {
+  if (!isObj(msg) || !deps.userId || msg.userId !== deps.userId()) return;
+  if (msg.type === "physicalDice-cancel") return void CANCELLED.add(msg.id);
+  if (msg.type !== "physicalDice-request") return;
+  let json = null;
+  try {
+    const roll = deps.rebuild(msg.roll);
+    await roll.evaluate();
+    json = roll.toJSON();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2863: rolling by hand failed or was closed:`, err?.message ?? err);
+  }
+  if (CANCELLED.delete(msg.id)) return;
+  deps.emit({ type: "physicalDice-response", id: msg.id, userId: msg.userId, roll: json });
+}
+
+/** Tells the GM this player's `physicalDice` setting (at connect, on change, and when the GM asks). */
+export function announcePhysicalDiceState(deps = defaultDeps()) {
+  try {
+    deps.emit({ type: "physicalDice-state", userId: deps.userId(), on: deps.settingOn() === true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2863: announcing the dice setting failed:`, err?.message ?? err);
+  }
+}
+
+/** Registered on every client. The GM's listener takes replies and opt-in announcements and asks the players for theirs; a player's
+ * listener runs requests addressed to it and answers the GM's state request. */
 export function registerPhysicalDiceSocket(deps = defaultDeps()) {
-  deps.onMessage((msg) => {
-    if (deps.isGm()) handlePhysicalDiceMessage(msg);
+  const gm = deps.isGm();
+  deps.onMessage(async (msg) => {
+    if (gm) return void handlePhysicalDiceMessage(msg);
+    if (msg?.type === "physicalDice-state-request") return void announcePhysicalDiceState(deps);
+    await handlePlayerRequest(msg, deps);
   });
+  if (gm) deps.emit?.({ type: "physicalDice-state-request" });
+  else if (deps.userId && deps.settingOn) announcePhysicalDiceState(deps);
 }
 
 /** The one place this file touches `socket.on`: kept in its own function so the #2642 registration-timing guard
@@ -183,6 +236,8 @@ function defaultDeps() {
     emit: (msg) => game.socket.emit(SOCKET, msg),
     onMessage: (handler) => listenOnSocket(handler),
     isGm: () => !!game.user?.isGM,
+    userId: () => game.user?.id ?? null,
+    settingOn: () => game.settings.get(MODULE_ID, PHYSICAL_DICE_SETTING) === true,
     timeoutSeconds: () => game.settings.get(MODULE_ID, PHYSICAL_DICE_TIMEOUT_SETTING),
     setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
     clearTimeout: (t) => globalThis.clearTimeout(t),

@@ -1,4 +1,5 @@
-import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket } from "./roll-for-actor.mjs"; // #2863
+import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
+import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
@@ -397,15 +398,16 @@ Hooks.once("init", () => {
     name: "PF2EDC.Settings.PhysicalDice.Name",
     hint: "PF2EDC.Settings.PhysicalDice.Hint",
     scope: "client",
-    config: false, // shown with the player-side prompt (Task 2); until then nothing answers a request
+    config: true,
     type: Boolean,
     default: false,
+    onChange: () => announcePhysicalDiceState(), // told to the GM, whose client cannot read this client setting
   });
   game.settings.register(MODULE_ID, PHYSICAL_DICE_TIMEOUT_SETTING, {
     name: "PF2EDC.Settings.PhysicalDiceTimeout.Name",
     hint: "PF2EDC.Settings.PhysicalDiceTimeout.Hint",
     scope: "world",
-    config: false, // shown with the player-side prompt (Task 2)
+    config: true,
     type: Number,
     default: DEFAULT_TIMEOUT_SECONDS,
     range: { min: MIN_TIMEOUT_SECONDS, max: 600, step: 5 },
@@ -876,6 +878,7 @@ Hooks.once("init", installActionRestriction);
 Hooks.once("ready", registerRoomDescriptionSocket);
 // #2642: the Stunning Blows / Triangle Shot GM relays need game.socket, which only exists at ready.
 Hooks.once("ready", () => safeRegister("registerPhysicalDiceSocket", () => registerPhysicalDiceSocket())); // #2863
+Hooks.once("ready", () => safeRegister("registerPhysicalDiceTracker", () => registerPhysicalDiceTracker())); // #2863: the GM's pending-roll line
 Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
 Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));
 Hooks.once("ready", () => safeRegister("registerDevotedGuardianSocket", () => registerDevotedGuardianSocket())); // #2586
