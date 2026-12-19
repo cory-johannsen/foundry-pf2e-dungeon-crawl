@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { applyAgentDecision, getPendingAgentTurn, runSaveOutcomeTurnStart, runSaveOutcomeTurnEnd } from '../scripts/dungeon-combat.mjs';
 import { removeCombatSpellRegions, sweepExpiredSpellRegions } from '../scripts/spell-region.mjs';
 import { setSmokeTable, validateSmokeTable } from '../scripts/smoke-cone.mjs';
+import { liveUpdate } from './helpers/live-region-update.mjs';
 import { installGlobals, makeCombatant, makeCombat, G } from './helpers/feat-execution-fixture.mjs';
 
 // #2418: the Tor Linnorm's Pyroclastic Breath smoke, through the REAL breath path (getPendingAgentTurn ->
@@ -43,14 +44,7 @@ const blinded = (c) => c.actor.increaseCondition.mock.calls.filter((x) => x[0] =
 function regionDoc(id, data, scene) {
   const doc = { id, name: data.name, shapes: data.shapes, behaviors: { contents: [], size: 0 }, flags: structuredClone(data.flags), parent: scene };
   doc.getFlag = (scope, key) => doc.flags?.[scope]?.[key];
-  doc.update = vi.fn(async (changes) => {
-    for (const [path, value] of Object.entries(changes)) {
-      const keys = path.split('.');
-      let node = doc;
-      keys.slice(0, -1).forEach((k) => { node = node[k] ??= {}; });
-      node[keys.at(-1)] = value;
-    }
-  });
+  doc.update = vi.fn(async (changes) => { liveUpdate(doc, changes); });
   return doc;
 }
 
@@ -183,6 +177,20 @@ describe('Blinded after a full round in the smoke (plan Task 3)', () => {
     await runSaveOutcomeTurnEnd(w.inside);
     expect(w.inside.rolled.filter((r) => r.slug === 'fortitude')).toEqual([{ slug: 'fortitude', dc: 44 }]);
     expect(blinded(w.inside)).toHaveLength(1);
+  });
+  it('a creature that steps out and back in must spend a fresh round: the stamp is removed with -= under the live merging update (#2418)', async () => {
+    const w = world();
+    await breathe(w);
+    const fort = () => w.inside.rolled.filter((r) => r.slug === 'fortitude');
+    const end = async (round, gx) => { w.inside.token.x = gx * G; turnOf(w, w.inside, round); await runSaveOutcomeTurnEnd(w.inside); };
+    await end(2, 5); // A: inside, stamped
+    expect(w.regions[0].flags[MODULE].smoke.insideSince).toEqual({ inside: 2 });
+    await end(3, 0); // B: outside, stamp gone from the merged flag
+    expect(w.regions[0].flags[MODULE].smoke.insideSince).toEqual({});
+    await end(4, 5); // C: inside again, only stamps
+    expect(fort()).toEqual([]);
+    await end(5, 5); // D: rolls
+    expect(fort()).toHaveLength(1);
   });
   it('one that arrived this round, or left, rolls nothing', async () => {
     const w = world();

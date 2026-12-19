@@ -31,7 +31,10 @@ const smokeRegions = (scene, now) => listOf(scene?.regions).filter((r) => {
   const expires = moduleFlagOf(r)?.expiresAtWorldTime;
   return smoke && shapeOf(r)?.type === "cone" && !(Number.isFinite(expires) && expires <= now);
 });
+/** A Region update MERGES an object value into the stored flag (it does not replace it): this only adds or changes keys. */
 const storeSmoke = (region, smoke) => region.update({ [`flags.${MODULE_ID}.${SMOKE_FLAG}`]: smoke });
+/** Removing a key needs Foundry's explicit deletion syntax: a merge keeps a key that is merely absent from the object written. */
+const dropStamp = (region, combatantId) => region.update({ [`flags.${MODULE_ID}.${SMOKE_FLAG}.insideSince.-=${combatantId}`]: null });
 const centerOf = (combatant, scene) => (combatant?.token ? tokenCenter(combatant.token, scene?.grid?.size ?? 100) : null);
 /** In the smoke: the token centre is inside the cone, but not AT its origin: that point is the breather's own space, which its cone never covers (a creature that moves away and back is in it). */
 function insideOf(region, combatant, scene) {
@@ -137,8 +140,7 @@ export async function runSmokeTurnEnd(combat, combatant, core) {
       const inside = insideOf(region, combatant, scene);
       if (!inside) {
         if (since !== undefined) {
-          const { [combatant.id]: _gone, ...rest } = smoke.insideSince;
-          await storeSmoke(region, { ...smoke, insideSince: rest });
+          await dropStamp(region, combatant.id);
         }
         continue;
       }
