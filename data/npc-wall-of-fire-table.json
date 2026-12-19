@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "note": "#1991: reviewed rows for the AI's straight-line Wall of Fire. A row applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the spell's system.description.value) still matches the spell with this slug; a changed text disables it. The line is lineFeet long (the module always places the full length; the text allows a shorter wall), thicknessFeet thick, heightFeet high, placed within rangeFeet of the caster; cost is the action cost; durationSeconds how long the wall lasts. damage is the flat fire damage of a creature that crosses the wall or starts its turn in it (perRank added for each spell rank above perRankAbove); the text gives no saving throw, so save is null (pf2e 8.7.2 spells/spells/rank-4/wall-of-fire.json).",
+  "entries": [
+    {
+      "key": "wall-of-fire",
+      "name": "Wall of Fire",
+      "slug": "wall-of-fire",
+      "descriptionHash": "05f0c3d29f3784",
+      "lineFeet": 60,
+      "thicknessFeet": 5,
+      "heightFeet": 10,
+      "rangeFeet": 120,
+      "cost": 3,
+      "durationSeconds": 60,
+      "damage": { "formula": "4d6", "type": "fire", "perRankAbove": 4, "perRank": "1d6" },
+      "save": null,
+      "reviewer": "#1991 worker, read against the real pf2e 8.7.2 Wall of Fire (tests/fixtures/wall-of-fire-real.json: rank 4, concentrate fire manipulate, 3 actions, range 120 feet, duration 1 minute not sustained, no area, no target, defense null): 'a 5-foot-thick wall of flame in a straight line up to 60 feet long and 10 feet high ... Everything on each side of the wall is Concealed from creatures on the opposite side. Any creature that crosses the wall or is occupying the wall's area at the start of its turn takes 4d6 fire damage. Heightened (+1) The fire damage increases by 1d6.' No saving throw is in the text, so the damage is flat. Only the straight line is placed (the ring is not). The full 60-foot line is always placed, along one of eight compass directions (the module's choice; the text allows any straight line and a shorter wall). Concealed is a card note only.",
+      "approvedBy": "owner, comment on #1991, 2026-12-19: the AI Wall of Fire table row (flat 4d6 fire, no save, +1d6 per rank above 4, 60-foot compass-aligned line) is approved",
+      "fixture": { "name": "Wall of Fire", "descriptionHash": "05f0c3d29f3784" }
+    }
+  ]
+}

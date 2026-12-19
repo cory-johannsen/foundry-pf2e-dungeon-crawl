@@ -229,6 +229,8 @@ const GROUPS = [
         "scripts/giant-ant-army.mjs",
         "scripts/smoke-cone.mjs", // #2418
         "scripts/smoke-cone-execute.mjs", // #2418
+        "scripts/wall-of-fire.mjs", // #1991
+        "scripts/wall-of-fire-execute.mjs", // #1991
         "scripts/npc-ally-area-table.mjs",
         "scripts/npc-ally-area-apply.mjs",
         "scripts/npc-marked-target.mjs",

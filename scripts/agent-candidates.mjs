@@ -1414,7 +1414,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], elementalBlastEntries = [], freshProduceEntries = [], eatProduceEntries = [], conflagrationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], elementalBlastEntries = [], freshProduceEntries = [], eatProduceEntries = [], conflagrationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], wallOfFireEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1635,6 +1635,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       targetId: entry.targetId, traits: entry.traits ?? [], effectSummary: entry.summary ?? null,
     });
   }
+  // #1991: Wall of Fire -- one best placement per spell the caster can cast (the entry carries the start square, direction and castKey); a spell, not a feat, so no flourish/stance/finisher gate.
+  for (const entry of wallOfFireEntries) {
+    vocabulary.push({
+      type: 'feat', kind: 'wallOfFire',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+      spellId: entry.spellId, entryId: entry.entryId, start: entry.start, dir: entry.dir, castKey: entry.castKey,
+    });
+  }
   return vocabulary;
 }
 
@@ -1708,6 +1717,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.kind === 'elementalBlast') { // #2494
       candidate.element = match.element; candidate.damageType = match.damageType; candidate.melee = match.melee; candidate.rangeFeet = match.rangeFeet; candidate.preferred = match.preferred;
     }
+    if (match.kind === 'wallOfFire') { candidate.spellId = match.spellId; candidate.entryId = match.entryId; candidate.start = match.start; candidate.dir = match.dir; candidate.castKey = match.castKey; } // #1991
     if (match.kind === 'devotedGuardian') candidate.wardId = match.wardId; // #2586
     if (match.kind === 'battleMedicine') candidate.patientId = match.patientId; // #2588
     if (match.kind === 'pickUpDroppedWeapon') candidate.droppedTokenId = match.droppedTokenId; // #2277
