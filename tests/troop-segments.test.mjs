@@ -421,6 +421,37 @@ describe("troop HP cap hooks (real update order: preUpdate, apply, updateActor)"
   });
 });
 
+describe("troop segment-loss note (#2530)", () => {
+  it("whispers once when an update crosses a threshold: the GM removes the segment (Troop Defenses leaves it to the GM)", async () => {
+    const h = harness({ value: 120 });
+    await h.update(h.hpUpdate(79));
+    expect(h.whispers).toHaveLength(1);
+    expect(h.whispers[0]).toContain("Giant Ant Army");
+    expect(h.whispers[0]).toContain("loses a segment");
+    expect(h.whispers[0]).toContain("your call");
+  });
+  it("is silent for damage that stays above a threshold, below an already crossed one, a fromTroop copy, and at 0 HP (the dispersal note instead)", async () => {
+    const above = harness({ value: 120 });
+    await above.update(above.hpUpdate(100));
+    expect(above.whispers).toHaveLength(0);
+    const below = harness({ value: 79, flags: { [MODULE_ID]: { [TROOP_HP_CAP_FLAG]: 80 } } });
+    await below.update(below.hpUpdate(60));
+    expect(below.whispers).toHaveLength(0);
+    const copy = harness({ value: 120 });
+    await copy.update(copy.hpUpdate(79), { fromTroop: true });
+    expect(copy.whispers).toHaveLength(0);
+    const dead = harness({ value: 30, flags: { [MODULE_ID]: { [TROOP_HP_CAP_FLAG]: 40 } } });
+    await dead.update(dead.hpUpdate(0));
+    expect(dead.whispers).toHaveLength(1);
+    expect(dead.whispers[0]).toContain("disperses");
+  });
+  it("is silent off the active GM", async () => {
+    const h = harness({ value: 120, gm: false });
+    await h.update(h.hpUpdate(79));
+    expect(h.whispers).toHaveLength(0);
+  });
+});
+
 describe("troop dispersal note (0 HP)", () => {
   it("whispers once when the troop reaches 0 HP and applies no condition", async () => {
     const h = harness({ value: 20 });

@@ -10,6 +10,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { troopTokens, segmentViews } from "./troop-segments.mjs"; // #2530
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -79,7 +80,7 @@ import { ANCHORITE_FLAG } from "./npc-ambush.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike } from "./flurry-of-blows-logic.mjs";
 import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
 import { canTargetState, hostileAwareness, stateFor, afterAttack } from "./stealth-detection.mjs";
-import { MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
+import { footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 
 /**
@@ -2412,6 +2413,18 @@ export function tokensAdjacent(a, b, gridSize) {
   return chebyshevSquares(a.token, b.token, gridSize) <= MELEE_REACH_SQUARES;
 }
 
+/**
+ * #2530: how far (in squares, as chebyshevSquares measures) the FAR edge of `token` is from `source`: the largest
+ * distance to any square of its footprint. A troop segment is "fully within" a range when this is within the range.
+ */
+function farEdgeSquares(source, token, gridSize) {
+  let far = 0;
+  for (const cell of footprintCells(token, gridSize)) {
+    far = Math.max(far, chebyshevSquares(source, { x: cell.gx * gridSize, y: cell.gy * gridSize, width: 1, height: 1 }, gridSize));
+  }
+  return far;
+}
+
 /** #978: the creatures (friend or foe, never the actor) caught by an
  * emanation centered on the actor, with a clear line to it, and not
  * excluded by the ability's own subject filter ("each non-cloud giant").
@@ -2421,35 +2434,49 @@ export function creaturesInEmanation(combat, combatant, params) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const squares = Math.floor(params.area.distanceFeet / gridDistanceFt);
   const descriptor = { targetFilter: params.subjectFilter };
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      c.id !== combatant.id &&
-      !c.isDefeated &&
-      c.token &&
-      chebyshevSquares(combatant.token, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, combatant.token, c.token) &&
-      !npcAbilityExcludesTarget(descriptor, c.actor),
-  );
+  // #2530: "affects all segments in range (make any checks or saves separately for each segment)": the area reaches
+  // from every segment of a troop user and catches each segment of a troop target on its own.
+  const sources = troopTokens(combatant);
+  // The troop text's example ("an ability that Demoralizes all creatures within 30 feet of you would affect all
+  // segments that are fully within that range"): a SEGMENT is caught only when its far edge is in range, so a segment
+  // half inside the emanation is not. Any other creature (a non-troop, or a single-segment troop) keeps any-part-in-range.
+  const inReach = (token, isSegment) =>
+    sources.some((s) =>
+      (isSegment ? farEdgeSquares(s, token, gridSize) : chebyshevSquares(s, token, gridSize)) <= squares + REACH_EPSILON &&
+      hasLineOfSight(combat, s, token));
+  const out = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.id === combatant.id || c.isDefeated || !c.token) continue;
+    const caught = segmentViews(c).filter((v) => v.token && inReach(v.token, v.segmentTokenId != null));
+    if (caught.length && !npcAbilityExcludesTarget(descriptor, c.actor)) out.push(...caught);
+  }
+  return out;
 }
 
 /** #1063: the live creatures (friend or foe) whose footprint is within a
  * burst/emanation of `feet` centered on `center` (a token-like `{x, y, width,
  * height}` point), with a clear line from it, minus `exclude` (combatant or
  * token ids). Measured edge to edge in squares like creaturesInEmanation. */
-export function creaturesInShapeAt(combat, center, { feet, exclude = [] }) {
+export function creaturesInShapeAt(combat, center, { feet, exclude = [], shape = null }) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const squares = Math.floor(feet / gridDistanceFt);
   const skip = new Set(exclude);
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      !c.isDefeated &&
-      c.token &&
-      !skip.has(c.id) &&
-      !skip.has(c.token.id) &&
-      chebyshevSquares(center, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, center, c.token),
-  );
+  const out = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.isDefeated || !c.token || skip.has(c.id)) continue;
+    // #2530: each segment of a troop is tested (and returned) on its own
+    for (const v of segmentViews(c)) {
+      const token = v.token;
+      if (!token || skip.has(token.id)) continue;
+      // A point emanation is distance-based: a troop SEGMENT must be fully within it (see creaturesInEmanation). A
+      // burst or any other template area ("creatures in the area") has no troop rule in the text: this is a NAMED
+      // READING, any part of a segment in the area (edge to edge, as for every creature).
+      const dist = shape === "emanation" && v.segmentTokenId != null ? farEdgeSquares(center, token, gridSize) : chebyshevSquares(center, token, gridSize);
+      if (dist <= squares + REACH_EPSILON && hasLineOfSight(combat, center, token)) out.push(v);
+    }
+  }
+  return out;
 }
 
 /** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
