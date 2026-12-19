@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "note": "#2418: reviewed smoke riders of an area breath. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. cone is the breath's own area (60-foot cone, 90 degrees); smoke.damage/type is the extra blast at the start of the source's next turn (basic Reflex reflexDc), fortitudeDc the Blinded save of a creature that spends a round in the smoke, blindSeconds the Blinded duration, durationSeconds how long the smoke lasts (pf2e 8.7.2 Tor Linnorm text).",
+  "entries": [
+    {
+      "key": "smoke-cone|pyroclastic-breath-tor-linnorm-0059",
+      "name": "Pyroclastic Breath",
+      "descriptionHash": "0059b72a807bc0",
+      "cone": { "distanceFeet": 60, "angle": 90 },
+      "smoke": { "damage": "10d6", "type": "fire", "reflexDc": 46, "fortitudeDc": 44, "blindSeconds": 60, "durationSeconds": 60 },
+      "reviewer": "#2418 worker, read against the real pf2e 8.7.2 Tor Linnorm item (tests/fixtures/pyroclastic-breath-real.json, 2 actions, fire and primal): 'At the start of the tor linnorm's next turn, the area of the Pyroclastic Breath is covered in thick, scorching smoke ... an additional 10d6 fire damage to all creatures in the area (basic Reflex DC 46). A creature that spends an entire round in the smoke with open eyes must succeed at a Fortitude DC 44 save or be Blinded for 1 minute. The smoke dissipates after 1 minute.' The other Pyroclastic Breath text in the pack (the Magma Dragons') has no smoke and is not part of this entry. Owner-review calls: a round in the smoke is ending two of a creature's own turns inside; the Blinded save ignores open eyes (GM note on the card); wind is a GM note.",
+      "fixture": { "name": "Pyroclastic Breath", "descriptionHash": "0059b72a807bc0" }
+    }
+  ]
+}

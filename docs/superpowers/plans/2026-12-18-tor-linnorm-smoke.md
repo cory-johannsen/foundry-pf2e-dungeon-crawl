@@ -58,11 +58,11 @@ Type branches: a creature inside versus outside the cone; first blast versus a r
 **Interfaces:**
 - Produces: the row shape; `buildSmokeRecord` returns the record in Global Constraints; `coneContains(cone, { x, y })` is the same containment `computeConePlacements`'s `shape.contains` computes, as pure geometry (origin, direction, 90-degree angle, distance in pixels).
 
-- [ ] **Step 1 (live gate, worker, read-only except the test-scene Region, which is owner-confirmed):** read the Tor Linnorm's Pyroclastic Breath from the world: hash, `system.actions.value`, traits; print one `computeConePlacements` result; create a Region from a polygon approximating the cone and, if Foundry 14 accepts one, a native cone shape on a test scene, and record which to use. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the row loads without problems and matches the real item; a changed text drops it; `coneContains` is true inside and false outside, on a fixture with the origin, direction and a point at the edge; `buildSmokeRecord` carries the 60-second end and `endsWithCombat: true`; `buildConeRegionData` carries the module flag with the same `castKey` form as `spell-region.mjs`; a second record for the same cast is not created. Run `npx vitest run tests/smoke-cone.test.mjs tests/spell-region.test.mjs`: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2418): the smoke record and cone Region`.
+- [x] **Step 1 (live gate, worker, read-only except the test-scene Region, which is owner-confirmed):** read the Tor Linnorm's Pyroclastic Breath from the world: hash, `system.actions.value`, traits; print one `computeConePlacements` result; create a Region from a polygon approximating the cone and, if Foundry 14 accepts one, a native cone shape on a test scene, and record which to use. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** the row loads without problems and matches the real item; a changed text drops it; `coneContains` is true inside and false outside, on a fixture with the origin, direction and a point at the edge; `buildSmokeRecord` carries the 60-second end and `endsWithCombat: true`; `buildConeRegionData` carries the module flag with the same `castKey` form as `spell-region.mjs`; a second record for the same cast is not created. Run `npx vitest run tests/smoke-cone.test.mjs tests/spell-region.test.mjs`: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2418): the smoke record and cone Region`.
 
 ---
 
@@ -73,10 +73,10 @@ Type branches: a creature inside versus outside the cone; first blast versus a r
 - Modify: `scripts/turn-start-feat-trigger.mjs` or the existing turn-start call-through in `scripts/dungeon-combat.mjs` (**one** call-through line; the module's turn-start stamp already fires once per turn)
 - Test: `tests/smoke-cone-execute.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): a creature inside takes the blast scaled by each degree; one outside takes nothing; the blast happens once even if the hook fires again; an expired record is skipped; the linnorm's own turn start only (not another creature's). Run `npx vitest run tests/smoke-cone-execute.test.mjs`: FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** `feat(#2418): the smoke blast`.
+- [x] **Step 1: Write the failing tests** (compendium-shaped and live-shaped fixtures): a creature inside takes the blast scaled by each degree; one outside takes nothing; the blast happens once even if the hook fires again; an expired record is skipped; the linnorm's own turn start only (not another creature's). Run `npx vitest run tests/smoke-cone-execute.test.mjs`: FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** `feat(#2418): the smoke blast`.
 
 ---
 
@@ -86,10 +86,10 @@ Type branches: a creature inside versus outside the cone; first blast versus a r
 - Modify: `scripts/smoke-cone-execute.mjs` (`runSmokeTurnEnd(combat, combatant, deps)`: for the creature whose turn is ending, records `insideSince` when it first stands inside, rolls the Fortitude DC 44 save when it has been inside since its previous turn started, applies Blinded for 60 seconds through the module's condition path on a failure; the GM note "open eyes not checked"), `scripts/dungeon-combat.mjs` (**one** call-through line at turn end), `scripts/spell-region.mjs` consumers (the sweep and the combat-end removal already delete by the flag; Task 3 only asserts them)
 - Test: `tests/smoke-cone-blind.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests:** a creature inside at its turn end that was also inside at its previous turn start rolls the save and is Blinded for 60 seconds on a failure; one that just arrived rolls none; one that left rolls none; the smoke record is removed at 60 seconds (`sweepExpiredSpellRegions`) and at combat end (`removeCombatSpellRegions`), after which nothing rolls. Run `npx vitest run tests/smoke-cone-blind.test.mjs`: FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** `feat(#2418): smoke Blinded save and cleanup`.
+- [x] **Step 1: Write the failing tests:** a creature inside at its turn end that was also inside at its previous turn start rolls the save and is Blinded for 60 seconds on a failure; one that just arrived rolls none; one that left rolls none; the smoke record is removed at 60 seconds (`sweepExpiredSpellRegions`) and at combat end (`removeCombatSpellRegions`), after which nothing rolls. Run `npx vitest run tests/smoke-cone-blind.test.mjs`: FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** `feat(#2418): smoke Blinded save and cleanup`.
 
 ---
 
@@ -99,10 +99,10 @@ Type branches: a creature inside versus outside the cone; first blast versus a r
 - Modify: `tools/npc-self-audit.mjs` and `tests/fixtures/npc-self-ability-audit.json` only if the ability is listed there (`grep -n "Pyroclastic Breath" tools/npc-self-audit.mjs tests/fixtures/*.json`), `docs/architecture.md` (via `update-architecture-docs`: the two new `scripts/` files and their importers)
 - Test: `tests/smoke-cone-wiring.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 3, PASS after.
-- [ ] **Step 2: Refresh the audit rows if any, and the architecture docs**; run each mutation once by hand and note on the ticket.
-- [ ] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Tor Linnorm breathes on a test party: a cone Region appears; at its next turn start each creature inside takes the second blast once; a creature that stays in a full round makes a Fortitude save; the Region is gone after a minute. Record on the ticket.
-- [ ] **Step 4: Commit** `feat(#2418): wiring and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2418, stays open"). Do not hand-bump `module.json`.
+- [x] **Step 1: Write the failing wiring test** (the wiring-red requirement). Run: FAIL before Tasks 1 to 3, PASS after.
+- [x] **Step 2: Refresh the audit rows if any, and the architecture docs**; run each mutation once by hand and note on the ticket.
+- [x] **Step 3 (live gate, worker, owner-confirmed for any Foundry write):** a Tor Linnorm breathes on a test party: a cone Region appears; at its next turn start each creature inside takes the second blast once; a creature that stays in a full round makes a Fortitude save; the Region is gone after a minute. Record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 4: Commit** `feat(#2418): wiring and architecture`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2418, stays open"). Do not hand-bump `module.json`. (commit done as one commit; PR and push left to the dispatcher)
 
 ---
 

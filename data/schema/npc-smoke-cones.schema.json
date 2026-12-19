@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-smoke-cones.json (#2418)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cone", "smoke", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^smoke-cone\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cone": {
+          "type": "object",
+          "required": ["distanceFeet", "angle"],
+          "additionalProperties": false,
+          "properties": { "distanceFeet": { "type": "integer", "minimum": 5 }, "angle": { "type": "integer", "minimum": 1, "maximum": 180 } }
+        },
+        "smoke": {
+          "type": "object",
+          "required": ["damage", "type", "reflexDc", "fortitudeDc", "blindSeconds", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": {
+            "damage": { "type": "string", "pattern": "^[1-9]\\d?d[1-9]\\d?$" },
+            "type": { "type": "string", "pattern": "^[a-z]+$" },
+            "reflexDc": { "type": "integer", "minimum": 1 },
+            "fortitudeDc": { "type": "integer", "minimum": 1 },
+            "blindSeconds": { "type": "integer", "minimum": 1 },
+            "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    }
+  }
+}

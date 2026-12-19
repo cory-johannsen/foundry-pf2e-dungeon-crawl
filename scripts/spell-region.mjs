@@ -116,10 +116,11 @@ export function buildSpellRegionData({ spell, centerPx, casterBase, gridSize, wo
   };
 }
 
-const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
+/** #2418: exported so the smoke Regions (smoke-cone-execute.mjs) read the scene and the module flag exactly as the sweep does. */
+export const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 const defaultIsActiveGM = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false;
 const defaultWorldTime = () => globalThis.game?.time?.worldTime ?? 0;
-const moduleFlagOf = (region) => region?.flags?.[MODULE_ID]?.[SPELL_REGION_FLAG] ?? region?.getFlag?.(MODULE_ID, SPELL_REGION_FLAG) ?? null;
+export const moduleFlagOf = (region) => region?.flags?.[MODULE_ID]?.[SPELL_REGION_FLAG] ?? region?.getFlag?.(MODULE_ID, SPELL_REGION_FLAG) ?? null;
 
 /** Casts being placed right now: two calls racing for one cast must not both create a Region. */
 const inFlight = new Set();
