@@ -8,6 +8,7 @@
  * beyond reading the flag.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
 import { corpsesNear, readCorpseRecord, corpseDisplayName, describeCorpseAge } from "./corpses.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -234,7 +235,7 @@ export async function performAbandon(combat, combatant, item, entry, { heal }) {
   const record = token ? readCorpseRecord(token) : null;
   if (token && record) {
     try {
-      await token.setFlag(MODULE_ID, "corpse", huskRecord(record));
+      await token.setFlag(MODULE_ID, "corpse", withRemovalMarkers(record, huskRecord(record))); // #2137: a merge keeps dropped keys
     } catch (err) {
       console.warn(`${MODULE_ID} | #1674: husking the corpse failed:`, err?.message ?? err);
     }

@@ -10,6 +10,7 @@
  * timing decisions); the Foundry I/O half follows below it.
  */
 
+import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
 import { isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse } from "./curse.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
@@ -175,7 +176,8 @@ export function findAfflictions(actor) {
 }
 
 async function writeMarker(marker, record, { name, description } = {}) {
-  const update = { [`flags.${MODULE_ID}.affliction`]: record };
+  // #2137: a flag update merges, so a key the record dropped (onsetUntil, onsetStage, lockedCondition) needs a -= marker
+  const update = { [`flags.${MODULE_ID}.affliction`]: withRemovalMarkers(recordOf(marker), record) };
   if (name) update.name = name;
   if (description) update["system.description.value"] = description;
   await marker.update(update);

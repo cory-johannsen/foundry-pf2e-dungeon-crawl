@@ -634,6 +634,8 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 #2863 adds `flat-check-probe.mjs`, a read-only live-verification probe (`api.probeLightFlatCheck`, registered in `module.mjs`): it reports why the pre-Strike light flat check is or is not due for an attacker and target (setting, scene darkness, the attacker's senses, the target's light, the DC) and, with `run: true`, calls the real `lightFlatCheckMisses` so a verifier can reach the owner's dice prompt without racing the AI service. It imports `light-adapter.mjs`, `light-model.mjs`, `combat-leaves.mjs` and `roll-for-actor.mjs`; nothing imports it but `module.mjs`.
 #2691 adds `demoralize-on-hit.mjs`, a pure helper (`applyDemoralizeOnHit`) for the free Demoralize of Terrifying Charge: after the move executor's Strike (`dungeon-combat.mjs`, one call-through line and a small `demoralizeOnHitDeps()` that reuses `runManeuverCheck`, `applyManeuverOutcome` and the Demoralize immunity window) a hit attempts it, a miss, an immune target or a check with no result does not. `npc-move-parse.mjs` reads the five reviewed texts (`REVIEWED_RIDER_HASHES`, id `terrifying-charge`) into `plan.demoralizeOnHit`. The helper imports nothing.
 
+#2137 adds `flag-write.mjs`, a neutral leaf (no imports) exporting `withRemovalMarkers(prev, next)`: Foundry's `setFlag` and flag `update` merge objects, so a key left out of the sent object stays stored; the helper adds a `-=key: null` marker for every key present in `prev` and absent from `next` (recursing into nested objects, arrays replaced). `force-hostility.mjs`'s `forcesWriteValue` now calls it (behaviour unchanged), `inhabit-body.mjs` uses it for the husk write (a husked corpse drops `inhabitedBy`) and `afflictions.mjs` for `writeMarker` (a stage change drops a stale `onsetUntil`, `onsetStage` and `lockedCondition`).
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1482,6 +1484,7 @@ graph LR
     scripts_choice_prompts_mjs["choice-prompts.mjs"]
     scripts_dungeon_permissions_mjs["dungeon-permissions.mjs"]
     scripts_dungeon_remote_mjs["dungeon-remote.mjs"]
+    scripts_flag_write_mjs["flag-write.mjs"]
     scripts_flat_check_probe_mjs["flat-check-probe.mjs"]
     scripts_player_choice_mjs["player-choice.mjs"]
     scripts_roll_for_actor_mjs["roll-for-actor.mjs"]
@@ -1986,6 +1989,7 @@ graph LR
   scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
   scripts_action_restriction_install_mjs --> scripts_save_outcome_hooks_mjs
   scripts_action_restriction_install_mjs --> scripts_dungeon_combat_mjs
+  scripts_afflictions_mjs --> scripts_flag_write_mjs
   scripts_afflictions_mjs --> scripts_curse_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
@@ -3095,6 +3099,7 @@ graph LR
   scripts_force_hostility_dialog_mjs --> scripts_force_allied_mjs
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_force_hostility_mjs --> scripts_flag_write_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
   scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
@@ -3181,6 +3186,7 @@ graph LR
   scripts_impulse_sustain_mjs --> scripts_sustained_effects_mjs
   scripts_impulse_sustain_mjs --> scripts_combat_primitives_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
+  scripts_inhabit_body_mjs --> scripts_flag_write_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
   scripts_instant_backup_mjs --> scripts_npc_reactions_mjs
   scripts_instant_backup_mjs --> scripts_firearm_state_mjs
