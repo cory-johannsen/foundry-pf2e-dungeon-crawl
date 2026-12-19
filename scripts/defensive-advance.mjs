@@ -22,7 +22,7 @@ import {
   TRACKER_NAMESPACE, isDefensiveAdvanceMessage, createPendingStore, armPending,
   peekPending, consumePending, resolveTargetToken, validateTarget, pickMeleeStrike,
   mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, activityHasRaiseChild, isShieldRaiseCard,
-  degreeToOutcome, summarizeTrackerLog, describeChatMessage,
+  degreeToOutcome, summarizeTrackerLog, describeChatMessage, staleRaiseEffectIds,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 
@@ -66,6 +66,7 @@ export function defaultDeps() {
     speakerFor: (actor, token) => globalThis.ChatMessage.getSpeaker({ actor, token }),
     createChatMessage: (data) => globalThis.ChatMessage.create(data),
     sleepFn: defaultSleep,
+    deleteItems: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
     hooks: globalThis.Hooks,
     strideFeet,
     isModuleCombat,
@@ -167,6 +168,10 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
     const hookId = d.hooks?.on?.("createChatMessage", (m) => seen.push(describeChatMessage(m)));
     let posted = false;
     try {
+      // Not raised, yet a Raise a Shield effect is on the actor: last turn's expired one. pf2e's
+      // raiseAShield would delete it (a toggle) and leave the shield down with no card; clear it first.
+      const stale = staleRaiseEffectIds(mover.actor);
+      if (stale.length) await d.deleteItems(mover.actor, stale);
       await d.raiseAShield({ actors: [mover.actor] });
       const who = { tokenId: mover.tokenId, actorId: mover.actor?.id };
       // The tracker's chain is raise THEN stride: with no raise card from pf2e it would never see

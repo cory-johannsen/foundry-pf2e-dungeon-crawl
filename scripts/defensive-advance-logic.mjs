@@ -146,6 +146,23 @@ export function isShieldRaiseCard(described, { tokenId, actorId } = {}) {
   return !!mine && /raise[\s-]+a[\s-]+shield/i.test(String(described.flavor ?? ""));
 }
 
+/** pf2e's Raise a Shield effect (pf2e.mjs raiseAShield keys its toggle on this sourceId). */
+export const RAISE_SHIELD_EFFECT_UUID = "Compendium.pf2e.equipment-effects.Item.2YgXoHvJfrDHucMr";
+
+/**
+ * #1278: ids of the actor's Raise a Shield effects. Called only when `heldShield.isRaised` is false:
+ * an effect still present then is last turn's, expired (an expired effect stays on the actor with
+ * its rules ignored), and pf2e's raiseAShield toggle would DELETE it and post nothing instead of
+ * raising. `sourceId` is a getter on the live item; `_stats.compendiumSource` is its source.
+ */
+export function staleRaiseEffectIds(actor) {
+  const effects = actor?.itemTypes?.effect;
+  const list = Array.isArray(effects) ? effects : [...(effects ?? [])];
+  return list
+    .filter((e) => (e?.sourceId ?? e?._stats?.compendiumSource ?? e?.flags?.core?.sourceId) === RAISE_SHIELD_EFFECT_UUID)
+    .map((e) => e.id);
+}
+
 /** PF2e check degree of success (0-3) to the outcome string Strike damage takes. */
 export function degreeToOutcome(degree) {
   if (degree === 3) return "criticalSuccess";
