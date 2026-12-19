@@ -52,10 +52,10 @@ Type branches: each of the four conditions alone; none; a non-helpless condition
 **Interfaces:**
 - Produces: `HELPLESS_CONDITIONS: readonly string[]` (`grabbed`, `paralyzed`, `restrained`, `unconscious`); `isHelplessTarget(actor, hasCondition) -> boolean` (`hasCondition(actor, slug)` injected; false for a missing actor); `helplessTargetsInReach(user, pool, { hasCondition, distanceFeet, reachFeet }) -> combatant[]` (`pool` the caller's opponents; keeps those with an actor, not defeated, helpless and with `distanceFeet(user, target) <= reachFeet`; order preserved).
 
-- [ ] **Step 1: Write the failing tests** with live-shaped and compendium-shaped actors: each of the four conditions alone qualifies; `prone`, `frightened` and no condition do not; an actor-less or defeated combatant is dropped; distance 5 with reach 5 qualifies, 5.01 does not; a Large target whose `distanceFeet` stub returns 5 qualifies where its centre is 10 away; the pool's order is kept; an ally passed in the pool is the caller's concern (the predicate does not look at disposition), so the test for "allies never" lives in Task 2 against `combatantOpponents`. FAIL.
-- [ ] **Step 2: Implement** the three exports (pure, no imports from the core).
-- [ ] **Step 3: Run:** `npx vitest run tests/npc-helpless-target.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2944: helpless-target predicate`).
+- [x] **Step 1: Write the failing tests** with live-shaped and compendium-shaped actors: each of the four conditions alone qualifies; `prone`, `frightened` and no condition do not; an actor-less or defeated combatant is dropped; distance 5 with reach 5 qualifies, 5.01 does not; a Large target whose `distanceFeet` stub returns 5 qualifies where its centre is 10 away; the pool's order is kept; an ally passed in the pool is the caller's concern (the predicate does not look at disposition), so the test for "allies never" lives in Task 2 against `combatantOpponents`. FAIL.
+- [x] **Step 2: Implement** the three exports (pure, no imports from the core).
+- [x] **Step 3: Run:** `npx vitest run tests/npc-helpless-target.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2944: helpless-target predicate`).
 
 ### Task 2: Call it from both places
 
@@ -67,12 +67,12 @@ Type branches: each of the four conditions alone; none; a non-helpless condition
 - Consumes: Task 1 exports; `actorHasCondition`, `combatantOpponents`, `pf2eDistanceFeet`, `npcMeleeReachFeet` already imported in `combat-leaves-3.mjs`.
 - Produces: the predicate type `{ type: "helplessTargetInReach" }` for `npcSelfRequirementHolds` (the parser mapping is #1350).
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): a live-shaped combat with an NPC user, a Grabbed enemy in reach, an unconscious ally in reach, a prone enemy in reach, a Grabbed enemy out of reach; the case is true for the first, false when only the ally, the prone enemy or the out-of-reach enemy exist, false with no combat; and a characterization test that `drainCandidates` for the existing drain slice returns the same ordered `target.id`s as before the change (the expected lists are copied from running the unchanged code once, noted in the test). FAIL on the new case.
-- [ ] **Step 2: Make the two edits.**
-- [ ] **Step 3: Run:** `npx vitest run tests/npc-helpless-target-wiring.test.mjs tests/npc-helpless-target.test.mjs tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs tests/npc-drain-table.test.mjs tests/npc-drain.test.mjs tests/npc-drain-variants-wiring.test.mjs` plus the whole-scripts scan guards (`readdirSync(scripts)` tests; the dispatcher's list of about 31, one flock-guarded run), and `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one new import in `combat-leaves-3.mjs`); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6: Commit** (`#2944: call the helpless-target predicate from drainCandidates and the Requirements gate`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): a live-shaped combat with an NPC user, a Grabbed enemy in reach, an unconscious ally in reach, a prone enemy in reach, a Grabbed enemy out of reach; the case is true for the first, false when only the ally, the prone enemy or the out-of-reach enemy exist, false with no combat; and a characterization test that `drainCandidates` for the existing drain slice returns the same ordered `target.id`s as before the change (the expected lists are copied from running the unchanged code once, noted in the test). FAIL on the new case.
+- [x] **Step 2: Make the two edits.**
+- [x] **Step 3: Run:** `npx vitest run tests/npc-helpless-target-wiring.test.mjs tests/npc-helpless-target.test.mjs tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs tests/npc-drain-table.test.mjs tests/npc-drain.test.mjs tests/npc-drain-variants-wiring.test.mjs` plus the whole-scripts scan guards (`readdirSync(scripts)` tests; the dispatcher's list of about 31, one flock-guarded run), and `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one new import in `combat-leaves-3.mjs`); `docs/architecture.md` changes in this PR.
+- [x] **Step 6: Commit** (`#2944: call the helpless-target predicate from drainCandidates and the Requirements gate`).
 
 ---
 

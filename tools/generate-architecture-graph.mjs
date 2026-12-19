@@ -180,6 +180,7 @@ const GROUPS = [
         "scripts/npc-spell-weapon-riders.mjs",
         "scripts/npc-drain.mjs",
         "scripts/npc-drain-apply.mjs",
+        "scripts/npc-helpless-target.mjs", // #2944
         "scripts/npc-grab-save.mjs",
         "scripts/npc-grab-save-apply.mjs",
         "scripts/npc-blood-drain-apply.mjs", // #2367
