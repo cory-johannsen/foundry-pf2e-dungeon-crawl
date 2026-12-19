@@ -18,10 +18,12 @@ export const ENDED_BY_FAMILY = "endedBy";
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 
 /** OWNER APPROVAL NEEDED: rows whose Escape DC the text does not state. Amber Strikes' Crystallize says "until it Escapes" with no DC; the row uses the
- * ability's own save DC (48), which is a reading, so only the rows listed here may carry `escape.assumed`. */
+ * ability's own save DC (48), which is a reading, so only the rows listed here may carry `escape.assumed`. Evidence (dispatcher-accepted): the pack's own
+ * convention is that the Escape DC equals the ability's save DC (Ravenous Earthunholy writes `/act escape dc=30`, equal to its save DC 30). */
 export const ASSUMED_ESCAPE_KEYS = Object.freeze(["ended-by|amber-strikes|sorvuth-ka-086e"]);
 /** OWNER APPROVAL NEEDED: rows whose range the text does not state, with the range (feet) the module offers them at. Ravenous Earthunholy says
- * "a mound of grave soil to well up at a creature's feet" with no range; 30 feet is the range of the sibling Viscous Choke and Hydraulic Asphyxiation. */
+ * "a mound of grave soil to well up at a creature's feet" with no range; 30 feet is the range of the sibling Viscous Choke and Hydraulic Asphyxiation.
+ * The text is silent, so any value is an assumption the owner may change (named here and in the entry notes and the PR). */
 export const ASSUMED_RANGE_FEET = Object.freeze({ "ended-by|ravenous-earthunholy|urglid-12f0": 30 });
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

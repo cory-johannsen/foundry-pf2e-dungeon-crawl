@@ -174,6 +174,7 @@
       },
       "options": null,
       "gmNotes": [
+        "Ravenous Earthunholy: the text states no range (\"at a creature's feet\"), so the module offers it at the named assumed 30 feet (ASSUMED_RANGE_FEET); the owner may change it.",
         "Ravenous Earthunholy: a creature restrained by this ability for 3 rounds is buried 6 feet deep and begins suffocating within 1 minute; a buried creature must be dug up to be freed (Burial, GM Core). Burial has no model: track it by hand.",
         "A creature slain by Ravenous Earth rises as a Ghoul the next midnight (the module does not raise it)."
       ],
