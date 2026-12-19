@@ -311,6 +311,7 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
           const after = within(centerNow, creature.token);
           if (!after) {
             if (inside.delete(key)) await persist();
+            await releaseHeld(combat, { creatureId: creature.id, bearerId: bearer.id }, deps);
             continue;
           }
           if (inside.has(key)) continue;
@@ -328,5 +329,152 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: aura entry check failed:`, err?.message ?? err);
+  }
+}
+
+// ---- turn start, end-of-turn re-save and the hold (Task 4) ---------------------------------------------------------------
+
+const combatantById = (combat, id) => Array.from(combat?.combatants ?? []).find((c) => c.id === id) ?? null;
+const heldOf = (combat) => asArray(combat?.getFlag?.(MODULE_ID, HELD_FLAG)).filter((h) => h && typeof h === "object" && h.creatureId && h.bearerId);
+const rowFor = (table, key) => table.find((e) => e.key === key) ?? null;
+const actionFor = (bearer, entry, table) => actionItemsOf(bearer.actor).find((i) => matchAuraEnterEntry(table, i) === entry) ?? null;
+
+/** Whether a hold record matches `filter` (`{ creatureId?, bearerId? }` both must match when both are given, or `{ all: true }`; empty matches nothing). */
+const matchesFilter = (h, f) => !!f && (f.all === true || ((f.creatureId !== undefined || f.bearerId !== undefined) && (f.creatureId === undefined || h.creatureId === f.creatureId) && (f.bearerId === undefined || h.bearerId === f.bearerId)));
+
+/** Removes pull markers: by creature, by bearer or all. Never throws. */
+export async function clearPullMarkers(combat, filter) {
+  try {
+    const markers = combat?.getFlag?.(MODULE_ID, PULL_FLAG);
+    if (!markers || typeof markers !== "object" || Array.isArray(markers) || !filter) return;
+    const kept = Object.fromEntries(Object.entries(markers).filter(([id, m]) => !(filter.all === true || (filter.creatureId !== undefined && id === filter.creatureId) || (filter.bearerId !== undefined && m?.bearerId === filter.bearerId))));
+    if (Object.keys(kept).length !== Object.keys(markers).length) await writeFlag(combat, PULL_FLAG, kept);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2545: clearing the pull markers failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Lifts the holds matching `filter` (`{ creatureId }`, `{ bearerId }`, both, or `{ all: true }`): removes the aura's own Dazzled (the one flagged with
+ * the row's `sourceFamily` and the warden's actor id, so another source's Dazzled stays) through `deps.removeCondition(creature, slug, { sourceFamily,
+ * sourceActorId })`, drops the records and clears the creature's pull marker. GM client and module combats only. Never throws (at combat end
+ * the flag writes may fail).
+ */
+export async function releaseHeld(combat, filter, deps) {
+  try {
+    if (!combat || !deps.isActiveGm() || !deps.isModuleCombat(combat)) return;
+    const all = heldOf(combat);
+    const gone = all.filter((h) => matchesFilter(h, filter));
+    if (!gone.length) return;
+    const table = deps.table ?? getAuraEnterTable();
+    for (const h of gone) {
+      try {
+        const creature = combatantById(combat, h.creatureId);
+        const bearer = combatantById(combat, h.bearerId);
+        const family = rowFor(table, h.entryKey)?.degrees?.criticalFailure?.conditions?.find((c) => c.whileInAura)?.sourceFamily ?? IMMUNITY_SLUG;
+        if (creature) await deps.removeCondition(creature, "dazzled", { sourceFamily: family, sourceActorId: bearer?.actor?.id });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2545: lifting the hold on ${h.creatureId} failed:`, err?.message ?? err);
+      }
+    }
+    try {
+      await writeFlag(combat, HELD_FLAG, all.filter((h) => !gone.includes(h)));
+      for (const h of gone) {
+        const m = combat.getFlag?.(MODULE_ID, PULL_FLAG)?.[h.creatureId];
+        if (m?.kind === "eachTurn" && m.bearerId === h.bearerId) await clearPullMarkers(combat, { creatureId: h.creatureId });
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2545: clearing the hold records failed:`, err?.message ?? err);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2545: releasing holds failed:`, err?.message ?? err);
+  }
+}
+
+/** The shared gate: GM client, module combat, started combat, a living creature with a token. */
+function gate(combat, creature, deps) {
+  return !!combat?.started && !!creature && !creature.isDefeated && !!creature.token && deps.isActiveGm() && deps.isModuleCombat(combat);
+}
+
+/** What a hold needs to be judged: its warden, row, item; null when the warden is gone or defeated, or the item no longer matches the row. */
+function holdContext(combat, h, table) {
+  const bearer = combatantById(combat, h.bearerId);
+  if (!bearer || bearer.isDefeated || !bearer.token) return null;
+  const entry = rowFor(table, h.entryKey);
+  const item = entry ? actionFor(bearer, entry, table) : null;
+  return item && auraOn(entry, bearer.actor) ? { bearer, entry, item } : null;
+}
+
+const stillInside = (bearer, entry, creature, deps) => inAura(deps.distanceFeet(deps.auraCenterOf(bearer), creature.token), { radiusFeet: effectiveRadiusFeet(entry, bearer.actor) });
+
+/**
+ * #2545: `combatant`'s turn just began. For each critical-failure hold on it: a warden that is gone, a creature that left the radius or an
+ * item that no longer matches releases it; an immune creature is left alone; otherwise the eachTurn marker and its card line are posted again
+ * (the first action of the turn must move toward the warden; the module does not force it). No save is rolled here. Never throws.
+ */
+export async function runAuraTurnStart(combat, combatant, deps) {
+  try {
+    if (!gate(combat, combatant, deps)) return;
+    const table = deps.table ?? getAuraEnterTable();
+    if (!table.length) return;
+    for (const h of heldOf(combat).filter((x) => x.creatureId === combatant.id)) {
+      try {
+        const ctx = holdContext(combat, h, table);
+        if (!ctx || !stillInside(ctx.bearer, ctx.entry, combatant, deps)) {
+          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
+          continue;
+        }
+        if (isImmune(combatant, ctx.bearer, deps)) continue;
+        const pull = await postPull(combat, ctx.bearer, combatant, "eachTurn");
+        const card = { bearer: ctx.bearer.name, aura: ctx.item.name, creature: combatant.name, outcome: null, pull, terrain: null };
+        await deps.chatLine({ ...card, html: `<p><strong>${esc(ctx.bearer.name)}</strong>: ${esc(ctx.item.name)}: ${esc(pull)}.</p>` });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2545: the turn-start pull for ${combatant.name} failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2545: aura turn start failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #2545: `combatant`'s turn just ended (`ended` is `{ round, turn }` of that turn, default `combat.previous`). Its failure `next` marker is cleared
+ * (unless it was posted during this very turn, which is not its next turn). Each critical-failure hold on it: a gone warden, a creature outside the
+ * radius, an immune creature or an unmatched item releases it without a roll; otherwise it rolls the save again: a success or critical success
+ * releases it and writes the 24 hour window, a failure or critical failure keeps it. Never throws.
+ */
+export async function runAuraTurnEnd(combat, combatant, deps, ended = combat?.previous) {
+  try {
+    if (!gate(combat, combatant, deps)) return;
+    const table = deps.table ?? getAuraEnterTable();
+    if (!table.length) return;
+    const marker = combat.getFlag?.(MODULE_ID, PULL_FLAG)?.[combatant.id];
+    if (marker?.kind === "next" && !(marker.round === ended?.round && marker.turn === ended?.turn)) await clearPullMarkers(combat, { creatureId: combatant.id });
+    for (const h of heldOf(combat).filter((x) => x.creatureId === combatant.id)) {
+      try {
+        const ctx = holdContext(combat, h, table);
+        if (!ctx || !stillInside(ctx.bearer, ctx.entry, combatant, deps) || isImmune(combatant, ctx.bearer, deps)) {
+          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
+          continue;
+        }
+        const { bearer, entry, item } = ctx;
+        const outcome = await deps.rollNpcAbilitySave(bearer, combatant, item, { save: entry.save.stat, dc: entry.save.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [] });
+        if (!outcome) {
+          await deps.whisperGm(`<p>${esc(combatant.name)}: ${esc(item.name)} ${entry.save.stat} DC ${entry.save.dc}: no save result -- end the effect by hand if it succeeds.</p>`);
+          continue;
+        }
+        const ends = outcome === "success" || outcome === "criticalSuccess";
+        if (ends) {
+          await releaseHeld(combat, { creatureId: h.creatureId, bearerId: h.bearerId }, deps);
+          await deps.writeImmunity(combatant, bearer, entry.immunitySeconds, item);
+        }
+        const card = { bearer: bearer.name, aura: item.name, creature: combatant.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: ends ? "the effect ends" : "still held", pull: null, terrain: null };
+        await deps.chatLine({ ...card, html: renderEntryCard(card) });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2545: the end-of-turn save for ${combatant.name} failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2545: aura turn end failed:`, err?.message ?? err);
   }
 }

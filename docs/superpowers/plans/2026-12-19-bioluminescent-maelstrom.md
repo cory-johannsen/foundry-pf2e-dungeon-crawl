@@ -108,10 +108,10 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Consumes: Task 3's deps and records; `deps.removeCondition(creature, slug, { sourceFamily }) -> Promise<boolean>` (removes only the module's flagged `dazzled`).
 - Produces: `runAuraTurnStart(combat, combatant, deps)` (a held creature still inside gets the marker and card line; a held creature found outside is released); `runAuraTurnEnd(combat, combatant, deps)` (a held, non-immune creature rolls the save; success releases and writes the window; any other result keeps the hold; the failure-case `next` marker of the creature that just finished its turn is cleared); `releaseHeld(combat, filter, deps)` (`filter` = `{ creatureId } | { bearerId } | { all: true }`; removes the module's Dazzled and the records).
 
-- [ ] **Step 1: Write the failing tests:** (a) held and inside at turn start: the `eachTurn` marker and a card line, no save; (b) held, immune: nothing at turn start and release at turn end without a roll; (c) turn end: success releases (Dazzled removed, record gone, window written), failure keeps the hold, critical failure keeps it; (d) release removes the module's `dazzled` but leaves a second `dazzled` from another `sourceFamily` untouched; (e) `releaseHeld({ bearerId })` when the warden is defeated lifts every hold on it; (f) `releaseHeld({ all: true })` at combat end; (g) a creature found outside the radius at turn start is released; (h) a non-module combat, non-GM client and unreadable records run nothing. FAIL.
-- [ ] **Step 2: Implement.** The `updateToken` entry check (Task 3) also calls `releaseHeld` for a held creature found outside after a move of either token.
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2545: the critical-failure hold`).
+- [x] **Step 1: Write the failing tests:** (a) held and inside at turn start: the `eachTurn` marker and a card line, no save; (b) held, immune: nothing at turn start and release at turn end without a roll; (c) turn end: success releases (Dazzled removed, record gone, window written), failure keeps the hold, critical failure keeps it; (d) release removes the module's `dazzled` but leaves a second `dazzled` from another `sourceFamily` untouched; (e) `releaseHeld({ bearerId })` when the warden is defeated lifts every hold on it; (f) `releaseHeld({ all: true })` at combat end; (g) a creature found outside the radius at turn start is released; (h) a non-module combat, non-GM client and unreadable records run nothing. FAIL.
+- [x] **Step 2: Implement.** The `updateToken` entry check (Task 3) also calls `releaseHeld` for a held creature found outside after a move of either token.
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2545: the critical-failure hold`).
 
 ### Task 5: Wiring and live check
 
