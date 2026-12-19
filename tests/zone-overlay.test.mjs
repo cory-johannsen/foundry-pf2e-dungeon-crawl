@@ -10,7 +10,38 @@ import { zoneOverlaySvg, renderOverlay, sceneFrame } from "../tools/zone-overlay
 
 const TOOL = new URL("../tools/zone-overlay.mjs", import.meta.url).pathname;
 const entry = (zones) => parseCatalogueWithProblems([{ id: "m", label: "Map M", file: "assets/encounter-maps/m.webp", environments: ["forest"], forbiddenZones: zones }]).maps[0];
+const terrainEntry = (terrainZones, forbiddenZones) => parseCatalogueWithProblems([{ id: "m", label: "Map M", file: "assets/encounter-maps/m.webp", environments: ["forest"], terrainZones, forbiddenZones }]).maps[0];
 const count = (s, re) => (s.match(re) ?? []).length;
+
+describe("terrain zones in the overlay (#2740)", () => {
+  const dim = { width: 960, height: 512, gridSize: 64 };
+  it("draws one terrain-zone element per zone at scaled coordinates, coloured by kind and depth", () => {
+    const svg = zoneOverlaySvg(terrainEntry([
+      { kind: "difficult", x: 2, y: 3, w: 4, h: 2 }, { kind: "greater-difficult", x: 1, y: 1, w: 1, h: 1 },
+      { kind: "water", depth: "shallow", x: 5, y: 5, w: 1, h: 1 }, { kind: "water", depth: "deep", x: 7, y: 7, w: 1, h: 1 },
+    ]), dim);
+    expect(count(svg, /class="terrain-zone"/g)).toBe(4);
+    expect(svg).toMatch(/<rect class="terrain-zone"[^>]* x="64" y="96" width="128" height="64"/);
+    expect(svg).toContain('fill="#b8862b"');
+    expect(svg).toContain('fill="#a14a1e"');
+    expect(svg).toContain('fill="#6fb1e8"');
+    expect(svg).toContain('fill="#1d4a8a"');
+  });
+  it("labels T<index>: <kind> <depth>: <note>, escaped", () => {
+    const svg = zoneOverlaySvg(terrainEntry([{ kind: "water", depth: "deep", x: 1, y: 1, w: 2, h: 2, note: "a <b>" }]), dim);
+    expect(svg).toContain("T0: water deep: a &lt;b&gt;");
+    expect(svg).not.toContain("<b>");
+  });
+  it("a polygon terrain zone is a polygon element", () => {
+    expect(zoneOverlaySvg(terrainEntry([{ kind: "difficult", points: [[1, 1], [5, 1], [3, 4]] }]), dim)).toMatch(/<polygon class="terrain-zone"[^>]* points="32,32 160,32 96,128"/);
+  });
+  it("forbidden zones are still drawn exactly as before beside terrain zones", () => {
+    const f = [{ x: 2, y: 3, w: 4, h: 2 }];
+    const without = zoneOverlaySvg(terrainEntry(undefined, f), dim);
+    const withT = zoneOverlaySvg(terrainEntry([{ kind: "difficult", x: 9, y: 9, w: 1, h: 1 }], f), dim);
+    expect(withT).toContain(without.replace("</svg>", ""));
+  });
+});
 
 describe("zoneOverlaySvg", () => {
   it("draws a rectangle at scaled coordinates (500 px wide = 1920 scene px / 3.84)", () => {

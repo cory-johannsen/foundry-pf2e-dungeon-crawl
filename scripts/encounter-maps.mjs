@@ -38,6 +38,26 @@ function parseZone(z) {
   return { kind: "rect", x, y, w, h, walls, ...note };
 }
 
+/** #2740: the terrain an encounter map zone can author. */
+export const TERRAIN_ZONE_KINDS = ["difficult", "greater-difficult", "water"];
+const WATER_DEPTHS = ["shallow", "deep"];
+
+/** One authored terrain zone -> a normalized zone (`zoneKind` is the terrain, `kind` stays the geometry), or a reason string. Never throws. */
+function parseTerrainZone(z) {
+  if (!z || typeof z !== "object" || Array.isArray(z)) return "is not an object";
+  if ("walls" in z) return "has a walls value (terrain zones never make walls)";
+  if (!TERRAIN_ZONE_KINDS.includes(z.kind)) return `has a kind that is not ${TERRAIN_ZONE_KINDS.join(", ")}`;
+  if ("depth" in z) {
+    if (z.kind !== "water") return "has a depth on a zone that is not water";
+    if (!WATER_DEPTHS.includes(z.depth)) return `has a depth that is not ${WATER_DEPTHS.join(" or ")}`;
+  }
+  const { kind: zoneKind, depth, ...geometry } = z;
+  const parsed = parseZone(geometry);
+  if (typeof parsed === "string") return parsed;
+  const { walls: _walls, ...rest } = parsed;
+  return { ...rest, zoneKind, ...(depth ? { depth } : {}) };
+}
+
 /**
  * Parse raw catalogue JSON into MapEntry[] plus the problems found (#1928). Drops malformed entries and unknown
  * Environments; a bad forbidden zone drops only that zone (each reported as `map <id>: forbidden zone <index>[ (<note>)]: <reason>`).
@@ -65,6 +85,19 @@ export function parseCatalogueWithProblems(raw) {
         });
       }
     }
+    const terrainZones = [];
+    if (e.terrainZones !== undefined) {
+      if (!Array.isArray(e.terrainZones)) problems.push(`map ${id}: terrainZones is not an array; ignored`);
+      else {
+        e.terrainZones.forEach((z, index) => {
+          const parsed = parseTerrainZone(z);
+          if (typeof parsed === "string") {
+            const note = typeof z?.note === "string" && z.note.trim() ? ` (${z.note.trim()})` : "";
+            problems.push(`map ${id}: terrain zone ${index}${note}: ${parsed}`); // #2740
+          } else terrainZones.push(parsed);
+        });
+      }
+    }
     maps.push({
       id,
       label: typeof e.label === "string" && e.label ? e.label : id,
@@ -72,6 +105,7 @@ export function parseCatalogueWithProblems(raw) {
       environments,
       axis: e.axis === "horizontal" || e.axis === "vertical" ? e.axis : null,
       forbiddenZones,
+      terrainZones,
     });
   }
   return { maps, problems };
@@ -103,6 +137,34 @@ export function buildForbiddenRegionData(map, { gridSize = 64, behaviorType = "p
       behaviors: [{ type: behaviorType, name, system: { kind: "forbidden" } }],
       flags: { [moduleId]: { encounterForbiddenZone: { mapId: map.id, index } } },
     };
+  });
+}
+
+const TERRAIN_ZONE_STYLE = {
+  difficult: { prefix: "Difficult", color: "#b8862b" },
+  "greater-difficult": { prefix: "Greater difficult", color: "#a14a1e" },
+  water: { prefix: "Water", color: "#2f6fb5" },
+};
+
+/**
+ * #2740: Region creation data (pixels) for a map's terrain zones. Difficulty is the system's `environmentFeature` behaviour
+ * (`system.terrain.difficult` 1 or 2); water is this module's Terrain behaviour at kind "water" (`submerged` for deep), so
+ * `terrainAt` and the swim rules read them with no code of their own. Pure; `[]` for a map without zones. Each Region carries
+ * `encounterTerrainZone: { mapId, index }` (the index in the authored array).
+ */
+export function buildTerrainZoneRegionData(map, { gridSize = 64, terrainBehaviorType = "pf2e-dungeon-crawl.terrain", moduleId = "pf2e-dungeon-crawl" } = {}) {
+  const zones = Array.isArray(map?.terrainZones) ? map.terrainZones : [];
+  const px = (cells) => cells * gridSize;
+  return zones.map((zone, index) => {
+    const style = TERRAIN_ZONE_STYLE[zone.zoneKind];
+    const name = `${style.prefix}: ${zone.note || map.label || map.id}`;
+    const shape = zone.kind === "polygon"
+      ? { type: "polygon", points: zone.points.flatMap(([x, y]) => [px(x), px(y)]), hole: false }
+      : { type: "rectangle", x: px(zone.x), y: px(zone.y), width: px(zone.w), height: px(zone.h), rotation: 0, hole: false };
+    const behavior = zone.zoneKind === "water"
+      ? { type: terrainBehaviorType, name, system: { kind: "water", submerged: zone.depth === "deep" } }
+      : { type: "environmentFeature", name, system: { terrain: { difficult: zone.zoneKind === "greater-difficult" ? 2 : 1 } } };
+    return { name, color: style.color, visibility: 2, shapes: [shape], behaviors: [behavior], flags: { [moduleId]: { encounterTerrainZone: { mapId: map.id, index } } } };
   });
 }
 
