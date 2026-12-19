@@ -78,10 +78,10 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Modify: `data/npc-aura-enter-table.json` (the row above, with `reviewer` quoting the pack text and the live gate's findings, and `approvedBy`)
 - Test: `tests/npc-aura-enter-table.test.mjs` (add), `tests/npc-aura-enter-shipped.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests:** the shipped table validates with no problems and has exactly one entry whose `fixture` equals its own name and hash; its hash equals `descriptionHash` of the Maelstrom item read from the pack (`~/pf2e-data/packs/pf2e/howl-of-the-wild-bestiary/warden-of-oceans-and-rivers.json`, skipped when the pack is absent, as the neighbouring shipped-table tests do); changing a pack word makes `matchAuraEnterEntry` return null. FAIL.
-- [ ] **Step 2: Add the row.** The row is an **owner-approval point (umbrella #1613 / this ticket):** the plan lists it; the dispatcher has the owner see the row before the worker merges it.
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2545: Bioluminescent Maelstrom row`).
+- [x] **Step 1: Write the failing tests:** the shipped table validates with no problems and has exactly one entry whose `fixture` equals its own name and hash; its hash equals `descriptionHash` of the Maelstrom item read from the pack (`~/pf2e-data/packs/pf2e/howl-of-the-wild-bestiary/warden-of-oceans-and-rivers.json`, skipped when the pack is absent, as the neighbouring shipped-table tests do); changing a pack word makes `matchAuraEnterEntry` return null. FAIL.
+- [x] **Step 2: Add the row.** The row is an **owner-approval point (umbrella #1613 / this ticket):** the plan lists it; the dispatcher has the owner see the row before the worker merges it.
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2545: Bioluminescent Maelstrom row`).
 
 ### Task 3: The entry check
 
