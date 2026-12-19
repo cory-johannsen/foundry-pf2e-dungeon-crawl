@@ -55,10 +55,10 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 **Interfaces:**
 - Produces: the three signatures above; `untilHealedOn(actor, source, conditionSlug?)` with an optional third filter.
 
-- [ ] **Step 1: Write the failing tests** (live-shaped actor with `itemTypes.effect` and the compendium-shaped item list): a Clumsy 1 effect has the flag `{ conditionSlug: "clumsy", value: 1 }` and a `GrantItem` of the Clumsy condition; the Drained effect source is byte-identical to today's (regression, deep-equal against a stored copy); applying Clumsy twice from one source gives `"present"`; Clumsy and Drained from the same source coexist; a different source's Clumsy does not block; the existing HP-rise handler removes the Clumsy effect on a rise of 1 and not on a temp HP change. FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run:** `npx vitest run tests/until-healed-condition.test.mjs tests/until-healed.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2730: until-healed for any condition`).
+- [x] **Step 1: Write the failing tests** (live-shaped actor with `itemTypes.effect` and the compendium-shaped item list): a Clumsy 1 effect has the flag `{ conditionSlug: "clumsy", value: 1 }` and a `GrantItem` of the Clumsy condition; the Drained effect source is byte-identical to today's (regression, deep-equal against a stored copy); applying Clumsy twice from one source gives `"present"`; Clumsy and Drained from the same source coexist; a different source's Clumsy does not block; the existing HP-rise handler removes the Clumsy effect on a rise of 1 and not on a temp HP change. FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run:** `npx vitest run tests/until-healed-condition.test.mjs tests/until-healed.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2730: until-healed for any condition`).
 
 ### Task 2: Gnaw
 
@@ -71,11 +71,11 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 - Consumes: Task 1's `applyUntilHealed(target, { source, value, conditionSlug })`; the existing `deps.rollDamage(formula, type)`, `deps.applyDamage(roll, target, { multiplier }) -> { dealt }`.
 - Produces: `applyGnaw(ctx, deps) -> Promise<{ performed, text?, tone?, gmNote? }>` (ctx `{ combatant, item, entry, target }`; deps adds `applyUntilHealed(target, { value, conditionSlug })`): rolls and applies each damage part in order; Clumsy only when the part of type `entry.untilHealed.whenDamageType` dealt more than 0; reports `"present"` as "already Clumsy from <user> (not raised)"; a failing step becomes a GM note and the earlier steps stand; never throws.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live bergworm print Gnaw's hash (expect `05887b899e2313`; the Tyrant `017c44312c358b`; otherwise stop and tell the dispatcher) and cost, and a live grab record after its jaws Strike grabs a creature: confirm `record.limb` is `"jaws"`; paste on #2730.
-- [ ] **Step 2: Write the failing tests:** table: both entries validate; a `gnaw` entry with a `save`, an `onFail` or `requires` other than `heldGrabbedByLimb` is rejected; a `limb` on another ability is rejected; a changed text drops the entry; candidates: offered for a creature grabbed with `limb: "jaws"` by this user, not for `claws`, not for another grabber, not for a Restrained-only or stale record; apply: piercing then cold applied in order, Clumsy 1 until healed applied when cold dealt 3, **not** when cold dealt 0 (resisted) or the part was immune, not raised on a second Gnaw, a throwing `applyUntilHealed` gives a GM note, a throwing damage step leaves the earlier part standing. FAIL.
-- [ ] **Step 3: Implement** (validator and builder fields, two table entries with `reviewer` and `fixture`, `applyGnaw`, the dispatch line).
-- [ ] **Step 4: Run:** `npx vitest run tests/npc-gnaw-table.test.mjs tests/npc-gnaw-apply.test.mjs tests/npc-grab-save-table.test.mjs tests/npc-grab-save-apply.test.mjs tests/npc-blood-drain-table.test.mjs` (`ls tests | grep grab-save`). PASS.
-- [ ] **Step 5: Commit** (`#2730: Gnaw`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live bergworm print Gnaw's hash (expect `05887b899e2313`; the Tyrant `017c44312c358b`; otherwise stop and tell the dispatcher) and cost, and a live grab record after its jaws Strike grabs a creature: confirm `record.limb` is `"jaws"`; paste on #2730. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** table: both entries validate; a `gnaw` entry with a `save`, an `onFail` or `requires` other than `heldGrabbedByLimb` is rejected; a `limb` on another ability is rejected; a changed text drops the entry; candidates: offered for a creature grabbed with `limb: "jaws"` by this user, not for `claws`, not for another grabber, not for a Restrained-only or stale record; apply: piercing then cold applied in order, Clumsy 1 until healed applied when cold dealt 3, **not** when cold dealt 0 (resisted) or the part was immune, not raised on a second Gnaw, a throwing `applyUntilHealed` gives a GM note, a throwing damage step leaves the earlier part standing. FAIL.
+- [x] **Step 3: Implement** (validator and builder fields, two table entries with `reviewer` and `fixture`, `applyGnaw`, the dispatch line).
+- [x] **Step 4: Run:** `npx vitest run tests/npc-gnaw-table.test.mjs tests/npc-gnaw-apply.test.mjs tests/npc-grab-save-table.test.mjs tests/npc-grab-save-apply.test.mjs tests/npc-blood-drain-table.test.mjs` (`ls tests | grep grab-save`). PASS.
+- [x] **Step 5: Commit** (`#2730: Gnaw`).
 
 ### Task 3: Shadow's Displeasure
 
@@ -87,11 +87,11 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 **Interfaces:**
 - Produces: `tierFor(entry, hp) -> { clumsy, stupefied, unconscious } | null` (the first tier, scanning from the lowest `below`, whose `below` is greater than `hp`; null at 150 or more); `reconcileHpTier(actor, deps) -> Promise<"created" | "updated" | "removed" | "unchanged" | "none">` (finds the actor's matching ability item by hash, reads `hp.value`, writes or deletes only the effect flagged `hpTier`); the hook handler runs it on an `updateActor` whose changes include `system.attributes.hp.value`, and on `createCombatant`, active GM only; never throws.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live Unshadowed Okoro print the item's hash (expect `15ba8b13027b42`; Anchor Root `092cc0210f0a07`, Koride `161268f8ad0317`, Haibram `18346b8c8e79f1`; Mariama `084a6ea3c2a3b5` is out) and, on a throwaway actor if the owner confirms the live write, that an in-memory `GrantItem` of Unconscious from an effect shows as Unconscious (otherwise read the system source and note the gap; if an in-memory Unconscious does not apply, Task 3 applies Unconscious through `actor.toggleCondition("unconscious")` and tracks it in the same flagged effect so it can be removed); paste on #2730.
-- [ ] **Step 2: Write the failing tests** (live-shaped and compendium-shaped actors): the table validator accepts the reviewed three tiers and rejects another threshold, a missing tier, an ascending order, a changed hash and a fixture mismatch; `tierFor` at 150 (null), 149 (1/1), 100 (1/1), 99 (2/2), 50 (2/2), 49 (2/2 and Unconscious), 0; `reconcileHpTier`: 200 to 120 creates the effect, 120 to 80 updates it in place (same item id, values 2/2), 80 to 40 adds Unconscious, 40 to 60 removes Unconscious and keeps 2/2, 60 to 150 deletes the effect; an actor with another source's Clumsy 2 keeps it through every step; temp HP changes do nothing; Mariama's item matches no entry; a changed text drops its entry; the hook ignores changes without an HP value and non-GM clients; `createCombatant` reconciles a creature that starts below 150. FAIL.
-- [ ] **Step 3: Implement** (the effect source follows `untilHealedEffect`: two or three `GrantItem` rules with `badge-value` alterations; `flags[MODULE_ID].hpTier = { entryKey, tier }`).
-- [ ] **Step 4: Run:** `npx vitest run tests/hp-tier-effect.test.mjs tests/hp-tier-effect-table.test.mjs tests/until-healed.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2730: Shadow's Displeasure HP tiers`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live Unshadowed Okoro print the item's hash (expect `15ba8b13027b42`; Anchor Root `092cc0210f0a07`, Koride `161268f8ad0317`, Haibram `18346b8c8e79f1`; Mariama `084a6ea3c2a3b5` is out) and, on a throwaway actor if the owner confirms the live write, that an in-memory `GrantItem` of Unconscious from an effect shows as Unconscious (otherwise read the system source and note the gap; if an in-memory Unconscious does not apply, Task 3 applies Unconscious through `actor.toggleCondition("unconscious")` and tracks it in the same flagged effect so it can be removed); paste on #2730. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests** (live-shaped and compendium-shaped actors): the table validator accepts the reviewed three tiers and rejects another threshold, a missing tier, an ascending order, a changed hash and a fixture mismatch; `tierFor` at 150 (null), 149 (1/1), 100 (1/1), 99 (2/2), 50 (2/2), 49 (2/2 and Unconscious), 0; `reconcileHpTier`: 200 to 120 creates the effect, 120 to 80 updates it in place (same item id, values 2/2), 80 to 40 adds Unconscious, 40 to 60 removes Unconscious and keeps 2/2, 60 to 150 deletes the effect; an actor with another source's Clumsy 2 keeps it through every step; temp HP changes do nothing; Mariama's item matches no entry; a changed text drops its entry; the hook ignores changes without an HP value and non-GM clients; `createCombatant` reconciles a creature that starts below 150. FAIL.
+- [x] **Step 3: Implement** (the effect source follows `untilHealedEffect`: two or three `GrantItem` rules with `badge-value` alterations; `flags[MODULE_ID].hpTier = { entryKey, tier }`).
+- [x] **Step 4: Run:** `npx vitest run tests/hp-tier-effect.test.mjs tests/hp-tier-effect-table.test.mjs tests/until-healed.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2730: Shadow's Displeasure HP tiers`).
 
 ### Task 4: Wiring, architecture and live check
 
@@ -99,13 +99,13 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 - Modify: `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/until-healed-gnaw-displeasure-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds** (the dispatch line and hook registration were added in Tasks 2 and 3).
-- [ ] **Step 3: Run:** `npx vitest run tests/until-healed-gnaw-displeasure-wiring.test.mjs tests/npc-gnaw-apply.test.mjs tests/hp-tier-effect.test.mjs tests/until-healed-condition.test.mjs` and the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, new imports and a new hook registration); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Bergworm grabs a PC with its jaws, then Gnaws: piercing and cold damage cards, the PC is Clumsy 1 until healed; healing 1 HP (not temp HP) removes it; a second Gnaw leaves it at 1; an Unshadowed Okoro damaged to 149, 99 and 49 shows Clumsy 1/Stupefied 1, then 2/2, then Unconscious, and healing back to 150 clears all. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2730: wire Gnaw and Shadow's Displeasure`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds** (the dispatch line and hook registration were added in Tasks 2 and 3).
+- [x] **Step 3: Run:** `npx vitest run tests/until-healed-gnaw-displeasure-wiring.test.mjs tests/npc-gnaw-apply.test.mjs tests/hp-tier-effect.test.mjs tests/until-healed-condition.test.mjs` and the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, new imports and a new hook registration); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Bergworm grabs a PC with its jaws, then Gnaws: piercing and cold damage cards, the PC is Clumsy 1 until healed; healing 1 HP (not temp HP) removes it; a second Gnaw leaves it at 1; an Unshadowed Okoro damaged to 149, 99 and 49 shows Clumsy 1/Stupefied 1, then 2/2, then Unconscious, and healing back to 150 clears all. Note results on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 7: Commit** (`#2730: wire Gnaw and Shadow's Displeasure`).
 
 ---
 

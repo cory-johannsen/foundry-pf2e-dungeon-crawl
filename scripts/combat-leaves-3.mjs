@@ -2143,6 +2143,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
     combatant, entry, pool,
     deps: {
       heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
+      heldLimbs: (user) => currentGrabTargets(combat, user).map((g) => ({ id: g.target.id, limb: g.record?.limb ?? null })), // #2730: Gnaw needs the jaws grab
       hasCondition: actorHasCondition,
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
       adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"

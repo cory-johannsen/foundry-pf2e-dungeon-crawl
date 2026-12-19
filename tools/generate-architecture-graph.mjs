@@ -185,6 +185,9 @@ const GROUPS = [
         "scripts/npc-grab-save-apply.mjs",
         "scripts/npc-blood-drain-apply.mjs", // #2367
         "scripts/until-healed.mjs", // #2367
+        "scripts/npc-gnaw.mjs", // #2730
+        "scripts/npc-gnaw-apply.mjs", // #2730
+        "scripts/hp-tier-effect.mjs", // #2730
         "scripts/blood-target.mjs", // #2368
         "scripts/npc-drain-variants.mjs", // #2369
         "scripts/npc-drain-variants-apply.mjs", // #2369

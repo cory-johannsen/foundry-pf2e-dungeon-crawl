@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-hp-tier-effects.json (#2730)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "tier": {
+      "type": "object",
+      "required": ["below", "clumsy", "stupefied"],
+      "additionalProperties": false,
+      "properties": {
+        "below": { "type": "integer", "minimum": 1 },
+        "clumsy": { "type": "integer", "minimum": 1 },
+        "stupefied": { "type": "integer", "minimum": 1 },
+        "unconscious": { "const": true }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "tiers", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^hp-tier\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "tiers": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "$ref": "#/definitions/tier" },
+          "description": "Exactly the reviewed tiers, descending: below 150 (1/1), below 100 (2/2), below 50 (2/2 and Unconscious); the runtime validator pins the numbers."
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    }
+  }
+}

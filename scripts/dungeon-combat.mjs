@@ -13457,7 +13457,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
         return false;
       }
     },
-    applyUntilHealed: (victim, value) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value }), // #2367
+    applyUntilHealed: (victim, value, conditionSlug) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value, conditionSlug }), // #2367, #2730: Gnaw's Clumsy (undefined: Drained)
     grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
     targetHasTrait, // #2367
     // #2369: the Drain Blood variants (npc-drain-variants-apply.mjs): each held creature rolls its own save; the held list is read fresh at resolution.

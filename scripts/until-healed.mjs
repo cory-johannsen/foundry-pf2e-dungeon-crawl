@@ -32,15 +32,24 @@ export function untilHealedSource(combatant) {
   return { actorId: combatant?.actor?.id ?? combatant?.actorId ?? null, tokenId: combatant?.tokenId ?? combatant?.token?.id ?? null, name: combatant?.name ?? combatant?.actor?.name ?? null };
 }
 
-/** The effect item source granting `conditionSlug` (Drained) at `value` until healed. `source`: { actorId, tokenId, name }. */
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
+/**
+ * The effect item source granting `conditionSlug` (Drained by default; #2730: any condition, Gnaw's Clumsy) at `value` until healed.
+ * `source`: { actorId, tokenId, name }. The Drained source is byte-identical to #2367's.
+ */
 export function untilHealedEffect({ source, value, conditionSlug = "drained" }) {
+  const drained = conditionSlug === "drained";
+  const label = cap(conditionSlug);
   return {
-    name: `Effect: Drained until healed (${source?.name ?? "unknown source"})`,
+    name: `Effect: ${label} until healed (${source?.name ?? "unknown source"})`,
     type: "effect",
     img: "icons/svg/downgrade.svg",
     system: {
-      slug: "effect-drained-until-healed",
-      description: { value: `<p>Drained ${value} until it receives healing of any kind or amount (${source?.name ?? "a creature"}'s Blood Drain).</p>` },
+      slug: `effect-${conditionSlug}-until-healed`,
+      description: { value: drained
+        ? `<p>Drained ${value} until it receives healing of any kind or amount (${source?.name ?? "a creature"}'s Blood Drain).</p>`
+        : `<p>${label} ${value} until it receives healing of any kind or amount (${source?.name ?? "a creature"}).</p>` },
       duration: { value: -1, unit: "unlimited", sustained: false, expiry: null },
       rules: [{ key: "GrantItem", uuid: conditionItemUuid(conditionSlug), inMemoryOnly: true, alterations: [{ mode: "override", property: "badge-value", value }] }],
     },
@@ -61,17 +70,18 @@ function sameSource(flag, source) {
   return flag.sourceActorId != null && flag.sourceActorId === source.actorId;
 }
 
-/** The untilHealed effects on `actor` (those of `source` only, when given). */
-export function untilHealedOn(actor, source = null) {
+/** The untilHealed effects on `actor` (those of `source` only, when given; #2730: of one `conditionSlug` only, when given). */
+export function untilHealedOn(actor, source = null, conditionSlug = null) {
   return effectsOf(actor).filter((e) => {
     const flag = e?.flags?.[MODULE_ID]?.[UNTIL_HEALED_FLAG];
-    return !!flag && (source ? sameSource(flag, source) : true);
+    return !!flag && (source ? sameSource(flag, source) : true) && (conditionSlug ? flag.conditionSlug === conditionSlug : true);
   });
 }
 
 /** Whether `target` (a combatant) already carries an untilHealed effect from `combatant`: the offer is not made again ("sets a value, does not raise it"). */
-export function alreadyDrainedBy(combatant, target) {
-  return untilHealedOn(actorOfTarget(target), untilHealedSource(combatant)).length > 0;
+export function alreadyDrainedBy(combatant, target, conditionSlug = "drained") {
+  // grabSaveTargets passes the table entry as the third argument: anything but a slug string means the Drained default.
+  return untilHealedOn(actorOfTarget(target), untilHealedSource(combatant), typeof conditionSlug === "string" ? conditionSlug : "drained").length > 0;
 }
 
 /**
@@ -79,15 +89,15 @@ export function alreadyDrainedBy(combatant, target) {
  * already there (the text sets a value and does not raise it, so nothing is written); "failed": the write was refused or the
  * actor is unreadable. Another source's effect never blocks it. Never throws.
  */
-export async function applyUntilHealed(target, { source, value }) {
+export async function applyUntilHealed(target, { source, value, conditionSlug = "drained" }) {
   try {
     const actor = actorOfTarget(target);
     if (typeof actor?.createEmbeddedDocuments !== "function") return "failed";
-    if (untilHealedOn(actor, source).length) return "present";
-    await actor.createEmbeddedDocuments("Item", [untilHealedEffect({ source, value })]);
+    if (untilHealedOn(actor, source, conditionSlug).length) return "present";
+    await actor.createEmbeddedDocuments("Item", [untilHealedEffect({ source, value, conditionSlug })]);
     return "applied";
   } catch (err) {
-    console.error(`${TAG} applying Drained until healed failed:`, err?.message ?? err);
+    console.error(`${TAG} applying ${conditionSlug} until healed failed:`, err?.message ?? err);
     return "failed";
   }
 }

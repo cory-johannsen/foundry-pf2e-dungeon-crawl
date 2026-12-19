@@ -484,6 +484,14 @@ effect, `createRemainingAir` flagged `whileGrabbed`, "breathes", "already Blinde
 `saveOutcome.whileGrabbed` effect when the last Grabbed or Restrained condition is deleted (a `deleteItem` listener registered by `module.mjs`),
 and `save-outcome-hooks.mjs`'s turn-end air tick calls the same sweep; `breath-hooks.mjs`'s `dropToZero` flags the suffocation marker it starts
 from flagged air.
+#2730 adds the Bergworm's Gnaw (`ability: "gnaw"`, `requires: "heldGrabbedByLimb"`, a two-part `damage` list and a clumsy `untilHealed`):
+`npc-gnaw.mjs` (pure, imports nothing) holds its validator, matcher, offer rule (the live grab record's `limb`, read through a new
+`heldLimbs` dep in `combat-leaves-3.mjs`'s `grabSaveCandidates`) and offer text, and `npc-gnaw-apply.mjs` (imports nothing) runs the piercing
+and cold parts as two damage applications and gives Clumsy through `until-healed.mjs`, which now takes any condition slug; `npc-grab-save.mjs`
+and `npc-grab-save-apply.mjs` delegate to them in one line each. `hp-tier-effect.mjs` (imports `npc-prose-table.mjs` and `condition-uuid.mjs`)
+owns Shadow's Displeasure: a reviewed table (`data/npc-hp-tier-effects.json`), the module-flagged effect granting Clumsy, Stupefied and
+Unconscious by HP tier, and the `updateActor` / `createCombatant` pair that `module.mjs` registers through `safeRegister` beside the
+until-healed pair.
 #2372 adds the Imperfect Automaton's Mortal Reflection to the same table (`ability: "mortalReflection"`, `effectUuid` and a `copy` block):
 `mortal-reflection.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher, `npc-counteract-targets.mjs`'s `recordedEffectsOn` and
 `save-outcome-effects.mjs`'s `timedEffectDuration`) holds its validator, matcher, offer rule (a target carrying a copyable effect listed first),
@@ -1586,6 +1594,7 @@ graph LR
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
+    scripts_hp_tier_effect_mjs["hp-tier-effect.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
@@ -1675,6 +1684,8 @@ graph LR
     scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
     scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
     scripts_npc_glide_mjs["npc-glide.mjs"]
+    scripts_npc_gnaw_apply_mjs["npc-gnaw-apply.mjs"]
+    scripts_npc_gnaw_mjs["npc-gnaw.mjs"]
     scripts_npc_grab_save_apply_mjs["npc-grab-save-apply.mjs"]
     scripts_npc_grab_save_mjs["npc-grab-save.mjs"]
     scripts_npc_heal_records_mjs["npc-heal-records.mjs"]
@@ -3104,6 +3115,8 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
+  scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
+  scripts_hp_tier_effect_mjs --> scripts_condition_uuid_mjs
   scripts_human_combat_sound_hook_mjs --> scripts_human_combat_sounds_mjs
   scripts_human_combat_sound_hook_mjs --> scripts_module_roll_marker_mjs
   scripts_human_combat_sound_hook_mjs --> scripts_dungeon_sound_mjs
@@ -3249,6 +3262,7 @@ graph LR
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
+  scripts_module_mjs --> scripts_hp_tier_effect_mjs
   scripts_module_mjs --> scripts_while_grabbed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
@@ -3440,9 +3454,12 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_mortal_reflection_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_apply_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
+  scripts_npc_grab_save_mjs --> scripts_npc_gnaw_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs

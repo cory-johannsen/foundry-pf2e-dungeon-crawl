@@ -1,0 +1,47 @@
+{
+  "source": "pf2e 8.7.2 pack",
+  "items": [
+    {
+      "actor": "Bergworm",
+      "name": "Gnaw",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The bergworm has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] from its jaws Strike</p>\n<hr />\n<p><strong>Effect</strong> The bergworm gnaws on the target creature, burrowing through its flesh and freezing its skin. This deals @Damage[1d10[piercing],1d6[cold]]{1d10 piercing damage and 1d6 cold damage}. A creature that takes cold damage in this way is @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} until it receives any kind or amount of healing.</p>"
+        }
+      },
+      "hash": "05887b899e2313"
+    },
+    {
+      "actor": "Bergworm Tyrant",
+      "name": "Gnaw",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The bergworm has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] from its jaws Strike</p>\n<hr />\n<p><strong>Effect</strong> The bergworm gnaws on the target creature, burrowing through its flesh and freezing its skin. This deals @Damage[1d10[piercing],1d8[cold]]{1d10 piercing damage and 1d8 cold damage}. A creature that takes cold damage in this way is @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} until it receives any kind or amount of healing.</p>"
+        }
+      },
+      "hash": "017c44312c358b"
+    }
+  ]
+}

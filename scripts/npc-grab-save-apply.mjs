@@ -9,6 +9,8 @@
 import { drainStep } from "./npc-drain.mjs";
 import { GRASP_ABILITY, applySmotheringGrasp } from "./smothering-grasp.mjs"; // #2371
 import { REFLECTION_ABILITY, applyMortalReflection } from "./mortal-reflection.mjs"; // #2372
+import { GNAW_ABILITY } from "./npc-gnaw.mjs"; // #2730
+import { applyGnaw } from "./npc-gnaw-apply.mjs"; // #2730
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -35,6 +37,7 @@ export function basicSaveMultiplier(outcome) {
 export async function applyGrabSave(ctx, deps) {
   if (ctx.entry?.ability === GRASP_ABILITY) return applySmotheringGrasp(ctx, deps); // #2371
   if (ctx.entry?.ability === REFLECTION_ABILITY) return applyMortalReflection(ctx, deps); // #2372
+  if (ctx.entry?.ability === GNAW_ABILITY) return applyGnaw(ctx, deps); // #2730
   const { combatant, item, entry, target } = ctx;
   const victim = nameOf(target);
   const base = { target: { id: target.id, name: victim } };

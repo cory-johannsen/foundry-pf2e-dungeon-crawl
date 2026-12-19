@@ -822,6 +822,72 @@
         "name": "Mortal Reflection",
         "descriptionHash": "02feeedad03c79"
       }
+    },
+    {
+      "key": "grab-save|gnaw-05887b",
+      "ability": "gnaw",
+      "name": "Gnaw",
+      "descriptionHash": "05887b899e2313",
+      "requires": "heldGrabbedByLimb",
+      "limb": "jaws",
+      "damage": [
+        {
+          "formula": "1d10",
+          "type": "piercing"
+        },
+        {
+          "formula": "1d6",
+          "type": "cold"
+        }
+      ],
+      "untilHealed": {
+        "conditionSlug": "clumsy",
+        "value": 1,
+        "whenDamageType": "cold"
+      },
+      "limitations": [
+        "The text's one damage roll (1d10 piercing and the cold part) is applied as two damage rolls, piercing first, so the cold part's dealt damage after immunity and resistance is known: \"takes cold damage in this way\" is read as the cold part dealing more than 0.",
+        "Clumsy 1 is the module's until-healed effect (the #2367 pattern): any rise of the creature's Hit Points ends it, temporary Hit Points do not; a second Gnaw does not raise it.",
+        "The requirement is read from the live grab record's limb (the jaws Strike's slug): a creature grabbed by an Athletics Grapple, by another body part or by another creature is not a target."
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Bergworm, pfs-season-3-bestiary, 1 action): requires a creature Grabbed from its jaws Strike; no save; 1d10 piercing and 1d6 cold damage; a creature that takes cold damage in this way is Clumsy 1 until it receives any kind or amount of healing. Carried by: Bergworm.",
+      "fixture": {
+        "name": "Gnaw",
+        "descriptionHash": "05887b899e2313"
+      }
+    },
+    {
+      "key": "grab-save|gnaw-017c44",
+      "ability": "gnaw",
+      "name": "Gnaw",
+      "descriptionHash": "017c44312c358b",
+      "requires": "heldGrabbedByLimb",
+      "limb": "jaws",
+      "damage": [
+        {
+          "formula": "1d10",
+          "type": "piercing"
+        },
+        {
+          "formula": "1d8",
+          "type": "cold"
+        }
+      ],
+      "untilHealed": {
+        "conditionSlug": "clumsy",
+        "value": 1,
+        "whenDamageType": "cold"
+      },
+      "limitations": [
+        "The text's one damage roll (1d10 piercing and the cold part) is applied as two damage rolls, piercing first, so the cold part's dealt damage after immunity and resistance is known: \"takes cold damage in this way\" is read as the cold part dealing more than 0.",
+        "Clumsy 1 is the module's until-healed effect (the #2367 pattern): any rise of the creature's Hit Points ends it, temporary Hit Points do not; a second Gnaw does not raise it.",
+        "The requirement is read from the live grab record's limb (the jaws Strike's slug): a creature grabbed by an Athletics Grapple, by another body part or by another creature is not a target."
+      ],
+      "reviewer": "#2730 worker, read against the real pf2e 8.7.2 item text (Bergworm Tyrant, pfs-season-3-bestiary, 1 action): requires a creature Grabbed from its jaws Strike; no save; 1d10 piercing and 1d8 cold damage; a creature that takes cold damage in this way is Clumsy 1 until it receives any kind or amount of healing. Carried by: Bergworm Tyrant.",
+      "fixture": {
+        "name": "Gnaw",
+        "descriptionHash": "017c44312c358b"
+      }
     }
   ]
 }
