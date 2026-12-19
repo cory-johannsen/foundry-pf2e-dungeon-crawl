@@ -155,6 +155,19 @@ export function validateAllyAreaTable(raw) {
   return { entries, problems };
 }
 
+/** #2468: one line per `nameMatches` filter whose values hold no compendium pack id (16 alphanumeric characters). A
+ * renamed creature is matched through its compendium source, so a list of names only misses it. */
+export function nameOnlyMatchLists(entries) {
+  const out = [];
+  for (const e of entries ?? []) {
+    for (const f of e?.filters ?? []) {
+      if (f?.type !== "nameMatches" || !Array.isArray(f.value)) continue;
+      if (!f.value.some((v) => /^[A-Za-z0-9]{16}$/.test(String(v)))) out.push(`${e.key ?? e.name}: nameMatches lists names only (${f.value.join(", ")}); add the pack ids so a renamed creature still matches`);
+    }
+  }
+  return out;
+}
+
 let TABLE_CACHE = null;
 
 /** The validated shipped table. Never rejects: a failure logs and yields no entries (no table ability is
@@ -166,6 +179,7 @@ export async function loadAllyAreaTable() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { entries, problems } = validateAllyAreaTable(await res.json());
     for (const problem of problems) console.error(`${MODULE_ID} | #1758: skipping ally-area table ${problem}`);
+    for (const line of nameOnlyMatchLists(entries)) console.warn(`${MODULE_ID} | #2468: ally-area table ${line}`);
     TABLE_CACHE = entries;
     return entries;
   } catch (err) {

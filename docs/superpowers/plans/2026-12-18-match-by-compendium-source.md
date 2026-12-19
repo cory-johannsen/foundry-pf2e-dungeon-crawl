@@ -77,3 +77,12 @@ Type branches: source present versus only `flags.core.sourceId` versus none; nam
 - **Verification (live, ticket to `verification`):** Task 2 Step 4.
 - **Owner-review points:** reading the gap as Chaotic Spawning's list only (the spec's finding, after checking every other entry); the table rows are unchanged but for the two ids, so there is no new row to approve.
 - **Ordering:** touches only `npc-ally-area-table.mjs` and its data: no conflict with the other open plans (it touches the same data file as #2835 Stoke the Fervent's two rows: merge in either order, the edits are in different entries).
+
+---
+
+## Changes at execution (#2468)
+
+- Both ids re-read from the pf2e 8.7.2 pack JSON: Vescavor Swarm `ksJuhQGIyTejZYWS` (pathfinder-monster-core), Damned Vescavor Swarm `Kz35FBcrdy5ej0Lr` (pfs-season-6-bestiary).
+- The neighbour tests `tests/npc-ally-area-chaotic-spawning.test.mjs` and `tests/npc-ally-area-table.test.mjs` pinned the old two-name list, so each expectation gained the two ids (the plan said "run unchanged"); nothing else in them moved.
+- The row's `reviewer` text names the ids and drops the old "only name-form sources are matched" limit. `actorMatchesNames` reads `_stats.compendiumSource`, the token actor's source and `flags.core.sourceId`, each by its last path segment; its doc comment is corrected.
+- Mutations 8 of 8 killed (sourceId read, token read, source ignored, check passes a name-only list, 15-or-more id shape, no warning, each id removed from the list). Task 2 Step 4 (a renamed swarm beside a Queen on a test scene) is the ticket's `verification` check.
