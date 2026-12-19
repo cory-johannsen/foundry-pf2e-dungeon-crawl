@@ -193,7 +193,7 @@ export function applyPendingSpellshape(candidates, pending) {
       const second = pickSecondTarget(c, candidates);
       if (!second) continue;
       const name = secondTargetName(c, second);
-      out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary, extraTargets: { mode: mod.mode, secondTargetId: second.targetId, secondTargetName: name } }, summary: `${c.summary} [${spellshapeName(pending.slug)}: ${describeModification(mod)}, second target ${name}]` });
+      out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary, extraTargets: { mode: mod.mode, secondTargetId: second.targetId, secondTargetName: name } }, summary: `${c.summary} [${spellshapeName(pending.slug)}: ${describeModification(mod)}; second target ${name}${mod.mode === "singleRollHalf" ? ": half damage, no effects" : ", cast at maximum rank minus 2"}]` });
       continue;
     }
     out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary }, summary: `${c.summary}${suffix}` });
