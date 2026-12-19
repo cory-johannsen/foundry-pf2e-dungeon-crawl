@@ -345,6 +345,7 @@ const GROUPS = [
         "scripts/clear-as-air-feat.mjs", // #2167
         "scripts/fresh-produce.mjs", // #2170
         "scripts/fresh-produce-feat.mjs", // #2170
+        "scripts/elemental-blast.mjs", // #2494
         "scripts/spellshape-pending.mjs",
         "scripts/spellshape-state.mjs",
         "scripts/antagonize.mjs",

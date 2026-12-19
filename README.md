@@ -838,6 +838,18 @@ See `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`
 in this repo for the GM-less combat-AI design, and the deck repo's split
 design doc (linked above) for the generator interface's full rationale.
 
+### AI kineticists: Elemental Blast (#2494)
+
+An AI-controlled kineticist with the kinetic aura up is offered Elemental Blast (1 or 2 actions) against an enemy it can see:
+one candidate per element, damage type and melee/ranged, melee only against an adjacent enemy, ranged only within the blast's
+range. The module drives the PF2e system's own blast (so the chat cards and the 2-action Constitution bonus are the system's),
+sets the GM user's target to the chosen enemy for the roll and puts the previous targets back afterwards, and applies the damage
+through the module's damage seam. As written ("make a melee or ranged impulse attack against the AC of one creature"): a hit
+deals full damage, a critical hit double, a miss nothing. A damage type the enemy is weak to is preferred, one it resists or is
+immune to is not; at most 8 blasts are offered per turn. Not offered with the aura down (Channel Elements raises it), for an NPC
+sheet, or when the system's blast has no ready configuration. Attack-triggered AC reactions and Strike riders do not run for the
+blast yet.
+
 ### Measuring AI turn setup
 
 `getPendingAgentTurn` builds the AI actor's vocabularies at the start of

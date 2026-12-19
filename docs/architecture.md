@@ -774,6 +774,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 #2170 adds Fresh Produce (the kineticist's healing wood impulse). `fresh-produce.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `fresh-produce-feat.mjs`): the healing formula (`produceHeal`, `(n+1)d4 + (5n+1)` by the kineticist's level), the produce's consumable source and flag (`produceSource`, `isProduce`), the withering predicates (`isWithered`, `producedInCombat`) and the max-HP cap. `fresh-produce-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` for `resolveAreaHealRecipients` and `feat-action-shapes.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the grow entries (one per creature in the kinetic aura, `computeFreshProduceEntries`), the grow executor, the `eatProduce` candidate any AI creature holding a piece is offered (`computeEatProduceEntries`, `executeEatProduce`: heal through `applyNpcSelfHeal`, the system's Effect: Fresh Produce in world time with the grower as origin, the piece deleted), `witherProduce`, and the hooks registered from `module.mjs` (`pf2e.startTurn` withers the grower's older pieces, `deleteCombat` withers every piece the combat grew, `createChatMessage` reads a player's own use card). The feat is the allowlist's `producePlant` shape, pinned by description hash.
 #2379 adds the Strike-with-a-save abilities in three files that never import `dungeon-combat.mjs` (#2388). `npc-strike-save.mjs`
+#2494 adds Elemental Blast as an AI action. `elemental-blast.mjs` (imports `kinetic-state.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs`, `combat-leaves-3.mjs`, `combat-primitives.mjs`, `npc-own-event.mjs`, `trap-combat.mjs` and `module-roll-marker.mjs`; imported by `dungeon-combat.mjs`, which never gets more than the import, one entries line and one dispatch line, #2388): `damageTypeStanding` and `rankBlasts` (pure: weak, then neutral, resisted, immune; larger die; ranged unless adjacent; the 2-action blast first only with exactly two actions left), `blastEntries` (the `elementalBlast` vocabulary: one entry per enemy, ready config, damage type, melee/ranged and affordable cost, capped at 8, fail-closed) and `executeElementalBlast`, which drives the system's own `game.pf2e.ElementalBlast` (`attack` then `damage({ actionCost })`) with the user's target set to the enemy and restored in a `finally`, and applies the damage through `applyDamageWithProtection` with the defeat and own-event steps passed in from the dispatcher.
+
 (reviewed table `data/npc-strike-save-abilities.json`, 9 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
 schema `data/schema/npc-strike-save-abilities.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) holds the validator, loader,
 matcher (`strikeSaveEntryFor`) and `earlierHitOk` (Stunning Strike's "already hit this foe this turn"). `parseStrikePlusAbility` in
@@ -1511,6 +1513,7 @@ graph LR
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
     scripts_effect_start_stamp_mjs["effect-start-stamp.mjs"]
+    scripts_elemental_blast_mjs["elemental-blast.mjs"]
     scripts_ended_by_gm_card_mjs["ended-by-gm-card.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
@@ -2700,6 +2703,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
+  scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_counteract_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
@@ -2845,6 +2849,14 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
+  scripts_elemental_blast_mjs --> scripts_kinetic_state_mjs
+  scripts_elemental_blast_mjs --> scripts_combat_leaves_mjs
+  scripts_elemental_blast_mjs --> scripts_combat_leaves_2_mjs
+  scripts_elemental_blast_mjs --> scripts_combat_leaves_3_mjs
+  scripts_elemental_blast_mjs --> scripts_combat_primitives_mjs
+  scripts_elemental_blast_mjs --> scripts_npc_own_event_mjs
+  scripts_elemental_blast_mjs --> scripts_trap_combat_mjs
+  scripts_elemental_blast_mjs --> scripts_module_roll_marker_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
   scripts_encounter_force_model_mjs --> scripts_environments_mjs
