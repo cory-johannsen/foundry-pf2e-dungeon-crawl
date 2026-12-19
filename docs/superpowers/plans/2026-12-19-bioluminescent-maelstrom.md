@@ -66,11 +66,11 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Consumes: `descriptionHash` (`npc-prose-table.mjs`), `KNOWN_CONDITION_SLUGS` (`npc-ability-parse.mjs`).
 - Produces: the five table functions (same shapes as `npc-aura-save.mjs` ~60-120); `matchAuraEnterEntry(entries, item) -> entry | null` (name, hash, and the text's DC and radius must agree); `effectiveRadiusFeet(entry, bearerActor) -> number` (the live flag when a positive number, else `entry.radiusFeet`).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live Warden of Oceans and Rivers print the Maelstrom item's `system.description.value` hash, the radius flag under `flags.system` and `flags.pf2e` with and without `Effect: All Are One` (one stack, two stacks), and `actor.itemTypes.action` names containing "Bioluminescent Maelstrom". Paste on #2545; if the hash differs from `17db4207ea02c2`, stop and tell the dispatcher.
-- [ ] **Step 2: Write the failing tests** (compendium-shaped text and a live-shaped item): a valid row loads; a row with a bad hash, a missing key, a duplicate name+hash, an unknown condition slug or a non-boolean `whileInAura` is dropped with a problem and the rest load; `matchAuraEnterEntry` matches the name and hash, returns null for a changed text, for a DC of 44 in the item text and for "40 feet" in it; `effectiveRadiusFeet` returns 30 with no flag, 50 with a flag of 50 (two stacks), and the row's value for a non-number flag. `npx vitest run tests/npc-aura-enter-table.test.mjs`: FAIL.
-- [ ] **Step 3: Implement** (the sibling's structure; the loader fetches `modules/pf2e-dungeon-crawl/data/npc-aura-enter-table.json`).
-- [ ] **Step 4: Run to verify they pass,** neighbour `tests/npc-aura-save.test.mjs` unchanged: PASS.
-- [ ] **Step 5: Commit** (`#2545: aura enter table module`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live Warden of Oceans and Rivers print the Maelstrom item's `system.description.value` hash, the radius flag under `flags.system` and `flags.pf2e` with and without `Effect: All Are One` (one stack, two stacks), and `actor.itemTypes.action` names containing "Bioluminescent Maelstrom". Paste on #2545; if the hash differs from `17db4207ea02c2`, stop and tell the dispatcher.
+- [x] **Step 2: Write the failing tests** (compendium-shaped text and a live-shaped item): a valid row loads; a row with a bad hash, a missing key, a duplicate name+hash, an unknown condition slug or a non-boolean `whileInAura` is dropped with a problem and the rest load; `matchAuraEnterEntry` matches the name and hash, returns null for a changed text, for a DC of 44 in the item text and for "40 feet" in it; `effectiveRadiusFeet` returns 30 with no flag, 50 with a flag of 50 (two stacks), and the row's value for a non-number flag. `npx vitest run tests/npc-aura-enter-table.test.mjs`: FAIL.
+- [x] **Step 3: Implement** (the sibling's structure; the loader fetches `modules/pf2e-dungeon-crawl/data/npc-aura-enter-table.json`).
+- [x] **Step 4: Run to verify they pass,** neighbour `tests/npc-aura-save.test.mjs` unchanged: PASS.
+- [x] **Step 5: Commit** (`#2545: aura enter table module`).
 
 ### Task 2: The reviewed row
 
