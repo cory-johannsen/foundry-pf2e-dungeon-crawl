@@ -189,10 +189,10 @@ describe.skipIf(!data.ok)("the shipped entry against the real 8.7.2 pack item (#
 describe.skipIf(!data.ok)("offering Fresh Produce (#2170)", () => {
   for (const live of [false, true]) {
     const shape = live ? "live-shaped" : "plain";
-    it(`one entry per living creature in the 10-ft aura, the kineticist included, none outside it (${shape})`, () => {
+    it(`one entry per living ally in the 10-ft aura and the kineticist itself, no foe, none outside it (${shape})`, () => {
       const { attacker, combat } = setup({ live });
       const entries = computeFreshProduceEntries(combat, attacker, turn());
-      expect(entries.map((e) => e.recipientId).sort()).toEqual(["ally", "atk", "opp"]);
+      expect(entries.map((e) => e.recipientId).sort()).toEqual(["ally", "atk"]); // self and allies; the foe in the aura is not offered
       expect(entries[0]).toMatchObject({ itemId: "fp1", slug: "fresh-produce", cost: 1 });
       expect(entries.find((e) => e.recipientId === "ally").effectSummary).toMatch(/ally/);
     });
@@ -261,14 +261,32 @@ describe.skipIf(!data.ok)("offering Fresh Produce (#2170)", () => {
     ally.isDefeated = true;
     expect(computeFreshProduceEntries(combat, attacker, turn()).map((e) => e.recipientId)).toEqual(["atk"]);
   });
+  for (const live of [false, true]) {
+    it(`a foe in the aura is not offered (it would heal the enemy), whatever its hurt (${live ? "live-shaped" : "plain"})`, async () => {
+      const picks = ["ally", "atk", "opp"].flatMap((t) => picksFor("fresh-produce", t)); // the model asks for the foe too
+      const s = setup({ live, picks });
+      s.foe.actor.system.attributes.hp.value = 1; // the most hurt creature in the aura
+      expect(computeFreshProduceEntries(s.combat, s.attacker, turn()).map((e) => e.recipientId)).not.toContain("opp");
+      const ids = (await getPendingAgentTurn(s.combat)).candidates.map((c) => c.id);
+      expect(ids).toContain("feat:fp1:ally");
+      expect(ids).toContain("feat:fp1:atk");
+      expect(ids).not.toContain("feat:fp1:opp");
+    });
+    it(`called directly, the executor still grows produce for a foe in the aura: a legal recipient per the text (${live ? "live-shaped" : "plain"})`, async () => {
+      const s = setup({ live });
+      const result = await executeFreshProduceFeat(s.combat, s.attacker, { itemId: "fp1", targetId: "opp" });
+      expect(result).toMatchObject({ performed: true });
+      expect(createdOn(s.foe)).toMatchObject({ type: "consumable", name: "Fresh Produce" });
+    });
+  }
   it("is not part of the generic targeted-action vocabulary", () => {
     expect(computeTargetedActionVocabularyEntries(kineticActor(), [], turn())).toEqual([]);
   });
-  it("buildFeatVocabulary and buildFeatCandidates carry one entry per creature, the ally target survives the opponent filter, and the kinds are classified", () => {
+  it("buildFeatVocabulary and buildFeatCandidates carry one entry per self/ally, the ally target survives the opponent filter, and the kinds are classified", () => {
     const { attacker, combat } = setup();
     const entries = computeFreshProduceEntries(combat, attacker, turn());
     const vocab = buildFeatVocabulary({ freshProduceEntries: entries, turnState: turn() });
-    expect(vocab).toHaveLength(3);
+    expect(vocab).toHaveLength(2);
     expect(vocab[0]).toMatchObject({ type: "feat", kind: "freshProduce", slug: "fresh-produce" });
     const picks = [{ type: "feat", slug: "fresh-produce", targetId: "ally", rationale: "heal" }, { type: "feat", slug: "fresh-produce", targetId: "atk", rationale: "self" }];
     const candidates = buildFeatCandidates({ featVocabulary: vocab, picks, opponents: [{ id: "opp", name: "opp" }] });

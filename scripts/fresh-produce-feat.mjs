@@ -89,13 +89,14 @@ function freshProduceNow(actor, item, turnState) {
 }
 
 /** The creatures in `combatant`'s kinetic aura (itself included) that could be handed a piece now, hurt ones first, allies before foes.
- * `forOffer` (the AI's vocabulary) also leaves out void-healed creatures and keeps at most RECIPIENT_CAP; the executor re-derives with
- * `forOffer: false`, so a legal recipient the offer left out (an undead, the ninth creature) still works. */
+ * `forOffer` (the AI's vocabulary) offers self and allies only (a foe would be healed: bad tactics, not a rule), leaves out void-healed
+ * creatures and keeps at most RECIPIENT_CAP; the executor re-derives with `forOffer: false`, so a legal recipient the offer left out (a
+ * foe in the aura, an undead, the ninth creature) still works. */
 function eligibleRecipients(combat, combatant, { forOffer = true } = {}) {
   const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, auraRadiusFeetOf(combatant.actor));
   const ok = (c) => c?.actor && !c.isDefeated && (!forOffer || !isVoidHealed(c.actor)) && !isFull(c.actor) && heldProduce(c.actor).length === 0;
   const byNeed = (a, b) => missingHp(b.actor) - missingHp(a.actor);
-  const all = [...[combatant, ...allies].filter(ok).sort(byNeed), ...enemies.filter(ok).sort(byNeed)];
+  const all = [...[combatant, ...allies].filter(ok).sort(byNeed), ...(forOffer ? [] : enemies.filter(ok).sort(byNeed))];
   return forOffer ? all.slice(0, RECIPIENT_CAP) : all;
 }
 
