@@ -5,6 +5,7 @@
 // target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike."
 //
 // Pure builders: the duck decision's reaction row, and the three temporary effects. Nothing here touches Foundry.
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** The actor flag holding the round Cover Fire was last used ("Frequency once per round"). */
@@ -51,7 +52,7 @@ export const duckAcBonus = (hasCover) => (hasCover ? 4 : 2);
 
 /** The duck's AC bonus, as a temporary effect used for the one Strike and always deleted afterwards. */
 export function duckAcEffectSource({ bonus } = {}) {
-  return {
+  return withModuleEndsWithCombat({ // #2905: deleted after the Strike; combat end is the safety net
     name: "Effect: Cover Fire (duck)",
     type: "effect",
     img: "icons/svg/shield.svg",
@@ -64,7 +65,7 @@ export function duckAcEffectSource({ bonus } = {}) {
       traits: { value: [] },
     },
     flags: { [MODULE_ID]: { coverFire: true } },
-  };
+  });
 }
 
 /**
@@ -76,7 +77,7 @@ export function duckAcEffectSource({ bonus } = {}) {
  */
 export function rangedPenaltyEffectSource({ targetInitiative = null, targetActsLaterThisRound = true, worldTime = 0 } = {}) {
   const start = Number.isFinite(targetInitiative) ? { value: worldTime, initiative: targetInitiative } : null;
-  return {
+  return withModuleEndsWithCombat({ // #2905
     name: "Effect: Cover Fire (ducked)",
     type: "effect",
     img: "icons/svg/downgrade.svg",
@@ -90,7 +91,7 @@ export function rangedPenaltyEffectSource({ targetInitiative = null, targetActsL
       traits: { value: [] },
     },
     flags: { [MODULE_ID]: { coverFire: true } },
-  };
+  });
 }
 
 /** The Gunslinger's +1 circumstance bonus to the attack roll when the target does not duck (modifier data). */

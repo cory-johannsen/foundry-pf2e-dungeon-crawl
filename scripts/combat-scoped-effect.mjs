@@ -26,3 +26,23 @@ export function withEndsWithCombat(source) {
   if (!isCombatScopedDuration(source.system?.duration)) return source;
   return { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags[MODULE_ID], endsWithCombat: true } } };
 }
+
+/**
+ * #2905: the same flag for a module-built effect that is NOT tagged `agentSelfEffect` (a Called Shot, a Feint, an NPC ability penalty on
+ * a target: their consumers read the tag to mean "the AI's own self effect", so it is not added). `source` gets
+ * `flags[MODULE_ID].endsWithCombat = true` when its own duration is combat-scoped; a persistent shape (minutes / hours / days, a null or
+ * round-end expiry, unlimited, encounter) is returned unchanged. Existing flags are kept. The sweep reads the flag through
+ * `endsWithCombatOnly` below.
+ */
+export function withModuleEndsWithCombat(source) {
+  if (!isCombatScopedDuration(source?.system?.duration)) return source;
+  return { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
+}
+
+/** #2905: whether a live effect is an UNTAGGED module effect the combat-end sweep removes: it carries this module's `endsWithCombat` flag
+ * (only `withEndsWithCombat` / `withModuleEndsWithCombat` / a hand-set flag write it) and is not agent-tagged (the agent-tagged branch of
+ * the sweep owns those, with its curse exemption). A PC's own, a GM's or a pack-granted effect never has the module flag. */
+export function endsWithCombatOnly(effect) {
+  const flags = effect?.flags?.[MODULE_ID];
+  return flags?.endsWithCombat === true && flags?.agentSelfEffect !== true;
+}

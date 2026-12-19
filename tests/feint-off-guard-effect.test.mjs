@@ -46,7 +46,7 @@ describe("buildFeintOffGuardEffect", () => {
           roll: null,
         },
       },
-      flags: { "pf2e-dungeon-crawl": { feintOffGuard: true, until: "nextMeleeOrTurnEnd", originActorUuid: "Actor.scout" } },
+      flags: { "pf2e-dungeon-crawl": { feintOffGuard: true, until: "nextMeleeOrTurnEnd", originActorUuid: "Actor.scout", endsWithCombat: true } }, // #2905: rounds + turn-end ends with the combat
     });
   });
   it("#1877: attacks \"any\" gives the widened predicate, melee-and-ranged wording and the flag", () => {

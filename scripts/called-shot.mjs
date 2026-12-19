@@ -17,6 +17,7 @@ import { ammoLoaded, calledShotParts, firearmFunctional, isHeadless, isRangedFir
 import { actorSpeedsOf } from "./form-strikes.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { totalHitPoints } from "./stunning-blows.mjs";
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const CALLED_SHOT_KIND = "calledShot";
@@ -133,7 +134,7 @@ const EFFECT_TEXT = {
 export function calledShotEffectSources({ part, critical = false, gunslinger = null, target = null, item = null, worldTime = globalThis.game?.time?.worldTime ?? 0 } = {}) {
   if (!EFFECT_TEXT[part]) return [];
   const initiative = Number.isFinite(gunslinger?.initiative) ? gunslinger.initiative : null;
-  const build = (isCritical) => ({
+  const build = (isCritical) => withModuleEndsWithCombat({ // #2905: the short (rounds, turn-end) effect ends with the combat; the 1 minute one is world time
     name: `Effect: Called Shot (${PART_LABEL[part]}${isCritical ? ", Critical" : ""})`,
     type: "effect",
     img: item?.img ?? PART_ICON[part],

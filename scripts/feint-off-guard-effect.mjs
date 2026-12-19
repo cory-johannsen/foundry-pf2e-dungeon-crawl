@@ -27,6 +27,8 @@
 //   (WeaponPF2e#getRollOptions, `melee: this.isMelee`) and an NPC melee attack
 //   (MeleePF2e#getRollOptions); a melee-attack spell adds `item:melee` too
 //   (SpellPF2e). The AC is the defender's, so the clone sees those options.
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
+
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const FEINT_OFF_GUARD_PREDICATE = Object.freeze(["origin:signature:{item|origin.signature}", "item:melee"]);
@@ -60,7 +62,7 @@ export function buildFeintOffGuardEffect({ spec, originActor, targetActor, sourc
   const value = SUCCESS_UNTIL.has(spec.until) ? 0 : 1;
   const any = spec.attacks === "any";
   const predicate = any ? [FEINT_OFF_GUARD_ANY_PREDICATE[0], { or: [...FEINT_OFF_GUARD_ANY_PREDICATE[1].or] }] : [...FEINT_OFF_GUARD_PREDICATE];
-  return {
+  return withModuleEndsWithCombat({ // #2905: until the end of the next turn / this turn (rounds, turn-end)
     name: "Effect: Feint (off-guard)",
     type: "effect",
     img: "icons/svg/aura.svg",
@@ -79,7 +81,7 @@ export function buildFeintOffGuardEffect({ spec, originActor, targetActor, sourc
       },
     },
     flags: { [MODULE_ID]: { feintOffGuard: true, until: spec.until, originActorUuid: benefits?.uuid ?? null, ...(any ? { attacks: "any" } : {}) } },
-  };
+  });
 }
 
 const TEXT = {

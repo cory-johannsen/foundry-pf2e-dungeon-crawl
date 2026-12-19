@@ -10,6 +10,8 @@
  * save with a single stated effect a failure or critical failure takes the 2d6 force damage in full and a success or critical success takes none.
  * #2388: this file never imports the combat core; the core's collaborators arrive as `deps`.
  */
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PSYCHE_SLUG = "unleash-psyche";
 export const PSYCHE_SPELL_SLUGS = Object.freeze(["telekinetic-projectile", "telekinetic-rend"]);
@@ -67,7 +69,7 @@ export function psycheGate(actor) {
  * when she becomes Unconscious (flagged for `handleUnconsciousCreated`). The pack has no effect item for this ability. */
 export function buildPsycheEffect(entry, item) {
   const bonus = entry.psyche.bonus;
-  return {
+  return withModuleEndsWithCombat({ // #2905: 2 rounds, turn-start
     type: "effect",
     name: "Effect: Unleash Psyche",
     img: item?.img ?? "icons/svg/aura.svg",
@@ -78,7 +80,7 @@ export function buildPsycheEffect(entry, item) {
       rules: PSYCHE_SPELL_SLUGS.map((slug) => ({ key: "FlatModifier", selector: "spell-damage", type: "status", value: bonus, predicate: [`item:slug:${slug}`] })),
     },
     flags: { [MODULE_ID]: { unleashPsyche: true, [FLAG_ENDS_UNCONSCIOUS]: true } },
-  };
+  });
 }
 
 /** The one option Unleash Psyche offers `reactor` for the `turnStart` event: the matched reviewed `entry` (a `psyche` row for this trigger) and the gate. */

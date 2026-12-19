@@ -1,6 +1,7 @@
 // #2878: a guard so a NEW module effect source with an initiative-based expiry cannot ship without a decision on whether the combat-end
 // sweep (cleanupAgentSelfEffectsPass) removes it. A rounds + null (or round-end) expiry runs on the world clock and needs no decision. Every `expiry: "turn-start" | "turn-end"` site under scripts/ must be
-// in a top-level declaration that sets `endsWithCombat` (or calls withEndsWithCombat), or be on ALLOWED below with a reason. Keyed by
+// in a top-level declaration that sets `endsWithCombat` (or calls withEndsWithCombat / withModuleEndsWithCombat, #2905: the same flag for
+// an effect that is NOT agent-tagged, which the sweep removes through endsWithCombatOnly), or be on ALLOWED below with a reason. Keyed by
 // file + the enclosing top-level declaration's name, never a line number. A stale entry fails too.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
@@ -8,32 +9,21 @@ import { readdirSync, readFileSync } from "node:fs";
 const SCRIPTS = new URL("../scripts/", import.meta.url);
 const SITE = /expiry:\s*"turn-(start|end)"/; // an initiative-based expiry; rounds + null expiry runs on the world clock (pf2e calculateRemainingDuration)
 const DECL = /^(?:export\s+)?(?:async\s+)?function\s+(\w+)|^(?:export\s+)?const\s+(\w+)\s*=/;
-const DECIDED = /endsWithCombat|withEndsWithCombat/;
+const DECIDED = /endsWithCombat|withEndsWithCombat|withModuleEndsWithCombat/; // #2905: withModuleEndsWithCombat is the flag for an effect that is not agent-tagged
 
-const NOT_SWEPT = "not tagged agentSelfEffect: the combat-end sweep never reads it (own end rules); whether it should is a separate decision (#2878 question)";
 /** file#declaration -> why an undecided round/turn-based duration site is left alone. */
 export const ALLOWED = {
   "arcane-shroud.mjs#DURATION": "duration constant; its only user buildArcaneShroudEffect sets endsWithCombat (pinned by combat-end-effect-scope.test.mjs)",
-  "save-outcome-effects.mjs#timedEffectDuration": "duration helper; createTimedEffectFromRules adds endsWithCombat by the resulting duration for agent-tagged effects",
+  "save-outcome-effects.mjs#timedEffectDuration": "duration helper; createTimedEffectFromRules adds endsWithCombat by the resulting duration for agent-tagged effects and for an npcAbilityPenalty (#2905); a minutes/hours/days result is world time",
   "combat-leaves.mjs#targetEffectDuration": "duration helper for the #947 mark effect, which carries markTargetTokenUuid and is swept by that already",
   "combat-leaves.mjs#applyNpcExtractBones": "Extract Bones: 1 hour of temporary HP is world time and persists; its Quickened is built by restrictedQuickenedSource (flagged)",
   "combat-leaves.mjs#tinkerFallbackEffectSource": "Tinker: +1 circumstance bonus for 1 minute is world time and persists",
-  "battle-medicine.mjs#fallbackImmunity": "1 day immunity: world time, persists; " + NOT_SWEPT,
-  "called-shot.mjs#calledShotEffectSources": NOT_SWEPT,
-  "combat-leaves.mjs#applyRevealingLight": NOT_SWEPT,
-  "combat-leaves.mjs#applyIronCommandExtraDamage": NOT_SWEPT,
-  "consume-soul.mjs#buildConsumeSoulEffect": NOT_SWEPT,
-  "cover-fire.mjs#duckAcEffectSource": NOT_SWEPT,
-  "cover-fire.mjs#rangedPenaltyEffectSource": NOT_SWEPT,
-  "feint-off-guard-effect.mjs#buildFeintOffGuardEffect": NOT_SWEPT,
-  "maelstrom-flow.mjs#buildMaelstromFlowEffect": "deliberately not agentSelfEffect: destroys at its natural world-time expiry",
-  "no-cause-for-alarm.mjs#buildImmunityEffect": "1 hour immunity: world time, persists; " + NOT_SWEPT,
-  "npc-cast-with-ability.mjs#balladEffectSource": "agentSelfEffect is stripped on purpose: a 1 minute boon ends by its own duration (#1249)",
-  "npc-spell-weapon-riders.mjs#breachEffectSource": NOT_SWEPT,
-  "npc-timed-self-state.mjs#durationFromSpec": "timedSelfState effects are deliberately not agentSelfEffect: they end at their own settle step",
-  "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect": "timedSelfState family, deliberately not agentSelfEffect",
-  "npc-timed-self-state.mjs#buildImbueRighteousnessEffect": "timedSelfState family, deliberately not agentSelfEffect",
-  "unleash-psyche.mjs#buildPsycheEffect": NOT_SWEPT,
+  "battle-medicine.mjs#fallbackImmunity": "1 day immunity (unit days): world time whatever the expiry, so it persists past the combat on purpose (#2905)",
+  "no-cause-for-alarm.mjs#buildImmunityEffect": "1 hour immunity (unit hours): world time whatever the expiry, so it persists past the combat on purpose (#2905)",
+  "npc-spell-weapon-riders.mjs#breachEffectSource": "pure data; its only creator (combat-leaves-2 weapon rider) builds it through agentSelfEffectSource, which flags it (pinned by combat-end-untagged-effects.test.mjs)",
+  "npc-timed-self-state.mjs#durationFromSpec": "timedSelfState effects (their flags replace the agent tag) end at their own settle step: endTimedSelfStatesAtCombatEnd settles every round-counted one (endsAtRound) when the combat is deleted; every reviewed seconds spec is a whole number of minutes (world time)",
+  "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect": "timedSelfState family: its record has endsAtRound, so endTimedSelfStatesAtCombatEnd settles and deletes it at combat end (combat-leaves-3.mjs)",
+  "npc-timed-self-state.mjs#buildImbueRighteousnessEffect": "timedSelfState family: fixed 1 round sets endsAtRound, so endTimedSelfStatesAtCombatEnd settles and deletes it at combat end (combat-leaves-3.mjs)",
 };
 
 /** The undecided sites of `files` ({ name: text }): [{ key, decided }] for every round/turn-based duration site. */
@@ -77,6 +67,34 @@ describe("#2878 every round/turn-based effect duration decides about combat end"
     const stale = Object.keys(ALLOWED).filter((k) => !byKey.has(k) || byKey.get(k).decided);
     expect(stale).toEqual([]);
     for (const [k, why] of Object.entries(ALLOWED)) expect(why.length, k).toBeGreaterThan(15);
+  });
+});
+
+describe("#2905 an untagged initiative-based source is held to the same decision", () => {
+  const untagged = (body = "") => `export function buildOtherEffect() {\n  return ${body}{ type: "effect", system: { duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false } }, flags: { m: { calledShot: true } } }${body ? ")" : ""};\n}\n`;
+  it("goes red for an unflagged source that carries no agentSelfEffect at all", () => {
+    const sites = scanSites({ "other.mjs": untagged() });
+    expect(sites).toEqual([{ key: "other.mjs#buildOtherEffect", decided: false }]);
+    expect(sites.filter((x) => !x.decided && !ALLOWED[x.key])).toHaveLength(1);
+  });
+  it("is green once the untagged source goes through withModuleEndsWithCombat", () => {
+    expect(scanSites({ "other.mjs": untagged("withModuleEndsWithCombat(") })[0].decided).toBe(true);
+  });
+  it("a withModuleEndsWithCombat removed from a real untagged source turns the real scan red", () => {
+    for (const [file, key] of [["called-shot.mjs", "calledShotEffectSources"], ["cover-fire.mjs", "rangedPenaltyEffectSource"], ["consume-soul.mjs", "buildConsumeSoulEffect"], ["feint-off-guard-effect.mjs", "buildFeintOffGuardEffect"], ["unleash-psyche.mjs", "buildPsycheEffect"], ["maelstrom-flow.mjs", "buildMaelstromFlowEffect"], ["npc-cast-with-ability.mjs", "balladEffectSource"], ["combat-leaves.mjs", "applyRevealingLight"], ["combat-leaves.mjs", "applyIronCommandExtraDamage"]]) {
+      const files = realFiles();
+      files[file] = files[file].replaceAll("withModuleEndsWithCombat", "x").replaceAll("endsWithCombat", "y");
+      const red = scanSites(files).filter((s) => !s.decided && !ALLOWED[s.key]).map((s) => s.key);
+      expect(red, file).toContain(`${file}#${key}`);
+    }
+  });
+  it("the allow-list holds only the sources that stay, each with a reason", () => {
+    expect(Object.keys(ALLOWED).sort()).toEqual([
+      "arcane-shroud.mjs#DURATION", "battle-medicine.mjs#fallbackImmunity", "combat-leaves.mjs#applyNpcExtractBones", "combat-leaves.mjs#targetEffectDuration",
+      "combat-leaves.mjs#tinkerFallbackEffectSource", "no-cause-for-alarm.mjs#buildImmunityEffect", "npc-spell-weapon-riders.mjs#breachEffectSource",
+      "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect", "npc-timed-self-state.mjs#buildImbueRighteousnessEffect", "npc-timed-self-state.mjs#durationFromSpec",
+      "save-outcome-effects.mjs#timedEffectDuration",
+    ]);
   });
 });
 

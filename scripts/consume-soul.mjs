@@ -23,6 +23,7 @@
  * postNpcSelfUsage(item).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const CONSUME_SOUL_FAMILY = "consumeSoul";
@@ -224,7 +225,7 @@ export function buildConsumeSoulEffect({ mode, rune = null, weapon = null, bonus
   const rules = isWeapon
     ? [{ key: "AdjustStrike", mode: "add", property: "property-runes", value: rune, definition: [`item:id:${weapon?.id}`] }]
     : [{ key: "FlatModifier", selector: ["spell-attack", "spell-dc"], type: "status", value: bonus }];
-  return {
+  return withModuleEndsWithCombat({ // #2905: until the end of its next turn (rounds, turn-end)
     name: isWeapon ? `Effect: Consume Soul (Empower Weapon: ${rune})` : "Effect: Consume Soul (Empower Spell)",
     type: "effect",
     img: "icons/magic/unholy/energy-smoke-pink.webp",
@@ -239,7 +240,7 @@ export function buildConsumeSoulEffect({ mode, rune = null, weapon = null, bonus
       ...(origin ? { context: { origin: { actor: origin.actor, token: origin.token ?? null, item: origin.item, spellcasting: null, rollOptions: [] }, target: { actor: origin.actor, token: origin.token ?? null }, roll: null } } : {}),
     },
     flags: { [MODULE_ID]: { consumeSoul: isWeapon ? { mode, rune, weaponId: weapon?.id, settled: false } : { mode, settled: false } } },
-  };
+  });
 }
 
 /**
