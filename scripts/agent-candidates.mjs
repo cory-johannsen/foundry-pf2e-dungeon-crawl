@@ -22,7 +22,7 @@ export const AGENT_MELEE_REACH_SQUARES = 1;
  * blocked line, so a `target` that never carries the field at all (every
  * caller/test that predates #91) or carries `true` is always treated as
  * visible — distance is still the only gate for those, unchanged. */
-function withinRangeAndSight(target, maxSquares) {
+export function withinRangeAndSight(target, maxSquares) {
   return (
     target.distanceSquares <= maxSquares && target.hasLineOfSight !== false
   );
@@ -1738,6 +1738,11 @@ export const NPC_ABILITY_VOCABULARY_CAP = 8;
  * immune to the ability's traits) are never counted or targeted. Capped at
  * NPC_ABILITY_VOCABULARY_CAP, most enemies affected first.
  */
+/** #2970: the whole squares a stated range of `rangeFeet` covers (one square is 5 ft); shared by the offer and the gate printout. */
+export function npcAbilityRangeSquares(rangeFeet) {
+  return Math.floor(rangeFeet / 5);
+}
+
 export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingleTargetAbilities = [], opponents = [], actionsRemaining }) {
   const base = (ability) => ({
     type: 'npcAbility', itemId: ability.itemId, slug: ability.slug, name: ability.name,
@@ -1764,7 +1769,7 @@ export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingle
   for (const ability of readySingleTargetAbilities) {
     if (ability.cost > actionsRemaining) continue;
     const immune = new Set(ability.immuneIds ?? []);
-    const rangeSquares = Math.floor(ability.rangeFeet / 5);
+    const rangeSquares = npcAbilityRangeSquares(ability.rangeFeet);
     for (const opponent of opponents) {
       if (immune.has(opponent.id) || !withinRangeAndSight(opponent, rangeSquares)) continue;
       entries.push({ ...base(ability), targetId: opponent.id, affectedIds: [opponent.id], summary: ability.summary });

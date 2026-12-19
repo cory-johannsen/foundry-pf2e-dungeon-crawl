@@ -334,6 +334,7 @@ import { isActiveGmClient } from "./combat-primitives.mjs"; // #2845
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
+import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -679,6 +680,8 @@ Hooks.once("ready", async () => {
     },
     // #1207: GM-only benchmark of the AI turn setup (read-only).
     measureAgentSetup: (combat, options) => measureAgentSetup(combat, options),
+    // #2970: read-only: why each NPC ability of a combatant is or is not offered ({combatId?, combatantId?, actorName?}).
+    explainNpcAbilityGates: (opts) => explainNpcAbilityGates(opts),
     applyAgentDecision: (
       combatId,
       combatantId,
