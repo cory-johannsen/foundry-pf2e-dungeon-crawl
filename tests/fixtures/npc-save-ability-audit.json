@@ -1,11 +1,11 @@
 {
-  "autoCount": 120,
-  "reportOnlyCount": 82,
+  "autoCount": 123,
+  "reportOnlyCount": 79,
   "notOfferedCount": 167,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 40,
+    "override": 43,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -219,16 +219,16 @@
     "wasteActions": 1
   },
   "reasonCounts": {
-    "inlineRoll": 17,
+    "inlineRoll": 14,
     "multipleChecks": 6,
     "openEndedEffect": 2,
     "targetFilter": 2,
-    "unparsedBlock": 35,
+    "unparsedBlock": 32,
     "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 35,
+      "blockUnparsed": 32,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
       "notOffered": 160,
@@ -940,12 +940,6 @@
         "blockedBy": "no recognizable outcome text"
       },
       {
-        "ability": "Light Pulse",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
         "ability": "Luring Cry",
         "creatureCount": 1,
         "shape": "notOffered",
@@ -968,12 +962,6 @@
         "creatureCount": 1,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Mesmerizing Melody",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Mimic Shadow",
@@ -1232,12 +1220,6 @@
         "creatureCount": 1,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Torturous Buzz",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Transpose",
@@ -4059,24 +4041,18 @@
     {
       "creature": "Melody On The Wind",
       "ability": "Mesmerizing Melody",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 30, 30-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock",
-        "inlineRoll"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 30, 30-ft emanation; success: fascinated (1 round); failure: fascinated (1d4 rounds); critical failure: fascinated (1d4 rounds)",
+      "reasons": []
     },
     {
       "creature": "Moonflower",
       "ability": "Light Pulse",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 23, 50-ft emanation (non-moonflower only); outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock",
-        "inlineRoll"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 23, 50-ft emanation (non-moonflower only); success: no effect; failure: dazzled (1d4 rounds); critical failure: blinded (1d4 rounds)",
+      "reasons": []
     },
     {
       "creature": "Nalfeshnee",
@@ -4437,13 +4413,10 @@
     {
       "creature": "Hellwasp Swarm",
       "ability": "Torturous Buzz",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 26, 20-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock",
-        "inlineRoll"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 26, 20-ft emanation; success: no effect; failure: confused (1 round); critical failure: confused (1d4 rounds)",
+      "reasons": []
     },
     {
       "creature": "Hieracosphinx",

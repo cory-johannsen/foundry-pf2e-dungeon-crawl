@@ -1,0 +1,148 @@
+{
+ "note": "Real pf2e 8.7.2 items (#2448): Melody On The Wind and Melodic Squall (Mesmerizing Melody), Hellwasp Swarm (Torturous Buzz), Moonflower (Light Pulse).",
+ "entries": [
+  {
+   "creature": "Melody On The Wind",
+   "descriptionHash": "016918cb30401c",
+   "item": {
+    "name": "Mesmerizing Melody",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The melody on the wind sings in a sonorous chorus. Any creature in a @Template[emanation|distance:30] must attempt a @Check[will|dc:30] save to resist becoming fascinated by the melody on the wind. A creature that succeeds at its save is temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] for 1 round.</p>\n<p><strong>Failure</strong> The creature is fascinated for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "creature": "Hellwasp Swarm",
+   "descriptionHash": "01963a4ce20344",
+   "item": {
+    "name": "Torturous Buzz",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The swarm emits a distracting, cacophonous buzzing. Each creature within @Template[emanation|distance:20]{20 feet} must attempt a @Check[will|dc:26] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and temporarily immune for 1 minute.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 round.</p>\n<p><strong>Critical Failure</strong> The creature is confused for [[/gmr 1d4 #Duration Confused]]{1d4 rounds}.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "emotion",
+       "incapacitation",
+       "occult"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "creature": "Moonflower",
+   "descriptionHash": "14105d754eefee",
+   "item": {
+    "name": "Light Pulse",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>@Template[emanation|distance:50]{50 feet}</p>\n<p>The moonflower releases a pulse of bright light. Each non-moonflower creature in the emanation must attempt a @Check[fortitude|dc:23] save.</p>\n<p>The moonflower can't use Light Pulse again for [[/gmr 1d4 #Recharge Light Pulse]]{1d4 rounds}.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for [[/gmr 1d4 #Duration Dazzled]]{1d4 rounds}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for [[/gmr 1d4 #Duration Blinded]]{1d4 rounds}.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "light",
+       "primal",
+       "visual"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "creature": "Melodic Squall",
+   "descriptionHash": "1a7e6566b7e94c",
+   "item": {
+    "name": "Mesmerizing Melody",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The melodic squall sings in a sonorous chorus. Any creature in a @Template[emanation|distance:30] must attempt a @Check[will|dc:36] save to resist becoming fascinated by the melody on the wind. A creature that succeeds at its save is temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] for 1 round.</p>\n<p><strong>Failure</strong> The creature is fascinated for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

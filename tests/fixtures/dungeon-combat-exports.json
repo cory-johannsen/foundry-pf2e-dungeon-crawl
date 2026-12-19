@@ -6,6 +6,7 @@
     "BLINDHEIM_CORE": null,
     "CANDIDATES_TIMEOUT_MS": "combat-primitives.mjs",
     "COVER_EFFECT_UUID": "combat-primitives.mjs",
+    "ENDED_BY_CORE": null,
     "FLY_ELEVATION_FT": "combat-primitives.mjs",
     "ONGOING_SCHEDULE_CORE": null,
     "SWALLOW_OFF_GUARD_FLAG": "combat-primitives.mjs",
