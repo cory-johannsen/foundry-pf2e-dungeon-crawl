@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, readForces } from "./force-hostility.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
@@ -3137,8 +3138,7 @@ export const CHECK_DEGREE_WORDS = { criticalSuccess: "critical success", success
 export async function rollPersistentRecovery(actor, condition, label, dcReduction = 0) {
   const type = condition.system.persistent.damageType;
   const dc = (Number(condition.system.persistent.dc) || 15) - dcReduction;
-  const flat = new Roll("1d20");
-  await flat.evaluate();
+  const flat = await rollForActor(actor, new Roll("1d20")); // #2863: a player's own dice when they opted in
   await flat.toMessage?.({ flavor: `${label}: flat check DC ${dc} to recover from persistent ${type} damage` });
   const total = Number(flat.total);
   if (!Number.isFinite(total)) throw new Error("no flat check total");

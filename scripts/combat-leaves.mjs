@@ -95,6 +95,7 @@ import { cachedGoDarkRevealTable, loadGoDarkRevealTable, goDarkRevealEntry, reve
 import { ironCommandExtraSpiritDamage } from "./enemy-choice.mjs";
 import { uniformCondition } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, isAgentEligible, DISPLAY_CONDITIONS, stealthDefaults, ambushEscape, defaultIsActiveGm, stakePickTable, gmNote, goDarkGM, REBUILD_ACTION, REBUILD_SECONDS, rebuildText, postPublicChat, ACTION_PACE_DELAY_MS, agentFallbackReasons, AGENT_FALLBACK_REASONS_MAX, agentTurnKey, candidateStageInfos, CANDIDATE_FAILURE_DEFAULT_THRESHOLD, AGENT_PHASES, AGENT_PHASE_MAX, agentPhases, agentTimerGenerations, isDyingDefeatedCharacter, isDownedCharacter, footprintGapSquares, spellRangeSquares, isDualNatureTieredSpellInScope, minimumVariableCost, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, hpBeforeUpdate, actorKey, crumbleEmitted, damagedEmitted, proximityEndTurnOffered, playerReactionRegistry, reactionLabelFor, isStrikeAttackContext, hasTrait, CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID, findAttackMessageForDamage, soulI18n, soulEsc, SOUL_RESULT_KEYS, tokenCenter, MELEE_MANEUVER_SLUGS, hasFreeHandOrManeuverWeapon, actorFeatSlugs, DEMORALIZE_BLOCKING_IMMUNITIES, isUnsafeSelfEffectForNpc, FREQUENCY_PER_LABELS, FEAT_TURN_GATING_TRAITS, hasUnresolvedChoiceSet, actorHasCondition, heldItemsOf, castSpellOf, isFoeCorpse, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, finisherRollOption, kineticImpulseRequirementsHold, spellCastsLeft, spontaneousSlotPool, hasHeadshotFeat, GUNSLINGER_OWN_REQUIREMENT, reloadsWithOneInteract, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneWallBlockedEdges, cellOccupied, pathCost, balanceOffGuard, deathReactionsHandled, nextTurnStartOf, COVER_EFFECT_SLUG, AREA_SHAPES, isCell, drawHitCardMultiplier, SWALLOWS_FLAG, SWALLOW_OFF_GUARD_FLAG, SWALLOW_CUT_ACTION, CARRY_MODE_OF, shieldWallEntry, impaleActionEntry, FLY_ELEVATION_FT, NPC_MOVE_MODES, NPC_MOVE_MODE_LABEL, strikeDamageType, NPC_STRIKE_HIT_TEXT, fireStrikeDescriptor, damageCardAttacker, woundCardsHandled, MANEUVER_CHECK_TIMEOUT_MS, maneuverRiderExpired, resolveBreathSubject, isActiveGmClient, combatantById, whileConditionEnded, dropHeldItem, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, SOUL_DRAINED_FLAG, DOOMED_MAX, postNpcSelfUsage, VOLCANIC_PURGE_KEY, rollPersistentRecovery, escHtml, spendTargetedFeatUse, npcPenaltyEffectDuration, otherVisibleTokenFootprints, HIT_TONES, DEGREE_OUTCOMES, endOfTargetsNextTurn, sustainPrevPositions, whisperGmContent, SOUL_CONFIRMATION_ANSWERS } from "./combat-primitives.mjs";
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -681,8 +682,7 @@ export async function lightFlatCheckMisses(combat, attacker, target, { ignoreCon
     const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
     let total;
     try {
-      const flat = new Roll("1d20");
-      await flat.evaluate();
+      const flat = await rollForActor(attacker.actor, new Roll("1d20")); // #2863: a player's own dice when they opted in
       await flat.toMessage?.({ flavor: `${attacker.name}: flat check DC ${dc} (${target.name} is ${visibility})` });
       total = Number(flat.total);
       if (!Number.isFinite(total)) throw new Error("no flat check total");
