@@ -89,6 +89,8 @@ export function pausedSource(snapshot, now) {
   const total = d.value * unitSeconds;
   const left = Math.min(total, Math.max(0, remaining));
   source.system.start = { ...(source.system.start ?? { initiative: null }), value: now - (total - left) };
+  // #2671: pf2e's _preCreate overwrites start; the marker makes the effect-start stamp put this value back (and is then removed)
+  source.flags = { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), startStamp: true } };
   return source;
 }
 
