@@ -641,6 +641,7 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 #2691 adds `demoralize-on-hit.mjs`, a pure helper (`applyDemoralizeOnHit`) for the free Demoralize of Terrifying Charge: after the move executor's Strike (`dungeon-combat.mjs`, one call-through line and a small `demoralizeOnHitDeps()` that reuses `runManeuverCheck`, `applyManeuverOutcome` and the Demoralize immunity window) a hit attempts it, a miss, an immune target or a check with no result does not. `npc-move-parse.mjs` reads the five reviewed texts (`REVIEWED_RIDER_HASHES`, id `terrifying-charge`) into `plan.demoralizeOnHit`. The helper imports nothing.
 
 #2137 adds `flag-write.mjs`, a neutral leaf (no imports) exporting `withRemovalMarkers(prev, next)`: Foundry's `setFlag` and flag `update` merge objects, so a key left out of the sent object stays stored; the helper adds a `-=key: null` marker for every key present in `prev` and absent from `next` (recursing into nested objects, arrays replaced). `force-hostility.mjs`'s `forcesWriteValue` now calls it (behaviour unchanged), `inhabit-body.mjs` uses it for the husk write (a husked corpse drops `inhabitedBy`) and `afflictions.mjs` for `writeMarker` (a stage change drops a stale `onsetUntil`, `onsetStage` and `lockedCondition`).
+#3040 adds `start-combat-entry.mjs` (imports `dungeon-combat.mjs`'s `startCombat`), the target of `module.api.startCombat`: a test/verification pass-through that accepts a Scene or scene id and returns the new Combat's id, so a live check can start a combat through the REST relay. It creates a real Combat: scratch scenes only.
 
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
@@ -1494,6 +1495,7 @@ graph LR
     scripts_flat_check_probe_mjs["flat-check-probe.mjs"]
     scripts_player_choice_mjs["player-choice.mjs"]
     scripts_roll_for_actor_mjs["roll-for-actor.mjs"]
+    scripts_start_combat_entry_mjs["start-combat-entry.mjs"]
   end
   subgraph "Party-follow"
     scripts_dungeon_follow_mechanics_mjs["dungeon-follow-mechanics.mjs"]
@@ -3395,6 +3397,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_module_mjs --> scripts_npc_ability_gates_mjs
   scripts_module_mjs --> scripts_flat_check_probe_mjs
+  scripts_module_mjs --> scripts_start_combat_entry_mjs
   scripts_monster_hunter_mjs --> scripts_npc_prose_table_mjs
   scripts_monster_hunter_mjs --> scripts_combat_leaves_mjs
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs
@@ -3791,6 +3794,7 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
+  scripts_start_combat_entry_mjs --> scripts_dungeon_combat_mjs
   scripts_stat_block_firearm_mjs --> scripts_firearm_state_mjs
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs
