@@ -98,12 +98,12 @@ beforeEach(() => reviewed());
 afterEach(() => { FEAT_ALLOWLIST.kineticist.delete(FIXTURE); delete FEAT_STATE_META[FIXTURE]; });
 
 describe("FEAT_STATE_META and explainTargetedFeat (#1120)", () => {
-  it("ships only the approved Dizzying Spell, Reach Spell (#1856) and Elemental Transformation (#1857): no kinetic impulse is approved", async () => {
+  it("ships only the approved Dizzying Spell, Reach Spell (#1856), Elemental Transformation (#1857), Split Shot and Split Hex (#2162): no kinetic impulse is approved", async () => {
     delete FEAT_STATE_META[FIXTURE];
     FEAT_ALLOWLIST.kineticist.delete(FIXTURE);
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration", "dizzying-spell", "reach-spell"]);
+    expect(Object.keys(FEAT_STATE_META)).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration", "dizzying-spell", "reach-spell", "split-shot", "split-hex"]);
     expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration"]);
-    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell", "reach-spell"]);
+    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell", "reach-spell", "split-shot", "split-hex"]);
   });
   it("an allowlisted impulse with reviewed state metadata parses, carrying `requires`", () => {
     const d = parseTargetedFeat(impulse());
