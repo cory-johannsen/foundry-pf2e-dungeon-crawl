@@ -341,6 +341,7 @@ import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
 import { probeLightFlatCheck } from "./flat-check-probe.mjs"; // #2863
+import { startCombatEntry } from "./start-combat-entry.mjs"; // #3040
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -699,6 +700,8 @@ Hooks.once("ready", async () => {
     explainNpcAbilityGates: (opts) => explainNpcAbilityGates(opts),
     // #2863: why the pre-Strike light flat check is or is not due for an attacker/target; run: true runs the real check (the owner is prompted).
     probeLightFlatCheck: (opts) => probeLightFlatCheck(opts),
+    // #3040: TEST/VERIFICATION entry point: starts a REAL combat on a scratch scene (scene or scene id); returns the Combat id.
+    startCombat: (scene, flagKey, flagValue, opts) => startCombatEntry(scene, flagKey, flagValue, opts),
     applyAgentDecision: (
       combatId,
       combatantId,

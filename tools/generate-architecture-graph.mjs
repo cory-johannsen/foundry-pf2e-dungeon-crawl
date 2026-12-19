@@ -77,6 +77,7 @@ const GROUPS = [
         "scripts/roll-for-actor.mjs",
         "scripts/flat-check-probe.mjs", // #2863
         "scripts/flag-write.mjs", // #2137
+        "scripts/start-combat-entry.mjs", // #3040
         "scripts/choice-prompts.mjs",
         "scripts/agent-seat.mjs",
       ].includes(p),
