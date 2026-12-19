@@ -106,7 +106,8 @@ const COMBAT_SCOPED = [
     await applyOutcomeEffects(ctxFor(), [{ kind: "spellEffect", spellName: "Test" }]);
   }],
   ["Siegebreaker stance (#2284, already flagged)", async () => created.push(siegebreakerEffectSource({ initiative: 12, worldTime: 100 }))],
-  ["immunity mirror (already flagged)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "untilSourceTurn" }, key: "k" }))],
+  ["immunity mirror, 18 seconds (3 rounds, turn-start) (#2906)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "seconds", seconds: 18 }, key: "k" }))],
+  ["immunity mirror (until the source's turn)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "untilSourceTurn" }, key: "k" }))],
 ];
 
 const PERSISTENT = [
@@ -114,6 +115,10 @@ const PERSISTENT = [
   ["NPC ability effect, 1 minute", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 60, { name: "minute", flags: agentFlags }); }],
   ["NPC ability effect, 1 hour", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 3600, { name: "hour", flags: agentFlags }); }],
   ["NPC ability effect, 1 day", async () => { await createTimedEffectFromRules(combatant, itemOf(), combatant, [], 86400, { name: "day", flags: agentFlags }); }],
+  // #2906: an immunity window of minutes / hours / days lasts its stated duration whatever happens to the encounter.
+  ["immunity mirror, 1 minute window (#2906)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "seconds", seconds: 60 }, key: "k" }))],
+  ["immunity mirror, 1 hour window (#2906)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "seconds", seconds: 3600 }, key: "k" }))],
+  ["immunity mirror, 1 day window (#2906)", async () => created.push(buildImmunityEffectSource({ abilityName: "Roar", sourceName: "Dragon", sourceActor: actor, item: itemOf(), window: { kind: "seconds", seconds: 86400 }, key: "k" }))],
   ["Tinker fallback, +1 for 1 minute", async () => created.push(tinkerFallbackEffectSource(combatant, itemOf(), combatant))],
   // #2878 ruling: the key is an INITIATIVE-based expiry (turn-start / turn-end) on a duration in rounds. rounds + null expiry or round-end
   // expires by world time alone (pf2e calculateRemainingDuration) and a minutes/hours/days effect is world time whatever its expiry.

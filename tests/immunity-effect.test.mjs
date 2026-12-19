@@ -30,11 +30,11 @@ describe("buildImmunityEffectSource (#1210)", () => {
     expect(e.system.duration).toMatchObject({ value: 1, unit: "rounds", expiry: "turn-start" });
     expect(e.system.context.origin.actor).toBe("Actor.src1");
   });
-  it("flags every window kind as combat-scoped and keyed", () => {
-    for (const w of [{ kind: "seconds", seconds: 86400 }, { kind: "untilSourceTurn" }]) {
+  it("flags only the combat-scoped windows (rounds with a turn expiry) and keys every one (#2906)", () => {
+    for (const [w, flagged] of [[{ kind: "untilSourceTurn" }, true], [{ kind: "seconds", seconds: 18 }, true], [{ kind: "seconds", seconds: 60 }, false], [{ kind: "seconds", seconds: 3600 }, false], [{ kind: "seconds", seconds: 86400 }, false]]) {
       const f = base(w).flags[MODULE];
       expect(f.agentSelfEffect).toBe(true);
-      expect(f.endsWithCombat).toBe(true);
+      expect(f.endsWithCombat === true, JSON.stringify(w)).toBe(flagged);
       expect(f.immunityMirror.key).toBe("src1:it1");
     }
   });
@@ -79,6 +79,15 @@ describe("mirrorImmunity (#1210)", () => {
     expect(t.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
     expect(t.effects[0].update).toHaveBeenCalledTimes(1);
     expect(t.effects[0].update.mock.calls[0][0]["system.duration"].value).toBe(2);
+  });
+  it("a refresh re-derives the flag: a 3-round window refreshed to a day stops being combat-scoped, and back (#2906)", async () => {
+    const t = mkActor("t1");
+    await mirrorImmunity({ targetActor: t, sourceActor: src, item, window: { kind: "seconds", seconds: 18 } });
+    expect(t.effects[0].flags[MODULE].endsWithCombat).toBe(true);
+    await mirrorImmunity({ targetActor: t, sourceActor: src, item, window: { kind: "seconds", seconds: 86400 } });
+    expect(t.effects[0].update.mock.calls.at(-1)[0][`flags.${MODULE}.endsWithCombat`]).toBe(false);
+    await mirrorImmunity({ targetActor: t, sourceActor: src, item, window: { kind: "untilSourceTurn" } });
+    expect(t.effects[0].update.mock.calls.at(-1)[0][`flags.${MODULE}.endsWithCombat`]).toBe(true);
   });
   it("keeps separate effects for two sources", async () => {
     const t = mkActor("t1");

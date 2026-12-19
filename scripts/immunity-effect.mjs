@@ -4,11 +4,14 @@
  * setNpcAbilityTurnImmunity, #1056's abilityImmunity flag) so the PF2e
  * effects list shows when the target can be affected again. Display only:
  * the gating reads are untouched (making the effect the source of truth is
- * #1817). Every mirror is tagged endsWithCombat, because the gating flags
- * live on the Combat document and vanish with it.
+ * #1817). #2906: a mirror is tagged endsWithCombat only when its own duration
+ * is combat-scoped (rounds with a turn-start / turn-end expiry; see
+ * combat-scoped-effect.mjs), because an immunity of minutes, hours or days
+ * lasts its stated duration whatever happens to the encounter.
  */
 
 import { timedEffectDuration } from "./save-outcome-effects.mjs";
+import { withEndsWithCombat } from "./combat-scoped-effect.mjs";
 import { immunitySourceKey } from "./npc-ability-immunity-record.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -40,7 +43,7 @@ export function buildImmunityEffectSource({ abilityName, sourceName, sourceActor
   } else {
     return null;
   }
-  return {
+  return withEndsWithCombat({
     name: `Immune: ${abilityName}`,
     type: "effect",
     img: item?.img || FALLBACK_ICON,
@@ -57,8 +60,8 @@ export function buildImmunityEffectSource({ abilityName, sourceName, sourceActor
         roll: null,
       },
     },
-    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true, immunityMirror: { key } } },
-  };
+    flags: { [MODULE_ID]: { agentSelfEffect: true, immunityMirror: { key } } },
+  });
 }
 
 /** A worldTime expiry as the remaining seconds (non-positive when already past). */
@@ -100,7 +103,11 @@ export async function mirrorImmunity({ targetActor, sourceActor, item, window })
     if (!source) return "skipped";
     const existing = (targetActor.itemTypes?.effect ?? []).find((e) => e.flags?.[MODULE_ID]?.immunityMirror?.key === key);
     if (existing) {
-      await existing.update({ "system.duration": source.system.duration, "system.description.value": source.system.description.value });
+      await existing.update({
+        "system.duration": source.system.duration,
+        "system.description.value": source.system.description.value,
+        [`flags.${MODULE_ID}.endsWithCombat`]: source.flags[MODULE_ID].endsWithCombat === true, // #2906: re-derived from the refreshed window
+      });
       return "updated";
     }
     await targetActor.createEmbeddedDocuments("Item", [source]);
