@@ -1,3 +1,4 @@
+import { liveUpdate } from './helpers/live-region-update.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from '../scripts/smoke-cone-execute.mjs';
@@ -24,7 +25,8 @@ const cone = { type: 'cone', x: 50, y: 150, radius: 1200, angle: 90, rotation: 0
 /** `live: true` is a Region document (flags only readable through getFlag, shapes an Array, behaviors a collection); else a plain object. */
 function region(over, live = false) {
   const flags = { [MODULE]: smokeFlags(over) };
-  const doc = { id: 'r1', shapes: [cone], update: vi.fn(async (c) => { const [path, v] = Object.entries(c)[0]; doc.store = { path, v }; Object.assign(flags[MODULE], { smoke: v }); }) };
+  const doc = { id: 'r1', shapes: [cone], update: vi.fn(async (c) => { liveUpdate({ flags }, c); }) };
+  doc.stored = () => flags[MODULE].smoke; // the smoke flag as the live (merging) update leaves it
   if (live) Object.assign(doc, { behaviors: { contents: [], size: 0 }, getFlag: (s, k) => flags[s]?.[k], _source: { flags } });
   else doc.flags = flags;
   return doc;
@@ -95,7 +97,7 @@ describe.each([['plain', false], ['live-shaped', true]])('runSmokeBlast, %s Regi
     const reg = w.scene.regions.contents[0];
     await runSmokeBlast(w.combat, w.linnorm, w.core);
     expect(reg.update).toHaveBeenCalledTimes(1);
-    expect(reg.store.v.blastDone).toBe(true);
+    expect(reg.stored().blastDone).toBe(true);
     const before = w.core.rollSave.mock.calls.length;
     await runSmokeBlast(w.combat, w.linnorm, w.core);
     expect(w.core.rollSave.mock.calls.length).toBe(before);
@@ -136,7 +138,7 @@ describe('runSmokeTurnEnd', () => {
     await runSmokeTurnEnd(w.combat, c, w.core);
     expect(w.core.rollSave).toHaveBeenCalledWith(w.combat, w.linnorm, c, 'fortitude', 44, {});
     expect(w.core.applyDegree).toHaveBeenCalledWith(w.combat, w.linnorm, expect.anything(), c, { conditions: [{ slug: 'blinded', durationSeconds: 60 }], penalties: [], effects: [] });
-    expect(w.scene.regions.contents[0].store.v.insideSince).toEqual({ in: 2 });
+    expect(w.scene.regions.contents[0].stored().insideSince).toEqual({ in: 2 });
   });
   it('a success is no condition; a creature already Blinded is not blinded again', async () => {
     const c = person('in', 5, 1);
@@ -155,7 +157,7 @@ describe('runSmokeTurnEnd', () => {
     const w = setup({ regions: [region()], combatants: [c] });
     await runSmokeTurnEnd(w.combat, c, w.core);
     expect(w.core.rollSave).not.toHaveBeenCalled();
-    expect(w.scene.regions.contents[0].store.v.insideSince).toEqual({ in: 2 });
+    expect(w.scene.regions.contents[0].stored().insideSince).toEqual({ in: 2 });
     const w2 = setup({ regions: [stamp('in', 2)], combatants: [c] });
     await runSmokeTurnEnd(w2.combat, c, w2.core);
     expect(w2.core.rollSave).not.toHaveBeenCalled();
@@ -164,7 +166,7 @@ describe('runSmokeTurnEnd', () => {
     const out = person('in', 0, 2);
     let w = setup({ regions: [stamp('in', 1)], combatants: [out] });
     await runSmokeTurnEnd(w.combat, out, w.core);
-    expect(w.scene.regions.contents[0].store.v.insideSince).toEqual({});
+    expect(w.scene.regions.contents[0].stored().insideSince).toEqual({});
     expect(w.core.rollSave).not.toHaveBeenCalled();
     const dead = { ...person('in', 5, 1), isDefeated: true };
     w = setup({ regions: [stamp('in', 1)], combatants: [dead] });
@@ -207,4 +209,24 @@ describe('recordSmoke', () => {
     expect(await recordSmoke(w.combat, w.linnorm, breath(), w.core)).toEqual({ placed: false, reason: 'boom' });
     expect(globalThis.console.warn).toHaveBeenCalled();
   });
+});
+
+describe('runSmokeTurnEnd against a MERGING Region update (live)', () => {
+  for (const live of [false, true]) {
+    it(`${live ? 'live-shaped' : 'plain'}: out then back in loses the stamp (removed with -=), so the re-entry only stamps`, async () => {
+      const c = person('in', 5, 1);
+      const w = setup({ regions: [region({}, live)], combatants: [c] });
+      const reg = w.scene.regions.contents[0];
+      const end = async (round, x) => { c.token.x = x * 100; w.combat.round = round; await runSmokeTurnEnd(w.combat, c, w.core); };
+      await end(2, 5); // A: inside, stamped
+      expect(reg.stored().insideSince).toEqual({ in: 2 });
+      await end(3, 0); // B: outside, the stamp must be GONE from the merged flag
+      expect(reg.stored().insideSince).toEqual({});
+      await end(4, 5); // C: inside again, only stamps
+      expect(w.core.rollSave).not.toHaveBeenCalled();
+      expect(reg.stored().insideSince).toEqual({ in: 4 });
+      await end(5, 5); // D: a full round later, rolls
+      expect(w.core.rollSave).toHaveBeenCalledTimes(1);
+    });
+  }
 });
