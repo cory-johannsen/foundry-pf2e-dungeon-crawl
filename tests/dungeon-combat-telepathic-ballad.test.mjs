@@ -162,7 +162,7 @@ describe('Telepathic Ballad: casting and the +2 effects (#1748)', () => {
     const w = setup({ allies: [a] });
     await run(w, 'courageous-anthem');
     const fx = effectsOn(a)[0];
-    expect(fx.flags[MOD]).toEqual({ [CAST_BOON_FLAG]: { entryKey: KEY, optionKey: 'courageous-anthem', kind: 'ballad' } });
+    expect(fx.flags[MOD]).toEqual({ [CAST_BOON_FLAG]: { entryKey: KEY, optionKey: 'courageous-anthem', kind: 'ballad' }, endsWithCombat: true }); // #2905: 1 round, turn-start ends with the combat; still no agentSelfEffect (#1249)
     expect(fx.system.context.origin).toMatchObject({ actor: 'Actor.singer', item: w.item.uuid });
     expect(fx.system.context.target.actor).toBe('Actor.a');
     expect(fx._id).toBeNull();
@@ -257,7 +257,7 @@ describe('the anthem finder and the effect source (#1748)', () => {
     const copy = structuredClone(base);
     const out = balladEffectSource(base, { entryKey: KEY, key: 'k', effectRounds: 1 });
     expect(base).toEqual(copy);
-    expect(out.flags[MOD]).toEqual({ [CAST_BOON_FLAG]: { entryKey: KEY, optionKey: 'k', kind: 'ballad' } });
+    expect(out.flags[MOD]).toEqual({ [CAST_BOON_FLAG]: { entryKey: KEY, optionKey: 'k', kind: 'ballad' }, endsWithCombat: true }); // #2905
     expect(out.system.duration).toEqual({ value: 1, unit: 'rounds', expiry: 'turn-start', sustained: false });
   });
 });

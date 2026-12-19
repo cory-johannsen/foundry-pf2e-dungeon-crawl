@@ -79,6 +79,7 @@ import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
+import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
 import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
 
@@ -2809,7 +2810,8 @@ export async function cleanupAgentSelfEffectsPass(combat) {
     if (!actor) continue;
     const toRemove = (actor.itemTypes?.effect ?? []).filter(
       (e) =>
-        e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
+        endsWithCombatOnly(e) || // #2905: an untagged module effect flagged endsWithCombat
+        (e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
         // #1096: an unlimited curse (Curse of Darkness) outlives the fight.
         !isUnlimitedCurse(e) &&
         (e.system?.duration?.unit === "unlimited" ||
@@ -2817,7 +2819,7 @@ export async function cleanupAgentSelfEffectsPass(combat) {
           // #991: Come and Get Me ends with the rage, so with the encounter.
           e.flags?.[MODULE_ID]?.endsWithCombat === true ||
           // #1118: a creature removed from play returns when the encounter ends.
-          !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]),
+          !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])),
     );
     if (!toRemove.length) continue;
     markModuleDeletion(toRemove.map((e) => e.id)); // #1095: not an air-effect expiry

@@ -48,7 +48,7 @@ import { isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse } 
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { mirrorImmunity, resolveImmunityContext } from "./immunity-effect.mjs";
 import { readActorImmunity } from "./npc-ability-immunity-record.mjs";
-import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
+import { withEndsWithCombat, withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878, #2905
 import { createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import { handleMemoryMarkerEnded } from "./save-outcome-hooks.mjs";
 import { readSustaining, recordSustaining, pendingMoveMarks, cellChanged } from "./sustained-effects.mjs";
@@ -1262,7 +1262,7 @@ export async function applyRevealingLight(reactor, attacker, item) {
     const index = await pack?.getIndex?.();
     const dazzled = Array.from(index ?? []).find((e) => e.name === "Dazzled");
     if (!dazzled) return false;
-    const source = {
+    const source = withModuleEndsWithCombat({ // #2905: until the end of the champion's next turn (rounds, turn-end)
       name: "Revealing Light (Flash of Grandeur)",
       type: "effect",
       img: item?.img ?? "icons/svg/light.svg",
@@ -1287,7 +1287,7 @@ export async function applyRevealingLight(reactor, attacker, item) {
         },
       },
       flags: { [MODULE_ID]: { championRevealingLight: true } },
-    };
+    });
     await attacker.actor.createEmbeddedDocuments("Item", [source]);
     return true;
   } catch (err) {
@@ -1341,7 +1341,7 @@ export async function applyIronCommandExtraDamage(reactor, enemy, item) {
         },
       };
     }
-    const doc = {
+    const doc = withModuleEndsWithCombat({ // #2905: 1 round, turn-end (the pack effect and the hand-built fallback alike)
       ...source,
       system: {
         ...source.system,
@@ -1353,7 +1353,7 @@ export async function applyIronCommandExtraDamage(reactor, enemy, item) {
         },
       },
       flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), ironCommandEffect: true } },
-    };
+    });
     delete doc._id;
     await reactor.actor.createEmbeddedDocuments("Item", [doc]);
     return true;

@@ -5,10 +5,11 @@
  *
  * The rune is added by an effect on the Magus with a native `AdjustStrike` rule (`property-runes`, mode add) scoped to the weapon's item id, so
  * the weapon's own rune data is never touched and the rune does not count against its potency rune's property limit. The effect is not tagged
- * `agentSelfEffect`, so the combat-end sweep leaves it: the destroy happens at the effect's natural expiry (world time), by the `deleteItem`
- * handler below. The `improvised`/`unbreakable` flags and the Hardness rule are spellstrike.mjs's (#2227). Never imports dungeon-combat.mjs.
+ * `agentSelfEffect`. The 1 minute destroy form is world time: the destroy happens at its natural expiry, by the `deleteItem` handler
+ * below, and the combat-end sweep leaves it; the no-destroy form (until the end of the turn) is flagged `endsWithCombat` (#2905). The `improvised`/`unbreakable` flags and the Hardness rule are spellstrike.mjs's (#2227). Never imports dungeon-combat.mjs.
  */
 import { findMagusFeat, isImprovisedWeapon, isUnbreakableWeapon, shatterOutcome } from "./spellstrike.mjs";
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const MAELSTROM_RUNES = ["astral", "corrosive", "extending", "frost"];
@@ -34,7 +35,7 @@ export function maelstromWeapons(actor) {
  */
 export function buildMaelstromFlowEffect({ weapon, rune, destroy, worldTime = 0, initiative = null, origin = null }) {
   const name = `Effect: Maelstrom Flow (${rune})`;
-  return {
+  return withModuleEndsWithCombat({ // #2905: the no-destroy form (until the end of the turn) ends with the combat; the 1 minute destroy form is world time
     name,
     type: "effect",
     img: "icons/svg/aura.svg",
@@ -47,7 +48,7 @@ export function buildMaelstromFlowEffect({ weapon, rune, destroy, worldTime = 0,
       ...(origin ? { context: { origin: { actor: origin.actor, token: origin.token ?? null, item: origin.item, spellcasting: null, rollOptions: [] }, target: { actor: origin.actor, token: origin.token ?? null }, roll: null } } : {}),
     },
     flags: { [MODULE_ID]: { maelstromFlow: { weaponId: weapon.id, rune, destroy, settled: false } } },
-  };
+  });
 }
 
 /**

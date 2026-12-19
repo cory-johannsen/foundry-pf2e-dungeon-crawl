@@ -31,7 +31,7 @@ import { applyUnveilSecret } from "./unveil-secret.mjs";
 import { applyFlashWeb } from "./flash-web.mjs";
 import { applyStealBreath } from "./steal-breath.mjs";
 import { applySpellEffects } from "./npc-spell-outcome.mjs";
-import { withEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878
+import { withEndsWithCombat, withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878, #2905
 import { selectChoice } from "./feat-effect-choices.mjs"; // #1761: a granted effect's preset ChoiceSet
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -101,7 +101,9 @@ export async function createTimedEffectFromRules(
     flags: flags ?? { [MODULE_ID]: { npcAbilityPenalty: true } },
   };
   // #1077: the created effect is returned so a caller can record its uuid.
-  const [created] = (await target.actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)])) ?? []; // #2878
+  // #2878: an agent-tagged effect; #2905: an NPC ability penalty on a target (`npcAbilityPenalty`, no agent tag) ends with the combat too
+  const flagged = source.flags?.[MODULE_ID]?.npcAbilityPenalty === true ? withModuleEndsWithCombat(source) : withEndsWithCombat(source);
+  const [created] = (await target.actor.createEmbeddedDocuments("Item", [flagged])) ?? [];
   return created ?? null;
 }
 

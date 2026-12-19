@@ -10,6 +10,7 @@
  * Pure: no Foundry globals except `fetch` in the loader.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
 
 // The world-time lockout is #1743's: a stamp on the actor's `timedLockouts` flag, keyed by the entry key.
 export { lockedOut, lockoutStamp } from "./npc-timed-self-state.mjs";
@@ -47,14 +48,16 @@ export function balladDescriptor(entry) {
  * The effect source the Ballad creates on one ally: `source` (the system-built effect source with its origin
  * context) with the family's own flag instead of the combat-end sweep's `agentSelfEffect` (the effect ends by its own
  * turn-start expiry), and the duration overridden to the option's `effectRounds` rounds (the compendium Inspire
- * Courage is unlimited). A fresh object; `source` is not modified.
+ * Courage is unlimited). The rounds + turn-start boon is flagged `endsWithCombat` (#2905): out of combat it would never expire, and
+ * the independent flag keeps the agent tag stripped (#1249 is about the 1 minute mask boons, which are minutes and stay). A fresh
+ * object; `source` is not modified.
  */
 export function balladEffectSource(source, option) {
   const copy = structuredClone(source);
   const { agentSelfEffect, ...rest } = copy.flags?.[MODULE_ID] ?? {};
   copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...rest, [CAST_BOON_FLAG]: { entryKey: option.entryKey, optionKey: option.key, kind: BALLAD_EFFECT_KIND } } };
   copy.system = { ...(copy.system ?? {}), duration: { value: option.effectRounds, unit: "rounds", expiry: "turn-start", sustained: false } };
-  return copy;
+  return withModuleEndsWithCombat(copy); // #2905: a rounds + turn-start boon never expires without a combat; the agent tag stays stripped (#1249)
 }
 
 /** True when the executor can run `entry` (its kind is in WIRED_KINDS). */
