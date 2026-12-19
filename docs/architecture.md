@@ -557,6 +557,14 @@ and `module.mjs`, and never imports the core, #2388) holds the validator, loader
 Phantasm is a `ally-single|spotlight-theater-phantasm` entry with two new optional fields (`oncePerRound`, `replacesPrevious`) in
 `npc-ally-single-table.mjs`; `spotlight-designation.mjs` (imports `linked-effect.mjs`) finds and ends the designator's earlier effect, called from
 `applyNpcAllyEffectMarked` in `combat-leaves-4.mjs`.
+#2545 adds the Warden of Oceans and Rivers' Bioluminescent Maelstrom, an aura that rolls a save when a creature enters it. `npc-aura-enter.mjs` (reviewed table
+`data/npc-aura-enter-table.json`; imports `npc-prose-table.mjs`, `npc-ability-parse.mjs`, `npc-aura-save.mjs` for `creatureAllowed`/`inAura`/`auraOn`, and
+`npc-ability-immunity-record.mjs`; never imports the core, #2388) holds the validator, loader and matcher, the pure rules (`newlyInside`, the inside record, the
+24 hour window) and the executors (`runAuraEntry`, `runAuraTurnStart`, `runAuraTurnEnd`, `releaseHeld`), every Foundry-bound step arriving in a deps bag.
+`npc-aura-enter-hooks.mjs` (imports the combat leaf modules `combat-primitives.mjs`, `immunity-effect.mjs`, `aura-linked-save.mjs` and the immunity record, never
+`dungeon-combat.mjs`) is the Foundry side: the `preUpdateToken`/`updateToken` pair that judges a move by the position before it, the `deleteCombat`,
+`updateCombatant` and `deleteCombatant` hold releases, and `runAuraEnterTurnEvents`, called from `module.mjs`'s `updateCombat` handler beside `runAuraOwnSaves`;
+the core hands it its collaborators in the exported frozen `AURA_ENTER_CORE`.
 #2272 adds Irabel of Eiseth's Asp Stance and Flurry of Blows. Asp Stance is a `gated-self|asp-stance-irabel` entry with the new optional
 `stance: true` field: `npc-gated-self.mjs` now also imports `linked-effect.mjs` (`ownEffectLive`, the "already in this stance" fact
 `readGateFacts` reads), `npc-gated-self-apply.mjs` calls the injected `endOtherStance` before the effect is created (the module's own
@@ -1621,6 +1629,8 @@ graph LR
     scripts_npc_area_heal_mjs["npc-area-heal.mjs"]
     scripts_npc_area_move_abilities_mjs["npc-area-move-abilities.mjs"]
     scripts_npc_army_grab_table_mjs["npc-army-grab-table.mjs"]
+    scripts_npc_aura_enter_hooks_mjs["npc-aura-enter-hooks.mjs"]
+    scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_aura_save_mjs["npc-aura-save.mjs"]
     scripts_npc_blood_drain_apply_mjs["npc-blood-drain-apply.mjs"]
@@ -1917,7 +1927,6 @@ graph LR
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
-    scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
@@ -3261,6 +3270,7 @@ graph LR
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_safe_register_mjs
   scripts_module_mjs --> scripts_blindheim_light_mjs
+  scripts_module_mjs --> scripts_npc_aura_enter_hooks_mjs
   scripts_module_mjs --> scripts_spell_region_mjs
   scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_effect_start_stamp_mjs
@@ -3326,8 +3336,15 @@ graph LR
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_npc_aura_enter_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_immunity_effect_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_aura_linked_save_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_parse_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_aura_save_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs

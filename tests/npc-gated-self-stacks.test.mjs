@@ -110,13 +110,13 @@ describe("applyGatedSelf: a `stacks` entry adds, it never replaces", () => {
       expect(order, entry.key).toEqual(["removeStale", "create"]);
     }
   });
-  it("the text names the stack reached out of the cap, the added feet and what they widen, and says the aura is not modelled", async () => {
+  it("the text names the stack reached out of the cap, the added feet and what they widen, and says the aura reads this radius", async () => {
     for (const n of [1, 2, 3]) {
       const r = await applyGatedSelf({ item, entry: AAO }, make({ countStacks: vi.fn(() => n) }));
       expect(r.text).toContain(`stack ${n} of 3`);
       expect(r.text).toContain(`+${10 * n} ft`);
       expect(r.text).toContain(AAO.stacks.widens);
-      expect(r.text).toMatch(/aura is not modelled/);
+      expect(r.text).toMatch(/aura reads this radius/);
     }
   });
   it("an unreadable count after creating still reports the use, without a number", async () => {
@@ -124,7 +124,7 @@ describe("applyGatedSelf: a `stacks` entry adds, it never replaces", () => {
       const r = await applyGatedSelf({ item, entry: AAO }, make({ countStacks }));
       expect(r.performed).toBe(true);
       expect(r.text).not.toMatch(/stack \d of/);
-      expect(r.text).toMatch(/aura is not modelled/);
+      expect(r.text).toMatch(/aura reads this radius/);
     }
   });
   it("a failed creation gives the manual note and no stack text; a cap reached since the offer refuses before anything is created", async () => {

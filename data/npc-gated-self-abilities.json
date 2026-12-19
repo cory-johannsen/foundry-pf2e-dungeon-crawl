@@ -198,7 +198,7 @@
         "max": 3,
         "feetPerStack": 10,
         "widens": "tentacle reach and Bioluminescent Maelstrom radius",
-        "note": "the Bioluminescent Maelstrom aura is not modelled yet (#2545)"
+        "note": "the Bioluminescent Maelstrom aura reads this radius (#2545)"
       },
       "heldBy": [
         "Warden of Oceans and Rivers"

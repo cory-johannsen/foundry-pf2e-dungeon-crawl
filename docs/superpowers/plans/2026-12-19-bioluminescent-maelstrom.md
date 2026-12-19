@@ -78,10 +78,10 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Modify: `data/npc-aura-enter-table.json` (the row above, with `reviewer` quoting the pack text and the live gate's findings, and `approvedBy`)
 - Test: `tests/npc-aura-enter-table.test.mjs` (add), `tests/npc-aura-enter-shipped.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests:** the shipped table validates with no problems and has exactly one entry whose `fixture` equals its own name and hash; its hash equals `descriptionHash` of the Maelstrom item read from the pack (`~/pf2e-data/packs/pf2e/howl-of-the-wild-bestiary/warden-of-oceans-and-rivers.json`, skipped when the pack is absent, as the neighbouring shipped-table tests do); changing a pack word makes `matchAuraEnterEntry` return null. FAIL.
-- [ ] **Step 2: Add the row.** The row is an **owner-approval point (umbrella #1613 / this ticket):** the plan lists it; the dispatcher has the owner see the row before the worker merges it.
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2545: Bioluminescent Maelstrom row`).
+- [x] **Step 1: Write the failing tests:** the shipped table validates with no problems and has exactly one entry whose `fixture` equals its own name and hash; its hash equals `descriptionHash` of the Maelstrom item read from the pack (`~/pf2e-data/packs/pf2e/howl-of-the-wild-bestiary/warden-of-oceans-and-rivers.json`, skipped when the pack is absent, as the neighbouring shipped-table tests do); changing a pack word makes `matchAuraEnterEntry` return null. FAIL.
+- [x] **Step 2: Add the row.** The row is an **owner-approval point (umbrella #1613 / this ticket):** the plan lists it; the dispatcher has the owner see the row before the worker merges it.
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2545: Bioluminescent Maelstrom row`).
 
 ### Task 3: The entry check
 
@@ -93,10 +93,10 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Consumes: `creatureAllowed`, `inAura`, `auraOn` (`npc-aura-save.mjs`); `readActorImmunity`, `withImmunityEntry`, `immunitySourceKey` (`npc-ability-immunity-record.mjs`).
 - Produces: `newlyInside({ before, after }) -> boolean` (outside then inside); `runAuraEntry(combat, movedTokenDoc, before, deps) -> Promise<void>` where `before` is `{ x, y }` of the mover before the move, and `deps = { isActiveGm(), isModuleCombat(combat), auraCenterOf(combatant), distanceFeet(centerOrToken, token), rollNpcAbilitySave(bearer, creature, item, descriptor) -> outcome | null, applyCondition(combat, creature, condition, { source }) -> result, scheduleRemoval(combat, creature, slug, { until, source }), readImmunity(actor, sourceKey, slug) -> expiry, writeImmunity(creature, bearer, seconds, item), now(), chatLine(data), whisperGm(html), table? }`.
 
-- [ ] **Step 1: Write the failing tests** (live-shaped combatants/tokens and the compendium-shaped item): (a) a creature stepping from outside to inside rolls one Will DC 45 save, a second move inside rolls nothing; leaving and re-entering rolls again; (b) the warden moving so that a creature is newly inside it rolls for that creature; the warden never rolls for itself; two creatures newly inside each roll once; (c) a success and a critical success write the 24-hour window (`now + 86400`, keyed by the warden's token UUID) and apply nothing; (d) a failure applies Dazzled (`sourceFamily: "bioluminescent-maelstrom"`) timed `endOfNextTurn`, posts the pull marker `{ kind: "next" }` and the card line; (e) a critical failure applies untimed Dazzled, records the hold and posts `{ kind: "eachTurn" }`; (f) an immune creature does not roll but is recorded inside; (g) the radius includes the live flag (a creature 45 ft away is caught with two stacks, not without); (h) a changed item text, a non-module combat, a non-GM client, a defeated bearer or creature, no combat: nothing runs; (i) a throwing deps call is caught and the next bearer still runs; (j) the entry card ends with the difficult-terrain note. FAIL.
-- [ ] **Step 2: Implement** `runAuraEntry` with the inside record (`auraEnterInside`) read and written on the combat flag.
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-save.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2545: aura entry saves`).
+- [x] **Step 1: Write the failing tests** (live-shaped combatants/tokens and the compendium-shaped item): (a) a creature stepping from outside to inside rolls one Will DC 45 save, a second move inside rolls nothing; leaving and re-entering rolls again; (b) the warden moving so that a creature is newly inside it rolls for that creature; the warden never rolls for itself; two creatures newly inside each roll once; (c) a success and a critical success write the 24-hour window (`now + 86400`, keyed by the warden's token UUID) and apply nothing; (d) a failure applies Dazzled (`sourceFamily: "bioluminescent-maelstrom"`) timed `endOfNextTurn`, posts the pull marker `{ kind: "next" }` and the card line; (e) a critical failure applies untimed Dazzled, records the hold and posts `{ kind: "eachTurn" }`; (f) an immune creature does not roll but is recorded inside; (g) the radius includes the live flag (a creature 45 ft away is caught with two stacks, not without); (h) a changed item text, a non-module combat, a non-GM client, a defeated bearer or creature, no combat: nothing runs; (i) a throwing deps call is caught and the next bearer still runs; (j) the entry card ends with the difficult-terrain note. FAIL.
+- [x] **Step 2: Implement** `runAuraEntry` with the inside record (`auraEnterInside`) read and written on the combat flag.
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-save.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2545: aura entry saves`).
 
 ### Task 4: Turn start, end-of-turn re-save and the hold
 
@@ -108,10 +108,10 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Consumes: Task 3's deps and records; `deps.removeCondition(creature, slug, { sourceFamily }) -> Promise<boolean>` (removes only the module's flagged `dazzled`).
 - Produces: `runAuraTurnStart(combat, combatant, deps)` (a held creature still inside gets the marker and card line; a held creature found outside is released); `runAuraTurnEnd(combat, combatant, deps)` (a held, non-immune creature rolls the save; success releases and writes the window; any other result keeps the hold; the failure-case `next` marker of the creature that just finished its turn is cleared); `releaseHeld(combat, filter, deps)` (`filter` = `{ creatureId } | { bearerId } | { all: true }`; removes the module's Dazzled and the records).
 
-- [ ] **Step 1: Write the failing tests:** (a) held and inside at turn start: the `eachTurn` marker and a card line, no save; (b) held, immune: nothing at turn start and release at turn end without a roll; (c) turn end: success releases (Dazzled removed, record gone, window written), failure keeps the hold, critical failure keeps it; (d) release removes the module's `dazzled` but leaves a second `dazzled` from another `sourceFamily` untouched; (e) `releaseHeld({ bearerId })` when the warden is defeated lifts every hold on it; (f) `releaseHeld({ all: true })` at combat end; (g) a creature found outside the radius at turn start is released; (h) a non-module combat, non-GM client and unreadable records run nothing. FAIL.
-- [ ] **Step 2: Implement.** The `updateToken` entry check (Task 3) also calls `releaseHeld` for a held creature found outside after a move of either token.
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2545: the critical-failure hold`).
+- [x] **Step 1: Write the failing tests:** (a) held and inside at turn start: the `eachTurn` marker and a card line, no save; (b) held, immune: nothing at turn start and release at turn end without a roll; (c) turn end: success releases (Dazzled removed, record gone, window written), failure keeps the hold, critical failure keeps it; (d) release removes the module's `dazzled` but leaves a second `dazzled` from another `sourceFamily` untouched; (e) `releaseHeld({ bearerId })` when the warden is defeated lifts every hold on it; (f) `releaseHeld({ all: true })` at combat end; (g) a creature found outside the radius at turn start is released; (h) a non-module combat, non-GM client and unreadable records run nothing. FAIL.
+- [x] **Step 2: Implement.** The `updateToken` entry check (Task 3) also calls `releaseHeld` for a held creature found outside after a move of either token.
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2545: the critical-failure hold`).
 
 ### Task 5: Wiring and live check
 
@@ -120,13 +120,13 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Modify: `scripts/module.mjs` (the import, `safeRegister("registerAuraEnterHooks", ...)` beside ~1577, and `await runAuraEnterTurnEvents(combat, changes, AURA_ENTER_CORE)` beside ~1489), `scripts/dungeon-combat.mjs` (**one line only:** `export const AURA_ENTER_CORE = Object.freeze({ rollNpcAbilitySave, applyConditionWithReactions, scheduleConditionRemoval, recordNpcAbilityExpiry, removeTrackedCondition, pf2eDistanceFeet, auraCenterOf, isModuleCombat, isActiveGmClient, whisperGmContent });`), `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/npc-aura-enter-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): module load, the two hooks in order, a turn change; expects the entry save, the marker and the end-of-turn re-save. FAIL while any wiring is absent.
-- [ ] **Step 2: Add the hooks file and the three one-line edits.**
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-wiring.test.mjs tests/npc-aura-enter-held.test.mjs tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-enter-shipped.test.mjs` and the neighbours `tests/npc-aura-save.test.mjs tests/dungeon-combat-aura-own-save.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** run `update-architecture-docs` (two new `scripts/` files, new imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): module load, the two hooks in order, a turn change; expects the entry save, the marker and the end-of-turn re-save. FAIL while any wiring is absent.
+- [x] **Step 2: Add the hooks file and the three one-line edits.**
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-wiring.test.mjs tests/npc-aura-enter-held.test.mjs tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-enter-shipped.test.mjs` and the neighbours `tests/npc-aura-save.test.mjs tests/dungeon-combat-aura-own-save.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** run `update-architecture-docs` (two new `scripts/` files, new imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Warden of Oceans and Rivers in a fight, a PC walking into the aura: one Will DC 45 save on entry; a failure leaves Dazzled and the pull line; a critical failure keeps Dazzled while inside, repeats the pull line at the creature's turn start, and a passed end-of-turn save lifts it; a success blocks a second roll for 24 hours of world time; with an `Effect: All Are One` the aura reaches 10 feet further. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2545: wire the Maelstrom aura`).
+- [x] **Step 7: Commit** (`#2545: wire the Maelstrom aura`).
 
 ---
 

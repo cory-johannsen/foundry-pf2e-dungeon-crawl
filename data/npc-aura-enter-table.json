@@ -1,5 +1,51 @@
 {
   "version": 1,
-  "note": "#2545: reviewed auras that roll a save when a creature enters them. An entry matches an action item by name and the descriptionHash of its 8.7.2 text (npc-prose-table.mjs descriptionHash); a changed text disables it. Empty until the reviewed row for Bioluminescent Maelstrom (Warden of Oceans and Rivers, 17db4207ea02c2) is approved.",
-  "entries": []
+  "note": "#2545: reviewed auras that roll a save when a creature enters them. An entry matches an action item by name and the descriptionHash of its 8.7.2 text (npc-prose-table.mjs descriptionHash); a changed text disables it, and the item text's own DC and radius must agree with the row.",
+  "entries": [
+    {
+      "key": "bioluminescent-maelstrom|warden-oceans-rivers",
+      "name": "Bioluminescent Maelstrom",
+      "descriptionHash": "17db4207ea02c2",
+      "radiusFeet": 30,
+      "radiusFlag": "bioluminescentMaelstrom.radius",
+      "save": {
+        "stat": "will",
+        "dc": 45
+      },
+      "creatureFilter": null,
+      "immunitySeconds": 86400,
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "dazzled",
+              "value": null,
+              "until": "endOfNextTurn",
+              "sourceFamily": "bioluminescent-maelstrom"
+            }
+          ],
+          "pull": "nextTurnFirstAction"
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "dazzled",
+              "value": null,
+              "whileInAura": true,
+              "sourceFamily": "bioluminescent-maelstrom"
+            }
+          ],
+          "pull": "eachTurnStartInAura",
+          "resave": "endOfTurn"
+        }
+      },
+      "difficultTerrainNote": true,
+      "reviewer": "Text read against the real Warden of Oceans and Rivers item (howl-of-the-wild-bestiary, pf2e 8.7.2): an aura (primal, visual, water), 30 feet, @Check will DC 45 (area-effect, inflicts dazzled); creatures that enter the storm attempt a Will save, a success gives 24 hours of immunity to the luring visuals; Failure: Dazzled for 1 round (modelled as until the end of the creature's next turn, the sibling table's convention) and a single action on its next turn to move as close to the warden as possible (a marker and card line, the module does not force the move); Critical Failure: dazzled while it remains in the aura, the same pull at the start of each of its turns in the aura, and a new save at the end of its turn that ends the effect on a success. The item's ActiveEffectLike rule writes flags.system.bioluminescentMaelstrom.radius (30, raised 10 per All Are One stack, #2266), read as the live radius. The aura is difficult terrain: a card note only.",
+      "approvedBy": "owner, ticket #2545 comment 2026-12-19 (row text hash 17db4207ea02c2, Will DC 45, radius 30 ft, 24 h immunity)",
+      "fixture": {
+        "name": "Bioluminescent Maelstrom",
+        "descriptionHash": "17db4207ea02c2"
+      }
+    }
+  ]
 }
