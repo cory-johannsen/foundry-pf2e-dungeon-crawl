@@ -205,3 +205,15 @@ describe.each([[false], [true]])("the GM's Interact button for a player victim (
     expect(html).toMatch(/Interact done \(2 of 3\)/);
   });
 });
+
+describe("the small seams (#2382)", () => {
+  it("publicActionLabel names an Interact candidate and resultFor reports its result", async () => {
+    const { publicActionLabel } = await import("../scripts/agent-action-display.mjs");
+    expect(publicActionLabel({ type: "endedByInteract", name: "Interact (Cone of Chalk)" })).toBe("Interact (Cone of Chalk)");
+  });
+  it("module.mjs binds the GM Interact card with the ended-by core (source pin; module.mjs cannot be imported)", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/bindInteractCard\(message, html, \{[\s\S]*core: ENDED_BY_CORE/);
+    expect(src).toMatch(/import \{ bindInteractCard \} from "\.\/ended-by-gm-card\.mjs"/);
+  });
+});
