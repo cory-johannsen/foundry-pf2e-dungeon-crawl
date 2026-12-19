@@ -7,6 +7,16 @@
 // Pure: every map lookup comes in through `deps`.
 
 /**
+ * Whether a `plan.strideStrikes` spec is one whose route is extended to reach another creature: up to N Strikes
+ * (N >= 2) over the whole movement, each at a creature not struck yet. Not a Strike per Stride (Skittering
+ * Assault), not a plan that may repeat a target (Aerial Attack), and not named Strikes (Darting Flurry: its text
+ * says "at any point during the Stride" and no more, so it Strikes what is in reach, as before #3050).
+ */
+export function extendsStrikeRoute(spec) {
+  return !(spec.perStride || spec.allowRepeatTarget === true || Array.isArray(spec.strikes) || !(spec.maxStrikes > 1));
+}
+
+/**
  * Continues `steps` (the cells walked after `start`) so that up to `maxStrikes` distinct creatures are in reach at
  * some point on the route. Returns the whole step list (the input unchanged when nothing needs adding).
  *

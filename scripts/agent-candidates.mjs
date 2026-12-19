@@ -1880,6 +1880,10 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
           // #1564: a Stride-and-Strike chain with a real first Stride that stays in reach of an adjacent opponent.
           options.push({ posture: 'reposition', targetId: opponent.id });
         } else if (hasRangedOrReach) options.push({ posture: 'retreat', targetId: opponent.id });
+        // #3052: a move-plus-multi-Strike ability whose walk goes on to a second creature is also offered with the first already in reach.
+        if (opponent.distanceSquares <= AGENT_MELEE_REACH_SQUARES && entry.plan?.strideStrikes && entry.validPostures?.some((v) => v.posture === 'approach' && v.targetId === opponent.id)) {
+          options.push({ posture: 'approach', targetId: opponent.id });
+        }
       }
       // #973: in a scene with terrain, only the (posture, target) pairs
       // dungeon-combat.mjs really found a route for (swim needs water, ...).
