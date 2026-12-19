@@ -9,7 +9,7 @@ import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
 import { pendingInitiativeIds } from "./player-initiative.mjs";
-import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary } from "./agent-candidates.mjs";
+import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary, npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
 import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
@@ -2442,7 +2442,10 @@ export async function computeNpcAbilityVocabulary(
   opponents,
   actionsRemaining,
   gridSize,
+  placers = {}, // #2970: the read-only gate printout swaps the template-making placements for plain geometry
 ) {
+  const placeArea = placers.area ?? computeAreaPlacements;
+  const placeCone = placers.cone ?? computeConePlacements;
   const { readyAreaAbilities: rawArea, readySingleTargetAbilities } =
     computeReadyNpcAbilities(combat, combatant, [...allRawOpponents, ...allRawAllies]);
   const readyAreaAbilities = [];
@@ -2453,23 +2456,25 @@ export async function computeNpcAbilityVocabulary(
     const rawAllies = ability.groundOnly ? allRawAllies.filter((o) => !isAirborne(o.token)) : allRawAllies;
     let placements;
     if (ability.areaType === "emanation") {
-      placements = await computeAreaPlacements(
+      placements = await placeArea(
         combat,
         [{ centerType: "self", centerId: null, originToken: combatant.token }],
         rawOpponents,
         rawAllies,
         ability.distanceFeet,
+        ability,
       );
     } else if (ability.areaType === "cone") {
-      placements = await computeConePlacements(
+      placements = await placeCone(
         combat,
         combatant.token,
         rawOpponents,
         ability.distanceFeet,
         rawAllies,
+        ability,
       );
     } else if (ability.areaType === "burst" && ability.rangeFeet) {
-      const rangeSquares = Math.floor(ability.rangeFeet / 5);
+      const rangeSquares = npcAbilityRangeSquares(ability.rangeFeet);
       const centers = rawOpponents
         .filter(
           (o) =>
@@ -2477,12 +2482,13 @@ export async function computeNpcAbilityVocabulary(
             hasLineOfSight(combat, combatant.token, o.token),
         )
         .map((o) => ({ centerType: "opponent", centerId: o.id, originToken: o.token }));
-      placements = await computeAreaPlacements(
+      placements = await placeArea(
         combat,
         centers,
         rawOpponents,
         rawAllies,
         ability.distanceFeet,
+        ability,
       );
     } else {
       continue;

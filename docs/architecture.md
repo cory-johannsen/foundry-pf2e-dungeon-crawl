@@ -1608,6 +1608,7 @@ graph LR
     scripts_mundane_item_restore_mjs["mundane-item-restore.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
     scripts_no_cause_for_alarm_mjs["no-cause-for-alarm.mjs"]
+    scripts_npc_ability_gates_mjs["npc-ability-gates.mjs"]
     scripts_npc_ability_immunity_record_mjs["npc-ability-immunity-record.mjs"]
     scripts_npc_ability_overrides_mjs["npc-ability-overrides.mjs"]
     scripts_npc_ability_parse_mjs["npc-ability-parse.mjs"]
@@ -3288,6 +3289,7 @@ graph LR
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
+  scripts_module_mjs --> scripts_npc_ability_gates_mjs
   scripts_monster_hunter_mjs --> scripts_npc_prose_table_mjs
   scripts_monster_hunter_mjs --> scripts_combat_leaves_mjs
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs
@@ -3307,6 +3309,27 @@ graph LR
   scripts_no_cause_for_alarm_mjs --> scripts_combat_leaves_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_combat_primitives_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_force_hostility_mjs
+  scripts_npc_ability_gates_mjs --> scripts_combat_leaves_4_mjs
+  scripts_npc_ability_gates_mjs --> scripts_combat_leaves_3_mjs
+  scripts_npc_ability_gates_mjs --> scripts_agent_candidates_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_ability_parse_mjs
+  scripts_npc_ability_gates_mjs --> scripts_combat_primitives_mjs
+  scripts_npc_ability_gates_mjs --> scripts_combat_leaves_mjs
+  scripts_npc_ability_gates_mjs --> scripts_combat_leaves_2_mjs
+  scripts_npc_ability_gates_mjs --> scripts_fated_duel_guards_mjs
+  scripts_npc_ability_gates_mjs --> scripts_sustained_effects_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_move_parse_mjs
+  scripts_npc_ability_gates_mjs --> scripts_reposition_bonus_strides_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_save_overrides_table_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_powerful_dive_mjs
+  scripts_npc_ability_gates_mjs --> scripts_blindheim_light_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_ended_by_mjs
+  scripts_npc_ability_gates_mjs --> scripts_light_of_avarice_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_fire_abilities_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_move_save_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_timed_self_state_mjs
   scripts_npc_ability_overrides_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_liquid_items_mjs

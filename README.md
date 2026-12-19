@@ -869,6 +869,25 @@ and returns the same data. Real AI turns also store the top five builders
 as `meta.setup` on the turn's first record and log one console line when
 setup exceeds 2 s.
 
+### Why an NPC ability is or is not offered (#2970)
+
+When an NPC ability (Stunning Screech, Blinding Mane, Powerful Dive, ...) is missing from the AI's vocabulary, ask the module
+which gate rejects it. Read-only: nothing is written, rolled, posted or created (no template is placed). With the combat
+running, run
+
+```js
+await game.modules.get('pf2e-dungeon-crawl').api.explainNpcAbilityGates({ actorName: 'Vrock' });
+// options: { combatId?, combatantId?, actorName? } (default: the active combat's current turn)
+```
+
+It returns plain JSON: the combatant, its actions left, the viewed scene, every opponent (targetable or not, distance in
+squares, line of sight) and, per action item, `{ ability, vocabulary, offered, reasons }`. `reasons` is empty when the ability
+is offered; otherwise each entry is `gate: detail`, the first failing gate first and every other failing gate after it
+(`feat-kind`, `table-miss`, `skip-if`, `requires`, `frequency`, `recharge`, `cost`, `immune`, `range`, `sight`, `elevation`,
+`scene`, `count`, `allies`, `cap`, and `dive-path` for Powerful Dive). `offered` is what the real builders return for the same
+board; a cone's template is not evaluated (`offered: null` when nothing is held). A reason starting `unexplained:` means the
+printout itself is out of date.
+
 ## Development
 
 ```bash
