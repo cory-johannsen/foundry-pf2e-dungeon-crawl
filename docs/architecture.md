@@ -437,6 +437,12 @@ Frenzy that creatures failed (one Athletics check against each failing creature'
 creature's 2d6 piercing sting and Giant Ant Venom through the `afflictions.mjs` pipeline; the pin ends at the army's next turn).
 Its combat helpers come in through a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core; `module.mjs` calls
 `applyOverwhelmTurnStart` beside Erosion Aura's hook.
+#2418 adds the Tor Linnorm's Pyroclastic Breath smoke rider: `smoke-cone.mjs` (reviewed table `data/npc-smoke-cones.json`, schema
+`data/schema/npc-smoke-cones.schema.json`, pinned by `descriptionHash`; imports `npc-prose-table.mjs` and `spell-region.mjs`) holds the
+validator, loader, the cone geometry and the Region data, and `smoke-cone-execute.mjs` records the smoke after the breath (one cone Region
+carrying `spell-region.mjs`'s own `spellRegion` flag, so its expiry sweep and combat-end removal delete it), blasts the extra damage once at the
+breather's next turn start and rolls the Blinded save at a creature's turn end. It imports no core: `dungeon-combat.mjs` passes `SMOKE_CORE` and
+calls it from the breath branch of `applyAgentDecision`, `runSaveOutcomeTurnStart` and `runSaveOutcomeTurnEnd`.
 #2023 adds the grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards): `npc-grab-save.mjs`
 (reviewed table `data/npc-grab-save-abilities.json`, 5 entries pinned per item by `descriptionHash`, schema
 `data/schema/npc-grab-save-abilities.schema.json`; an entry also needs the item's own `@Check` DC and `@Damage` formula to
@@ -1729,6 +1735,8 @@ graph LR
     scripts_setup_timing_mjs["setup-timing.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
+    scripts_smoke_cone_execute_mjs["smoke-cone-execute.mjs"]
+    scripts_smoke_cone_mjs["smoke-cone.mjs"]
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
     scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
@@ -2734,6 +2742,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
+  scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
+  scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_diabolic_impalement_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
@@ -3550,6 +3560,11 @@ graph LR
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_smoke_cone_execute_mjs --> scripts_combat_primitives_mjs
+  scripts_smoke_cone_execute_mjs --> scripts_spell_region_mjs
+  scripts_smoke_cone_execute_mjs --> scripts_smoke_cone_mjs
+  scripts_smoke_cone_mjs --> scripts_npc_prose_table_mjs
+  scripts_smoke_cone_mjs --> scripts_spell_region_mjs
   scripts_smothering_grasp_live_mjs --> scripts_save_outcome_effects_mjs
   scripts_smothering_grasp_live_mjs --> scripts_npc_ability_parse_mjs
   scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs

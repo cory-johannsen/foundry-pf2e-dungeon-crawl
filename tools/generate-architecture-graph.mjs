@@ -224,6 +224,8 @@ const GROUPS = [
         "scripts/mandible-frenzy-record.mjs",
         "scripts/npc-army-grab-table.mjs", // #2229
         "scripts/giant-ant-army.mjs",
+        "scripts/smoke-cone.mjs", // #2418
+        "scripts/smoke-cone-execute.mjs", // #2418
         "scripts/npc-ally-area-table.mjs",
         "scripts/npc-ally-area-apply.mjs",
         "scripts/npc-marked-target.mjs",

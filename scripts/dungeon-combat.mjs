@@ -565,6 +565,8 @@ import { executeBlastTackle, executeSiegebreaker } from "./siegebreaker.mjs"; //
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
+import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
+import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
 import { diabolicImpalementEntries, executeDiabolicImpalement, applyImpaleTurnEnd, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
 import { finishHoardDive } from "./treasure-dive.mjs"; // #2217
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
@@ -4960,6 +4962,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadGrabSaveTable(); // #2023: grabSaveCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
+  await loadSmokeTable(); // #2418: the breath's smoke rider matches the item against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
@@ -11846,6 +11849,7 @@ export async function runSaveOutcomeTurnStart(combat) {
   const combatant = combat?.combatant;
   if (combatant) await checkRageEnds(combat, combatant); // #1668: a rage whose end condition held between turns ends first
   if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
+  await runSmokeBlast(combat, combatant, SMOKE_CORE); // #2418: the breath's smoke blasts once at the breather's next turn start
   // #1103: recurring affliction saves, stage starts and expiry on this combatant's turn.
   // (Out of combat the clock has no module seam: they resume at the next combat turn.)
   try {
@@ -11863,6 +11867,7 @@ export async function runSaveOutcomeTurnEnd(combatant) {
   if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
   // #1421: a swallowed creature takes the swallow damage at the end of its own turn.
   if (combat) await swallowTurnEnd(combat, combatant);
+  await runSmokeTurnEnd(combat, combatant, SMOKE_CORE); // #2418: a creature that spent a round in the smoke
 }
 
 /** #1095: module.mjs's renderChatMessageHTML hook -- the GM's suffocation card buttons. */
@@ -14152,6 +14157,8 @@ const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, 
 /** #2382: the core collaborators npc-ended-by-execute.mjs gets (it never imports this file, #2388). */
 export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, computeConePlacements, combatantAllies, getAgentTurnState, lastActionSatisfies, rollTotal: rollDiceTotal, applyFall: applyFallToCombatant, loseAirDeps: () => ({ startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null), announce: (html) => ChatMessage.create({ content: html }) }), interactCard: postInteractCard });
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
+/** #2418: what smoke-cone-execute.mjs reads from the combat core. */
+const SMOKE_CORE = Object.freeze({ isActiveGm: isActiveGmClient, isModuleCombat, rollSave: rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeat: applyDefeatIfReducedToZero });
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent });
@@ -16299,6 +16306,7 @@ export async function applyAgentDecision(
     // #1700: a pending Volcanic Purge for this breath burns the creatures that failed their save.
     const breathItem = combatant.actor?.items?.get(candidate.itemId);
     if (breathItem && Array.isArray(executionResult)) await consumeVolcanicPurge(combat, combatant, actionItemSlug(breathItem), executionResult, targets);
+    if (breathItem && Array.isArray(executionResult)) await recordSmoke(combat, combatant, { item: breathItem, centerType: candidate.centerType, centerId: candidate.centerId }, SMOKE_CORE); // #2418
   } else if (candidate.type === "multiStrike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target) {
