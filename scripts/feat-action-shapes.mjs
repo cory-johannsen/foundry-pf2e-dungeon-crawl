@@ -41,6 +41,7 @@ import { summarizeSequence } from "./feat-action-sequences.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
 import { isReviewedClearAsAir, CLEAR_AS_AIR_HASH } from "./clear-as-air.mjs";
+import { isReviewedFreshProduce, FRESH_PRODUCE_HASH } from "./fresh-produce.mjs";
 import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
@@ -358,6 +359,14 @@ export function explainTargetedFeat(item, opts = {}) {
         return { descriptor: null, reason: "clear as air metadata disagrees with the feat text" };
       }
       return { descriptor: { shape: "conditionSelf", params: { ...selfSpellMeta.conditionSelf }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
+    }
+
+    // #2170: Fresh Produce is its own shape: the module builds the produce and owns its lifecycle; the description hash is the pin.
+    if (selfSpellMeta?.producePlant) {
+      if (selfSpellMeta.producePlant.hash !== FRESH_PRODUCE_HASH || !isReviewedFreshProduce(item.system?.description?.value) || !selfSpellMeta.requires?.length) {
+        return { descriptor: null, reason: "fresh produce metadata disagrees with the feat text" };
+      }
+      return { descriptor: { shape: "producePlant", params: { ...selfSpellMeta.producePlant }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
     }
 
     const html = String(item.system?.description?.value ?? "");

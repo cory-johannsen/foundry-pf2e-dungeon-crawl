@@ -769,6 +769,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 `meteoric-spellstrike.mjs` (#2225) is the Magus feat Meteoric Spellstrike: the ranged Strikes and their first range increment (`meteoricStrikes`, `meteoricReachFeet`), who stands on the line between Magus and target (`creaturesOnLine`, over `lineCells`), the flat double-rank trail damage (`applyMeteoricTrail`) and the damage type it reads (`readMeteoricType`). It imports `combat-primitives.mjs`, `cover-items.mjs` and `spellstrike.mjs`; line of effect and defeat handling are injected. `arcane-cascade-type.mjs` (#2225) keeps the record it reads: createChatMessage / createItem / deleteItem hooks (registered in `module.mjs`) note the damage type of a spell cast this turn and copy it to the Arcane Cascade record when the stance is entered the same turn.
 
 #2167 adds Clear as Air (the kineticist's invisibility impulse). `clear-as-air.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin and `combat-scoped-effect.mjs`; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `clear-as-air-feat.mjs`): the 10-minute reuse window (`conditionForUse`), the level tiers for a hostile action (`tierOf`, `onHostileAction`) and the module-built effect source. `clear-as-air-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `feat-action-shapes.mjs`, `antagonize.mjs` and `module-roll-marker.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the vocabulary entry `computeClearAsAirEntries`, the executor `executeClearAsAirFeat`, `extendClearAsAir` (the one function Sustain, #2490, calls), and the hostile-action handler (a `createChatMessage` hook registered from `module.mjs` plus a post-action step in `applyAgentDecision`): the hook skips messages marked `moduleRolled` (the module's own Strike rolls), so a module-driven Strike ends the effect once, after the whole candidate, from the post-action step. The feat is the allowlist's `conditionSelf` shape, pinned by description hash.
+
+#2170 adds Fresh Produce (the kineticist's healing wood impulse). `fresh-produce.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin; imported by `feat-action-shapes.mjs`, `kinetic-state.mjs` and `fresh-produce-feat.mjs`): the healing formula (`produceHeal`, `(n+1)d4 + (5n+1)` by the kineticist's level), the produce's consumable source and flag (`produceSource`, `isProduce`), the withering predicates (`isWithered`, `producedInCombat`) and the max-HP cap. `fresh-produce-feat.mjs` is the Foundry layer (imports `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` for `resolveAreaHealRecipients` and `feat-action-shapes.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`): the grow entries (one per creature in the kinetic aura, `computeFreshProduceEntries`), the grow executor, the `eatProduce` candidate any AI creature holding a piece is offered (`computeEatProduceEntries`, `executeEatProduce`: heal through `applyNpcSelfHeal`, the system's Effect: Fresh Produce in world time with the grower as origin, the piece deleted), `witherProduce`, and the hooks registered from `module.mjs` (`pf2e.startTurn` withers the grower's older pieces, `deleteCombat` withers every piece the combat grew, `createChatMessage` reads a player's own use card). The feat is the allowlist's `producePlant` shape, pinned by description hash.
 #2379 adds the Strike-with-a-save abilities in three files that never import `dungeon-combat.mjs` (#2388). `npc-strike-save.mjs`
 (reviewed table `data/npc-strike-save-abilities.json`, 9 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
 schema `data/schema/npc-strike-save-abilities.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) holds the validator, loader,
@@ -1533,6 +1535,8 @@ graph LR
     scripts_form_state_mjs["form-state.mjs"]
     scripts_form_strikes_mjs["form-strikes.mjs"]
     scripts_frequency_refill_mjs["frequency-refill.mjs"]
+    scripts_fresh_produce_feat_mjs["fresh-produce-feat.mjs"]
+    scripts_fresh_produce_mjs["fresh-produce.mjs"]
     scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
@@ -2689,6 +2693,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feat_action_sequences_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
+  scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_counteract_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
@@ -2913,6 +2918,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_marked_target_requirements_mjs
   scripts_feat_action_shapes_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_shapes_mjs --> scripts_clear_as_air_mjs
+  scripts_feat_action_shapes_mjs --> scripts_fresh_produce_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
@@ -2950,6 +2956,12 @@ graph LR
   scripts_foundry_api_mjs --> scripts_treasure_mjs
   scripts_foundry_api_mjs --> scripts_scene_level_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
+  scripts_fresh_produce_feat_mjs --> scripts_feat_action_shapes_mjs
+  scripts_fresh_produce_feat_mjs --> scripts_combat_primitives_mjs
+  scripts_fresh_produce_feat_mjs --> scripts_combat_leaves_mjs
+  scripts_fresh_produce_feat_mjs --> scripts_combat_leaves_2_mjs
+  scripts_fresh_produce_feat_mjs --> scripts_fresh_produce_mjs
+  scripts_fresh_produce_mjs --> scripts_npc_prose_table_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_prose_table_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_army_grab_table_mjs
   scripts_giant_ant_army_mjs --> scripts_troop_segments_mjs
@@ -3022,6 +3034,7 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_clear_as_air_mjs
+  scripts_kinetic_state_mjs --> scripts_fresh_produce_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
@@ -3062,6 +3075,7 @@ graph LR
   scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_arcane_cascade_type_mjs
   scripts_module_mjs --> scripts_clear_as_air_feat_mjs
+  scripts_module_mjs --> scripts_fresh_produce_feat_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs

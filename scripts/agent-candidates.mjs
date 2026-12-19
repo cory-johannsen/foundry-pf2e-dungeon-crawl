@@ -1414,7 +1414,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], freshProduceEntries = [], eatProduceEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1502,6 +1502,24 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
     if (blocked(entry.traits)) continue;
     vocabulary.push({
       type: 'feat', kind: 'clearAsAir',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  // #2170: Fresh Produce -- one entry per creature in the kinetic aura (the entry names it: the pick's targetId is that creature, an ally or the
+  // kineticist itself, so the opponent filter in buildFeatCandidates does not apply). Eat produce -- the held piece, an Interact (1 action).
+  for (const entry of freshProduceEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'freshProduce',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: entry.recipientId, recipientTarget: true, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  for (const entry of eatProduceEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'eatProduce',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
     });
@@ -1645,7 +1663,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.effectSummary) {
       label = `${match.name} (${match.effectSummary}${match.durationLabel ? `, ${match.durationLabel}` : ''})`;
     }
-    if (match.targetId && opponents) {
+    if (match.targetId && opponents && !match.recipientTarget) { // #2170: a Fresh Produce recipient is not an opponent
       const opponent = opponents.find((o) => o.id === match.targetId);
       if (!opponent) continue;
       // #922: a targeted self-effect's summary already names the target.
