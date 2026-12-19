@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { reconcileDefenses, registerGuardianDefenseHooks, DEFENSE_FLAG } from "../scripts/guardian-defenses.mjs";
+import { reconcileDefenses, registerGuardianDefenseHooks, DEFENSE_FLAG, resetWhisperDedupe } from "../scripts/guardian-defenses.mjs";
 import { guardianWorld, fakeHooks, installFoundry, MODULE, GUARDIAN_BOND, makeToken } from "./helpers/guardian-world.mjs";
 import { Collection, modifier, makeStatActor } from "./helpers/pf2e-statistics.mjs";
 
@@ -30,7 +30,7 @@ function setup(opts = {}) {
   for (const a of [w.host, w.guardian]) liveWrites(a, hooks);
   return w;
 }
-beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
+beforeEach(() => { resetWhisperDedupe(); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("#2900 the effect is created once however many events arrive while the write is in flight", () => {

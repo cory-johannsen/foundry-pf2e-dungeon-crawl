@@ -187,7 +187,21 @@ function desiredEffects(scene) {
   return out;
 }
 
-const sameRules = (a, b) => JSON.stringify((a ?? []).map((r) => [r.selector, r.type, r.slug, Number(r.value)])) === JSON.stringify((b ?? []).map((r) => [r.selector, r.type, r.slug, Number(r.value)]));
+// #2900: compare in the LIVE shape. The system stores a FlatModifier's `selector` as an array, may hand `value` back as a string and adds
+// keys of its own (priority, predicate); the source we write has `selector: "ac"`. Only what decides the modifier is compared.
+const ruleKey = (r) => [[].concat(r?.selector ?? []).map(String).sort().join(","), r?.type ?? "untyped", r?.slug ?? null, Number(r?.value)];
+const sameRules = (a, b) => JSON.stringify((a ?? []).map(ruleKey)) === JSON.stringify((b ?? []).map(ruleKey));
+
+/** #2900: how long an identical "higher values" whisper (same scene, host, guardian, text) is not posted again. */
+export const WHISPER_DEDUPE_MS = 10000;
+const lastWhisper = new Map();
+export function resetWhisperDedupe() { lastWhisper.clear(); }
+const isRepeat = (key, html) => {
+  const now = Date.now(), prior = lastWhisper.get(key);
+  if (prior && prior.html === html && now - prior.at < WHISPER_DEDUPE_MS) return true;
+  lastWhisper.set(key, { html, at: now });
+  return false;
+};
 const guardianNameOfEffect = (item) => String(item?.name ?? "").replace(/^Effect: Guardian Defenses \((.*)\)$/, "$1") || "the guardian";
 
 /**
@@ -207,6 +221,12 @@ export function reconcileDefenses(scene, deps = {}) {
 
 const running = new Map();
 
+/** #2900: the "higher values" whisper, once per (scene, host, guardian, text) within WHISPER_DEDUPE_MS. */
+async function whisperChange(key, whisper, actor, wanted) {
+  const html = `<p><strong>Guardian Defenses:</strong> ${esc(actor.name)} uses ${esc(wanted.guardian.name)}'s higher values: ${esc(describeDeltas(wanted.deltas))}.</p>`;
+  if (!isRepeat(key, html)) await whisper(html);
+}
+
 async function reconcileOnce(scene, deps) {
   const result = { created: 0, updated: 0, removed: 0 };
   try {
@@ -223,14 +243,16 @@ async function reconcileOnce(scene, deps) {
       kept.add(`${actor.id}:${defenseFlagOf(item).guardianActorId}`);
       const source = buildDefenseEffect({ guardian: wanted.guardian, host: actor, deltas: wanted.deltas });
       const flag = defenseFlagOf(item);
-      if (sameRules(item.system?.rules, source.system.rules) && flag.guardianTokenId === wanted.guardian.tokenId) continue;
+      const rulesSame = sameRules(item.system?.rules, source.system.rules);
+      if (rulesSame && flag.guardianTokenId === wanted.guardian.tokenId) continue;
       try {
         await actor.updateEmbeddedDocuments("Item", [{
           _id: item.id, "system.rules": source.system.rules, "system.description.value": source.system.description.value,
           [`flags.${MODULE_ID}.${DEFENSE_FLAG}`]: source.flags[MODULE_ID][DEFENSE_FLAG],
         }]);
         result.updated += 1;
-        await whisper(`<p><strong>Guardian Defenses:</strong> ${esc(actor.name)} uses ${esc(wanted.guardian.name)}'s higher values: ${esc(describeDeltas(wanted.deltas))}.</p>`);
+        // #2900: a flag-only update (the guardian token id) changes no value, so it is silent; a value change posts once per content.
+        if (!rulesSame) await whisperChange(`${scene?.id ?? scene}:${actor.id}:${wanted.guardian.actor?.id}`, whisper, actor, wanted);
       } catch (err) {
         console.error(`${TAG} updating the guardian defenses of ${actor?.name} failed:`, err?.message ?? err);
       }
@@ -241,7 +263,7 @@ async function reconcileOnce(scene, deps) {
         try {
           await actor.createEmbeddedDocuments("Item", [buildDefenseEffect({ guardian: wanted.guardian, host: actor, deltas: wanted.deltas })]);
           result.created += 1;
-          await whisper(`<p><strong>Guardian Defenses:</strong> ${esc(actor.name)} uses ${esc(wanted.guardian.name)}'s higher values: ${esc(describeDeltas(wanted.deltas))}.</p>`);
+          await whisperChange(`${scene?.id ?? scene}:${actor.id}:${guardianId}`, whisper, actor, wanted);
         } catch (err) {
           console.error(`${TAG} creating the guardian defenses of ${actor?.name} failed:`, err?.message ?? err);
         }
@@ -251,6 +273,7 @@ async function reconcileOnce(scene, deps) {
       try {
         await actor.deleteEmbeddedDocuments("Item", [item.id]);
         result.removed += 1;
+        lastWhisper.delete(`${scene?.id ?? scene}:${actor.id}:${defenseFlagOf(item)?.guardianActorId}`); // a later re-bond with the same values whispers again
         await whisper(`<p><strong>Guardian Defenses</strong> end for ${esc(actor.name)}: ${esc(guardianNameOfEffect(item))} no longer lends its AC and saves.</p>`);
       } catch (err) {
         console.error(`${TAG} removing the guardian defenses of ${actor?.name} failed:`, err?.message ?? err);
