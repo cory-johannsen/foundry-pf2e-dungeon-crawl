@@ -128,6 +128,8 @@ import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; /
 import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
 import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
+import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
+import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
@@ -4968,6 +4970,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadGrabSaveTable(); // #2023: grabSaveCandidates matches items against the reviewed table
+  await loadAttachTable(); // #2738: the strike rider reminder skips a reviewed Attach
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadSmokeTable(); // #2418: the breath's smoke rider matches the item against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
@@ -5908,6 +5911,7 @@ export async function applyDefeatIfReducedToZero(target) {
     // #933: a defeated creature neither holds nor stays held in a grab.
     const combat = target.parent ?? target.combat ?? null;
     if (typeof combat?.setFlag === "function") await clearGrabsInvolving(combat, target.id);
+    if (typeof combat?.setFlag === "function") await endAttachesOnDefeat(combat, target); // #2738: an attacher killed bleeds a drained host
     // #1019: reactions to the death (Soul Feast, Reawaken!, Material Leap).
     if (combat) await runOtherDeathReactions(combat, target, "died");
   }
@@ -6939,6 +6943,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
       await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
+      await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
@@ -10519,6 +10524,7 @@ async function rollAndApplyStrikeAtVariantMarked(
       await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
+      await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
@@ -13479,7 +13485,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     ...smotheringGraspDeps(), // #2371: Smothering Grasp (smothering-grasp.mjs): the Blinded effect, the Remaining Air, the breathes and already-Blinded reads
   };
   if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369
-  return (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps); // #2367
+  return afterAttachedDrain(combat, combatant, entry, await (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps)); // #2367, #2738: a landed attached drain marks the attach drained
 }
 
 /** #2369: the injected steps of the Anophilex's Drain Blood rider (drain-blood-rider.mjs), built where a Strike has just hit. */
@@ -16594,6 +16600,11 @@ export async function applyAgentDecision(
   } else if (candidate.type === "escapeSwallow") {
     // #1421: the swallowed creature's Escape roll.
     const result = await executeSwallowEscape(combat, combatant);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeAttach") {
+    // #2738: the attached host's Escape (an AI host; a player's card is read by handleAttachEscape).
+    const result = await executeAttachEscape(combat, combatant, candidate);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "endTimedSelfState") {

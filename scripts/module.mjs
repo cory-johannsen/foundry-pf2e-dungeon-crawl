@@ -248,6 +248,7 @@ import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
+import { registerAttachHooks } from "./attach-rider.mjs"; // #2738
 import { registerHpTierHooks } from "./hp-tier-effect.mjs"; // #2730
 import { registerWhileGrabbedHooks } from "./while-grabbed.mjs"; // #2371
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
@@ -1311,6 +1312,7 @@ async function onCombatAutoResolved(result) {
 
 safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // #2175: before the updateActor handlers below, so a duel revert lands before the defeat
 safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks)); // #2367: Drained until healed ends on any HP rise (no socket, so top level like the duel pair)
+safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
 safeRegister("registerHpTierHooks", () => registerHpTierHooks(Hooks)); // #2730: Shadow's Displeasure tiers follow the HP value (no socket)
 safeRegister("registerWhileGrabbedHooks", () => registerWhileGrabbedHooks(Hooks)); // #2371: whileGrabbed effects (Smothering Grasp, held-breath air) end when the last Grabbed or Restrained goes
 // #1156: remember the HP before an update (for the ostovite chariot detector).

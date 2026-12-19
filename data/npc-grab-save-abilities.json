@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR. #2738 adds the eight attached drains (requires attachedTo: Blood Drain, Drain Water, Drain Fat).",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -887,6 +887,235 @@
       "fixture": {
         "name": "Gnaw",
         "descriptionHash": "017c44312c358b"
+      }
+    },
+    {
+      "key": "grab-save|drain-fat-1b9aa8",
+      "ability": "bloodDrain",
+      "name": "Drain Fat",
+      "descriptionHash": "1b9aa846b16296",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d8+4",
+        "type": "untyped"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "livingTarget": true,
+      "limitations": [
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a living creature; 1d8+4 untyped, no save; no temporary Hit Points; Drained 1 until it receives healing (of any kind or amount). Carried by: Bee Borer.",
+      "fixture": {
+        "name": "Drain Fat",
+        "descriptionHash": "1b9aa846b16296"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0d578a",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0d578a2937b1f2",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d4 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Bloodseeker.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0d578a2937b1f2"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-178e46",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "178e46afc24d21",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d4 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Giant Tick.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "178e46afc24d21"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-1f1f46",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1f1f468603ed4a",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d6 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Barbed Bloodseeker.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1f1f468603ed4a"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-1a12f9",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1a12f945ddfa27",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d4+2",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d4+2 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Elite Glass River Midge.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1a12f945ddfa27"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0c677f",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0c677fc206e35b",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d4 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Glass River Midge.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0c677fc206e35b"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-08eaf3",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "08eaf390997c12",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d8",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d8 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Enraged Shrouded Bloodseeker, Shrouded Bloodseeker.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "08eaf390997c12"
+      }
+    },
+    {
+      "key": "grab-save|drain-water-1b9df8",
+      "ability": "bloodDrain",
+      "name": "Drain Water",
+      "descriptionHash": "1b9df8b0401331",
+      "requires": "attachedTo",
+      "damage": {
+        "formula": "1d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect.",
+        "\"Attached\" is the module's attach record (scripts/attach-record.mjs, #2738): the ability is offered only against the creature this one is attached to."
+      ],
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): requires the user to be attached to a creature; 1d4 untyped, no save; temporary Hit Points equal to the damage dealt, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Hyacinth Lamprey.",
+      "fixture": {
+        "name": "Drain Water",
+        "descriptionHash": "1b9df8b0401331"
       }
     }
   ]

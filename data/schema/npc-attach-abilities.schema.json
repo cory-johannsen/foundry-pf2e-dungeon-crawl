@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-attach-abilities.json (#2738)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "strike", "offGuard", "escapeDc", "bleedOnEnd", "drain", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^attach\\|[a-z0-9-]+$" },
+        "name": { "const": "Attach" },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "strike": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "offGuard": { "enum": ["attacker", "both"] },
+        "escapeDc": { "type": ["integer", "null"], "minimum": 1 },
+        "bleedOnEnd": { "type": "boolean" },
+        "drain": { "enum": ["Blood Drain", "Drain Water", "Drain Fat"] },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "const": "Attach" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      },
+      "if": { "properties": { "offGuard": { "const": "both" } } },
+      "then": { "properties": { "escapeDc": { "type": "integer" }, "bleedOnEnd": { "const": false } } },
+      "else": { "properties": { "escapeDc": { "type": "null" }, "bleedOnEnd": { "const": true } } }
+    }
+  }
+}

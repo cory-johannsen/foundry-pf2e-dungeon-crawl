@@ -189,6 +189,9 @@ const GROUPS = [
         "scripts/npc-gnaw.mjs", // #2730
         "scripts/npc-gnaw-apply.mjs", // #2730
         "scripts/hp-tier-effect.mjs", // #2730
+        "scripts/attach-record.mjs", // #2738
+        "scripts/npc-attach.mjs", // #2738
+        "scripts/attach-rider.mjs", // #2738
         "scripts/blood-target.mjs", // #2368
         "scripts/npc-drain-variants.mjs", // #2369
         "scripts/npc-drain-variants-apply.mjs", // #2369
