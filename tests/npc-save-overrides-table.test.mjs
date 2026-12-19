@@ -76,6 +76,32 @@ describe("validateSaveOverridesTable (#1613)", () => {
   });
 });
 
+describe("a degree's effectItem (#2449)", () => {
+  const UUID = "Compendium.pf2e.bestiary-effects.Item.8ecPVgMeWDxc4jI4";
+  const withCrit = (over) => ({ descriptor: { degrees: { ...descriptor().degrees, criticalFailure: degree({ conditions: [{ slug: "frightened", value: 2, durationSeconds: null }], ...over }) } } });
+  const schema = () => new Ajv({ allErrors: true, strict: false }).compile(JSON.parse(readFileSync(new URL("../data/schema/npc-save-overrides.schema.json", import.meta.url), "utf8")));
+  it("a pack effect UUID on a degree with a condition passes both the validator and the schema", () => {
+    const e = entry(withCrit({ effectItem: UUID }));
+    expect(validateSaveOverridesTable(raw(e)).problems).toEqual([]);
+    expect(schema()(raw(e))).toBe(true);
+  });
+  it.each([
+    ["a malformed UUID", { effectItem: "Compendium.pf2e.bestiary-effects.Item.short" }],
+    ["a name-form UUID", { effectItem: "Compendium.pf2e.bestiary-effects.Item.Effect: Funereal Dirge" }],
+    ["a non-string", { effectItem: 5 }],
+    ["an effectItem with none: true", { effectItem: UUID, none: true, conditions: [] }],
+    ["an effectItem with no condition to link to", { effectItem: UUID, conditions: [] }],
+  ])("%s is dropped with a problem naming the degree", (_n, over) => {
+    const r = validateSaveOverridesTable(raw(entry(withCrit(over))));
+    expect(r.entries).toEqual([]);
+    expect(r.problems.join("|")).toMatch(/criticalFailure/);
+  });
+  it("the schema rejects a malformed UUID and an unknown degree field", () => {
+    expect(schema()(raw(entry(withCrit({ effectItem: "nope" }))))).toBe(false);
+    expect(schema()(raw(entry(withCrit({ surprise: 1 }))))).toBe(false);
+  });
+});
+
 describe("saveOverrideFor (#1613)", () => {
   const table = [entry()];
   const plain = renderPlain(HTML);

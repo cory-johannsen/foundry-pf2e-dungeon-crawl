@@ -61,6 +61,8 @@ function afterProblems(a, d, where) {
   return p;
 }
 
+const EFFECT_ITEM_RE = /^Compendium\.pf2e\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
+
 function degreeProblems(d, where) {
   const p = [];
   if (!isObj(d)) return [`${where} must be an object`];
@@ -78,7 +80,12 @@ function degreeProblems(d, where) {
   }
   if (!(d.immuneSeconds === null || (Number.isInteger(d.immuneSeconds) && d.immuneSeconds > 0))) p.push(`${where}.immuneSeconds must be null or a positive integer`);
   if (d.gmNote !== undefined && !nonEmpty(d.gmNote)) p.push(`${where}.gmNote must be a non-empty string`);
-  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote", "after"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
+  if (d.effectItem !== undefined) {
+    // #2449: a pack effect granted on this degree; it lives while the first condition does, so it needs one
+    if (typeof d.effectItem !== "string" || !EFFECT_ITEM_RE.test(d.effectItem)) p.push(`${where}.effectItem must be a compendium Item UUID like Compendium.pf2e.<pack>.Item.<16-character id>`);
+    else if (d.none === true || !Array.isArray(d.conditions) || d.conditions.length === 0) p.push(`${where}.effectItem needs a degree with at least one condition to link to`);
+  }
+  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote", "after", "effectItem"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
   return p;
 }
 
