@@ -15312,7 +15312,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
   if (candidate.kind === "freshProduce") return executeFreshProduceFeat(combat, combatant, candidate); // #2170
-  if (candidate.kind === "eatProduce") return executeEatProduce(combat, combatant, candidate); // #2170
+  if (candidate.kind === "eatProduce") return executeEatProduce(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero }); // #2170 (the defeat seam, for vitality damage to an undead eater)
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586

@@ -45,7 +45,8 @@ export function isFull(actor) {
   return itemsOfType(actor, "effect").some((e) => e?.slug === FRESH_PRODUCE_EFFECT_SLUG);
 }
 
-/** Vitality healing harms a creature that is healed by void (an undead); the module does not offer or eat produce for one. A Set (live) or an Array. */
+/** A creature healed by void (an undead, pf2e's `hp.negativeHealing`): vitality hurts it. The AI is not OFFERED produce for one (a tactics
+ * choice, not a rule); the executors never refuse it, and eating applies vitality damage. A Set (live) or an Array. */
 function isVoidHealed(actor) {
   try {
     return [...(actor?.traits ?? []), ...(actor?.system?.traits?.value ?? [])].includes("undead");
@@ -87,12 +88,15 @@ function freshProduceNow(actor, item, turnState) {
   }
 }
 
-/** The creatures in `combatant`'s kinetic aura (itself included) that could be handed a piece now, hurt ones first, allies before foes. */
-function eligibleRecipients(combat, combatant) {
+/** The creatures in `combatant`'s kinetic aura (itself included) that could be handed a piece now, hurt ones first, allies before foes.
+ * `forOffer` (the AI's vocabulary) also leaves out void-healed creatures and keeps at most RECIPIENT_CAP; the executor re-derives with
+ * `forOffer: false`, so a legal recipient the offer left out (an undead, the ninth creature) still works. */
+function eligibleRecipients(combat, combatant, { forOffer = true } = {}) {
   const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, auraRadiusFeetOf(combatant.actor));
-  const ok = (c) => c?.actor && !c.isDefeated && !isVoidHealed(c.actor) && !isFull(c.actor) && heldProduce(c.actor).length === 0;
+  const ok = (c) => c?.actor && !c.isDefeated && (!forOffer || !isVoidHealed(c.actor)) && !isFull(c.actor) && heldProduce(c.actor).length === 0;
   const byNeed = (a, b) => missingHp(b.actor) - missingHp(a.actor);
-  return [...[combatant, ...allies].filter(ok).sort(byNeed), ...enemies.filter(ok).sort(byNeed)].slice(0, RECIPIENT_CAP);
+  const all = [...[combatant, ...allies].filter(ok).sort(byNeed), ...enemies.filter(ok).sort(byNeed)];
+  return forOffer ? all.slice(0, RECIPIENT_CAP) : all;
 }
 
 const sideOf = (combatant, c, enemies) => (c.id === combatant.id ? "yourself" : enemies.has(c.id) ? "foe" : "ally");
@@ -127,7 +131,7 @@ export async function executeFreshProduceFeat(combat, combatant, candidate) {
     const actor = combatant?.actor;
     const item = findFeatItem(actor, candidate?.itemId);
     if (!item || !freshProduceNow(actor, item, { actionsRemaining: Infinity })) return noop;
-    const target = eligibleRecipients(combat, combatant).find((c) => c.id === candidate?.targetId);
+    const target = eligibleRecipients(combat, combatant, { forOffer: false }).find((c) => c.id === candidate?.targetId);
     if (!target) return noop;
     const source = produceSource({ level: actor.level, sourceActorId: actor.id, sourceActorUuid: actor.uuid ?? null, sourceCombatId: combat.id ?? null, round: combat.round ?? null });
     try {
@@ -194,13 +198,35 @@ const post = (html) => {
 };
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Eats a piece: the effect first, then the heal (rolled back if it fails), then the piece is deleted. `deps`: fromUuid, heal. */
+/** Vitality damage for a void-healed eater: pf2e treats vitality as damage to a creature with negative healing, applied (as the module's other
+ * damage paths do) as a typed DamageRoll so the system's own IWR decides how it lands. `{ performed, damage }`; a missing DamageRoll class throws. */
+async function applyVitalityDamage(combatant, piece, formula, { defeat } = {}) {
+  const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
+  if (!DamageRollClass) throw new Error("DamageRoll is unavailable");
+  const roll = new DamageRollClass(`(${formula})[vitality]`);
+  await roll.evaluate();
+  try {
+    await roll.toMessage?.({ speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: combatant.actor, token: combatant.token }), flavor: `${piece.name}: vitality damage (void-healed)` });
+  } catch (err) {
+    console.warn(`${TAG} posting the vitality roll failed:`, err?.message ?? err);
+  }
+  const hp = () => combatant.actor?.system?.attributes?.hp?.value;
+  const before = hp();
+  await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+  const after = hp();
+  await defeat?.(combatant);
+  const dealt = Number.isFinite(before) && Number.isFinite(after) ? Math.max(0, before - after) : Math.max(0, Number(roll.total) || 0);
+  return { performed: true, damage: dealt };
+}
+
+/** Eats a piece: the effect first, then the heal (vitality damage for a void-healed eater; rolled back if it fails), then the piece is
+ * deleted. `deps`: fromUuid, heal, defeat (the module's defeat seam, run after vitality damage). */
 export async function executeEatProduce(combat, combatant, candidate, deps = {}) {
   const noop = { performed: false };
   try {
     const actor = combatant?.actor;
     const piece = heldProduce(actor).find((i) => i.id === candidate?.itemId);
-    if (!piece || isFull(actor) || isVoidHealed(actor)) return noop;
+    if (!piece || isFull(actor)) return noop; // an undead may eat it (vitality hurts it): only the AI's offer filters it
     const flag = produceFlag(piece);
     const fromUuid = deps.fromUuid ?? globalThis.fromUuid;
     const source = await fullEffectSource(actor, flag, { fromUuid });
@@ -213,7 +239,16 @@ export async function executeEatProduce(combat, combatant, candidate, deps = {})
       return noop;
     }
     const heal = produceHeal(flag.level);
-    const result = await (deps.heal ?? applyNpcSelfHeal)(combatant, piece, { params: { formula: heal.formula } }, { target: combatant });
+    const hurt = isVoidHealed(actor);
+    let result;
+    try {
+      result = hurt
+        ? await applyVitalityDamage(combatant, piece, heal.formula, { defeat: deps.defeat })
+        : await (deps.heal ?? applyNpcSelfHeal)(combatant, piece, { params: { formula: heal.formula } }, { target: combatant });
+    } catch (err) {
+      console.error(`${TAG} the vitality effect on ${combatant.name} failed:`, err?.message ?? err);
+      result = { performed: false };
+    }
     if (!result?.performed) {
       try {
         const ids = (created ?? []).map((d) => d?.id).filter(Boolean);
@@ -230,9 +265,12 @@ export async function executeEatProduce(combat, combatant, candidate, deps = {})
       console.warn(`${TAG} could not delete the eaten produce:`, err?.message ?? err);
       kept = " (the produce item could not be removed: delete it by hand)";
     }
-    const text = `Fresh Produce: ${combatant.name} eats the produce and regains ${result.healed ?? 0} HP (vitality healing); full for 10 minutes: resistance ${resistanceFor(flag.level)} to void damage, no other produce${kept}.`;
+    const full = `full for 10 minutes: resistance ${resistanceFor(flag.level)} to void damage, no other produce${kept}`;
+    const text = hurt
+      ? `Fresh Produce: ${combatant.name} (void-healed) eats the produce and takes ${result.damage ?? 0} vitality damage; ${full}.`
+      : `Fresh Produce: ${combatant.name} eats the produce and regains ${result.healed ?? 0} HP (vitality healing); ${full}.`;
     post(`<p>${esc(text)}</p>`);
-    return { performed: true, attacks: 0, text, tone: result.healed > 0 ? "success" : "neutral" };
+    return { performed: true, attacks: 0, text, tone: hurt ? "neutral" : result.healed > 0 ? "success" : "neutral" };
   } catch (err) {
     console.warn(`${TAG} eating the produce failed:`, err?.message ?? err);
     return noop;
@@ -298,6 +336,9 @@ export function registerFreshProduceHooks(Hooks, deps) {
   });
   Hooks.on("deleteCombat", async function freshProduceCombatEnd(combat) {
     if (!deps.isActiveGM?.() || !combat?.id) return;
+    // RAW the produce withers at the start of its grower's next turn. Out of combat there are no turns, only the world clock (a round is 6
+    // seconds), so by the time a combat has ended any produce left uneaten has withered by the clock: deleting it here is the same outcome
+    // as the text, not an extra rule.
     await witherProduce(combat, { combatId: combat.id });
   });
   Hooks.on("createChatMessage", function freshProduceUse(message) {

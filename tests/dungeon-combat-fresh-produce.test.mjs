@@ -86,7 +86,7 @@ function creature(c, { hp = 20, max = 20, level = 3, held = [], effects = [], tr
   a.itemTypes.effect = [...(a.__auraEffects ?? []), ...effects]; // the kineticist keeps its aura effect and feats
   const all = [...(a.__feats ?? []), ...held, ...a.itemTypes.effect];
   a.items = live ? collectionOf(all) : all;
-  a.applyDamage = vi.fn(async ({ damage }) => { a.system.attributes.hp.value = Math.min(a.system.attributes.hp.max, a.system.attributes.hp.value - damage); });
+  a.applyDamage = vi.fn(async ({ damage }) => { const amount = typeof damage === "number" ? damage : damage.total; a.system.attributes.hp.value = Math.max(0, Math.min(a.system.attributes.hp.max, a.system.attributes.hp.value - amount)); });
   a.createEmbeddedDocuments = vi.fn(async (_t, [src]) => [{ id: "new1", ...src }]);
   a.deleteEmbeddedDocuments = vi.fn(async () => []);
   return c;
@@ -124,11 +124,22 @@ function setup({ level = 3, aura = true, live = false, auraRadius = null, allyAt
 }
 const createdOn = (c) => c.actor.createEmbeddedDocuments.mock.calls[0]?.[1]?.[0];
 
+/** The system's DamageRoll class as the module finds it (CONFIG.Dice.rolls); setup() resets CONFIG, so this runs again after it. */
+function installDamageRoll() {
+  globalThis.CONFIG = { ...(globalThis.CONFIG ?? {}), Dice: { rolls: [class DamageRoll {
+    constructor(formula) { this.formula = formula; damageRollFormulas.push(formula); }
+    async evaluate() { this.total = rollTotals[0]; return this; }
+    async toMessage() {}
+  }] } };
+}
 let rollTotals;
 let rollFormulas;
+let damageRollFormulas;
 beforeEach(() => {
   rollTotals = [5];
   rollFormulas = [];
+  damageRollFormulas = [];
+  installDamageRoll();
   globalThis.Roll = class {
     constructor(formula) { this.formula = formula; rollFormulas.push(formula); }
     async evaluate() { this.total = rollTotals.length > 1 ? rollTotals.shift() : rollTotals[0]; return this; }
@@ -216,6 +227,13 @@ describe.skipIf(!data.ok)("offering Fresh Produce (#2170)", () => {
     expect(ids).toHaveLength(RECIPIENT_CAP);
     expect(ids.slice(0, 2)).toEqual(["ally", "x9"]); // 12 then 11 HP missing
   });
+  it("the executor is not limited by the offer's cap: a legal recipient past the eighth still gets a piece", async () => {
+    const s = setup();
+    const extra = Array.from({ length: 10 }, (_, i) => creature(makeCombatant({ id: `x${i}`, gx: 1, gy: 2, disposition: -1, type: "npc" }), { hp: 20 - i, max: 20 }));
+    for (const c of extra) { c.parent = s.combat; c.combat = s.combat; s.combat.combatants.push(c); }
+    expect(computeFreshProduceEntries(s.combat, s.attacker, turn()).map((e) => e.recipientId)).not.toContain("x0");
+    expect(await executeFreshProduceFeat(s.combat, s.attacker, { itemId: "fp1", targetId: "x0" })).toMatchObject({ performed: true });
+  });
   it("is not offered with the aura down, for another element, without an action, with a drifted text, or to an NPC kineticist", () => {
     const a = setup({ aura: false });
     expect(computeFreshProduceEntries(a.combat, a.attacker, turn())).toEqual([]);
@@ -230,7 +248,7 @@ describe.skipIf(!data.ok)("offering Fresh Produce (#2170)", () => {
     expect(computeFreshProduceEntries(e.combat, e.attacker, turn())).toEqual([]);
     expect(computeFreshProduceEntries(null, null, turn())).toEqual([]);
   });
-  it("a creature that holds produce, or has Effect: Fresh Produce, or is undead or defeated, is not offered", () => {
+  it("a creature that holds produce, or has Effect: Fresh Produce, or is undead or defeated, is not OFFERED", () => {
     const { attacker, ally, foe, combat } = setup();
     ally.actor.itemTypes.consumable = [produceItem()];
     foe.actor.itemTypes.effect = [effectOn()];
@@ -308,6 +326,16 @@ describe.skipIf(!data.ok)("growing the produce through the real entries (#2170)"
     for (const c of [s.far, s.ally]) expect(c.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(await executeFreshProduceFeat(s.combat, s.attacker, { itemId: "nope", targetId: "atk" })).toEqual({ performed: false });
   });
+  for (const live of [false, true]) {
+    it(`called directly, the executor grows produce for an undead recipient (the offer filters it, the rules do not) (${live ? "Set traits" : "Array traits"})`, async () => {
+      const s = setup({ live });
+      s.ally.actor.traits = live ? new Set(["undead"]) : ["undead"];
+      expect(computeFreshProduceEntries(s.combat, s.attacker, turn()).map((e) => e.recipientId)).not.toContain("ally"); // not offered
+      const result = await executeFreshProduceFeat(s.combat, s.attacker, { itemId: "fp1", targetId: "ally" });
+      expect(result).toMatchObject({ performed: true });
+      expect(createdOn(s.ally)).toMatchObject({ type: "consumable", name: "Fresh Produce" });
+    });
+  }
   it("a stale candidate is refused: the target now holds produce, or has left the aura", async () => {
     const a = setup();
     await getPendingAgentTurn(a.combat);
@@ -325,6 +353,7 @@ describe.skipIf(!data.ok)("growing the produce through the real entries (#2170)"
 describe.skipIf(!data.ok)("eating the produce (#2170)", () => {
   async function eaterSetup({ held = [produceItem()], effects = [], hp = 8, max = 20, level = 3, actions = 3, kineticLevel = 3, live = false, effectDoc = realEffect() } = {}) {
     const s = setup({ picks: picksFor("eat-produce", null), level: kineticLevel, live, actions });
+    installDamageRoll();
     creature(s.attacker, { hp, max, level, held, effects, live });
     s.attacker.actor.itemTypes.feat = s.attacker.actor.itemTypes.feat; // unchanged
     globalThis.fromUuid = vi.fn(async (uuid) => (uuid === FRESH_PRODUCE_EFFECT_UUID && effectDoc ? { toObject: () => structuredClone(effectDoc) } : uuid === "Actor.atk" ? s.attacker.actor : null));
@@ -424,6 +453,47 @@ describe.skipIf(!data.ok)("eating the produce (#2170)", () => {
     b.attacker.actor.itemTypes.consumable = [];
     await applyAgentDecision(b.combat, "atk", "feat:pr1", "r");
     expect(rollFormulas).toEqual([]);
+  });
+  for (const live of [false, true]) {
+    it(`an undead holder is not offered Eat produce (${live ? "Set traits" : "Array traits"}): an offer choice, not a rule`, () => {
+      const { attacker } = setup({ live });
+      creature(attacker, { held: [produceItem()], traits: ["undead"], live });
+      attacker.actor.traits = live ? new Set(["undead"]) : ["undead"];
+      expect(computeEatProduceEntries(attacker.actor, turn())).toEqual([]);
+    });
+    it(`the executor still lets an undead creature eat it: vitality DAMAGE through the DamageRoll path, the piece consumed, the effect applied (${live ? "Set traits" : "Array traits"})`, async () => {
+      rollTotals = [9];
+      const defeat = vi.fn(async () => {});
+      const s = await eaterSetup({ hp: 18, max: 20, live });
+      s.attacker.actor.traits = live ? new Set(["undead"]) : ["undead"];
+      const result = await executeEatProduce(s.combat, s.attacker, { itemId: "pr1" }, { defeat });
+      expect(result).toMatchObject({ performed: true, attacks: 0 });
+      expect(result.text).toMatch(/9 vitality damage/);
+      expect(damageRollFormulas).toEqual(["(2d4 + 6)[vitality]"]);
+      expect(rollFormulas).toEqual([]); // never the healing Roll
+      const arg = s.attacker.actor.applyDamage.mock.calls[0][0];
+      expect(typeof arg.damage).toBe("object"); // a DamageRoll, so pf2e's own IWR decides how vitality lands
+      expect(s.attacker.actor.system.attributes.hp.value).toBe(9);
+      expect(s.attacker.actor.createEmbeddedDocuments.mock.calls.some((c) => c[1][0].type === "effect")).toBe(true);
+      expect(s.attacker.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["pr1"]);
+      expect(defeat).toHaveBeenCalledWith(s.attacker);
+    });
+  }
+  it("an undead eater whose vitality damage cannot be rolled (no DamageRoll class) keeps the piece and rolls the effect back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const s = await eaterSetup();
+    s.attacker.actor.traits = ["undead"];
+    globalThis.CONFIG = { Dice: { rolls: [] } };
+    s.attacker.actor.createEmbeddedDocuments = vi.fn(async () => [{ id: "newfx", type: "effect" }]);
+    expect(await executeEatProduce(s.combat, s.attacker, { itemId: "pr1" })).toEqual({ performed: false });
+    expect(s.attacker.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["newfx"]);
+    expect(s.attacker.actor.deleteEmbeddedDocuments).not.toHaveBeenCalledWith("Item", ["pr1"]);
+  });
+  it("a living creature still takes the healing path (no DamageRoll)", async () => {
+    const s = await eaterSetup();
+    await executeEatProduce(s.combat, s.attacker, { itemId: "pr1" });
+    expect(damageRollFormulas).toEqual([]);
+    expect(rollFormulas).toEqual(["2d4 + 6"]);
   });
   it("a second piece is refused while the effect lasts, called directly too", async () => {
     const s = await eaterSetup({ held: [produceItem(), produceItem({ id: "pr2" })], effects: [effectOn()] });
@@ -589,7 +659,7 @@ describe("wiring (#2170)", () => {
     expect(text).toMatch(/freshProduceEntries: computeFreshProduceEntries\(combat, combatant, turnState\)/);
     expect(text).toMatch(/eatProduceEntries: computeEatProduceEntries\(combatant\.actor, turnState\)/);
     expect(text).toMatch(/candidate\.kind === "freshProduce"\) return executeFreshProduceFeat\(combat, combatant, candidate\)/);
-    expect(text).toMatch(/candidate\.kind === "eatProduce"\) return executeEatProduce\(combat, combatant, candidate\)/);
+    expect(text).toMatch(/candidate\.kind === "eatProduce"\) return executeEatProduce\(combat, combatant, candidate, \{ defeat: applyDefeatIfReducedToZero \}\)/);
     expect(text).not.toMatch(/function (execute|compute)(FreshProduce|EatProduce)/); // the logic lives in fresh-produce-feat.mjs (#2388)
   });
 });
