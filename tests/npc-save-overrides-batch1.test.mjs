@@ -9,7 +9,7 @@ import { validateSaveOverridesTable, setSaveOverridesTable } from "../scripts/np
 const SLICE = JSON.parse(readFileSync(new URL("./fixtures/npc-save-overrides-batch1-slice.json", import.meta.url), "utf8")).entries;
 const SHIPPED = JSON.parse(readFileSync(new URL("../data/npc-save-overrides.json", import.meta.url), "utf8"));
 const { entries: ALL_ROWS, problems } = validateSaveOverridesTable(SHIPPED);
-// #2390 adds rows to the same table; this file pins batch 1's own six.
+// #2390 adds rows to the same table; this file pins batch 1's own seven.
 const TABLE = ALL_ROWS.filter((e) => e.approvedBy.endsWith("#issuecomment-7661033276"));
 const byHash = (h) => SLICE.find((e) => e.descriptionHash === h);
 const itemOf = (h) => structuredClone(byHash(h).item);
@@ -19,17 +19,17 @@ const conds = (d) => d.conditions.map((c) => [c.slug, c.value, c.durationSeconds
 const MANE = "1f242daad880bb", DERG = "0c65360b1386db", DIRGE = "0e271b346bdfe1", HELLCAT = "077757aab3db45", GREATER = "1b74e4972369cd";
 const MEL_A = "016918cb30401c", MEL_B = "05b0850188fe25", MEL_C = "1a7e6566b7e94c", LAUGH = "0eb60f756183f9", SLEEP = "175bec3d0b2d1a";
 const BMUSK = "09e8526b6c0f92", MUSK = "1edf67a94e331d", SHRIKE = "08d3867ada3ba1", VROCK = "14c00c9731c628", BUZZ = "01963a4ce20344", PULSE = "14105d754eefee";
-const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE];
+const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE, DIRGE]; // #2449: Funereal Dirge joined
 // #2447: Blinding Mane left this list too (targetNextTurnStart).
 // #2450: the Korred's Otherworldly Laugh and the Vrock's Stunning Screech left this list (reviewed burst rows).
 // #2448: Melody On The Wind, Melodic Squall, Torturous Buzz and Light Pulse left this list (rolled durations).
-const DEFERRED = { [DERG]: "no stated range", [DIRGE]: "predicated penalty" };
+const DEFERRED = { [DERG]: "no stated range" };
 
 beforeEach(() => setSaveOverridesTable(ALL_ROWS));
 afterEach(() => setSaveOverridesTable([]));
 
 describe("the shipped batch 1 table (#1613)", () => {
-  it("validates and holds exactly the six rows whose needs the pipeline supports", () => {
+  it("validates and holds exactly the seven rows whose needs the pipeline supports", () => {
     expect(problems).toEqual([]);
     expect(TABLE.map((e) => e.descriptionHash).sort()).toEqual([...SHIPPING].sort());
     for (const e of TABLE) expect(e.approvedBy).toBe("https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276");

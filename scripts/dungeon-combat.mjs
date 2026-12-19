@@ -132,6 +132,7 @@ import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-targe
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
+import { grantDegreeEffectItem } from "./npc-degree-effect-item.mjs"; // #2449
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
@@ -15666,6 +15667,8 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
       applied.push(`${label} FAILED -- apply by hand`);
     }
   }
+  const grant = await grantDegreeEffectItem({ combat, combatant, item, target, degree }); // #2449
+  if (grant) applied.push(grant);
   // #987: the custom outcome kinds (waste actions, next-roll modifiers,
   // curses, forced movement, breath, resistance edits, memory loss).
   if (!degree.none && degree.effects?.length) {
