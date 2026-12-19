@@ -7,6 +7,7 @@ import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // 
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
 import { registerClearAsAirHooks } from "./clear-as-air-feat.mjs"; // #2167
+import { registerFreshProduceHooks } from "./fresh-produce-feat.mjs"; // #2170
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -1591,6 +1592,8 @@ safeRegister("registerArcaneShroudHooks", () => registerArcaneShroudHooks(Hooks,
 safeRegister("registerArcaneCascadeTypeHooks", () => registerArcaneCascadeTypeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, activeCombat: () => game.combat, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
 // #2167: a hostile roll by a kineticist under Clear as Air ends or weakens the effect (by level).
 safeRegister("registerClearAsAirHooks", () => registerClearAsAirHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, activeCombat: () => game.combat, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
+// #2170: Fresh Produce withers at its grower's next turn start (and at the combat's end); a player's own use of a piece is read from its use card.
+safeRegister("registerFreshProduceHooks", () => registerFreshProduceHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout

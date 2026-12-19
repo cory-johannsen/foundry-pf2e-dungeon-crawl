@@ -47,8 +47,8 @@ export const MYTHIC_POOL_MAX = 3;
  * kinetic-aura/gate impulses stay out until #1120.
  */
 export const FEAT_ALLOWLIST = {
-  // #1857: Elemental Transformation is a reviewed kineticist entry; #2167 adds Clear as Air, the one reviewed impulse (every other impulse stays out).
-  kineticist: new Set(["elemental-transformation", "clear-as-air"]),
+  // #1857: Elemental Transformation is a reviewed kineticist entry; #2167 adds Clear as Air and #2170 Fresh Produce, the reviewed impulses (every other impulse stays out).
+  kineticist: new Set(["elemental-transformation", "clear-as-air", "fresh-produce"]),
   // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
@@ -91,6 +91,13 @@ export const FEAT_STATE_META = {
     requires: [{ type: "auraActive" }, { type: "elementIs", element: "air" }],
     conditionSelf: { hash: "08e33095d4f6be" },
   },
+  // #2170: Fresh Produce (pf2e 8.7.2, 1 action, wood/healing/vitality impulse). Impulse gating is the rules-implied one (aura up, the
+  // impulse's own element); `producePlant.hash` is the descriptionHash pin of the reviewed text (scripts/fresh-produce.mjs), so any change
+  // to the feat disables the entry. The produce is a module-built consumable; the system's Effect: Fresh Produce is applied when it is eaten.
+  "fresh-produce": {
+    requires: [{ type: "auraActive" }, { type: "elementIs", element: "wood" }],
+    producePlant: { hash: "0dee31424e6acc" },
+  },
   "dizzying-spell": {
     modification: {
       kind: "addRider",
@@ -114,6 +121,7 @@ export function featStateMeta(slug) {
   if (meta.requires !== undefined && !validateKineticRequires(meta.requires)) return null;
   if (meta.modification !== undefined && !validateModification(meta.modification)) return null;
   if (meta.spellEffectSelf !== undefined && !(typeof meta.spellEffectSelf?.effectUuid === "string" && typeof meta.spellEffectSelf?.choiceFlag === "string" && meta.spellEffectSelf.effectUuid && meta.spellEffectSelf.choiceFlag)) return null;
+  if (meta.producePlant !== undefined && !(typeof meta.producePlant?.hash === "string" && /^[0-9a-f]{14}$/.test(meta.producePlant.hash))) return null;
   if (meta.conditionSelf !== undefined && !(typeof meta.conditionSelf?.hash === "string" && /^[0-9a-f]{14}$/.test(meta.conditionSelf.hash))) return null;
   if (meta.requires === undefined && meta.modification === undefined) return null;
   return meta;

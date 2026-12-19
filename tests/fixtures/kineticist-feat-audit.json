@@ -3,10 +3,10 @@
  "group": "kineticist",
  "counts": {
   "override": 2,
-  "parses-with-state": 2,
+  "parses-with-state": 3,
   "unsupported": 77,
   "noMechanicalOutcome": 5,
-  "impulse-state": 10
+  "impulse-state": 9
  },
  "entries": [
   {
@@ -70,6 +70,38 @@
    "requires": [
     {
      "type": "gateDeactivated"
+    }
+   ]
+  },
+  {
+   "name": "Fresh Produce",
+   "slug": "fresh-produce",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "healing",
+    "impulse",
+    "kineticist",
+    "plant",
+    "primal",
+    "vitality",
+    "wood"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You grow a nourishing nut, vegetable, seed, or fruit. Choose a creature in your kinetic aura. The produce grows in their open hand, or at their feet if they have no open hands. The produce has light Bulk. A creature can eat it with an Interact action to regain @Damage[((floor((max(1,@actor.level)-1)/2)+1)d4+(floor((max(1,@actor.level)-1)/2)*5+1))[vitality,healing]] HP; this is a healing vitality effect. The creature feels full for 10 minutes, during which it has resistance 2 to void damage and can't eat another piece of produce. Produce not consumed by the start of your next turn withers away.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.2GWZgsvMJF9DN0DO]{Effect: Fresh Produce}</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4+5, and the resistance increases by 2.</p>",
+   "outcome": "parses-with-state",
+   "shape": "producePlant",
+   "reason": null,
+   "requires": [
+    {
+     "type": "auraActive"
+    },
+    {
+     "type": "elementIs",
+     "element": "wood"
     }
    ]
   },
@@ -1831,28 +1863,6 @@
    "description": "<p>You extract elemental matter from a creature's body to weaken it and take its power for your own. Target a creature within 30 feet that has a trait matching one of your kinetic elements or is made of one of your kinetic elements. The target takes @Damage[(ceil(@actor.level/2))d4[untyped]] damage (with no damage type) and becomes susceptible to your impulses, depending on its @Check[fortitude|against:kineticist] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected</p>\n<p><strong>Success</strong> The creature takes half damage, and you add some of its elemental matter to your kinetic aura. Your impulses bypass any immunity the creature has to their elemental trait or traits, and the target takes a -1 circumstance penalty to its saves and AC against your impulses. If the target normally has a resistance that would apply to damage from one of your impulses, ignore that resistance; if it normally would be immune to that damage type, it instead has resistance equal to its level to damage from the impulse. You can't target a creature with Extract Element if elemental matter you extracted from it is already in your kinetic aura. These effects last for 5 minutes or until your kinetic aura ends, whichever comes first</p>\n<p><strong>Failure</strong> As success, but the creature takes full damage.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature takes double damage.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d4.</p>",
    "outcome": "impulse-state",
    "reason": "not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket"
-  },
-  {
-   "name": "Fresh Produce",
-   "slug": "fresh-produce",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "healing",
-    "impulse",
-    "kineticist",
-    "plant",
-    "primal",
-    "vitality",
-    "wood"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>You grow a nourishing nut, vegetable, seed, or fruit. Choose a creature in your kinetic aura. The produce grows in their open hand, or at their feet if they have no open hands. The produce has light Bulk. A creature can eat it with an Interact action to regain @Damage[((floor((max(1,@actor.level)-1)/2)+1)d4+(floor((max(1,@actor.level)-1)/2)*5+1))[vitality,healing]] HP; this is a healing vitality effect. The creature feels full for 10 minutes, during which it has resistance 2 to void damage and can't eat another piece of produce. Produce not consumed by the start of your next turn withers away.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.2GWZgsvMJF9DN0DO]{Effect: Fresh Produce}</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4+5, and the resistance increases by 2.</p>",
-   "outcome": "impulse-state",
-   "reason": "creates an item a creature in your aura eats; needs a created-consumable path for an aura-targeted item (#2170)"
   },
   {
    "name": "Omnikinesis",
