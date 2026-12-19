@@ -424,6 +424,7 @@ import {
 } from "./antagonize.mjs";
 import { computeClearAsAirEntries, executeClearAsAirFeat, afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
 import { shapedUnlocks } from "./kinetic-aura-unlock.mjs"; // #2915
+import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { selfSustainDeps } from "./impulse-sustain-deps.mjs"; // #2490
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
@@ -10696,8 +10697,7 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
       if (hit) {
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
         const formula = cast.extraDamage.map((d) => `(${d.dice})[${d.damageType}]`).join(",");
-        const roll = new DamageRollClass(formula);
-        await roll.evaluate();
+        const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
         if (kind === "attack") {
           const finalRoll = damageMultiplier != null ? await roll.alter(Math.max(damageMultiplier, 2), 0) : roll;
           await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
@@ -10932,8 +10932,7 @@ async function castTierScalingAreaSpellAndApplySavesMarked(
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
       if (outcome !== "criticalSuccess") {
-        const roll = new DamageRollClass(formula);
-        await roll.evaluate();
+        const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
         const scaled =
           outcome === "success"
             ? await roll.alter(0.5, 0)
@@ -11589,10 +11588,9 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
     const outcomes = [];
     if (tier.noSave) {
       for (const target of targets) {
-        const roll = new DamageRollClass(
+        const roll = await rollForActor(combatant.actor, new DamageRollClass(
           `(${tier.flatDamage})[${tier.damageType}]`,
-        );
-        await roll.evaluate();
+        )); // #2863
         await target.actor.applyDamage({ damage: roll, token: target.token });
         await applyDefeatIfReducedToZero(target);
         outcomes.push({ targetId: target.id, total: roll.total });
@@ -11610,8 +11608,7 @@ async function castAutoHitAreaSpellAndApplyDamageMarked(
         const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
         playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
         if (outcome !== "criticalSuccess") {
-          const roll = new DamageRollClass(formula);
-          await roll.evaluate();
+          const roll = await rollForActor(combatant.actor, new DamageRollClass(formula)); // #2863
           const scaled =
             outcome === "success"
               ? await roll.alter(0.5, 0)
@@ -14692,9 +14689,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       const shattered = await applyShatteringSpellstrike({
         weapon: picked.weapon.item, target: targets[0], spell, rank: candidate.spellRank, level, unbreakable: isUnbreakableWeapon(picked.weapon.item),
         rollForce: async (formula) => {
-          const roll = new DamageRollClass(`(${formula})[force]`);
-          await roll.evaluate();
-          return roll;
+          return rollForActor(combatant.actor, new DamageRollClass(`(${formula})[force]`)); // #2863
         },
         applyDamage: (target, roll) => target.actor.applyDamage({ damage: roll, token: target.token }),
         applyDefeat: (target) => applyDefeatIfReducedToZero(target),
@@ -14861,8 +14856,7 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
     playAttackSpellSound(outcome, { damageType: energy });
     let text = `${energy} ray: ${outcome ?? "no result"}`;
     if (outcome === "success" || outcome === "criticalSuccess") {
-      const roll = new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`);
-      await roll.evaluate();
+      const roll = await rollForActor(combatant.actor, new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`)); // #2863
       const crit = outcome === "criticalSuccess" && !immuneToCriticalHits(target.actor);
       const final = crit ? await roll.alter(2, 0) : roll;
       await target.actor.applyDamage({ damage: final, token: target.token, outcome });
