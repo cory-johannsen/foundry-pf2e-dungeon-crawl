@@ -339,6 +339,11 @@
   ],
   "#2447 start-of-next-turn duration": [
    "Blinding Mane"
+  ],
+  "#2448 rolled durations": [
+   "Light Pulse",
+   "Mesmerizing Melody",
+   "Torturous Buzz"
   ]
  },
  "partlyShipped": {}

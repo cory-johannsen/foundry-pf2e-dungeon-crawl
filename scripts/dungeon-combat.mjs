@@ -15877,7 +15877,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         } else if (descriptor.family === "override") {
           // #1103: a reviewed override may carry GM notes for the pieces the
           // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
-          auraNotes = collectGmNotes(degree);
+          // #2448: a rolled duration is rolled once per affected creature (this loop runs per target).
+          const resolved = await resolveBlockDurations(degree, rollDiceTotal);
+          auraNotes = [...collectGmNotes(degree), ...resolved.notes];
+          degree = resolved.block;
         }
         let sustainOptions = {};
         let record = null;

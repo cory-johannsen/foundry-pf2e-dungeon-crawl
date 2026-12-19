@@ -22,7 +22,8 @@ const BMUSK = "09e8526b6c0f92", MUSK = "1edf67a94e331d", SHRIKE = "08d3867ada3ba
 const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE];
 // #2447: Blinding Mane left this list too (targetNextTurnStart).
 // #2450: the Korred's Otherworldly Laugh and the Vrock's Stunning Screech left this list (reviewed burst rows).
-const DEFERRED = { [DERG]: "no stated range", [DIRGE]: "predicated penalty", [MEL_A]: "rolled duration", [MEL_C]: "rolled duration", [BUZZ]: "rolled duration", [PULSE]: "rolled duration" };
+// #2448: Melody On The Wind, Melodic Squall, Torturous Buzz and Light Pulse left this list (rolled durations).
+const DEFERRED = { [DERG]: "no stated range", [DIRGE]: "predicated penalty" };
 
 beforeEach(() => setSaveOverridesTable(ALL_ROWS));
 afterEach(() => setSaveOverridesTable([]));

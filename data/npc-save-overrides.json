@@ -1485,6 +1485,247 @@
         "name": "Blinding Mane",
         "descriptionHash": "1f242daad880bb"
       }
+    },
+    {
+      "key": "save-override|mesmerizing-melody-016918",
+      "name": "Mesmerizing Melody",
+      "save": "will",
+      "descriptionHash": "016918cb30401c",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Melody On The Wind. Read against pf2e 8.7.2: Will DC 30, 30-ft emanation; 'a creature that succeeds at its save is temporarily immune for 24 hours' covers success and critical success (immuneSeconds 86400 on both); critical success unaffected; success Fascinated 1 round; failure Fascinated 1d4 rounds, rolled per creature (#2448, resolveBlockDurations); the text has no Critical Failure line, so critical failure takes the failure block. Shape, DC, traits and action cost come from the item. Carried by: Melody On The Wind.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2448#issuecomment-7853447483",
+      "fixture": {
+        "name": "Mesmerizing Melody",
+        "descriptionHash": "016918cb30401c"
+      }
+    },
+    {
+      "key": "save-override|mesmerizing-melody-1a7e65",
+      "name": "Mesmerizing Melody",
+      "save": "will",
+      "descriptionHash": "1a7e6566b7e94c",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": 86400
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "fascinated",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Melodic Squall. Read against pf2e 8.7.2: Will DC 36, 30-ft emanation; 'a creature that succeeds at its save is temporarily immune for 24 hours' covers success and critical success (immuneSeconds 86400 on both); critical success unaffected; success Fascinated 1 round; failure Fascinated 1d4 rounds, rolled per creature (#2448, resolveBlockDurations); the text has no Critical Failure line, so critical failure takes the failure block. Shape, DC, traits and action cost come from the item. Carried by: Melodic Squall.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2448#issuecomment-7853447483",
+      "fixture": {
+        "name": "Mesmerizing Melody",
+        "descriptionHash": "1a7e6566b7e94c"
+      }
+    },
+    {
+      "key": "save-override|torturous-buzz-01963a",
+      "name": "Torturous Buzz",
+      "save": "will",
+      "descriptionHash": "01963a4ce20344",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "confused",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "confused",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Hellwasp Swarm. Read against pf2e 8.7.2: Will DC 26, 20-ft emanation; critical success unaffected and immune for 1 minute; success unaffected; failure Confused for 1 round; critical failure Confused for 1d4 rounds, rolled per creature (#2448). Shape, DC, traits and action cost come from the item. Carried by: Hellwasp Swarm.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2448#issuecomment-7853447483",
+      "fixture": {
+        "name": "Torturous Buzz",
+        "descriptionHash": "01963a4ce20344"
+      }
+    },
+    {
+      "key": "save-override|light-pulse-14105d",
+      "name": "Light Pulse",
+      "save": "fortitude",
+      "descriptionHash": "14105d754eefee",
+      "descriptor": {
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "dazzled",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "blinded",
+                "value": null,
+                "durationSeconds": {
+                  "dice": "1d4",
+                  "unit": "rounds"
+                }
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Moonflower. Read against pf2e 8.7.2: Fortitude DC 23, 50-ft emanation, each non-moonflower creature (the grammar's own filter excludes the Moonflower by name); success unaffected (the text has no Critical Success line, so critical success takes it); failure Dazzled 1d4 rounds; critical failure Blinded 1d4 rounds, each rolled per creature (#2448). The 1d4-round recharge is read from the item's #Recharge tag. Carried by: Moonflower.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2448#issuecomment-7853447483",
+      "fixture": {
+        "name": "Light Pulse",
+        "descriptionHash": "14105d754eefee"
+      }
     }
   ]
 }
