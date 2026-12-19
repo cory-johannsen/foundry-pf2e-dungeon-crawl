@@ -21,6 +21,7 @@ export const ALLOWED = {
   "battle-medicine.mjs#fallbackImmunity": "1 day immunity (unit days): world time whatever the expiry, so it persists past the combat on purpose (#2905)",
   "no-cause-for-alarm.mjs#buildImmunityEffect": "1 hour immunity (unit hours): world time whatever the expiry, so it persists past the combat on purpose (#2905)",
   "npc-spell-weapon-riders.mjs#breachEffectSource": "pure data; its only creator (combat-leaves-2 weapon rider) builds it through agentSelfEffectSource, which flags it (pinned by combat-end-untagged-effects.test.mjs)",
+  "quickened-minute.mjs#quickenedMinuteSource": "#2739: Suck Blood / Chupar Quickened for 1 minute: unit minutes is world time whatever the expiry, so it persists past the combat on purpose (the extra action is seeded only in a combat turn)",
   "npc-timed-self-state.mjs#durationFromSpec": "timedSelfState effects (their flags replace the agent tag) end at their own settle step: endTimedSelfStatesAtCombatEnd settles every round-counted one (endsAtRound) when the combat is deleted; every reviewed seconds spec is a whole number of minutes (world time)",
   "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect": "timedSelfState family: its record has endsAtRound, so endTimedSelfStatesAtCombatEnd settles and deletes it at combat end (combat-leaves-3.mjs)",
   "npc-timed-self-state.mjs#buildImbueRighteousnessEffect": "timedSelfState family: fixed 1 round sets endsAtRound, so endTimedSelfStatesAtCombatEnd settles and deletes it at combat end (combat-leaves-3.mjs)",
@@ -93,7 +94,7 @@ describe("#2905 an untagged initiative-based source is held to the same decision
       "arcane-shroud.mjs#DURATION", "battle-medicine.mjs#fallbackImmunity", "combat-leaves.mjs#applyNpcExtractBones", "combat-leaves.mjs#targetEffectDuration",
       "combat-leaves.mjs#tinkerFallbackEffectSource", "no-cause-for-alarm.mjs#buildImmunityEffect", "npc-spell-weapon-riders.mjs#breachEffectSource",
       "npc-timed-self-state.mjs#buildCrimsonShroudSwirlEffect", "npc-timed-self-state.mjs#buildImbueRighteousnessEffect", "npc-timed-self-state.mjs#durationFromSpec",
-      "save-outcome-effects.mjs#timedEffectDuration",
+      "quickened-minute.mjs#quickenedMinuteSource", "save-outcome-effects.mjs#timedEffectDuration",
     ]);
   });
 });

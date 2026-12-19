@@ -1,0 +1,68 @@
+{
+  "source": "pf2e 8.7.2 pack",
+  "items": [
+    {
+      "actor": "Chupacabra",
+      "name": "Suck Blood",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The chupacabra has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>\n<hr />\n<p><strong>Effect</strong> The chupacabra sucks blood from the grabbed creature. The chupacabra gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition for 1 minute and can use the extra action only for Strike and Stride actions.</p>\n<p>A chupacabra can't Suck Blood again while it is quickened in this way.</p>\n<p>A creature that has its blood drained by a chupacabra is @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} until it receives healing (of any kind or amount).</p>"
+        }
+      },
+      "hash": "1213d56b4d56cd"
+    },
+    {
+      "actor": "Winged Chupacabra",
+      "name": "Suck Blood",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The chupacabra has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>\n<hr />\n<p><strong>Effect</strong> The chupacabra sucks blood from the grabbed creature. The chupacabra gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition for 1 minute and can use the extra action only for Strike and Stride actions.</p>\n<p>A chupacabra can't Suck Blood again while it is quickened in this way.</p>\n<p>A creature that has its blood drained by a chupacabra is @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} until it receives healing (of any kind or amount).</p>"
+        }
+      },
+      "hash": "1213d56b4d56cd"
+    },
+    {
+      "actor": "False Devil",
+      "name": "Chupar",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The chupacabra has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>\n<hr />\n<p><strong>Effect</strong> The chupacabra sucks blood from the grabbed creature. The chupacabra gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition for 1 minute and can use the extra action only for Strike and Stride actions. A chupacabra can't use Chupar again while it is quickened in this way.</p>\n<p>A creature that has its blood drained by a chupacabra is @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} until it receives healing (of any kind or amount).</p>"
+        }
+      },
+      "hash": "068bdbfa36fbbb"
+    }
+  ]
+}

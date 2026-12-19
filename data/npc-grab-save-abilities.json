@@ -1117,6 +1117,66 @@
         "name": "Drain Water",
         "descriptionHash": "1b9df8b0401331"
       }
+    },
+    {
+      "key": "grab-save|suck-blood-1213d5",
+      "ability": "bloodDrain",
+      "name": "Suck Blood",
+      "descriptionHash": "1213d56b4d56cd",
+      "requires": "heldGrabbed",
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1,
+        "when": "always"
+      },
+      "quickenedMinute": {
+        "restrictTo": [
+          "strike",
+          "stride"
+        ],
+        "minutes": 1
+      },
+      "limitations": [
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "The Quickened is the module's recurring restricted Quickened (#1967): one extra action, usable only for a Strike or a Stride, is seeded at the start of each of the user's turns while the 1-minute effect exists, beginning with its next turn; it lasts by world time, so it can outlast the combat.",
+        "Quickened from another source is not stacked: while the user already has a restricted Quickened or the Quickened condition, this ability's Drained still applies but its Quickened is not granted (a named limit: the module seeds one extra action per restricted-Quickened effect, and a creature quickened from several sources uses the extra action only once).",
+        "\"A chupacabra can't Suck Blood again while it is quickened in this way\" is the effect itself: Suck Blood is not offered while the user carries the effect this ability made, and again once it has ended."
+      ],
+      "reviewer": "#2739 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-chupacabra-8.7.2.json, checked against the pinned data checkout): requires the user to have a creature Grabbed (Restrained is not enough); no save and no damage; the user gains Quickened for 1 minute and can use the extra action only for Strike and Stride; it cannot a chupacabra can't suck blood again while quickened in this way; the victim is Drained 1 until it receives healing (of any kind or amount). Carried by: Chupacabra, Amphibious Chupacabra, Winged Chupacabra.",
+      "fixture": {
+        "name": "Suck Blood",
+        "descriptionHash": "1213d56b4d56cd"
+      }
+    },
+    {
+      "key": "grab-save|chupar-068bdb",
+      "ability": "bloodDrain",
+      "name": "Chupar",
+      "descriptionHash": "068bdbfa36fbbb",
+      "requires": "heldGrabbed",
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1,
+        "when": "always"
+      },
+      "quickenedMinute": {
+        "restrictTo": [
+          "strike",
+          "stride"
+        ],
+        "minutes": 1
+      },
+      "limitations": [
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "The Quickened is the module's recurring restricted Quickened (#1967): one extra action, usable only for a Strike or a Stride, is seeded at the start of each of the user's turns while the 1-minute effect exists, beginning with its next turn; it lasts by world time, so it can outlast the combat.",
+        "Quickened from another source is not stacked: while the user already has a restricted Quickened or the Quickened condition, this ability's Drained still applies but its Quickened is not granted (a named limit: the module seeds one extra action per restricted-Quickened effect, and a creature quickened from several sources uses the extra action only once).",
+        "\"A chupacabra can't use Chupar again while it is quickened in this way\" is the effect itself: Chupar is not offered while the user carries the effect this ability made, and again once it has ended."
+      ],
+      "reviewer": "#2739 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-chupacabra-8.7.2.json, checked against the pinned data checkout): requires the user to have a creature Grabbed (Restrained is not enough); no save and no damage; the user gains Quickened for 1 minute and can use the extra action only for Strike and Stride; it cannot a chupacabra can't use chupar again while quickened in this way; the victim is Drained 1 until it receives healing (of any kind or amount). Carried by: False Devil.",
+      "fixture": {
+        "name": "Chupar",
+        "descriptionHash": "068bdbfa36fbbb"
+      }
     }
   ]
 }
