@@ -395,7 +395,7 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
-import { applyModificationToCast, consumeSpellshape, describeModification, spellDamageTypes, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
+import { applyModificationToCast, consumeSpellshape, describeModification, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
 import { castSplit, splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
 import { shapeDamageRoll, applyChaoticEffect, rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent } from "./chaotic-spell.mjs"; // #2163
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";

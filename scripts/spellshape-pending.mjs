@@ -45,8 +45,6 @@ export function isChaoticModification(mod) {
   return mod !== null && typeof mod === "object" && mod.kind === "changeDamageType" && sameModification(mod, CHAOTIC_SPELL_MODIFICATION);
 }
 
-/** #2163: the unique damage types of a spell, read from the item (`system.damage` is an object keyed by id live and in the compendium). */
-export const spellDamageTypes = (spell) => [...new Set(Object.values(spell?.system?.damage ?? {}).map((d) => d?.type).filter(Boolean))];
 
 /** #2162: the two reviewed `extraTargets` modes: Split Shot (one attack roll against both ACs, half damage and no effects
  * on the second target) and Split Hex (the hex cast at maximum rank minus 2 against both targets). */
