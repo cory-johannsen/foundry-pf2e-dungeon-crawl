@@ -103,13 +103,13 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 - Modify: `docs/architecture.md` (via `update-architecture-docs`; imports of `chaotic-spell.mjs` from `dungeon-combat.mjs`)
 - Test: `tests/chaotic-spell-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped wizard with a fire save spell and a two-creature area, the real record, the real builders and seams, a stubbed d6 of 4 (fire) and again of 2 (cold): expect the retyped damage, one d6, the persistent fire on the damaged creatures and the speed effect on the cold roll, none on a creature that took no damage. FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds** (the call-through lines were added in Task 3; this step only closes what the real seams expose).
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-wiring.test.mjs tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs tests/spellshape-chaotic-state.test.mjs` and the neighbours `tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (a new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped wizard with a fire save spell and a two-creature area, the real record, the real builders and seams, a stubbed d6 of 4 (fire) and again of 2 (cold): expect the retyped damage, one d6, the persistent fire on the damaged creatures and the speed effect on the cold roll, none on a creature that took no damage. FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds** (the call-through lines were added in Task 3; this step only closes what the real seams expose).
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-wiring.test.mjs tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs tests/spellshape-chaotic-state.test.mjs` and the neighbours `tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (a new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** an AI wizard with Chaotic Spell and a fire spell against two goblins: the AI sets the shape then casts; one d6 appears in chat, the damage card shows the new type, each damaged goblin gets the listed effect (and a goblin that resisted to 0 does not); on a 2 the Speed penalty ends at the end of the wizard's next turn; on a 4 a persistent fire condition equal to the cast rank appears. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2163: wire Chaotic Spell`).
+- [x] **Step 7: Commit** (`#2163: wire Chaotic Spell`).
 
 ---
 

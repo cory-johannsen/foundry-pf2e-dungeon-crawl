@@ -5,37 +5,8 @@
 // `DamageRoll#toJSON()` prints (an InstancePool of DamageInstance rolls; the type derived from `options.flavor`).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { shapeDamageRoll, applyChaoticEffect, retypeRoll, rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent } from "../scripts/chaotic-spell.mjs";
+import { FakeDamageRoll } from "./helpers/fake-damage-roll.mjs";
 import { CHAOTIC_SPELL_TABLE, CHAOTIC_FROM, applyModificationToCast, CHAOTIC_SPELL_MODIFICATION } from "../scripts/spellshape-state.mjs";
-
-const TYPES = new Set(["acid", "bludgeoning", "cold", "electricity", "fire", "force", "poison", "sonic"]);
-
-// A faithful fake of the live DamageRoll JSON (read from a live `new DamageRoll("(2d6)[fire],(1d4)[force],3[persistent,fire]").toJSON()`).
-class FakeDamageRoll {
-  constructor(json) { this.json = json; }
-  static of(parts) {
-    // parts: [{ formula: "(2d6)[fire]", flavor: "fire", total: 7 }]
-    const rolls = parts.map((p) => ({
-      class: "DamageInstance", options: { flavor: p.flavor }, dice: [], formula: p.formula, total: p.total, evaluated: true,
-      terms: [{ class: p.formula.startsWith("(") ? "Grouping" : "NumericTerm", options: { flavor: p.flavor }, evaluated: true }],
-    }));
-    return new FakeDamageRoll({
-      class: "DamageRoll", options: { showBreakdown: true }, dice: [], formula: `{${parts.map((p) => p.formula).join(",")}}`, total: parts.reduce((s, p) => s + p.total, 0), evaluated: true,
-      terms: [{ class: "InstancePool", options: {}, evaluated: true, terms: parts.map((p) => p.formula), modifiers: [], rolls, results: [] }],
-    });
-  }
-  static fromData(json) {
-    if (FakeDamageRoll.failFromData) throw new Error("fromData failed");
-    return new FakeDamageRoll(JSON.parse(JSON.stringify(json)));
-  }
-  toJSON() { return JSON.parse(JSON.stringify(this.json)); }
-  get total() { return this.json.total; }
-  get instances() {
-    return this.json.terms[0].rolls.map((r) => {
-      const tokens = String(r.options.flavor ?? "").split(",");
-      return { type: tokens.find((t) => TYPES.has(t)) ?? "untyped", persistent: tokens.includes("persistent"), total: r.total, options: r.options, _formula: r.formula };
-    });
-  }
-}
 
 const FIRE_ROLL = () => FakeDamageRoll.of([{ formula: "(2d6)[fire]", flavor: "fire", total: 7 }]);
 

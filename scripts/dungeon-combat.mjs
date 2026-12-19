@@ -397,6 +397,7 @@ import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
 import { applyModificationToCast, consumeSpellshape, describeModification, spellDamageTypes, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
 import { castSplit, splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
+import { shapeDamageRoll, applyChaoticEffect, rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent } from "./chaotic-spell.mjs"; // #2163
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -10715,6 +10716,7 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
         }
       }
     }
+    if (cast.chaotic) await applyChaoticEffect({ cast, combatant, target, spell, outcome, core: CHAOTIC_CORE }); // #2163
     if (cast.rider && kind === "save") {
       const cond = outcome === "criticalFailure" ? (cast.rider.onCriticalFailure ?? cast.rider.onFailure) : outcome === "failure" ? cast.rider.onFailure : null;
       if (cond) {
@@ -10726,6 +10728,9 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
     console.error(`${MODULE_ID} | #1120: applying the spellshape (${cast.label}) failed:`, err?.message ?? err);
   }
 }
+
+/** #2163: the deps bag chaotic-spell.mjs runs on (it never imports this file). */
+export const CHAOTIC_CORE = Object.freeze({ rollD6: rollChaoticD6, applyDegree: applyNpcAbilityDegree, createSpeedEffect: createChaoticSpeedEffect, applyPersistent: applyChaoticPersistent, castRank, gmCard: whisperGmContent });
 
 /**
  * #1389: the half of `castSpellAndApplySave` that follows `entry.cast`: the
@@ -10741,11 +10746,12 @@ async function applySaveSpellOutcomeMarked(combatant, target, spell, entry, save
   const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
   const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
   playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
-  const damageRoll = await spell.rollDamage?.({
+  let damageRoll = await spell.rollDamage?.({
     target: targetRef,
     outcome,
     createMessage: true,
   });
+  damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
   await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { bypass: castOptions?.bypass ?? null }); // #1871
   await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
   await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
@@ -10862,11 +10868,12 @@ async function castAreaSpellAndApplySavesMarked(
       const targetRef = { document: target.token };
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
-      const damageRoll = await spell.rollDamage?.({
+      let damageRoll = await spell.rollDamage?.({
         target: targetRef,
         outcome,
         createMessage: true,
       });
+      damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
       await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
       await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
       outcomes.push({ targetId: target.id, outcome });
@@ -11007,11 +11014,12 @@ export async function applyAttackSpellOutcome(combatant, target, spell, outcome,
     await drawAndApplyCriticalCard("fumble", "Spell", { combatant, target });
   }
   if (outcome === "success" || outcome === "criticalSuccess") {
-    const damageRoll = await spell.rollDamage?.({
+    let damageRoll = await spell.rollDamage?.({
       target: targetRef,
       outcome,
       createMessage: true,
     });
+    damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
     if (damageRoll) {
       // #75/#79: unlike strike.damage() (#61), spell.rollDamage() does NOT
       // pre-double on a crit -- confirmed against the real PF2e system
