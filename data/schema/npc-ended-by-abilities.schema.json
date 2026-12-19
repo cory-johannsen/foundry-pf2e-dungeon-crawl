@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-ended-by-abilities.json (#2382)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "duration": {
+      "anyOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }, { "enum": ["actorNextTurnStart", "actorNextTurnEnd", "untilNextTurn"] }]
+    },
+    "condition": {
+      "type": "object",
+      "required": ["slug", "durationSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "value": { "type": "integer", "minimum": 1 },
+        "durationSeconds": { "$ref": "#/definitions/duration" }
+      }
+    },
+    "penalty": {
+      "type": "object",
+      "required": ["selectors", "type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "selectors": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "type": { "enum": ["circumstance", "status", "item"] },
+        "value": { "type": "integer", "maximum": -1 }
+      }
+    },
+    "endedBy": {
+      "type": "object",
+      "required": ["escape", "interact", "recordSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "escape": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["dc"], "additionalProperties": false, "properties": { "dc": { "type": "integer", "minimum": 1 }, "assumed": { "const": true } } }
+          ]
+        },
+        "interact": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["needed", "by", "then"],
+              "additionalProperties": false,
+              "properties": {
+                "needed": { "type": "integer", "minimum": 1 },
+                "by": { "enum": ["victim", "victimOrAdjacent"] },
+                "then": {
+                  "anyOf": [
+                    { "const": "end" },
+                    {
+                      "type": "object",
+                      "required": ["saveStat", "dc", "bonus"],
+                      "additionalProperties": false,
+                      "properties": { "saveStat": { "enum": ["fortitude", "reflex", "will"] }, "dc": { "type": "integer", "minimum": 1 }, "bonus": { "type": "integer", "minimum": 0 } }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "recordSeconds": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "degree": {
+      "type": "object",
+      "required": ["none", "conditions", "penalties", "holdBreath", "airLoss", "falls", "endedBy"],
+      "additionalProperties": false,
+      "properties": {
+        "none": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
+        "holdBreath": { "type": "boolean" },
+        "airLoss": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["formula", "multiplier"], "additionalProperties": false, "properties": { "formula": { "type": "string", "pattern": "^[1-9]\\d?d[1-9]\\d?$" }, "multiplier": { "enum": [1, 2] } } }
+          ]
+        },
+        "falls": { "type": "boolean" },
+        "endedBy": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/endedBy" }] }
+      }
+    },
+    "degrees": {
+      "type": "object",
+      "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+      "additionalProperties": false,
+      "properties": {
+        "criticalSuccess": { "$ref": "#/definitions/degree" },
+        "success": { "$ref": "#/definitions/degree" },
+        "failure": { "$ref": "#/definitions/degree" },
+        "criticalFailure": { "$ref": "#/definitions/degree" }
+      }
+    },
+    "save": {
+      "type": "object",
+      "required": ["stat", "dc"],
+      "additionalProperties": false,
+      "properties": { "stat": { "enum": ["fortitude", "reflex", "will"] }, "dc": { "type": "integer", "minimum": 1 } }
+    },
+    "option": {
+      "type": "object",
+      "required": ["id", "name", "skipIf", "save", "degrees"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "skipIf": { "type": ["string", "null"], "pattern": "^[a-z][a-z-]*$" },
+        "save": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/save" }] },
+        "degrees": { "$ref": "#/definitions/degrees" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "save", "shape", "frequency", "rechargeFormula", "requires", "targetFilter", "replaces", "degrees", "options", "gmNotes", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^ended-by\\|[a-z0-9-]+\\|[a-z0-9-]+-[0-9a-f]{4}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "enum": [1, 2, 3] },
+        "save": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/save" }] },
+        "shape": {
+          "type": "object",
+          "required": ["type", "rangeFeet"],
+          "additionalProperties": false,
+          "properties": { "type": { "enum": ["single", "cone"] }, "rangeFeet": { "type": ["integer", "null"], "minimum": 5 } }
+        },
+        "frequency": {
+          "anyOf": [{ "type": "null" }, { "type": "object", "required": ["max", "per"], "additionalProperties": false, "properties": { "max": { "type": "integer", "minimum": 1 }, "per": { "const": "day" } } }]
+        },
+        "rechargeFormula": { "type": ["string", "null"], "pattern": "^[1-9]\\d?d[1-9]\\d?$" },
+        "requires": { "enum": [null, "lastStrike", "notFlying", "submergedBreathHolding"] },
+        "targetFilter": { "enum": [null, "airBreathing"] },
+        "replaces": { "type": "boolean" },
+        "degrees": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/degrees" }] },
+        "options": { "anyOf": [{ "type": "null" }, { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/option" } }] },
+        "gmNotes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

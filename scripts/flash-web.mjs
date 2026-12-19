@@ -10,9 +10,14 @@
  * Pure rules plus thin handlers; the marker is created through an injected
  * `createEffect` (so save-outcome-effects.mjs can import this file) and the Escape
  * roll itself is injected too.
+ *
+ * #2382: the Escape side is generalised to any effect whose ended-by record (npc-ended-by.mjs) carries an Escape DC (Hair Snare, Ravenous
+ * Earthunholy, Amber Strikes' Crystallize, Web Burst, the Fork's critical failure). The web's own marker is handled exactly as before and always
+ * first; the ended-by effect is only looked at when the creature carries no web marker.
  */
 
 import { executeEscapeMist } from "./area-move.mjs";
+import { endedByOf, escapeEffectOf, freeEndedBy } from "./npc-ended-by.mjs"; // #2382: an effect carrying an Escape DC is escaped the way the web is
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -76,18 +81,32 @@ export async function applyFlashWeb(ctx, effect, { createEffect }) {
 export function escapeWebCandidates(combatant, deps) {
   const marker = deps.markerOf(combatant);
   if (!marker) return [];
+  // #2382: an ended-by effect names itself (`label`); the web's marker has none and reads as before.
+  const what = marker.label ?? "the web";
   return [{
     type: "escapeWeb",
     slug: "escape-the-web",
-    name: "Escape the web",
+    name: marker.label ? `Escape ${what}` : "Escape the web",
     cost: 1,
     dc: marker.escapeDC,
-    summary: `Escape the web (Athletics or Acrobatics vs DC ${marker.escapeDC})`,
+    summary: `Escape ${what} (Athletics or Acrobatics vs DC ${marker.escapeDC})`,
   }];
 }
 
-/** Escape from the web: the mist's Escape roll, reported as the web. */
-export const executeEscapeWeb = (combatant, deps) => executeEscapeMist(combatant, deps, { subject: "the web" });
+/** Escape from the web: the mist's Escape roll, reported as the web (or, #2382, as the ended-by effect that holds the creature). */
+export async function executeEscapeWeb(combatant, deps) {
+  const label = deps.markerOf(combatant)?.label ?? null;
+  const result = await executeEscapeMist(combatant, deps, { subject: label ?? "the web" });
+  // a held creature that is not Immobilized (Hair Snare's speed penalty) must not be told it still is
+  return label && typeof result?.text === "string" ? { ...result, text: result.text.replace("; still Immobilized.", "; still held.") } : result;
+}
+
+/** #2382: whether an Escape roll against `dc` frees the creature: the card's own outcome when it has one, else the roll total against the DC
+ * (#2062's reading, escapeDegreeFromRoll). A success or critical success ends it; an unreadable roll does not. */
+export function escapeSucceeded(roll, dc, outcome = null) {
+  const degree = outcome ?? escapeDegreeFromRoll(roll, dc);
+  return degree === "success" || degree === "criticalSuccess";
+}
 
 /**
  * Frees `actor` from Flash Web: deletes the marker and removes Immobilized. Sickened
@@ -106,6 +125,25 @@ export async function freeFromWeb(actor) {
 
 /** The Escape DC a marker carries (the AI's Escape rolls against the same one). */
 const webDcOf = (marker) => markerFlag(marker)?.escapeDc ?? 20;
+
+/**
+ * #2382: what an AI creature's Escape rolls against: the web marker's DC (no label: the web reads as before), else the first ended-by effect that
+ * carries an Escape DC (`label` names it). Null when nothing holds the creature.
+ */
+export function escapeMarkerOf(actor) {
+  const marker = flashWebMarkerOf(actor);
+  if (marker) return { escapeDC: webDcOf(marker) };
+  const effect = escapeEffectOf(actor);
+  return effect ? { escapeDC: endedByOf(effect).escape.dc, label: endedByOf(effect).sourceAbility } : null;
+}
+
+/** #2382: frees `actor` after a successful Escape: the web when it carries one (exactly as before), else the first ended-by effect with an
+ * Escape DC and only the conditions that effect applied. Idempotent and never throws. */
+export async function freeFromEscape(actor) {
+  if (flashWebMarkerOf(actor)) return freeFromWeb(actor);
+  const effect = escapeEffectOf(actor);
+  if (effect) await freeEndedBy(actor, effect);
+}
 
 const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
@@ -134,15 +172,24 @@ export function escapeDegreeFromRoll(roll, dc) {
  * marker's own `escapeDc` (the same DC an AI creature's Escape rolls against).
  * AI creatures never reach this: their Escape is executeEscapeWeb.
  */
-export async function onEscapeMessage(message, { isActiveGm, free = freeFromWeb } = {}) {
+export async function onEscapeMessage(message, { isActiveGm, free = freeFromWeb, freeEnded = freeEndedBy } = {}) {
   try {
     if (!isActiveGm?.()) return;
     const context = message?.flags?.pf2e?.context;
     if (!Array.isArray(context?.options) || !context.options.includes("action:escape")) return;
     const actor = message.token?.actor ?? message.actor ?? null;
     const marker = flashWebMarkerOf(actor);
-    if (!marker) return;
-    const outcome = context.outcome ?? escapeDegreeFromRoll(message.rolls?.[0] ?? message.rolls?.find?.(Boolean), webDcOf(marker));
+    const roll = message.rolls?.[0] ?? message.rolls?.find?.(Boolean);
+    if (!marker) {
+      // #2382: no web: an Escape ends the first effect that carries an Escape DC (the roll against that record's own DC), and only the
+      // conditions that effect applied.
+      const effect = escapeEffectOf(actor);
+      if (!effect) return;
+      if (!escapeSucceeded(roll, endedByOf(effect).escape.dc, context.outcome ?? null)) return;
+      await freeEnded(actor, effect);
+      return;
+    }
+    const outcome = context.outcome ?? escapeDegreeFromRoll(roll, webDcOf(marker));
     if (outcome !== "success" && outcome !== "criticalSuccess") return;
     await free(actor);
   } catch (err) {

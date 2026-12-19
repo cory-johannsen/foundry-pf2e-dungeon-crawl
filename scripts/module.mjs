@@ -189,6 +189,7 @@ import {
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
   bindCurseSuppressCard, // #1096
+  ENDED_BY_CORE, // #2382
   registerTriggerRuneWiring, // #1611
   bindRuneCardButton, // #1611
   runCounteractCurseMessage, // #1096
@@ -256,6 +257,7 @@ import { registerLightOfAvariceHooks } from "./light-of-avarice-conditions.mjs";
 import { registerTechnologyControlHooks } from "./technology-control-combat.mjs"; // #2340
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
+import { bindInteractCard } from "./ended-by-gm-card.mjs"; // #2382
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
@@ -1818,6 +1820,21 @@ Hooks.on("renderAmbientLightConfig", (app, html) => {
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
+/** #2382: the GM's "Interact done (n of N)" card for a player held by an ended-by effect. */
+Hooks.on("renderChatMessageHTML", (message, html) =>
+  bindInteractCard(message, html, {
+    isGm: () => game.user?.isGM === true,
+    fromUuid: (uuid) => fromUuid(uuid),
+    combatFor: (actor) => {
+      const combat = game.combat ?? null;
+      const holder = combat?.combatants?.find?.((c) => c.actorId === actor?.id) ?? null;
+      return { combat, holder };
+    },
+    core: ENDED_BY_CORE,
+    post: (content) => ChatMessage.create({ content }),
+    notify: (m) => ui.notifications?.warn?.(m),
+  }),
+);
 /** #1611: the Entangling Rune card's "Remove rune (Interact)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindRuneCardButton(message, html));
 /** #1097: the GM's "Dismiss effect" button on a lasting aura effect's card. */

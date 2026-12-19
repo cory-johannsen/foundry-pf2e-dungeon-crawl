@@ -28,6 +28,8 @@ import { validateWordTable } from '../scripts/word-of-advice.mjs'; // #2831
 import { validateSoulTable } from '../scripts/consume-soul.mjs'; // #2832
 import { validateOngoingTable } from '../scripts/npc-ongoing-effects.mjs'; // #2381
 import { SOURCES, HELD, packItem, heldItem } from './helpers/ongoing-fixture.mjs'; // #2381
+import { validateEndedByTable } from '../scripts/npc-ended-by.mjs'; // #2382
+import { SOURCES as ENDED_SOURCES, packItem as endedPackItem } from './helpers/ended-by-fixture.mjs'; // #2382
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -52,7 +54,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 220; // #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 220; // #2382: +0 (Hair Snare and the two Stick a Fork in It rows move from notSelfBuff to handledElsewhere, which the offered count does not include); #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -111,7 +113,9 @@ const wordTable = validateWordTable(JSON.parse(readFileSync(new URL('../data/npc
 const soulTable = validateSoulTable(JSON.parse(readFileSync(new URL('../data/npc-consume-soul.json', import.meta.url), 'utf8'))).entries;
 // #2381: the reviewed ongoing-effect table (18 texts) is part of what the module offers.
 const ongoingTable = validateOngoingTable(JSON.parse(readFileSync(new URL('../data/npc-ongoing-effects.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable));
+// #2382: the reviewed ended-by table (10 rows) is part of what the module offers.
+const endedByTable = validateEndedByTable(JSON.parse(readFileSync(new URL('../data/npc-ended-by-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -570,7 +574,7 @@ describe('the reviewed ongoing-effect rows (#2381)', () => {
     expect(rows.map((r) => r.creature).sort()).toEqual(['Aphorite Sharpshooter', 'Elite Grig (PFS Q18)', 'Grig', 'Theletos']);
     for (const r of rows) expect([r.ability, r.family, r.shape, r.handlers]).toEqual([r.ability, null, 'handledElsewhere', ['ongoing']]);
   });
-  const args = [proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable];
+  const args = [proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable];
   it('every shipped row, read from its real pack text, audits as handledElsewhere by ongoing alone (offered once, no generic offer)', () => {
     for (const key of Object.keys(SOURCES)) {
       const row = auditRow({ actor: key, name: SOURCES[key][1], item: packItem(key) }, ...args);
@@ -582,7 +586,30 @@ describe('the reviewed ongoing-effect rows (#2381)', () => {
     for (const key of Object.keys(HELD)) expect(auditRow({ actor: key, name: HELD[key][1], item: heldItem(key) }, ...args).handlers).not.toContain('ongoing');
   });
   it('without the table the same texts are not handled by ongoing (the pin is the table)', () => {
-    const none = [...args.slice(0, -1), []];
+    const none = [...args.slice(0, -2), [], endedByTable];
     expect(auditRow({ actor: 'x', name: 'Fiddle', item: packItem('fiddle') }, ...none).handlers).not.toContain('ongoing');
+  });
+});
+
+// #2382: the 10 reviewed ended-by rows are handledElsewhere (handler "endedBy" alone: the generic save reader skips them), never a gap and never
+// offered twice. The offered count only counts rows with a `family`, so these rows leave MIN_OFFERED_COUNT as it is. The Omox's Smother is a grab-save row.
+describe('the reviewed ended-by rows (#2382)', () => {
+  const args = [proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable];
+  const ROWS = ['hair', 'ravenous', 'amber', 'chalk', 'choke', 'cookware', 'silverware', 'web', 'hydraulic', 'rootbound'];
+  it('every shipped row, read from its real pack text, audits as handledElsewhere by endedBy alone', () => {
+    for (const key of ROWS) {
+      const row = auditRow({ actor: key, name: ENDED_SOURCES[key][1], item: endedPackItem(key) }, ...args);
+      expect([key, row.family, row.shape, row.handlers]).toEqual([key, null, 'handledElsewhere', ['endedBy']]);
+    }
+    expect(ROWS).toHaveLength(endedByTable.length);
+  });
+  it('the Korred and the two swarm golden rows are handledElsewhere by endedBy', () => {
+    const rows = golden.rows.filter((r) => ['Hair Snare', 'Stick a Fork in It'].includes(r.ability));
+    expect(rows).toHaveLength(3);
+    for (const r of rows) expect([r.ability, r.family, r.shape, r.handlers]).toEqual([r.ability, null, 'handledElsewhere', ['endedBy']]);
+  });
+  it('without the table the same texts are not handled by endedBy (the pin is the table)', () => {
+    const none = [...args.slice(0, -1), []];
+    expect(auditRow({ actor: 'x', name: 'Hair Snare', item: endedPackItem('hair') }, ...none).handlers ?? []).not.toContain('endedBy');
   });
 });

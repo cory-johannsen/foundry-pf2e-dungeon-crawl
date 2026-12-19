@@ -12,6 +12,7 @@ import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { endedByEntryFor, getEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs"; // #2353
 import { inMarkerHolds } from "./scene-marker.mjs";
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs";
@@ -45,7 +46,7 @@ import { isInhabiting } from "./inhabit-body.mjs";
 import { corpseDisplayName, readCorpseRecord, describeCorpseAge } from "./corpses.mjs";
 import { markModuleDeletion } from "./breath-hooks.mjs";
 import { isUnlimitedCurse } from "./curse.mjs";
-import { flashWebMarkerOf, freeFromWeb, escapeDegreeFromRoll } from "./flash-web.mjs";
+import { escapeDegreeFromRoll, escapeMarkerOf, freeFromEscape } from "./flash-web.mjs"; // #2382: the web and the ended-by Escape
 import { mirrorImmunity, secondsWindow } from "./immunity-effect.mjs";
 import { readSustaining, recordSustaining, isImmuneToAbility, buildSustainCandidates, buildDismissCandidates, lapseReason } from "./sustained-effects.mjs";
 import { spellSustainCandidates } from "./spells-in-play-turn.mjs"; // #2346
@@ -177,6 +178,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   for (const item of actorActionItems(combatant.actor)) {
     if (blindheimEntryFor(item, getBlindheimTable())) continue; // #2271: the Blindheim's Spotlight is the reviewed light switch, not a report-only area save
     if (ongoingOffered(item, getOngoingTable())) continue; // #2381: a reviewed ongoing-effect text has its own offer, not a report-only save
+    if (endedByEntryFor(item, getEndedByTable())) continue; // #2382: a reviewed ended-by text has its own offer, not a report-only save
     if (isLightOfAvariceAction(item)) continue; // #2353: the Nalfeshnee's Light of Avarice is the reviewed prose entry, not a report-only save
     const descriptor = parseSaveAbility(item);
     if (!descriptor) continue;
@@ -1525,11 +1527,8 @@ export function mountSummonReadiness(combat, combatant, descriptor) {
  * (marker and Immobilized) and the same Athletics/Acrobatics roll as the mist. */
 export function webDeps(combat) {
   return {
-    markerOf: (c) => {
-      const marker = flashWebMarkerOf(c?.actor);
-      return marker ? { escapeDC: marker.flags?.[MODULE_ID]?.flashWeb?.escapeDc ?? 20 } : null;
-    },
-    free: (c) => freeFromWeb(c.actor),
+    markerOf: (c) => escapeMarkerOf(c?.actor), // #2382: the web's marker, else an ended-by effect that carries an Escape DC
+    free: (c) => freeFromEscape(c.actor),
     rollSkill: mistDeps(combat).rollSkill,
   };
 }

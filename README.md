@@ -987,6 +987,37 @@ Limits (recorded in the entry's `limitations`):
 3. **Readings for the owner:** holding the breath first and suffocating when the air runs out ("hold its breath or begin suffocating");
    a critical failure read as a failure; the Unconscious staying after the hold ends.
 
+### Conditions ended by Escape or Interact (#2382)
+
+Ten reviewed abilities hold a creature until it Escapes, takes Interact actions or a short timer runs out. Each row in
+`data/npc-ended-by-abilities.json` is pinned to the item's text by hash, so a changed text drops it. The module puts the conditions on the
+victim (the real PF2e conditions, or a speed penalty effect) and a module effect carrying a record at `flags.pf2e-dungeon-crawl.endedBy`.
+
+| Ability | Held by | Ends |
+| --- | --- | --- |
+| Hair Snare (Korred) | -10 ft speed (failure), Immobilized (critical failure) | Escape DC 21, or the korred snares again (the earlier snare drops) |
+| Ravenous Earthunholy (Urglid) | Restrained | Escape DC 30 |
+| Amber Strikes (Sorvuth-Ka) | Crystallize: Immobilized and Off-Guard (a flying target falls); Inject: Sickened 2 or 3; Splash: Dazzled | Crystallize: Escape |
+| Web Burst (Ether Spider) | Immobilized | Escape DC 22 |
+| Stick a Fork in It (swarms) | -10 ft speed; Immobilized on a critical failure | critical failure: Escape DC 17 or 2 Interacts |
+| Cone of Chalk | Blinded | 1 round or 1 Interact |
+| Viscous Choke (Fuath) | holding its breath (Remaining Air) | 3 Interacts by the victim or an adjacent creature, then a Reflex save at +2 |
+| Hydraulic Asphyxiation | Immobilized, loses 1d4 rounds of air (double on a critical failure) | 1 round |
+| Rootbound (Gathlain) | Grabbed | the start of the gathlain's next turn |
+
+The Omox's **Smother** is a row of the grab-save table: Blinded and holding its breath while the omox keeps the creature Grabbed or Restrained.
+
+- **AI victims** get an Escape action (the existing Escape candidate, now also for these effects) and Interact candidates (the victim, and an
+  adjacent AI ally where the text allows an adjacent creature). A successful Escape ends the effect and only the conditions it applied.
+- **Player victims** Escape with the PF2e Escape action; the module ends the effect on a success. For Interact counts the GM gets a whispered
+  card with an **Interact done (n of N)** button: click it each time the player (or an adjacent creature, where allowed) takes an Interact
+  action. Only the GM's client shows the button, and it never counts past N. On the last one the follow-up save is rolled where the text has one.
+- **Readings for the owner:** Amber Strikes' Crystallize Escape DC is not in the text, so the ability's own DC (48) is used; Ravenous
+  Earthunholy has no stated range, so 30 feet is used; the AI picks Crystallize, then Inject once the target is Immobilized, then Splash once
+  it is Sickened; Hydraulic Asphyxiation needs the target to carry a submerged Remaining Air effect (a submerged Region); Rootbound needs
+  the gathlain not to be flying. A Fork's "while it remains in the swarm's space" and "can't Step" are not modelled (the log says so; the GM
+  removes the effect). After a failed Viscous Choke follow-up save the Interact count starts again.
+
 ### The Imperfect Automaton's Mortal Reflection (#2372)
 
 The **Imperfect Automaton** (level 6, Mortal Reflection, 1 action, no frequency) is offered against a creature it holds Grabbed or
