@@ -99,13 +99,13 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 - Modify: `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/until-healed-gnaw-displeasure-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds** (the dispatch line and hook registration were added in Tasks 2 and 3).
-- [ ] **Step 3: Run:** `npx vitest run tests/until-healed-gnaw-displeasure-wiring.test.mjs tests/npc-gnaw-apply.test.mjs tests/hp-tier-effect.test.mjs tests/until-healed-condition.test.mjs` and the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, new imports and a new hook registration); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Bergworm grabs a PC with its jaws, then Gnaws: piercing and cold damage cards, the PC is Clumsy 1 until healed; healing 1 HP (not temp HP) removes it; a second Gnaw leaves it at 1; an Unshadowed Okoro damaged to 149, 99 and 49 shows Clumsy 1/Stupefied 1, then 2/2, then Unconscious, and healing back to 150 clears all. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2730: wire Gnaw and Shadow's Displeasure`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds** (the dispatch line and hook registration were added in Tasks 2 and 3).
+- [x] **Step 3: Run:** `npx vitest run tests/until-healed-gnaw-displeasure-wiring.test.mjs tests/npc-gnaw-apply.test.mjs tests/hp-tier-effect.test.mjs tests/until-healed-condition.test.mjs` and the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, new imports and a new hook registration); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Bergworm grabs a PC with its jaws, then Gnaws: piercing and cold damage cards, the PC is Clumsy 1 until healed; healing 1 HP (not temp HP) removes it; a second Gnaw leaves it at 1; an Unshadowed Okoro damaged to 149, 99 and 49 shows Clumsy 1/Stupefied 1, then 2/2, then Unconscious, and healing back to 150 clears all. Note results on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 7: Commit** (`#2730: wire Gnaw and Shadow's Displeasure`).
 
 ---
 

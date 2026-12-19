@@ -4,6 +4,7 @@ import { executeNpcSelfCandidate, grabSaveCandidates, computeNpcSelfEntries } fr
 import { validateGrabSaveTable, setGrabSaveTable } from "../scripts/npc-grab-save.mjs";
 import { registerUntilHealedHooks, UNTIL_HEALED_FLAG } from "../scripts/until-healed.mjs";
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
+import { validateHpTierTable, registerHpTierHooks, HP_TIER_FLAG } from "../scripts/hp-tier-effect.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 
 // #2730 wiring: the REAL pf2e 8.7.2 Gnaw items (committed fixture) through the real offer (computeNpcSelfEntries / grabSaveCandidates), the
@@ -12,10 +13,13 @@ import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLE = validateGrabSaveTable(load("data/npc-grab-save-abilities.json")).entries;
 const FIX = load("tests/fixtures/npc-gnaw-8.7.2.json").items;
+const TIER_TABLE = validateHpTierTable(load("data/npc-hp-tier-effects.json")).entries;
+const TIER_FIX = load("tests/fixtures/npc-hp-tier-8.7.2.json").items;
 const MODULE = "pf2e-dungeon-crawl";
 
 let totals; // damage type -> the DamageRoll total
 let hooks; // the registered Hooks.on callbacks
+let tierHooks; // the HP-tier hooks
 beforeEach(() => {
   installGlobals();
   setGrabSaveTable(TABLE);
@@ -29,6 +33,8 @@ beforeEach(() => {
   }];
   hooks = {};
   registerUntilHealedHooks({ on: (name, fn) => { hooks[name] = fn; } }, { isActiveGm: () => true });
+  tierHooks = {};
+  registerHpTierHooks({ on: (name, fn) => { tierHooks[name] = fn; } }, { isActiveGm: () => true, table: TIER_TABLE });
 });
 afterEach(() => { setGrabSaveTable(null); });
 
@@ -191,5 +197,77 @@ describe("Gnaw: offer -> executor -> two damage rolls -> Clumsy until healed", (
     await v.actor.createEmbeddedDocuments("Item", [{ type: "effect", name: "d", system: { rules: [] }, flags: { [MODULE]: { [UNTIL_HEALED_FLAG]: { sourceActorId: "berg", sourceTokenId: "tokB", conditionSlug: "drained", value: 1 } } } }]);
     await run(world(item, { victims: [v] }), item);
     expect(flagged(v.actor).map((e) => e.flags[MODULE][UNTIL_HEALED_FLAG].conditionSlug).sort()).toEqual(["clumsy", "drained"]);
+  });
+});
+
+// ---- Part B: Shadow's Displeasure through the registered updateActor / createCombatant handlers ----
+const tierItem = (actorName) => { const f = TIER_FIX.find((x) => x.actor === actorName); return { type: f.type, name: f.name, id: "disp", system: structuredClone(f.system) }; };
+/** Okoro in the live shape: HP { value, max, temp }, the ability in `items` (a Collection stand-in) and `itemTypes.action`, GrantItem emulated for conditions. */
+function okoro(name = "Unshadowed Okoro", hpValue = 270) {
+  const base = actorOf("okoro", { hp: hpValue, max: 270 });
+  const ability = tierItem(name);
+  const effects = base.itemTypes.effect;
+  base.itemTypes.action = [ability];
+  base.items = { [Symbol.iterator]: () => [ability, ...effects][Symbol.iterator](), get size() { return 1 + effects.length; } };
+  base.updateEmbeddedDocuments = vi.fn(async (_t, ups) => { for (const u of ups) { const e = effects.find((x) => x.id === u._id); if (!e) continue; if (u["system.rules"]) e.system.rules = structuredClone(u["system.rules"]); const f = u[`flags.${MODULE}.${HP_TIER_FLAG}`]; if (f) e.flags[MODULE][HP_TIER_FLAG] = structuredClone(f); } });
+  return base;
+}
+const hit = async (actor, value) => { const changes = { system: { attributes: { hp: { value } } } }; hp(actor).value = value; await tierHooks.updateActor(actor, changes); };
+const cond = (a, s) => a.getCondition(s)?.value ?? 0;
+const tierEffects = (a) => a.itemTypes.effect.filter((e) => e.flags?.[MODULE]?.[HP_TIER_FLAG]);
+
+describe("Shadow's Displeasure: HP changes through the registered hook", () => {
+  it("149, 99 and 49 land in the right tier through the live-shaped conditions; 150 clears everything", async () => {
+    const a = okoro();
+    await hit(a, 149);
+    expect([cond(a, "clumsy"), cond(a, "stupefied"), cond(a, "unconscious")]).toEqual([1, 1, 0]);
+    await hit(a, 99);
+    expect([cond(a, "clumsy"), cond(a, "stupefied"), cond(a, "unconscious")]).toEqual([2, 2, 0]);
+    await hit(a, 49);
+    expect([cond(a, "clumsy"), cond(a, "stupefied"), cond(a, "unconscious")]).toEqual([2, 2, 1]);
+    expect(tierEffects(a)).toHaveLength(1);
+    await hit(a, 50);
+    expect([cond(a, "clumsy"), cond(a, "stupefied"), cond(a, "unconscious")]).toEqual([2, 2, 0]);
+    await hit(a, 150);
+    expect([cond(a, "clumsy"), cond(a, "stupefied"), cond(a, "unconscious")]).toEqual([0, 0, 0]);
+    expect(tierEffects(a)).toHaveLength(0);
+  });
+  it("another source's Clumsy 3 and the Gnaw until-healed Clumsy are untouched by the tier effect coming and going", async () => {
+    const a = okoro();
+    a.itemTypes.effect.push({ id: "gnawfx", type: "effect", system: { rules: [] }, flags: { [MODULE]: { [UNTIL_HEALED_FLAG]: { conditionSlug: "clumsy", value: 1 } } } });
+    await hit(a, 120);
+    await hit(a, 40);
+    await hit(a, 200);
+    expect(a.itemTypes.effect.map((e) => e.id)).toEqual(["gnawfx"]);
+  });
+  it("a creature without the real ability (Mariama's text, a PC) gets nothing at any HP", async () => {
+    const m = okoro("Unshadowed Mariama");
+    await hit(m, 10);
+    expect(tierEffects(m)).toHaveLength(0);
+    const pcActor = actorOf("p", { type: "character", hp: 5, max: 60 });
+    await hit(pcActor, 5);
+    expect(tierEffects(pcActor)).toHaveLength(0);
+  });
+  it("a creature below 150 when its combatant is created gets its tier at once", async () => {
+    const a = okoro("Unshadowed Okoro", 90);
+    await tierHooks.createCombatant({ actor: a });
+    expect([cond(a, "clumsy"), cond(a, "stupefied")]).toEqual([2, 2]);
+  });
+  it("a heal that raises HP inside a tier leaves the tier effect; the Gnaw hook pair is independent of the tier pair", async () => {
+    const a = okoro();
+    await hit(a, 120);
+    await setHp(a, { value: 130 }, { damageTaken: -10 }); // the until-healed pair runs on the same actor; nothing of the tier effect is flagged untilHealed
+    await hit(a, 130);
+    expect(cond(a, "clumsy")).toBe(1);
+    expect(tierEffects(a)).toHaveLength(1);
+  });
+});
+
+describe("module.mjs registers both hook pairs", () => {
+  it("through safeRegister, on the Hooks global", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/import \{ registerHpTierHooks \} from "\.\/hp-tier-effect\.mjs"/);
+    expect(src).toMatch(/safeRegister\("registerHpTierHooks", \(\) => registerHpTierHooks\(Hooks\)\)/);
+    expect(src).toMatch(/safeRegister\("registerUntilHealedHooks", \(\) => registerUntilHealedHooks\(Hooks\)\)/);
   });
 });
