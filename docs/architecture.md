@@ -620,6 +620,8 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 
 #2490 records kineticist impulse uses so Sustain can find them. `impulse-sustain.mjs` (imports `npc-prose-table.mjs`, `sustained-effects.mjs` and `combat-primitives.mjs`; imported by `clear-as-air-feat.mjs`, `combat-leaves-3.mjs`, `turn-start-feat-trigger.mjs`, `impulse-sustain-deps.mjs` and `module.mjs`) holds the reviewed table `data/kineticist-sustained-impulses.json` (hash-pinned) and `recordImpulseUse`, which writes the existing `sustaining` flag with `self: true`. `impulse-sustain-deps.mjs` (imports `impulse-sustain.mjs` and `clear-as-air-feat.mjs`; imported by `dungeon-combat.mjs`) supplies `sustainDepsFor` with the effect check and the per-impulse extender, kept apart so the executor that writes the record imports no cycle. `sustained-effects.mjs` counts a `self` record sustainable while its effect stands.
 
+#2863 adds `flat-check-probe.mjs`, a read-only live-verification probe (`api.probeLightFlatCheck`, registered in `module.mjs`): it reports why the pre-Strike light flat check is or is not due for an attacker and target (setting, scene darkness, the attacker's senses, the target's light, the DC) and, with `run: true`, calls the real `lightFlatCheckMisses` so a verifier can reach the owner's dice prompt without racing the AI service. It imports `light-adapter.mjs`, `light-model.mjs`, `combat-leaves.mjs` and `roll-for-actor.mjs`; nothing imports it but `module.mjs`.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1468,6 +1470,7 @@ graph LR
     scripts_choice_prompts_mjs["choice-prompts.mjs"]
     scripts_dungeon_permissions_mjs["dungeon-permissions.mjs"]
     scripts_dungeon_remote_mjs["dungeon-remote.mjs"]
+    scripts_flat_check_probe_mjs["flat-check-probe.mjs"]
     scripts_player_choice_mjs["player-choice.mjs"]
     scripts_roll_for_actor_mjs["roll-for-actor.mjs"]
   end
@@ -3038,6 +3041,10 @@ graph LR
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs
   scripts_flash_web_mjs --> scripts_npc_ended_by_mjs
+  scripts_flat_check_probe_mjs --> scripts_light_adapter_mjs
+  scripts_flat_check_probe_mjs --> scripts_light_model_mjs
+  scripts_flat_check_probe_mjs --> scripts_combat_leaves_mjs
+  scripts_flat_check_probe_mjs --> scripts_roll_for_actor_mjs
   scripts_flurry_of_blows_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_flurry_of_blows_mjs --> scripts_force_hostility_mjs
   scripts_flurry_of_blows_mjs --> scripts_defensive_advance_logic_mjs
@@ -3336,6 +3343,7 @@ graph LR
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_module_mjs --> scripts_npc_ability_gates_mjs
+  scripts_module_mjs --> scripts_flat_check_probe_mjs
   scripts_monster_hunter_mjs --> scripts_npc_prose_table_mjs
   scripts_monster_hunter_mjs --> scripts_combat_leaves_mjs
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs

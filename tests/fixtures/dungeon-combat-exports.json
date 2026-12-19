@@ -11,6 +11,7 @@
     "FLY_ELEVATION_FT": "combat-primitives.mjs",
     "ONGOING_SCHEDULE_CORE": null,
     "SWALLOW_OFF_GUARD_FLAG": "combat-primitives.mjs",
+    "WALL_OF_FIRE_CORE": null,
     "__test__applyTargetedByAttackReactions": "combat-leaves-4.mjs",
     "__test__castSpellOf": "combat-leaves.mjs",
     "__test__isUnsafeSelfEffectForNpc": "combat-leaves.mjs",
