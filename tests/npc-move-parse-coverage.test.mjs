@@ -21,10 +21,10 @@ describe('npc movement-ability parser coverage (#932)', () => {
     expect(entries).toHaveLength(345);
   });
 
-  it('classifies the slice as 81 move / 8 teleport / 256 not offered (#1408: +6 move-with-up-to-N-Strikes abilities, #1958: +1 Kongamato Flying Strafe, #2379: +2 Ramming Speed and Thundering Charge)', () => {
+  it('classifies the slice as 82 move / 8 teleport / 255 not offered (#2691: +1 Skeletal Giant Terrifying Charge, #1408: +6 move-with-up-to-N-Strikes abilities, #1958: +1 Kongamato Flying Strafe, #2379: +2 Ramming Speed and Thundering Charge)', () => {
     const counts = { move: 0, teleport: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ move: 81, teleport: 8, none: 256 });
+    expect(counts).toEqual({ move: 82, teleport: 8, none: 255 });
   });
 
   it("matches every entry's snapshot classification", () => {

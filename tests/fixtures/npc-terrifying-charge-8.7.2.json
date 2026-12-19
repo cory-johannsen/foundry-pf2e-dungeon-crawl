@@ -1,0 +1,135 @@
+[
+  {
+    "hash": "07dfa77590be09",
+    "actors": [
+      "Bone Gladiator"
+    ],
+    "item": {
+      "type": "action",
+      "name": "Terrifying Charge",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "description": {
+          "value": "<p>The skeleton Strides and makes a claw Strike with a +4 circumstance bonus to damage. If the Strike hits, it attempts to [[/act demoralize]] the target.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "category": "offensive"
+      }
+    }
+  },
+  {
+    "hash": "1fbb20b4a01499",
+    "actors": [
+      "Skeletal Giant (BB)",
+      "Skeletal Giant",
+      "Eerie Skeletal Giant",
+      "Elite Skeletal Giant (PFS 1-18)"
+    ],
+    "item": {
+      "type": "action",
+      "name": "Terrifying Charge",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "description": {
+          "value": "<p>The giant Strides and makes a horns Strike with a +4 circumstance bonus to damage.</p>\n<p>If the strike hits, the giant attempts to [[/act demoralize]] the target.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "category": "offensive"
+      }
+    }
+  },
+  {
+    "hash": "1264c1411a12d6",
+    "actors": [
+      "Lesser Skeletal Cyclops"
+    ],
+    "item": {
+      "type": "action",
+      "name": "Terrifying Charge",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "description": {
+          "value": "<p>The skeleton Strides and makes a claw Strike with a +2 circumstance bonus to damage circumstance bonus to damage. If the strike hits, the skeleton attempts to [[/act demoralize]] the target.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "category": "offensive"
+      }
+    }
+  },
+  {
+    "hash": "186c453d936572",
+    "actors": [
+      "Skeletal Cyclops"
+    ],
+    "item": {
+      "type": "action",
+      "name": "Terrifying Charge",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "description": {
+          "value": "<p>The skeleton Strides and makes a claw Strike with a +4 circumstance bonus to damage circumstance bonus to damage. If the strike hits, the skeleton attempts to [[/act demoralize]] the target.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "category": "offensive"
+      }
+    }
+  },
+  {
+    "hash": "10523afe95ab2c",
+    "actors": [
+      "Bloody Beetle Exoskeleton"
+    ],
+    "item": {
+      "type": "action",
+      "name": "Terrifying Charge",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "description": {
+          "value": "<p>The beetle exoskeleton Strides and makes a horns Strike with a +4 circumstance bonus to damage.</p>\n<p>If the strike hits, the giant attempts to [[/act demoralize]] the target.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "category": "offensive"
+      }
+    }
+  }
+]

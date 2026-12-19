@@ -197,7 +197,7 @@ export function moveSaveDescriptor(combatant, item) {
     plan: {
       kind: "move", modes: [...m.modes], speedFactor: m.speedFactor, repeat: m.repeat, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: m.straightLine,
       elevationNote: null, strike: null, jump: false, suppressReactions: m.suppressReactions,
-      charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null,
+      charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
       strikeDamageBonus: null, passThroughEnemies: false, passThroughMaxSize: m.passThroughMaxSize ?? null, moveSave: { entry },
     },
   };

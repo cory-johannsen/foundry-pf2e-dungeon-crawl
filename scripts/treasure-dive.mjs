@@ -60,7 +60,7 @@ export function hoardDiveDescriptor(combat, combatant, item, gates) {
     plan: {
       kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       hoardDive: { save, dc, pushFeet, criticalPushFeet },
       passThroughEnemies: true,
     },

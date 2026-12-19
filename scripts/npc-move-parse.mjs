@@ -60,6 +60,12 @@ export const REVIEWED_RIDER_HASHES = Object.freeze({
   "0087e3f9ef1c19": Object.freeze({ id: "rocketing-strafe", cost: 2 }),
   // The Rabbit Prince's Darting Flurry.
   "05ff4cff184d9a": Object.freeze({ id: "darting-flurry", cost: 2 }),
+  // #2691 Terrifying Charge: skeletal giant (every stat block), bloody beetle exoskeleton, skeletal cyclops, lesser skeletal cyclops, bone gladiator.
+  "1fbb20b4a01499": Object.freeze({ id: "terrifying-charge", cost: 2 }),
+  "10523afe95ab2c": Object.freeze({ id: "terrifying-charge", cost: 2 }),
+  "186c453d936572": Object.freeze({ id: "terrifying-charge", cost: 2 }),
+  "1264c1411a12d6": Object.freeze({ id: "terrifying-charge", cost: 2 }),
+  "07dfa77590be09": Object.freeze({ id: "terrifying-charge", cost: 2 }),
 });
 
 const PRON = "(?:its|their|his|her)";
@@ -276,6 +282,15 @@ const RIDER_TABLE = Object.freeze([
     },
   },
   {
+    // #2691 (Terrifying Charge, reviewed texts only): the free Demoralize on a hit.
+    id: "demoralize-on-hit",
+    reviewedIds: ["terrifying-charge"],
+    re: /^If the (?:S|s)trike hits, (?:the [\w'’ -]+?|it) attempts to Demoralize the target\.?$/,
+    apply: (plan) => {
+      plan.demoralizeOnHit = true;
+    },
+  },
+  {
     // #972: Pounce (griffon, lion, sphinx, ...).
     id: "pounce-hidden",
     re: /^If (?:it|they|he|she|the [\w'’ -]+?) (?:began|begins) this action Hidden(?: or Undetected)?, (?:it|they|he|she) remains? hidden until after (?:the attack|the Strike|(?:this|the) ability(?:'s|’s) Strikes?)\.?$/i,
@@ -486,7 +501,7 @@ const RIDER_TABLE = Object.freeze([
 const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends", "move-strikes-different-target"]);
 // #1408: the multiple-attack-penalty sentences fold into an existing Strikes plan, once.
 const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-all-strikes", "move-map-deferred-both-strikes", "move-map-increases-after-both", "move-bonus-damage-normal-map", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
-const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save"]);
+const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save", "demoralize-on-hit"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
 //   Flaming Strafe: "They deal @Damage[6d6[fire]] damage to each creature
@@ -816,7 +831,7 @@ function parseStrideStrikeChain(item) {
   if (!move) return null;
   const plan = {
     kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null,
-    pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null,
+    pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
     strideStrikeChain: { maxStrikes, damage, save: save.groups.save, dc: Number(save.groups.dc) },
   };
   return baseDescriptor(item, plan, null);
@@ -854,6 +869,11 @@ function parseMovementAbilityUnsafe(item) {
   // piercing"; any sentence that isn't a recognized rider still fails the
   // whole ability below.
   html = html.replace(/@Damage\[\(?([^\[\]()]+)\)?\[(\w+)\]\]/g, "$1 $2");
+  // #2691 (Terrifying Charge, reviewed texts only): the [[/act demoralize]] enricher reads as "Demoralize", and the two cyclops texts
+  // repeat "circumstance bonus to damage" verbatim in the pack.
+  if (reviewed?.id === "terrifying-charge") {
+    html = html.replace(/\[\[\/act demoralize\]\]/g, "Demoralize").replace(/(circumstance bonus to damage) circumstance bonus to damage/, "$1");
+  }
   // Any other enricher (@Damage, @Template) is an effect this grammar
   // doesn't model. @Check is allowed only so the post-move save group
   // below can hand its sentences to the save parser.
@@ -886,7 +906,7 @@ function parseMovementAbilityUnsafe(item) {
       move = opening?.move ?? null;
     }
     if (!move) return null;
-    plan = { kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: opening?.strideStrikes ?? null, postHitSave: null };
+    plan = { kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: opening?.strideStrikes ?? null, postHitSave: null, demoralizeOnHit: null };
     ctx.distinct = opening?.distinct ?? false;
   }
 
@@ -1085,6 +1105,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(`${gain} if it moves ${plan.charge.minFeet}+ ft`);
   }
   if (plan.charge?.extraDamage) riders.push(`+${plan.charge.extraDamage.formula} damage if it moves ${plan.charge.minFeet}+ ft`);
+  if (plan.demoralizeOnHit) riders.push("attempts to Demoralize the target on a hit"); // #2691
   if (plan.grabOnHit?.impaled) riders.push(`impales the target on a hit (it stays Grabbed and is carried along${plan.grabOnHit.escapeDc ? `; Escape DC ${plan.grabOnHit.escapeDc}` : ""}${plan.grabOnHit.criticalRestrainedRounds ? `; Restrained ${plan.grabOnHit.criticalRestrainedRounds} round on a critical hit` : ""})`);
   else if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);

@@ -2798,7 +2798,7 @@ export function shieldWallDescriptor(combatant, item) {
     plan: {
       kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      postMoveSave: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       pathDamage: { formula, type, save, dc, feet: 0, carryOnFailure, enemiesOnly: true },
       passThroughEnemies: true,
     },
@@ -2828,7 +2828,7 @@ export function impaleActionDescriptor(combat, combatant, item) {
     plan: {
       kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: { limbs: [limb], timing: "end" }, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, pathDamage: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      postMoveSave: null, pathDamage: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       grabOnHit: { impaled: true, untilNextTurn: false, escapeDc: entry.impale.escapeDC ?? null, criticalRestrainedRounds: entry.impale.criticalRestrainedRounds ?? null },
     },
   };

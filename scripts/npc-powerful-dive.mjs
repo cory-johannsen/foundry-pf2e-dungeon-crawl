@@ -123,7 +123,7 @@ export function diveDescriptor(entry, item) {
     plan: {
       kind: "move", modes: [entry.move.mode], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: { limbs: [entry.strike.limb], timing: "end" }, jump: false, suppressReactions: false, charge: null, pushOnHit: null,
-      pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       dive: { forwardFeet: entry.move.forwardFeet, descendFeet: entry.move.descendFeet, sizeAtMostCarrier: entry.strike.sizeAtMostCarrier, onHit: { ...entry.onHit } },
     },
   };

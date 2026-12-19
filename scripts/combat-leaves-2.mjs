@@ -2141,7 +2141,7 @@ export function fireMoveDescriptor(combat, combatant, item) {
       elevationNote: null, strike: entry.family === "moveThenStrike" ? { limbs: [entry.strike.limb], timing: "end" } : null, jump: false,
       // #1980: Tempest Charge's Strike is at "a creature it hasn't attacked this turn".
       ...(entry.family === "moveThenStrike" && entry.strike.notAttackedThisTurn ? { notAttackedThisTurn: true } : {}), suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
       ...(entry.family === "moveThenUse" ? { thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost } } : {}),
     },
   };
