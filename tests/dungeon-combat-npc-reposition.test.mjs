@@ -147,7 +147,10 @@ describe("reposition entries (#1564)", () => {
       expect(entry.chain).toBe(true);
       expect(entry.validPostures).toEqual(expect.arrayContaining([{ posture: "reposition", targetId: "a" }, { posture: "approach", targetId: "f" }]));
       expect(entry.validPostures).not.toContainEqual({ posture: "reposition", targetId: "f" });
-      expect(entry.validPostures).not.toContainEqual({ posture: "approach", targetId: "a" });
+      // #3052: approach at the adjacent creature is valid only for a multi-Strike move whose walk goes on to the far one.
+      const approachAdjacent = expect(entry.validPostures);
+      if (name === "Lumbering Swings") approachAdjacent.toContainEqual({ posture: "approach", targetId: "a" });
+      else approachAdjacent.not.toContainEqual({ posture: "approach", targetId: "a" });
     }
   });
 

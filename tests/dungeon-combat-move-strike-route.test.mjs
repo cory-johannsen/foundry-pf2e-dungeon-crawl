@@ -1,7 +1,8 @@
 // tests/dungeon-combat-move-strike-route.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, computeNpcMoveEntries, planNpcMove } from "../scripts/dungeon-combat.mjs";
+import { npcMoveDescriptorFor } from "../scripts/combat-leaves-4.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 
 // #1898 (live, v0.134.325): Rocketing Strafe and Flying Leap made ONE Strike with a second hero 1 or 2 squares from
@@ -182,5 +183,28 @@ describe("the first target is already in reach (#3052)", () => {
     const [a, b] = [hero("a", 1, 1), hero("b", 5, 1)];
     const { combat, mover } = setup({ item: realItem("Alicorn", "Aerial Attack"), opponents: [a, b], strike: wing, targetId: "a" });
     expect(entries(combat, mover, [a, b])).not.toContain("Aerial Attack");
+  });
+
+  it("planNpcMove: the walk it plans from beside the first target is a real, ok walk that ends in reach of the second", () => {
+    const sword = hitter("sword", "Sword");
+    const leap = realItem("Wereant Disciple", "Flying Leap");
+    const [h1, h2] = [hero("h1", 1, 1), hero("h2", 5, 1)];
+    const { combat, mover } = setup({ item: leap, opponents: [h1, h2], strike: sword, targetId: "h1" });
+    const descriptor = npcMoveDescriptorFor(combat, mover, leap);
+    const planned = planNpcMove(combat, mover, descriptor, "approach", h1);
+    expect(planned).toMatchObject({ ok: true, kind: "move", walk: { status: "ok" } });
+    expect(planned.walk.waypoint.steps.length).toBeGreaterThan(0);
+    expect(planned.walk.waypoint.steps.at(-1).gx).toBeGreaterThanOrEqual(4);
+  });
+
+  it("a first target walled in by other creatures (no route to it) stays unoffered however many others are near", () => {
+    const sword = hitter("sword", "Sword");
+    const leap = realItem("Wereant Disciple", "Flying Leap");
+    const ring = [];
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) if (dx || dy) ring.push(hero(`r${dx}${dy}`, 3 + dx, 1 + dy));
+    const target = hero("t", 3, 1);
+    const { combat, mover } = setup({ item: leap, opponents: [target, ...ring], strike: sword, targetId: "t" });
+    const descriptor = npcMoveDescriptorFor(combat, mover, leap);
+    expect(planNpcMove(combat, mover, descriptor, "approach", target).ok).toBe(false);
   });
 });
