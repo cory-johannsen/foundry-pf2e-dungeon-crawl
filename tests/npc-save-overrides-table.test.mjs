@@ -42,7 +42,7 @@ describe("validateSaveOverridesTable (#1613)", () => {
     ["an unknown degree key", { descriptor: { degrees: { ...descriptor().degrees, partial: degree() } } }, /degree/],
     ["a missing degree", { descriptor: { degrees: { success: degree() } } }, /degree/],
     ["an unknown condition slug", { descriptor: { degrees: { ...descriptor().degrees, failure: degree({ conditions: [{ slug: "grumpy", value: 1, durationSeconds: null }] }) } } }, /condition/],
-    ["a rolled duration (not supported by this table)", { descriptor: { degrees: { ...descriptor().degrees, failure: degree({ conditions: [{ slug: "confused", value: null, durationSeconds: { dice: "1d4", unit: "rounds" } }] }) } } }, /duration/],
+    ["a rolled duration in another unit (only rounds are supported, #2448)", { descriptor: { degrees: { ...descriptor().degrees, failure: degree({ conditions: [{ slug: "confused", value: null, durationSeconds: { dice: "1d4", unit: "minutes" } }] }) } } }, /duration/],
     ["an unknown descriptor field", { descriptor: { ...descriptor(), sneaky: true } }, /sneaky/],
     ["an unknown target filter field", { descriptor: { ...descriptor(), targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: false, requiresMagic: true } } }, /targetFilter/],
   ])("drops %s with a problem while the rest load", (_n, over, re) => {

@@ -23,7 +23,13 @@
           "oneOf": [
             { "type": "null" },
             { "type": "integer", "minimum": 1 },
-            { "type": "string", "pattern": "^(untilNextTurn|targetNextTurnStart|while:[a-z-]+)$" }
+            { "type": "string", "pattern": "^(untilNextTurn|targetNextTurnStart|while:[a-z-]+)$" },
+            {
+              "type": "object",
+              "required": ["dice", "unit"],
+              "additionalProperties": false,
+              "properties": { "dice": { "type": "string", "pattern": "^[0-9]+d[0-9]+$" }, "unit": { "const": "rounds" } }
+            }
           ]
         },
         "requiresTrait": { "type": "string", "minLength": 1 },

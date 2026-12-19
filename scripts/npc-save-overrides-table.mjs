@@ -27,13 +27,15 @@ const COND_KEYS = ["slug", "value", "durationSeconds", "requiresTrait", "exclude
 /** A condition's duration: null, whole seconds, the executor's `untilNextTurn`, #2447's `targetNextTurnStart` (until
  * the target's next turn begins), or #2390's `while:<slug>` (the condition lasts as long as another one the same degree
  * applies; #933's tracked expiry). */
-const durationOk = (v) => secondsOk(v) || v === "untilNextTurn" || v === "targetNextTurnStart" || (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
+const rolledOk = (v) => isObj(v) && Object.keys(v).length === 2 && typeof v.dice === "string" && /^\d+d\d+$/.test(v.dice) && v.unit === "rounds";
+const durationOk = (v) => secondsOk(v) || rolledOk(v) || // #2448: { dice: "1d4", unit: "rounds" }, rolled once per affected creature (resolveBlockDurations)
+   v === "untilNextTurn" || v === "targetNextTurnStart" || (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
 
 function conditionProblems(c, where) {
   const p = [];
   if (!isObj(c) || !KNOWN_CONDITION_SLUGS.includes(c.slug)) return [`${where}: unknown condition slug`];
   if (!(c.value === null || (Number.isInteger(c.value) && c.value > 0))) p.push(`${where}: value must be null or a positive integer`);
-  if (!durationOk(c.durationSeconds)) p.push(`${where}: duration must be null, a positive whole number of seconds, untilNextTurn, targetNextTurnStart or while:<condition> (rolled and start-of-turn durations are not supported by this table)`);
+  if (!durationOk(c.durationSeconds)) p.push(`${where}: duration must be null, a positive whole number of seconds, untilNextTurn, targetNextTurnStart or while:<condition>, or a rolled { dice, unit: "rounds" } duration`);
   for (const k of ["requiresTrait", "excludesTrait"]) if (c[k] !== undefined && !nonEmpty(c[k])) p.push(`${where}.${k} must be a non-empty string`);
   if (c.requiresTrait !== undefined && c.excludesTrait !== undefined) p.push(`${where}: requiresTrait and excludesTrait cannot both be set`);
   for (const k of Object.keys(c)) if (!COND_KEYS.includes(k)) p.push(`${where}: unknown condition field ${k}`);
