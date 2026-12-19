@@ -562,6 +562,7 @@ const GROUPS = [
         "scripts/ui/ai-action-log-tab.mjs",
         "scripts/ui/ai-action-log-view.mjs",
         "scripts/ui/ai-action-detail.mjs",
+        "scripts/ui/physical-dice-tracker.mjs", // #2863
         "scripts/ai-action-digest.mjs",
         "scripts/ui/ai-decision-details.mjs",
         "scripts/ai-history-pages.mjs",
