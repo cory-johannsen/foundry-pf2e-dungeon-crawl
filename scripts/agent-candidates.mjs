@@ -254,6 +254,14 @@ export function buildStrikeCandidates({ readyActions, opponents, mapIncrement })
  * always 1, so this check can't wait for `buildCandidateList`'s exhausted
  * short-circuit).
  */
+/** #2162: the spell facts the extraTargets eligibility reads (traits, duration, lower-rank castability), copied from a ready-list entry
+ * when it carries them; an entry without them yields exactly the candidate it always did. */
+const spellFacts = (spell) => ({
+  ...(spell.traits !== undefined ? { traits: spell.traits } : {}),
+  ...(spell.hasDuration !== undefined ? { hasDuration: spell.hasDuration } : {}),
+  ...(spell.lowerRankCastable !== undefined ? { lowerRankCastable: spell.lowerRankCastable } : {}),
+});
+
 export function buildSpellCandidates({ readySpells, opponents, actionsRemaining }) {
   const candidates = [];
   for (const spell of readySpells) {
@@ -264,6 +272,7 @@ export function buildSpellCandidates({ readySpells, opponents, actionsRemaining 
         id: `cast:${spell.slug}:${opponent.id}`, type: 'cast',
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
         save: spell.save, basic: spell.basic,
+        ...spellFacts(spell),
         summary: `${spell.label} vs ${opponent.name}`
       });
     }
@@ -670,6 +679,7 @@ export function buildAttackSpellCandidates({ readyAttackSpells, opponents, actio
       candidates.push({
         id: `castAttack:${spell.slug}:${opponent.id}`, type: 'castAttack',
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
+        ...spellFacts(spell),
         summary: `${spell.label} vs ${opponent.name}`
       });
     }

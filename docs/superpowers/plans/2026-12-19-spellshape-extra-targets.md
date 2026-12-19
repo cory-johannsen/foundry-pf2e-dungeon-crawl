@@ -78,10 +78,10 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 **Interfaces:**
 - Produces: `cast` and `castAttack` candidates with `traits: string[]`, `hasDuration: boolean`, and `lowerRankCastable: boolean | undefined` (true when Split Hex can cast this spell at `maxRank - 2` with a slot or as a cantrip; only set for `hex` spells).
 
-- [ ] **Step 1: Write the failing tests:** the builders pass `traits`, `hasDuration` and `lowerRankCastable` through unchanged; a spell without them yields candidates exactly as today (deep-equal to the old fixtures); the Split Hex eligibility in Task 1 uses `lowerRankCastable !== false`. FAIL.
-- [ ] **Step 2: Implement** the two builder copies and the two ready-list fields.
-- [ ] **Step 3: Run to verify they pass,** neighbours `tests/agent-candidates.test.mjs` unchanged. PASS.
-- [ ] **Step 4: Commit** (`#2162: spell candidates carry traits and duration`).
+- [x] **Step 1: Write the failing tests:** the builders pass `traits`, `hasDuration` and `lowerRankCastable` through unchanged; a spell without them yields candidates exactly as today (deep-equal to the old fixtures); the Split Hex eligibility in Task 1 uses `lowerRankCastable !== false`. FAIL.
+- [x] **Step 2: Implement** the two builder copies and the two ready-list fields.
+- [x] **Step 3: Run to verify they pass,** neighbours `tests/agent-candidates.test.mjs` unchanged. PASS.
+- [x] **Step 4: Commit** (`#2162: spell candidates carry traits and duration`).
 
 ### Task 3: The two executors
 

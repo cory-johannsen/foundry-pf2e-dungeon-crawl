@@ -396,6 +396,7 @@ import {
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
 import { applyModificationToCast, consumeSpellshape, describeModification, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
+import { splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -7505,6 +7506,7 @@ async function buildPendingAgentTurn(combat, timer) {
             save: spell.system.defense.save.statistic,
             basic: spell.system.defense.save.basic,
             entryId: entry.id,
+            ...splitSpellFields(spell, entry, combatant.actor), // #2162
           };
         }),
     )
@@ -7708,6 +7710,7 @@ async function buildPendingAgentTurn(combat, timer) {
             cost: Number(spell.system.time.value),
             ...range,
             entryId: entry.id,
+            ...splitSpellFields(spell, entry, combatant.actor), // #2162
           };
         }),
     )
