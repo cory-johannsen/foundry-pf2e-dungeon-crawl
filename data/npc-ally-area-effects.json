@@ -285,7 +285,9 @@
           "type": "nameMatches",
           "value": [
             "Vescavor Swarm",
-            "Damned Vescavor Swarm"
+            "Damned Vescavor Swarm",
+            "ksJuhQGIyTejZYWS",
+            "Kz35FBcrdy5ej0Lr"
           ]
         }
       ],
@@ -295,7 +297,7 @@
           "Ravenous Bites"
         ]
       },
-      "reviewer": "#1967 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json; 1 row, 1 text): Vescavor Queen (Monster Core): 'All vescavor swarms within 100 feet become Huge and Quickened for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action' (3 actions, no trait; 'All vescavor swarms' names creatures, not the queen, so includeSelf false). The subject is the Vescavor Swarm and the Damned Vescavor Swarm, the only two creatures whose name is a vescavor swarm; both share the generic swarm trait with non-vescavor swarms, so the nameMatches filter lists the two names. Effect: Chaotic Spawning (jhPkOUdLPSQ46vkU) is rules CreatureSize huge plus an in-memory GrantItem Quickened, duration 1 minute (turn-start expiry), so size, condition and duration match the text and none is typed here. The pack effect carries no restriction and the AI turn loop does not read the Quickened condition, so restrictedExtra stamps the module's recurring restrictedQuickened flag on each created effect: a restricted extra action each round, spendable only on the 1-action Ravenous Bites (both swarms carry one). Limits: the Quickened condition itself (the system's own extra action) is not removed, and only a world copy named or slugged as a reviewed swarm, or whose compendium source is name-form, is matched.",
+      "reviewer": "#1967 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json; 1 row, 1 text): Vescavor Queen (Monster Core): 'All vescavor swarms within 100 feet become Huge and Quickened for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action' (3 actions, no trait; 'All vescavor swarms' names creatures, not the queen, so includeSelf false). The subject is the Vescavor Swarm and the Damned Vescavor Swarm, the only two creatures whose name is a vescavor swarm; both share the generic swarm trait with non-vescavor swarms, so the nameMatches filter lists the two names. Effect: Chaotic Spawning (jhPkOUdLPSQ46vkU) is rules CreatureSize huge plus an in-memory GrantItem Quickened, duration 1 minute (turn-start expiry), so size, condition and duration match the text and none is typed here. The pack effect carries no restriction and the AI turn loop does not read the Quickened condition, so restrictedExtra stamps the module's recurring restrictedQuickened flag on each created effect: a restricted extra action each round, spendable only on the 1-action Ravenous Bites (both swarms carry one). Limits: the Quickened condition itself (the system's own extra action) is not removed. #2468: the list also carries the two pack ids (ksJuhQGIyTejZYWS Vescavor Swarm, Kz35FBcrdy5ej0Lr Damned Vescavor Swarm, the _id of the pf2e 8.7.2 actors), matched against the last segment of the actor's compendium source, so a renamed swarm is still buffed; the names stay as the last fallback for a copy with no source.",
       "fixture": {
         "name": "Chaotic Spawning",
         "cost": 3,
