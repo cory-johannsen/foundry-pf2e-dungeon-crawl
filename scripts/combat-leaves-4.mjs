@@ -7,6 +7,7 @@ import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
 import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
+import { escapeAttachCandidates, attachOnPushed } from "./attach-rider.mjs"; // #2738
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
 import { pendingInitiativeIds } from "./player-initiative.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary, npcAbilityRangeSquares } from "./agent-candidates.mjs";
@@ -1014,6 +1015,8 @@ export function computeHeldEscapeEntries(combat, combatant, actionsRemaining) {
     for (const c of endedByInteractCandidates(combat, combatant, { combatantAllies, pf2eDistanceFeet })) entries.push({ ...c, itemId: null, descriptorKey: "endedByInteract" });
     // #1421: a swallowed creature may Escape from inside the swallower (1 action).
     for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
+    // #2738: an attached creature on this one may be Escaped (1 action each, an AI host only).
+    for (const c of escapeAttachCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeAttach" });
   }
   return entries;
 }
@@ -2022,6 +2025,7 @@ export async function pushTokenAwayWithSteps(combat, attacker, target, distanceS
   const { steps } = planStraightLine(ctx, distanceSquares * gridFeet);
   if (!steps.length) return [];
   await walkTokenThroughSteps(target.token, steps, gridSize);
+  await attachOnPushed(combat, target); // #2738: an attacher pushed away while attached
   if (!preReported)
     await reportMoveOverlap({
       combat,

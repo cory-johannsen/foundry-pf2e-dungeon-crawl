@@ -14,12 +14,12 @@ import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTa
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY]);
-export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike"]);
+export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
 export const TEMP_HP_WHEN = Object.freeze(["always", "targetTraits", "healExcess"]);
 /** #2367: the requirements a bloodDrain entry may carry (the held-target ones; never the wider Suck Innards list). */
-export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike"]);
+export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike", "attachedTo"]); // #2738: attachedTo is the creature this one is attached to (attach-record.mjs)
 /** #2368: when the Drained until healed lands: only on a creature that took damage (the Void Zombie Blood Drain), or always (Feed on Blood). */
 export const UNTIL_HEALED_WHEN = Object.freeze(["damaged", "always"]);
 
@@ -139,11 +139,12 @@ function entryProblems(e) {
   if (e.ability === "bloodDrain") {
     if ((e.untilHealed === undefined) === (e.condition === undefined)) p.push("bloodDrain needs exactly one of untilHealed (until healed) or condition (the plain condition)");
     if (e.requires === "lastStrike" && e.save !== undefined) p.push("a lastStrike bloodDrain has no save");
+    if (e.requires === "attachedTo" && e.save !== undefined) p.push("an attachedTo bloodDrain has no save"); // #2738
     if (!BLOOD_DRAIN_REQUIRES.includes(e.requires)) p.push(`bloodDrain requires one of ${BLOOD_DRAIN_REQUIRES.join("/")}`);
     for (const k of ["onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail"]) if (e[k] !== undefined) p.push(`bloodDrain has no ${k}`);
   } else {
     for (const k of ["tempHp", "untilHealed", "livingTarget", "selfHeal", "condition"]) if (e[k] !== undefined) p.push(`${k} is only for bloodDrain`);
-    if (e.requires === "heldGrabbed" || e.requires === "lastStrike") p.push(`${e.requires} is only for bloodDrain`);
+    if (e.requires === "heldGrabbed" || e.requires === "lastStrike" || e.requires === "attachedTo") p.push(`${e.requires} is only for bloodDrain`);
   }
   if (e.ability === "takeRoot") {
     if (e.onFail === undefined || e.healOnFail === undefined) p.push("takeRoot needs onFail and healOnFail");
@@ -278,6 +279,15 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
     }
     if (strikeTargetId === null) return [];
   }
+  let attachedId = null;
+  if (entry.requires === "attachedTo") {
+    try {
+      attachedId = typeof deps.attachedHostId === "function" ? deps.attachedHostId(combatant) ?? null : null;
+    } catch {
+      attachedId = null;
+    }
+    if (attachedId === null) return [];
+  }
   return pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
     if (entry.requires === "lastStrike") {
@@ -290,6 +300,9 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
           return false;
         }
       }
+    } else if (entry.requires === "attachedTo") {
+      // #2738: "attached to a creature": only the creature this one is attached to right now (a stale record reads as none).
+      if (attachedId === null || target.id !== attachedId) return false;
     } else if (heldRule) {
       if (!held.has(target.id)) return false;
       const slugs = entry.requires === "heldGrabbed" ? ["grabbed"] : HELD_CONDITIONS; // #2367: some texts say Grabbed only
@@ -340,16 +353,7 @@ export function describeGrabSaveOffer(entry, targetName) {
  * real pf2e 8.7.2 items by tests/npc-blood-drain-table.test.mjs, which trips if any of them ever matches an entry, and which
  * requires every Blood Drain / Vitality Drain / Blood Draining Bites in the packs to be an entry or listed here).
  */
-const ATTACHED = "an attached creature: the module has no attach model (the Attach action is text-only; the Strike's attack effect is `attach`), so the requirement cannot be read";
 export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
-  { hash: "0d578a2937b1f2", name: "Blood Drain", carriers: ["Bloodseeker"], reason: `Requires ${ATTACHED}.` },
-  { hash: "1f1f468603ed4a", name: "Blood Drain", carriers: ["Barbed Bloodseeker"], reason: `Requires ${ATTACHED}.` },
-  { hash: "08eaf390997c12", name: "Blood Drain", carriers: ["Enraged Shrouded Bloodseeker", "Shrouded Bloodseeker"], reason: `Requires ${ATTACHED}.` },
-  { hash: "178e46afc24d21", name: "Blood Drain", carriers: ["Giant Tick"], reason: `Requires ${ATTACHED}.` },
-  { hash: "0c677fc206e35b", name: "Blood Drain", carriers: ["Glass River Midge"], reason: `Requires ${ATTACHED}.` },
-  { hash: "1a12f945ddfa27", name: "Blood Drain", carriers: ["Elite Glass River Midge"], reason: `Requires ${ATTACHED}.` },
-  { hash: "1b9df8b0401331", name: "Drain Water", carriers: ["Hyacinth Lamprey"], reason: `Requires ${ATTACHED}.` },
-  { hash: "1b9aa846b16296", name: "Drain Fat", carriers: ["Bee Borer"], reason: `Requires ${ATTACHED}.` },
   { hash: "0a2e57272b2f16", name: "Feed on Blood", carriers: ["Void Zombie"], reason: "Already modeled by the event-history table (#1688: the previous action a successful feeding tendril Strike, the user regains 4 HP, the target Drained 1 until healed through the endsOnHealing flag); a second entry here would offer it twice (#2368 checked, and keeps the executor able to run such an entry)." },
   { hash: "1dee101cbaa912", name: "Vitality Drain", carriers: ["Skulltaker"], reason: "A Fortitude save (not a basic one) on a melee Strike hit that gives Drained 2 and a Doomed 1 rider, with no until-healed clause and no held target: a different ability." },
   { hash: "15ff33790249f8", name: "Blood Draining Bites", carriers: ["Brood Leech Swarm"], reason: "An area ability (every enemy in the swarm's space, a Reflex save) with venom, not a held-target drain." },

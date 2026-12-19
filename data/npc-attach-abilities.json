@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "note": "#2738: reviewed Attach passives (a Strike with the `attach` effect that hits a larger target attaches its user to it), pinned per item by descriptionHash (plain text, scripts/npc-prose-table.mjs). The attach record is scripts/attach-record.mjs; the eight attached drain abilities are in npc-grab-save-abilities.json (requires attachedTo). A changed text drops its entry.",
+  "entries": [
+    {
+      "key": "attach|bee-borer-038fa3",
+      "name": "Attach",
+      "descriptionHash": "038fa3700e9105",
+      "strike": "chelicerae",
+      "offGuard": "both",
+      "escapeDc": 19,
+      "bleedOnEnd": false,
+      "drain": "Drain Fat",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the chelicerae Strike on a larger target attaches the user; it moves with the creature, and both it and the host are Off-Guard; it stays until the creature dies or Escapes (DC 19); no bleed rule. Carried by: Bee Borer (Myth-Speaker Bestiary, Death Sails a Wine-Dark Sea).",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "038fa3700e9105"
+      }
+    },
+    {
+      "key": "attach|bloodseeker-02b3c8",
+      "name": "Attach",
+      "descriptionHash": "02b3c80c4c9efc",
+      "strike": "barbed-leg",
+      "offGuard": "attacker",
+      "escapeDc": null,
+      "bleedOnEnd": true,
+      "drain": "Blood Drain",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the barbed leg Strike on a larger target attaches the user; it moves with the creature, and it is Off-Guard while attached; if killed or pushed away while attached to a creature it has drained from (Blood Drain), that creature takes 1 bleed damage (persistent bleed 1); Escaping or removing it other ways causes none. Carried by: Bloodseeker, Shrouded Bloodseeker, Enraged Shrouded Bloodseeker.",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "02b3c80c4c9efc"
+      }
+    },
+    {
+      "key": "attach|giant-tick-0adb91",
+      "name": "Attach",
+      "descriptionHash": "0adb912b5e320f",
+      "strike": "hypostome",
+      "offGuard": "attacker",
+      "escapeDc": null,
+      "bleedOnEnd": true,
+      "drain": "Blood Drain",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the hypostome Strike on a larger target attaches the user; it moves with the creature, and it is Off-Guard while attached; if killed or pushed away while attached to a creature it has drained from (Blood Drain), that creature takes 1 bleed damage (persistent bleed 1); Escaping or removing it other ways causes none. Carried by: Giant Tick.",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "0adb912b5e320f"
+      }
+    },
+    {
+      "key": "attach|barbed-bloodseeker-1440ee",
+      "name": "Attach",
+      "descriptionHash": "1440eeb03caca3",
+      "strike": "barbed-leg",
+      "offGuard": "attacker",
+      "escapeDc": null,
+      "bleedOnEnd": true,
+      "drain": "Blood Drain",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the barbed leg Strike on a larger target attaches the user; it moves with the creature, and it is Off-Guard while attached; if killed or pushed away while attached to a creature it has drained from (Blood Drain), that creature takes 1 bleed damage (persistent bleed 1); Escaping or removing it other ways causes none. Carried by: Barbed Bloodseeker.",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "1440eeb03caca3"
+      }
+    },
+    {
+      "key": "attach|glass-river-midge-01eb1d",
+      "name": "Attach",
+      "descriptionHash": "01eb1d8c8e1d6d",
+      "strike": "barbed-leg",
+      "offGuard": "attacker",
+      "escapeDc": null,
+      "bleedOnEnd": true,
+      "drain": "Blood Drain",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the barbed leg Strike on a larger target attaches the user; it moves with the creature, and it is Off-Guard while attached; if killed or pushed away while attached to a creature it has drained from (Blood Drain), that creature takes 1 bleed damage (persistent bleed 1); Escaping or removing it other ways causes none. Carried by: Glass River Midge, Elite Glass River Midge.",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "01eb1d8c8e1d6d"
+      }
+    },
+    {
+      "key": "attach|hyacinth-lamprey-177a0b",
+      "name": "Attach",
+      "descriptionHash": "177a0b2179f443",
+      "strike": "mandibles",
+      "offGuard": "attacker",
+      "escapeDc": null,
+      "bleedOnEnd": true,
+      "drain": "Drain Water",
+      "reviewer": "#2738 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-attach-8.7.2.json, checked against the pinned data checkout): a hit by the mandibles Strike on a larger target attaches the user; it moves with the creature, and it is Off-Guard while attached; if killed or pushed away while attached to a creature it has drained from (Drain Water), that creature takes 1 bleed damage (persistent bleed 1); Escaping or removing it other ways causes none. Carried by: Hyacinth Lamprey.",
+      "fixture": {
+        "name": "Attach",
+        "descriptionHash": "177a0b2179f443"
+      }
+    }
+  ]
+}

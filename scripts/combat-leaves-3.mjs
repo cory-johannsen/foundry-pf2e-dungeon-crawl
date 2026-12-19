@@ -21,6 +21,7 @@ import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest } fr
 import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.mjs";
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab-save.mjs";
+import { attachedHostOf } from "./attach-record.mjs"; // #2738
 import { hasSmotheringBlind } from "./smothering-grasp-live.mjs"; // #2371
 import { reflectionCopyableCount } from "./mortal-reflection-live.mjs"; // #2372
 import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2367
@@ -2144,6 +2145,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
     deps: {
       heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
       heldLimbs: (user) => currentGrabTargets(combat, user).map((g) => ({ id: g.target.id, limb: g.record?.limb ?? null })), // #2730: Gnaw needs the jaws grab
+      attachedHostId: (user) => attachedHostOf(combat, user.id)?.id ?? null, // #2738: the creature this one is attached to
       hasCondition: actorHasCondition,
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
       adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"

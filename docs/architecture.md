@@ -492,6 +492,17 @@ and `npc-grab-save-apply.mjs` delegate to them in one line each. `hp-tier-effect
 owns Shadow's Displeasure: a reviewed table (`data/npc-hp-tier-effects.json`), the module-flagged effect granting Clumsy, Stupefied and
 Unconscious by HP tier, and the `updateActor` / `createCombatant` pair that `module.mjs` registers through `safeRegister` beside the
 until-healed pair.
+#2738 adds Attach and the eight attached drains (Blood Drain x6, Drain Water, Drain Fat; `requires: "attachedTo"`, added to `REQUIRES` and
+`BLOOD_DRAIN_REQUIRES`): `attach-record.mjs` (imports `force-hostility.mjs` and `area-move.mjs`) is the record, a Combat flag `attachRecord`
+keyed by the attacher's combatant id (not an entry of the grab record, whose readers all take a Grabbed or Restrained host), with
+`attachedHostOf` as the one stale-proof reader; `npc-attach.mjs` (imports `npc-prose-table.mjs`) holds the reviewed table
+`data/npc-attach-abilities.json`, its validator, matcher and left-out list; `attach-rider.mjs` (imports the two above, `condition-uuid.mjs`,
+`area-move.mjs`, `placement.mjs`, `pathfinding.mjs` and `combat-primitives.mjs`, never `dungeon-combat.mjs`) is the on-hit rider, the Off-Guard
+effects, following the host, the bleed, the host's Escape and `registerAttachHooks` (`updateToken`, `createChatMessage`, `updateCombatant`,
+`deleteCombatant`, `deleteCombat`; no socket), registered by `module.mjs` through `safeRegister`. `dungeon-combat.mjs` gets call-through lines at
+the two Strike seams, the defeat path and the escape dispatch, `combat-leaves-3.mjs` the `attachedHostId` dep of `grabSaveCandidates`,
+`combat-leaves-4.mjs` the held-escape entry and the `pushTokenAway` hook, and `dungeon-strike-riders.mjs` skips the GM reminder for a reviewed
+Attach through `attachRiderHandled`.
 #2372 adds the Imperfect Automaton's Mortal Reflection to the same table (`ability: "mortalReflection"`, `effectUuid` and a `copy` block):
 `mortal-reflection.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher, `npc-counteract-targets.mjs`'s `recordedEffectsOn` and
 `save-outcome-effects.mjs`'s `timedEffectDuration`) holds its validator, matcher, offer rule (a target carrying a copyable effect listed first),
@@ -1494,6 +1505,8 @@ graph LR
     scripts_arcane_consumption_item_mjs["arcane-consumption-item.mjs"]
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
+    scripts_attach_record_mjs["attach-record.mjs"]
+    scripts_attach_rider_mjs["attach-rider.mjs"]
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
@@ -1654,6 +1667,7 @@ graph LR
     scripts_npc_area_heal_mjs["npc-area-heal.mjs"]
     scripts_npc_area_move_abilities_mjs["npc-area-move-abilities.mjs"]
     scripts_npc_army_grab_table_mjs["npc-army-grab-table.mjs"]
+    scripts_npc_attach_mjs["npc-attach.mjs"]
     scripts_npc_aura_enter_hooks_mjs["npc-aura-enter-hooks.mjs"]
     scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
@@ -2004,6 +2018,15 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
+  scripts_attach_record_mjs --> scripts_force_hostility_mjs
+  scripts_attach_record_mjs --> scripts_area_move_mjs
+  scripts_attach_rider_mjs --> scripts_npc_attach_mjs
+  scripts_attach_rider_mjs --> scripts_attach_record_mjs
+  scripts_attach_rider_mjs --> scripts_condition_uuid_mjs
+  scripts_attach_rider_mjs --> scripts_area_move_mjs
+  scripts_attach_rider_mjs --> scripts_placement_mjs
+  scripts_attach_rider_mjs --> scripts_pathfinding_mjs
+  scripts_attach_rider_mjs --> scripts_combat_primitives_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
@@ -2166,6 +2189,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_drain_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
+  scripts_combat_leaves_3_mjs --> scripts_attach_record_mjs
   scripts_combat_leaves_3_mjs --> scripts_smothering_grasp_live_mjs
   scripts_combat_leaves_3_mjs --> scripts_mortal_reflection_live_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_blood_drain_apply_mjs
@@ -2236,6 +2260,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
+  scripts_combat_leaves_4_mjs --> scripts_attach_rider_mjs
   scripts_combat_leaves_4_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_4_mjs --> scripts_player_initiative_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_candidates_mjs
@@ -2635,6 +2660,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
@@ -2941,6 +2968,7 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_area_move_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_drain_blood_rider_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_elemental_blast_mjs --> scripts_kinetic_state_mjs
@@ -3271,6 +3299,7 @@ graph LR
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
+  scripts_module_mjs --> scripts_attach_rider_mjs
   scripts_module_mjs --> scripts_hp_tier_effect_mjs
   scripts_module_mjs --> scripts_while_grabbed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
@@ -3403,6 +3432,7 @@ graph LR
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_attach_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_npc_aura_enter_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_immunity_effect_mjs
@@ -3922,6 +3952,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 ```
 
 

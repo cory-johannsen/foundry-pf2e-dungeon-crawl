@@ -21,9 +21,10 @@ export const NPC_SUMMON_VOCABULARY_CAP = 10;
 // #2044: escapeSwallow -- the swallowed creature's Escape (dungeon-combat.mjs swallowEscapeCandidates, #1421).
 // #1743: endTimedSelfState -- the free-action early end of a timed self-state (dungeon-combat.mjs timedSelfStateCandidates).
 // #1747: swirlTimedSelfState -- Crimson Shroud's 1-action Interact for its AC bonus.
+// #2738: escapeAttach -- the host's Escape from an attached creature (attach-rider.mjs).
 // #2382: endedByInteract -- an Interact toward an ended-by effect (npc-ended-by-execute.mjs).
 // #1104: areaMove -- Hurricane Blast with the direction the AI scored best (area-move.mjs).
-export const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4, solidifyMist: 5, escapeMist: 6, entanglingRune: 7, escapeRune: 8, escapeWeb: 9, escapeSwallow: 10, endTimedSelfState: 11, swirlTimedSelfState: 12, endedByInteract: 13 };
+export const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4, solidifyMist: 5, escapeMist: 6, entanglingRune: 7, escapeRune: 8, escapeWeb: 9, escapeSwallow: 10, endTimedSelfState: 11, swirlTimedSelfState: 12, endedByInteract: 13, escapeAttach: 14 };
 
 /**
  * Orders and caps the entries `computeNpcSummonEntries` produced. Summons
@@ -54,6 +55,7 @@ function candidateIdOf(entry) {
   if (entry.type === "escapeRune") return "escapeRune";
   if (entry.type === "escapeWeb") return "escapeWeb";
   if (entry.type === "escapeSwallow") return "escapeSwallow";
+  if (entry.type === "escapeAttach") return `escapeAttach:${entry.attackerId ?? entry.slug}`; // #2738
   if (entry.type === "endTimedSelfState") return `endTimedSelfState:${entry.effectId}`;
   if (entry.type === "swirlTimedSelfState") return `swirlTimedSelfState:${entry.effectId}`;
   if (entry.type === "endedByInteract") return `endedByInteract:${entry.effectId}:${entry.holderId}`; // #2382
