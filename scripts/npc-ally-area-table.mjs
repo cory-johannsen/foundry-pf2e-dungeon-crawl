@@ -155,6 +155,19 @@ export function validateAllyAreaTable(raw) {
   return { entries, problems };
 }
 
+/** #2468: one line per `nameMatches` filter whose values hold no compendium pack id (16 alphanumeric characters). A
+ * renamed creature is matched through its compendium source, so a list of names only misses it. */
+export function nameOnlyMatchLists(entries) {
+  const out = [];
+  for (const e of entries ?? []) {
+    for (const f of e?.filters ?? []) {
+      if (f?.type !== "nameMatches" || !Array.isArray(f.value)) continue;
+      if (!f.value.some((v) => /^[A-Za-z0-9]{16}$/.test(String(v)))) out.push(`${e.key ?? e.name}: nameMatches lists names only (${f.value.join(", ")}); add the pack ids so a renamed creature still matches`);
+    }
+  }
+  return out;
+}
+
 let TABLE_CACHE = null;
 
 /** The validated shipped table. Never rejects: a failure logs and yields no entries (no table ability is
@@ -166,6 +179,7 @@ export async function loadAllyAreaTable() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { entries, problems } = validateAllyAreaTable(await res.json());
     for (const problem of problems) console.error(`${MODULE_ID} | #1758: skipping ally-area table ${problem}`);
+    for (const line of nameOnlyMatchLists(entries)) console.warn(`${MODULE_ID} | #2468: ally-area table ${line}`);
     TABLE_CACHE = entries;
     return entries;
   } catch (err) {
@@ -188,13 +202,17 @@ const slugOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g,
 
 /** #1967: whether an actor is one of the reviewed creature `names` (the `nameMatches` filter). Reads, as a world
  * actor carries them, the actor's `name`, its prepared `slug` (or `system.slug`) and the last path segment of its
- * `_stats.compendiumSource` (a name-form uuid; an id-form uuid ends in a 16-char id and matches nothing). A read
- * matches when it equals a reviewed name or that name's slug, or its own slug does. Unreadable -> false. */
+ * `_stats.compendiumSource`: the last path segment of a source uuid is the compendium actor's `_id` (a 16-char
+ * id), so a pack id in `names` matches a renamed creature (#2468). Fallbacks, read the same way: the token's
+ * actor's source and `flags.core.sourceId` (a world imported another way). A read matches when it equals a
+ * reviewed name or id, or that name's slug, or its own slug does. A creature with no source still matches by
+ * name. Unreadable -> false. */
 export function actorMatchesNames(actor, names) {
   if (!actor || !Array.isArray(names) || !names.length) return false;
   const wanted = new Set(names.flatMap((n) => [String(n), slugOf(n)]));
-  const source = String(actor._stats?.compendiumSource ?? "").split(".").at(-1);
-  const reads = [actor.name, actor.slug, actor.system?.slug, source].filter((v) => typeof v === "string" && v.length);
+  const last = (uuid) => String(uuid ?? "").split(".").at(-1);
+  const sources = [actor._stats?.compendiumSource, actor.token?.actor?._stats?.compendiumSource, actor.flags?.core?.sourceId].map(last);
+  const reads = [actor.name, actor.slug, actor.system?.slug, ...sources].filter((v) => typeof v === "string" && v.length);
   return reads.some((r) => wanted.has(r) || wanted.has(slugOf(r)));
 }
 

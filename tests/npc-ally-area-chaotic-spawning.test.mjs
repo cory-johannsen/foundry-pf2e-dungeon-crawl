@@ -24,7 +24,7 @@ describe("the entry (8.7.2)", () => {
     expect(entry).toMatchObject({
       key: "ally-area|chaotic-spawning", cost: 3, distanceFeet: 100, includeSelf: false, descriptionHash: "01a6e914d654d8",
       effectUuid: `Compendium.pf2e.bestiary-effects.Item.${EFFECT_ID}`, restrictedExtra: { restrictToActions: ["Ravenous Bites"] },
-      filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }],
+      filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm", "ksJuhQGIyTejZYWS", "Kz35FBcrdy5ej0Lr"] }], // #2468: + the two pack ids
     });
     expect(descriptionHash(real.item.system.description.value)).toBe(entry.descriptionHash);
     expect(real.item.system.actions.value).toBe(3);

@@ -96,7 +96,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "0a702217ccf699": { name: "Healing Pulse", feet: 10, self: true, filters: [{ type: "living" }], effect: undefined, cost: 3 },
     "05fe6386aebdc8": { name: "Scraping Clamor", feet: 30, self: true, filters: [{ type: "hears", understand: false }], effect: "wcNGbhwn3AuamtsX", cost: 1 },
     "15b259508f67fa": { name: "Commanding Shout", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Gorumite Infantry", "VUnzeDyz7gkJbS15"] }, { type: "notDeafened" }], effect: "F1JHRa75KBAjHOs1", cost: 1 },
-    "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
+    "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm", "ksJuhQGIyTejZYWS", "Kz35FBcrdy5ej0Lr"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
     "14464a6d191561": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "eE3FEpjk2HdZDzSA", cost: 2 }, // #2835
     "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
   };
