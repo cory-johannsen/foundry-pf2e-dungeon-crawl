@@ -19,7 +19,7 @@ import { buildFeintOffGuardEffect } from "../scripts/feint-off-guard-effect.mjs"
 import { buildPsycheEffect } from "../scripts/unleash-psyche.mjs";
 import { buildMaelstromFlowEffect } from "../scripts/maelstrom-flow.mjs";
 import { breachEffectSource } from "../scripts/npc-spell-weapon-riders.mjs";
-import { balladEffectSource } from "../scripts/npc-cast-with-ability.mjs";
+import { balladEffectSource, boonEffectSource, validateCastTable } from "../scripts/npc-cast-with-ability.mjs";
 import { hazardBuffSource } from "../scripts/hazard-buffs.mjs";
 import { buildCrimsonShroudEffect } from "../scripts/npc-timed-self-state.mjs";
 
@@ -192,4 +192,24 @@ describe("#2905 the caller path and the pure helpers", () => {
     created.push(tagged);
     expect(await sweep("live")).toHaveLength(1);
   });
+});
+
+describe("#2905 / #1249 the 1 minute mask boon survives the sweep, the 1 round Ballad does not", () => {
+  const TABLE = validateCastTable(load("../../data/npc-cast-with-ability.json")).entries;
+  const mask = TABLE.find((e) => e.kind === "donMask");
+  const ballad = TABLE.find((e) => e.kind === "ballad");
+  for (const shape of ["plain", "live"]) {
+    it(`Don Mask boon (real creator, 1 minute) stays, Ballad effect (real creator, 1 round) goes [${shape}]`, async () => {
+      const option = { ...mask.options[0], entryKey: mask.key };
+      const boon = boonEffectSource(option, mask.boonSeconds);
+      expect(boon.system.duration).toMatchObject({ unit: "minutes" });
+      const inspire = agentSelfEffectSource(combatant, item(), doc({ name: "Inspire Courage", type: "effect", system: { duration: { value: -1, unit: "unlimited", expiry: null, sustained: false }, rules: [] }, flags: {} }));
+      const song = balladEffectSource(inspire, { entryKey: ballad.key, key: ballad.options[0].key, effectRounds: ballad.options[0].effectRounds });
+      expect(song.system.duration).toMatchObject({ value: 1, unit: "rounds", expiry: "turn-start" });
+      expect(song.flags[MODULE_ID].agentSelfEffect).toBeUndefined();
+      expect(boon.flags[MODULE_ID].agentSelfEffect).toBeUndefined();
+      created.push(boon, song);
+      expect(await sweep(shape)).toEqual([song.name]);
+    });
+  }
 });
