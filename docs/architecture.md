@@ -580,6 +580,8 @@ the save, takes one typed `DamageRoll` and the degree's conditions); the core ha
 
 #2397 adds Powerful Dive (the Wyvern, Bloom Wyvern, Bloodwing and Minognos-Ushad) and tightens Punishing Momentum's gate. `npc-powerful-dive.mjs` (pure; imports only `npc-prose-table.mjs` and `npc-trample.mjs`'s `sizeAtMost`) holds the reviewed table (`data/npc-powerful-dive.json`, hash-pinned, with a JSON schema), its validator, loader and matcher, `diveDescriptor` (a `shieldWallDescriptor`-shaped fly-then-claw-Strike move descriptor whose plan carries `dive`), `divePlanProblem` (the enemy must be the carrier's size or smaller; forward 20 ft as net distance and descend 10 ft read off the carrier's token elevation minus the target's, because the module has one fly height and no planned-path elevations), `applyDiveOnHit` (the free Grab, the default, or Prone) and `landDiver`. `npc-powerful-dive-execute.mjs` gathers the live inputs (the carrier's Punishing Momentum item, the creatures it holds through `heldCreaturesOf`, `applyGrabOnHit`) for one call-through line in `executeNpcMoveStrike`. `npcMoveDescriptorFor` and `planNpcMove` in `combat-leaves-4.mjs` each gain one call; the dive result's `grabbedIds` reach the creature event (`creature-events.mjs`), and `usedAbilityRecently` takes `target: "held"` (`npcSelfRequirementHolds` passes the held ids) so the four Punishing Momentum rows are offered only for a creature the dive Grabbed and the carrier still holds.
 
+#2458 adds Taljjae's Exit Stage. `exit-stage.mjs` (pure; imports only `npc-prose-table.mjs` and `change-characters-logic.mjs`) holds the hash pin (`isExitStageItem`), the mask rule (`chooseBrokenMask`: an unbroken mask removed this cycle, then any other unbroken mask it is not wearing, then the worn one) and `executeExitStage`, whose collaborators arrive as an injected `core`. `exit-stage-core.mjs` is the leaf that supplies the real one (`EXIT_STAGE_CORE`): `planFarthestTeleport` (the `planNpcTeleport` checks, scored by the nearest-enemy distance), the scripted `{ teleport: true }` move through `walkLeapMove`, and the #2130 record through `change-characters.mjs`. The `exit-stage` row in `npc-reactions.mjs` is a `reducedToZero` reaction; `collectDeathReactionOptions` (`combat-leaves-4.mjs`) offers it only when `isExitStageItem` holds, and `executeDeathReaction` (`dungeon-combat.mjs`) makes one call-through line, like Ferocity but without Wounded.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1505,6 +1507,8 @@ graph LR
     scripts_effect_start_stamp_mjs["effect-start-stamp.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
+    scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
+    scripts_exit_stage_mjs["exit-stage.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
     scripts_fated_duel_guards_mjs["fated-duel-guards.mjs"]
     scripts_fated_duel_hooks_mjs["fated-duel-hooks.mjs"]
@@ -2151,6 +2155,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_treasure_dive_mjs
+  scripts_combat_leaves_4_mjs --> scripts_exit_stage_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_powerful_dive_mjs
   scripts_combat_leaves_4_mjs --> scripts_reposition_bonus_strides_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_trigger_abilities_mjs
@@ -2514,6 +2519,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_exit_stage_mjs
+  scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
@@ -2862,6 +2869,14 @@ graph LR
   scripts_encounter_scene_mjs --> scripts_light_model_mjs
   scripts_encounter_scene_mjs --> scripts_scene_level_mjs
   scripts_equipment_damage_mjs --> scripts_weapon_material_mjs
+  scripts_exit_stage_core_mjs --> scripts_placement_mjs
+  scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs
+  scripts_exit_stage_core_mjs --> scripts_combat_leaves_mjs
+  scripts_exit_stage_core_mjs --> scripts_combat_leaves_3_mjs
+  scripts_exit_stage_core_mjs --> scripts_pathfinding_mjs
+  scripts_exit_stage_core_mjs --> scripts_change_characters_mjs
+  scripts_exit_stage_mjs --> scripts_npc_prose_table_mjs
+  scripts_exit_stage_mjs --> scripts_change_characters_logic_mjs
   scripts_fated_duel_feat_mjs --> scripts_fated_duel_mjs
   scripts_fated_duel_feat_mjs --> scripts_mythic_points_mjs
   scripts_fated_duel_feat_mjs --> scripts_combat_primitives_mjs

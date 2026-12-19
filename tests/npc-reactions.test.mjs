@@ -22,7 +22,8 @@ describe("REACTION_DEFS", () => {
     expect(REACTION_DEFS.map((d) => d.id).sort()).toEqual(
       [
         "dying-strike", "electric-reflexes", "ferocity", "ghost-dodge", "material-leap", "preserve-prey", "reactive-strike",
-        "reawaken", "responsive-recovery", "self-destruct", "shield-block", "soul-feast",
+        "reawaken", "responsive-recovery", "self-destruct", "exit-stage", // #2458
+         "shield-block", "soul-feast",
         "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
         "all-this-has-happened-before", "warning-howl", "spring-upon-prey", "rise-up",
         "golden-luck", "reality-twist", "abrogation-of-consequences", "cats-luck", "shift-fate",
@@ -51,7 +52,7 @@ describe("REACTION_DEFS", () => {
     );
     for (const def of REACTION_DEFS) {
       expect(def.triggers.length).toBeGreaterThan(0);
-      expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast",
+      expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast", "exitStage",
         "healOnDeath", "saveAlly", "preserveDowned", "resurrect", "planarLeap",
         "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple",
         "ownSaveAdjust", "otherSaveAdjust", "conditionNegate",
@@ -97,7 +98,7 @@ describe("REACTION_DEFS", () => {
   it("the #959 death reactions answer only reducedToZero (#959)", () => {
     // #1019's subject-model rows answer another creature's drop.
     const ids = REACTION_DEFS.filter((d) => d.triggers.includes("reducedToZero") && !d.subject).map((d) => d.id);
-    expect(ids.sort()).toEqual(["dying-strike", "ferocity", "never-fall", "self-destruct"]); // #1699: Never Fall is a free row
+    expect(ids.sort()).toEqual(["dying-strike", "exit-stage", "ferocity", "never-fall", "self-destruct"]); // #1699: Never Fall is a free row
     expect(reactionDefById("ferocity").match.test("Mortic Ferocity")).toBe(true);
     expect(reactionDefById("dying-strike").match.test("Death Slam")).toBe(true);
     expect(reactionDefById("self-destruct").match.test("Self-Destruct")).toBe(true);

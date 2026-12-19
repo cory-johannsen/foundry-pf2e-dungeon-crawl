@@ -212,6 +212,8 @@ const GROUPS = [
         "scripts/npc-move-save-execute.mjs", // #2380
         "scripts/npc-powerful-dive.mjs", // #2397
         "scripts/npc-powerful-dive-execute.mjs", // #2397
+        "scripts/exit-stage.mjs", // #2458
+        "scripts/exit-stage-core.mjs", // #2458
         "scripts/blindheim-light.mjs", // #2271
         "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",

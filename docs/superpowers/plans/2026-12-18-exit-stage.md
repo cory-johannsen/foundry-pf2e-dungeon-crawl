@@ -100,3 +100,14 @@ Type branches: with and without a worn mask; an empty or full set of broken mask
 - **Verification (live, ticket to `verification`):** Task 3 Step 3.
 - **Owner-review points:** (1) the mask preference order and the farthest-square teleport (the spec's calls; the text leaves both open); (2) the row has no table of reviewed values (a pinned reaction, so the umbrella rows rule does not apply); (3) "within 30 feet" read as 6 squares Chebyshev.
 - **Ordering:** `dungeon-combat.mjs` seam beside the other open plans' branches and `combat-leaves-4.mjs`'s teleport planner: run one at a time. Depends on #2130's code, which is on `main`.
+
+---
+
+## Changes at execution (#2458)
+
+- **`EXIT_STAGE_CORE` and `planFarthestTeleport` live in a new leaf `scripts/exit-stage-core.mjs`**, not in `combat-leaves-4.mjs` / `exit-stage.mjs`: `exit-stage.mjs` stays pure (no combat imports), and `combat-leaves-4.mjs` only gains the `isExitStageItem` branch (#2388). `planNpcTeleport` is untouched, so its results cannot change; `planFarthestTeleport` repeats its candidate checks (bounds, occupancy, forbidden cells, sight line).
+- **Step 0 against the pack:** all eight Taljjae stat blocks carry Exit Stage with hash `1f0d8cb8e4e01f`, a reaction, traits primal and teleportation (`tests/fixtures/exit-stage-slice.json` is the real item).
+- **Neighbour tests updated:** `tests/npc-reactions.test.mjs` (the row list, the kinds, the #959 death-reaction ids) and `tests/damage-taken-direct-writes.test.mjs` (the one new HP put-back, classified like Ferocity's).
+- **Card text** is localised (`PF2EDC.Dungeon.Combat.ExitStage.*` in `lang/en.json`); the GM note is a whisper (`whisperGmContent`).
+- Mutations run (7 of 7 plus 8 more, all killed): Wounded added, worn mask first, removed-this-cycle ignored, hash pin removed, mask not broken when it could not move, nearest square, occupancy, sight line, bounds, range, `{ teleport: true }` dropped, executor branch, option branch, row.
+- Task 3 Step 3 (the live gate) is the ticket's `verification` check.
