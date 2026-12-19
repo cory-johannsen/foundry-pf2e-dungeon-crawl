@@ -139,6 +139,20 @@ describe("the warden moving (b)", () => {
   });
 });
 
+describe("the row's creature filter", () => {
+  it("a creature carrying the excluded trait (live Set shape) is skipped; one without it rolls", async () => {
+    const filtered = { ...row(), creatureFilter: { excludeTrait: "demon" } };
+    const skip = scene({ hero: { traits: ["demon"] } });
+    const d1 = makeDeps({ table: [filtered] });
+    await heroSteps(skip, 5, d1);
+    expect(d1.rollNpcAbilitySave).not.toHaveBeenCalled();
+    const roll = scene();
+    const d2 = makeDeps({ table: [filtered] });
+    await heroSteps(roll, 5, d2);
+    expect(d2.rollNpcAbilitySave).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("a success (c)", () => {
   it.each(["success", "criticalSuccess"])("a %s writes the 24 hour window for the warden and applies nothing", async (outcome) => {
     const s = scene();
@@ -173,6 +187,7 @@ describe("a failure (d)", () => {
     await heroSteps(s, 5, deps);
     expect(deps.scheduleRemoval).not.toHaveBeenCalled();
     expect(s.combat.getFlag(MODULE, "auraEnterPull").hero.kind).toBe("next");
+    expect(deps.chatLine.mock.calls[0][0].html).toContain("dazzled (negated)");
   });
 });
 

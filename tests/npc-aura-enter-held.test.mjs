@@ -158,6 +158,17 @@ describe("the failure marker (next)", () => {
   });
 });
 
+describe("a second critical failure for a pair already held", () => {
+  it("keeps one hold record, not two", async () => {
+    const s = await scene({ gx: 12 });
+    await s.combat.setFlag(MODULE, "auraEnterInside", []);
+    const deps = depsFor(s, { outcomes: ["criticalFailure"] });
+    const before = moveTo(s.hero, 5);
+    await runAuraEntry(s.combat, s.hero.token, before, deps);
+    expect(held(s.combat)).toEqual([hold("hero")]);
+  });
+});
+
 describe("releaseHeld (d, e, f)", () => {
   it("removes the module's dazzled only: another source's Dazzled stays", async () => {
     const s = await scene();
