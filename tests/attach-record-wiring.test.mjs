@@ -181,3 +181,18 @@ describe("the host's Escape through the real decision path (an AI host)", () => 
     expect(attachOf(w.combat, "bug")).not.toBeNull();
   });
 });
+
+// Call-through lines the behavioural tests above do not reach (the AtVariant Strike seam and the module
+// bootstrap): pinned by source so a removed line fails here.
+describe("#2738 call-through lines that no behavioural test reaches", () => {
+  const text = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  it("both Strike seams call resolveAttachRider right after resolveDrainBloodRider", () => {
+    const lines = text("scripts/dungeon-combat.mjs").split("\n");
+    const drain = lines.flatMap((l, i) => (l.includes("await resolveDrainBloodRider(") ? [i] : []));
+    expect(drain.length).toBe(2);
+    for (const i of drain) expect(lines[i + 1]).toContain("await resolveAttachRider(combat, combatant, target, strike, outcome)");
+  });
+  it("module.mjs registers the attach hooks through safeRegister", () => {
+    expect(text("scripts/module.mjs")).toMatch(/safeRegister\("registerAttachHooks", \(\) => registerAttachHooks\(Hooks\)\)/);
+  });
+});
