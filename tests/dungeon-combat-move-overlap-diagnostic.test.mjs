@@ -46,6 +46,7 @@ function makeCombat(combatants) {
 
 let warn;
 let created;
+let debugCards;
 beforeEach(() => {
   created = [];
   globalThis.foundry = { utils: {} };
@@ -53,7 +54,9 @@ beforeEach(() => {
     create: vi.fn(async (d) => created.push(d)),
     getWhisperRecipients: () => [{ id: "gm1" }],
   };
+  debugCards = true; // #3021: the diagnostic chat card is behind the debugMoveOverlap world setting (default off); most cases below run it on
   globalThis.game = {
+    settings: { get: (_m, key) => (key === "debugMoveOverlap" ? debugCards : undefined) },
     user: { isGM: true, flags: { pf2e: { settings: {} } }, update: async () => {} },
     i18n: { format: (k) => k },
     messages: { contents: [] },
@@ -88,6 +91,27 @@ function args(over = {}) {
     ...over,
   };
 }
+
+describe("the diagnostic chat card is opt-in (#3021)", () => {
+  it("with debugMoveOverlap off (the default) an overlap still warns once but posts no chat card, and reports true", async () => {
+    debugCards = false;
+    await expect(reportMoveOverlap(args())).resolves.toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(ChatMessage.create).not.toHaveBeenCalled();
+  });
+  it("an unreadable or missing setting counts as off", async () => {
+    globalThis.game.settings = { get: () => { throw new Error("not registered"); } };
+    await expect(reportMoveOverlap(args())).resolves.toBe(true);
+    expect(ChatMessage.create).not.toHaveBeenCalled();
+    delete globalThis.game.settings;
+    await expect(reportMoveOverlap(args())).resolves.toBe(true);
+    expect(ChatMessage.create).not.toHaveBeenCalled();
+  });
+  it("with it on, exactly one card is posted", async () => {
+    await reportMoveOverlap(args());
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("reportMoveOverlap (#554)", () => {
   it("warns once and whispers one GM message with the payload on overlap", async () => {

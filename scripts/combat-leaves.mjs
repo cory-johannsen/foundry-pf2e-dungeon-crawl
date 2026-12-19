@@ -2131,6 +2131,15 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
   return sightLineClear(start, goal, isBlocked);
 }
 
+/** #3021: whether the #554 overlap diagnostic may post its GM chat card (world setting `debugMoveOverlap`, default off; unreadable = off). */
+function moveOverlapCardsEnabled() {
+  try {
+    return globalThis.game?.settings?.get?.(MODULE_ID, "debugMoveOverlap") === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * #554 DIAGNOSTIC ONLY: after a hop-walk finishes, re-reads the mover's live
  * final footprint and every other still-alive combatant's live footprint,
@@ -2229,6 +2238,8 @@ export async function reportMoveOverlap({
       "pf2e-dungeon-crawl | move ended overlapping a combatant",
       payload,
     );
+    // #3021: the chat card is a debug aid behind a world setting (default off); the console.warn above always stays.
+    if (!moveOverlapCardsEnabled()) return true;
     const esc = (t) =>
       String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const moverName = payload.mover.name ?? payload.mover.id;
