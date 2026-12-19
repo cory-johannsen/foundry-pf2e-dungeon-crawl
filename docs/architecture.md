@@ -202,7 +202,7 @@ for the self-subject Scuttle Away row.
 #2317 adds `rocketing-strafe-pistol.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `PISTOL_CORE`; it imports `firearm-state.mjs`), the Rocketeer's Rocketing Strafe slide-pistol option. `npc-move-parse.mjs` leaves it on the same plan as `strideStrikes.pistolOption`; `computeNpcMoveEntries` appends `pistolMoveEntries` (a second move entry, `variant: "pistol"`, offered only with a loaded, working slide pistol and when the melee option cannot Strike two different creatures), `executeNpcMoveCandidate` runs it through `descriptorForCandidate` and `executeStrideStrikes` through the existing loop with `combat-leaves-2.mjs`'s `npcMoveStrikeActions(..., { ranged: true })`; `pistolStrafe` spends the one round when the roll does not.
 
 #2159 adds `reposition-bonus-strides.mjs` (pure; imports nothing, so no cycle with the combat leaves, #2388), the `reposition` posture for a plain Stride-and-Strike that carries a `strikeDamageBonus` (Massive Rush). `combat-leaves-4.mjs`'s `planNpcMove` passes it the `planRepositionWalk` and `npcMoveStrikeFrom` collaborators and `computeNpcMoveEntries` takes its posture list from `bonusStridePostures`; `executeNpcMoveStrike` is unchanged (it already walks `planned.steps` and applies the bonus), and `describeNpcMove` words it.
-#2231 adds `troop-segments.mjs` (Foundry-free rules plus hook handlers that take their dependencies as arguments; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned Troop Defenses fallback). It reads the pf2e system's own derived `hp.thresholds` for a `troop` NPC: `troopSegments`, a per-actor `troopHpCap` flag that holds healing at the threshold a troop dropped to (`preUpdateActor`), a GM note at 0 HP (`updateActor`), a GM note when a player Demoralizes a troop (`createChatMessage`), and `dropTroopImmune`, which `dungeon-combat.mjs`'s `buildPendingAgentTurn` applies to the AI's assembled candidate list so Demoralize and single-target non-damaging spells are never offered against a troop. `module.mjs` registers the three hooks.
+#2231 adds `troop-segments.mjs` (Foundry-free rules plus hook handlers that take their dependencies as arguments; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned Troop Defenses fallback). It reads the pf2e system's own derived `hp.thresholds` for a `troop` NPC: `troopSegments`, a per-actor `troopHpCap` flag that holds healing at the threshold a troop dropped to (`preUpdateActor`), a GM note at 0 HP (`updateActor`), a GM note when a player Demoralizes a troop (`createChatMessage`), and `dropTroopImmune`, which `dungeon-combat.mjs`'s `buildPendingAgentTurn` applies to the AI's assembled candidate list so Demoralize and single-target non-damaging spells are never offered against a troop. `module.mjs` registers the three hooks. #2530 adds `troopTokens`/`segmentViews`/`segmentLabel`/`damageActorOf` here (a segment view is a Proxy over the combatant answering `token`, `actor` and `segmentTokenId` for one segment) and `troop-cover.mjs` (pure; picks the segment pair giving the attacker the least cover, `COVER_PICK`). `combat-leaves-2.mjs`'s `creaturesInEmanation`/`creaturesInShapeAt` measure from every segment of a troop and return one view per caught segment, `combat-leaves-3.mjs`'s `coverInputFor` uses `troop-cover.mjs`, and `dungeon-combat.mjs`'s area executors label each result with its segment.
 #1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
 #1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
 
@@ -1777,6 +1777,7 @@ graph LR
     scripts_trick_shot_mjs["trick-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
     scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
@@ -2018,6 +2019,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_agent_candidates_mjs
   scripts_combat_leaves_2_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_ability_parse_mjs
+  scripts_combat_leaves_2_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_2_mjs --> scripts_undying_myth_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_initiative_actions_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_trigger_abilities_mjs
@@ -2163,6 +2165,9 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_prng_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_check_heal_mjs
   scripts_combat_leaves_3_mjs --> scripts_stealth_detection_mjs
+  scripts_combat_leaves_3_mjs --> scripts_troop_segments_mjs
+  scripts_combat_leaves_3_mjs --> scripts_troop_cover_mjs
+  scripts_combat_leaves_3_mjs --> scripts_cover_calc_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
@@ -3644,6 +3649,7 @@ graph LR
   scripts_trick_shot_mjs --> scripts_scene_marker_mjs
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
+  scripts_troop_cover_mjs --> scripts_troop_segments_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_leaves_mjs

@@ -590,7 +590,7 @@ import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironComman
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
-import { dropTroopImmune } from "./troop-segments.mjs"; // #2231
+import { dropTroopImmune, segmentLabel, damageActorOf } from "./troop-segments.mjs"; // #2231, #2530
 import {
   DETECTION,
   applySeekOutcome,
@@ -9412,7 +9412,7 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
         area: pointArea,
       });
       if (!outcome) {
-        results.push({ targetId: creature.id, text: `${save} DC ${dc}: no save result`, tone: "neutral" });
+        results.push({ targetId: creature.id, text: `${segmentLabel(creature)}${save} DC ${dc}: no save result`, tone: "neutral" });
         gmLines.push(`${creature.name}: ${save} DC ${dc}: no save result -- resolve by hand`);
         continue;
       }
@@ -9420,7 +9420,7 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
       const failed = outcome === "failure" || outcome === "criticalFailure";
       results.push({
         targetId: creature.id,
-        text: SAVE_OUTCOME_TEXT[outcome],
+        text: `${segmentLabel(creature)}${SAVE_OUTCOME_TEXT[outcome]}`,
         tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral",
       });
     } catch (err) {
@@ -10037,7 +10037,7 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
           area: saveAreaFor(combat, combatant, "emanation"),
         });
         if (!outcome) {
-          results.push({ targetId: creature.id, text: `${params.save} DC ${params.dc}: no save result`, tone: "neutral" });
+          results.push({ targetId: creature.id, text: `${segmentLabel(creature)}${params.save} DC ${params.dc}: no save result`, tone: "neutral" });
           gmLines.push(`${creature.name}: ${params.save} DC ${params.dc}: no save result -- resolve by hand`);
           continue;
         }
@@ -10045,7 +10045,7 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
         const failed = outcome === "failure" || outcome === "criticalFailure";
         results.push({
           targetId: creature.id,
-          text: [SAVE_OUTCOME_TEXT[outcome], effect !== "no effect" ? effect : null].filter(Boolean).join(": "),
+          text: `${segmentLabel(creature)}${[SAVE_OUTCOME_TEXT[outcome], effect !== "no effect" ? effect : null].filter(Boolean).join(": ")}`,
           tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral",
         });
       } catch (err) {
@@ -10653,7 +10653,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
   // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
   const tracked = beginDamageBy(attacker, target, scaled, "save");
   await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
-    await applyTrackedDamage(tracked, () => target.actor.applyDamage({
+    await applyTrackedDamage(tracked, () => damageActorOf(target).applyDamage({
       damage: scaled,
       token: target.token,
       outcome,

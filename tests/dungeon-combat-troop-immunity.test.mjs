@@ -164,7 +164,7 @@ describe("every real pack troop is immune and the AI is not offered Demoralize o
 describe("wiring in the candidate pipeline (#2231)", () => {
   const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
   it("applies dropTroopImmune to the assembled list in buildPendingAgentTurn, once", () => {
-    expect(src).toMatch(/import \{ dropTroopImmune \} from "\.\/troop-segments\.mjs";/);
+    expect(src).toMatch(/import \{ dropTroopImmune(, [A-Za-z]+)* \} from "\.\/troop-segments\.mjs";/); // #2530 added imports on the same line
     expect(src.match(/dropTroopImmune\(/g)).toHaveLength(1);
     const at = src.indexOf("dropTroopImmune(");
     const start = src.lastIndexOf("async function buildPendingAgentTurn");

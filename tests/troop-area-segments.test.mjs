@@ -135,6 +135,12 @@ describe("creaturesInShapeAt against a troop", () => {
     expect(creaturesInShapeAt(combat, center(1, 1), { shape: "burst", feet: 10, exclude: ["ant"] })).toEqual([]);
     expect(creaturesInShapeAt(combat, center(1, 1), { shape: "burst", feet: 10, exclude: ["t-ant-1"] }).map((v) => v.token.id)).toEqual(["t-ant-0"]);
   });
+  it("a segment behind a wall is not caught while another segment in the open is", () => {
+    const ant = troopCombatant("ant", [[0, 0], [2, 0], [2, 2]]);
+    const wall = { move: 20, sight: 20, light: 20, sound: 20, door: 0, ds: 0, c: [-2 * G, 2 * G, 6 * G, 2 * G] }; // a horizontal wall under row 1: shuts off the lower segment from a point above it
+    const combat = makeCombat([ant.combatant], ant.tokens, { walls: [wall] });
+    expect(creaturesInShapeAt(combat, center(1, 0), { shape: "burst", feet: 20 }).map((v) => v.token.id)).toEqual(["t-ant-0", "t-ant-1"]);
+  });
   it("a defeated troop combatant is not returned", () => {
     const ant = troopCombatant("ant", [[0, 0], [2, 0]], { defeated: true });
     const combat = makeCombat([ant.combatant], ant.tokens);

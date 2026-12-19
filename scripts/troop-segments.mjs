@@ -122,6 +122,18 @@ export function segmentViews(combatant) {
   return tokens.map((t) => segmentView(combatant, t));
 }
 
+/** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */
+export function segmentLabel(view) {
+  try {
+    if (view?.segmentTokenId == null) return "";
+    const tokens = troopTokens(view.realCombatant ?? view);
+    const i = tokens.findIndex((t) => t.id === view.segmentTokenId);
+    return i < 0 ? "" : `segment ${i + 1} of ${tokens.length}: `;
+  } catch {
+    return "";
+  }
+}
+
 /** #2530: the actor a segment view's damage is applied to (see DAMAGE_VIA_SEGMENT_ACTOR). */
 export function damageActorOf(view, { viaSegmentActor = DAMAGE_VIA_SEGMENT_ACTOR } = {}) {
   if (!view) return null;
@@ -222,6 +234,11 @@ export function troopDispersalNote(name) {
   return `<p><strong>Troop:</strong> ${escapeHtml(name ?? "The troop")} disperses: the survivors surrender, flee or are easily dispatched (your call).</p>`;
 }
 
+/** #2530: the GM whisper for a troop that crossed a threshold (the rule leaves which segment goes to the GM). */
+export function troopSegmentLostNote(name) {
+  return `<p><strong>Troop:</strong> ${escapeHtml(name ?? "The troop")} loses a segment (it dropped below a Hit Point threshold): remove one, your call; the creature that caused it normally decides which.</p>`;
+}
+
 const hpValueIn = (changes) => changes?.system?.attributes?.hp?.value;
 
 /** Whether this update itself writes (or clears) the cap flag, nested or dotted. */
@@ -282,6 +299,8 @@ export function onPreUpdateTroop(actor, changes, options, deps = null) {
         changes.flags[MODULE_ID][TROOP_HP_CAP_FLAG] = next;
         result.capSet = next;
       }
+      // #2530: a lower threshold crossed by this very update (drops BELOW it, #2735) loses a segment; onUpdateTroop whispers it
+      if (options && typeof options === "object" && thresholds.slice(1).some((t) => current >= t.hp && requested < t.hp)) options.pf2edcTroopSegmentLost = true;
     }
   } catch (err) {
     console.warn(`${MODULE_ID} | #2231: troop HP cap (preUpdateActor) failed:`, err?.message ?? err);
@@ -304,6 +323,10 @@ export async function onUpdateTroop(actor, changes, options, deps = null) {
     if (!isTroop(actor) || !troopThresholds(actor)) return none;
     const before = options?.pf2edcTroopHpBefore;
     const after = actor.system?.attributes?.hp?.value;
+    if (isNum(before) && isNum(after) && before > 0 && after > 0 && options?.pf2edcTroopSegmentLost) {
+      await d.whisper(troopSegmentLostNote(actor.name)); // #2530: Troop Defenses leaves which segment goes to the GM
+      return { noted: true };
+    }
     if (!isNum(before) || !isNum(after) || before <= 0 || after > 0) return none;
     await d.whisper(troopDispersalNote(actor.name));
     return { noted: true };
