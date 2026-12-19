@@ -44,6 +44,91 @@ export function isTroop(actor) {
   return Array.isArray(actor.system?.attributes?.hp?.thresholds);
 }
 
+/**
+ * #2530: damage lands on the combatant's own actor (the troop's single HP pool), not the caught segment's actor.
+ * UNVERIFIED LIVE: the system keeps HP in step across segment actors (pf2e.mjs ~38099 `_preUpdate` copies an HP
+ * update to `otherSegments`), but the live damage probe (damage segment B's actor, read segment A's HP) is left
+ * to the ops-verifier. Flip to true only once that probe says "synced".
+ */
+export const DAMAGE_VIA_SEGMENT_ACTOR = false;
+
+const tokenOf = (t) => (t && typeof t === "object" && t.id != null ? t : null);
+
+/**
+ * #2530: the tokens of a combatant's troop. For a troop with more than one segment: `combatant.tokens` de-duplicated
+ * by id (live, CombatantPF2e#tokens repeats the combatant's own token, pf2e.mjs ~27356). Anything else, a pseudo
+ * attacker `{ token }` without `tokens` or a throwing getter: `[combatant.token]` (`[]` when it has none). Never throws.
+ */
+export function troopTokens(combatant) {
+  const own = () => {
+    try {
+      return combatant?.token ? [combatant.token] : [];
+    } catch {
+      return [];
+    }
+  };
+  try {
+    if (!combatant || !isTroop(combatant.actor)) return own();
+    const seen = new Set();
+    const out = [];
+    for (const raw of Array.from(combatant.tokens ?? [])) {
+      const t = tokenOf(raw);
+      if (!t || seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push(t);
+    }
+    return out.length > 1 ? out : own();
+  } catch {
+    return own();
+  }
+}
+
+/** Own-key overrides of a segment view (everything else reads through to the real combatant). */
+const VIEW_KEYS = new Set(["token", "actor", "segmentTokenId", "realCombatant"]);
+
+function segmentView(combatant, token) {
+  const answer = (prop) => {
+    if (prop === "token") return token;
+    if (prop === "actor") return token.actor ?? combatant.actor;
+    if (prop === "segmentTokenId") return token.id;
+    return combatant; // realCombatant
+  };
+  return new Proxy({}, {
+    get(_t, prop) {
+      if (typeof prop === "string" && VIEW_KEYS.has(prop)) return answer(prop);
+      const value = Reflect.get(combatant, prop, combatant);
+      return typeof value === "function" ? value.bind(combatant) : value;
+    },
+    has: (_t, prop) => (typeof prop === "string" && VIEW_KEYS.has(prop)) || Reflect.has(combatant, prop),
+    ownKeys: () => Reflect.ownKeys(combatant),
+    getOwnPropertyDescriptor(_t, prop) {
+      if (typeof prop === "string" && VIEW_KEYS.has(prop)) return { value: answer(prop), enumerable: true, configurable: true, writable: false };
+      const d = Reflect.getOwnPropertyDescriptor(combatant, prop);
+      return d ? { ...d, configurable: true } : undefined;
+    },
+  });
+}
+
+/**
+ * #2530: one view per segment token of a troop (`token`, `actor`, `segmentTokenId` of that segment; `id`, `name`,
+ * `isDefeated`, methods and everything else read from the real combatant, `realCombatant` is the combatant itself),
+ * so area executors that take a combatant work unchanged. A non-troop, a single-segment troop or a pseudo attacker
+ * gives `[combatant]` itself (identity); null gives `[]`.
+ */
+export function segmentViews(combatant) {
+  if (!combatant) return [];
+  const tokens = troopTokens(combatant);
+  if (tokens.length <= 1) return [combatant];
+  return tokens.map((t) => segmentView(combatant, t));
+}
+
+/** #2530: the actor a segment view's damage is applied to (see DAMAGE_VIA_SEGMENT_ACTOR). */
+export function damageActorOf(view, { viaSegmentActor = DAMAGE_VIA_SEGMENT_ACTOR } = {}) {
+  if (!view) return null;
+  if (viaSegmentActor || !view.segmentTokenId) return view.actor ?? null;
+  return view.realCombatant?.actor ?? view.actor ?? null;
+}
+
 const stripTags = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
 
 /**
