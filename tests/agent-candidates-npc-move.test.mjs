@@ -189,3 +189,19 @@ describe('buildNpcMoveVocabulary reposition (#1564)', () => {
     expect(publicActionLabel({ type: 'stride', posture: 'reposition' })).toBe('Move away from a hazard');
   });
 });
+
+describe('buildNpcMoveVocabulary approach with the target in reach (#3052)', () => {
+  const near = { id: 'n1', name: 'Valeros', distanceSquares: 1 };
+  const strafe = (extra = {}) => gallop({ slug: 'rocketing-strafe', name: 'Rocketing Strafe', cost: 2, chain: true, plan: { strideStrikes: { maxStrikes: 2 } }, ...extra });
+  const pairs = (vocab) => vocab.map((v) => `${v.posture}:${v.targetId}`);
+
+  it('a multi-Strike move whose approach is valid for an adjacent opponent is offered approach beside reposition', () => {
+    const entry = strafe({ validPostures: [{ posture: 'approach', targetId: 'n1' }, { posture: 'reposition', targetId: 'n1' }] });
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [entry], opponents: [near] }))).toEqual(['reposition:n1', 'approach:n1']);
+  });
+
+  it('not without approach in validPostures, and not for a move that is not a multi-Strike plan', () => {
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [strafe({ validPostures: [{ posture: 'reposition', targetId: 'n1' }] })], opponents: [near] }))).toEqual(['reposition:n1']);
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [strafe({ plan: {}, validPostures: [{ posture: 'approach', targetId: 'n1' }] })], opponents: [near] }))).toEqual([]);
+  });
+});

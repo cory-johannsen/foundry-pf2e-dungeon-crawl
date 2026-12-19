@@ -1,7 +1,7 @@
 // tests/dungeon-combat-move-strike-route.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 
 // #1898 (live, v0.134.325): Rocketing Strafe and Flying Leap made ONE Strike with a second hero 1 or 2 squares from
@@ -118,5 +118,69 @@ describe("neighbouring abilities (#1898)", () => {
     await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
     expect(lastText(combat)).toContain("2 Strikes at a, b");
     expect(rolls(chin)).toEqual([2, 0, 0]);
+  });
+});
+
+// #3052: the chosen target is ALREADY in reach at the start and a second creature is a short move away. planNpcMove
+// returned `already-in-reach`, so the ability was never offered and one plain Strike was all the creature made.
+describe("the first target is already in reach (#3052)", () => {
+  // the entry is offered for a target when one of its valid (posture, target) pairs is `approach` at that target
+  const entries = (combat, mover, opponents, targetId = opponents[0].id) =>
+    computeNpcMoveEntries(combat, mover, opponents, 3).filter((e) => e.validPostures?.some((v) => v.posture === "approach" && v.targetId === targetId)).map((e) => e.name);
+
+  it("Rocketing Strafe: offered, and two melee Strikes at two different creatures (the second after a short move)", async () => {
+    const slide = hitter("fist", "Fist");
+    const [h1, h2] = [hero("h1", 1, 1), hero("h2", 5, 1)];
+    const { combat, mover } = setup({ item: realItem("Rocketeer", "Rocketing Strafe"), opponents: [h1, h2], strike: slide, targetId: "h1" });
+    expect(entries(combat, mover, [h1, h2])).toContain("Rocketing Strafe");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:h1", "r");
+    expect(lastText(combat)).toContain("2 Strikes at h1, h2");
+    expect(rolls(slide)).toEqual([1, 1, 0]);
+    expect(mover.token.x / G).toBeGreaterThan(1);
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
+
+  it("Flying Leap: two Strikes at two different creatures, 2d6 precision on each", async () => {
+    const sword = hitter("sword", "Sword");
+    const [h1, h2] = [hero("h1", 1, 1), hero("h2", 4, 2)];
+    const { combat } = setup({ item: realItem("Wereant Disciple", "Flying Leap"), opponents: [h1, h2], strike: sword, targetId: "h1" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:h1", "r");
+    expect(lastText(combat)).toContain("2 Strikes at h1, h2");
+    expect(rolls(sword)).toEqual([2, 0, 0]);
+    expect(DamageRoll.log.filter((f) => /2d6\[precision\]/.test(f))).toHaveLength(2);
+  });
+
+  it("Heads Will Roll!: offered with the first creature in reach, two chin blade Strikes at two creatures", async () => {
+    const chin = hitter("chin-blade", "Chin Blade");
+    const item = realItem("Vorpal Dragon (Adult)", "Heads Will Roll!");
+    item.system.frequency = { max: 1, per: "PT1M", value: 1 };
+    const [a, b] = [hero("a", 1, 1), hero("b", 5, 1)];
+    const { combat, mover } = setup({ item, opponents: [a, b], strike: chin, targetId: "a" });
+    expect(entries(combat, mover, [a, b])).toContain("Heads Will Roll!");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(lastText(combat)).toContain("2 Strikes at a, b");
+  });
+
+  it("no second creature within the movement: still not offered (already-in-reach)", async () => {
+    const sword = hitter("sword", "Sword");
+    const [h1, h2] = [hero("h1", 1, 1), hero("h2", 19, 1)];
+    const { combat, mover } = setup({ item: realItem("Wereant Disciple", "Flying Leap"), opponents: [h1, h2], strike: sword, targetId: "h1" });
+    expect(entries(combat, mover, [h1, h2])).not.toContain("Flying Leap");
+    expect(entries(combat, mover, [h1])).not.toContain("Flying Leap");
+  });
+
+  it("a defeated second creature is not walked to: not offered", () => {
+    const sword = hitter("sword", "Sword");
+    const [h1, h2] = [hero("h1", 1, 1), hero("h2", 5, 1)];
+    h2.isDefeated = true;
+    const { combat, mover } = setup({ item: realItem("Wereant Disciple", "Flying Leap"), opponents: [h1, h2], strike: sword, targetId: "h1" });
+    expect(entries(combat, mover, [h1, h2])).not.toContain("Flying Leap");
+  });
+
+  it("Aerial Attack (repeat targets allowed) with the first creature in reach and a second further on: not offered", () => {
+    const wing = hitter("wing", "Wing");
+    const [a, b] = [hero("a", 1, 1), hero("b", 5, 1)];
+    const { combat, mover } = setup({ item: realItem("Alicorn", "Aerial Attack"), opponents: [a, b], strike: wing, targetId: "a" });
+    expect(entries(combat, mover, [a, b])).not.toContain("Aerial Attack");
   });
 });

@@ -396,6 +396,12 @@ describe("Darting Flurry named Strikes (#1898)", () => {
     expect(turnState(combat).mapIncrement).toBe(1);
   });
 
+  it("the first creature already in reach and a second beyond it: still not offered for the creature in reach (#3052 keeps named plans out)", () => {
+    const { combat, mover } = run([blade(), card()], [foe("a", 1), foe("z", 5)], "a");
+    const entries = computeNpcMoveEntries(combat, mover, [combat.combatants[1], combat.combatants[2]], 3);
+    expect(entries.flatMap((e) => e.validPostures ?? []).some((v) => v.posture === "approach" && v.targetId === "a")).toBe(false);
+  });
+
   it("starting MAP carries over: both Strikes roll at the pre-ability variant", async () => {
     const [b, c] = [blade(), card()];
     const { combat } = setup({ item: flurry(), opponents: [foe("a", 3, 0), foe("z", 6, 2)], strikes: [b, c], mapIncrement: 1, targetId: "z" });

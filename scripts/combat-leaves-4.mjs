@@ -3526,12 +3526,15 @@ export function planRepositionWalk(combat, combatant, target, speedSquares, { mo
 function extendMoveStrikeWalk(combat, combatant, spec, target, budget, walk, gridSize, gridDistanceFt) {
   if (!extendsStrikeRoute(spec)) return walk;
   const actions = strideStrikeActions(combatant.actor, spec, gridDistanceFt);
+  // #3052: a walk with no waypoint (`blocked` beside the target) extends from where the creature stands, but only when the target is in reach there.
+  const walked = walk.waypoint?.steps ?? [];
+  if (!walk.waypoint && !npcMoveStrikeFrom(combat, combatant, target, walk.start, actions, gridSize)) return walk;
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)].filter((c) => c.token);
   const me = combatant.token;
   const moverFootprint = footprint(me, gridSize);
   const bounds = sceneBounds(combat, gridSize);
   const steps = extendStrikeRoute(
-    { start: walk.start, steps: walk.waypoint.steps, opponents, maxStrikes: spec.maxStrikes, budgetSquares: budget.squares },
+    { start: walk.start, steps: walked, opponents, maxStrikes: spec.maxStrikes, budgetSquares: budget.squares },
     {
       canStrikeFrom: (cell, opponent) => !!npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
       distanceBetween: (cell, opponent) => chebyshevSquares(positionAt(cell, me, gridSize), opponent.token, gridSize),
@@ -3544,8 +3547,8 @@ function extendMoveStrikeWalk(combat, combatant, spec, target, budget, walk, gri
       },
     },
   );
-  if (steps.length === walk.waypoint.steps.length) return walk;
-  return { ...walk, path: [walk.start, ...steps], waypoint: { cell: steps.at(-1), steps } };
+  if (steps.length === walked.length) return walk;
+  return { ...walk, status: "ok", path: [walk.start, ...steps], waypoint: { cell: steps.at(-1), steps } };
 }
 
 /** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
@@ -3678,8 +3681,12 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
     }
     const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true ? true : plan.passThroughMaxSize ?? false });
     if (plan.hoardDive) return planHoardDiveMove(combat, combatant, posture, target, budget, walk, { movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints }, MELEE_REACH_SQUARES); // #2217: the Stride must pass through the hoard Region
-    if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
-    if (plan.strideStrikes && walk.status === "ok") return { ok: true, kind: "move", budget, walk: extendMoveStrikeWalk(combat, combatant, plan.strideStrikes, target, budget, walk, gridSize, gridDistanceFt) }; // #1898
+    if (plan.strideStrikes && (walk.status === "ok" || walk.status === "blocked")) {
+      const extended = extendMoveStrikeWalk(combat, combatant, plan.strideStrikes, target, budget, walk, gridSize, gridDistanceFt); // #1898
+      if (extended !== walk) return { ok: true, kind: "move", budget, walk: extended };
+      // #3052: a target already in reach (the walk is `blocked` beside it, or `ok` with no steps) is only a plain Strike unless the walk goes on to a second creature.
+      if (walk.status === "ok") return walk.waypoint.steps.length ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: "already-in-reach" };
+    }
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
 
