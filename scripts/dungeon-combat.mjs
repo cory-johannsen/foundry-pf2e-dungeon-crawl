@@ -127,7 +127,7 @@ import { mortalReflectionDeps } from "./mortal-reflection-live.mjs"; // #2372
 import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
 import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
-import { resolveDrainBloodRider } from "./drain-blood-rider.mjs"; // #2369
+import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
@@ -13438,6 +13438,8 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       const after = hpTotal(victim.actor);
       let dealt = Math.max(0, before - after);
       if (after === 0 && Number.isFinite(scaled?.total)) dealt = Math.max(dealt, scaled.total);
+      // #2368: bleed is persistent in the system (no HP now); the creature "takes" it once the bleed condition is on it (an immune one never gets it).
+      if (entry.damage.type === "bleed" && dealt === 0 && hasPersistentDamage(victim.actor, "bleed") && Number.isFinite(scaled?.total)) dealt = scaled.total;
       return { dealt };
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),

@@ -50,7 +50,7 @@ const immunity = (type, exceptions = []) => ({
  * `system.attributes.immunities` the same Array of Immunity objects). `immunities` are the live objects; `sourceImmunities` (the
  * compendium shape) replaces BOTH with plain { type, exceptions } rows and drops `attributes.immunities`, to exercise that read.
  */
-function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, traits = [], resist = false, immunities = [], sourceImmunities = null, unreadableImmunities = false } = {}) {
+function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, traits = [], resist = false, persistentBleed = false, immunities = [], sourceImmunities = null, unreadableImmunities = false } = {}) {
   const store = new Map(Object.entries(conds).map(([slug, value]) => [slug, { slug, value, system: {} }]));
   const effects = [];
   const grantedDrained = () => Math.max(0, ...effects.flatMap((e) => (e.system?.rules ?? []).filter((r) => r.key === "GrantItem").map((r) => r.alterations?.[0]?.value ?? 1)));
@@ -68,6 +68,11 @@ function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, tr
     },
     increaseCondition: vi.fn(async (slug, { value = 1 } = {}) => { const c = store.get(slug) ?? { slug, value: 0, system: {} }; c.value += value; store.set(slug, c); return c; }),
     applyDamage: vi.fn(async ({ damage }) => {
+      // LIVE shape (#2368): pf2e turns a bleed DamageRoll into a persistent-damage condition item; no HP is lost now.
+      if (persistentBleed && String(damage?.formula ?? "").includes("[bleed]")) {
+        if (!immunities.some((i) => i.type === "bleed")) store.set("persistent-damage", { slug: "persistent-damage", system: { persistent: { damageType: "bleed", formula: "2d4", dc: 15 } } });
+        return;
+      }
       const h = actor.system.attributes.hp;
       let amount = resist ? 0 : typeof damage === "object" ? damage.total : damage;
       if (amount > 0) { const fromTemp = Math.min(h.temp, amount); h.temp -= fromTemp; amount -= fromTemp; }
@@ -199,6 +204,28 @@ describe("the offer reads the previous action from the turn state", () => {
       for (const e of w.combat.combatants) if (e.actor?.itemTypes?.effect) e.actor.itemTypes.effect.length = 0; // even with no Drained left to block it
       expect(await offeredIds(w, item), hash).toEqual([]);
     }
+  });
+});
+
+describe("the bleed is persistent (live): the immediate damage is 0, yet the creature still takes it (#2368)", () => {
+  it("Void Zombie Blood Drain: the persistent bleed lands (no HP lost now) and Drained 1 is applied until healed", async () => {
+    const item = realItem(ADVENTURER);
+    const v = pc("v1", { persistentBleed: true });
+    const w = world(item, { victims: [v], last: strikeAction("feeding-tendril", "v1") });
+    await run(w, item);
+    expect(v.actor.getCondition("persistent-damage")?.system.persistent.damageType).toBe("bleed");
+    expect(hp(v.actor).value).toBe(60);
+    expect(flagged(v.actor)).toHaveLength(1);
+    await setHp(v.actor, { value: 61 }); // any healing ends it
+    expect(flagged(v.actor)).toHaveLength(0);
+  });
+  it("a creature immune to bleed takes nothing, so is not Drained", async () => {
+    const item = realItem(ADVENTURER);
+    const v = pc("v1", { persistentBleed: true, immunities: [immunity("bleed")] });
+    const w = world(item, { victims: [v], last: strikeAction("feeding-tendril", "v1") });
+    await run(w, item);
+    expect(v.actor.getCondition("persistent-damage")).toBeNull();
+    expect(flagged(v.actor)).toHaveLength(0);
   });
 });
 
