@@ -1,6 +1,6 @@
 // tests/npc-move-strike-route.test.mjs
 import { describe, it, expect } from "vitest";
-import { extendStrikeRoute } from "../scripts/npc-move-strike-route.mjs";
+import { extendStrikeRoute, extendsStrikeRoute } from "../scripts/npc-move-strike-route.mjs";
 
 // #1898: the pure route extension; cells are {gx, gy}, reach 1 square, a straight walk toward the opponent.
 const near = (cell, o) => Math.max(Math.abs(cell.gx - o.gx), Math.abs(cell.gy - o.gy));
@@ -44,5 +44,16 @@ describe("extendStrikeRoute (#1898)", () => {
   it("goes to the nearest creature not yet in reach first", () => {
     const route = extendStrikeRoute({ ...base, maxStrikes: 2, opponents: [foe("a", 4, 1), foe("near", 6, 2), foe("far", 6, 5)] }, deps);
     expect(route.at(-1)).toEqual({ gx: 5, gy: 2 });
+  });
+});
+
+describe("extendsStrikeRoute (#3050 regression, Darting Flurry)", () => {
+  it("only a whole-movement plan of two or more Strikes at distinct creatures extends", () => {
+    expect(extendsStrikeRoute({ maxStrikes: 2, perStride: false })).toBe(true);
+    expect(extendsStrikeRoute({ maxStrikes: 4, perStride: false })).toBe(true);
+    expect(extendsStrikeRoute({ maxStrikes: 1, perStride: false })).toBe(false);
+    expect(extendsStrikeRoute({ maxStrikes: null, perStride: true })).toBe(false);
+    expect(extendsStrikeRoute({ maxStrikes: 2, perStride: false, allowRepeatTarget: true })).toBe(false);
+    expect(extendsStrikeRoute({ maxStrikes: 2, perStride: false, strikes: ["blade of the Rabbit Prince", "harrow card"] })).toBe(false);
   });
 });

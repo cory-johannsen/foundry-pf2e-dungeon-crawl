@@ -77,7 +77,7 @@ import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEman
 import { liveMinionsOf, summonRecordOf, resolveSummonChoice, summonSpellCreatures } from "./npc-summon.mjs";
 import { findPath, stepCostOf, hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
 import { footprint } from "./placement.mjs";
-import { extendStrikeRoute } from "./npc-move-strike-route.mjs";
+import { extendStrikeRoute, extendsStrikeRoute } from "./npc-move-strike-route.mjs";
 import { walkTokenThroughSteps } from "./token-walk.mjs";
 import { findZones } from "./prose-zones.mjs";
 import { interactRemoveRune, bindRuneCard } from "./trigger-rune.mjs";
@@ -3520,11 +3520,11 @@ export function planRepositionWalk(combat, combatant, target, speedSquares, { mo
 /**
  * #1898: a "moves and Strikes N different creatures" plan (plan.strideStrikes) walks on past the square in reach of the
  * chosen target while movement is left and another creature is not yet in reach of any point on the route
- * (npc-move-strike-route.mjs). Same walk shape back; a plan with one Strike, a Strike per Stride or repeat targets is
- * returned as it was.
+ * (npc-move-strike-route.mjs). Same walk shape back; a plan with one Strike, a Strike per Stride, named Strikes (Darting Flurry) or
+ * repeat targets is returned as it was.
  */
 function extendMoveStrikeWalk(combat, combatant, spec, target, budget, walk, gridSize, gridDistanceFt) {
-  if (spec.perStride || spec.allowRepeatTarget === true || !(spec.maxStrikes > 1)) return walk;
+  if (!extendsStrikeRoute(spec)) return walk;
   const actions = strideStrikeActions(combatant.actor, spec, gridDistanceFt);
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)].filter((c) => c.token);
   const me = combatant.token;

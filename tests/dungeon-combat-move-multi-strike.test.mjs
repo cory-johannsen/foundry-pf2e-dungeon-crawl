@@ -383,6 +383,19 @@ describe("Darting Flurry named Strikes (#1898)", () => {
     expect(turnState(combat).mapIncrement).toBe(1);
   });
 
+  // #3050 regression: the text ("at any point during the Stride") has no walk-on-to-a-second-creature step, and
+  // before #3050 a creature in reach with another beyond it took the blade Strike and stopped where it was.
+  it("one creature in reach and a second beyond it: the walk is not extended (the Stride ends where it did before #3050)", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat, mover } = run([b, c], [foe("a", 4), foe("z", 6)], "a");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(mover.token.x / G).toBe(3);
+    expect(rolls(b)).toEqual([1, 0, 0]);
+    expect(rolls(c)).toEqual([0, 0, 0]);
+    expect(lastText(combat)).toContain("1 Strike at a");
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
   it("starting MAP carries over: both Strikes roll at the pre-ability variant", async () => {
     const [b, c] = [blade(), card()];
     const { combat } = setup({ item: flurry(), opponents: [foe("a", 3, 0), foe("z", 6, 2)], strikes: [b, c], mapIncrement: 1, targetId: "z" });
