@@ -63,11 +63,11 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 - Consumes: `descriptionHash` (`npc-prose-table.mjs`), `degreeVsDc` not here.
 - Produces: `applyPendingSpellshape(candidates, pending)` rewrites an eligible candidate with `spellshape.extraTargets = { mode, secondTargetId, secondTargetName }` and a summary naming both targets, and filters an ineligible or unpaired one; `applyModificationToCast` returns `{ extraTargets: { mode, secondTargetId }, label }` for the new kind; `describeModification` returns `+1 target (half damage)` / `+1 target (rank -2)`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live sorcerer with Split Shot and a witch with Split Hex print each feat's `system.description.value` hash (expect `04149f2531b1d0` and `06509937b035b7`; if different, stop and tell the dispatcher) and `system.traits.value`; on a witch print how a cantrip hex and a slotted hex cast at a lower rank in 8.7.2 (`spell.loadVariant({ castRank })`, the `rank` option of `entry.cast`, or neither) and the maximum spell rank the actor reads; paste on #2162.
-- [ ] **Step 2: Write the failing tests** (compendium-shaped and live-shaped feat items and candidates): `validateModification` accepts `{ kind: "extraTargets", count: 1, mode: "singleRollHalf" | "lowerRank" }` and rejects count 2, an unknown mode and a missing mode; `classifySpellshape` returns `parses-with-modification` for the exact pack text of each feat and `spellshape` for the text with one word changed; `featStateMeta("split-shot")` and `("split-hex")` return the reviewed entries; `applyPendingSpellshape` for Split Shot: a `castAttack` candidate with `hasDuration: false` is rewritten and paired with its sibling (summary names both), one with `hasDuration: true`, a `cast` candidate, a `castArea` candidate and a lone candidate with no sibling are filtered; for Split Hex: a `cast` or `castAttack` candidate with the `hex` trait is paired, without the trait is filtered; `applyModificationToCast` returns the `extraTargets` options and the label; an unrelated pending record behaves exactly as before (regression). FAIL.
-- [ ] **Step 3: Implement.** The pairing helper `pickSecondTarget(candidate, all)` is exported from `spellshape-pending.mjs` (pure, import-free like the rest of the file).
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-state.test.mjs tests/feat-action-allowlist.test.mjs tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (plus the audit-fixture test for the caster group): PASS.
-- [ ] **Step 5: Commit** (`#2162: extraTargets entries and pairing`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live sorcerer with Split Shot and a witch with Split Hex print each feat's `system.description.value` hash (expect `04149f2531b1d0` and `06509937b035b7`; if different, stop and tell the dispatcher) and `system.traits.value`; on a witch print how a cantrip hex and a slotted hex cast at a lower rank in 8.7.2 (`spell.loadVariant({ castRank })`, the `rank` option of `entry.cast`, or neither) and the maximum spell rank the actor reads; paste on #2162.
+- [x] **Step 2: Write the failing tests** (compendium-shaped and live-shaped feat items and candidates): `validateModification` accepts `{ kind: "extraTargets", count: 1, mode: "singleRollHalf" | "lowerRank" }` and rejects count 2, an unknown mode and a missing mode; `classifySpellshape` returns `parses-with-modification` for the exact pack text of each feat and `spellshape` for the text with one word changed; `featStateMeta("split-shot")` and `("split-hex")` return the reviewed entries; `applyPendingSpellshape` for Split Shot: a `castAttack` candidate with `hasDuration: false` is rewritten and paired with its sibling (summary names both), one with `hasDuration: true`, a `cast` candidate, a `castArea` candidate and a lone candidate with no sibling are filtered; for Split Hex: a `cast` or `castAttack` candidate with the `hex` trait is paired, without the trait is filtered; `applyModificationToCast` returns the `extraTargets` options and the label; an unrelated pending record behaves exactly as before (regression). FAIL.
+- [x] **Step 3: Implement.** The pairing helper `pickSecondTarget(candidate, all)` is exported from `spellshape-pending.mjs` (pure, import-free like the rest of the file).
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-state.test.mjs tests/feat-action-allowlist.test.mjs tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (plus the audit-fixture test for the caster group): PASS.
+- [x] **Step 5: Commit** (`#2162: extraTargets entries and pairing`).
 
 ### Task 2: The candidates carry what eligibility reads
 
@@ -78,10 +78,10 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 **Interfaces:**
 - Produces: `cast` and `castAttack` candidates with `traits: string[]`, `hasDuration: boolean`, and `lowerRankCastable: boolean | undefined` (true when Split Hex can cast this spell at `maxRank - 2` with a slot or as a cantrip; only set for `hex` spells).
 
-- [ ] **Step 1: Write the failing tests:** the builders pass `traits`, `hasDuration` and `lowerRankCastable` through unchanged; a spell without them yields candidates exactly as today (deep-equal to the old fixtures); the Split Hex eligibility in Task 1 uses `lowerRankCastable !== false`. FAIL.
-- [ ] **Step 2: Implement** the two builder copies and the two ready-list fields.
-- [ ] **Step 3: Run to verify they pass,** neighbours `tests/agent-candidates.test.mjs` unchanged. PASS.
-- [ ] **Step 4: Commit** (`#2162: spell candidates carry traits and duration`).
+- [x] **Step 1: Write the failing tests:** the builders pass `traits`, `hasDuration` and `lowerRankCastable` through unchanged; a spell without them yields candidates exactly as today (deep-equal to the old fixtures); the Split Hex eligibility in Task 1 uses `lowerRankCastable !== false`. FAIL.
+- [x] **Step 2: Implement** the two builder copies and the two ready-list fields.
+- [x] **Step 3: Run to verify they pass,** neighbours `tests/agent-candidates.test.mjs` unchanged. PASS.
+- [x] **Step 4: Commit** (`#2162: spell candidates carry traits and duration`).
 
 ### Task 3: The two executors
 
@@ -93,10 +93,10 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 - Consumes: Task 1's candidate field `spellshape.extraTargets`; `core = { castSpellEntry, rollAttackSpell, applyAttackSpellOutcome, applySaveSpellOutcome, resolveOpponent(combat, combatant, id), inRangeAndSight(combat, combatant, target, candidate), degreeVsDc, naturalD20, immuneToCriticalHits, applyDamage(target, roll, outcome), suppressDialogs(run), lowerRankCast(entry, spell, rank) }`.
 - Produces: `castSplitShot(combat, combatant, candidate, core) -> Promise<outcome | null>` (the first target's outcome, as `castAttackSpellAndApplyRoll` returns); `castSplitHex(combat, combatant, candidate, core) -> Promise<outcome | null>`; both set `executionResult.splitNote` text for the card and return null when the cast never started (the record is kept and the action not spent, as `spellshapeCastFailed` expects).
 
-- [ ] **Step 1: Write the failing tests:** (Split Shot) one `rollAttack` call whatever the number of targets; the first target resolved through `applyAttackSpellOutcome` unchanged; a second target with a higher AC than the roll's total misses and takes nothing, with a lower AC takes `rollDamage` scaled by its own degree then halved; a critical success on the second target is doubled **then** halved (net 1x of the rolled damage), a plain success half; no rider call for the second target; a critical-hit-immune second target is not doubled; the second target no longer legal or dead: the cast resolves as a normal single-target attack and the card says so; (Split Hex) the cast uses rank `maxRank - 2` through `lowerRankCast`, `applySaveSpellOutcome` runs once per target with each target's own save, the second target skipped when no longer legal; a hex with no castable lower rank returns null without casting; the dialogs are suppressed and restored around both; a throwing second-target step is caught and the first target's result stands. FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2162: Split Shot and Split Hex executors`).
+- [x] **Step 1: Write the failing tests:** (Split Shot) one `rollAttack` call whatever the number of targets; the first target resolved through `applyAttackSpellOutcome` unchanged; a second target with a higher AC than the roll's total misses and takes nothing, with a lower AC takes `rollDamage` scaled by its own degree then halved; a critical success on the second target is doubled **then** halved (net 1x of the rolled damage), a plain success half; no rider call for the second target; a critical-hit-immune second target is not doubled; the second target no longer legal or dead: the cast resolves as a normal single-target attack and the card says so; (Split Hex) the cast uses rank `maxRank - 2` through `lowerRankCast`, `applySaveSpellOutcome` runs once per target with each target's own save, the second target skipped when no longer legal; a hex with no castable lower rank returns null without casting; the dialogs are suppressed and restored around both; a throwing second-target step is caught and the first target's result stands. FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2162: Split Shot and Split Hex executors`).
 
 ### Task 4: Wiring, architecture and live check
 
@@ -104,13 +104,13 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 - Modify: `scripts/dungeon-combat.mjs` (**two call-through lines, #2388:** in the `castAttack` branch (~16267) `executionResult = candidate.spellshape?.modification?.kind === "extraTargets" ? await castSplitShot(combat, combatant, candidate, SPLIT_CORE) : <existing call>;` and the same for the `cast` branch with `castSplitHex`; `export const SPLIT_CORE = Object.freeze({ ... })` assembled from the helpers in `Interfaces` above; the import), `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/spellshape-extra-targets-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped sorcerer and two enemies, the real record, the real builders, the real dispatch seam. FAIL while any wiring is absent.
-- [ ] **Step 2: Add the wiring.**
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-wiring.test.mjs tests/spellshape-extra-targets-execute.test.mjs tests/spellshape-extra-targets-state.test.mjs tests/agent-candidates-spell-traits.test.mjs` and the neighbours `tests/spellshape-pending.test.mjs tests/spellshape-state.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, new imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a sorcerer with Split Shot and a ranged attack cantrip against two goblins: the AI sets the shape then casts; one attack card, two degrees, the second goblin takes half damage and no condition; the multiple attack penalty rose by one. A witch with Split Hex and a save hex cantrip: cast at max rank minus 2, both targets roll their saves. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2162: wire the extra-targets spellshape`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped sorcerer and two enemies, the real record, the real builders, the real dispatch seam. FAIL while any wiring is absent.
+- [x] **Step 2: Add the wiring.**
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-wiring.test.mjs tests/spellshape-extra-targets-execute.test.mjs tests/spellshape-extra-targets-state.test.mjs tests/agent-candidates-spell-traits.test.mjs` and the neighbours `tests/spellshape-pending.test.mjs tests/spellshape-state.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, new imports); `docs/architecture.md` changes in this PR.
+- [ ] **Step 6 (live, verification, ops-verifier):** a sorcerer with Split Shot and a ranged attack cantrip against two goblins: the AI sets the shape then casts; one attack card, two degrees, the second goblin takes half damage and no condition; the multiple attack penalty rose by one. A witch with Split Hex and a save hex cantrip: cast at max rank minus 2, both targets roll their saves. Note results on the ticket.
+- [x] **Step 7: Commit** (`#2162: wire the extra-targets spellshape`).
 
 ---
 

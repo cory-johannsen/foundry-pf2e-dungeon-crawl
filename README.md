@@ -875,6 +875,23 @@ immune to is not; at most 8 blasts are offered per turn. Not offered with the au
 sheet, or when the system's blast has no ready configuration. Attack-triggered AC reactions and Strike riders do not run for the
 blast yet.
 
+### AI casters: Split Shot and Split Hex (#2162)
+
+An AI sorcerer with Split Shot or an AI witch with Split Hex sets the spellshape as its action, and its next spell is offered as a
+pair: the first target plus a second target the module picks (the first other enemy the same spell can reach and see, nearest
+first; the rules let the caster choose). A spell with no second target to pair with is not offered while the shape is pending.
+
+- **Split Shot** (sorcerer 4): only an attack-roll spell with no duration and a single target. One attack roll is made and compared
+  with the AC of both targets (one multiple attack penalty). The first target resolves as a normal spell attack. The second target,
+  on a hit, takes the spell's damage rolled once for it, scaled by its own degree of success (doubled on a critical hit unless
+  immune), then halved, and nothing else: no condition, rider or critical card.
+- **Split Hex** (witch 18): only a harmful single-target hex that is a cantrip or has a spell slot at maximum spell rank minus 2
+  (never below rank 1). The hex is cast at that rank, and its save or attack is then resolved once for each of the two targets.
+
+If the second target is no longer a legal target when the spell resolves (defeated, out of range, out of sight), the spell is cast
+at its normal rank at the first target alone and a whisper to the GM says so; the shape is spent either way. Each feat is enabled
+only while its text is the reviewed pf2e 8.7.2 text (a reworded feat is not offered).
+
 ### Measuring AI turn setup
 
 `getPendingAgentTurn` builds the AI actor's vocabularies at the start of

@@ -11,11 +11,15 @@
 /** Kinds the cast executors can honor today (dungeon-combat.mjs applySpellshapeEffects
  * and the candidate builders): extra damage instances, a condition rider on a failed
  * save, and (#1856) a range extension (Reach Spell), which widens the ranges the spell
- * candidate builders check. The other reviewed kinds (extraTargets, changeDamageType)
- * are VALID but not executable yet -- a spellshape of one of those kinds is never
- * offered, and while one is somehow pending every spell candidate is filtered rather
- * than silently ignoring the modification (#2162 and #2163 own them). */
-export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange"]);
+ * candidate builders check, and (#2162) a second target (Split Shot, Split Hex). The other
+ * reviewed kind (changeDamageType) is VALID but not executable yet -- a spellshape of that
+ * kind is never offered, and while one is somehow pending every spell candidate is filtered
+ * rather than silently ignoring the modification (#2163 owns it). */
+export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange", "extraTargets"]);
+
+/** #2162: the two reviewed `extraTargets` modes: Split Shot (one attack roll against both ACs, half damage and no effects
+ * on the second target) and Split Hex (the hex cast at maximum rank minus 2 against both targets). */
+export const EXTRA_TARGET_MODES = Object.freeze(["singleRollHalf", "lowerRank"]);
 
 /** The spell candidate types the executors support in this first batch. */
 const SUPPORTED_SPELL_TYPES = new Set(["cast", "castArea", "castAttack"]);
@@ -30,6 +34,7 @@ export function modificationRunnable(mod) {
   if (mod === null || typeof mod !== "object" || !EXECUTABLE_KINDS.includes(mod.kind)) return false;
   if (mod.kind === "addRider") return !!(mod.onFailure || mod.onCriticalFailure);
   if (mod.kind === "extendRange") return posInt(mod.feet) && (mod.touchFeet === undefined || posInt(mod.touchFeet));
+  if (mod.kind === "extraTargets") return mod.count === 1 && EXTRA_TARGET_MODES.includes(mod.mode);
   return typeof mod.dice === "string" && typeof mod.damageType === "string";
 }
 export const modificationExecutable = modificationRunnable;
@@ -63,6 +68,32 @@ export function readyRange(rangeText, gridDistanceFt, mod) {
   return null;
 }
 
+/**
+ * #2162: the second target of a pair: the first sibling candidate of the same type, spell and entry with a different target,
+ * in the builders' order (nearest first). The builders already filtered each sibling by the spell's own range and sight, so
+ * "within range" holds. Null when there is none. Pure.
+ */
+export function pickSecondTarget(candidate, all) {
+  return (all ?? []).find((o) => o !== candidate && o?.type === candidate?.type && o.spellId === candidate.spellId && o.entryId === candidate.entryId && o.targetId !== candidate.targetId) ?? null;
+}
+
+/** The second target's name: the part of its summary ("<spell> vs <name>") after the prefix shared with the first target's. */
+function secondTargetName(first, second) {
+  const a = String(first.summary ?? "");
+  const b = String(second.summary ?? "");
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  const cut = a.slice(0, n).lastIndexOf(" vs ");
+  return cut >= 0 ? b.slice(cut + 4) : String(second.targetId);
+}
+
+/** Whether `c` (a cast or castAttack candidate) is eligible for the extraTargets `mod` (the candidate carries the spell's traits, duration and castability, #2162). */
+function extraTargetsApplies(mod, c) {
+  if (mod.mode === "singleRollHalf") return c.type === "castAttack" && c.hasDuration === false;
+  if (mod.mode === "lowerRank") return (c.type === "cast" || c.type === "castAttack") && Array.from(c.traits ?? []).includes("hex") && c.lowerRankCastable !== false;
+  return false;
+}
+
 /** Every candidate type that casts a spell (agent-candidates.mjs builders). */
 export const isSpellCandidate = (c) => typeof c?.type === "string" && c.type.startsWith("cast");
 
@@ -90,7 +121,7 @@ export function describeModification(mod) {
     case "extendRange":
       return `+${mod.feet} ft range`;
     case "extraTargets":
-      return `+${mod.count} target${mod.count === 1 ? "" : "s"}`;
+      return `+${mod.count} target${mod.count === 1 ? "" : "s"}${mod.mode === "singleRollHalf" ? " (half damage)" : mod.mode === "lowerRank" ? " (rank -2)" : ""}`;
     case "changeDamageType":
       return `damage becomes ${mod.to}`;
     default:
@@ -130,6 +161,7 @@ function applies(mod, c) {
   // #1856: only a spell that has a range benefits -- a single-target or attack spell (the
   // ready lists hold ranged spells only) or a burst centred on a creature, never a self emanation
   if (mod.kind === "extendRange") return c.type !== "castArea" || c.centerType === "opponent";
+  if (mod.kind === "extraTargets") return extraTargetsApplies(mod, c);
   // extra damage: a basic-save spell's damage scales with the save; an attack spell's with the hit
   return c.type === "castAttack" || c.basic === true;
 }
@@ -156,6 +188,14 @@ export function applyPendingSpellshape(candidates, pending) {
       continue;
     }
     if (!applies(mod, c)) continue;
+    if (mod.kind === "extraTargets") {
+      // #2162: offered as a pair; a candidate with no sibling is filtered (the shape would be wasted on a lone target)
+      const second = pickSecondTarget(c, candidates);
+      if (!second) continue;
+      const name = secondTargetName(c, second);
+      out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary, extraTargets: { mode: mod.mode, secondTargetId: second.targetId, secondTargetName: name } }, summary: `${c.summary} [${spellshapeName(pending.slug)}: ${describeModification(mod)}; second target ${name}${mod.mode === "singleRollHalf" ? ": half damage, no effects" : ", cast at maximum rank minus 2"}]` });
+      continue;
+    }
     out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary }, summary: `${c.summary}${suffix}` });
   }
   return out;
@@ -171,6 +211,10 @@ export function applyModificationToCast({ candidate, modification } = {}) {
   // #1856: a range extension has no cast-time option; it acts in the candidate list (widenSpellRanges).
   if (modification.kind === "extendRange") return null;
   const label = describeModification(modification);
+  if (modification.kind === "extraTargets") {
+    const second = candidate.spellshape?.extraTargets?.secondTargetId;
+    return second ? { extraTargets: { mode: modification.mode, secondTargetId: second }, label } : null; // #2162: an unpaired record has no options
+  }
   if (modification.kind === "addRider") {
     const sec = (r) => (r ? { slug: r.slug, ...(r.value != null ? { value: r.value } : {}), durationSeconds: (r.durationRounds ?? 1) * 6 } : undefined);
     return { rider: { onFailure: sec(modification.onFailure), onCriticalFailure: sec(modification.onCriticalFailure) }, label };

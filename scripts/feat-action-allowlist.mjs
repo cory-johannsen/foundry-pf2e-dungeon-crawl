@@ -52,7 +52,8 @@ export const FEAT_ALLOWLIST = {
   // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
-  caster: new Set(["dizzying-spell", "reach-spell"]),
+  // #2162: Split Shot (sorcerer 4) and Split Hex (witch 18), hash-pinned in spellshape-state.mjs EXTRA_TARGETS_PINS.
+  caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex"]),
   ancestrySkill: new Set([]),
   // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
@@ -117,6 +118,9 @@ export const FEAT_STATE_META = {
   "reach-spell": {
     modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } },
   },
+  // #2162: Split Shot and Split Hex (pf2e 8.7.2); classifySpellshape returns exactly these for the pinned texts.
+  "split-shot": { modification: { kind: "extraTargets", count: 1, mode: "singleRollHalf" } },
+  "split-hex": { modification: { kind: "extraTargets", count: 1, mode: "lowerRank" } },
 };
 
 /** The reviewed state metadata for `slug`, or null (not allowlisted, none, or

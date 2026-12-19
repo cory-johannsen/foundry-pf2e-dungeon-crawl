@@ -2,16 +2,18 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "caster" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: parses-with-modification: 2, partial: 14, unsupported: 61, noMechanicalOutcome: 16, spellshape: 55
+Counts: parses-with-modification: 4, partial: 14, unsupported: 61, noMechanicalOutcome: 16, spellshape: 53
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster`
 
-## parses-with-modification (2)
+## parses-with-modification (4)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Dizzying Spell | dizzying-spell | 1 |  | modification: addRider |
 | Reach Spell | reach-spell | 1 |  | modification: extendRange |
+| Split Hex | split-hex | 1 |  | modification: extraTargets |
+| Split Shot | split-shot | 1 |  | modification: extraTargets |
 
 ## partial (14)
 
@@ -119,7 +121,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster
 | Shift Spell | shift-spell | 1 |  | no roll, condition, penalty or damage language |
 | True Shapeshifter | true-shapeshifter | 2 |  | no roll, condition, penalty or damage language |
 
-## spellshape (55)
+## spellshape (53)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -170,8 +172,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster
 | Snowdrift Spell | snowdrift-spell | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
 | Sow Spell | sow-spell | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
 | Spell Shroud | spell-shroud | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
-| Split Hex | split-hex | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
-| Split Shot | split-shot | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
 | Surging Might | surging-might | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
 | Through Spell | through-spell | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
 | Thunderclap Spell | thunderclap-spell | 1 |  | modifies a following spell; needs pending-spellshape state (#1120) |
