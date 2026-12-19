@@ -54,8 +54,10 @@ export function hasBlood(actor) {
  * (#978's record, written by `recordLastAction`), else null: a miss, another limb, a non-Strike action, a stale or missing record.
  * `limb` is compared as `lastStrikeLimb` does (hyphens to spaces), so the Strike action's slug `feeding-tendril` matches
  * "feeding tendril". A Blood Drain is not a Strike, so a record it leaves behind never satisfies this (it cannot chain).
+ * #2795: with `damaged` ("a fangs Strike that damaged the target") the record must also say the Strike dealt damage (`strike.dealtDamage`).
  */
-export function lastStrikeTargetId(lastAction, limb) {
-  if (!lastActionSatisfies(lastAction, [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: limb }])) return null;
+export function lastStrikeTargetId(lastAction, limb, { damaged = false } = {}) {
+  const needs = [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: limb }, ...(damaged === true ? [{ type: "lastActionDealtDamage" }] : [])];
+  if (!lastActionSatisfies(lastAction, needs)) return null;
   return lastAction.strike.targetId ?? null;
 }

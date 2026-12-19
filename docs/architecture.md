@@ -509,6 +509,12 @@ restricted-Quickened effect with a 1-minute world-time duration (not combat-scop
 `hasQuickenedBy` (the offer guard `npc-grab-save.mjs` calls: not offered while the ability's own effect lasts) and `alreadyQuickened` (the named limit
 `npc-blood-drain-apply.mjs` calls: Quickened from another source is not stacked, Drained still applies); the extra action itself is the existing
 `seedRestrictedExtraActions` seeding of #1967, so `dungeon-combat.mjs` is untouched.
+#2792, #2794 and #2795 add Blood Draw, Devour and Taste Blood (`ability: "lastStrikeFollowup"`, `requires: "lastStrike"`, `lastStrike { limb, damaged }`, one `followup`
+object per entry; Natbakh's Drain Dreams #2793 stays with the event-history table): `last-strike-followups.mjs` (pure, imports nothing) holds the validator, matcher,
+offer rule, offer text, the three executors (`applyLastStrikeFollowup`), Devour's flagged one-minute effect with `devourBonusFor` / `devourModifiers`, and Taste Blood's
+`TempHP` effect source. `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it in one line each; `combat-leaves.mjs`'s `runManeuverCheck` adds the Devour
+modifiers to a Demoralize; `blood-target.mjs`'s `lastStrikeTargetId` takes the `damaged` rule and `combat-leaves-3.mjs` passes it, plus the `targetHasTrait` and
+`isImmune` deps; `dungeon-combat.mjs`'s `applyNpcGrabSave` gets the `now` and `setImmunityUntil` deps.
 #2372 adds the Imperfect Automaton's Mortal Reflection to the same table (`ability: "mortalReflection"`, `effectUuid` and a `copy` block):
 `mortal-reflection.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher, `npc-counteract-targets.mjs`'s `recordedEffectsOn` and
 `save-outcome-effects.mjs`'s `timedEffectDuration`) holds its validator, matcher, offer rule (a target carrying a copyable effect listed first),
@@ -1639,6 +1645,7 @@ graph LR
     scripts_kinetic_overflow_mjs["kinetic-overflow.mjs"]
     scripts_kinetic_requires_mjs["kinetic-requires.mjs"]
     scripts_kinetic_state_mjs["kinetic-state.mjs"]
+    scripts_last_strike_followups_mjs["last-strike-followups.mjs"]
     scripts_leap_move_mjs["leap-move.mjs"]
     scripts_light_adapter_mjs["light-adapter.mjs"]
     scripts_light_model_mjs["light-model.mjs"]
@@ -2492,6 +2499,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_mjs --> scripts_roll_for_actor_mjs
+  scripts_combat_leaves_mjs --> scripts_last_strike_followups_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -3522,11 +3530,13 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_apply_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_gnaw_mjs
   scripts_npc_grab_save_mjs --> scripts_quickened_minute_mjs
+  scripts_npc_grab_save_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs

@@ -57,10 +57,10 @@ Type branches: a hit versus a miss versus a Strike with another limb or target; 
 
 **Files:** Modify `data/npc-grab-save-abilities.json` (four rows), `scripts/npc-grab-save.mjs` (`lastStrike.damaged`, the fence, `frequency` if absent), `scripts/blood-target.mjs` (`lastStrikeTargetId(lastAction, limb, { damaged })` reads `strike.dealtDamage`), `scripts/combat-leaves-3.mjs` (pass `e.lastStrike.damaged` in the existing `lastStrikeTarget` dep, one line). Test: `tests/last-strike-followups-table.test.mjs`; regression `tests/blood-target*.test.mjs`, `tests/npc-grab-save*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the four hashes (expect those above; a mismatch stops the task) and a live turn state after a jaws Strike that hit and damaged, and one that hit a bleed-immune/no-damage target (`dealtDamage` false); paste on #2792-#2795.
-- [ ] **Step 2: Write the failing tests** (Review Focus lines 1 and 6; live-shaped `lastAction`): rows validate; offered only straight after the matching Strike on the same target; `damaged` enforced; once-per-round frequency. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/last-strike-followups-table.test.mjs tests/blood-target*.test.mjs tests/npc-grab-save*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2792-#2795: last-strike follow-up rows`).
+- [x] **Step 1 (live gate, read-only):** print the four hashes (expect those above; a mismatch stops the task) and a live turn state after a jaws Strike that hit and damaged, and one that hit a bleed-immune/no-damage target (`dealtDamage` false); paste on #2792-#2795. (hashes printed and equal; live turn state skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests** (Review Focus lines 1 and 6; live-shaped `lastAction`): rows validate; offered only straight after the matching Strike on the same target; `damaged` enforced; once-per-round frequency. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/last-strike-followups-table.test.mjs tests/blood-target*.test.mjs tests/npc-grab-save*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2792-#2795: last-strike follow-up rows`).
 
 ### Task 2: Blood Draw and Drain Dreams
 
@@ -68,27 +68,27 @@ Type branches: a hit versus a miss versus a Strike with another limb or target; 
 
 **Interfaces:** each `apply*({ combatant, item, entry, target }, deps) -> Promise<{ performed, text, tone, gmNote? }>`; never throw.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (animal and non-animal fixtures in live Set shape and compendium Array shape; a bleed-immune target takes none; Stupefied 1/2 for a week; healing 32 capped at max HP; an already stupefied target gives none and a failure raises the value to at most 5). FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/blood-draw.test.mjs tests/drain-dreams.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2792 #2793: Blood Draw and Drain Dreams`).
+- [x] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (animal and non-animal fixtures in live Set shape and compendium Array shape; a bleed-immune target takes none; Stupefied 1/2 for a week; healing 32 capped at max HP; an already stupefied target gives none and a failure raises the value to at most 5). FAIL. (Drain Dreams #2793 NOT implemented: the event-history table has run it since #1688; open question to the dispatcher)
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/blood-draw.test.mjs tests/drain-dreams.test.mjs`. PASS. (Drain Dreams #2793 NOT implemented: the event-history table has run it since #1688; open question to the dispatcher)
+- [x] **Step 4: Commit** (`#2792 #2793: Blood Draw and Drain Dreams`). (Drain Dreams #2793 NOT implemented: the event-history table has run it since #1688; open question to the dispatcher)
 
 ### Task 3: Devour and Taste Blood
 
 **Files:** Modify `scripts/last-strike-followups.mjs` (`applyDevour`, `applyTasteBlood`, `devourBonusFor`), `scripts/dungeon-combat.mjs` or `scripts/demoralize-on-hit.mjs` (**one call-through** where the Demoralize Intimidation check builds its modifiers; Step 1 finds it). Test: `tests/devour.test.mjs`, `tests/taste-blood.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the Demoralize check's modifier-building line and a live Gau Cho Rong's Devour item hash; paste on #2794.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 4 and 5; the +2 is a circumstance modifier on the Demoralize check against that creature only and gone after 60 s; Taste Blood: a non-humanoid or non-living target is not offered, Fortitude DC 21 failure gives Drained 1, the 5 temp HP and the 1-day immunity apply for every outcome, the temp HP ends after 10 minutes. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/devour.test.mjs tests/taste-blood.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2794 #2795: Devour and Taste Blood`).
+- [x] **Step 1 (live gate, read-only):** print the Demoralize check's modifier-building line and a live Gau Cho Rong's Devour item hash; paste on #2794. (modifier-building seam found: runManeuverCheck in combat-leaves.mjs; live hash print skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** Review Focus lines 4 and 5; the +2 is a circumstance modifier on the Demoralize check against that creature only and gone after 60 s; Taste Blood: a non-humanoid or non-living target is not offered, Fortitude DC 21 failure gives Drained 1, the 5 temp HP and the 1-day immunity apply for every outcome, the temp HP ends after 10 minutes. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/devour.test.mjs tests/taste-blood.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2794 #2795: Devour and Taste Blood`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/last-strike-followups-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the tickets. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Natbakh jaws-Strikes a PC then Drain Dreams (Stupefied, 32 HP once); a Nyctessa fangs-Strikes a humanoid then Taste Blood; a Tsetse Fly and a Gau Cho Rong follow-up. Note results on each ticket. **Step 7: Commit** (`#2792-#2795: wire the last-strike follow-ups`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the tickets. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Natbakh jaws-Strikes a PC then Drain Dreams (Stupefied, 32 HP once); a Nyctessa fangs-Strikes a humanoid then Taste Blood; a Tsetse Fly and a Gau Cho Rong follow-up. Note results on each ticket. **Step 7: Commit** (`#2792-#2795: wire the last-strike follow-ups`). (skipped: live gate, left to the ops-verifier)
 
 ---
 

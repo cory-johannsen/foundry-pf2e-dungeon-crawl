@@ -13474,7 +13474,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       let dealt = Math.max(0, before - after);
       if (after === 0 && Number.isFinite(scaled?.total)) dealt = Math.max(dealt, scaled.total);
       // #2368: bleed is persistent in the system (no HP now); the creature "takes" it once the bleed condition is on it (an immune one never gets it).
-      if (entry.damage.type === "bleed" && dealt === 0 && hasPersistentDamage(victim.actor, "bleed") && Number.isFinite(scaled?.total)) dealt = scaled.total;
+      if ((entry.damage ?? entry.followup?.damage)?.type === "bleed" && dealt === 0 && hasPersistentDamage(victim.actor, "bleed") && Number.isFinite(scaled?.total)) dealt = scaled.total;
       return { dealt };
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
@@ -13504,6 +13504,8 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     round: () => combat.round,
     hasRestrictedQuickened: (round) => (combatant.actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened?.round === round),
     createEffect: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    now: () => globalThis.game?.time?.worldTime ?? 0, // #2795: the world clock (the 1-day immunity, Devour's minute)
+    setImmunityUntil: (victim, seconds) => setNpcAbilityImmunityUntil(combat, item.id, victim.id, (globalThis.game?.time?.worldTime ?? 0) + seconds), // #2795: #1817's post-save immunity, recorded for every outcome
     ...mortalReflectionDeps({ combatant, item, effectSource: agentSelfEffectSource }), // #2372: Mortal Reflection (mortal-reflection.mjs): the Speed effect, the copy, the origin traits
     ...smotheringGraspDeps(), // #2371: Smothering Grasp (smothering-grasp.mjs): the Blinded effect, the Remaining Air, the breathes and already-Blinded reads
   };
