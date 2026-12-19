@@ -13,6 +13,8 @@
 // Only module-made effects (the data carries `flags.pf2e-dungeon-crawl`) whose data carries a FINITE initiative
 // are touched (0 is finite). pf2e-native effects and effects without an initiative stay exactly as pf2e writes them.
 const MODULE_ID = "pf2e-dungeon-crawl";
+/** #2671: the restore marker `pausedSource` puts on a restored effect's data; the stamp removes it once applied. */
+export const START_STAMP_FLAG = "startStamp";
 const PENDING_TTL_MS = 10_000;
 const PENDING_CAP = 100;
 
@@ -29,6 +31,7 @@ export function isStampableEffect(document, data) {
     if (!(document.isOwned ?? !!document.parent)) return false;
     const flags = data.flags?.[MODULE_ID];
     if (!flags || typeof flags !== "object") return false;
+    if (flags[START_STAMP_FLAG] === true) return true; // #2671: a restored paused effect, null initiative allowed
     return intendedInitiative(data) !== null;
   } catch {
     return false;
@@ -62,7 +65,7 @@ export function stampEffectStart(document, data) {
   try {
     if (!isStampableEffect(document, data)) return;
     const want = wantedStart(data, document._source?.system?.start);
-    remember(document, want);
+    remember(document, { ...want, marked: data.flags?.[MODULE_ID]?.[START_STAMP_FLAG] === true });
     if (document._source?.system?.start?.initiative === want.initiative && document._source?.system?.start?.value === want.value) return;
     document.updateSource({ "system.start": want });
   } catch (err) {
@@ -81,8 +84,14 @@ export async function restampCreatedEffect(item, _options, userId) {
     const knownOther = (entry.id && item.id && entry.id !== item.id);
     if (knownOther || (!sameDoc && Date.now() - entry.at >= PENDING_TTL_MS)) return;
     pending.delete(key);
-    if (item._source?.system?.start?.initiative === entry.initiative) return;
-    await item.update({ "system.start": { value: entry.value, initiative: entry.initiative } });
+    const start = item._source?.system?.start;
+    // #2671: the value is compared too, so a wrong value is corrected whichever order the system's _preCreate and the hook ran in
+    if (start?.initiative !== entry.initiative || start?.value !== entry.value) {
+      await item.update({ "system.start": { value: entry.value, initiative: entry.initiative } });
+    }
+    if (entry.marked) {
+      try { await item.unsetFlag(MODULE_ID, START_STAMP_FLAG); } catch (err) { console.warn(`${MODULE_ID} | #2671: clearing the restore marker failed; continuing:`, err); }
+    }
   } catch (err) {
     console.warn(`${MODULE_ID} | #1762: re-stamping an effect's start failed; continuing:`, err);
   }
