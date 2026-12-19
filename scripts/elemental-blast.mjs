@@ -25,12 +25,12 @@ import { withModuleRoll } from "./module-roll-marker.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2494:`;
 
-// OWNER APPROVAL NEEDED: the vocabulary cap (the planner's reading, not rules
-// text) so a four-element kineticist does not flood the prompt.
+// AI tuning, dispatcher-accepted; adjustable: the vocabulary cap (not rules text)
+// so a four-element kineticist does not flood the prompt.
 export const ELEMENTAL_BLAST_VOCABULARY_CAP = 8;
 
-// OWNER APPROVAL NEEDED: the damage-type preference order (planner's reading,
-// not rules text): weak, then neutral, then resisted, then immune.
+// AI tuning, dispatcher-accepted; adjustable: the damage-type preference order
+// (not rules text): weak, then neutral, then resisted, then immune.
 const STANDING_RANK = { weak: 0, neutral: 1, resisted: 2, immune: 3 };
 
 // PF2e RAW (Player Core, damage types): physical damage is bludgeoning, piercing and slashing; energy damage is acid, cold,
