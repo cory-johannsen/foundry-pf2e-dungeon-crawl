@@ -77,6 +77,7 @@ import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEman
 import { liveMinionsOf, summonRecordOf, resolveSummonChoice, summonSpellCreatures } from "./npc-summon.mjs";
 import { findPath, stepCostOf, hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
 import { footprint } from "./placement.mjs";
+import { extendStrikeRoute } from "./npc-move-strike-route.mjs";
 import { walkTokenThroughSteps } from "./token-walk.mjs";
 import { findZones } from "./prose-zones.mjs";
 import { interactRemoveRune, bindRuneCard } from "./trigger-rune.mjs";
@@ -3516,6 +3517,37 @@ export function planRepositionWalk(combat, combatant, target, speedSquares, { mo
   return { ...base, status: "ok", path: best.path, waypoint: { cell: steps.at(-1), steps } };
 }
 
+/**
+ * #1898: a "moves and Strikes N different creatures" plan (plan.strideStrikes) walks on past the square in reach of the
+ * chosen target while movement is left and another creature is not yet in reach of any point on the route
+ * (npc-move-strike-route.mjs). Same walk shape back; a plan with one Strike, a Strike per Stride or repeat targets is
+ * returned as it was.
+ */
+function extendMoveStrikeWalk(combat, combatant, spec, target, budget, walk, gridSize, gridDistanceFt) {
+  if (spec.perStride || spec.allowRepeatTarget === true || !(spec.maxStrikes > 1)) return walk;
+  const actions = strideStrikeActions(combatant.actor, spec, gridDistanceFt);
+  const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)].filter((c) => c.token);
+  const me = combatant.token;
+  const moverFootprint = footprint(me, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const steps = extendStrikeRoute(
+    { start: walk.start, steps: walk.waypoint.steps, opponents, maxStrikes: spec.maxStrikes, budgetSquares: budget.squares },
+    {
+      canStrikeFrom: (cell, opponent) => !!npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+      distanceBetween: (cell, opponent) => chebyshevSquares(positionAt(cell, me, gridSize), opponent.token, gridSize),
+      costOf: (cells, from) => pathCost([from, ...cells], walk.cellCost),
+      routeTo: (from, opponent, squaresLeft) => {
+        const goal = tokenCell(opponent.token, gridSize);
+        const cost = walk.cellCost ? (cell) => (cell.gx === goal.gx && cell.gy === goal.gy ? 1 : walk.cellCost(cell)) : undefined;
+        const path = posturePath(from, goal, "approach", squaresLeft, movementBlockedEdges(combat, combatant, goal), bounds, moverFootprint, cost);
+        return path ? walkPath(path, goal, squaresLeft, MELEE_REACH_SQUARES, walk.occupants, moverFootprint, cost)?.steps ?? null : null;
+      },
+    },
+  );
+  if (steps.length === walk.waypoint.steps.length) return walk;
+  return { ...walk, path: [walk.start, ...steps], waypoint: { cell: steps.at(-1), steps } };
+}
+
 /** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
  * a real first Stride must keep it there. Returns planNpcMove's move result, flagged `reposition`. */
 export function planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt) {
@@ -3647,6 +3679,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
     const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true ? true : plan.passThroughMaxSize ?? false });
     if (plan.hoardDive) return planHoardDiveMove(combat, combatant, posture, target, budget, walk, { movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints }, MELEE_REACH_SQUARES); // #2217: the Stride must pass through the hoard Region
     if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
+    if (plan.strideStrikes && walk.status === "ok") return { ok: true, kind: "move", budget, walk: extendMoveStrikeWalk(combat, combatant, plan.strideStrikes, target, budget, walk, gridSize, gridDistanceFt) }; // #1898
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
 
