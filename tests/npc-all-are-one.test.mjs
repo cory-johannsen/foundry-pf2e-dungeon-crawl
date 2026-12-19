@@ -3,8 +3,8 @@
 // (tests/helpers/warden-fixture.mjs, read through tools/lib/pf2e-data-dir.mjs). Nothing here calls the executor or the candidate builder directly.
 //
 // OWNER-REVIEW points (also in the entry's reviewer note, the README and the code): (1) each use is its OWN effect with its own minute (the
-// system's `count: true` model), not the spec's single refreshing stack; (2) the Bioluminescent Maelstrom aura is NOT modelled (#2545): the system
-// writes the radius flag and nothing reads it; (3) the cap of 3 comes from "a maximum of an additional 30 feet" at 10 feet per use.
+// system's `count: true` model), not the spec's single refreshing stack; (2) the Bioluminescent Maelstrom aura (#2545, scripts/npc-aura-enter.mjs) reads the radius flag the system
+// writes (the card says so); (3) the cap of 3 comes from "a maximum of an additional 30 feet" at 10 feet per use.
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
@@ -179,7 +179,7 @@ describe("the real decision path executes All Are One", () => {
       expect(s.items.aao.toMessage).toHaveBeenCalledTimes(1);
     });
   }
-  it("the card names the stack reached, the added reach and the added aura radius, and says the aura is not modelled", async () => {
+  it("the card names the stack reached, the added reach and the added aura radius, and says the aura reads this radius", async () => {
     const s = wardenSetup({ picks: [PICK] });
     await pending(api, s);
     await decide(s);
@@ -188,7 +188,7 @@ describe("the real decision path executes All Are One", () => {
     expect(card).toContain("+10 ft");
     expect(card).toMatch(/tentacle reach/i);
     expect(card).toMatch(/Bioluminescent Maelstrom radius/i);
-    expect(card).toMatch(/aura is not modelled/i);
+    expect(card).toMatch(/aura reads this radius/i);
   });
   it("the card counts what is live: with two stacks already there, the third use reads stack 3 of 3, +30 ft", async () => {
     const s = wardenSetup({ picks: [PICK], effects: [aaoEffect("a"), aaoEffect("b")] });
