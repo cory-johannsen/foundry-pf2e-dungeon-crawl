@@ -943,7 +943,7 @@ export function areaMoveDeps(combat, source, radiusFeet) {
  */
 export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
   const entries = [];
-  if (combatant?.actor?.type !== "npc") return entries;
+  if (combatant?.actor?.type !== "npc") return computeHeldEscapeEntries(combat, combatant, actionsRemaining); // #2959: the held-creature Escape is not npc-only
   for (const item of actorActionItems(combatant.actor)) {
     try {
       const d = parseSaveAbility(item);
@@ -991,8 +991,20 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
       console.warn(`${MODULE_ID} | #1104: skipping unreadable area-move item ${item?.name ?? item?.id}:`, err?.message);
     }
   }
-  // #1104: a creature held by Solidify Mist may Escape (1 action).
+  entries.push(...computeHeldEscapeEntries(combat, combatant, actionsRemaining));
+  return entries;
+}
+
+/**
+ * #1104 / #1611 / #1663 / #1421 / #2382: what a HELD creature can do about it -- Escape the mist, a rune, a web or an ended-by effect such as
+ * Hair Snare (1 action each), an Interact toward an ended-by effect, Escape a swallower. Whatever the actor's type: a character-type AI hero is
+ * held like an npc is (#2959). Never throws on a missing actor; `[]` when the creature is not held or has no action left.
+ */
+export function computeHeldEscapeEntries(combat, combatant, actionsRemaining) {
+  const entries = [];
+  if (!combatant?.actor) return entries;
   if (actionsRemaining >= 1) {
+    // #1104: a creature held by Solidify Mist may Escape (1 action).
     for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
     // #1611: a creature held by an Entangling Rune may Escape too (1 action).
     for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
@@ -1108,7 +1120,7 @@ export function solidifyMistEntry(combat, combatant, item, d, actionsRemaining) 
  */
 export async function computeNpcSummonEntries(combat, combatant, actionsRemaining) {
   const actor = combatant?.actor;
-  if (actor?.type !== "npc") return [];
+  if (actor?.type !== "npc") return computeHeldEscapeEntries(combat, combatant, actionsRemaining); // #2959: a held character-type AI hero is offered its Escape too
   const entries = [];
   let api = null;
   const getApi = () => (api ??= makeFoundryApi(combat.scene));
