@@ -127,6 +127,14 @@ export function buildSustainCandidates(actor, ctx = {}) {
   const out = [];
   for (const [slug, entry] of Object.entries(readSustaining(actor))) {
     if (!entry || atCap(entry)) continue;
+    if (entry.self) { // #2490: a kineticist impulse's own effect; sustainable while that effect stands, in this combat
+      if (ctx.hasOwnEffect?.(entry) !== true || (ctx.combatId !== undefined && entry.combatId !== ctx.combatId)) continue;
+      out.push({
+        id: `sustain:${slug}`, type: "sustain", cost: 1, abilitySlug: slug, name: `${entry.actionName}: ${entry.abilityName}`, affectedCount: 0, score: 1,
+        summary: `${entry.actionName} ${entry.abilityName}: keep it going another round (${entry.roundsSustained ?? 0}${hasCap(entry) ? `/${entry.maxRounds}` : " used, no cap"}) (1 action)`,
+      });
+      continue;
+    }
     const affected = (entry.targets ?? []).filter((t) => ctx.isAffectedEnemy?.(t) !== false);
     if (!affected.length) continue;
     let summary;
@@ -174,6 +182,7 @@ export async function executeSustain(combatant, candidate, deps) {
   const entry = readSustaining(actor)[candidate.abilitySlug];
   if (!entry || atCap(entry)) return { performed: false };
   try {
+    if (entry.self) return await sustainSelf(actor, candidate, entry, deps);
     return entry.allyDesignation
       ? await sustainMarks(actor, candidate, entry, deps)
       : await sustainRefresh(actor, candidate, entry, deps);
@@ -219,6 +228,27 @@ async function sustainRefresh(actor, candidate, entry, deps) {
     text: `${entry.actionName.toLowerCase()}s ${entry.abilityName} on ${refreshed} creature${refreshed === 1 ? "" : "s"}${capNote}`,
     tone: "success",
   };
+}
+
+/** #2490: Sustains a self-flagged record. deps: { hasOwnEffect(entry), extendSelfEffect(actor, entry) -> Promise<boolean>, nextUntil() }.
+ * A gone effect ends the record; a failed or throwing extender keeps it (and spends nothing); the cap ends it after the round counts. */
+async function sustainSelf(actor, candidate, entry, deps) {
+  if (deps.hasOwnEffect?.(entry) !== true) {
+    await recordSustaining(actor, candidate.abilitySlug, null);
+    return { performed: false };
+  }
+  let extended = false;
+  try {
+    extended = (await deps.extendSelfEffect?.(actor, entry)) === true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2490: extending ${entry.abilityName} failed:`, err?.message);
+  }
+  if (!extended) return { performed: false };
+  const next = { ...entry, roundsSustained: (entry.roundsSustained ?? 0) + 1, until: deps.nextUntil?.() ?? entry.until ?? null };
+  const atLimit = hasCap(entry) && next.roundsSustained >= entry.maxRounds;
+  await recordSustaining(actor, candidate.abilitySlug, atLimit ? null : next);
+  const capNote = atLimit ? "; that was the last allowed round" : "";
+  return { performed: true, text: `sustains ${entry.abilityName} (round ${next.roundsSustained}${hasCap(entry) ? ` of ${entry.maxRounds}` : ""})${capNote}`, tone: "success" };
 }
 
 async function sustainMarks(actor, candidate, entry, deps) {

@@ -9,6 +9,7 @@ import { featGatingTraits, targetedActionUsable } from "./combat-leaves.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
 import { MODULE_ROLLED_FLAG } from "./module-roll-marker.mjs";
 import { isOverflowImpulseItem, overflowAvailable } from "./kinetic-overflow.mjs"; // #2915
+import { impulseSustainEntryFor, recordImpulseUse } from "./impulse-sustain.mjs"; // #2490
 import {
   CLEAR_AS_AIR_SLUG, CLEAR_AS_AIR_EFFECT_SLUG, CLEAR_AS_AIR_LAST_USE_FLAG,
   conditionForUse, onHostileAction, clearAsAirEffectSource, clearAsAirNote,
@@ -68,12 +69,14 @@ export async function executeClearAsAirFeat(combat, combatant, candidate) {
   const initiative = Number.isFinite(combatant.initiative) ? combatant.initiative : null;
   const source = clearAsAirEffectSource({ condition, expiry: NEXT_TURN_END, level: actor.level, now, name: item.name });
   if (initiative !== null) source.system.start = { value: now, initiative };
+  let created;
   try {
-    await actor.createEmbeddedDocuments("Item", [source]);
+    created = await actor.createEmbeddedDocuments("Item", [source]);
   } catch (err) {
     console.error(`${MODULE_ID} | #2167: applying Clear as Air failed:`, err?.message ?? err);
     return { performed: false };
   }
+  await recordImpulseUse(actor, combat, combatant, item, impulseSustainEntryFor(item), created?.[0]); // #2490: the Sustain record
   try {
     await actor.setFlag(MODULE_ID, CLEAR_AS_AIR_LAST_USE_FLAG, now);
   } catch (err) {

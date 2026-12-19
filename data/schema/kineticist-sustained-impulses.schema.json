@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "kineticist-sustained-impulses.json (#2490)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "maxRounds",
+        "effectSlug",
+        "endsOnHostileAction",
+        "reuseWindowSeconds",
+        "reviewer",
+        "approvedBy",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "maxRounds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "effectSlug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "endsOnHostileAction": {
+          "type": "boolean"
+        },
+        "reuseWindowSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

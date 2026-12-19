@@ -590,6 +590,8 @@ the save, takes one typed `DamageRoll` and the degree's conditions); the core ha
 
 #2915 models the overflow trait for an agent-controlled kineticist. `kinetic-overflow.mjs` (imports `combat-primitives.mjs`'s `findFeatItem` and `kinetic-state.mjs`; imported by `clear-as-air-feat.mjs` and `dungeon-combat.mjs`) holds the once-per-round `overflowRound` flag, the aura deactivation and `afterOverflowImpulse`, a post-action call-through in `applyAgentDecision` that reads the overflow trait from the impulse item. `kinetic-aura-unlock.mjs` (imports `clear-as-air-feat.mjs`; imported by `dungeon-combat.mjs`) is the registry of shaped-impulse probes that `computeKineticAuraEntries` concatenates, so Channel Elements counts the `conditionSelf`/`spellEffectSelf`/`conflagration` shapes the targeted builder skips.
 
+#2490 records kineticist impulse uses so Sustain can find them. `impulse-sustain.mjs` (imports `npc-prose-table.mjs`, `sustained-effects.mjs` and `combat-primitives.mjs`; imported by `clear-as-air-feat.mjs`, `combat-leaves-3.mjs`, `turn-start-feat-trigger.mjs`, `impulse-sustain-deps.mjs` and `module.mjs`) holds the reviewed table `data/kineticist-sustained-impulses.json` (hash-pinned) and `recordImpulseUse`, which writes the existing `sustaining` flag with `self: true`. `impulse-sustain-deps.mjs` (imports `impulse-sustain.mjs` and `clear-as-air-feat.mjs`; imported by `dungeon-combat.mjs`) supplies `sustainDepsFor` with the effect check and the per-impulse extender, kept apart so the executor that writes the record imports no cycle. `sustained-effects.mjs` counts a `self` record sustainable while its effect stands.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1562,6 +1564,8 @@ graph LR
     scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
+    scripts_impulse_sustain_deps_mjs["impulse-sustain-deps.mjs"]
+    scripts_impulse_sustain_mjs["impulse-sustain.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
     scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
@@ -1907,6 +1911,7 @@ graph LR
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
+    scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
@@ -2011,6 +2016,7 @@ graph LR
   scripts_clear_as_air_feat_mjs --> scripts_antagonize_mjs
   scripts_clear_as_air_feat_mjs --> scripts_module_roll_marker_mjs
   scripts_clear_as_air_feat_mjs --> scripts_kinetic_overflow_mjs
+  scripts_clear_as_air_feat_mjs --> scripts_impulse_sustain_mjs
   scripts_clear_as_air_feat_mjs --> scripts_clear_as_air_mjs
   scripts_clear_as_air_mjs --> scripts_npc_prose_table_mjs
   scripts_clear_as_air_mjs --> scripts_combat_scoped_effect_mjs
@@ -2176,6 +2182,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
+  scripts_combat_leaves_3_mjs --> scripts_impulse_sustain_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
@@ -2721,6 +2728,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_kinetic_aura_unlock_mjs
+  scripts_dungeon_combat_mjs --> scripts_impulse_sustain_deps_mjs
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
@@ -3059,6 +3067,11 @@ graph LR
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_combat_scoped_effect_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_impulse_sustain_deps_mjs --> scripts_impulse_sustain_mjs
+  scripts_impulse_sustain_deps_mjs --> scripts_clear_as_air_feat_mjs
+  scripts_impulse_sustain_mjs --> scripts_npc_prose_table_mjs
+  scripts_impulse_sustain_mjs --> scripts_sustained_effects_mjs
+  scripts_impulse_sustain_mjs --> scripts_combat_primitives_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
   scripts_instant_backup_mjs --> scripts_npc_reactions_mjs
@@ -3170,6 +3183,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_fire_abilities_mjs
   scripts_module_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_module_mjs --> scripts_npc_skill_reactions_mjs
+  scripts_module_mjs --> scripts_impulse_sustain_mjs
   scripts_module_mjs --> scripts_npc_skill_reaction_rolls_mjs
   scripts_module_mjs --> scripts_player_reactions_mjs
   scripts_module_mjs --> scripts_dungeon_runner_mjs
@@ -3288,6 +3302,8 @@ graph LR
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
@@ -3667,6 +3683,7 @@ graph LR
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
+  scripts_turn_start_feat_trigger_mjs --> scripts_impulse_sustain_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_unleash_psyche_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs

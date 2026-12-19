@@ -424,6 +424,7 @@ import {
 } from "./antagonize.mjs";
 import { computeClearAsAirEntries, executeClearAsAirFeat, afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
 import { shapedUnlocks } from "./kinetic-aura-unlock.mjs"; // #2915
+import { selfSustainDeps } from "./impulse-sustain-deps.mjs"; // #2490
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { blastEntries, executeElementalBlast } from "./elemental-blast.mjs"; // #2494
@@ -16059,6 +16060,7 @@ function sustainDepsFor(combat, combatant) {
     alliesInView: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted),
     extendMark: (target, t, entry, designated) => extendSustainedMark(combat, combatant, target, t, entry, designated),
     whisper: whisperGmContent,
+    ...selfSustainDeps(combatant.actor, combat), // #2490: a self-flagged record's effect check and extender
   };
 }
 

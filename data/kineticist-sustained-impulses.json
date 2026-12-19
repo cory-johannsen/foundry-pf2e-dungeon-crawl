@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "note": "#2490: reviewed kineticist impulses whose own effect an agent may Sustain, each pinned to its item by descriptionHash (npc-prose-table.mjs); a changed text drops the row. Authored from the real pf2e 8.7.2 text. The record the use writes is the existing sustaining flag with self: true (scripts/impulse-sustain.mjs).",
+  "entries": [
+    {
+      "key": "clear-as-air",
+      "name": "Clear as Air",
+      "descriptionHash": "08e33095d4f6be",
+      "maxRounds": null,
+      "effectSlug": "effect-clear-as-air",
+      "endsOnHostileAction": true,
+      "reuseWindowSeconds": 600,
+      "reviewer": "Clear as Air (kineticist level 6, 2 actions), pf2e 8.7.2: \"You become Invisible until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed.\" The text gives no round cap (maxRounds null). Using it again within 10 minutes makes you Concealed instead of Invisible (#2167 decides that and owns the world-time flag; this row only names the window). The level 10 and 16 softening of the hostile-action rule is #2167's lifecycle and is not repeated here. The record is the sustaining flag with self: true; Sustain moves the effect to the end of the kineticist's next turn through extendClearAsAir.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2490#issuecomment-7872952855",
+      "fixture": { "name": "Clear as Air", "descriptionHash": "08e33095d4f6be" }
+    }
+  ]
+}
