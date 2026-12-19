@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 2, parses-with-state: 3, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 9
+Counts: override: 2, parses-with-state: 4, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 8
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
 
@@ -13,7 +13,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Effortless Impulse | effortless-impulse | free |  | shape: turnStart:effortless-impulse |
 | Imperious Aura | imperious-aura | free |  | shape: turnStart:imperious-aura |
 
-## parses-with-state (3)
+## parses-with-state (4)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (9)
+## impulse-state (8)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |

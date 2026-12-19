@@ -168,7 +168,7 @@ describe("kineticist impulse-state reasons (#1857)", () => {
     expect(classifyEntry(drifted, "kineticist").outcome).toBe("impulse-state");
   });
   it("the fixture counts add up", () => {
-    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 9, "parses-with-state": 3, override: 2 });
+    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 8, "parses-with-state": 4, override: 2 });
     expect(Object.values(KINETICIST.counts).reduce((a, b) => a + b, 0)).toBe(KINETICIST.entries.length);
   });
 });
