@@ -10,6 +10,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { troopTokens, segmentViews } from "./troop-segments.mjs"; // #2530
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -2421,15 +2422,18 @@ export function creaturesInEmanation(combat, combatant, params) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const squares = Math.floor(params.area.distanceFeet / gridDistanceFt);
   const descriptor = { targetFilter: params.subjectFilter };
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      c.id !== combatant.id &&
-      !c.isDefeated &&
-      c.token &&
-      chebyshevSquares(combatant.token, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, combatant.token, c.token) &&
-      !npcAbilityExcludesTarget(descriptor, c.actor),
-  );
+  // #2530: "affects all segments in range (make any checks or saves separately for each segment)": the area reaches
+  // from every segment of a troop user and catches each segment of a troop target on its own.
+  const sources = troopTokens(combatant);
+  const inReach = (token) =>
+    sources.some((s) => chebyshevSquares(s, token, gridSize) <= squares + REACH_EPSILON && hasLineOfSight(combat, s, token));
+  const out = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.id === combatant.id || c.isDefeated || !c.token) continue;
+    const caught = segmentViews(c).filter((v) => v.token && inReach(v.token));
+    if (caught.length && !npcAbilityExcludesTarget(descriptor, c.actor)) out.push(...caught);
+  }
+  return out;
 }
 
 /** #1063: the live creatures (friend or foe) whose footprint is within a
@@ -2441,15 +2445,17 @@ export function creaturesInShapeAt(combat, center, { feet, exclude = [] }) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const squares = Math.floor(feet / gridDistanceFt);
   const skip = new Set(exclude);
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      !c.isDefeated &&
-      c.token &&
-      !skip.has(c.id) &&
-      !skip.has(c.token.id) &&
-      chebyshevSquares(center, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, center, c.token),
-  );
+  const out = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.isDefeated || !c.token || skip.has(c.id)) continue;
+    // #2530: each segment of a troop is tested (and returned) on its own
+    for (const v of segmentViews(c)) {
+      const token = v.token;
+      if (!token || skip.has(token.id)) continue;
+      if (chebyshevSquares(center, token, gridSize) <= squares + REACH_EPSILON && hasLineOfSight(combat, center, token)) out.push(v);
+    }
+  }
+  return out;
 }
 
 /** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
