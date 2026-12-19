@@ -632,6 +632,7 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 #2490 records kineticist impulse uses so Sustain can find them. `impulse-sustain.mjs` (imports `npc-prose-table.mjs`, `sustained-effects.mjs` and `combat-primitives.mjs`; imported by `clear-as-air-feat.mjs`, `combat-leaves-3.mjs`, `turn-start-feat-trigger.mjs`, `impulse-sustain-deps.mjs` and `module.mjs`) holds the reviewed table `data/kineticist-sustained-impulses.json` (hash-pinned) and `recordImpulseUse`, which writes the existing `sustaining` flag with `self: true`. `impulse-sustain-deps.mjs` (imports `impulse-sustain.mjs` and `clear-as-air-feat.mjs`; imported by `dungeon-combat.mjs`) supplies `sustainDepsFor` with the effect check and the per-impulse extender, kept apart so the executor that writes the record imports no cycle. `sustained-effects.mjs` counts a `self` record sustainable while its effect stands.
 
 #2863 adds `flat-check-probe.mjs`, a read-only live-verification probe (`api.probeLightFlatCheck`, registered in `module.mjs`): it reports why the pre-Strike light flat check is or is not due for an attacker and target (setting, scene darkness, the attacker's senses, the target's light, the DC) and, with `run: true`, calls the real `lightFlatCheckMisses` so a verifier can reach the owner's dice prompt without racing the AI service. It imports `light-adapter.mjs`, `light-model.mjs`, `combat-leaves.mjs` and `roll-for-actor.mjs`; nothing imports it but `module.mjs`.
+#2691 adds `demoralize-on-hit.mjs`, a pure helper (`applyDemoralizeOnHit`) for the free Demoralize of Terrifying Charge: after the move executor's Strike (`dungeon-combat.mjs`, one call-through line and a small `demoralizeOnHitDeps()` that reuses `runManeuverCheck`, `applyManeuverOutcome` and the Demoralize immunity window) a hit attempts it, a miss, an immune target or a check with no result does not. `npc-move-parse.mjs` reads the five reviewed texts (`REVIEWED_RIDER_HASHES`, id `terrifying-charge`) into `plan.demoralizeOnHit`. The helper imports nothing.
 
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
@@ -1563,6 +1564,7 @@ graph LR
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
+    scripts_demoralize_on_hit_mjs["demoralize-on-hit.mjs"]
     scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
     scripts_diabolic_impalement_mjs["diabolic-impalement.mjs"]
     scripts_dispelling_spellstrike_mjs["dispelling-spellstrike.mjs"]
@@ -2665,6 +2667,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
+  scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
   scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs

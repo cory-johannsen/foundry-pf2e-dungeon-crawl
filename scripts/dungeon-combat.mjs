@@ -130,6 +130,7 @@ import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
 import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
+import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
@@ -8244,6 +8245,15 @@ function fatedDuelDeps() {
   };
 }
 
+/** #2691: the injected steps of Terrifying Charge's free Demoralize (demoralize-on-hit.mjs): the existing Demoralize check and outcome, no action and no MAP. */
+function demoralizeOnHitDeps() {
+  return {
+    immune: (combat, user, target) => immuneToDemoralize(target.actor) || (game.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, user.id, target.id),
+    check: (_combat, user, target) => withDialogsSuppressed(() => runManeuverCheck("demoralize", user, target, {})),
+    apply: (combat, user, target, outcome) => applyManeuverOutcome("demoralize", combat, user, target, outcome, MANEUVER_DEFS.demoralize?.skill),
+  };
+}
+
 /** #2229: the module's combat helpers giant-ant-army.mjs takes through its deps bag (it imports nothing from this file). */
 function armyDeps() {
   return {
@@ -9368,6 +9378,8 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       });
       if (saved.note) riders.push(saved.note);
     }
+    const dem = await applyDemoralizeOnHit(combat, combatant, target, outcome, plan, demoralizeOnHitDeps()); // #2691
+    if (dem.note) riders.push(dem.note);
   } catch (err) {
     console.error(`${MODULE_ID} | #1038: trailing effects failed:`, err.message);
     riders.push("trailing effect failed");
