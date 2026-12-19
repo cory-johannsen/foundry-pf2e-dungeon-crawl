@@ -120,13 +120,13 @@ Type branches: the mover is the creature versus the warden; creature newly insid
 - Modify: `scripts/module.mjs` (the import, `safeRegister("registerAuraEnterHooks", ...)` beside ~1577, and `await runAuraEnterTurnEvents(combat, changes, AURA_ENTER_CORE)` beside ~1489), `scripts/dungeon-combat.mjs` (**one line only:** `export const AURA_ENTER_CORE = Object.freeze({ rollNpcAbilitySave, applyConditionWithReactions, scheduleConditionRemoval, recordNpcAbilityExpiry, removeTrackedCondition, pf2eDistanceFeet, auraCenterOf, isModuleCombat, isActiveGmClient, whisperGmContent });`), `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/npc-aura-enter-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): module load, the two hooks in order, a turn change; expects the entry save, the marker and the end-of-turn re-save. FAIL while any wiring is absent.
-- [ ] **Step 2: Add the hooks file and the three one-line edits.**
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-wiring.test.mjs tests/npc-aura-enter-held.test.mjs tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-enter-shipped.test.mjs` and the neighbours `tests/npc-aura-save.test.mjs tests/dungeon-combat-aura-own-save.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** run `update-architecture-docs` (two new `scripts/` files, new imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): module load, the two hooks in order, a turn change; expects the entry save, the marker and the end-of-turn re-save. FAIL while any wiring is absent.
+- [x] **Step 2: Add the hooks file and the three one-line edits.**
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/npc-aura-enter-wiring.test.mjs tests/npc-aura-enter-held.test.mjs tests/npc-aura-enter-entry.test.mjs tests/npc-aura-enter-table.test.mjs tests/npc-aura-enter-shipped.test.mjs` and the neighbours `tests/npc-aura-save.test.mjs tests/dungeon-combat-aura-own-save.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** run `update-architecture-docs` (two new `scripts/` files, new imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Warden of Oceans and Rivers in a fight, a PC walking into the aura: one Will DC 45 save on entry; a failure leaves Dazzled and the pull line; a critical failure keeps Dazzled while inside, repeats the pull line at the creature's turn start, and a passed end-of-turn save lifts it; a success blocks a second roll for 24 hours of world time; with an `Effect: All Are One` the aura reaches 10 feet further. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2545: wire the Maelstrom aura`).
+- [x] **Step 7: Commit** (`#2545: wire the Maelstrom aura`).
 
 ---
 

@@ -14175,6 +14175,7 @@ const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRec
 
 /** #2271: the collaborators blindheim-light.mjs needs (exported: module.mjs registers its updateToken hook with them). */
 export const BLINDHEIM_CORE = Object.freeze({ rollSaveDetailed: rollNpcAbilitySaveDetailed, applyDegree: applyNpcAbilityDegree, applyConditionWithReactions, pf2eDistanceFeet, actionItemSlug, featGatingTraits, postUsage: postNpcSelfUsage, whisperGm: whisperGmContent, actionItems: actorActionItems });
+export const AURA_ENTER_CORE = Object.freeze({ rollNpcAbilitySave, applyConditionWithReactions, scheduleConditionRemoval, recordNpcAbilityExpiry, removeTrackedCondition, pf2eDistanceFeet, auraCenterOf, isModuleCombat, isActiveGmClient, whisperGmContent }); // #2545: npc-aura-enter-hooks.mjs
 
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({

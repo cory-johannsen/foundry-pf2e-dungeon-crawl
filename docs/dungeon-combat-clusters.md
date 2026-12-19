@@ -8,17 +8,17 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,701 |
-| top-level symbols | 1,236 | 337 |
-| exported symbols (declaration lines starting `export`) | 437 | 146 |
+| file size (lines) | 33,050 | 16,702 |
+| top-level symbols | 1,236 | 338 |
+| exported symbols (declaration lines starting `export`) | 437 | 147 |
 | module-level state bindings | 48 | 11 |
-| strongly connected components | 1,180 (largest 49, next 7) | 274 (largest 68, next 8) |
+| strongly connected components | 1,180 (largest 49, next 7) | 275 (largest 68, next 8) |
 | layers | 23 (layer 0: 357) | 16 (layer 0: 22) |
 
 ## Findings for the owner
 
-- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 262 of 337 symbols (78%). The 13 bands are tangled: one 68-symbol component spans 8 of them.
-- **A layer-ordered extraction works.** The 60 symbols (18%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (277 symbols) stay as the orchestration core until last, or are split by the owner's call.
+- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 262 of 338 symbols (78%). The 13 bands are tangled: one 68-symbol component spans 8 of them.
+- **A layer-ordered extraction works.** The 61 symbols (18%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (277 symbols) stay as the orchestration core until last, or are split by the owner's call.
 - **State.** 11 module-level bindings; those referenced from two or more bands are marked shared in the state table and must move with their readers and writers.
 
 ## Strongly connected components of more than one symbol
@@ -37,7 +37,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 | 2 | 11 |
 | 3 | 6 |
 | 4 | 3 |
-| 5 | 9 |
+| 5 | 10 |
 | 6 | 4 |
 | 7 | 69 |
 | 8 | 97 |
@@ -60,19 +60,19 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 2 | 39 | 651 | 17 | 10 | 12% |
 | 3 | 44 | 835 | 20 | 10 | 13% |
 | 4 | 47 | 872 | 23 | 10 | 14% |
-| 5 | 56 | 1008 | 30 | 10 | 17% |
-| 6 | 60 | 1138 | 31 | 10 | 18% |
-| 7 | 129 | 3236 | 60 | 10 | 38% |
-| 8 | 225 | 6181 | 86 | 10 | 67% |
-| 9 | 285 | 8069 | 108 | 11 | 85% |
-| 10 | 309 | 8738 | 125 | 11 | 92% |
-| 11 | 320 | 9999 | 133 | 11 | 95% |
-| 12 | 324 | 11331 | 136 | 11 | 96% |
-| 13 | 326 | 11364 | 137 | 11 | 97% |
-| 14 | 335 | 12506 | 144 | 11 | 99% |
-| 15 | 337 | 12571 | 146 | 11 | 100% |
+| 5 | 57 | 1009 | 31 | 10 | 17% |
+| 6 | 61 | 1139 | 32 | 10 | 18% |
+| 7 | 130 | 3237 | 61 | 10 | 38% |
+| 8 | 226 | 6182 | 87 | 10 | 67% |
+| 9 | 286 | 8070 | 109 | 11 | 85% |
+| 10 | 310 | 8739 | 126 | 11 | 92% |
+| 11 | 321 | 10000 | 134 | 11 | 95% |
+| 12 | 325 | 11332 | 137 | 11 | 96% |
+| 13 | 327 | 11365 | 138 | 11 | 97% |
+| 14 | 336 | 12507 | 145 | 11 | 99% |
+| 15 | 338 | 12572 | 147 | 11 | 100% |
 
-The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **60 symbols (18%) and 1138 lines** and depend on nothing above them; layer 7 upward holds 277 symbols and 11433 lines, the orchestration the component ties together.
+The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols (18%) and 1139 lines** and depend on nothing above them; layer 7 upward holds 277 symbols and 11433 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -88,7 +88,7 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **60 symbols
 | strike-move-planning | strike and move planning, carry, stride, trample, posture | 33 | 1103 | 4 | 1 | 12 | 9 |
 | executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 36 | 1060 | 17 | 0 | 14 | 18 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 22 | 1216 | 3 | 1 | 31 | 3 |
-| summoning-own-state | summoning, own-state, purge, corpses and souls | 53 | 1123 | 18 | 1 | 25 | 35 |
+| summoning-own-state | summoning, own-state, purge, corpses and souls | 54 | 1124 | 19 | 1 | 25 | 35 |
 | feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 17 | 1156 | 7 | 0 | 29 | 9 |
 | sustained-effects | sustained effects and compulsion | 4 | 651 | 2 | 0 | 37 | 2 |
 
@@ -169,7 +169,7 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 | 6 | agent-turns | 2 | 19 | 0 | 2 | - | 0 |
 | 7 | strike-move-planning | 1 | 3 | 0 | 1 | - | 0 |
 | 8 | executors | 6 | 76 | 0 | 5 | agent-turns (1) | 0 |
-| 9 | summoning-own-state | 6 | 116 | 0 | 5 | - | 0 |
+| 9 | summoning-own-state | 7 | 117 | 0 | 6 | - | 0 |
 | 10 | vocabulary-entries | 21 | 321 | 0 | 16 | - | 0 |
 | 11 | self-entries | 12 | 367 | 0 | 10 | vocabulary-entries (1) | 0 |
 | 12 | damage-reactions | 13 | 291 | 0 | 11 | vocabulary-entries (2) | 0 |
@@ -196,10 +196,10 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 - line 6106: `registerTurnStartFeatDeps(() => ({`
 - line 6863: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14185: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14186: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 14186: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14187: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1891-line import block, plus 20 percent: **under 2,300 lines** (from 16,701 now). The foundation's 262 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1891-line import block, plus 20 percent: **under 2,300 lines** (from 16,702 now). The foundation's 262 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

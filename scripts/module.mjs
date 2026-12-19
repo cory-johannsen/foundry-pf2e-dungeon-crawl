@@ -241,6 +241,7 @@ import {
   applyDefeatIfReducedToZero, // #2301
   mistEscapeDeps, // #2127
   BLINDHEIM_CORE, // #2271
+  AURA_ENTER_CORE, // #2545
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -301,6 +302,7 @@ import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
 import { registerBlindheimLightHook } from "./blindheim-light.mjs"; // #2271
+import { registerAuraEnterHooks, runAuraEnterTurnEvents } from "./npc-aura-enter-hooks.mjs"; // #2545
 import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
 import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
@@ -1492,6 +1494,8 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await clearMandibleFrenzyOnTurnEnd(combat, changes);
   // #2145: the creature whose turn just ended attempts the saves of the auras it ended it in (before #1344 advances lastTurnCombatantId).
   await runAuraOwnSaves(combat, changes);
+  // #2545: the Bioluminescent Maelstrom's end-of-turn re-save and turn-start pull.
+  await runAuraEnterTurnEvents(combat, changes, AURA_ENTER_CORE);
   // #1344: proximity reactions (previous combatant's end of turn, current
   // combatant's start of turn) resolve before the next AI turn plays.
   await runProximityTurnReactions(combat, changes);
@@ -1580,6 +1584,7 @@ Hooks.on("updateToken", resnapDriftedTokens);
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
 Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
 safeRegister("registerBlindheimLightHook", () => registerBlindheimLightHook(Hooks, BLINDHEIM_CORE)); // #2271: a creature enters the Blindheim's light
+safeRegister("registerAuraEnterHooks", () => registerAuraEnterHooks(Hooks, AURA_ENTER_CORE)); // #2545: a creature enters the Bioluminescent Maelstrom
 
 /** #1626: Hypnosis compels once its source actually moved -- remembered by
  * event on the sustaining record. preUpdateToken only captures the old cell. */

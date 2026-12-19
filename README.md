@@ -432,12 +432,37 @@ stack reached and the feet added.
 
 For the owner to review: every use is its own effect with its own minute (the system's own model for this effect), so a stack
 drops off when its own minute ends; the design spec described one effect that refreshes to a full minute on each use. The
-Bioluminescent Maelstrom aura itself is **not modelled** (#2545): the system adds 10 feet per effect to the aura's radius
-value (`flags.system.bioluminescentMaelstrom.radius`), but nothing in the module reads it, so the area half has no effect in
-play until that ticket lands, and the card says so. The effects are counted by the module's own `gatedSelfEffect` marker or by
+Bioluminescent Maelstrom aura is modelled by #2545 (below): the system adds 10 feet per effect to the aura's radius
+value (`flags.system.bioluminescentMaelstrom.radius`), and the aura check reads it. The effects are counted by the module's own `gatedSelfEffect` marker or by
 the compendium source (a same-named effect from somewhere else is not counted). This shares the "once per round" rule with
 Wallow: the once-per-turn and once-per-round abilities of the gated self table are limited by the module's recharge, never by
 the item's use counter.
+
+### Bioluminescent Maelstrom (Warden of Oceans and Rivers, #2545)
+
+In a module combat, when a creature newly enters the warden's aura (30 feet, plus 10 per All Are One effect the system adds to
+`flags.system.bioluminescentMaelstrom.radius`), the module rolls its Will save against DC 45 on the GM's client and posts a card.
+"Newly" is judged by the token's position before and after each move (either token may be the mover: the warden walking onto a
+creature counts; the warden never rolls for itself), and a creature rolls once per entry, not on every move inside. The aura is
+read from the warden's own item text (the row only applies to the reviewed text, DC 45 and 30 feet).
+
+- **Success or critical success:** nothing happens, and the creature is immune to that warden's aura for 24 hours of world time
+  (the usual "Immune" effect shows on its sheet). An immune creature skips the entry roll, the turn-start pull and the re-save.
+- **Failure:** Dazzled until the end of the creature's next turn, and a card line says it must use its first action on its next
+  turn to move as close to the warden as possible. The module does not force that move: the line is a reminder, and the marker
+  (a combat flag) is cleared when that next turn ends.
+- **Critical failure:** Dazzled for as long as the creature stays in the aura, and at the start of each of its turns in the aura
+  the pull line is posted again. At the end of its turn it rolls a new save: a success (or critical success) ends the effect and
+  gives the 24 hour immunity; any other result keeps it. The effect also ends when the creature leaves the aura (by its own move
+  or the warden's), when the warden is defeated or removed, and when the combat ends. Only the aura's own Dazzled is removed: a
+  Dazzled from another source stays.
+- **Difficult terrain:** the card ends with a note that the aura is difficult terrain. The module draws no terrain layer;
+  movement cost is whatever the system applies.
+
+Readings the module makes where the text is silent: a creature already inside when combat starts rolls only after it leaves and
+re-enters; a creature that crosses the aura during a move without ending inside is not caught; the failure's "for 1 round" is
+until the end of the creature's next turn (the same convention as the other aura table). If a save cannot be rolled the GM is
+whispered to apply the effect by hand.
 
 ### Commanding Shout and Raise Defenses (#2270)
 
