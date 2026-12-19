@@ -34,8 +34,46 @@
           "type": "array",
           "description": "Solid art the AI must route around, in grid cells from the map's top-left (the scene is 30 by 16 cells). Each becomes a Terrain Region at kind forbidden on the encounter scene (#1928).",
           "items": { "$ref": "#/definitions/forbiddenZone" }
+        },
+        "terrainZones": {
+          "type": "array",
+          "description": "Difficult, greater-difficult and water terrain, in grid cells from the map's top-left (#2740). Each becomes a Region on the encounter scene; none makes walls.",
+          "items": { "$ref": "#/definitions/terrainZone" }
         }
       }
+    },
+    "terrainZone": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "x", "y", "w", "h"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["difficult", "greater-difficult", "water"] },
+            "depth": { "enum": ["shallow", "deep"], "description": "Water only." },
+            "x": { "type": "number", "minimum": 0 },
+            "y": { "type": "number", "minimum": 0 },
+            "w": { "type": "number", "exclusiveMinimum": 0 },
+            "h": { "type": "number", "exclusiveMinimum": 0 },
+            "note": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "points"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["difficult", "greater-difficult", "water"] },
+            "depth": { "enum": ["shallow", "deep"], "description": "Water only." },
+            "points": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } }
+            },
+            "note": { "type": "string" }
+          }
+        }
+      ]
     },
     "forbiddenZone": {
       "oneOf": [

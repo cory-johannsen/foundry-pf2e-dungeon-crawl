@@ -3,7 +3,7 @@
  * Foundry-bound; the pure map/edge helpers live in encounter-maps.mjs.
  */
 import { MODULE_ID } from "./cover-items.mjs";
-import { buildForbiddenRegionData, buildZoneWallData } from "./encounter-maps.mjs";
+import { buildForbiddenRegionData, buildTerrainZoneRegionData, buildZoneWallData } from "./encounter-maps.mjs";
 import { isOutdoorMap } from "./environments.mjs";
 import { BASELINE_THRESHOLDS } from "./light-model.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
@@ -158,6 +158,31 @@ export async function createForbiddenRegions(scene, map, { behaviorRegistered } 
 }
 
 /**
+ * #2740: the map's terrain zones (difficult, greater-difficult, water) as Regions, in one call. A zone whose behaviour type is not
+ * registered on this world (the module's Terrain type, or the system's environmentFeature) is skipped and named in the log; the
+ * rest are created. Returns how many were created; never throws.
+ */
+export async function createTerrainZoneRegions(scene, map, { registeredTypes } = {}) {
+  try {
+    const terrainType = `${MODULE_ID}.terrain`;
+    const data = buildTerrainZoneRegionData(map, { gridSize: GRID, terrainBehaviorType: terrainType, moduleId: MODULE_ID });
+    if (!data.length) return 0;
+    const models = registeredTypes ?? globalThis.CONFIG?.RegionBehavior?.dataModels ?? {};
+    const has = (type) => (Array.isArray(models) ? models.includes(type) : !!models[type]);
+    const usable = data.filter((d) => d.behaviors.every((b) => has(b.type)));
+    for (const type of new Set(data.flatMap((d) => d.behaviors.map((b) => b.type)).filter((t) => !has(t)))) {
+      console.error(`pf2e-dungeon-crawl | #2740: map ${map?.id}: the ${type} Region behavior is not registered; its terrain zone(s) were not created`);
+    }
+    if (!usable.length) return 0;
+    const made = await scene.createEmbeddedDocuments("Region", usable);
+    return Array.from(made ?? []).length;
+  } catch (err) {
+    console.error(`pf2e-dungeon-crawl | #2740: map ${map?.id}: the terrain-zone Regions could not be created`, err);
+    return 0;
+  }
+}
+
+/**
  * #2414: real Foundry walls along each forbidden zone's outline (zones with `walls: false` make none), created in one call.
  * Returns how many were created; never throws: a failure is logged and the scene and its Regions are used as before.
  */
@@ -177,6 +202,7 @@ export async function createZoneWalls(scene, map) {
 export async function createEncounterScene(args = {}) {
   const scene = await createSceneDocument(args);
   await createForbiddenRegions(scene, args.map);
+  await createTerrainZoneRegions(scene, args.map); // #2740
   await createZoneWalls(scene, args.map);
   return scene;
 }

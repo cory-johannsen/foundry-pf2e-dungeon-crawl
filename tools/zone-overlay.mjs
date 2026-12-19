@@ -67,6 +67,23 @@ export function zoneOverlaySvg(map, { width, height, gridSize = 64 } = {}) {
     }
     parts.push(`<text class="label" x="${n(lx + 3)}" y="${n(ly + 13)}" font-family="sans-serif" font-size="12" fill="#fff" stroke="#000" stroke-width="0.6">${i}${z.note ? `: ${esc(z.note)}` : ""}</text>`);
   });
+  // #2740: terrain zones, drawn after the forbidden ones: difficult amber, greater-difficult rust, shallow water light blue, deep water navy.
+  const terrain = Array.isArray(map?.terrainZones) ? map.terrainZones : [];
+  terrain.forEach((z, i) => {
+    const color = z.zoneKind === "water" ? (z.depth === "deep" ? "#1d4a8a" : "#6fb1e8") : z.zoneKind === "greater-difficult" ? "#a14a1e" : "#b8862b";
+    const style = `fill="${color}" fill-opacity="0.4" stroke="${color}" stroke-width="2"`;
+    let lx;
+    let ly;
+    if (z.kind === "polygon") {
+      parts.push(`<polygon class="terrain-zone" ${style} points="${z.points.map(([x, y]) => `${n(cx(x))},${n(cy(y))}`).join(" ")}"/>`);
+      const top = z.points.reduce((a, p) => (p[1] < a[1] || (p[1] === a[1] && p[0] < a[0]) ? p : a));
+      [lx, ly] = [cx(top[0]), cy(top[1])];
+    } else {
+      parts.push(`<rect class="terrain-zone" ${style} x="${n(cx(z.x))}" y="${n(cy(z.y))}" width="${n(cx(z.w))}" height="${n(cy(z.h))}"/>`);
+      [lx, ly] = [cx(z.x), cy(z.y)];
+    }
+    parts.push(`<text class="label" x="${n(lx + 3)}" y="${n(ly + 13)}" font-family="sans-serif" font-size="12" fill="#fff" stroke="#000" stroke-width="0.6">T${i}: ${esc(z.zoneKind)}${z.depth ? ` ${esc(z.depth)}` : ""}${z.note ? `: ${esc(z.note)}` : ""}</text>`);
+  });
   parts.push("</svg>");
   return parts.join("");
 }
@@ -113,7 +130,7 @@ async function main() {
     const buf = await renderOverlay(map, { imagePath, fit: opts.fit, outWidth: opts.width });
     const file = join(opts.out, `${id}.jpg`);
     await sharp(buf).toFile(file);
-    console.log(`${id}: ${map.forbiddenZones.length} zone(s) -> ${file}`);
+    console.log(`${id}: ${map.forbiddenZones.length} forbidden zone(s), ${map.terrainZones.length} terrain zone(s) -> ${file}`);
   }
 }
 
