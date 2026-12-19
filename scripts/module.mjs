@@ -242,6 +242,7 @@ import {
   mistEscapeDeps, // #2127
   BLINDHEIM_CORE, // #2271
   AURA_ENTER_CORE, // #2545
+  WALL_OF_FIRE_CORE, // #1991
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -303,6 +304,8 @@ import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
 import { registerBlindheimLightHook } from "./blindheim-light.mjs"; // #2271
 import { registerAuraEnterHooks, runAuraEnterTurnEvents } from "./npc-aura-enter-hooks.mjs"; // #2545
+import { registerWallOfFireHooks } from "./wall-of-fire-execute.mjs"; // #1991
+import { loadWallTable } from "./wall-of-fire.mjs"; // #1991
 import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
 import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
@@ -851,6 +854,7 @@ Hooks.once("ready", async () => {
 Hooks.once("ready", registerDungeonActionSocket);
 // #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
 Hooks.once("ready", () => loadFireTable());
+Hooks.once("ready", () => loadWallTable()); // #1991: the AI Wall of Fire row
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
 Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry
 Hooks.once("ready", () => loadImpulseSustainTable()); // #2490: the reviewed kineticist impulses whose own effect may be Sustained
@@ -1588,6 +1592,7 @@ Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, cha
 Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
 safeRegister("registerBlindheimLightHook", () => registerBlindheimLightHook(Hooks, BLINDHEIM_CORE)); // #2271: a creature enters the Blindheim's light
 safeRegister("registerAuraEnterHooks", () => registerAuraEnterHooks(Hooks, AURA_ENTER_CORE)); // #2545: a creature enters the Bioluminescent Maelstrom
+safeRegister("registerWallOfFireHooks", () => registerWallOfFireHooks(Hooks, WALL_OF_FIRE_CORE)); // #1991: a creature crosses a Wall of Fire
 
 /** #1626: Hypnosis compels once its source actually moved -- remembered by
  * event on the sustaining record. preUpdateToken only captures the old cell. */

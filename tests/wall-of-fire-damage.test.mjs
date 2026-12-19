@@ -155,6 +155,11 @@ describe('crossing', () => {
     await cross(w, w.foes[2], pre(7, 3), core);
     expect(core.applyBasicSaveDamage).not.toHaveBeenCalled();
   });
+  it('a defeated creature moving across takes none', async () => {
+    const w = await world({ enemies: [['dead', 9, 3, { defeated: true }]] });
+    const core = await cross(w, w.foes[0], pre(5, 3));
+    expect(core.applyBasicSaveDamage).not.toHaveBeenCalled();
+  });
   it('a teleport takes none', async () => {
     const w = await world({ enemies: [['mv', 9, 3]] });
     const core = await cross(w, w.foes[0], pre(5, 3), wallCore(w), { teleport: true });

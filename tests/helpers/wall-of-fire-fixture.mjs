@@ -78,14 +78,14 @@ export function innateEntry(spell, cast = vi.fn(async () => {})) {
  * A fight: `caster` at (5,5) (an NPC with the spell), `enemies` and `allies` as [id, gx, gy] lists. The scene is 30 x 15 squares and holds a live-shaped Region collection.
  * Returns the pieces; `combat.combatants` is the caster first.
  */
-export function wallWorld({ enemies = [["e1", 9, 4], ["e2", 9, 6]], allies = [], spell = realWallSpell(), casterAt = [5, 5], actionsRemaining = 3, live = false } = {}) {
+export function wallWorld({ enemies = [["e1", 9, 4], ["e2", 9, 6]], allies = [], spell = realWallSpell(), casterAt = [5, 5], actionsRemaining = 3, live = false, picks = [] } = {}) {
   const caster = creature("caster", casterAt[0], casterAt[1], -1);
   const entry = innateEntry(spell);
   caster.actor.spellcasting = live ? Object.assign(new Collection(entry), {}) : { contents: [entry] };
   caster.actor.level = 9;
   const foes = enemies.map(([id, gx, gy, opts]) => creature(id, gx, gy, 1, opts));
   const friends = allies.map(([id, gx, gy, opts]) => creature(id, gx, gy, -1, opts));
-  const combat = makeCombat(caster, [...foes, ...friends], { picks: [], actionsRemaining, width: 30 });
+  const combat = makeCombat(caster, [...foes, ...friends], { picks, actionsRemaining, width: 30 });
   combat.scene.height = 15 * G;
   combat.turns = [caster, ...foes, ...friends];
   combat.getCombatant = (id) => combat.combatants.find((c) => c.id === id);

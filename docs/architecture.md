@@ -590,6 +590,11 @@ catches the most foes and no ally, the #915 convention) and the executor (`execu
 the save, takes one typed `DamageRoll` and the degree's conditions); the core hands it its collaborators in the frozen `AREA_DEGREE_CORE`.
 #2390 adds `npc-coupled-conditions.mjs`, an import-free leaf of pure helpers for the #1613 reviewed save-override table (`npc-save-overrides-table.mjs`, which gained `while:<condition>` durations, a per-condition `requiresTrait`/`excludesTrait` gate and a per-degree `after` rider). `actorTraitSet` reads an actor's traits on both live shapes (a prepared actor's Set, source data's Array) and reports null when unreadable; `conditionsForTarget` drops a gated condition unless its gate is met (unreadable traits fail closed: the ungated base still applies); `withThenConditions` and `applyRiderConditions` carry the `after` rider on the tracked expiry entry. `dungeon-combat.mjs` calls `conditionsForTarget` and `withThenConditions` from `applyNpcAbilityDegree`; `combat-leaves.mjs`'s `removeTrackedCondition` calls `applyRiderConditions` once the condition ends. The leaf imports nothing, so neither caller gains a cycle.
 
+#1991 adds the AI's straight-line Wall of Fire. `wall-of-fire.mjs` is pure (imports `npc-prose-table.mjs` for the `descriptionHash` pin and `prose-zones.mjs` for `pointInPolygon`): the reviewed table `data/npc-wall-of-fire-table.json` (schema `data/schema/npc-wall-of-fire-table.schema.json`; the text has no saving throw, so the row's `save` is null), the footprint, `inWall`/`crossesWall`, the damage formula and `bestWallLine`, the compass-aligned placement search. `wall-of-fire-execute.mjs` (imports `combat-primitives.mjs`, `spell-region.mjs` and `agent-candidates.mjs` for the uses and slot checks, and `wall-of-fire.mjs`; imported by `dungeon-combat.mjs` and `module.mjs`) offers the feat-vocabulary kind `wallOfFire`, casts through the injected `WALL_OF_FIRE_CORE`, builds its own polygon Region (the module's `spellRegion` flag, so the existing sweep and combat-end removal delete it, plus the `wallOfFire` record) and applies the 4d6 fire damage at a creature's turn start (`runWallTurnStart`, called from `runSaveOutcomeTurnStart`) and on a move across the wall (`registerWallOfFireHooks`, `preUpdateToken` and `updateToken`, registered from `module.mjs`).
+
+
+#2863 adds `roll-for-actor.mjs`, an import-free helper for physical dice: `rollForActor(actor, roll, options)` replaces `await roll.evaluate()` for rolls made on behalf of an actor. For an actor owned by an online, opted-in player (told to the GM over the module socket as `physicalDice-state`) it sends the unevaluated roll as a `physicalDice-request` and returns the evaluated roll that comes back, marked `options.handRolled`; every other actor, a timeout, a closed dialog, a malformed reply or a socket error rolls digitally, once. `module.mjs` registers its two settings (both shown in the settings dialog) and the socket listener (`registerPhysicalDiceSocket`): the GM's listener takes replies and opt-in announcements and asks the players for theirs, a player's runs a `physicalDice-request` addressed to that user with their own dice configuration (`handlePlayerRequest`) and announces its `physicalDice` setting at connect and on change. `ui/physical-dice-tracker.mjs` (imports `roll-for-actor.mjs`; imported by `module.mjs`) draws the GM's "waiting for <player>'s dice" line with an Override button on the combat tracker. The roll sites migrate to it in later PRs. `roll-for-actor.mjs` imports nothing, so no site that adopts it gains a cycle.
+
 #2863 adds `roll-for-actor.mjs`, an import-free helper for physical dice: `rollForActor(actor, roll, options)` replaces `await roll.evaluate()` for rolls made on behalf of an actor. For an actor owned by an online, opted-in player (told to the GM over the module socket as `physicalDice-state`) it sends the unevaluated roll as a `physicalDice-request` and returns the evaluated roll that comes back, marked `options.handRolled`; every other actor, a timeout, a closed dialog, a malformed reply or a socket error rolls digitally, once. `module.mjs` registers its two settings (both shown in the settings dialog) and the socket listener (`registerPhysicalDiceSocket`): the GM's listener takes replies and opt-in announcements and asks the players for theirs, a player's runs a `physicalDice-request` addressed to that user with their own dice configuration (`handlePlayerRequest`) and announces its `physicalDice` setting at connect and on change. `ui/physical-dice-tracker.mjs` (imports `roll-for-actor.mjs`; imported by `module.mjs`) draws the GM's "waiting for <player>'s dice" line with an Override button on the combat tracker. The roll sites migrate to it in slices: `combat-primitives.mjs` (`rollPersistentRecovery`) and `combat-leaves.mjs` (`lightFlatCheckMisses`) import it first, then `dungeon-combat.mjs` (the Spellstrike, spellshape and area-spell damage dice of a possibly player-owned caster, one call-through each); rolls pf2e evaluates itself stay digital. `roll-for-actor.mjs` imports nothing, so no site that adopts it gains a cycle.
 
 #2397 adds Powerful Dive (the Wyvern, Bloom Wyvern, Bloodwing and Minognos-Ushad) and tightens Punishing Momentum's gate. `npc-powerful-dive.mjs` (pure; imports only `npc-prose-table.mjs` and `npc-trample.mjs`'s `sizeAtMost`) holds the reviewed table (`data/npc-powerful-dive.json`, hash-pinned, with a JSON schema), its validator, loader and matcher, `diveDescriptor` (a `shieldWallDescriptor`-shaped fly-then-claw-Strike move descriptor whose plan carries `dive`), `divePlanProblem` (the enemy must be the carrier's size or smaller; forward 20 ft as net distance and descend 10 ft read off the carrier's token elevation minus the target's, because the module has one fly height and no planned-path elevations), `applyDiveOnHit` (the free Grab, the default, or Prone) and `landDiver`. `npc-powerful-dive-execute.mjs` gathers the live inputs (the carrier's Punishing Momentum item, the creatures it holds through `heldCreaturesOf`, `applyGrabOnHit`) for one call-through line in `executeNpcMoveStrike`. `npcMoveDescriptorFor` and `planNpcMove` in `combat-leaves-4.mjs` each gain one call; the dive result's `grabbedIds` reach the creature event (`creature-events.mjs`), and `usedAbilityRecently` takes `target: "held"` (`npcSelfRequirementHolds` passes the held ids) so the four Punishing Momentum rows are offered only for a creature the dive Grabbed and the carrier still holds.
@@ -1815,6 +1820,8 @@ graph LR
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
     scripts_vool_stake_pick_mjs["vool-stake-pick.mjs"]
+    scripts_wall_of_fire_execute_mjs["wall-of-fire-execute.mjs"]
+    scripts_wall_of_fire_mjs["wall-of-fire.mjs"]
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
@@ -2795,6 +2802,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_diabolic_impalement_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
@@ -3273,6 +3281,8 @@ graph LR
   scripts_module_mjs --> scripts_safe_register_mjs
   scripts_module_mjs --> scripts_blindheim_light_mjs
   scripts_module_mjs --> scripts_npc_aura_enter_hooks_mjs
+  scripts_module_mjs --> scripts_wall_of_fire_execute_mjs
+  scripts_module_mjs --> scripts_wall_of_fire_mjs
   scripts_module_mjs --> scripts_spell_region_mjs
   scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_effect_start_stamp_mjs
@@ -3819,6 +3829,12 @@ graph LR
   scripts_vicious_swing_mjs --> scripts_defensive_advance_mjs
   scripts_vicious_swing_mjs --> scripts_vicious_swing_logic_mjs
   scripts_vool_stake_pick_mjs --> scripts_npc_prose_table_mjs
+  scripts_wall_of_fire_execute_mjs --> scripts_combat_primitives_mjs
+  scripts_wall_of_fire_execute_mjs --> scripts_spell_region_mjs
+  scripts_wall_of_fire_execute_mjs --> scripts_agent_candidates_mjs
+  scripts_wall_of_fire_execute_mjs --> scripts_wall_of_fire_mjs
+  scripts_wall_of_fire_mjs --> scripts_npc_prose_table_mjs
+  scripts_wall_of_fire_mjs --> scripts_prose_zones_mjs
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
@@ -3859,6 +3875,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
+```
 ```
 
 

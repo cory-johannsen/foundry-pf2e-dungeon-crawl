@@ -572,6 +572,7 @@ import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #225
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
+import { wallOfFireEntries, executeWallOfFire, runWallTurnStart } from "./wall-of-fire-execute.mjs"; // #1991
 import { diabolicImpalementEntries, executeDiabolicImpalement, applyImpaleTurnEnd, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
 import { finishHoardDive } from "./treasure-dive.mjs"; // #2217
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
@@ -7379,6 +7380,7 @@ async function buildPendingAgentTurn(combat, timer) {
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
     elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
     clearAsAirEntries: computeClearAsAirEntries(combatant.actor, turnState), // #2167: Clear as Air (invisible until the end of the next turn)
+    wallOfFireEntries: wallOfFireEntries(combat, combatant, featTargetOpponents, rawAllies, turnState, WALL_OF_FIRE_CORE), // #1991: the AI's Wall of Fire
     elementalBlastEntries: blastEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt), // #2494: Elemental Blast (fail-closed, never throws)
     freshProduceEntries: computeFreshProduceEntries(combat, combatant, turnState), // #2170: Fresh Produce (grow a healing piece for a creature in the aura)
     eatProduceEntries: computeEatProduceEntries(combatant.actor, turnState), // #2170: eat the Fresh Produce this creature holds
@@ -11853,6 +11855,7 @@ export async function runSaveOutcomeTurnStart(combat) {
   if (combatant) await checkRageEnds(combat, combatant); // #1668: a rage whose end condition held between turns ends first
   if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
   await runSmokeBlast(combat, combatant, SMOKE_CORE); // #2418: the breath's smoke blasts once at the breather's next turn start
+  await runWallTurnStart(combat, combatant, WALL_OF_FIRE_CORE); // #1991: a creature starting its turn in a Wall of Fire takes its damage
   // #1103: recurring affliction saves, stage starts and expiry on this combatant's turn.
   // (Out of combat the clock has no module seam: they resume at the next combat turn.)
   try {
@@ -14162,6 +14165,12 @@ export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFe
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
 /** #2418: what smoke-cone-execute.mjs reads from the combat core. */
 const SMOKE_CORE = Object.freeze({ isActiveGm: isActiveGmClient, isModuleCombat, rollSave: rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeat: applyDefeatIfReducedToZero });
+/** #1991: what wall-of-fire-execute.mjs reads from the combat core (exported: module.mjs registers its hooks with it). */
+export const WALL_OF_FIRE_CORE = Object.freeze({
+  castSpellEntry, isActiveGm: isActiveGmClient, isModuleCombat, hasLineOfSight, gmCard: whisperGmContent, worldTime: () => globalThis.game?.time?.worldTime ?? 0,
+  opponentsOf: combatantTargets, alliesOf: combatantAllies, applyBasicSaveDamage, chatLine: postPublicChat,
+  rollDamage: async (formula) => { const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll"); const roll = new DamageRollClass(formula); await roll.evaluate(); return roll; },
+});
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent });
@@ -15338,6 +15347,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
+  if (candidate.kind === "wallOfFire") return executeWallOfFire(combat, combatant, candidate, WALL_OF_FIRE_CORE); // #1991
   if (candidate.kind === "elementalBlast") return executeElementalBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2494
   if (candidate.kind === "freshProduce") return executeFreshProduceFeat(combat, combatant, candidate); // #2170
   if (candidate.kind === "eatProduce") return executeEatProduce(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero }); // #2170 (the defeat seam, for vitality damage to an undead eater)
