@@ -5,11 +5,12 @@
  * `requires: [{ type: "auraActive" }]`. Never imports dungeon-combat.mjs.
  */
 import { computeClearAsAirEntries } from "./clear-as-air-feat.mjs";
+import { computeConflagrationUnlockEntries } from "./conflagration-walk-feat.mjs";
 
 const AURA_REQUIRES = Object.freeze([Object.freeze({ type: "auraActive" })]);
 const probes = [];
 
-/** Adds a probe `(actor, turnState) -> Array`. A later builder (Walk Through the Conflagration, #2168) registers its own. */
+/** Adds a probe `(actor, turnState) -> Array`. Walk Through the Conflagration (#2168) registers below. */
 export function registerShapedUnlock(probe) {
   if (typeof probe === "function") probes.push(probe);
 }
@@ -29,6 +30,7 @@ export function shapedUnlocks(actor, turnState) {
 
 const registerDefaults = () => {
   registerShapedUnlock((actor, turnState) => computeClearAsAirEntries(actor, turnState, { assumeAura: true }).map((e) => ({ ...e, requires: [...AURA_REQUIRES] })));
+  registerShapedUnlock((actor, turnState) => computeConflagrationUnlockEntries(actor, turnState)); // #2168
 };
 registerDefaults();
 

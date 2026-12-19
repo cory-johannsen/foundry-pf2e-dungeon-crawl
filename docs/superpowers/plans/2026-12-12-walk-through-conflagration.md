@@ -30,9 +30,9 @@ Compendium checked in `~/pf2e-data` (the feat JSON); `fire-sources.mjs` and the 
 | the feat | `actionType.value: "action"`, `actions.value: 2`, `selfEffect: null`, `rules: []` | prepared `FeatPF2e` on `actor.itemTypes.feat`, `slug` `walk-through-the-conflagration`; cost `item.system.actions.value` |
 | fire sources | n/a | `fireSourcesOnScene(scene)` returns plain objects `{ id, kind, position: { x, y }, width, height, lit, magical, ... }` (a token source also has `tokenId`) |
 | persistent fire damage | condition `persistent-damage` | a **condition item** in `actor.itemTypes.condition` with `slug: "persistent-damage"` and `system.persistent.damageType === "fire"` (not a status Set) |
-| class DC | n/a | for a kineticist character `actor.system.attributes.classDC.value` (a derived Number); if absent, `actor.system.proficiencies.classDCs.kineticist.dc`; Task 2 Step 1 confirms which exists |
+| class DC | n/a | `classDcOf(actor)` in `scripts/feat-action-sequences.mjs` (the highest of `actor.classDC.dc.value`, `actor.classDCs[].dc.value`, `system.attributes.classDC.dc`); the plan's `system.attributes.classDC.value` was wrong (corrected in implementation) |
 | level | n/a | `actor.level` Number |
-| token move | n/a | `combatant.token.move({ x, y }, { action: "displace" })` as the NPC teleport at `dungeon-combat.mjs` ~20165 |
+| token move | n/a | `combatant.token.move({ x, y, action: "displace" })` as the NPC teleport in `executeNpcMoveCandidate` (`dungeon-combat.mjs` ~8970) |
 
 Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; persistent fire vs persistent other damage; cell in sight vs not; level 14, 17, 20; two whorl timings. Each is in the tests.
 
@@ -62,11 +62,11 @@ Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; p
 **Interfaces:**
 - Produces: `CONFLAGRATION_SLUG = "walk-through-the-conflagration"`, `CONFLAGRATION_HASH = "1f535871cc4696"`, `WHORL_FEET = 5`, `RANGE_FEET = 120`; `whorlDice(level) => number` (`floor((level-14)/3)+4`); `whorlFormula(level) => string` (`"<n>d6"`); `hasPersistentFire(actor) => boolean`; `pickDestination({ start, cells, sources, burning, rangeSquares, free, visible }) => { gx, gy } | null` (pure over injected predicates); `conflagrationNote() => string`.
 
-- [ ] **Step 1: Write the failing tests:** `whorlDice` 14 gives 4, 16 gives 4, 17 gives 5, 20 gives 6; `hasPersistentFire` true for a live-shaped condition item with `system.persistent.damageType: "fire"`, false for acid persistent and for none; `pickDestination` picks the nearest free visible cell adjacent to a lit source, ignores an unlit source, a cell beyond range, an occupied cell and a non-visible cell, uses a burning creature's cell as an anchor, returns null with no anchor, breaks ties by row then column.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/conflagration-walk.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** Pure, no Foundry globals.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2168): conflagration walk rules`.
+- [x] **Step 1: Write the failing tests:** `whorlDice` 14 gives 4, 16 gives 4, 17 gives 5, 20 gives 6; `hasPersistentFire` true for a live-shaped condition item with `system.persistent.damageType: "fire"`, false for acid persistent and for none; `pickDestination` picks the nearest free visible cell adjacent to a lit source, ignores an unlit source, a cell beyond range, an occupied cell and a non-visible cell, uses a burning creature's cell as an anchor, returns null with no anchor, breaks ties by row then column.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/conflagration-walk.test.mjs` FAIL.
+- [x] **Step 3: Implement.** Pure, no Foundry globals.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2168): conflagration walk rules`.
 
 ---
 
@@ -79,12 +79,12 @@ Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; p
 **Interfaces:**
 - Produces: `computeConflagrationEntries(combat, combatant, turnState) => entry[]` (two entries `{ kind: "conflagration", whorl, cell, itemId, slug, name, cost, traits, effectSummary }` or none); candidate ids as above.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a kineticist character's class DC properties (`system.attributes.classDC`, `system.proficiencies.classDCs`), the feat's `system.actions.value`, and `fireSourcesOnScene(canvas.scene)` on a scene with a torch token; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** both entries are offered with a lit torch token two squares from a free in-sight cell and enough actions; none without a lit source or burning creature, with only 1 action remaining, for an NPC, with a drifted description; the destination cell is the nearest valid one; the audit fixture row leaves `impulse-state` (the count drops by one) and the allowlist test passes. Fixtures carry the live shapes in the table above as well as the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement,** regenerating the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (diff touches only the row, the counts and date lines).
-- [ ] **Step 5: Run to verify they pass,** plus `tests/agent-candidates.test.mjs` and the Elemental Transformation tests. PASS.
-- [ ] **Step 6: Commit** `feat(#2168): conflagration walk offered`.
+- [x] **Step 1 (live gate, worker, read-only)** (skipped: live gate, left to the ops-verifier): on the live world print a kineticist character's class DC properties (`system.attributes.classDC`, `system.proficiencies.classDCs`), the feat's `system.actions.value`, and `fireSourcesOnScene(canvas.scene)` on a scene with a torch token; record on the ticket.
+- [x] **Step 2: Write the failing tests:** both entries are offered with a lit torch token two squares from a free in-sight cell and enough actions; none without a lit source or burning creature, with only 1 action remaining, for an NPC, with a drifted description; the destination cell is the nearest valid one; the audit fixture row leaves `impulse-state` (the count drops by one) and the allowlist test passes. Fixtures carry the live shapes in the table above as well as the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement,** regenerating the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (diff touches only the row, the counts and date lines).
+- [x] **Step 5: Run to verify they pass,** plus `tests/agent-candidates.test.mjs` and the Elemental Transformation tests. PASS.
+- [x] **Step 6: Commit** `feat(#2168): conflagration walk offered`.
 
 ---
 
@@ -98,11 +98,11 @@ Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; p
 - Produces: `executeConflagrationFeat(combat, combatant, candidate) => { performed, attacks: 0, text, tone }`: re-validates the feat (hash), the cell (still free, in sight and in range) and the anchor; for `depart` runs the whorl at the origin, moves the token, for `arrive` moves first and runs the whorl at the destination; spends no reactions; posts the card with the note.
 - Consumes: Tasks 1 and 2; `resolveAreaHealRecipients`-style distance helpers (`pf2eDistanceFeet`), `rollNpcAbilitySave`, `applyBasicSaveDamage`.
 
-- [ ] **Step 1: Write the failing tests:** `depart` damages a creature next to the origin (not one next to the destination) then moves; `arrive` moves then damages one next to the destination; a creature outside 5 ft is untouched; the kineticist itself is never hit; basic Reflex outcomes (success halves, critical success none, failure full, critical failure double) through injected save and damage deps; a cell that became occupied makes the use not performed with no move and no damage; a failed `token.move` deals no whorl; no reaction hooks run; a throwing save for one creature is logged and the others still resolve.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2168): conflagration whorl`.
+- [x] **Step 1: Write the failing tests:** `depart` damages a creature next to the origin (not one next to the destination) then moves; `arrive` moves then damages one next to the destination; a creature outside 5 ft is untouched; the kineticist itself is never hit; basic Reflex outcomes (success halves, critical success none, failure full, critical failure double) through injected save and damage deps; a cell that became occupied makes the use not performed with no move and no damage; a failed `token.move` deals no whorl; no reaction hooks run; a throwing save for one creature is logged and the others still resolve.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2168): conflagration whorl`.
 
 ---
 
@@ -112,9 +112,9 @@ Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; p
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (the new `scripts/conflagration-walk.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/conflagration-walk.test.mjs tests/dungeon-combat-conflagration.test.mjs tests/feat-action-allowlist.test.mjs tests/audit-kinetic-spellshape.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2168): Walk Through the Conflagration (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2168, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (the new `scripts/conflagration-walk.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 2: Bump the version** (skipped: versions are assigned at merge) (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/conflagration-walk.test.mjs tests/dungeon-combat-conflagration.test.mjs tests/feat-action-allowlist.test.mjs tests/audit-kinetic-spellshape.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] **Step 3: Commit** (committed on the branch; pushing and the PR are left to the dispatcher) `feat(#2168): Walk Through the Conflagration (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2168, stays open"); the ticket moves to `verification`.
 
 ---
 
@@ -124,3 +124,11 @@ Type branches: lit vs unlit fire; token-light vs tagged vs spell-fire sources; p
 - **Deployment impact:** `scripts/` and `data/` (the regenerated fixture is a test file): world reload after the update, no restart, no `ops` ticket.
 - **Verification (live, ticket to `verification`):** an AI kineticist at level 14+ next to a lit torch token uses the impulse, appears adjacent to the flame, and a creature within 5 ft of the whorl's centre takes the fire damage with a basic Reflex save; with no flame nothing is offered.
 - **Owner-review points:** (1) the impulse costs 2 actions in 8.7.2, not 1; (2) a fire-lit token counts as an open flame through the module's fire table, so an unlit or hand-tagged torch is not a destination; (3) the plan has its own destination search because `planNpcTeleport` anchors on a combatant.
+
+## Implementation notes (worker)
+
+- **Overflow trait: modelled by #2915, no interim limit.** RAW (AoN, Overflow, Rage of Elements p.15): using an overflow impulse deactivates your kinetic aura until you revitalize it (typically Channel Elements), and you can use only one overflow impulse per round. The interim deviation (a GM note naming the limit, owner ruling CASE 2) is dropped now that #2915 landed: the generic `afterOverflowImpulse` call in `applyAgentDecision` records `overflowRound` and deletes the aura after the walk (it reads the `overflow` trait from the item), `conflagrationNow` carries the same once-per-round gate as Clear as Air, and `kinetic-aura-unlock.mjs` registers a conflagration probe so Channel Elements is offered when the walk would be unlocked. Tests: the seam pin and the gate test in `tests/dungeon-combat-conflagration.test.mjs`.
+- **Where the code lives (#2388).** The executor and vocabulary are in the new `scripts/conflagration-walk-feat.mjs`, not `dungeon-combat.mjs`; `dungeon-combat.mjs` only gets the import, the entries call, the executor branch and a shape skip. `rollNpcAbilitySave` and `applyBasicSaveDamage` are passed in as arguments (the module never imports `dungeon-combat.mjs`).
+- **Variants.** One entry per whorl timing with `slug: <feat>:depart|arrive`, `baseSlug` the feat, `choice: { value }`; candidate ids `feat:<itemId>:depart|arrive`. The destination is recomputed at execution, not carried.
+- **Rules readings.** Distance uses the PF2e 5-10-5 diagonal count (not Chebyshev as `planNpcTeleport` does); one damage roll for the whole whorl (PF2e rolls area damage once), not one per target; the whorl needs a clear line from its centre to each creature; the kineticist itself is never hit; allies in the area are.
+- **Left out:** grab release on teleport (#933), the effigy, a player-character version, a Sustain/overflow model.

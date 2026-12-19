@@ -352,6 +352,8 @@ const GROUPS = [
         "scripts/fresh-produce.mjs", // #2170
         "scripts/fresh-produce-feat.mjs", // #2170
         "scripts/elemental-blast.mjs", // #2494
+        "scripts/conflagration-walk.mjs", // #2168
+        "scripts/conflagration-walk-feat.mjs", // #2168
         "scripts/spellshape-pending.mjs",
         "scripts/spellshape-state.mjs",
         "scripts/antagonize.mjs",
