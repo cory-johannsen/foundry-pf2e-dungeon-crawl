@@ -61,11 +61,11 @@ Type branches: Grabbed versus Restrained target; already Quickened by an effect,
 **Interfaces:**
 - Produces: `quickenedMinuteSource({ name, abilityName, abilityKey, restrictTo, minutes }) -> effect source` (pure; flags as in Global Constraints); `hasQuickenedBy(actor, abilityKey) -> boolean` (an effect on `actor.itemTypes.effect`, or the plain items list, with `flags[MODULE_ID].quickenedBy === abilityKey`); `alreadyQuickened(actor) -> boolean` (any effect with a `restrictedQuickened` flag, or the `quickened` condition via `actor.conditions`).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live Chupacabra print Suck Blood's hash (expect `1213d56b4d56cd`; Chupar on a False Devil `068bdbfa36fbbb`; otherwise stop and tell the dispatcher) and cost; print the Chaotic Spawning pack effect's `system.duration` and confirm the minutes shape; paste on #2739.
-- [ ] **Step 2: Write the failing tests** (live-shaped actor with `itemTypes.effect` and `conditions`, and the compendium-shaped item list): both entries validate; `quickenedMinute` with other `restrictTo` or `minutes`, on a non-`bloodDrain` ability, or with a `save`/`damage` is rejected; a changed text drops the entry; `quickenedMinuteSource` has the minutes duration, the in-memory Quickened grant, `recurring: true`, no `round`, `restrictTo ["strike","stride"]`, `quickenedBy`, `agentSelfEffect`, `endsWithCombat`; `hasQuickenedBy` true only for the matching key; candidates: offered against a creature held Grabbed by this user, not against a Restrained-only one or a creature held by another, not while `hasQuickenedBy`, offered again once the effect is gone. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/npc-chupacabra-table.test.mjs tests/quickened-minute.test.mjs tests/npc-grab-save-table.test.mjs tests/npc-blood-drain-table.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2739: Suck Blood and Chupar entries`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live Chupacabra print Suck Blood's hash (expect `1213d56b4d56cd`; Chupar on a False Devil `068bdbfa36fbbb`; otherwise stop and tell the dispatcher) and cost; print the Chaotic Spawning pack effect's `system.duration` and confirm the minutes shape; paste on #2739. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests** (live-shaped actor with `itemTypes.effect` and `conditions`, and the compendium-shaped item list): both entries validate; `quickenedMinute` with other `restrictTo` or `minutes`, on a non-`bloodDrain` ability, or with a `save`/`damage` is rejected; a changed text drops the entry; `quickenedMinuteSource` has the minutes duration, the in-memory Quickened grant, `recurring: true`, no `round`, `restrictTo ["strike","stride"]`, `quickenedBy`, `agentSelfEffect`, `endsWithCombat`; `hasQuickenedBy` true only for the matching key; candidates: offered against a creature held Grabbed by this user, not against a Restrained-only one or a creature held by another, not while `hasQuickenedBy`, offered again once the effect is gone. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/npc-chupacabra-table.test.mjs tests/quickened-minute.test.mjs tests/npc-grab-save-table.test.mjs tests/npc-blood-drain-table.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2739: Suck Blood and Chupar entries`).
 
 ### Task 2: Applying Drained and the recurring Quickened
 
@@ -77,10 +77,10 @@ Type branches: Grabbed versus Restrained target; already Quickened by an effect,
 - Consumes: Task 1.
 - Produces: `applyBloodDrain` returns `{ performed: true, tone, text }` whose text names Drained 1 and the Quickened or "already Quickened (not stacked)".
 
-- [ ] **Step 1: Write the failing tests:** Drained 1 until healed applied through `applyUntilHealed` with the user's source; the Quickened effect created once with the Task 1 source; an already-Quickened user (effect flag, then the condition) gets no second effect and the text says so, Drained still applies; a throwing `createEffect` leaves Drained applied and adds a GM note; `seedRestrictedExtraActions` for the effect's carrier seeds one extra action `{ restrictTo: ["strike","stride"] }` on each of three successive turns and `extraActionPermits` allows a Strike candidate and a Stride candidate and refuses a cost-1 `cast` and a cost-2 candidate; an HP rise on the target (the `until-healed` handler) deletes the Drained and leaves the Quickened; the effect is removed with the combat (`endsWithCombat`, the existing cleanup). FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run:** `npx vitest run tests/npc-chupacabra-apply.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs tests/until-healed.test.mjs` and the seeding tests (`ls tests | grep -i "restricted\|extra-action"`). PASS.
-- [ ] **Step 4: Commit** (`#2739: Suck Blood and Chupar apply`).
+- [x] **Step 1: Write the failing tests:** Drained 1 until healed applied through `applyUntilHealed` with the user's source; the Quickened effect created once with the Task 1 source; an already-Quickened user (effect flag, then the condition) gets no second effect and the text says so, Drained still applies; a throwing `createEffect` leaves Drained applied and adds a GM note; `seedRestrictedExtraActions` for the effect's carrier seeds one extra action `{ restrictTo: ["strike","stride"] }` on each of three successive turns and `extraActionPermits` allows a Strike candidate and a Stride candidate and refuses a cost-1 `cast` and a cost-2 candidate; an HP rise on the target (the `until-healed` handler) deletes the Drained and leaves the Quickened; the effect is removed with the combat (`endsWithCombat`, the existing cleanup). FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run:** `npx vitest run tests/npc-chupacabra-apply.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs tests/until-healed.test.mjs` and the seeding tests (`ls tests | grep -i "restricted\|extra-action"`). PASS.
+- [x] **Step 4: Commit** (`#2739: Suck Blood and Chupar apply`).
 
 ### Task 3: Wiring, architecture and live check
 
@@ -88,13 +88,13 @@ Type branches: Grabbed versus Restrained target; already Quickened by an effect,
 - Modify: `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/npc-chupacabra-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds.**
-- [ ] **Step 3: Run:** `npx vitest run tests/npc-chupacabra-wiring.test.mjs tests/npc-chupacabra-apply.test.mjs tests/quickened-minute.test.mjs tests/npc-chupacabra-table.test.mjs`, the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Chupacabra with a PC Grabbed uses Suck Blood: the PC is Drained 1 until healed, the chupacabra shows a Quickened effect for 1 minute, and on each of its next turns the AI takes one extra Strike or Stride (never a third action of another kind); Suck Blood is not offered again while the effect lasts; healing the PC by 1 HP removes Drained and leaves the Quickened. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2739: wire Suck Blood and Chupar`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds.**
+- [x] **Step 3: Run:** `npx vitest run tests/npc-chupacabra-wiring.test.mjs tests/npc-chupacabra-apply.test.mjs tests/quickened-minute.test.mjs tests/npc-chupacabra-table.test.mjs`, the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket. (done by hand, table in the worker report; the ticket note is left to the dispatcher)
+- [x] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Chupacabra with a PC Grabbed uses Suck Blood: the PC is Drained 1 until healed, the chupacabra shows a Quickened effect for 1 minute, and on each of its next turns the AI takes one extra Strike or Stride (never a third action of another kind); Suck Blood is not offered again while the effect lasts; healing the PC by 1 HP removes Drained and leaves the Quickened. Note results on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 7: Commit** (`#2739: wire Suck Blood and Chupar`).
 
 ---
 

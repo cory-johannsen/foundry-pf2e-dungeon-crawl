@@ -192,6 +192,7 @@ const GROUPS = [
         "scripts/attach-record.mjs", // #2738
         "scripts/npc-attach.mjs", // #2738
         "scripts/attach-rider.mjs", // #2738
+        "scripts/quickened-minute.mjs", // #2739
         "scripts/blood-target.mjs", // #2368
         "scripts/npc-drain-variants.mjs", // #2369
         "scripts/npc-drain-variants-apply.mjs", // #2369
