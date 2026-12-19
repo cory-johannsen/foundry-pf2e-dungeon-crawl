@@ -423,6 +423,8 @@ import {
   hostileTargetIdsOf,
 } from "./antagonize.mjs";
 import { computeClearAsAirEntries, executeClearAsAirFeat, afterHostileActionForClearAsAir } from "./clear-as-air-feat.mjs"; // #2167
+import { shapedUnlocks } from "./kinetic-aura-unlock.mjs"; // #2915
+import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { blastEntries, executeElementalBlast } from "./elemental-blast.mjs"; // #2494
 import {
@@ -5532,7 +5534,8 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
       { ...turnState, actionsRemaining: actionsRemaining - probe.cost },
       gridDistanceFt,
       { assumeAura: true },
-    ).filter((e) => e.requires?.some((p) => p.type === "auraActive"));
+    ).filter((e) => e.requires?.some((p) => p.type === "auraActive"))
+      .concat(shapedUnlocks(actor, { ...turnState, actionsRemaining: actionsRemaining - probe.cost })); // #2915: the shapes the targeted builder skips
     const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining });
     return entry ? [entry] : [];
   } catch (err) {
@@ -16628,6 +16631,7 @@ export async function applyAgentDecision(
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
   if (hostileIds.length) await afterHostileActionForClearAsAir(combatant.actor, { combat }); // #2167: a hostile action ends or weakens Clear as Air
+  await afterOverflowImpulse(combatant.actor, candidate, executionResult, { combat }); // #2915: an overflow impulse drops the aura, one per round
 
   // #1668: a rage whose last enemy just fell (or whose creature just dropped) ends after the action.
   await checkRageEnds(combat, combatant);

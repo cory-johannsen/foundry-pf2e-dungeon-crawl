@@ -8,6 +8,7 @@ import { findFeatItem, kineticImpulseRequirementsHold } from "./combat-primitive
 import { featGatingTraits, targetedActionUsable } from "./combat-leaves.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
 import { MODULE_ROLLED_FLAG } from "./module-roll-marker.mjs";
+import { isOverflowImpulseItem, overflowAvailable } from "./kinetic-overflow.mjs"; // #2915
 import {
   CLEAR_AS_AIR_SLUG, CLEAR_AS_AIR_EFFECT_SLUG, CLEAR_AS_AIR_LAST_USE_FLAG,
   conditionForUse, onHostileAction, clearAsAirEffectSource, clearAsAirNote,
@@ -28,12 +29,14 @@ const initiativeOf = (combat, actor) => {
 };
 
 /** `{ descriptor }` when `item` is a reviewed, usable Clear as Air for `actor` now, else null. Never throws. */
-function clearAsAirNow(actor, item, turnState) {
+function clearAsAirNow(actor, item, turnState, { assumeAura = false } = {}) {
   try {
     if (item?.slug !== CLEAR_AS_AIR_SLUG) return null;
     const descriptor = parseTargetedFeat(item);
     if (descriptor?.shape !== "conditionSelf" || !targetedActionUsable(actor, item, descriptor, turnState)) return null;
-    if (!kineticImpulseRequirementsHold(actor, descriptor) || activeClearAsAirEffect(actor)) return null;
+    if (!kineticImpulseRequirementsHold(actor, descriptor, { assumeAura }) || activeClearAsAirEffect(actor)) return null;
+    // #2915: one overflow impulse per round, even after the aura is revitalized.
+    if (isOverflowImpulseItem(item) && !overflowAvailable(actor, globalThis.game?.combat?.round ?? actor?.combat?.round)) return null;
     return { descriptor };
   } catch {
     return null;
@@ -41,11 +44,11 @@ function clearAsAirNow(actor, item, turnState) {
 }
 
 /** The Clear as Air vocabulary entry (0 or 1) for `actor`: a character kineticist with the reviewed feat. */
-export function computeClearAsAirEntries(actor, turnState) {
+export function computeClearAsAirEntries(actor, turnState, { assumeAura = false } = {}) {
   if (actor?.type !== "character") return [];
   const entries = [];
   for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
-    const now = clearAsAirNow(actor, item, turnState);
+    const now = clearAsAirNow(actor, item, turnState, { assumeAura });
     if (!now) continue;
     entries.push({
       itemId: item.id, slug: item.slug, name: item.name, cost: now.descriptor.cost, traits: featGatingTraits(item),
