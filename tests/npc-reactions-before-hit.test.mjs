@@ -189,7 +189,7 @@ describe("#1887 Retract Body through the real collector and policy", () => {
   // #1887 verification: the pack text is "targets it with a melee attack ... +2 circumstance bonus to its AC against the
   // triggering attack" (a pre-roll trigger), so announcing before the Strike is text-correct. Once the roll is known the
   // policy takes it only when the +2 turns a hit into a miss, and it is spent exactly once.
-  it("the policy: a hit the +2 turns into a miss yes; a hit it cannot change, a critical hit beyond +2 and a miss no", () => {
+  it("Shell Block policy: a hit the +2 turns into a miss yes; a hit it cannot change, a critical hit beyond +2 and a miss no", () => {
     const run = (o) => { const [c] = collect(setup(dragonTurtle()), o); return c.def.policy(c.ctx); };
     expect(run({ total: 16, dc: 15 })).toBe(true);
     expect(run({ total: 17, dc: 15 })).toBe(false);
@@ -198,7 +198,7 @@ describe("#1887 Retract Body through the real collector and policy", () => {
     expect(decideAcBonus(collect(setup(dragonTurtle())), ctxFor({ total: 17, dc: 15 }))).toBeFalsy();
   });
 
-  it("through executeAcBonusReaction the reaction is spent exactly once and the attack is recorded as a miss", async () => {
+  it("Shell Block through executeAcBonusReaction is spent exactly once and the attack is recorded as a miss", async () => {
     const s = setup(dragonTurtle());
     const options = collect(s);
     const decision = decideAcBonus(options, ctxFor({ total: 16, dc: 15 }));
