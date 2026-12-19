@@ -339,6 +339,7 @@ import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mj
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
+import { probeLightFlatCheck } from "./flat-check-probe.mjs"; // #2863
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -686,6 +687,8 @@ Hooks.once("ready", async () => {
     measureAgentSetup: (combat, options) => measureAgentSetup(combat, options),
     // #2970: read-only: why each NPC ability of a combatant is or is not offered ({combatId?, combatantId?, actorName?}).
     explainNpcAbilityGates: (opts) => explainNpcAbilityGates(opts),
+    // #2863: why the pre-Strike light flat check is or is not due for an attacker/target; run: true runs the real check (the owner is prompted).
+    probeLightFlatCheck: (opts) => probeLightFlatCheck(opts),
     applyAgentDecision: (
       combatId,
       combatantId,
