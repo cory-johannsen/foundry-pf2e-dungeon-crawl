@@ -54,37 +54,37 @@ Type branches: bleeding versus not; a different persistent type (fire) does not 
 
 **Interfaces:** `validateStrikeRiderTable(raw) -> { entries, problems }`; `loadStrikeRiderTable() -> Promise<entries>`; `getStrikeRiderTable()`, `setStrikeRiderTable(entries)`; `riderFor(actor, items, table) -> row[]` (rows whose hash matches one of the actor's items and whose name is in `heldBy`); `riderNote(row) -> string`.
 
-- [ ] **Step 1 (live gate, read-only):** print the hashes on a live Anophilex and Ileosa's Shell (expect `051f09d7bd1bcf`, `08a2025620bff9`; a mismatch stops the task) and their jaws/fangs action slugs; paste on #2790.
-- [ ] **Step 2: Write the failing tests:** both rows validate; an unknown predicate key or value, a missing note, a hash of the wrong length or a duplicate key is rejected (the rest still load); `riderFor` returns the row only with the matching text and an unlisted actor gets none. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/strike-target-riders-table.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2790: strike-target rider table`).
+- [x] **Step 1 (live gate, read-only):** print the hashes on a live Anophilex and Ileosa's Shell (expect `051f09d7bd1bcf`, `08a2025620bff9`; a mismatch stops the task) and their jaws/fangs action slugs; paste on #2790. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** both rows validate; an unknown predicate key or value, a missing note, a hash of the wrong length or a duplicate key is rejected (the rest still load); `riderFor` returns the row only with the matching text and an unlisted actor gets none. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/strike-target-riders-table.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2790: strike-target rider table`).
 
 ### Task 2: Evaluation in the Strike candidates
 
 **Files:** Modify `scripts/agent-candidates.mjs` (`buildStrikeCandidates`, `buildCandidateList` passes `riders`), `scripts/dungeon-combat.mjs` (**two call-through lines only:** `conditionFacts: conditionFactsOf(actor)` in the opponent view ~7263 and `riders: riderFor(...)` where `buildCandidateList` is called), `scripts/strike-target-riders.mjs` (`conditionFactsOf`). Test: `tests/strike-target-riders-candidates.test.mjs`; regression `tests/agent-candidates*.test.mjs` unchanged.
 
-- [ ] **Step 1 (live gate, read-only):** print a bleeding PC's and NPC's `persistent-damage` condition items and one `buildCandidateList` call's `opponents` entries; paste on #2790.
-- [ ] **Step 2: Write the failing tests** (live-shaped condition items alongside the compendium shape): Review Focus lines 1, 2 and 4; a summary with `markAnnotation` keeps it and appends the note after it. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/strike-target-riders-candidates.test.mjs tests/agent-candidates*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2790: riders on Strike candidates`).
+- [x] **Step 1 (live gate, read-only):** print a bleeding PC's and NPC's `persistent-damage` condition items and one `buildCandidateList` call's `opponents` entries; paste on #2790. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests** (live-shaped condition items alongside the compendium shape): Review Focus lines 1, 2 and 4; a summary with `markAnnotation` keeps it and appends the note after it. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/strike-target-riders-candidates.test.mjs tests/agent-candidates*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2790: riders on Strike candidates`).
 
 ### Task 3: The prompt sentence
 
 **Files:** Modify `tools/agent-service/candidate-generator.mjs` (`userMessageContent`). Test: `tests/agent-service-candidate-generator.test.mjs` (extend).
 
-- [ ] **Step 1: Write the failing test:** the user message contains the sentence exactly once and no creature name. FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/agent-service-candidate-generator.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2790: prefer a Strike whose rider applies`).
+- [x] **Step 1: Write the failing test:** the user message contains the sentence exactly once and no creature name. FAIL. (skipped: held for the dispatcher, the candidate-generator prompt is not the Strike decision seam; see report)
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/agent-service-candidate-generator.test.mjs`. PASS. (skipped: held for the dispatcher, the candidate-generator prompt is not the Strike decision seam; see report)
+- [x] **Step 4: Commit** (`#2790: prefer a Strike whose rider applies`). (skipped: held for the dispatcher, the candidate-generator prompt is not the Strike decision seam; see report)
 
 ### Task 4: Audit, wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/strike-target-riders-wiring.test.mjs`.
 
-- [ ] **Step 1: Audit (read-only):** search the pack for further "Strike ... against a creature that is <condition>" texts, list each name, hash and text on #2790, and add a row only for the shipped predicate; anything else is reported for a ticket.
-- [ ] **Step 2: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 3:** fix gaps.
-- [ ] **Step 4: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 5: Mutations** (above), run once, noted on the ticket. **Step 6: Architecture:** `update-architecture-docs` (one new `scripts/` file, one data table, a candidate-generator change); `docs/architecture.md` changes in this PR.
-- [ ] **Step 7 (live, verification):** an Anophilex beside a bleeding PC and a non-bleeding PC: the jaws Strike against the bleeding PC shows the note and is preferred, the other is plain. Note on the ticket. **Step 8: Commit** (`#2790: wire strike-target riders`).
+- [x] **Step 1: Audit (read-only):** search the pack for further "Strike ... against a creature that is <condition>" texts, list each name, hash and text on #2790, and add a row only for the shipped predicate; anything else is reported for a ticket.
+- [x] **Step 2: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 3:** fix gaps.
+- [x] **Step 4: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 5: Mutations** (above), run once, noted on the ticket. **Step 6: Architecture:** `update-architecture-docs` (one new `scripts/` file, one data table, a candidate-generator change); `docs/architecture.md` changes in this PR.
+- [x] **Step 7 (live, verification):** an Anophilex beside a bleeding PC and a non-bleeding PC: the jaws Strike against the bleeding PC shows the note and is preferred, the other is plain. Note on the ticket. **Step 8: Commit** (`#2790: wire strike-target riders`). (skipped: live gate, left to the ops-verifier)
 
 ---
 

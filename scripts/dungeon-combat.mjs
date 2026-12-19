@@ -128,6 +128,7 @@ import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; /
 import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
 import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
+import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
@@ -4972,6 +4973,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadGrabSaveTable(); // #2023: grabSaveCandidates matches items against the reviewed table
+  await loadStrikeRiderTable(); // #2790: a Strike candidate matches the reviewed Strike-target rider rows
   await loadAttachTable(); // #2738: the strike rider reminder skips a reviewed Attach
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadSmokeTable(); // #2418: the breath's smoke rider matches the item against the reviewed table
@@ -7271,6 +7273,7 @@ async function buildPendingAgentTurn(combat, timer) {
       hp: c.actor?.system?.attributes?.hp?.value ?? null,
       hasLineOfSight: canSee(c),
       ...(annotation ? { markAnnotation: annotation } : {}),
+      ...(conditionFactsOf(c.actor) ? { conditionFacts: conditionFactsOf(c.actor) } : {}), // #2790
       ...(Object.keys(maneuverNotes).length ? { maneuverNotes } : {}),
       ...knownInfoField(assessmentRun, combatant.actor?.uuid, c.actor?.uuid),
     };
@@ -8120,6 +8123,7 @@ async function buildPendingAgentTurn(combat, timer) {
     seekTargets,
     opponents,
     readyActions,
+    riders: riderFor(combatant.actor), // #2790
     readySpells: [...readySpells, ...readyVariableCostSpells],
     gridDistanceFt,
     readyAreaSpells,

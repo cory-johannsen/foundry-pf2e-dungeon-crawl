@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "key": "strike-rider|drain-blood-051f09",
+      "name": "Drain Blood",
+      "descriptionHash": "051f09d7bd1bcf",
+      "heldBy": ["Anophilex"],
+      "strike": { "limb": "jaws" },
+      "target": { "persistentDamage": "bleed" },
+      "note": "target is taking persistent bleed damage, so a jaws hit drains its blood: Drain Blood (Fortitude DC 30 or Enfeebled 1, Enfeebled 2 on a critical failure; Quickened next round, the extra action for a Stride or Strike)",
+      "preferred": true,
+      "reviewer": "#2790 worker, read against the real pf2e 8.7.2 Anophilex Drain Blood text: a jaws Strike against a creature taking persistent bleed damage; Fortitude DC 30, Enfeebled 1 (2 on a critical failure); Quickened on the following round for a Stride or Strike. The module runs it on a hit (#2369), so the note says a hit.",
+      "fixture": { "name": "Drain Blood", "descriptionHash": "051f09d7bd1bcf" }
+    },
+    {
+      "key": "strike-rider|blood-feast-08a202",
+      "name": "Blood Feast",
+      "descriptionHash": "08a2025620bff9",
+      "heldBy": ["Ileosa's Shell"],
+      "strike": { "limb": "fangs" },
+      "target": { "persistentDamage": "bleed" },
+      "note": "target is taking persistent bleed damage, and Blood Feast's Quickened extra action can be used only for a fangs Strike against such a creature (a creature damaged by the fangs makes a Fortitude DC 33 save or becomes Enfeebled 1)",
+      "preferred": true,
+      "reviewer": "#2790 worker, read against the real pf2e 8.7.2 Ileosa's Shell Blood Feast text (the Vampire Bat Swarm's two Blood Feasts are different actions and are not rows): the Quickened extra action is only for fangs Strikes against a creature taking persistent bleed damage; Fortitude DC 33, Enfeebled 1 on a failure. The module does not run the Blood Feast save itself, so the note does not promise it.",
+      "fixture": { "name": "Blood Feast", "descriptionHash": "08a2025620bff9" }
+    }
+  ]
+}

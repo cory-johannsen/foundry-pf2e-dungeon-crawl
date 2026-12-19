@@ -114,7 +114,8 @@ describe("one owner per ability: no hash is in two tables", () => {
     const hashes = Object.values(HASHES);
     expect(BLOOD_DRAIN_LEFT_OUT.filter((x) => hashes.includes(x.hash))).toEqual([]);
     for (const f of readdirSync(new URL("../data/", import.meta.url))) {
-      if (!f.endsWith(".json") || f === "npc-grab-save-abilities.json") continue;
+      // #2790: strike-target-riders.json only pins the Anophilex's Drain Blood text to tell the AI a bleeding target is worth the jaws Strike; it executes nothing (the one executor stays this table's entry).
+      if (!f.endsWith(".json") || f === "npc-grab-save-abilities.json" || f === "strike-target-riders.json") continue;
       const text = readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8");
       for (const h of hashes) expect(text.includes(h), `${f} also carries ${h}`).toBe(false);
     }
