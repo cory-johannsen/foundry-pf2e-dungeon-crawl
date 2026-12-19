@@ -260,6 +260,7 @@ const spellFacts = (spell) => ({
   ...(spell.traits !== undefined ? { traits: spell.traits } : {}),
   ...(spell.hasDuration !== undefined ? { hasDuration: spell.hasDuration } : {}),
   ...(spell.lowerRankCastable !== undefined ? { lowerRankCastable: spell.lowerRankCastable } : {}),
+  ...(spell.damageTypes !== undefined ? { damageTypes: spell.damageTypes } : {}), // #2163: the damage types Chaotic Spell reads
 });
 
 export function buildSpellCandidates({ readySpells, opponents, actionsRemaining }) {
@@ -365,6 +366,7 @@ export function buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining }) 
       id: `castArea:${spell.slug}:${best.centerType}${idSuffix}`, type: 'castArea',
       spellId: spell.id, entryId: spell.entryId, cost: spell.cost,
       save: spell.save, basic: spell.basic,
+      ...spellFacts(spell), // #2163
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
       affectedAllyIds: (best.affectedAllies ?? []).map((o) => o.id),

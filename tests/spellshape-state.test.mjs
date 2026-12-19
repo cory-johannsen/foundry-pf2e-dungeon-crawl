@@ -194,8 +194,8 @@ afterEach(() => { FEAT_ALLOWLIST.caster.delete("test-dizzy"); delete FEAT_STATE_
 
 describe("spellshape descriptor (explainTargetedFeat)", () => {
   it("ships only Dizzying Spell (#1120), Reach Spell (#1856) and Elemental Transformation (#1857); a non-allowlisted spellshape is never offered", () => {
-    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["clear-as-air", "dizzying-spell", "elemental-transformation", "fresh-produce", "reach-spell", "split-hex", "split-shot", "walk-through-the-conflagration"]);
-    expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell", "split-hex", "split-shot"]);
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["chaotic-spell", "clear-as-air", "dizzying-spell", "elemental-transformation", "fresh-produce", "reach-spell", "split-hex", "split-shot", "walk-through-the-conflagration"]);
+    expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["chaotic-spell", "dizzying-spell", "reach-spell", "split-hex", "split-shot"]);
     expect(parseTargetedFeat(shape("test-dizzy", DIZZY_TEXT))).toBeNull();
   });
   it("an allowlisted spellshape whose reviewed modification matches its text parses to a spellshape descriptor", () => {

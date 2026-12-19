@@ -395,7 +395,7 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
-import { applyModificationToCast, consumeSpellshape, describeModification, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
+import { applyModificationToCast, consumeSpellshape, describeModification, spellDamageTypes, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
 import { castSplit, splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
@@ -7507,6 +7507,7 @@ async function buildPendingAgentTurn(combat, timer) {
             basic: spell.system.defense.save.basic,
             entryId: entry.id,
             ...splitSpellFields(spell, entry, combatant.actor), // #2162
+            damageTypes: spellDamageTypes(spell), // #2163
           };
         }),
     )
@@ -7570,6 +7571,7 @@ async function buildPendingAgentTurn(combat, timer) {
         save: spell.system.defense.save.statistic,
         basic: spell.system.defense.save.basic,
         entryId: entry.id,
+        damageTypes: spellDamageTypes(spell), // #2163
         placements,
       });
     }
@@ -7711,6 +7713,7 @@ async function buildPendingAgentTurn(combat, timer) {
             ...range,
             entryId: entry.id,
             ...splitSpellFields(spell, entry, combatant.actor), // #2162
+            damageTypes: spellDamageTypes(spell), // #2163
           };
         }),
     )
