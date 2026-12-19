@@ -588,7 +588,7 @@ the save, takes one typed `DamageRoll` and the degree's conditions); the core ha
 
 #2458 adds Taljjae's Exit Stage. `exit-stage.mjs` (pure; imports only `npc-prose-table.mjs` and `change-characters-logic.mjs`) holds the hash pin (`isExitStageItem`), the mask rule (`chooseBrokenMask`: an unbroken mask removed this cycle, then any other unbroken mask it is not wearing, then the worn one) and `executeExitStage`, whose collaborators arrive as an injected `core`. `exit-stage-core.mjs` is the leaf that supplies the real one (`EXIT_STAGE_CORE`): `planFarthestTeleport` (the `planNpcTeleport` checks, scored by the nearest-enemy distance), the scripted `{ teleport: true }` move through `walkLeapMove`, and the #2130 record through `change-characters.mjs`. The `exit-stage` row in `npc-reactions.mjs` is a `reducedToZero` reaction; `collectDeathReactionOptions` (`combat-leaves-4.mjs`) offers it only when `isExitStageItem` holds, and `executeDeathReaction` (`dungeon-combat.mjs`) makes one call-through line, like Ferocity but without Wounded.
 
-#2915 models the overflow trait for an agent-controlled kineticist. `kinetic-overflow.mjs` (imports `combat-primitives.mjs`'s `findFeatItem` and `kinetic-state.mjs`; imported by `clear-as-air-feat.mjs` and `dungeon-combat.mjs`) holds the once-per-round `overflowRound` flag, the aura deactivation and `afterOverflowImpulse`, a post-action call-through in `applyAgentDecision` that reads the overflow trait from the impulse item. `kinetic-aura-unlock.mjs` (imports `clear-as-air-feat.mjs`; imported by `dungeon-combat.mjs`) is the registry of shaped-impulse probes that `computeKineticAuraEntries` concatenates, so Channel Elements counts the `conditionSelf`/`spellEffectSelf`/`conflagration` shapes the targeted builder skips.
+#2915 models the overflow trait for an agent-controlled kineticist. `kinetic-overflow.mjs` (imports `combat-primitives.mjs`'s `findFeatItem` and `kinetic-state.mjs`; imported by `clear-as-air-feat.mjs` and `dungeon-combat.mjs`) holds the once-per-round `overflowRound` flag, the aura deactivation and `afterOverflowImpulse`, a post-action call-through in `applyAgentDecision` that reads the overflow trait from the impulse item. `kinetic-aura-unlock.mjs` (imports `clear-as-air-feat.mjs` and, for Walk Through the Conflagration's probe (#2168), `conflagration-walk-feat.mjs`; imported by `dungeon-combat.mjs`) is the registry of shaped-impulse probes that `computeKineticAuraEntries` concatenates, so Channel Elements counts the `conditionSelf`/`spellEffectSelf`/`conflagration` shapes the targeted builder skips.
 
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
@@ -1912,6 +1912,7 @@ graph LR
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
+    scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
@@ -2463,6 +2464,7 @@ graph LR
   scripts_conflagration_walk_feat_mjs --> scripts_placement_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_fire_sources_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_feat_action_sequences_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_kinetic_overflow_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_conflagration_walk_mjs
   scripts_conflagration_walk_mjs --> scripts_npc_prose_table_mjs
   scripts_consume_soul_mjs --> scripts_npc_prose_table_mjs
@@ -3091,6 +3093,7 @@ graph LR
   scripts_journal_encounter_mjs --> scripts_agent_service_client_mjs
   scripts_journal_suggestion_map_mjs --> scripts_environments_mjs
   scripts_kinetic_aura_unlock_mjs --> scripts_clear_as_air_feat_mjs
+  scripts_kinetic_aura_unlock_mjs --> scripts_conflagration_walk_feat_mjs
   scripts_kinetic_overflow_mjs --> scripts_combat_primitives_mjs
   scripts_kinetic_overflow_mjs --> scripts_kinetic_state_mjs
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
@@ -3306,6 +3309,8 @@ graph LR
   scripts_npc_area_degree_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_area_degree_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_aura_enter_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs

@@ -10,10 +10,11 @@ import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { classifyImpulseState, IMPULSE_STATE_REASONS } from "../scripts/kinetic-state.mjs";
 import { FEAT_ALLOWLIST, FEAT_STATE_META, featStateMeta } from "../scripts/feat-action-allowlist.mjs";
 import { explainTargetedFeat, parseTargetedFeat } from "../scripts/feat-action-shapes.mjs";
-import { computeTargetedActionVocabularyEntries, applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { computeTargetedActionVocabularyEntries, applyAgentDecision, getPendingAgentTurn, computeKineticAuraEntries } from "../scripts/dungeon-combat.mjs";
 import { buildFeatVocabulary, buildFeatCandidates } from "../scripts/agent-candidates.mjs";
 import { FEAT_KIND_CLASS } from "../scripts/form-state.mjs";
 import { computeConflagrationEntries, executeConflagrationFeat } from "../scripts/conflagration-walk-feat.mjs";
+import { shapedUnlocks, resetShapedUnlocks } from "../scripts/kinetic-aura-unlock.mjs";
 import { CONFLAGRATION_HASH, OVERFLOW_LIMIT_NOTE } from "../scripts/conflagration-walk.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID, G } from "./helpers/feat-execution-fixture.mjs";
 import { spellAreaRegion } from "./helpers/reaction-wiring-stubs.mjs";
@@ -391,5 +392,55 @@ describe.skipIf(!data.ok)("executing Walk Through the Conflagration through the 
     expect(record.result.text).toMatch(/DC 34/);
     expect(record.result.text).toMatch(/another creature/i);
     expect(record.result.tone).toBe("success");
+  });
+});
+
+describe.skipIf(!data.ok)("Channel Elements unlocks Walk Through the Conflagration (#2168)", () => {
+  const channel = () => ({ id: "ce1", type: "action", slug: "channel-elements", name: "Channel Elements", system: { slug: "channel-elements", actions: { value: 1 } }, flags: { pf2e: { rulesSelections: {} } } });
+  /** The world with the aura down and Channel Elements on the sheet; the actor sees its own combat (as actor.combat does live). */
+  function down(over = {}) {
+    const w = world({ ...over, aura: false });
+    const a = w.attacker.actor;
+    a.itemTypes.action = [channel()];
+    a.items = over.live ? collectionOf([...a.itemTypes.feat, ...a.itemTypes.action]) : [...a.itemTypes.feat, ...a.itemTypes.action];
+    return { ...w, actor: a };
+  }
+  const offered = (w, actions = 3) => computeKineticAuraEntries(w.actor, [], turn(actions)).map((e) => e.slug);
+  for (const live of [false, true]) {
+    const shape = live ? "live-shaped" : "plain";
+    it(`offers Channel Elements with the aura down when only the conflagration walk would unlock (${shape})`, () => {
+      expect(offered(down({ live }))).toEqual(["channel-elements"]);
+    });
+    it(`offers nothing when the walk could not be paid for after Channel Elements, or no flame is near (${shape})`, () => {
+      expect(offered(down({ live }), 2)).toEqual([]);
+      expect(offered(down({ live, torch: "none" }))).toEqual([]);
+    });
+    it(`offers nothing to a kineticist lacking the feat or of another element (${shape})`, () => {
+      const noFeat = down({ live });
+      noFeat.actor.itemTypes.feat = noFeat.actor.itemTypes.feat.filter((f) => f.slug !== SLUG);
+      expect(offered(noFeat)).toEqual([]);
+      const water = down({ live });
+      water.actor.itemTypes.feat = water.actor.itemTypes.feat.filter((f) => f.slug !== "fire-gate").concat(slugItem("water-gate"));
+      const list = [...water.actor.items].filter((f) => f.slug !== "fire-gate").concat(slugItem("water-gate"));
+      water.actor.items = live ? collectionOf(list) : list;
+      water.actor.flags = { pf2e: { kineticist: { elements: ["water"] } } };
+      expect(offered(water)).toEqual([]);
+    });
+  }
+  it("offers nothing when an overflow impulse already ran this round (one per round)", () => {
+    const w = down();
+    w.actor.getFlag = (scope, key) => (scope === MODULE_ID && key === "overflowRound" ? w.combat.round : undefined);
+    expect(offered(w)).toEqual([]);
+  });
+  it("the registered probe's entries carry the aura requirement and survive a registry reset", () => {
+    const w = down();
+    globalThis.game.combat = w.combat;
+    resetShapedUnlocks();
+    const entries = shapedUnlocks(w.actor, turn(2)).filter((e) => e.baseSlug === SLUG);
+    expect(entries.length).toBe(2);
+    for (const e of entries) expect(e.requires).toEqual([{ type: "auraActive" }]);
+  });
+  it("does not change the overflow limit note", () => {
+    expect(OVERFLOW_LIMIT_NOTE).toMatch(/^overflow trait: aura deactivation and one-per-round not modelled; RAW:/);
   });
 });

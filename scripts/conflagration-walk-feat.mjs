@@ -14,6 +14,7 @@ import { hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
 import { footprint } from "./placement.mjs";
 import { fireSourcesOnScene } from "./fire-sources.mjs";
 import { classDcOf } from "./feat-action-sequences.mjs";
+import { overflowAvailable } from "./kinetic-overflow.mjs"; // #2168: the unlock probe honours one overflow impulse per round
 import {
   CONFLAGRATION_SLUG, RANGE_FEET, WHORL_FEET, hasPersistentFire, pickDestination, whorlDice, whorlFormula, conflagrationNote, OVERFLOW_LIMIT_NOTE,
 } from "./conflagration-walk.mjs";
@@ -38,12 +39,12 @@ function sourceCells(source, gridSize) {
 }
 
 /** `{ descriptor }` when `item` is the reviewed Walk Through the Conflagration and `actor` may use it now, else null. Never throws. */
-function conflagrationNow(actor, item, turnState) {
+function conflagrationNow(actor, item, turnState, { assumeAura = false } = {}) {
   try {
     if (item?.slug !== CONFLAGRATION_SLUG) return null;
     const descriptor = parseTargetedFeat(item);
     if (descriptor?.shape !== "conflagration" || !targetedActionUsable(actor, item, descriptor, turnState)) return null;
-    if (!kineticImpulseRequirementsHold(actor, descriptor)) return null;
+    if (!kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) return null;
     return { descriptor };
   } catch {
     return null;
@@ -87,12 +88,12 @@ export function conflagrationDestination(combat, combatant) {
 }
 
 /** The Walk Through the Conflagration vocabulary entries (none, or two: whorl before departing / after arriving) for a character kineticist. */
-export function computeConflagrationEntries(combat, combatant, turnState) {
+export function computeConflagrationEntries(combat, combatant, turnState, { assumeAura = false } = {}) {
   const actor = combatant?.actor;
   if (actor?.type !== "character" || !combatant?.token) return [];
   const entries = [];
   for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
-    const now = conflagrationNow(actor, item, turnState);
+    const now = conflagrationNow(actor, item, turnState, { assumeAura });
     if (!now) continue;
     const cell = conflagrationDestination(combat, combatant);
     if (!cell) continue;
@@ -105,6 +106,22 @@ export function computeConflagrationEntries(combat, combatant, turnState) {
     }
   }
   return entries;
+}
+
+/**
+ * #2168: the entries Channel Elements would unlock (the probe kinetic-aura-unlock.mjs registers): the walk as if the aura were up,
+ * for the actor's own combatant in its combat (`actor.combat`, else the world's). A spent overflow round (one overflow impulse per
+ * round, #2915) offers nothing, as for Clear as Air. Every entry requires the aura. Never throws.
+ */
+export function computeConflagrationUnlockEntries(actor, turnState) {
+  try {
+    const combat = actor?.combat ?? globalThis.game?.combat;
+    const combatant = [...(combat?.combatants ?? [])].find((c) => c?.actor === actor || (c?.actor?.id && c.actor.id === actor?.id));
+    if (!combat || !combatant || !overflowAvailable(actor, combat.round)) return [];
+    return computeConflagrationEntries(combat, combatant, turnState, { assumeAura: true }).map((e) => ({ ...e, requires: [{ type: "auraActive" }] }));
+  } catch {
+    return [];
+  }
 }
 
 /** The combatants a 5-foot emanation centred on `center` (a token-like `{ x, y, width, height }`) reaches: adjacent, alive, with a clear line, never `self`. */
