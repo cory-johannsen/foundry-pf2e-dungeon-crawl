@@ -84,6 +84,7 @@ import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeate
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
 import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
+import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-target.mjs"; // #2944
 import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
 
@@ -1101,6 +1102,8 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       ctx.bleeding = found;
       return found !== null;
     }
+    case "helplessTargetInReach": // #2944
+      return helplessInReachOfCombatant(ctx.combat, ctx.combatantId, { combatantById, combatantOpponents, hasCondition: actorHasCondition, distanceFeet: pf2eDistanceFeet, reachOf: npcMeleeReachFeet });
     case "enemyWithin":
       return opponents.some(
         (o) =>
@@ -2101,7 +2104,7 @@ export async function drainCandidates(combat, combatant, item) {
   } else if (entry.targetRule === "bleeding") {
     pool = pool.filter((c) => Array.from(c.actor.conditions ?? []).some((k) => k.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed"));
   } else {
-    pool = pool.filter((c) => ["grabbed", "paralyzed", "restrained", "unconscious"].some((slug) => actorHasCondition(c.actor, slug)));
+    pool = pool.filter((c) => isHelplessTarget(c.actor, actorHasCondition)); // #2944
   }
   const found = [];
   for (const target of pool) {
