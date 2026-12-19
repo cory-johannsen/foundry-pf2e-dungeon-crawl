@@ -139,19 +139,18 @@ function segmentsIntersect(p1, p2, p3, p4) {
 }
 
 /**
- * Whether a move from `pre` to `post` (centres, pixels) crosses the wall: the segment between them meets the footprint and the two ends
- * are not both inside it. A creature at or above the wall's top (`elevation`, feet) and a teleport cross nothing. Only the two end
- * positions are known, so a creature that crosses and returns within one move is not caught.
+ * Whether a move from `pre` to `post` (centres, pixels) crosses the wall. The text: "Any creature that crosses the wall or is occupying the
+ * wall's area at the start of its turn takes 4d6 fire damage". A move that ENTERS the footprint (outside to inside) or passes THROUGH it (both
+ * ends outside, the segment meets the footprint) crosses; a plain EXIT (inside to outside) never passes through the wall, so it does not, and a
+ * move from inside to inside does not either. A creature at or above the wall's top (`elevation`, feet) and a teleport cross nothing. Only the
+ * two end positions are known, so a creature that crosses and returns within one move is not caught.
  */
 export function crossesWall(pre, post, wall, { elevation = 0, teleport = false } = {}) {
   if (teleport || !pre || !post || !wall?.polygon) return false;
   if ((Number(elevation) || 0) >= (wall.baseElevation ?? 0) + (wall.heightFeet ?? 10)) return false;
-  const a = pointInPolygon(pre, wall.polygon);
-  const b = pointInPolygon(post, wall.polygon);
-  if (a && b) return false;
-  if (a || b) return true;
+  if (pointInPolygon(pre, wall.polygon)) return false; // starts inside: a plain exit or an inside-to-inside move
   const poly = wall.polygon;
-  return poly.some((p, i) => segmentsIntersect(pre, post, p, poly[(i + 1) % poly.length]));
+  return poly.some((p, i) => segmentsIntersect(pre, post, p, poly[(i + 1) % poly.length])); // enters (the segment ends inside the footprint) or passes through
 }
 
 /** The damage roll formula for a wall cast at `rank`: the row's dice plus `perRank` for each rank above `perRankAbove`, as `(<dice>)[<type>]`. */

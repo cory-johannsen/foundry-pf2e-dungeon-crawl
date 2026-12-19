@@ -142,10 +142,10 @@ describe('crossing', () => {
     expect(damaged(core)).toHaveLength(2);
     expect(w.walls[0].flags[MODULE].wallOfFire.hits.mv).toBe('2:1');
   });
-  it('a move that leaves the wall takes it (it crosses the wall)', async () => {
+  it('a plain exit from inside the wall takes none (it never passes through the wall)', async () => {
     const w = await world({ enemies: [['mv', 9, 3]] });
     const core = await cross(w, w.foes[0], pre(7, 3));
-    expect(damaged(core)).toHaveLength(1);
+    expect(damaged(core)).toHaveLength(0);
   });
   it('a move that ends where it began, one that never reaches the footprint, and one inside the wall take none', async () => {
     const w = await world({ enemies: [['same', 5, 3], ['near', 6, 3], ['inside', 7, 4]] });

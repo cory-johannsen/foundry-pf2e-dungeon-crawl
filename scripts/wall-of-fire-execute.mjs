@@ -247,7 +247,7 @@ export async function runWallTurnStart(combat, combatant, core) {
 
 /**
  * A move across the wall: `pre` is `{ x, y, elevation }` before the move (top-left pixels), `tokenDoc` the token after it. Every wall the move
- * crosses hurts the creature once (see `crossesWall`); `options.teleport` is not a crossing. The lower of the two elevations counts, so a
+ * enters or passes through hurts the creature once (see `crossesWall`; a plain exit is not a crossing); `options.teleport` is not a crossing. The lower of the two elevations counts, so a
  * creature that starts or ends below the wall's top is caught. Never throws.
  */
 export async function runWallCrossing(combat, tokenDoc, pre, core, options = {}) {

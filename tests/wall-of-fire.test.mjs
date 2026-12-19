@@ -121,11 +121,15 @@ describe('inWall and crossesWall', () => {
     expect(inWall({ x: 750, y: 600 }, wallOf({ baseElevation: 20 }), 25)).toBe(true); // 25 < 20 + 10
     expect(inWall({ x: 750, y: 600 }, wallOf({ baseElevation: 20 }), 30)).toBe(false);
   });
-  it('crossesWall: a segment through the wall, one that enters and ends inside, one that leaves from inside', () => {
+  it('crossesWall: a segment through the wall and one that enters and ends inside', () => {
     const w = wallOf();
     expect(crossesWall({ x: 450, y: 600 }, { x: 1050, y: 600 }, w, { elevation: 0 })).toBe(true);
     expect(crossesWall({ x: 450, y: 600 }, { x: 750, y: 600 }, w, { elevation: 0 })).toBe(true);
-    expect(crossesWall({ x: 750, y: 600 }, { x: 950, y: 600 }, w, { elevation: 0 })).toBe(true);
+  });
+  it('crossesWall: a plain exit from inside the wall is not a crossing (#1991 reading: it never passes through the wall)', () => {
+    const w = wallOf();
+    expect(crossesWall({ x: 750, y: 600 }, { x: 950, y: 600 }, w, { elevation: 0 })).toBe(false);
+    expect(crossesWall({ x: 750, y: 600 }, { x: 750, y: 1500 }, w, { elevation: 0 })).toBe(false);
   });
   it('crossesWall: false for both ends inside, for a segment that touches nothing, and for a move that stays on one side', () => {
     const w = wallOf();
