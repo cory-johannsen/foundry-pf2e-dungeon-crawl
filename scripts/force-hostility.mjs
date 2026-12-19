@@ -5,6 +5,7 @@
  * { [forceId]: { hostility: "players" | "all", hostileTo: [forceId] } }.
  * No table (every legacy / dungeon-room combat) = the old disposition rule.
  */
+import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PARTY_FORCE = "party";
 export const DEFAULT_FORCE = "default";
@@ -196,17 +197,7 @@ export async function recordAttack(combat, attacker, victim) {
  * stored flag. Arrays are replaced wholesale by a merge and need no marker.
  */
 export function forcesWriteValue(prev, next) {
-  if (!isTable(next)) return next;
-  const out = {};
-  for (const [k, v] of Object.entries(next)) {
-    out[k] = isTable(v) && isTable(prev?.[k]) ? forcesWriteValue(prev[k], v) : v;
-  }
-  if (isTable(prev)) {
-    for (const k of Object.keys(prev)) {
-      if (!Object.hasOwn(next, k) && !k.startsWith("-=")) out[`-=${k}`] = null;
-    }
-  }
-  return out;
+  return withRemovalMarkers(prev, next); // #2137: the logic moved to flag-write.mjs
 }
 
 // ---- #1224: GM edits to the force table mid-combat -------------------------
