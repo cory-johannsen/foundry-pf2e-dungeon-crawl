@@ -55,10 +55,10 @@ Type branches: Gnaw offered with a jaws grab, a claws grab, a grab by another cr
 **Interfaces:**
 - Produces: the three signatures above; `untilHealedOn(actor, source, conditionSlug?)` with an optional third filter.
 
-- [ ] **Step 1: Write the failing tests** (live-shaped actor with `itemTypes.effect` and the compendium-shaped item list): a Clumsy 1 effect has the flag `{ conditionSlug: "clumsy", value: 1 }` and a `GrantItem` of the Clumsy condition; the Drained effect source is byte-identical to today's (regression, deep-equal against a stored copy); applying Clumsy twice from one source gives `"present"`; Clumsy and Drained from the same source coexist; a different source's Clumsy does not block; the existing HP-rise handler removes the Clumsy effect on a rise of 1 and not on a temp HP change. FAIL.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run:** `npx vitest run tests/until-healed-condition.test.mjs tests/until-healed.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2730: until-healed for any condition`).
+- [x] **Step 1: Write the failing tests** (live-shaped actor with `itemTypes.effect` and the compendium-shaped item list): a Clumsy 1 effect has the flag `{ conditionSlug: "clumsy", value: 1 }` and a `GrantItem` of the Clumsy condition; the Drained effect source is byte-identical to today's (regression, deep-equal against a stored copy); applying Clumsy twice from one source gives `"present"`; Clumsy and Drained from the same source coexist; a different source's Clumsy does not block; the existing HP-rise handler removes the Clumsy effect on a rise of 1 and not on a temp HP change. FAIL.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run:** `npx vitest run tests/until-healed-condition.test.mjs tests/until-healed.test.mjs tests/npc-blood-drain-apply.test.mjs tests/npc-blood-drain-wiring.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2730: until-healed for any condition`).
 
 ### Task 2: Gnaw
 

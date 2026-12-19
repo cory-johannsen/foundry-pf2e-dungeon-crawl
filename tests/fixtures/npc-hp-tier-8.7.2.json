@@ -1,0 +1,110 @@
+{
+  "source": "pf2e 8.7.2 pack",
+  "items": [
+    {
+      "actor": "Unshadowed Anchor Root",
+      "name": "Shadow's Displeasure",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>When Anchor Root has fewer than 150 Hit Points, her shadow pulls at her essence to show the <em>Vesicant Egg's</em> displeasure. She looks pained and confused, and she becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} until healed to 150 Hit Points or more. These conditions increase to 2 when below 100 Hit Points. When below 50 Hit Points, she falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+        }
+      },
+      "hash": "092cc0210f0a07"
+    },
+    {
+      "actor": "Unshadowed Haibram",
+      "name": "Shadow's Displeasure",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>When Haibam has fewer than 150 Hit Points, his shadow pulls at his essence to show the <em>Vesicant Egg's</em> displeasure. He looks pained and confused, and he becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} until healed to 150 Hit Points or more. These conditions increase to 2 when below 100 Hit Points. When below 50 Hit Points, he falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+        }
+      },
+      "hash": "18346b8c8e79f1"
+    },
+    {
+      "actor": "Unshadowed Koride",
+      "name": "Shadow's Displeasure",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>When Koride has fewer than 150 Hit Points, her shadow pulls at her essence to show the <em>Vesicant Egg's</em> displeasure. She looks pained and confused, and she becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} until healed to 150 Hit Points or more. These conditions increase to 2 when below 100 Hit Points. When below 50 Hit Points, she falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+        }
+      },
+      "hash": "161268f8ad0317"
+    },
+    {
+      "actor": "Unshadowed Okoro",
+      "name": "Shadow's Displeasure",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>When Okoro has fewer than 150 Hit Points, his shadow pulls at his essence to show the <em>Vesicant Egg's</em> displeasure. He looks pained and confused, and he becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} until healed to 150 Hit Points or more. These conditions increase to 2 when below 100 Hit Points. When below 50 Hit Points, he falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+        }
+      },
+      "hash": "15ba8b13027b42"
+    },
+    {
+      "actor": "Unshadowed Mariama",
+      "name": "Shadow's Displeasure",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>When Mariama has fewer than 150 Hit Points, her shadow pulls at her essence to show the <em>Vesicant Egg's</em> displeasure. She looks pained and confused. When below 50 Hit Points, she falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+        }
+      },
+      "hash": "084a6ea3c2a3b5"
+    }
+  ]
+}
