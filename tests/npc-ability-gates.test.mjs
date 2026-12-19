@@ -29,7 +29,7 @@ function packItem(rel, name, { live = true } = {}) {
   return item;
 }
 
-function board({ items, foes = [{ id: "pc1", gx: 2, gy: 0 }], elevation = 0, foeElevation = 0, viewed = "s", actionsRemaining = 3, speeds = null, size = null } = {}) {
+function board({ items, allies = [], foes = [{ id: "pc1", gx: 2, gy: 0 }], elevation = 0, foeElevation = 0, viewed = "s", actionsRemaining = 3, speeds = null, size = null } = {}) {
   const claw = makeStrike(makeWeapon({ id: "claw-w", slug: "claw" }));
   const me = makeCombatant({ id: "me", gx: 0, gy: 0, disposition: -1, action: items.filter((i) => i.type === "action"), actions: [claw] });
   me.actor.items = items;
@@ -44,6 +44,13 @@ function board({ items, foes = [{ id: "pc1", gx: 2, gy: 0 }], elevation = 0, foe
     c.actor.isImmuneTo = f.immune ? vi.fn(() => true) : vi.fn(() => false);
     return c;
   });
+  for (const a of allies) {
+    const c = makeCombatant({ id: a.id, gx: a.gx, gy: a.gy, disposition: -1 });
+    c.actor.conditions = [];
+    c.actor.isImmuneTo = vi.fn(() => false);
+    if (a.name) { c.name = a.name; c.actor.name = a.name; }
+    others.push(c);
+  }
   const combat = makeCombat(me, others, { picks: null, actionsRemaining, width: 24 });
   combat.combatants = Object.assign([me, ...others], { get: (id) => [me, ...others].find((c) => c.id === id) });
   combat.scene.createEmbeddedDocuments = vi.fn(async (_t, d) => d.map((x, i) => ({ id: `t${i}`, ...x })));
@@ -265,6 +272,51 @@ describe("Powerful Dive (a movement vocabulary entry, not a save ability)", () =
     requirePf2eDataDir();
     const b = board({ items: [packItem(...WYVERN)], elevation: 10, speeds: { fly: { value: 60 } }, size: "lg", actionsRemaining: 1, foes: [{ id: "pc1", gx: 6, gy: 0 }] });
     expect(find(await explain(b), "Powerful Dive", "npcMove").reasons[0]).toMatch(/^cost: /);
+  });
+});
+
+describe("#2448: Light Pulse (not offered live) beside Torturous Buzz and Mesmerizing Melody (offered)", () => {
+  const LIGHT = ["pathfinder-bestiary-2/moonflower.json", "Light Pulse"];
+  const BUZZ = ["pathfinder-bestiary-3/hellwasp-swarm.json", "Torturous Buzz"];
+  const MELODY = ["fists-of-the-ruby-phoenix-bestiary/book-2-ready-fight/melodic-squall.json", "Mesmerizing Melody"];
+  it.skipIf(data.missing).each([LIGHT, BUZZ, MELODY])("%s %s is offered with an opponent two squares away", async (rel, name) => {
+    requirePf2eDataDir();
+    expect(find(await explain(board({ items: [packItem(rel, name)] })), name)).toMatchObject({ offered: true, reasons: [] });
+  });
+  it.skipIf(data.missing)("Light Pulse recharge: a spent recharge (the 1d4-round lockout) names the recharge gate; Buzz has none", async () => {
+    requirePf2eDataDir();
+    const flags = (slug) => ({ abilityRecharge: { me: { [slug]: { availableAtRound: 5 } } } });
+    for (const [pack, slug, expected] of [[LIGHT, "light-pulse", 1], [BUZZ, "torturous-buzz", 1]]) {
+      const b = board({ items: [packItem(...pack)] });
+      const base = b.combat.getFlag;
+      b.combat.getFlag = (m, k) => (k in flags(slug) ? flags(slug)[k] : base(m, k));
+      expect(gateOf(find(await explain(b), pack[1]), "recharge")).toHaveLength(expected);
+    }
+  });
+  it.skipIf(data.missing)("Light Pulse: an opponent that is itself a moonflower is outside its stated targets (the 50 ft emanation then catches nobody else)", async () => {
+    requirePf2eDataDir();
+    const b = board({ items: [packItem(...LIGHT)] });
+    b.others[0].name = "Moonflower";
+    b.others[0].actor.name = "Moonflower";
+    const r = find(await explain(b), "Light Pulse");
+    expect(r.offered).toBe(false);
+    expect(gateOf(r, "immune")[0]).toMatch(/outside the ability's stated targets/);
+  });
+  it.skipIf(data.missing)("Light Pulse: a non-moonflower ally inside the 50 ft emanation blocks it (allies), while the same ally outside the 20 ft Torturous Buzz does not", async () => {
+    requirePf2eDataDir();
+    const ally = [{ id: "ally", gx: 6, gy: 0, name: "Goblin" }];
+    const pulse = find(await explain(board({ items: [packItem(...LIGHT)], allies: ally })), "Light Pulse");
+    expect(pulse.offered).toBe(false);
+    expect(pulse.reasons[0]).toMatch(/^allies: /);
+    expect(find(await explain(board({ items: [packItem(...BUZZ)], allies: ally })), "Torturous Buzz").offered).toBe(true);
+    const sisters = [{ id: "ally", gx: 6, gy: 0, name: "Moonflower" }];
+    expect(find(await explain(board({ items: [packItem(...LIGHT)], allies: sisters })), "Light Pulse").offered).toBe(true);
+  });
+  it.skipIf(data.missing)("Light Pulse at 50 ft: an opponent 9 squares away is inside the emanation, 11 squares is not (count)", async () => {
+    requirePf2eDataDir();
+    expect(find(await explain(board({ items: [packItem(...LIGHT)], foes: [{ id: "pc1", gx: 9, gy: 0 }] })), "Light Pulse").offered).toBe(true);
+    const far = find(await explain(board({ items: [packItem(...LIGHT)], foes: [{ id: "pc1", gx: 11, gy: 0 }] })), "Light Pulse");
+    expect(gateOf(far, "count")).toHaveLength(1);
   });
 });
 
