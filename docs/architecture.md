@@ -1927,7 +1927,6 @@ graph LR
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
-    scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
