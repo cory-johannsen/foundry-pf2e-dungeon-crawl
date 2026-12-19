@@ -17,6 +17,25 @@ const live = (o) => ({ attributes: o });
 const liveObj = (type, value) => ({ type, value, exceptions: [], definition: null, source: null, applyOnce: false });
 
 describe("damageTypeStanding", () => {
+  // verified live (read by the ops-verifier): class instances; "physical" as a resistance type (Hamatula: physical 10).
+  class Resistance { constructor(type, value) { Object.assign(this, { type, value, exceptions: [], definition: null, source: null, doubleVs: [] }); } }
+  it("a physical resistance covers bludgeoning, piercing and slashing, and nothing else (RAW), on class instances", () => {
+    const t = live({ weaknesses: [], resistances: [new Resistance("physical", 10), new Resistance("poison", 10)], immunities: [] });
+    for (const d of ["bludgeoning", "piercing", "slashing"]) expect(damageTypeStanding(t, d)).toBe("resisted");
+    expect(damageTypeStanding(t, "fire")).toBe("neutral");
+    expect(damageTypeStanding(t, "poison")).toBe("resisted");
+  });
+  it("an energy weakness or immunity covers the energy types", () => {
+    expect(damageTypeStanding(live({ weaknesses: [new Resistance("energy", 5)], resistances: [], immunities: [] }), "cold")).toBe("weak");
+    expect(damageTypeStanding(live({ weaknesses: [], resistances: [], immunities: [new Resistance("energy")] }), "sonic")).toBe("immune");
+    expect(damageTypeStanding(live({ weaknesses: [], resistances: [], immunities: [new Resistance("energy")] }), "slashing")).toBe("neutral");
+  });
+  it("real NPC rows read live: Skeletal Giant resists slashing 5 (and is immune to mental); Plague Zombie is weak to vitality", () => {
+    const giant = live({ weaknesses: [], resistances: ["cold", "electricity", "fire", "piercing", "slashing"].map((x) => new Resistance(x, 5)), immunities: ["death-effects", "bleed", "mental"].map((x) => new Resistance(x)) });
+    expect(damageTypeStanding(giant, "slashing")).toBe("resisted");
+    expect(damageTypeStanding(giant, "bludgeoning")).toBe("neutral");
+    expect(damageTypeStanding(live({ weaknesses: [new Resistance("vitality", 10), new Resistance("slashing", 10)], resistances: [], immunities: [] }), "vitality")).toBe("weak");
+  });
   it("weak (live Array of objects)", () => {
     const t = live({ weaknesses: [liveObj("fire", 5)], resistances: [], immunities: [] });
     expect(damageTypeStanding(t, "fire")).toBe("weak");

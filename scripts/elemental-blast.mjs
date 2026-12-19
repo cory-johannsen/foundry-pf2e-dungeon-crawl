@@ -1,6 +1,29 @@
-// #2494: Elemental Blast as an AI action. This file holds the pure ranking
-// (Task 1); the vocabulary entries and the executor are added by later tasks.
-// No Foundry globals here.
+/**
+ * #2494: Elemental Blast as an AI action: the ranking (pure), the vocabulary entries and the executor. The system's own
+ * `game.pf2e.ElementalBlast` class (verified live: a function; configs shape read by the ops-verifier) does the attack and the
+ * damage roll and posts the cards; this module chooses the blast, sets the user's target around the calls (the class reads
+ * `game.user.targets.first()`), and applies the rolled damage through the module's own damage seam.
+ *
+ * PF2e text (Elemental Blast, pf2e 8.7.2 pack): "Choose one of your kinetic elements and a damage type listed for that element,
+ * then make a melee or ranged impulse attack against the AC of one creature. Add your Strength modifier to the damage roll for a
+ * melee Elemental Blast. If you make a 2-action Elemental Blast, you gain a status bonus to the damage roll equal to your
+ * Constitution modifier." Critical Success: "The target takes double damage." Success: "The target takes full damage."
+ * Channel Elements puts the kinetic aura up (#1120); no blast is offered without it ("No kinetic gate").
+ *
+ * FAIL-CLOSED: an unreadable or not-ready config, a throwing factory, a missing handle or a missing aura offers nothing and never
+ * throws into the turn. Never imports dungeon-combat.mjs (the defeat and own-event steps arrive through `deps`).
+ */
+import { kineticState } from "./kinetic-state.mjs";
+import { featGatingTraits, pf2eDistanceFeet } from "./combat-leaves.mjs";
+import { getAgentTurnState } from "./combat-leaves-2.mjs";
+import { applyDamageWithProtection } from "./combat-leaves-3.mjs";
+import { beginDamageBy } from "./combat-primitives.mjs";
+import { abortOwnDamage, applyTrackedDamage, withOwnDamage } from "./npc-own-event.mjs";
+import { withDialogsSuppressed, DEGREE_OUTCOMES } from "./trap-combat.mjs";
+import { withModuleRoll } from "./module-roll-marker.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const TAG = `${MODULE_ID} | #2494:`;
 
 // OWNER APPROVAL NEEDED: the vocabulary cap (the planner's reading, not rules
 // text) so a four-element kineticist does not flood the prompt.
@@ -10,13 +33,16 @@ export const ELEMENTAL_BLAST_VOCABULARY_CAP = 8;
 // not rules text): weak, then neutral, then resisted, then immune.
 const STANDING_RANK = { weak: 0, neutral: 1, resisted: 2, immune: 3 };
 
+// PF2e RAW (Player Core, damage types): physical damage is bludgeoning, piercing and slashing; energy damage is acid, cold,
+// electricity, fire, force, sonic, vitality and void. An IWR entry of "physical" or "energy" covers those types.
+const GROUPS = { physical: ["bludgeoning", "piercing", "slashing"], energy: ["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"] };
 const entriesOf = (v) => (v instanceof Set ? [...v] : Array.isArray(v) ? v : []);
 const typeOf = (e) => (typeof e === "string" ? e : e?.type);
-const has = (v, damageType) => entriesOf(v).some((e) => typeOf(e) === damageType);
+const has = (v, damageType) => entriesOf(v).some((e) => { const t = typeOf(e); return t === damageType || GROUPS[t]?.includes(damageType) === true; });
 
-// Live (read-only query): `attributes.weaknesses/resistances/immunities` are
-// Arrays of `{ type, value?, exceptions, ... }`; a Set is accepted for older
-// shapes, and `system.attributes` for compendium-shaped actors.
+// Verified live (read by the ops-verifier, v0.134.289): `attributes.weaknesses/resistances/immunities` are Arrays of
+// Weakness/Resistance/Immunity class instances with `type`, `exceptions`, `definition`, `source`, `value`, `doubleVs`
+// (and a large `typeLabels` map). A Set is accepted for older shapes, `system.attributes` for compendium-shaped actors.
 export function damageTypeStanding(targetActor, damageType) {
   const a = targetActor?.attributes ?? targetActor?.system?.attributes;
   if (!a || !damageType) return "neutral";
@@ -33,7 +59,7 @@ export function rankBlasts(blasts, { adjacent = false, actionsRemaining = 3 } = 
   const key = (x) => [
     STANDING_RANK[x.standing] ?? STANDING_RANK.neutral,
     -(x.dieFaces ?? 0),
-    (x.melee ? 1 : 0) * (adjacent ? -1 : 1),
+    (x.melee ? 1 : 0) * ((x.adjacent ?? adjacent) ? -1 : 1), // a blast may carry its own target's adjacency
     actionsRemaining === 2 ? -(x.cost ?? 1) : (x.cost ?? 1),
   ];
   return blasts
@@ -43,4 +69,181 @@ export function rankBlasts(blasts, { adjacent = false, actionsRemaining = 3 } = 
       return p.i - q.i;
     })
     .map((p) => p.x);
+}
+
+const dtValue = (d) => (typeof d === "string" ? d : d?.value);
+const rangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
+const finite = (n) => (Number.isFinite(n) ? n : null);
+
+/** `new game.pf2e.ElementalBlast(actor)` (the handle is verified live as a function); null when there is none. */
+function defaultMakeBlast(actor) {
+  const C = globalThis.game?.pf2e?.ElementalBlast;
+  return typeof C === "function" ? new C(actor) : null;
+}
+
+/** The ready configs of `blast` (an Array of `{ element, ready, dieFaces, range, damageTypes }`), or []. */
+function readyConfigs(blast) {
+  return (Array.isArray(blast?.configs) ? blast.configs : []).filter((c) => c && c.ready === true && typeof c.element === "string");
+}
+
+/**
+ * The vocabulary entries: one per enemy x ready config x damage type x melee/ranged x affordable cost (1, and 2 with two actions
+ * left), best first (`rankBlasts`), capped at ELEMENTAL_BLAST_VOCABULARY_CAP, `preferred` on the first. Never throws.
+ * `opponents` are dungeon-combat's featTargetOpponents ({ id, actor, distanceSquares, distanceFeet, hasLineOfSight }).
+ * Melee: the enemy is adjacent (`distanceSquares <= 1`); ranged: within the config's `range.max` feet.
+ */
+export function blastEntries(actor, opponents, turnState, gridDistanceFt, deps = {}) {
+  try {
+    if (!actor || actor.type !== "character") return [];
+    if (!kineticState(actor).auraActive) return [];
+    const remaining = Number(turnState?.actionsRemaining) || 0;
+    if (remaining < 1) return [];
+    const blast = (deps.makeBlast ?? defaultMakeBlast)(actor);
+    const item = blast?.item;
+    if (!item) return [];
+    const configs = readyConfigs(blast);
+    if (!configs.length) return [];
+    const costs = [1, 2].filter((c) => c <= remaining);
+    const reach = Number(gridDistanceFt) > 0 ? Number(gridDistanceFt) : 5;
+    const blasts = [];
+    for (const opp of opponents ?? []) {
+      if (!opp?.id || opp.hasLineOfSight === false) continue;
+      const adjacent = Number.isFinite(opp.distanceSquares) && opp.distanceSquares <= 1;
+      const dist = finite(opp.distanceFeet);
+      for (const config of configs) {
+        const max = rangeMax(config.range);
+        for (const damageType of (Array.isArray(config.damageTypes) ? config.damageTypes : []).map(dtValue).filter(Boolean)) {
+          const standing = damageTypeStanding(opp.actor, damageType);
+          for (const melee of [false, true]) {
+            if (melee ? !adjacent : !(dist !== null && max !== null && dist <= max)) continue;
+            for (const cost of costs) {
+              blasts.push({ element: config.element, damageType, dieFaces: Number(config.dieFaces) || 0, melee, cost, rangeFeet: melee ? reach : max, standing, adjacent, targetId: opp.id });
+            }
+          }
+        }
+      }
+    }
+    const traits = featGatingTraits(item);
+    return rankBlasts(blasts, { actionsRemaining: remaining }).slice(0, ELEMENTAL_BLAST_VOCABULARY_CAP).map((b, i) => ({
+      itemId: item.id, slug: `elemental-blast-${b.element}-${b.damageType}-${b.melee ? "melee" : "ranged"}-${b.cost}`, baseSlug: "elemental-blast",
+      name: "Elemental Blast", cost: b.cost, targetId: b.targetId, traits, element: b.element, damageType: b.damageType, melee: b.melee,
+      rangeFeet: b.rangeFeet, preferred: i === 0,
+      effectSummary: `${b.element} ${b.damageType}, ${b.melee ? "melee" : "ranged"}, d${b.dieFaces}, ${b.cost} action${b.cost === 1 ? "" : "s"}${b.standing === "weak" ? ", target is weak to it" : b.standing === "resisted" ? ", target resists it" : b.standing === "immune" ? ", target is immune to it" : ""}`,
+    }));
+  } catch (err) {
+    console.warn(`${TAG} the blast vocabulary failed; offering none:`, err?.message ?? err);
+    return [];
+  }
+}
+
+const combatantById = (combat, id) => {
+  const list = combat?.combatants;
+  return list?.get?.(id) ?? [...(list ?? [])].find((c) => c?.id === id) ?? null;
+};
+
+/** Sets the user's target to `token` and returns an async restore (unverified live: Token#setTarget with these options). */
+async function setUserTargetLive(token) {
+  const user = game.user;
+  const prev = [...(user.targets ?? [])];
+  token.setTarget(true, { user, releaseOthers: true, groupSelection: true });
+  return async () => {
+    for (const t of [...(user.targets ?? [])]) if (!prev.includes(t)) t.setTarget(false, { user, releaseOthers: false, groupSelection: true });
+    for (const t of prev) if (!user.targets?.has?.(t)) t.setTarget(true, { user, releaseOthers: false, groupSelection: true });
+  };
+}
+
+const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
+/** The attack's outcome: the chat message's own (as the Strike path reads it), else the roll's degree; unreadable is a failure. */
+function outcomeOfLive(rolled) {
+  const fromMessage = game.messages?.contents?.at(-1)?.flags?.pf2e?.context?.outcome;
+  if (OUTCOMES.has(fromMessage)) return fromMessage;
+  return DEGREE_OUTCOMES[rolled?.degreeOfSuccess] ?? "failure";
+}
+
+/** Applies the system's rolled damage through the module's damage seam (the Strike path's, minus its reactions and riders). */
+async function applyBlastDamage({ combat, combatant, target, roll, outcome, melee }, extra) {
+  const tracked = beginDamageBy(combatant, target, roll, "elementalBlast", { melee });
+  await withOwnDamage(tracked, async () => {
+    await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, { damage: roll, token: target.token, outcome }, null));
+    if (extra?.defeat) await extra.defeat(target);
+    if (extra?.finish) await extra.finish(combat, tracked, outcome);
+    else abortOwnDamage(tracked);
+  });
+}
+
+function liveDeps(extra) {
+  return {
+    makeBlast: defaultMakeBlast,
+    mapIncrement: (combat, combatant) => getAgentTurnState(combat, combatant.id).mapIncrement,
+    setUserTarget: setUserTargetLive,
+    suppressDialogs: withDialogsSuppressed,
+    outcomeOf: outcomeOfLive,
+    distanceFeet: (combat, a, t) => pf2eDistanceFeet(a.token, t.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+    applyDamage: (args) => applyBlastDamage(args, extra),
+  };
+}
+
+const OUTCOME_TEXT = { criticalSuccess: "a critical hit", success: "a hit", failure: "a miss", criticalFailure: "a critical miss" };
+
+/**
+ * Rolls the candidate blast through the system's class and applies the damage. Everything is re-derived from the live actor.
+ * Returns `{ performed, attacks, text, tone }`; `performed: false` (nothing rolled) spends no action. Never throws.
+ * `deps` = { makeBlast, mapIncrement, setUserTarget(token) -> restore, suppressDialogs(run), outcomeOf(rolled), distanceFeet,
+ * applyDamage({combat, combatant, target, roll, outcome, melee}) } over the live defaults; the dispatcher adds { defeat, finish }.
+ */
+export async function executeElementalBlast(combat, combatant, candidate, deps = {}) {
+  const none = { performed: false, attacks: 0 };
+  try {
+    const d = { ...liveDeps(deps), ...deps };
+    const actor = combatant?.actor;
+    if (!actor || actor.type !== "character" || !kineticState(actor).auraActive) return none;
+    const target = combatantById(combat, candidate?.targetId);
+    const token = target?.token?.object ?? null;
+    if (!target || !token) return none;
+    const blast = d.makeBlast(actor);
+    const config = readyConfigs(blast).find((c) => c.element === candidate.element && (Array.isArray(c.damageTypes) ? c.damageTypes : []).map(dtValue).includes(candidate.damageType));
+    if (!config) return none;
+    const dist = Number(d.distanceFeet(combat, combatant, target));
+    const max = rangeMax(config.range);
+    const reach = Number(combat?.scene?.grid?.distance) > 0 ? Number(combat.scene.grid.distance) : 5;
+    if (!Number.isFinite(dist) || (candidate.melee ? dist > reach : !(max !== null && dist <= max))) return none;
+    const melee = candidate.melee === true;
+    const mapIncreases = Math.min(2, Math.max(0, Number(d.mapIncrement(combat, combatant)) || 0));
+    const base = { element: candidate.element, damageType: candidate.damageType, melee };
+    return await withModuleRoll(async () => {
+      const restore = await d.setUserTarget(token);
+      try {
+        let rolled;
+        try {
+          rolled = await d.suppressDialogs(() => blast.attack({ ...base, mapIncreases }));
+        } catch (err) {
+          console.warn(`${TAG} the blast attack failed:`, err?.message ?? err);
+          return none;
+        }
+        if (rolled === null || rolled === undefined) return none;
+        const outcome = d.outcomeOf(rolled);
+        const hit = outcome === "success" || outcome === "criticalSuccess";
+        const what = `${base.element} ${base.damageType} ${melee ? "melee" : "ranged"} blast (${candidate.cost} action${candidate.cost === 1 ? "" : "s"})`;
+        let dealt = "";
+        if (hit) {
+          try {
+            const roll = await d.suppressDialogs(() => blast.damage({ ...base, outcome, actionCost: candidate.cost }));
+            if (roll) {
+              await d.applyDamage({ combat, combatant, target, roll, outcome, melee });
+              dealt = Number.isFinite(roll.total) ? `, ${roll.total} ${base.damageType} damage` : ", damage applied";
+            } else dealt = ", no damage rolled";
+          } catch (err) {
+            console.error(`${TAG} the blast damage failed:`, err?.message ?? err);
+            dealt = ", but the damage failed (see the console)";
+          }
+        }
+        return { performed: true, attacks: 1, tone: hit ? "success" : "failure", text: `Elemental Blast: ${combatant.name} ${what} at ${target.name}: ${OUTCOME_TEXT[outcome] ?? outcome}${dealt}.` };
+      } finally {
+        try { await restore?.(); } catch (err) { console.warn(`${TAG} restoring the user's targets failed:`, err?.message ?? err); }
+      }
+    });
+  } catch (err) {
+    console.warn(`${TAG} the blast failed:`, err?.message ?? err);
+    return none;
+  }
 }

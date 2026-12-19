@@ -1414,7 +1414,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], freshProduceEntries = [], eatProduceEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], elementalBlastEntries = [], freshProduceEntries = [], eatProduceEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1504,6 +1504,16 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       type: 'feat', kind: 'clearAsAir',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  // #2494: Elemental Blast -- one entry per enemy x element x damage type x melee/ranged x cost; the slug names the variant (a pick matches on slug + target).
+  for (const entry of elementalBlastEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'elementalBlast',
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: entry.targetId, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+      element: entry.element, damageType: entry.damageType, melee: entry.melee, rangeFeet: entry.rangeFeet, preferred: entry.preferred === true,
     });
   }
   // #2170: Fresh Produce -- one entry per creature in the kinetic aura (the entry names it: the pick's targetId is that creature, an ally or the
@@ -1657,6 +1667,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.mythicSpend) id = `${id}:spend${match.mythicSpend}`;
     // #1389: one candidate per pick slug (weapon x spell x feat).
     if (SPELLSTRIKE_KINDS.has(match.kind) || match.kind === 'gunslinger') id = `${id}:${match.slug}`; // #1390: per weapon too
+    if (match.kind === 'elementalBlast') id = `${id}:${match.slug}`; // #2494: one candidate per blast variant
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1685,6 +1696,9 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       for (const f of SPELLSTRIKE_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
     }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
+    if (match.kind === 'elementalBlast') { // #2494
+      candidate.element = match.element; candidate.damageType = match.damageType; candidate.melee = match.melee; candidate.rangeFeet = match.rangeFeet; candidate.preferred = match.preferred;
+    }
     if (match.kind === 'devotedGuardian') candidate.wardId = match.wardId; // #2586
     if (match.kind === 'battleMedicine') candidate.patientId = match.patientId; // #2588
     if (match.kind === 'pickUpDroppedWeapon') candidate.droppedTokenId = match.droppedTokenId; // #2277
