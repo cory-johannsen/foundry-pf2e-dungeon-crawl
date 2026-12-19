@@ -1,0 +1,95 @@
+{
+  "source": "pf2e 8.7.2 pack",
+  "items": [
+    {
+      "actor": "Giant Tsetse Fly",
+      "name": "Blood Draw",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "description": {
+          "value": "<p>If the fly's last action was a successful proboscis Strike, it sucks its target's blood. The target takes @Damage[1d4[bleed]] (or @Damage[1d6[bleed]] if the target is an animal).</p>"
+        }
+      },
+      "hash": "02de3ab5aec4a7"
+    },
+    {
+      "actor": "Natbakh",
+      "name": "Drain Dreams",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "mental",
+            "occult"
+          ]
+        },
+        "frequency": {
+          "max": 1,
+          "per": "round"
+        },
+        "description": {
+          "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> The natbakh's previous action was a successful jaws Strike that damaged a creature</p><hr /><p><strong>Effect</strong> The natbakh's suckered tongue latches on. The creature must succeed at a @Check[will|dc:34] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} (@UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} on a critical failure) for 1 week as their dreams are slurped away. If the creature becomes stupefied in this way, the natbakh regains @Damage[32[healing]] HP. Draining dreams from a creature that's already stupefied doesn't restore any HP, but increases the victim's stupefied value by 1, to a maximum of @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 5}.</p>"
+        }
+      },
+      "hash": "1e2785f612dddc"
+    },
+    {
+      "actor": "Gau Cho Rong",
+      "name": "Devour",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": []
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> The gau cho rong's last action was a successful jaws Strike</p>\n<hr />\n<p><strong>Effect</strong> The target takes @Damage[1d6[persistent,bleed]] damage. The gau cho rong gains some knowledge from the creature's blood, learning how to understand and speak all languages that creature knows for 1 minute, which it does in a distorted version of the target's voice. During that time, the gau cho rong also gains a +2 circumstance bonus to Intimidation checks to @UUID[Compendium.pf2e.actionspf2e.Item.Demoralize] that creature.</p>"
+        }
+      },
+      "hash": "17cf6b941ccb39"
+    },
+    {
+      "actor": "Nyctessa",
+      "name": "Taste Blood",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "void"
+          ]
+        },
+        "description": {
+          "value": "<p><strong>Requirements</strong> Nyctessa's last action was a fangs Strike that damaged the target</p>\n<hr />\n<p><strong>Effect</strong> Nyctessa drinks blood from the target, which must be a living humanoid, gaining 5 temporary Hit Points for 10 minutes. The target must succeed at a @Check[fortitude|dc:21] save or become @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1}. Regardless of the outcome, the target is temporarily immune to Nyctessa's Taste Blood for 1 day.</p>"
+        }
+      },
+      "hash": "1ea65443a0693e"
+    }
+  ]
+}

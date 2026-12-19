@@ -1177,6 +1177,111 @@
         "name": "Chupar",
         "descriptionHash": "068bdbfa36fbbb"
       }
+    },
+    {
+      "key": "grab-save|blood-draw-02de3a",
+      "ability": "lastStrikeFollowup",
+      "name": "Blood Draw",
+      "descriptionHash": "02de3ab5aec4a7",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "proboscis",
+        "damaged": false
+      },
+      "followup": {
+        "kind": "bloodDraw",
+        "damage": {
+          "formula": "1d4",
+          "animalFormula": "1d6",
+          "type": "bleed"
+        }
+      },
+      "limitations": [
+        "\"Successful\" is a hit or critical hit read from the recorded last action; the text does not require damage, so the Strike's damage is not read (damaged: false). Damage is read from the recorded Strike (strike.dealtDamage, written by recordLastAction as \"the Strike hit\"): a hit that resistance absorbs in full still counts as damaging (the #1688 known gap).",
+        "The damage is rolled as bleed, which the installed system treats as persistent bleed damage (pf2e 8.7.2 DamageInstance: bleed is persistent), as for #2738's attach bleed; a bleed-immune target takes none and the card says so.",
+        "\"An animal\" is the animal trait read from the target (a Set live, an Array in the compendium); a creature whose traits cannot be read takes the 1d4."
+      ],
+      "reviewer": "#2792 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-last-strike-followups-8.7.2.json, checked against the pinned data checkout): Giant Tsetse Fly; the fly's last action was a successful proboscis Strike; the target takes 1d4 bleed damage, or 1d6 bleed damage if it is an animal; no save. Carried by: Giant Tsetse Fly.",
+      "fixture": {
+        "name": "Blood Draw",
+        "descriptionHash": "02de3ab5aec4a7"
+      }
+    },
+    {
+      "key": "grab-save|devour-17cf6b",
+      "ability": "lastStrikeFollowup",
+      "name": "Devour",
+      "descriptionHash": "17cf6b941ccb39",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "jaws",
+        "damaged": false
+      },
+      "followup": {
+        "kind": "devour",
+        "damage": {
+          "formula": "1d6",
+          "type": "bleed",
+          "persistent": true
+        },
+        "bonus": {
+          "skill": "intimidation",
+          "action": "demoralize",
+          "value": 2,
+          "seconds": 60
+        }
+      },
+      "limitations": [
+        "\"Successful\" is a hit or critical hit read from the recorded last action; the text does not require damage (damaged: false). Damage is read from the recorded Strike (strike.dealtDamage, written by recordLastAction as \"the Strike hit\"): a hit that resistance absorbs in full still counts as damaging (the #1688 known gap).",
+        "The languages the gau cho rong learns are a note on the card (languages are not tracked by the module).",
+        "The +2 circumstance bonus is a flagged one-minute (world time) effect on the gau cho rong naming the creature; runManeuverCheck adds it to a Demoralize against that creature only. Circumstance bonuses do not stack, so a second Devour on the same creature renews it.",
+        "The Titanic Flytrap's Devour is a different text and is not this entry."
+      ],
+      "reviewer": "#2794 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-last-strike-followups-8.7.2.json, checked against the pinned data checkout): Gau Cho Rong; last action was a successful jaws Strike; the target takes 1d6 persistent bleed damage; for 1 minute the creature learns the target's languages and gets +2 circumstance to Intimidation checks to Demoralize that creature; no save. Carried by: Gau Cho Rong.",
+      "fixture": {
+        "name": "Devour",
+        "descriptionHash": "17cf6b941ccb39"
+      }
+    },
+    {
+      "key": "grab-save|taste-blood-1ea654",
+      "ability": "lastStrikeFollowup",
+      "name": "Taste Blood",
+      "descriptionHash": "1ea65443a0693e",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "fangs",
+        "damaged": true
+      },
+      "followup": {
+        "kind": "tasteBlood",
+        "save": "fortitude",
+        "dc": 21,
+        "targetTraits": [
+          "humanoid"
+        ],
+        "livingTarget": true,
+        "condition": {
+          "slug": "drained",
+          "value": 1
+        },
+        "tempHp": {
+          "amount": 5,
+          "minutes": 10
+        },
+        "immuneSeconds": 86400
+      },
+      "limitations": [
+        "\"A fangs Strike that damaged the target\" needs a hit that dealt damage. Damage is read from the recorded Strike (strike.dealtDamage, written by recordLastAction as \"the Strike hit\"): a hit that resistance absorbs in full still counts as damaging (the #1688 known gap).",
+        "\"A living humanoid\": the humanoid trait and the module's living reading (not undead, not a construct); a creature whose traits cannot be read is not offered.",
+        "The 5 temporary Hit Points are read as unconditional on the save (the target's save is the target's; the drinking comes first in the text): an effect carrying the system's TempHP rule for 10 minutes of world time, with the larger-of rule for a bigger existing amount.",
+        "Drained 1 is the plain condition (no duration in the text, not until healed); the 1-day immunity is #1817's post-save immunity, recorded for every outcome and read when the ability is offered."
+      ],
+      "reviewer": "#2795 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-last-strike-followups-8.7.2.json, checked against the pinned data checkout): Nyctessa; last action was a fangs Strike that damaged the target; Nyctessa drinks blood from the target, which must be a living humanoid, gaining 5 temporary Hit Points for 10 minutes; the target makes a Fortitude DC 21 save or becomes Drained 1; whatever the outcome the target is immune to Taste Blood for 1 day. Carried by: Nyctessa.",
+      "fixture": {
+        "name": "Taste Blood",
+        "descriptionHash": "1ea65443a0693e"
+      }
     }
   ]
 }

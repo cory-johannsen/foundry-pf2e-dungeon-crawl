@@ -11,6 +11,7 @@ import { GRASP_ABILITY, applySmotheringGrasp } from "./smothering-grasp.mjs"; //
 import { REFLECTION_ABILITY, applyMortalReflection } from "./mortal-reflection.mjs"; // #2372
 import { GNAW_ABILITY } from "./npc-gnaw.mjs"; // #2730
 import { applyGnaw } from "./npc-gnaw-apply.mjs"; // #2730
+import { FOLLOWUP_ABILITY, applyLastStrikeFollowup } from "./last-strike-followups.mjs"; // #2792, #2794, #2795
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -38,6 +39,7 @@ export async function applyGrabSave(ctx, deps) {
   if (ctx.entry?.ability === GRASP_ABILITY) return applySmotheringGrasp(ctx, deps); // #2371
   if (ctx.entry?.ability === REFLECTION_ABILITY) return applyMortalReflection(ctx, deps); // #2372
   if (ctx.entry?.ability === GNAW_ABILITY) return applyGnaw(ctx, deps); // #2730
+  if (ctx.entry?.ability === FOLLOWUP_ABILITY) return applyLastStrikeFollowup(ctx, deps); // #2792, #2794, #2795
   const { combatant, item, entry, target } = ctx;
   const victim = nameOf(target);
   const base = { target: { id: target.id, name: victim } };

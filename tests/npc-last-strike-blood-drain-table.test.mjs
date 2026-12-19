@@ -13,7 +13,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const raw = load("data/npc-grab-save-abilities.json");
 const schema = load("data/schema/npc-grab-save-abilities.schema.json");
 const { entries, problems } = validateGrabSaveTable(raw);
-const mine = entries.filter((e) => e.requires === "lastStrike");
+const mine = entries.filter((e) => e.requires === "lastStrike" && e.ability === "bloodDrain"); // #2792, #2794, #2795 own the three lastStrikeFollowup entries (last-strike-followups-table.test.mjs)
 const REAL = bloodDrainPackItems();
 const real = (hash) => { const r = REAL.find((x) => x.hash === hash); if (!r) throw new Error(`the packs have no item with hash ${hash}`); return r; };
 

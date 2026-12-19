@@ -24,7 +24,7 @@ import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab
 import { attachedHostOf } from "./attach-record.mjs"; // #2738
 import { hasSmotheringBlind } from "./smothering-grasp-live.mjs"; // #2371
 import { reflectionCopyableCount } from "./mortal-reflection-live.mjs"; // #2372
-import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2367
+import { isLivingActor, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367, #2795
 import { alreadyDrainedBy } from "./until-healed.mjs"; // #2367
 import { hasBlood, lastStrikeTargetId } from "./blood-target.mjs"; // #2368
 import { isHiddenBondedGuardian, retaliateGate } from "./bond-lifecycle.mjs";
@@ -2150,9 +2150,11 @@ export async function grabSaveCandidates(combat, combatant, item) {
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
       adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"
       isLiving: isLivingActor, // #2367
+      targetHasTrait, // #2795: Taste Blood's "living humanoid"
+      isImmune: (_user, target) => (globalThis.game?.time?.worldTime ?? 0) < getNpcAbilityImmunityUntil(combat, item.id, target.id), // #2795: its 1-day immunity (#1817)
       alreadyDrained: alreadyDrainedBy, // #2367
       // #2368: the previous action, read fresh from the turn state at the moment of the check (never held across an await).
-      lastStrikeTarget: (user, e) => lastStrikeTargetId(getAgentTurnState(combat, user.id).lastAction, e.lastStrike.limb),
+      lastStrikeTarget: (user, e) => lastStrikeTargetId(getAgentTurnState(combat, user.id).lastAction, e.lastStrike.limb, { damaged: e.lastStrike.damaged === true }), // #2795: "a Strike that damaged the target"
       hasBlood, // #2368: "a target with blood" = not immune to bleed
       hasBlindEffect: hasSmotheringBlind, // #2371: Smothering Grasp is not offered again on a creature it already blinded
       copyableCount: reflectionCopyableCount, // #2372: Mortal Reflection lists a target carrying a copyable effect first
