@@ -14,7 +14,7 @@
 import { splitAbilityBlocks, renderPlain } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { EXTRA_TARGET_MODES } from "./spellshape-pending.mjs";
+import { EXTRA_TARGET_MODES, CHAOTIC_SPELL_MODIFICATION, isChaoticModification } from "./spellshape-pending.mjs";
 
 export const MODIFICATION_KINDS = Object.freeze(["addDamageType", "changeDamageType", "extraTargets", "extendRange", "addRider", "extraDice"]);
 
@@ -55,6 +55,7 @@ export function validateModification(mod) {
       case "addDamageType":
         return typeof mod.dice === "string" && DICE_RE.test(mod.dice) && DAMAGE_TYPES.has(mod.damageType);
       case "changeDamageType":
+        if (mod.table !== undefined) return isChaoticModification(mod); // #2163: the table variant is the one reviewed table, nothing else
         return Array.isArray(mod.from) && mod.from.length > 0 && mod.from.every((t) => DAMAGE_TYPES.has(t)) && DAMAGE_TYPES.has(mod.to);
       case "addRider":
         return (mod.onFailure !== undefined || mod.onCriticalFailure !== undefined) && [mod.onFailure, mod.onCriticalFailure].every((r) => r === undefined || validRider(r));
@@ -88,6 +89,10 @@ export const EXTRA_TARGETS_PINS = Object.freeze({
   "06509937b035b7": Object.freeze({ slug: "split-hex", modification: Object.freeze({ kind: "extraTargets", count: 1, mode: "lowerRank" }) }),
 });
 
+/** #2163: the reviewed Chaotic Spell text of pf2e 8.7.2, pinned by the `descriptionHash` of the whole feat text (a changed text is
+ * not classified, so its allowlist entry is disabled). */
+export const CHAOTIC_SPELL_PIN_HASH = "0201b4c8f4d0f0";
+
 /**
  * Re-evaluates a `spellshape` audit entry: `{ outcome: "parses-with-modification",
  * modification }` when its text is exactly one of the closed templates (1 action,
@@ -100,6 +105,7 @@ export function classifySpellshape(entry) {
     if (entry.actions !== 1 || entry.actionType !== "action") return out("not a 1-action feat (#1120)");
     const pinned = EXTRA_TARGETS_PINS[descriptionHash(entry.description)]; // #2162
     if (pinned) return { outcome: "parses-with-modification", modification: { ...pinned.modification } };
+    if (descriptionHash(entry.description) === CHAOTIC_SPELL_PIN_HASH) return { outcome: "parses-with-modification", modification: JSON.parse(JSON.stringify(CHAOTIC_SPELL_MODIFICATION)) }; // #2163
     const blocks = splitAbilityBlocks(String(entry.description ?? ""));
     if (blocks.frequency != null || blocks.trigger != null || blocks.requirements != null || blocks.other) return out("has a Frequency/Trigger/Requirements/other block (#1120)");
     const lines = sentencesOf(plain(blocks.effect));

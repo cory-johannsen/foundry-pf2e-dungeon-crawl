@@ -892,6 +892,28 @@ If the second target is no longer a legal target when the spell resolves (defeat
 at its normal rank at the first target alone and a whisper to the GM says so; the shape is spent either way. Each feat is enabled
 only while its text is the reviewed pf2e 8.7.2 text (a reworded feat is not offered).
 
+### AI casters: Chaotic Spell (#2163)
+
+An AI bard, oracle, sorcerer, witch or wizard with Chaotic Spell (level 8) sets the spellshape as its action, and its next spell is
+offered only if it deals acid, cold, electricity, fire or sonic damage (read from the spell). When the spell is cast the module
+rolls a d6 (posted in chat, once per cast, shared by every target of an area spell) and the damage of each of those types becomes the
+type on the table; force, bludgeoning, persistent and precision parts of the spell are left alone. The dice are not re-rolled, and
+immunity, resistance and weakness apply to the new type. The spell's own chat card is posted before the change, so it still names the
+original type; the damage actually applied (and the damage card) uses the new one.
+
+| d6 | Type | Added effect on each creature the spell damages |
+|---|---|---|
+| 1 | Acid | Sickened 1 |
+| 2 | Cold | -10 ft Speed until the end of the caster's next turn (the system's own effect) |
+| 3 | Electricity | Off-Guard until the end of the caster's next turn |
+| 4 | Fire | Persistent fire damage equal to the spell's rank (a flat number, DC 15 flat check) |
+| 5 | Force | None |
+| 6 | Sonic | Deafened for 2 rounds |
+
+A creature the spell did not damage (it missed, saved with a critical success, or resisted all of it) gets no effect, and the GM
+gets one whispered line per creature that did. "Your next turn" is read as the caster's next turn. The feat is enabled only while
+its text is the reviewed pf2e 8.7.2 text (a reworded feat is not offered).
+
 ### Measuring AI turn setup
 
 `getPendingAgentTurn` builds the AI actor's vocabularies at the start of

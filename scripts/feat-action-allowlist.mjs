@@ -10,7 +10,7 @@
  * point-spending rows. Empty today -- no point-spending slug is approved.
  */
 import { validateKineticRequires } from "./kinetic-requires.mjs";
-import { validateModification } from "./spellshape-state.mjs";
+import { validateModification, CHAOTIC_SPELL_MODIFICATION } from "./spellshape-state.mjs";
 
 export const ARCHETYPE_MYTHIC_ALLOWLIST = new Set([]);
 
@@ -53,7 +53,8 @@ export const FEAT_ALLOWLIST = {
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
   // #2162: Split Shot (sorcerer 4) and Split Hex (witch 18), hash-pinned in spellshape-state.mjs EXTRA_TARGETS_PINS.
-  caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex"]),
+  // #2163: Chaotic Spell (shared level 8), hash-pinned in spellshape-state.mjs CHAOTIC_SPELL_PIN_HASH.
+  caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex", "chaotic-spell"]),
   ancestrySkill: new Set([]),
   // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
@@ -121,6 +122,8 @@ export const FEAT_STATE_META = {
   // #2162: Split Shot and Split Hex (pf2e 8.7.2); classifySpellshape returns exactly these for the pinned texts.
   "split-shot": { modification: { kind: "extraTargets", count: 1, mode: "singleRollHalf" } },
   "split-hex": { modification: { kind: "extraTargets", count: 1, mode: "lowerRank" } },
+  // #2163: Chaotic Spell (pf2e 8.7.2): the d6 table of damage type and added effect (spellshape-pending.mjs CHAOTIC_SPELL_TABLE, the one table the validator accepts).
+  "chaotic-spell": { modification: CHAOTIC_SPELL_MODIFICATION },
 };
 
 /** The reviewed state metadata for `slug`, or null (not allowlisted, none, or

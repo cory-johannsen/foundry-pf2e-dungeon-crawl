@@ -62,11 +62,11 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 **Interfaces:**
 - Produces: `applyModificationToCast` for the kind returns `{ chaotic: { table, from }, label: "Chaotic Spell: damage retyped by a d6" }`; `describeModification` returns that label; candidates carry `damageTypes`.
 
-- [ ] **Step 1 (live gate, worker, read-only except the scratch write below, which needs the owner's explicit confirmation first, naming the action and the scratch target; skip it and note the gap if not confirmed):** on a live caster with Chaotic Spell print the feat hash (expect `0201b4c8f4d0f0`; if different, stop and tell the dispatcher), a spell's `system.damage`, and the `DamageRoll` from `spell.rollDamage({ createMessage: false })`: `formula`, `instances` types, `toJSON()`; try mechanism (a) from Global Constraints and say whether `fromData` keeps results and types; with the scratch confirmation, apply a `[persistent,fire]` roll to a scratch actor and confirm the `persistent-damage` condition. Paste on #2163.
-- [ ] **Step 2: Write the failing tests:** `validateModification` accepts the reviewed table and rejects a table with a changed type, a changed effect, a missing row, an extra row, a duplicate roll, and a non-table `{ from, to }` still validates as before; `classifySpellshape` returns `parses-with-modification` for the exact pack text and `spellshape` for one changed word; `featStateMeta("chaotic-spell")` returns the entry; `applyPendingSpellshape`: a `cast`/`castArea`/`castAttack` candidate with `damageTypes: ["fire"]` or `["acid","force"]` is rewritten, `["force"]`, `["bludgeoning"]` and `[]` are filtered; `applyModificationToCast` returns the options above; a record of another kind behaves as before (regression). FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/spellshape-chaotic-state.test.mjs tests/feat-action-allowlist.test.mjs tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs tests/agent-candidates.test.mjs` (plus the caster audit-fixture test): PASS.
-- [ ] **Step 5: Commit** (`#2163: chaotic spell table and eligibility`).
+- [x] **Step 1 (live gate, worker, read-only except the scratch write below, which needs the owner's explicit confirmation first, naming the action and the scratch target; skip it and note the gap if not confirmed):** on a live caster with Chaotic Spell print the feat hash (expect `0201b4c8f4d0f0`; if different, stop and tell the dispatcher), a spell's `system.damage`, and the `DamageRoll` from `spell.rollDamage({ createMessage: false })`: `formula`, `instances` types, `toJSON()`; try mechanism (a) from Global Constraints and say whether `fromData` keeps results and types; with the scratch confirmation, apply a `[persistent,fire]` roll to a scratch actor and confirm the `persistent-damage` condition. Paste on #2163.
+- [x] **Step 2: Write the failing tests:** `validateModification` accepts the reviewed table and rejects a table with a changed type, a changed effect, a missing row, an extra row, a duplicate roll, and a non-table `{ from, to }` still validates as before; `classifySpellshape` returns `parses-with-modification` for the exact pack text and `spellshape` for one changed word; `featStateMeta("chaotic-spell")` returns the entry; `applyPendingSpellshape`: a `cast`/`castArea`/`castAttack` candidate with `damageTypes: ["fire"]` or `["acid","force"]` is rewritten, `["force"]`, `["bludgeoning"]` and `[]` are filtered; `applyModificationToCast` returns the options above; a record of another kind behaves as before (regression). FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/spellshape-chaotic-state.test.mjs tests/feat-action-allowlist.test.mjs tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs tests/agent-candidates.test.mjs` (plus the caster audit-fixture test): PASS.
+- [x] **Step 5: Commit** (`#2163: chaotic spell table and eligibility`).
 
 ### Task 2: The pure rules
 
@@ -77,10 +77,10 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 **Interfaces:**
 - Produces: `rowFor(table, d6) -> row` (rolls 1-6; anything else null); `retypeInstances(instances, row, from) -> Array<{ ..., type }>` (only types in `from` change; keeps order, dice and totals); `effectPlan(row, { castRank, casterId }) -> { kind: "condition" | "speedPenalty" | "persistent" | "none", ... }` (a plain description the executor runs: condition slug/value/durationSeconds or `until: "casterNextTurnEnd"`, the effect uuid and feet, the persistent formula `"<rank>[persistent,fire]"`); `chaoticLine({ roll, row, target, applied }) -> string`.
 
-- [ ] **Step 1: Write the failing tests:** `rowFor` for each of 1-6 returns the reviewed row and null for 0, 7 and non-integers; `retypeInstances` retypes acid/cold/electricity/fire/sonic parts and leaves force, bludgeoning, persistent and precision parts alone, never touches totals, and a part already of the rolled type stays; `effectPlan` for each row (Sickened `{ slug, value: 1 }`, Deafened `durationSeconds: 12`, Off-Guard `until: "casterNextTurnEnd"`, speed `feet: 10` and the uuid, persistent `"3[persistent,fire]"` for rank 3 and `"5[persistent,fire]"` for rank 5, none); `chaoticLine` names the roll, type and effect. FAIL.
-- [ ] **Step 2: Implement** (pure, no Foundry globals).
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2163: chaotic spell rules`).
+- [x] **Step 1: Write the failing tests:** `rowFor` for each of 1-6 returns the reviewed row and null for 0, 7 and non-integers; `retypeInstances` retypes acid/cold/electricity/fire/sonic parts and leaves force, bludgeoning, persistent and precision parts alone, never touches totals, and a part already of the rolled type stays; `effectPlan` for each row (Sickened `{ slug, value: 1 }`, Deafened `durationSeconds: 12`, Off-Guard `until: "casterNextTurnEnd"`, speed `feet: 10` and the uuid, persistent `"3[persistent,fire]"` for rank 3 and `"5[persistent,fire]"` for rank 5, none); `chaoticLine` names the roll, type and effect. FAIL.
+- [x] **Step 2: Implement** (pure, no Foundry globals).
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2163: chaotic spell rules`).
 
 ### Task 3: The seams and the executor steps
 
@@ -92,10 +92,10 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 - Consumes: Task 2; `castOptions.chaotic = { table, from }` from Task 1 (the executor adds `row` and `hpBefore: { [targetId]: number }` to that same object).
 - Produces: `shapeDamageRoll(roll, ctx) -> Promise<DamageRoll>` (rolls the d6 once per cast through `core.rollD6()` and posts it, retypes the roll by the Step 1 mechanism, records the target's HP + temp HP; returns the roll unchanged when `ctx.castOptions?.chaotic` is absent, when the roll is null, or on any failure, with a warning); `applyChaoticEffect(ctx) -> Promise<void>` (never throws; does nothing when the target lost no HP, when no row was rolled, or for the `none` row).
 
-- [ ] **Step 1: Write the failing tests** (live-shaped actors and the compendium-shaped spell): (a) the d6 is rolled once for a three-target cast and the same row applies to all; a cast with no damage rolls none; (b) for each row the effect appears on a damaged target: Sickened 1 and Deafened through `applyDegree` with `sourceFamily: "chaotic-spell"` (Deafened 12 s), Off-Guard applied and recorded with `untilRoundTurn` from `endOfTargetsNextTurn(combat, caster.id)`, the speed effect created with the caster's initiative in `system.start`, persistent fire through `applyDamage` with the flat cast-rank formula (rank 3 and a heightened rank 5), force nothing; (c) a target whose HP did not change (resisted to 0, saved, missed) gets nothing and no card line; (d) a target at 0 HP defeated by the damage still gets the effect only if it lost HP (it did): the effect call is guarded against a defeated token; (e) a failing `core` call is caught, logged, and the spell's own result stands; (f) without `castOptions.chaotic` both functions are byte-for-byte no-ops; (g) the retyped roll keeps its total and the new type (a fake `DamageRoll` with `instances` and `toJSON/fromData`). FAIL.
-- [ ] **Step 2: Implement** with the live gate's mechanism.
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs`, neighbours `tests/spellshape-*.test.mjs` unchanged. PASS.
-- [ ] **Step 4: Commit** (`#2163: chaotic spell executors`).
+- [x] **Step 1: Write the failing tests** (live-shaped actors and the compendium-shaped spell): (a) the d6 is rolled once for a three-target cast and the same row applies to all; a cast with no damage rolls none; (b) for each row the effect appears on a damaged target: Sickened 1 and Deafened through `applyDegree` with `sourceFamily: "chaotic-spell"` (Deafened 12 s), Off-Guard applied and recorded with `untilRoundTurn` from `endOfTargetsNextTurn(combat, caster.id)`, the speed effect created with the caster's initiative in `system.start`, persistent fire through `applyDamage` with the flat cast-rank formula (rank 3 and a heightened rank 5), force nothing; (c) a target whose HP did not change (resisted to 0, saved, missed) gets nothing and no card line; (d) a target at 0 HP defeated by the damage still gets the effect only if it lost HP (it did): the effect call is guarded against a defeated token; (e) a failing `core` call is caught, logged, and the spell's own result stands; (f) without `castOptions.chaotic` both functions are byte-for-byte no-ops; (g) the retyped roll keeps its total and the new type (a fake `DamageRoll` with `instances` and `toJSON/fromData`). FAIL.
+- [x] **Step 2: Implement** with the live gate's mechanism.
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs`, neighbours `tests/spellshape-*.test.mjs` unchanged. PASS.
+- [x] **Step 4: Commit** (`#2163: chaotic spell executors`).
 
 ### Task 4: Wiring, architecture and live check
 
@@ -103,13 +103,13 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 - Modify: `docs/architecture.md` (via `update-architecture-docs`; imports of `chaotic-spell.mjs` from `dungeon-combat.mjs`)
 - Test: `tests/chaotic-spell-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped wizard with a fire save spell and a two-creature area, the real record, the real builders and seams, a stubbed d6 of 4 (fire) and again of 2 (cold): expect the retyped damage, one d6, the persistent fire on the damaged creatures and the speed effect on the cold roll, none on a creature that took no damage. FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds** (the call-through lines were added in Task 3; this step only closes what the real seams expose).
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-wiring.test.mjs tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs tests/spellshape-chaotic-state.test.mjs` and the neighbours `tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (a new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped wizard with a fire save spell and a two-creature area, the real record, the real builders and seams, a stubbed d6 of 4 (fire) and again of 2 (cold): expect the retyped damage, one d6, the persistent fire on the damaged creatures and the speed effect on the cold roll, none on a creature that took no damage. FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds** (the call-through lines were added in Task 3; this step only closes what the real seams expose).
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/chaotic-spell-wiring.test.mjs tests/chaotic-spell-execute.test.mjs tests/chaotic-spell.test.mjs tests/spellshape-chaotic-state.test.mjs` and the neighbours `tests/spellshape-state.test.mjs tests/spellshape-pending.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (a new `scripts/` file and imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** an AI wizard with Chaotic Spell and a fire spell against two goblins: the AI sets the shape then casts; one d6 appears in chat, the damage card shows the new type, each damaged goblin gets the listed effect (and a goblin that resisted to 0 does not); on a 2 the Speed penalty ends at the end of the wizard's next turn; on a 4 a persistent fire condition equal to the cast rank appears. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2163: wire Chaotic Spell`).
+- [x] **Step 7: Commit** (`#2163: wire Chaotic Spell`).
 
 ---
 

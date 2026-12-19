@@ -31,7 +31,7 @@ describe("classifySpellshape", () => {
     });
     expect(validateModification(r.modification)).toBe(true);
   });
-  it.each(["widen-spell", "chaotic-spell", "nonlethal-spell", "cryptic-spell", "quickened-casting", "bond-conservation", "sow-spell"])("%s does not reduce to a closed modification and stays spellshape with a reason", (slug) => {
+  it.each(["widen-spell", "nonlethal-spell", "cryptic-spell", "quickened-casting", "bond-conservation", "sow-spell"])("%s does not reduce to a closed modification and stays spellshape with a reason", (slug) => {
     const r = classifySpellshape(row(CASTER, slug));
     expect(r.outcome).toBe("spellshape");
     expect(r.reason).toMatch(/\S/);
@@ -94,11 +94,11 @@ describe("regenerated fixtures", () => {
     for (const r of CASTER.entries.filter((e) => e.traits.includes("spellshape"))) expect(["spellshape", "parses-with-modification"]).toContain(r.outcome);
     for (const r of KINETICIST.entries.filter((e) => hasImpulseState(e.description))) expect(["impulse-state", "parses-with-state", "override"]).toContain(r.outcome); // #2166: override = a reviewed turn-start table entry
   });
-  it("the caster fixture has exactly the four reviewed parses-with-modification rows, each with a valid modification", () => {
+  it("the caster fixture has exactly the five reviewed parses-with-modification rows, each with a valid modification", () => {
     const rows = CASTER.entries.filter((e) => e.outcome === "parses-with-modification");
-    expect(rows.map((r) => r.slug).sort()).toEqual(["dizzying-spell", "reach-spell", "split-hex", "split-shot"]);
+    expect(rows.map((r) => r.slug).sort()).toEqual(["chaotic-spell", "dizzying-spell", "reach-spell", "split-hex", "split-shot"]);
     for (const r of rows) expect(validateModification(r.modification)).toBe(true);
-    expect(CASTER.counts["parses-with-modification"]).toBe(4);
+    expect(CASTER.counts["parses-with-modification"]).toBe(5);
   });
   it("rows re-derive deterministically and rank state rows above plain excluded ones", () => {
     const rows = runAudit(CASTER.entries, "caster");

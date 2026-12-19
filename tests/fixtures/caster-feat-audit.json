@@ -2,13 +2,101 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"caster\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "caster",
  "counts": {
-  "parses-with-modification": 4,
+  "parses-with-modification": 5,
   "partial": 14,
   "unsupported": 61,
   "noMechanicalOutcome": 16,
-  "spellshape": 53
+  "spellshape": 52
  },
  "entries": [
+  {
+   "name": "Chaotic Spell",
+   "slug": "chaotic-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "bard",
+    "manipulate",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>This is the secret of chaotic magic - your foe can hardly predict and counter your moves if you yourself have no idea what will happen. If the next action you use is to Cast a Spell that deals acid, cold, electricity, fire, or sonic damage, roll a [[/r 1d6]]{d6}. The spell's damage type changes to the type below associated with the result of the roll, and each creature who is damaged by the spell takes the listed additional effect.</p>\n<p><strong>1 (Acid):</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}</p>\n<p><strong>2 (Cold):</strong> –10 ft. penalty to all Speeds until the end of your next turn</p>\n<p><strong>3 (Electricity):</strong> @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the end of your next turn</p>\n<p><strong>4 (Fire):</strong> Persistent fire damage equal to the spell's rank</p>\n<p><strong>5 (Force):</strong> No added effect</p>\n<p><strong>6 (Sonic):</strong> @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 2 rounds</p>",
+   "outcome": "parses-with-modification",
+   "reason": null,
+   "modification": {
+    "kind": "changeDamageType",
+    "from": [
+     "acid",
+     "cold",
+     "electricity",
+     "fire",
+     "sonic"
+    ],
+    "table": [
+     {
+      "roll": 1,
+      "type": "acid",
+      "effect": {
+       "kind": "condition",
+       "slug": "sickened",
+       "value": 1
+      }
+     },
+     {
+      "roll": 2,
+      "type": "cold",
+      "effect": {
+       "kind": "speedPenalty",
+       "feet": 10,
+       "effectUuid": "Compendium.pf2e.feat-effects.Item.sgK3JkyLbXLoNjPI"
+      }
+     },
+     {
+      "roll": 3,
+      "type": "electricity",
+      "effect": {
+       "kind": "condition",
+       "slug": "off-guard",
+       "value": null,
+       "until": "casterNextTurnEnd"
+      }
+     },
+     {
+      "roll": 4,
+      "type": "fire",
+      "effect": {
+       "kind": "persistent",
+       "type": "fire",
+       "amount": "castRank"
+      }
+     },
+     {
+      "roll": 5,
+      "type": "force",
+      "effect": {
+       "kind": "none"
+      }
+     },
+     {
+      "roll": 6,
+      "type": "sonic",
+      "effect": {
+       "kind": "condition",
+       "slug": "deafened",
+       "value": null,
+       "durationRounds": 2
+      }
+     }
+    ]
+   }
+  },
   {
    "name": "Dizzying Spell",
    "slug": "dizzying-spell",
@@ -1985,28 +2073,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p>The sheer force of your faith can bring a foe crashing down. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} to damage one creature, the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} if it takes any damage from the spell. If the target critically fails its save against the spell, it also takes a –10-foot status penalty to its Speed for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Ve1CRFI8ikL6dqcL]{Effect: Cast Down}</p>",
-   "outcome": "spellshape",
-   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
-  },
-  {
-   "name": "Chaotic Spell",
-   "slug": "chaotic-spell",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "bard",
-    "manipulate",
-    "oracle",
-    "sorcerer",
-    "spellshape",
-    "witch",
-    "wizard"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>This is the secret of chaotic magic - your foe can hardly predict and counter your moves if you yourself have no idea what will happen. If the next action you use is to Cast a Spell that deals acid, cold, electricity, fire, or sonic damage, roll a [[/r 1d6]]{d6}. The spell's damage type changes to the type below associated with the result of the roll, and each creature who is damaged by the spell takes the listed additional effect.</p>\n<p><strong>1 (Acid):</strong> @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1}</p>\n<p><strong>2 (Cold):</strong> –10 ft. penalty to all Speeds until the end of your next turn</p>\n<p><strong>3 (Electricity):</strong> @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} until the end of your next turn</p>\n<p><strong>4 (Fire):</strong> Persistent fire damage equal to the spell's rank</p>\n<p><strong>5 (Force):</strong> No added effect</p>\n<p><strong>6 (Sonic):</strong> @UUID[Compendium.pf2e.conditionitems.Item.9PR9y0bi4JPKnHPR]{Deafened} for 2 rounds</p>",
    "outcome": "spellshape",
    "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
   },

@@ -11,11 +11,40 @@
 /** Kinds the cast executors can honor today (dungeon-combat.mjs applySpellshapeEffects
  * and the candidate builders): extra damage instances, a condition rider on a failed
  * save, and (#1856) a range extension (Reach Spell), which widens the ranges the spell
- * candidate builders check, and (#2162) a second target (Split Shot, Split Hex). The other
- * reviewed kind (changeDamageType) is VALID but not executable yet -- a spellshape of that
- * kind is never offered, and while one is somehow pending every spell candidate is filtered
- * rather than silently ignoring the modification (#2163 owns it). */
-export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange", "extraTargets"]);
+ * candidate builders check, and (#2162) a second target (Split Shot, Split Hex), and (#2163) the reviewed
+ * Chaotic Spell table (`changeDamageType`; the `{ from, to }` variant is VALID but never executable -- a spellshape
+ * of an unexecutable kind is never offered, and while one is somehow pending every spell candidate is filtered
+ * rather than silently ignoring the modification). */
+export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange", "extraTargets", "changeDamageType"]);
+
+/** #2163: the damage types Chaotic Spell retypes (the pack text lists acid, cold, electricity, fire and sonic; force is only a result). */
+export const CHAOTIC_FROM = Object.freeze(["acid", "cold", "electricity", "fire", "sonic"]);
+
+/** #2163: the system's own `Effect: Chaotic Spell` (FlatModifier -10 on `all-speeds`, 1 round, `turn-end`; pf2e 8.7.2). */
+export const CHAOTIC_SPEED_EFFECT_UUID = "Compendium.pf2e.feat-effects.Item.sgK3JkyLbXLoNjPI";
+
+const deepFreeze = (v) => (v && typeof v === "object" && !Object.isFrozen(v) ? (Object.values(v).forEach(deepFreeze), Object.freeze(v)) : v);
+
+/** #2163: the six rows of Chaotic Spell (pf2e 8.7.2, d6 to type and added effect), exactly as the pack text reads. The validator accepts the
+ * `table` variant of `changeDamageType` only when it equals this table. */
+export const CHAOTIC_SPELL_TABLE = deepFreeze([
+  { roll: 1, type: "acid", effect: { kind: "condition", slug: "sickened", value: 1 } },
+  { roll: 2, type: "cold", effect: { kind: "speedPenalty", feet: 10, effectUuid: CHAOTIC_SPEED_EFFECT_UUID } },
+  { roll: 3, type: "electricity", effect: { kind: "condition", slug: "off-guard", value: null, until: "casterNextTurnEnd" } },
+  { roll: 4, type: "fire", effect: { kind: "persistent", type: "fire", amount: "castRank" } },
+  { roll: 5, type: "force", effect: { kind: "none" } },
+  { roll: 6, type: "sonic", effect: { kind: "condition", slug: "deafened", value: null, durationRounds: 2 } },
+]);
+export const CHAOTIC_SPELL_MODIFICATION = deepFreeze({ kind: "changeDamageType", from: CHAOTIC_FROM, table: CHAOTIC_SPELL_TABLE });
+
+const cloneJson = (v) => JSON.parse(JSON.stringify(v));
+
+/** #2163: whether `mod` is exactly the reviewed Chaotic Spell modification (any other table, a missing or an extra row, a changed field
+ * or extra key is not). */
+export function isChaoticModification(mod) {
+  return mod !== null && typeof mod === "object" && mod.kind === "changeDamageType" && sameModification(mod, CHAOTIC_SPELL_MODIFICATION);
+}
+
 
 /** #2162: the two reviewed `extraTargets` modes: Split Shot (one attack roll against both ACs, half damage and no effects
  * on the second target) and Split Hex (the hex cast at maximum rank minus 2 against both targets). */
@@ -35,6 +64,7 @@ export function modificationRunnable(mod) {
   if (mod.kind === "addRider") return !!(mod.onFailure || mod.onCriticalFailure);
   if (mod.kind === "extendRange") return posInt(mod.feet) && (mod.touchFeet === undefined || posInt(mod.touchFeet));
   if (mod.kind === "extraTargets") return mod.count === 1 && EXTRA_TARGET_MODES.includes(mod.mode);
+  if (mod.kind === "changeDamageType") return isChaoticModification(mod); // #2163: only the reviewed table runs, never `{ from, to }`
   return typeof mod.dice === "string" && typeof mod.damageType === "string";
 }
 export const modificationExecutable = modificationRunnable;
@@ -123,7 +153,7 @@ export function describeModification(mod) {
     case "extraTargets":
       return `+${mod.count} target${mod.count === 1 ? "" : "s"}${mod.mode === "singleRollHalf" ? " (half damage)" : mod.mode === "lowerRank" ? " (rank -2)" : ""}`;
     case "changeDamageType":
-      return `damage becomes ${mod.to}`;
+      return mod.table ? "damage retyped by a d6" : `damage becomes ${mod.to}`; // #2163
     default:
       return "unknown modification";
   }
@@ -162,6 +192,8 @@ function applies(mod, c) {
   // ready lists hold ranged spells only) or a burst centred on a creature, never a self emanation
   if (mod.kind === "extendRange") return c.type !== "castArea" || c.centerType === "opponent";
   if (mod.kind === "extraTargets") return extraTargetsApplies(mod, c);
+  // #2163: the spell must deal one of the types the table retypes (read from the item, `damageTypes` on the candidate)
+  if (mod.kind === "changeDamageType") return Array.from(c.damageTypes ?? []).some((t) => mod.from.includes(t));
   // extra damage: a basic-save spell's damage scales with the save; an attack spell's with the hit
   return c.type === "castAttack" || c.basic === true;
 }
@@ -215,6 +247,7 @@ export function applyModificationToCast({ candidate, modification } = {}) {
     const second = candidate.spellshape?.extraTargets?.secondTargetId;
     return second ? { extraTargets: { mode: modification.mode, secondTargetId: second }, label } : null; // #2162: an unpaired record has no options
   }
+  if (modification.kind === "changeDamageType") return { chaotic: { table: cloneJson(modification.table), from: [...modification.from] }, label: `Chaotic Spell: ${label}` }; // #2163: a fresh object per cast
   if (modification.kind === "addRider") {
     const sec = (r) => (r ? { slug: r.slug, ...(r.value != null ? { value: r.value } : {}), durationSeconds: (r.durationRounds ?? 1) * 6 } : undefined);
     return { rider: { onFailure: sec(modification.onFailure), onCriticalFailure: sec(modification.onCriticalFailure) }, label };
