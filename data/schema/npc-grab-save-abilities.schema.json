@@ -46,7 +46,7 @@
           "then": {
             "required": ["damage", "limb", "untilHealed"],
             "properties": { "requires": { "const": "heldGrabbedByLimb" }, "damage": { "type": "array" }, "untilHealed": { "$ref": "#/definitions/gnawUntilHealed" } },
-            "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }, { "required": ["lastStrike"] }] }
+            "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["quickenedMinute"] }, { "required": ["variant"] }, { "required": ["lastStrike"] }] }
           },
           "else": {
             "properties": { "damage": { "$ref": "#/definitions/damage" }, "untilHealed": { "$ref": "#/definitions/drainedUntilHealed" } },
@@ -57,20 +57,20 @@
           "then": {
             "required": ["save", "dc", "blinded", "holdBreath"],
             "properties": { "requires": { "const": "heldGrabbedOrRestrained" } },
-            "not": { "anyOf": [{ "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }] }
+            "not": { "anyOf": [{ "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["quickenedMinute"] }, { "required": ["variant"] }] }
           },
           "else": {
             "if": { "properties": { "ability": { "const": "mortalReflection" } } },
             "then": {
               "required": ["effectUuid", "copy"],
               "properties": { "requires": { "const": "heldGrabbedOrRestrained" } },
-              "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }, { "required": ["blinded"] }, { "required": ["holdBreath"] }] }
+              "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["quickenedMinute"] }, { "required": ["variant"] }, { "required": ["blinded"] }, { "required": ["holdBreath"] }] }
             },
             "else": {
             "if": { "properties": { "ability": { "const": "bloodDrain" } } },
             "then": {
             "oneOf": [{ "required": ["untilHealed"], "not": { "required": ["condition"] } }, { "required": ["condition"], "not": { "required": ["untilHealed"] } }],
-            "anyOf": [{ "required": ["damage"] }, { "required": ["selfHeal"] }],
+            "anyOf": [{ "required": ["damage"] }, { "required": ["selfHeal"] }, { "required": ["quickenedMinute"] }],
             "properties": { "requires": { "enum": ["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike", "attachedTo"] } },
             "not": { "anyOf": [{ "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["variant"] }] }
           },
@@ -80,7 +80,7 @@
             "else": {
               "required": ["save", "dc", "damage"],
               "properties": { "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling"] } },
-              "not": { "anyOf": [{ "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }] }
+              "not": { "anyOf": [{ "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["quickenedMinute"] }, { "required": ["variant"] }] }
             }
           }
           }
@@ -134,6 +134,7 @@
             { "type": "object", "required": ["when", "heal"], "additionalProperties": false, "properties": { "when": { "const": "healExcess" }, "heal": { "$ref": "#/definitions/posInt" } } }
           ]
         },
+        "quickenedMinute": { "type": "object", "required": ["restrictTo", "minutes"], "additionalProperties": false, "properties": { "restrictTo": { "const": ["strike", "stride"] }, "minutes": { "const": 1 } } },
         "untilHealed": { "oneOf": [{ "$ref": "#/definitions/drainedUntilHealed" }, { "$ref": "#/definitions/gnawUntilHealed" }] },
         "limb": { "type": "string", "pattern": "^[a-z-]+$" },
         "lastStrike": { "type": "object", "required": ["limb"], "additionalProperties": false, "properties": { "limb": { "type": "string", "minLength": 1 } } },

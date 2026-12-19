@@ -9,6 +9,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 import { GRASP_ABILITY, graspProblems, graspMatches, graspTargets, describeGraspOffer } from "./smothering-grasp.mjs"; // #2371
 import { GNAW_ABILITY, gnawProblems, gnawMatches, gnawTargets, describeGnawOffer } from "./npc-gnaw.mjs"; // #2730
+import { hasQuickenedBy } from "./quickened-minute.mjs"; // #2739
 import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTargets, describeReflectionOffer } from "./mortal-reflection.mjs"; // #2372
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -23,6 +24,7 @@ export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "h
 /** #2368: when the Drained until healed lands: only on a creature that took damage (the Void Zombie Blood Drain), or always (Feed on Blood). */
 export const UNTIL_HEALED_WHEN = Object.freeze(["damaged", "always"]);
 
+const cap = (str) => str.charAt(0).toUpperCase() + str.slice(1);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -39,7 +41,7 @@ function entryProblems(e) {
   if (e.ability === GNAW_ABILITY) return gnawProblems(e); // #2730
   if (e.ability === REFLECTION_ABILITY) return reflectionProblems(e); // #2372
   if (VARIANT_ABILITIES.includes(e.ability)) return variantProblems(e); // #2369
-  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "lastStrike", "bloodTarget", "selfHeal", "condition", "limitations", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "lastStrike", "bloodTarget", "selfHeal", "condition", "quickenedMinute", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
   if (!ABILITIES.includes(e.ability)) p.push(`ability must be one of ${ABILITIES.join("/")}`);
   if (!isStr(e.name)) p.push("name required");
@@ -54,7 +56,7 @@ function entryProblems(e) {
   }
   const d = e.damage;
   // #2368: Feed on Blood deals no damage (it heals the user); only a bloodDrain with a selfHeal may leave damage out.
-  if (d === undefined && e.ability === "bloodDrain" && e.selfHeal !== undefined) { /* no damage by design */ }
+  if (d === undefined && e.ability === "bloodDrain" && (e.selfHeal !== undefined || e.quickenedMinute !== undefined)) { /* no damage by design */ }
   else if (!isObj(d) || !DAMAGE_RE.test(String(d.formula)) || !isStr(d.type)) p.push("damage must be { formula, type }");
   else noExtra(d, ["formula", "type"], "damage", p);
   if (e.onFail !== undefined) {
@@ -133,6 +135,20 @@ function entryProblems(e) {
       if (c.slug !== "drained") p.push("condition.slug must be drained");
       if (c.value !== 1 && c.value !== 2) p.push("condition.value must be 1 or 2");
     }
+  }
+  // #2739: "gains the Quickened condition for 1 minute and can use the extra action only for Strike and Stride": the one shape the module runs.
+  if (e.quickenedMinute !== undefined) {
+    const q = e.quickenedMinute;
+    if (e.ability !== "bloodDrain") p.push("quickenedMinute is only for bloodDrain");
+    if (!isObj(q)) p.push("quickenedMinute must be an object");
+    else {
+      noExtra(q, ["restrictTo", "minutes"], "quickenedMinute", p);
+      if (!(Array.isArray(q.restrictTo) && q.restrictTo.length === 2 && q.restrictTo[0] === "strike" && q.restrictTo[1] === "stride")) p.push('quickenedMinute.restrictTo must be ["strike","stride"]');
+      if (q.minutes !== 1) p.push("quickenedMinute.minutes must be 1");
+    }
+    if (e.requires !== "heldGrabbed") p.push("quickenedMinute requires heldGrabbed");
+    if (e.untilHealed?.when !== "always") p.push('quickenedMinute needs untilHealed.when "always" (no damage to gate on)');
+    for (const k of ["save", "dc", "damage", "tempHp", "selfHeal", "condition"]) if (e[k] !== undefined) p.push(`quickenedMinute has no ${k}`);
   }
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   // Each ability has the riders its text gives, no more and no fewer.
@@ -237,7 +253,8 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (!entry.damage) {
     if (dmg) return null;
     const heal = html.match(HEAL_ENRICHER_RE);
-    if (!entry.selfHeal || !heal || Number(heal[1]) !== entry.selfHeal.amount) return null;
+    // #2739: Suck Blood / Chupar have neither damage nor healing in the text (the hash pins it), so no self heal is checked.
+    if (!entry.quickenedMinute && (!entry.selfHeal || !heal || Number(heal[1]) !== entry.selfHeal.amount)) return null;
   }
   // #2367: an entry with no save must carry no basic Fortitude check in its text either.
   if (entry.dc === undefined ? dc : !dc || Number(dc[1]) !== entry.dc) return null;
@@ -310,6 +327,8 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
     } else if (!WIDE_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
     // #2367: "a living creature" (the Monster Core 2 Giant Leech); a missing or throwing reader fails closed.
     if (entry.livingTarget && !(typeof deps.isLiving === "function" && deps.isLiving(target.actor) === true)) return false;
+    // #2739: "can't Suck Blood again while it is quickened in this way": not while the user carries the effect this ability made.
+    if (entry.quickenedMinute && hasQuickenedBy(combatant.actor, entry.key)) return false;
     // #2367: "sets a value and does not raise it": a target already drained by this very source is not offered again.
     if (entry.untilHealed && typeof deps.alreadyDrained === "function" && deps.alreadyDrained(combatant, target, entry) === true) return false;
     return deps.inReach(combatant, target);
@@ -331,11 +350,12 @@ export function describeGrabSaveOffer(entry, targetName) {
           : `; the user regains ${t.heal} HP, the excess as temporary Hit Points`;
       const follows = entry.lastStrike ? ` (as the follow-up to its successful ${entry.lastStrike.limb} Strike)` : "";
       const heal = entry.selfHeal ? `; the user regains ${entry.selfHeal.amount} HP` : "";
+      const quick = entry.quickenedMinute ? `; the user is Quickened for ${entry.quickenedMinute.minutes} minute (${entry.quickenedMinute.restrictTo.map(cap).join(" or ")} only)` : ""; // #2739
       const head = entry.damage ? `${targetName} takes ${dmg}${follows}` : `${targetName} is drained of blood${follows}`;
       const drained = entry.condition
         ? `it becomes Drained ${entry.condition.value}`
         : `${entry.untilHealed.when === "always" ? "" : "if damaged "}it is Drained ${entry.untilHealed.value} until it is healed`;
-      return `${head}; ${drained}${heal}${temp}`;
+      return `${head}; ${drained}${heal}${temp}${quick}`;
     }
     case "takeRoot": {
       const cond = entry.onFail.conditionSlug.charAt(0).toUpperCase() + entry.onFail.conditionSlug.slice(1);
@@ -359,6 +379,4 @@ export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
   { hash: "15ff33790249f8", name: "Blood Draining Bites", carriers: ["Brood Leech Swarm"], reason: "An area ability (every enemy in the swarm's space, a Reflex save) with venom, not a held-target drain." },
   { hash: "18c0590255cac0", name: "Blood Draining Bites", carriers: ["Bloodseeker Swarm"], reason: "An area ability (every creature in the swarm's space, a Reflex save) that gives Drained 1 with no until-healed clause." },
   { hash: "0bdff90c779d95", name: "Blood Drain", carriers: ["Mandragora Swarm"], reason: "A trigger on the swarm's own Swarming Bites action, Drained 2 until healed (ticket #2370, left out): Swarming Bites carries no @Template, so it is not offered as a breath-weapon candidate so the breath branch the module hooks for follow-ups never sees it, and the trigger table's own-damage event is emitted only from Strike and tracked-damage paths." },
-  { hash: "1213d56b4d56cd", name: "Suck Blood", carriers: ["Amphibious Chupacabra", "Chupacabra", "Winged Chupacabra"], reason: "Gives the user Quickened for 1 minute whose extra action only Strike and Stride may use, and bars a second use while it lasts: a restricted Quickened the module does not model." },
-  { hash: "068bdbfa36fbbb", name: "Chupar", carriers: ["False Devil"], reason: "Gives the user Quickened for 1 minute whose extra action only Strike and Stride may use, and bars a second use while it lasts: a restricted Quickened the module does not model." },
 ]);

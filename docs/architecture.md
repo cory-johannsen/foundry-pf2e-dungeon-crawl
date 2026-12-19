@@ -503,6 +503,12 @@ effects, following the host, the bleed, the host's Escape and `registerAttachHoo
 the two Strike seams, the defeat path and the escape dispatch, `combat-leaves-3.mjs` the `attachedHostId` dep of `grabSaveCandidates`,
 `combat-leaves-4.mjs` the held-escape entry and the `pushTokenAway` hook, and `dungeon-strike-riders.mjs` skips the GM reminder for a reviewed
 Attach through `attachRiderHandled`.
+#2739 adds Suck Blood and Chupar (two `bloodDrain` entries, `requires: "heldGrabbed"`, no save or damage, with the new `quickenedMinute` field the validator
+fences to `["strike","stride"]` and 1 minute): `quickened-minute.mjs` (pure; imports `hear-and-understand.mjs`'s `restrictedQuickenedSource`) builds the recurring
+restricted-Quickened effect with a 1-minute world-time duration (not combat-scoped, so the combat-end sweep leaves it) and holds the two reads
+`hasQuickenedBy` (the offer guard `npc-grab-save.mjs` calls: not offered while the ability's own effect lasts) and `alreadyQuickened` (the named limit
+`npc-blood-drain-apply.mjs` calls: Quickened from another source is not stacked, Drained still applies); the extra action itself is the existing
+`seedRestrictedExtraActions` seeding of #1967, so `dungeon-combat.mjs` is untouched.
 #2372 adds the Imperfect Automaton's Mortal Reflection to the same table (`ability: "mortalReflection"`, `effectUuid` and a `copy` block):
 `mortal-reflection.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher, `npc-counteract-targets.mjs`'s `recordedEffectsOn` and
 `save-outcome-effects.mjs`'s `timedEffectDuration`) holds its validator, matcher, offer rule (a target carrying a copyable effect listed first),
@@ -1786,6 +1792,7 @@ graph LR
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
+    scripts_quickened_minute_mjs["quickened-minute.mjs"]
     scripts_rage_temp_lockout_mjs["rage-temp-lockout.mjs"]
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
@@ -3460,6 +3467,7 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_npc_blood_drain_apply_mjs --> scripts_quickened_minute_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
   scripts_npc_carry_mjs --> scripts_creature_events_mjs
@@ -3515,6 +3523,7 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_gnaw_mjs
+  scripts_npc_grab_save_mjs --> scripts_quickened_minute_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
@@ -3692,6 +3701,7 @@ graph LR
   scripts_prose_zones_mjs --> scripts_blood_drinkers_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
   scripts_rage_temp_lockout_mjs --> scripts_save_outcome_effects_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs

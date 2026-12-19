@@ -10,7 +10,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const raw = load("data/npc-grab-save-abilities.json");
 const schema = load("data/schema/npc-grab-save-abilities.schema.json");
 const { entries, problems } = validateGrabSaveTable(raw);
-const bloodEntries = entries.filter((e) => e.ability === "bloodDrain" && e.requires !== "lastStrike" && e.requires !== "attachedTo"); // #2368 owns the lastStrike ones (tests/npc-last-strike-blood-drain-table.test.mjs), #2738 the attachedTo ones (tests/npc-attached-drain-table.test.mjs)
+const bloodEntries = entries.filter((e) => e.ability === "bloodDrain" && e.requires !== "lastStrike" && e.requires !== "attachedTo" && !e.quickenedMinute); // #2739 owns the two quickenedMinute ones (tests/npc-chupacabra-table.test.mjs); #2368 owns the lastStrike ones (tests/npc-last-strike-blood-drain-table.test.mjs), #2738 the attachedTo ones (tests/npc-attached-drain-table.test.mjs)
 const REAL = bloodDrainPackItems();
 const real = (hash) => { const r = REAL.find((x) => x.hash === hash); if (!r) throw new Error(`the packs have no item with hash ${hash}`); return r; };
 
@@ -80,7 +80,7 @@ describe("limitations", () => {
 describe("the left-out list", () => {
   const leftHashes = BLOOD_DRAIN_LEFT_OUT.map((x) => x.hash);
   it("every left-out item has a hash, a carrier list and a reason, no duplicates", () => {
-    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(7); // #2370 moved the Middenworm into the table; #2738 moved the eight attached drains into it
+    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(5); // #2370 moved the Middenworm into the table; #2738 moved the eight attached drains into it; #2739 moved Suck Blood and Chupar
     for (const x of BLOOD_DRAIN_LEFT_OUT) {
       expect(x.hash, JSON.stringify(x)).toMatch(/^[0-9a-f]{14}$/);
       expect(x.name.length).toBeGreaterThan(0);
@@ -119,8 +119,8 @@ describe("the left-out list", () => {
     expect(by("0bdff90c779d95").reason).toMatch(/#2370/); // Mandragora Swarm
     // #2738 moved the eight attached drains (Blood Drain x6, Drain Water, Drain Fat) into the table (tests/npc-attached-drain-table.test.mjs)
     for (const h of ["0d578a2937b1f2", "1f1f468603ed4a", "08eaf390997c12", "178e46afc24d21", "1a12f945ddfa27", "0c677fc206e35b", "1b9df8b0401331", "1b9aa846b16296"]) expect(by(h), h).toBeUndefined();
-    expect(by("1213d56b4d56cd").reason).toMatch(/Quickened/);
-    expect(by("068bdbfa36fbbb").reason).toMatch(/Quickened/);
+    // #2739 moved Suck Blood and Chupar into the table (tests/npc-chupacabra-table.test.mjs)
+    for (const h of ["1213d56b4d56cd", "068bdbfa36fbbb"]) expect(by(h), h).toBeUndefined();
   });
 });
 
