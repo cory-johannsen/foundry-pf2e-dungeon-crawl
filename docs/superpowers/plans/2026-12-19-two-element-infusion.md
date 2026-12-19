@@ -151,14 +151,14 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Test: `tests/two-element-infusion-live-shape.test.mjs` (create)
 - Modify: `docs/architecture.md` (via the `update-architecture-docs` skill: a new module and its imports)
 
-- [ ] **Step 1:** End-to-end test from vocabulary to damage with live-shaped fixtures (the `Weakness`/`Resistance` class-instance Arrays, `range: { max }`, `damageTypes: [{ value }]`): a kineticist with fire and water, a target resistant to fire only, the free action then the pair blast, two instances applied, the fire part reduced by the resistance and the cold... (water) part not.
+- [ ] **Step 1:** End-to-end test from vocabulary to damage with live-shaped fixtures (the `Weakness`/`Resistance` class-instance Arrays, `range: { max }`, `damageTypes: [{ value }]`): a kineticist with fire and water, a target resistant to fire only, the free action then the pair blast, two instances applied, the fire part reduced by the resistance and the water-element part (typed per the chosen type) not.
 - [ ] **Step 2:** Run `update-architecture-docs`; commit the refreshed `docs/architecture.md` in the same PR.
 - [ ] **Step 3:** Run the targeted files from Tasks 1 to 7 plus `tests/elemental-blast-*.test.mjs tests/audit-kinetic-spellshape.test.mjs`, the whole-`scripts/` scan guards and the module manifest test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`, expect all green.
 - [ ] **Step 4:** Open the PR, `Refs #2169, stays open` (no closing keyword), automerge with explicit `--subject/--body`, ticket to `in review` then `verification`. Deployment impact: `scripts/` change, a world reload; the ops-verifier runs the live check under the zz scratch scope: a two-element kineticist runs the free action and the pair blast once, confirming two typed instances on the chat card. The first live run also confirms the multi-instance `DamageRoll` accepts numeric parts.
 
 ## Self-review
 
-Spec design 1 (who/when) is Tasks 1 and 4; 2 (pending state) Task 3; 3 (pair choice) Task 4; 4 (combined blast, split, odd choice, types, effects) Tasks 1 and 5; 5 (audit) Task 2; 6 is out of scope. Added effects of both elements: the base blast adds none today (#2494 left junction effects out), so nothing extra is applied; if #2919 adds some later, the pair executor must apply both elements' effects, and Task 5's test pins a hook point for that (`deps.afterHit` receives both elements).
+Spec design 1 (who/when) is Tasks 1 and 4; 2 (pending state) Task 3; 3 (pair choice) Task 4; 4 (combined blast, split, odd choice, types, effects) Tasks 1 and 5; 5 (audit) Task 2; 6 is out of scope. Added effects of both elements: the base blast adds none today (#2494 left junction effects out), so nothing extra is applied; if #2919 adds some later, the pair executor must apply both elements' effects, and that ticket's plan must extend `executeTwoElementBlast`.
 
 ## Review notes
 
