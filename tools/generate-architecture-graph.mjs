@@ -362,6 +362,7 @@ const GROUPS = [
         "scripts/conflagration-walk-feat.mjs", // #2168
         "scripts/spellshape-pending.mjs",
         "scripts/spellshape-state.mjs",
+        "scripts/spellshape-extra-targets.mjs", // #2162
         "scripts/antagonize.mjs",
         "scripts/remorseless-lash.mjs",
         "scripts/remorseless-lash-hooks.mjs",

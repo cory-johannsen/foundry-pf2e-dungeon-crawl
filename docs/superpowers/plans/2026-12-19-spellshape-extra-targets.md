@@ -104,13 +104,13 @@ Type branches: Split Shot versus Split Hex; attack versus save hex; hit, critica
 - Modify: `scripts/dungeon-combat.mjs` (**two call-through lines, #2388:** in the `castAttack` branch (~16267) `executionResult = candidate.spellshape?.modification?.kind === "extraTargets" ? await castSplitShot(combat, combatant, candidate, SPLIT_CORE) : <existing call>;` and the same for the `cast` branch with `castSplitHex`; `export const SPLIT_CORE = Object.freeze({ ... })` assembled from the helpers in `Interfaces` above; the import), `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/spellshape-extra-targets-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped sorcerer and two enemies, the real record, the real builders, the real dispatch seam. FAIL while any wiring is absent.
-- [ ] **Step 2: Add the wiring.**
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-wiring.test.mjs tests/spellshape-extra-targets-execute.test.mjs tests/spellshape-extra-targets-state.test.mjs tests/agent-candidates-spell-traits.test.mjs` and the neighbours `tests/spellshape-pending.test.mjs tests/spellshape-state.test.mjs` (unchanged). PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, new imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a sorcerer with Split Shot and a ranged attack cantrip against two goblins: the AI sets the shape then casts; one attack card, two degrees, the second goblin takes half damage and no condition; the multiple attack penalty rose by one. A witch with Split Hex and a save hex cantrip: cast at max rank minus 2, both targets roll their saves. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2162: wire the extra-targets spellshape`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): live-shaped sorcerer and two enemies, the real record, the real builders, the real dispatch seam. FAIL while any wiring is absent.
+- [x] **Step 2: Add the wiring.**
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/spellshape-extra-targets-wiring.test.mjs tests/spellshape-extra-targets-execute.test.mjs tests/spellshape-extra-targets-state.test.mjs tests/agent-candidates-spell-traits.test.mjs` and the neighbours `tests/spellshape-pending.test.mjs tests/spellshape-state.test.mjs` (unchanged). PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, new imports); `docs/architecture.md` changes in this PR.
+- [ ] **Step 6 (live, verification, ops-verifier):** a sorcerer with Split Shot and a ranged attack cantrip against two goblins: the AI sets the shape then casts; one attack card, two degrees, the second goblin takes half damage and no condition; the multiple attack penalty rose by one. A witch with Split Hex and a save hex cantrip: cast at max rank minus 2, both targets roll their saves. Note results on the ticket.
+- [x] **Step 7: Commit** (`#2162: wire the extra-targets spellshape`).
 
 ---
 

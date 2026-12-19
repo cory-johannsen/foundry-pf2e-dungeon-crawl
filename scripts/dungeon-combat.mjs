@@ -396,7 +396,7 @@ import {
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
 import { applyModificationToCast, consumeSpellshape, describeModification, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
-import { splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
+import { castSplit, splitSpellFields } from "./spellshape-extra-targets.mjs"; // #2162
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -16257,6 +16257,7 @@ export async function applyAgentDecision(
         ));
       }
     }
+  } else if (candidate.spellshape?.modification?.kind === "extraTargets") { executionResult = await castSplit(combat, combatant, candidate, { castSpellEntry, applyAttackSpellOutcome, applySaveSpellOutcome, applyDefeatIfReducedToZero }); // #2162, #2388: Split Shot / Split Hex live in spellshape-extra-targets.mjs
   } else if (candidate.type === "cast") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
