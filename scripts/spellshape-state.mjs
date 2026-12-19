@@ -13,6 +13,8 @@
  */
 import { splitAbilityBlocks, renderPlain } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs";
+import { EXTRA_TARGET_MODES } from "./spellshape-pending.mjs";
 
 export const MODIFICATION_KINDS = Object.freeze(["addDamageType", "changeDamageType", "extraTargets", "extendRange", "addRider", "extraDice"]);
 
@@ -48,7 +50,7 @@ export function validateModification(mod) {
       case "extendRange":
         return isPosInt(mod.feet) && (mod.touchFeet === undefined || isPosInt(mod.touchFeet));
       case "extraTargets":
-        return isPosInt(mod.count);
+        return mod.count === 1 && EXTRA_TARGET_MODES.includes(mod.mode); // #2162: only the two reviewed pairs
       case "extraDice":
       case "addDamageType":
         return typeof mod.dice === "string" && DICE_RE.test(mod.dice) && DAMAGE_TYPES.has(mod.damageType);
@@ -79,6 +81,13 @@ const REACH_RE = /^if the next action you use is to cast a spell that has a rang
 const REACH_TOUCH_RE = /^as is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to (\d+) feet\.$/i;
 const RIDER_RE = /^if your next action is to cast a spell that requires an? (fortitude|reflex|will) saving throw and targets a single creature, the target is ([a-z]+) (\d+) for (\d+) rounds? if it fails its saving throw \(or \2 (\d+) on a critical failure\)\.$/i;
 
+/** #2162: the two reviewed texts of pf2e 8.7.2, pinned by the `descriptionHash` of the whole feat text (a changed text is not
+ * classified, so its allowlist entry is disabled). Split Shot (sorcerer 4) and Split Hex (witch 18). */
+export const EXTRA_TARGETS_PINS = Object.freeze({
+  "04149f2531b1d0": Object.freeze({ slug: "split-shot", modification: Object.freeze({ kind: "extraTargets", count: 1, mode: "singleRollHalf" }) }),
+  "06509937b035b7": Object.freeze({ slug: "split-hex", modification: Object.freeze({ kind: "extraTargets", count: 1, mode: "lowerRank" }) }),
+});
+
 /**
  * Re-evaluates a `spellshape` audit entry: `{ outcome: "parses-with-modification",
  * modification }` when its text is exactly one of the closed templates (1 action,
@@ -89,6 +98,8 @@ export function classifySpellshape(entry) {
   const out = (reason) => ({ outcome: "spellshape", reason });
   try {
     if (entry.actions !== 1 || entry.actionType !== "action") return out("not a 1-action feat (#1120)");
+    const pinned = EXTRA_TARGETS_PINS[descriptionHash(entry.description)]; // #2162
+    if (pinned) return { outcome: "parses-with-modification", modification: { ...pinned.modification } };
     const blocks = splitAbilityBlocks(String(entry.description ?? ""));
     if (blocks.frequency != null || blocks.trigger != null || blocks.requirements != null || blocks.other) return out("has a Frequency/Trigger/Requirements/other block (#1120)");
     const lines = sentencesOf(plain(blocks.effect));
