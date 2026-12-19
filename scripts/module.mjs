@@ -72,6 +72,7 @@ import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
 import { loadSaveOverridesTable } from "./npc-save-overrides-table.mjs"; // #1613
 import { loadSkillReactionTable } from "./npc-skill-reactions.mjs"; // #1893
+import { loadImpulseSustainTable } from "./impulse-sustain.mjs"; // #2490
 import { commitSkillReroll } from "./npc-skill-reaction-rolls.mjs"; // #1893
 import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
@@ -845,6 +846,7 @@ Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
 Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry
+Hooks.once("ready", () => loadImpulseSustainTable()); // #2490: the reviewed kineticist impulses whose own effect may be Sustained
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => runArtMigration(game)); // #1992
 Hooks.once("ready", announceAgentModels); // #1656

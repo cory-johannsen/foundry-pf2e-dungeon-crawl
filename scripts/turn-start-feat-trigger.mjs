@@ -12,6 +12,7 @@
 import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs";
 import { kineticState } from "./kinetic-state.mjs";
 import { buildSustainCandidates } from "./sustained-effects.mjs";
+import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
 import { executeUnleashPsyche } from "./unleash-psyche.mjs"; // #2845
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -129,7 +130,7 @@ function sustainCandidatesFor(combat, actor) {
     const c = combat?.combatants?.get?.(id) ?? [...(combat?.combatants ?? [])].find((x) => x?.id === id);
     return Boolean(c) && !c.isDefeated;
   };
-  return buildSustainCandidates(actor, { actionsRemaining: FULL_TURN_ACTIONS, isAffectedEnemy: (t) => standing(t?.id) });
+  return buildSustainCandidates(actor, { actionsRemaining: FULL_TURN_ACTIONS, isAffectedEnemy: (t) => standing(t?.id), combatId: combat?.id, hasOwnEffect: (entry) => ownEffectPresent(actor, entry) }); // #2490
 }
 
 /**

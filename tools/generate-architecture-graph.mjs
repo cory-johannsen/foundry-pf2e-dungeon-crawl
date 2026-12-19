@@ -347,6 +347,8 @@ const GROUPS = [
         "scripts/clear-as-air-feat.mjs", // #2167
         "scripts/kinetic-overflow.mjs", // #2915
         "scripts/kinetic-aura-unlock.mjs", // #2915
+        "scripts/impulse-sustain.mjs", // #2490
+        "scripts/impulse-sustain-deps.mjs", // #2490
         "scripts/fresh-produce.mjs", // #2170
         "scripts/fresh-produce-feat.mjs", // #2170
         "scripts/elemental-blast.mjs", // #2494
