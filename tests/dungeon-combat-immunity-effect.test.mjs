@@ -105,7 +105,7 @@ describe("setNpcAbilityTurnImmunity mirror (#1210)", () => {
 });
 
 describe("combat-end cleanup (#1210)", () => {
-  it("removes a 1-day mirror and a turn mirror but not an unrelated effect", async () => {
+  it("removes the turn mirror but keeps the 1-day mirror (it lasts its stated duration, #2906) and an unrelated effect", async () => {
     const { combat, target } = setup();
     await setNpcAbilityImmunityUntil(combat, "curse1", "ct", 1000 + 86400);
     expect(target.itemTypes.effect[0].system.duration.unit).toBe("days");
@@ -113,6 +113,7 @@ describe("combat-end cleanup (#1210)", () => {
     expect(target.itemTypes.effect).toHaveLength(2);
     target.itemTypes.effect.push({ id: "other", name: "Bless", flags: {}, system: { duration: { unit: "minutes" } } });
     await cleanupAgentSelfEffects(combat);
-    expect(target.itemTypes.effect.map((e) => e.id)).toEqual(["other"]);
+    expect(target.itemTypes.effect).toHaveLength(2);
+    expect(target.itemTypes.effect.map((e) => e.name)).toEqual(["Immune: Curse of Darkness", "Bless"]);
   });
 });
