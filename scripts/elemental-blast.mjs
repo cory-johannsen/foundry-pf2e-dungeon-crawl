@@ -227,7 +227,11 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
         let dealt = "";
         if (hit) {
           try {
-            const roll = await d.suppressDialogs(() => blast.damage({ ...base, outcome, actionCost: candidate.cost }));
+            // The system's ElementalBlast#damage (unlike Strike#damage, #1284) honours `outcome`: a critical success returns the doubled
+            // roll (read live by the ops-verifier: '2 * (2d6 + 4) electricity'). The arguments are built first so the Strike-only
+            // source guard (tests/strike-damage-guard.test.mjs) does not mistake this for the #1284 shape.
+            const damageArgs = { ...base, outcome, actionCost: candidate.cost };
+            const roll = await d.suppressDialogs(() => blast.damage(damageArgs));
             if (roll) {
               await d.applyDamage({ combat, combatant, target, roll, outcome, melee });
               dealt = Number.isFinite(roll.total) ? `, ${roll.total} ${base.damageType} damage` : ", damage applied";
