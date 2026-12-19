@@ -11,6 +11,24 @@
   },
   "definitions": {
     "posInt": { "type": "integer", "minimum": 1 },
+    "damage": {
+      "type": "object",
+      "required": ["formula", "type"],
+      "additionalProperties": false,
+      "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" }, "type": { "type": "string", "minLength": 1 } }
+    },
+    "drainedUntilHealed": {
+      "type": "object",
+      "required": ["conditionSlug", "value"],
+      "additionalProperties": false,
+      "properties": { "conditionSlug": { "const": "drained" }, "value": { "enum": [1, 2] }, "when": { "enum": ["damaged", "always"] } }
+    },
+    "gnawUntilHealed": {
+      "type": "object",
+      "required": ["conditionSlug", "value", "whenDamageType"],
+      "additionalProperties": false,
+      "properties": { "conditionSlug": { "const": "clumsy" }, "value": { "const": 1 }, "whenDamageType": { "const": "cold" } }
+    },
     "variantCondition": {
       "type": "object",
       "required": ["conditionSlug", "value"],
@@ -23,6 +41,17 @@
       "additionalProperties": false,
       "dependencies": { "save": ["dc"], "dc": ["save"] },
       "allOf": [
+        {
+          "if": { "properties": { "ability": { "const": "gnaw" } } },
+          "then": {
+            "required": ["damage", "limb", "untilHealed"],
+            "properties": { "requires": { "const": "heldGrabbedByLimb" }, "damage": { "type": "array" }, "untilHealed": { "$ref": "#/definitions/gnawUntilHealed" } },
+            "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }, { "required": ["lastStrike"] }] }
+          },
+          "else": {
+            "properties": { "damage": { "$ref": "#/definitions/damage" }, "untilHealed": { "$ref": "#/definitions/drainedUntilHealed" } },
+            "not": { "anyOf": [{ "required": ["limb"] }] },
+            "allOf": [
         {
           "if": { "properties": { "ability": { "const": "smotheringGrasp" } } },
           "then": {
@@ -56,6 +85,7 @@
           }
           }
           }
+        } ] }
         },
         {
           "if": { "properties": { "requires": { "const": "lastStrike" } }, "required": ["requires"] },
@@ -65,18 +95,13 @@
       ],
       "properties": {
         "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
-        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp", "mortalReflection"] },
+        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp", "mortalReflection", "gnaw"] },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious"] },
+        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious", "heldGrabbedByLimb"] },
         "save": { "const": "fortitude" },
         "dc": { "$ref": "#/definitions/posInt" },
-        "damage": {
-          "type": "object",
-          "required": ["formula", "type"],
-          "additionalProperties": false,
-          "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" }, "type": { "type": "string", "minLength": 1 } }
-        },
+        "damage": { "oneOf": [{ "$ref": "#/definitions/damage" }, { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/damage" } }] },
         "onFail": {
           "type": "object",
           "required": ["conditionSlug", "start", "killAt"],
@@ -109,12 +134,8 @@
             { "type": "object", "required": ["when", "heal"], "additionalProperties": false, "properties": { "when": { "const": "healExcess" }, "heal": { "$ref": "#/definitions/posInt" } } }
           ]
         },
-        "untilHealed": {
-          "type": "object",
-          "required": ["conditionSlug", "value"],
-          "additionalProperties": false,
-          "properties": { "conditionSlug": { "const": "drained" }, "value": { "enum": [1, 2] }, "when": { "enum": ["damaged", "always"] } }
-        },
+        "untilHealed": { "oneOf": [{ "$ref": "#/definitions/drainedUntilHealed" }, { "$ref": "#/definitions/gnawUntilHealed" }] },
+        "limb": { "type": "string", "pattern": "^[a-z-]+$" },
         "lastStrike": { "type": "object", "required": ["limb"], "additionalProperties": false, "properties": { "limb": { "type": "string", "minLength": 1 } } },
         "bloodTarget": { "const": true },
         "selfHeal": { "type": "object", "required": ["amount"], "additionalProperties": false, "properties": { "amount": { "$ref": "#/definitions/posInt" } } },
