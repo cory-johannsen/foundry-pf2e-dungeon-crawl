@@ -704,6 +704,8 @@
   "PF2EDC.Settings.PhysicalDice.Hint": "When the module rolls for one of your characters, it asks you to enter the result of your own dice (set Configure Dice to Manual for the dice you use). Unanswered rolls are made digitally.",
   "PF2EDC.Settings.PhysicalDiceTimeout.Name": "Physical dice: seconds to wait for a player",
   "PF2EDC.Settings.PhysicalDiceTimeout.Hint": "How long the module waits for a player's hand-rolled result before rolling digitally (at least 10).",
+  "PF2EDC.Settings.DebugMoveOverlap.Name": "Debug: post a chat card when a move ends on another creature",
+  "PF2EDC.Settings.DebugMoveOverlap.Hint": "Off by default. When on, the #554 diagnostic whispers the GM a card with the move's full payload each time a move ends overlapping a combatant. The same payload always goes to the browser console.",
   "PF2EDC.PhysicalDice.Waiting": "Waiting for {user}'s dice ({actor})",
   "PF2EDC.PhysicalDice.Override": "Override: roll digitally",
   "PF2EDC.PhysicalDice.NoAnswer": "{user} did not answer; {actor}'s roll was made digitally.",

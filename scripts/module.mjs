@@ -420,6 +420,15 @@ Hooks.once("init", () => {
     default: DEFAULT_TIMEOUT_SECONDS,
     range: { min: MIN_TIMEOUT_SECONDS, max: 600, step: 5 },
   });
+  // #3021: the #554 move-overlap diagnostic's GM chat card (the console warning always stays).
+  game.settings.register(MODULE_ID, "debugMoveOverlap", {
+    name: "PF2EDC.Settings.DebugMoveOverlap.Name",
+    hint: "PF2EDC.Settings.DebugMoveOverlap.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+  });
   // #1095: GM confirmation before a player character's suffocation save rolls.
   game.settings.register(MODULE_ID, "suffocationConfirm", {
     name: "PF2EDC.Settings.SuffocationConfirm.Name",
