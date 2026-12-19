@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "#2545: reviewed auras that roll a save when a creature enters them. An entry matches an action item by name and the descriptionHash of its 8.7.2 text (npc-prose-table.mjs descriptionHash); a changed text disables it. Empty until the reviewed row for Bioluminescent Maelstrom (Warden of Oceans and Rivers, 17db4207ea02c2) is approved.",
+  "entries": []
+}
