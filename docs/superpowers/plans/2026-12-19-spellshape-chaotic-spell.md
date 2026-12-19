@@ -77,10 +77,10 @@ Type branches: the six rolls; spell with one versus several damage types (acid p
 **Interfaces:**
 - Produces: `rowFor(table, d6) -> row` (rolls 1-6; anything else null); `retypeInstances(instances, row, from) -> Array<{ ..., type }>` (only types in `from` change; keeps order, dice and totals); `effectPlan(row, { castRank, casterId }) -> { kind: "condition" | "speedPenalty" | "persistent" | "none", ... }` (a plain description the executor runs: condition slug/value/durationSeconds or `until: "casterNextTurnEnd"`, the effect uuid and feet, the persistent formula `"<rank>[persistent,fire]"`); `chaoticLine({ roll, row, target, applied }) -> string`.
 
-- [ ] **Step 1: Write the failing tests:** `rowFor` for each of 1-6 returns the reviewed row and null for 0, 7 and non-integers; `retypeInstances` retypes acid/cold/electricity/fire/sonic parts and leaves force, bludgeoning, persistent and precision parts alone, never touches totals, and a part already of the rolled type stays; `effectPlan` for each row (Sickened `{ slug, value: 1 }`, Deafened `durationSeconds: 12`, Off-Guard `until: "casterNextTurnEnd"`, speed `feet: 10` and the uuid, persistent `"3[persistent,fire]"` for rank 3 and `"5[persistent,fire]"` for rank 5, none); `chaoticLine` names the roll, type and effect. FAIL.
-- [ ] **Step 2: Implement** (pure, no Foundry globals).
-- [ ] **Step 3: Run to verify they pass.** PASS.
-- [ ] **Step 4: Commit** (`#2163: chaotic spell rules`).
+- [x] **Step 1: Write the failing tests:** `rowFor` for each of 1-6 returns the reviewed row and null for 0, 7 and non-integers; `retypeInstances` retypes acid/cold/electricity/fire/sonic parts and leaves force, bludgeoning, persistent and precision parts alone, never touches totals, and a part already of the rolled type stays; `effectPlan` for each row (Sickened `{ slug, value: 1 }`, Deafened `durationSeconds: 12`, Off-Guard `until: "casterNextTurnEnd"`, speed `feet: 10` and the uuid, persistent `"3[persistent,fire]"` for rank 3 and `"5[persistent,fire]"` for rank 5, none); `chaoticLine` names the roll, type and effect. FAIL.
+- [x] **Step 2: Implement** (pure, no Foundry globals).
+- [x] **Step 3: Run to verify they pass.** PASS.
+- [x] **Step 4: Commit** (`#2163: chaotic spell rules`).
 
 ### Task 3: The seams and the executor steps
 
