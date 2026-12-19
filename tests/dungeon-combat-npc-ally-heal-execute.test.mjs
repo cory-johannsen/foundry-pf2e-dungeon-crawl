@@ -150,6 +150,6 @@ describe('applyNpcAllyHeal immunity mirror (#1210)', () => {
     expect(ally.actor.setFlag).toHaveBeenCalledWith(MODULE_ID, 'abilityImmunity', { 'dero-medicine': 1000 + 3600 });
     const mirror = ally.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).find((s) => s.name.startsWith('Immune:'));
     expect(mirror.system.duration).toMatchObject({ value: 1, unit: 'hours' });
-    expect(mirror.flags[MODULE_ID].endsWithCombat).toBe(true);
+    expect(mirror.flags[MODULE_ID].endsWithCombat).toBeUndefined(); // #2906: a 1-hour window lasts its stated duration, not the encounter
   });
 });

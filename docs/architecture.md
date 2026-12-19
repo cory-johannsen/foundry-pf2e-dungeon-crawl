@@ -3023,6 +3023,7 @@ graph LR
   scripts_icy_protection_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_icy_protection_mjs --> scripts_force_hostility_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
+  scripts_immunity_effect_mjs --> scripts_combat_scoped_effect_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
