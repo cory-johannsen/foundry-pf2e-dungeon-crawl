@@ -100,9 +100,6 @@ const isBefore = (a, b) => {
   return false;
 };
 
-/** The GM note naming the overflow limit: the trait's consequences are not modelled (Channel Elements is never offered once the aura is gone, so deactivating it would strand the kineticist). */
-export const OVERFLOW_LIMIT_NOTE = "overflow trait: aura deactivation and one-per-round not modelled; RAW: using an overflow impulse deactivates your kinetic aura until you revitalize it (typically Channel Elements), and you can use only one overflow impulse per round.";
-
 /** The card note: the fail clause is a note only (an agent-controlled kineticist never carries a creature in this module). */
 export function conflagrationNote() {
   return "If this would bring another creature with you, the action fails.";

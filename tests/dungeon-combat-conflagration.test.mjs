@@ -15,7 +15,7 @@ import { buildFeatVocabulary, buildFeatCandidates } from "../scripts/agent-candi
 import { FEAT_KIND_CLASS } from "../scripts/form-state.mjs";
 import { computeConflagrationEntries, executeConflagrationFeat } from "../scripts/conflagration-walk-feat.mjs";
 import { shapedUnlocks, resetShapedUnlocks } from "../scripts/kinetic-aura-unlock.mjs";
-import { CONFLAGRATION_HASH, OVERFLOW_LIMIT_NOTE } from "../scripts/conflagration-walk.mjs";
+import { CONFLAGRATION_HASH } from "../scripts/conflagration-walk.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID, G } from "./helpers/feat-execution-fixture.mjs";
 import { spellAreaRegion } from "./helpers/reaction-wiring-stubs.mjs";
 
@@ -372,14 +372,31 @@ describe.skipIf(!data.ok)("executing Walk Through the Conflagration through the 
     await applyAgentDecision(depart.combat, "atk", "feat:cf1:depart", "r");
     expect(depart.log.filter((e) => e.startsWith("damage:")).length).toBeGreaterThan(0);
   });
-  it("the named overflow limit rides on the result and the card record as a GM note (aura deactivation and one-per-round are not modelled)", async () => {
+  it("the overflow seam covers the walk: the round is recorded and the aura effect deleted (a pin on #2915's afterOverflowImpulse)", async () => {
     const w = world({ picks: pickSlug("depart") });
+    const a = w.attacker.actor;
+    const store = {};
+    a.getFlag = (scope, key) => (scope === MODULE_ID ? store[key] : undefined);
+    a.setFlag = vi.fn(async (scope, key, v) => { store[key] = v; });
+    a.deleteEmbeddedDocuments = vi.fn(async (_type, idList) => {
+      a.itemTypes.effect = a.itemTypes.effect.filter((e) => !idList.includes(e.id));
+    });
+    a.itemTypes.effect = [{ id: "aura1", type: "effect", slug: "effect-kinetic-aura", system: { slug: "effect-kinetic-aura" } }];
     await getPendingAgentTurn(w.combat);
     await applyAgentDecision(w.combat, "atk", "feat:cf1:depart", "r");
+    expect(store.overflowRound).toBe(w.combat.round);
+    expect(a.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["aura1"]);
+    expect(a.itemTypes.effect.some((e) => e.slug === "effect-kinetic-aura")).toBe(false);
     const [record] = w.combat.getFlag(MODULE_ID, "agentLog");
-    expect(record.gmNote).toBe(OVERFLOW_LIMIT_NOTE);
-    expect(OVERFLOW_LIMIT_NOTE).toMatch(/overflow trait: aura deactivation and one-per-round not modelled; RAW:/);
-    expect(w.attacker.actor.itemTypes.effect.some((e) => e.slug === "effect-kinetic-aura")).toBe(true); // the aura is left up
+    expect(record.gmNote ?? null).toBeNull();
+  });
+  it("a second overflow impulse the same round is not offered (the aura back up after Channel Elements)", async () => {
+    const w = world();
+    w.attacker.actor.getFlag = (scope, key) => (scope === MODULE_ID && key === "overflowRound" ? w.combat.round : undefined);
+    w.attacker.actor.combat = w.combat;
+    expect(await ids(w.combat)).toEqual([]);
+    w.attacker.actor.getFlag = () => undefined;
+    expect(await ids(w.combat)).toEqual(["feat:cf1:depart", "feat:cf1:arrive"]);
   });
   it("the card names the whorl timing, the destination, the DC and that another creature would make it fail", async () => {
     const w = world({ picks: pickSlug("arrive"), degrees: { foeB: 2 } });
@@ -439,8 +456,5 @@ describe.skipIf(!data.ok)("Channel Elements unlocks Walk Through the Conflagrati
     const entries = shapedUnlocks(w.actor, turn(2)).filter((e) => e.baseSlug === SLUG);
     expect(entries.length).toBe(2);
     for (const e of entries) expect(e.requires).toEqual([{ type: "auraActive" }]);
-  });
-  it("does not change the overflow limit note", () => {
-    expect(OVERFLOW_LIMIT_NOTE).toMatch(/^overflow trait: aura deactivation and one-per-round not modelled; RAW:/);
   });
 });

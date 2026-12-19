@@ -14,9 +14,9 @@ import { hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
 import { footprint } from "./placement.mjs";
 import { fireSourcesOnScene } from "./fire-sources.mjs";
 import { classDcOf } from "./feat-action-sequences.mjs";
-import { overflowAvailable } from "./kinetic-overflow.mjs"; // #2168: the unlock probe honours one overflow impulse per round
+import { isOverflowImpulseItem, overflowAvailable } from "./kinetic-overflow.mjs"; // #2915: one overflow impulse per round
 import {
-  CONFLAGRATION_SLUG, RANGE_FEET, WHORL_FEET, hasPersistentFire, pickDestination, whorlDice, whorlFormula, conflagrationNote, OVERFLOW_LIMIT_NOTE,
+  CONFLAGRATION_SLUG, RANGE_FEET, WHORL_FEET, hasPersistentFire, pickDestination, whorlDice, whorlFormula, conflagrationNote,
 } from "./conflagration-walk.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -45,6 +45,8 @@ function conflagrationNow(actor, item, turnState, { assumeAura = false } = {}) {
     const descriptor = parseTargetedFeat(item);
     if (descriptor?.shape !== "conflagration" || !targetedActionUsable(actor, item, descriptor, turnState)) return null;
     if (!kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) return null;
+    // #2915: one overflow impulse per round, even after the aura is revitalized (as Clear as Air).
+    if (isOverflowImpulseItem(item) && !overflowAvailable(actor, globalThis.game?.combat?.round ?? actor?.combat?.round)) return null;
     return { descriptor };
   } catch {
     return null;
@@ -117,7 +119,7 @@ export function computeConflagrationUnlockEntries(actor, turnState) {
   try {
     const combat = actor?.combat ?? globalThis.game?.combat;
     const combatant = [...(combat?.combatants ?? [])].find((c) => c?.actor === actor || (c?.actor?.id && c.actor.id === actor?.id));
-    if (!combat || !combatant || !overflowAvailable(actor, combat.round)) return [];
+    if (!combat || !combatant) return [];
     return computeConflagrationEntries(combat, combatant, turnState, { assumeAura: true }).map((e) => ({ ...e, requires: [{ type: "auraActive" }] }));
   } catch {
     return [];
@@ -206,5 +208,5 @@ export async function executeConflagrationFeat(combat, combatant, candidate, dep
     ? `${item.name}: teleports to (${cell.gx}, ${cell.gy}); a fire whorl ${WHORLS[whorl]} (${whorlFormula(actor.level)} fire, basic Reflex DC ${dc})`
     : `${item.name}: the teleport failed after the fire whorl ${WHORLS[whorl]} (${whorlFormula(actor.level)} fire, basic Reflex DC ${dc})`;
   const body = lines.length ? `: ${lines.join("; ")}` : ", no creature in the area";
-  return { performed: true, attacks: 0, text: `${head}${body}. ${conflagrationNote()}`, tone: moved ? "success" : "failure", gmNote: OVERFLOW_LIMIT_NOTE };
+  return { performed: true, attacks: 0, text: `${head}${body}. ${conflagrationNote()}`, tone: moved ? "success" : "failure" };
 }
