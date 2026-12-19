@@ -77,6 +77,9 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
+import { troopTokens } from "./troop-segments.mjs"; // #2530
+import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
+import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
@@ -1944,6 +1947,20 @@ export async function executeConditionReaction(combat, chosen, decision) {
  * every creature token on the scene (allies included) except the attacker,
  * the target, cover items, hazards, corpses and defeated combatants. */
 export function coverInputFor(combat, attacker, target) {
+  // #2530: a troop on either side may be measured from any segment centre (troop-cover.mjs); a non-troop pair has one
+  // token each and takes the single build below, unchanged.
+  const attackerSegments = troopTokens(attacker);
+  const targetSegments = troopTokens(target);
+  if (attackerSegments.length <= 1 && targetSegments.length <= 1) return coverInputForPair(combat, attacker, target, attacker.token, target.token, new Set());
+  const own = new Set([...attackerSegments, ...targetSegments].map((t) => t.id)); // a troop's segments never cover it
+  const attackerTokens = coverTokensOf(attacker);
+  const targetTokens = coverTokensOf(target);
+  const build = (a, t) => coverInputForPair(combat, attacker, target, a, t, own);
+  const pair = pickCoverSegments(attackerTokens, targetTokens, build, (input) => (input.lineBlocked ? Infinity : coverBetween(input).bonus));
+  return build(pair.attacker ?? attacker.token, pair.target ?? target.token);
+}
+
+function coverInputForPair(combat, attacker, target, attackerToken, targetToken, excludeIds) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const sizeOf = (token) => actorSizeOf(token?.actor);
   const cellOf = (token) => ({ ...tokenCell(token, gridSize), id: token.id, size: sizeOf(token) });
@@ -1954,7 +1971,7 @@ export function coverInputFor(combat, attacker, target) {
   );
   const creatures = [];
   for (const t of combat.scene?.tokens ?? []) {
-    if (t.id === attacker.token.id || t.id === target.token.id) continue;
+    if (t.id === attacker.token.id || t.id === target.token.id || t.id === attackerToken.id || t.id === targetToken.id || excludeIds.has(t.id)) continue;
     if (t.getFlag?.(MODULE_ID, "coverItem") || readCorpseRecord(t)) continue;
     if (defeated.has(t.id)) continue;
     const type = t.actor?.type;
@@ -1962,12 +1979,12 @@ export function coverInputFor(combat, attacker, target) {
     creatures.push({ ...cellOf(t), cells: footprintCells(t, gridSize) });
   }
   return {
-    attacker: cellOf(attacker.token),
-    target: cellOf(target.token),
+    attacker: cellOf(attackerToken),
+    target: cellOf(targetToken),
     creatures,
     coverCells: activeCoverCells(combat),
     targetEffectLevel: existingCoverLevel(target.actor),
-    lineBlocked: !hasLineOfSight(combat, attacker.token, target.token),
+    lineBlocked: !hasLineOfSight(combat, attackerToken, targetToken),
   };
 }
 

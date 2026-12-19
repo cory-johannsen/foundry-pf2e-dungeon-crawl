@@ -96,10 +96,10 @@ Type branches: troop versus non-troop; a 4-segment versus a 2-segment troop; one
 - Consumes: Task 1's `troopTokens`; `coverBetween` (`cover-calc.mjs`, pure).
 - Produces: `COVER_PICK` (`"leastCover"`); `pickCoverSegments(attackerTokens, targetTokens, inputFor, coverOf) -> { attacker, target }` where `inputFor(a, t)` builds the cover input for a token pair and `coverOf(input)` returns the bonus number; the pair with the lowest bonus wins, first on ties (`"mostCover"` takes the highest); with one token each it returns that pair without calling `coverOf`.
 
-- [ ] **Step 1: Write the failing tests:** `pickCoverSegments` picks the least-cover pair among 3 x 1, 1 x 3 and 2 x 2 fixtures; ties keep the first; one-by-one returns the pair without calling `coverOf`; with `COVER_PICK` flipped to `"mostCover"` (injected) it picks the highest. `coverInputFor` for a non-troop pair returns the same object shape as today (compare with a stored fixture); against a troop it uses the chosen segment's cell as `target`; the `creatures` list contains none of the troop's segment tokens and none of the attacker troop's; a pseudo attacker `{ token }` works. FAIL.
-- [ ] **Step 2: Implement** `troop-cover.mjs` (no Foundry globals) and the `coverInputFor` seam: when neither side has more than one segment token it takes today's path unchanged (a cheap early exit, so non-troops pay nothing).
-- [ ] **Step 3: Run to verify they pass:** `npx vitest run tests/troop-cover.test.mjs tests/cover-calc.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2530: cover from the best segment`).
+- [x] **Step 1: Write the failing tests:** `pickCoverSegments` picks the least-cover pair among 3 x 1, 1 x 3 and 2 x 2 fixtures; ties keep the first; one-by-one returns the pair without calling `coverOf`; with `COVER_PICK` flipped to `"mostCover"` (injected) it picks the highest. `coverInputFor` for a non-troop pair returns the same object shape as today (compare with a stored fixture); against a troop it uses the chosen segment's cell as `target`; the `creatures` list contains none of the troop's segment tokens and none of the attacker troop's; a pseudo attacker `{ token }` works. FAIL.
+- [x] **Step 2: Implement** `troop-cover.mjs` (no Foundry globals) and the `coverInputFor` seam: when neither side has more than one segment token it takes today's path unchanged (a cheap early exit, so non-troops pay nothing).
+- [x] **Step 3: Run to verify they pass:** `npx vitest run tests/troop-cover.test.mjs tests/cover-calc.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2530: cover from the best segment`).
 
 ### Task 4: Display, wiring and live check
 
