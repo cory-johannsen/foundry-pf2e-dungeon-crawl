@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the five left out).",
+ "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the left-out ones). #3041: Skaveling, Kanker, Ghast Cultist and Yurgak are accepted; `effects` holds the real bestiary-effects item Yurgak's Consume Flesh links to (Effect: Consume Flesh, +1 status to skill checks, 1 minute).",
  "entries": [
   {
    "name": "Consume Organ",
@@ -380,6 +380,83 @@
       "value": "<p><strong>Requirements</strong> The ghast is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghast devours a chunk of the corpse and regains @Damage[5d6[healing]] Hit Points.</p>\n<p>It can regain Hit Points from any given corpse only once.</p>\n<p>A ghast cultist can also scoop up a handful of maggots to feed upon if they're adjacent to the large bowl in the middle of area <strong>J1</strong>.</p>"
      }
     }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "leftOut",
+   "descriptionHash": "074fe3b4100637",
+   "actors": [
+    "Skaveling"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The skaveling is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> The skaveling devours a chunk of the corpse and regains 1d6 Hit Points plus 1d6 for every 2 levels the skaveling has (@Damage[(1+(max(0,floor(@actor.level/2))))d6[healing]]). They can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": [
+  {
+   "uuid": "Compendium.pf2e.bestiary-effects.Item.ZZdkqqERUoCHrapf",
+   "effect": {
+    "_id": "ZZdkqqERUoCHrapf",
+    "img": "icons/skills/wounds/anatomy-organ-brain-pink-red.webp",
+    "name": "Effect: Consume Flesh",
+    "system": {
+     "description": {
+      "value": "<p>You gain a +1 status bonus to all skill checks.</p>"
+     },
+     "duration": {
+      "expiry": "turn-start",
+      "sustained": false,
+      "unit": "minutes",
+      "value": 1
+     },
+     "level": {
+      "value": 14
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": "Pathfinder #184: The Ghouls Hunger"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "selector": "skill-check",
+       "type": "status",
+       "value": 1
+      }
+     ],
+     "start": {
+      "initiative": null,
+      "value": 0
+     },
+     "tokenIcon": {
+      "show": true
+     },
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "effect"
    }
   }
  ]
