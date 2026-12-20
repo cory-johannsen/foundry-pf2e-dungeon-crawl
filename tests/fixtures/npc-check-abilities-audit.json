@@ -65,15 +65,6 @@
   "key": "check-vs-dc|goblin-song"
  },
  {
-  "name": "Goblin Song",
-  "descriptionHash": "1c98fb1a00239a",
-  "actors": [
-   "Goblin War Chanter"
-  ],
-  "status": "accepted",
-  "key": "check-vs-dc|goblin-song-8-5"
- },
- {
   "name": "Hunted Fear",
   "descriptionHash": "0c5a42e14a95a5",
   "actors": [
