@@ -8,6 +8,7 @@ import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { escapeAttachCandidates, attachOnPushed } from "./attach-rider.mjs"; // #2738
+import { escapeGrabCandidates } from "./escape-grab.mjs"; // #2968
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
 import { pendingInitiativeIds } from "./player-initiative.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary, npcAbilityRangeSquares } from "./agent-candidates.mjs";
@@ -1018,6 +1019,8 @@ export function computeHeldEscapeEntries(combat, combatant, actionsRemaining) {
     for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
     // #2738: an attached creature on this one may be Escaped (1 action each, an AI host only).
     for (const c of escapeAttachCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeAttach" });
+    // #2968: a creature held by a recorded grab may Escape each holder (1 action, an AI creature only).
+    for (const c of escapeGrabCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeGrab" });
   }
   return entries;
 }

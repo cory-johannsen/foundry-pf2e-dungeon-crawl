@@ -134,6 +134,7 @@ import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider
 import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
 import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
+import { executeEscapeGrab } from "./escape-grab.mjs"; // #2968
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
 import { grantDegreeEffectItem } from "./npc-degree-effect-item.mjs"; // #2449
@@ -16646,6 +16647,12 @@ export async function applyAgentDecision(
     // #2738: the attached host's Escape (an AI host; a player's card is read by handleAttachEscape).
     const result = await executeAttachEscape(combat, combatant, candidate);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeGrab") {
+    // #2968: a held creature's Escape from one recorded grabber (attack trait: MAP, and it counts as an attack).
+    const result = await executeEscapeGrab(combat, combatant, candidate, { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "endTimedSelfState") {
     // #1743: the free-action early end of a timed self-state (Ectoplasmic Form).

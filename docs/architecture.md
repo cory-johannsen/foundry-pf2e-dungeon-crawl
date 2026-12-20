@@ -512,6 +512,11 @@ effects, following the host, the bleed, the host's Escape and `registerAttachHoo
 the two Strike seams, the defeat path and the escape dispatch, `combat-leaves-3.mjs` the `attachedHostId` dep of `grabSaveCandidates`,
 `combat-leaves-4.mjs` the held-escape entry and the `pushTokenAway` hook, and `dungeon-strike-riders.mjs` skips the GM reminder for a reviewed
 Attach through `attachRiderHandled`.
+#2968 adds the generic Escape for a creature held by a recorded grab: `escape-grab.mjs` (imports `dungeon-strike-riders.mjs` for `currentGrabTargets` and `endHold`,
+`combat-primitives.mjs`, `area-move.mjs` for `executeEscapeMist` and `maneuver-feat-modifiers.mjs`; never `dungeon-combat.mjs`) builds one `escapeGrab`
+candidate per holder (an AI creature only, DC from the hold's own `escapeDc` or the grabber's Athletics DC), executes it with the multiple attack
+penalty and releases that one holder through `endHold`, and keeps a per-round critical-failure block in the Combat flag `escapeGrabBlocked`.
+`combat-leaves-4.mjs` gets the held-escape entry, `dungeon-combat.mjs` one dispatch branch and `agent-candidates.mjs` the one-attack turn-state line.
 #2739 adds Suck Blood and Chupar (two `bloodDrain` entries, `requires: "heldGrabbed"`, no save or damage, with the new `quickenedMinute` field the validator
 fences to `["strike","stride"]` and 1 minute): `quickened-minute.mjs` (pure; imports `hear-and-understand.mjs`'s `restrictedQuickenedSource`) builds the recurring
 restricted-Quickened effect with a 1-minute world-time duration (not combat-scoped, so the combat-end sweep leaves it) and holds the two reads
@@ -1610,6 +1615,7 @@ graph LR
     scripts_ended_by_gm_card_mjs["ended-by-gm-card.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
+    scripts_escape_grab_mjs["escape-grab.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
@@ -2309,6 +2315,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
   scripts_combat_leaves_4_mjs --> scripts_attach_rider_mjs
+  scripts_combat_leaves_4_mjs --> scripts_escape_grab_mjs
   scripts_combat_leaves_4_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_4_mjs --> scripts_player_initiative_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_candidates_mjs
@@ -2716,6 +2723,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_escape_grab_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_degree_effect_item_mjs
@@ -3084,6 +3092,10 @@ graph LR
   scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_mjs
   scripts_ended_by_gm_card_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_equipment_damage_mjs --> scripts_weapon_material_mjs
+  scripts_escape_grab_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_escape_grab_mjs --> scripts_combat_primitives_mjs
+  scripts_escape_grab_mjs --> scripts_area_move_mjs
+  scripts_escape_grab_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_leaves_mjs
