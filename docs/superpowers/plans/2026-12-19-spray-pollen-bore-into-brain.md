@@ -74,10 +74,10 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Interfaces:** `boreTargets(combat, combatant, entry, deps) -> targetId[]` (requirement and size/humanoid filter); `executeBoreIntoBrain(combat, combatant, candidate, deps) -> Promise<{ performed, text, tone, gmNote? }>`; never throws.
 
-- [ ] **Step 1 (live gate, read-only):** print the hash (expect `0aeac2e09c89dd`), a live humanoid's size and traits, and how "willing" can be read (no field: take it as an ally-controlled or player-set willing flag if one exists, else only Unconscious or Fascinated by the creeper's record); paste on #2764.
-- [ ] **Step 2: Write the failing tests:** requirement and size/humanoid filter; failure Stupefied 1, critical failure 2; a second failure raises the value; Stupefied 5 posts the thrall note and a GM whisper; fascination record untouched; success applies nothing; changed text drops the entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/bore-into-brain.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Bore into Brain`).
+- [x] **Step 1 (live gate, read-only):** print the hash (expect `0aeac2e09c89dd`), a live humanoid's size and traits, and how "willing" can be read (no field: take it as an ally-controlled or player-set willing flag if one exists, else only Unconscious or Fascinated by the creeper's record); paste on #2764.
+- [x] **Step 2: Write the failing tests:** requirement and size/humanoid filter; failure Stupefied 1, critical failure 2; a second failure raises the value; Stupefied 5 posts the thrall note and a GM whisper; fascination record untouched; success applies nothing; changed text drops the entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/bore-into-brain.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Bore into Brain`).
 
 ### Task 4: Wiring, architecture and live check
 

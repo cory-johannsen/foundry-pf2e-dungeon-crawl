@@ -1461,6 +1461,44 @@
         "name": "Blood Drain",
         "descriptionHash": "0bdff90c779d95"
       }
+    },
+    {
+      "key": "grab-save|bore-into-brain-0aeac2",
+      "ability": "boreIntoBrain",
+      "name": "Bore into Brain",
+      "descriptionHash": "0aeac2e09c89dd",
+      "save": "fortitude",
+      "dc": 18,
+      "boreTarget": {
+        "sizes": [
+          "sm",
+          "med",
+          "lg"
+        ],
+        "traits": [
+          "humanoid"
+        ],
+        "states": [
+          "unconscious",
+          "fascinatedBySprayPollen"
+        ]
+      },
+      "boreFail": {
+        "conditionSlug": "stupefied",
+        "failure": 1,
+        "criticalFailure": 2,
+        "thrallAt": 5
+      },
+      "limitations": [
+        "Willing: the offer reads the user's opponents only, so a willing creature is never a target (the GM runs it by hand).",
+        "The save's humanoid trait is not passed to the module's save path.",
+        "A creature reaching Stupefied 5 becomes a yellow musk thrall as a card note and a GM note only: the module cannot replace a creature."
+      ],
+      "reviewer": "#2764 worker, read against the real pf2e 8.7.2 Yellow Musk Creeper item (pathfinder-bestiary-2): 3 actions, traits manipulate and mental; a Small, Medium or Large humanoid creature that is Unconscious, willing or Fascinated by Spray Pollen, within reach; Fortitude DC 18 (humanoid): failure Stupefied 1, critical failure Stupefied 2, a later failed save raises the stupefied value (by that degree's amount, the plan's reading; a marker on the creature tells a later failure from the first); at Stupefied 5 it is turned into a yellow musk thrall (a card note and a GM note); it does not end the Spray Pollen fascination. Success and critical success: no effect. Plan #2976 design point 2.",
+      "fixture": {
+        "name": "Bore into Brain",
+        "descriptionHash": "0aeac2e09c89dd"
+      }
     }
   ]
 }

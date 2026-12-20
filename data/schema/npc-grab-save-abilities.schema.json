@@ -36,6 +36,49 @@
       "properties": { "conditionSlug": { "enum": ["drained", "enfeebled"] }, "value": { "enum": [1, 2] }, "damageMultiplier": { "const": 2 } }
     },
     "entry": {
+      "description": "#2764: a boreIntoBrain entry has its own shape (boreEntry); every other ability is the legacy entry",
+      "if": { "properties": { "ability": { "const": "boreIntoBrain" } }, "required": ["ability"] },
+      "then": { "$ref": "#/definitions/boreEntry" },
+      "else": { "$ref": "#/definitions/legacyEntry" }
+    },
+    "boreEntry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "save", "dc", "boreTarget", "boreFail", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "const": "boreIntoBrain" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "save": { "const": "fortitude" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "boreTarget": {
+          "type": "object",
+          "required": ["sizes", "traits", "states"],
+          "additionalProperties": false,
+          "properties": {
+            "sizes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] } },
+            "traits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } },
+            "states": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["unconscious", "fascinatedBySprayPollen"] } }
+          }
+        },
+        "boreFail": {
+          "type": "object",
+          "required": ["conditionSlug", "failure", "criticalFailure", "thrallAt"],
+          "additionalProperties": false,
+          "properties": { "conditionSlug": { "const": "stupefied" }, "failure": { "$ref": "#/definitions/posInt" }, "criticalFailure": { "$ref": "#/definitions/posInt" }, "thrallAt": { "$ref": "#/definitions/posInt" } }
+        },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    },
+    "legacyEntry": {
       "type": "object",
       "required": ["key", "ability", "name", "descriptionHash", "requires", "reviewer", "fixture"],
       "additionalProperties": false,

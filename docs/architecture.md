@@ -526,6 +526,16 @@ is a `healAndEffect` entry of the corpse table (`npc-corpse-table.mjs`, family `
 the heal, then the linked bestiary-effects item (+1 status to skill checks, 1 minute of world time) and the memory sentence as narrative; the executor
 dispatch in `dungeon-combat.mjs` is one call-through line. `npc-corpse-table.mjs` also lists the reviewed never-offered requirement abilities that
 `tools/npc-self-audit.mjs` marks `correctlyNeverOffered` in the golden.
+#2764 adds the Yellow Musk Creeper's Bore into Brain as a `boreIntoBrain` entry of the same table (its own `boreEntry` shape in the schema): `bore-into-brain.mjs`
+(imports `npc-ongoing-effects.mjs`'s `ongoingOf` and `effect-trait-immunity.mjs`) holds its validator, matcher, offer rule (a Small, Medium or Large humanoid within reach that is
+Unconscious or carries a Spray Pollen record, not immune to the ability's mental trait, not already at Stupefied 5), offer text and the executor (the Fortitude save,
+Stupefied 1 / 2, the value rising on later failures through a module marker effect, the thrall note at Stupefied 5 as a card note and a GM note); `npc-grab-save.mjs`
+and `npc-grab-save-apply.mjs` delegate to it in one line each, and `dungeon-combat.mjs` is untouched. The same issue gives the ongoing-effect table (`npc-ongoing-effects.mjs`,
+`npc-ongoing-execute.mjs`, `ongoing-schedule.mjs`) the Spray Pollen row: a `line` shape and a `shapes` list (`linePlacements` in `npc-ongoing-execute.mjs` is pure geometry,
+a 5-foot-wide line from the source), `repeat: { atTurnEnd: true }` (`runTurnEnd` rolls the carrier's new save; a success grants the 24-hour immunity through the new
+`setImmunity` dep of `ONGOING_SCHEDULE_CORE`) and `attacked.by: "anyone"` (`onAttackedByAnyone`, reached from `handleOngoingAttack`, which `combat-leaves-4.mjs` now calls
+with an `alliesOf` reader). The Snapdrake's Spray Pollen rows are in `data/npc-save-overrides.json`: the JSON table gains an expose-only degree `effects` field and a
+`basicPassFail` descriptor flag (`npc-save-overrides-table.mjs`, one read in `npc-ability-parse.mjs`), and `data/npc-afflictions.json` the three pollen afflictions.
 #2763 adds the Unrisen family's Death Grip and the Baykok's Devour Life as `deathGrip` / `devourLife` entries of the same table: `curse-abilities.mjs`
 (pure; imports `npc-prose-table.mjs`, `until-healed.mjs`'s `untilHealedSource`, `curse-common.mjs`, `death-curse.mjs` and `wasting-curse.mjs`) holds their
 validator, matcher, offer rule (a living creature the user holds Grabbed or Restrained; an adjacent living humanoid that is Paralyzed, Restrained or
