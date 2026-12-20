@@ -71,11 +71,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Consumes: `TWO_ELEMENT_INFUSION_SLUG`, `isReviewedTwoElementInfusion`.
 - Produces: the audit row `{ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] }`.
 
-- [ ] **Step 1: Update the tests first** (red): the audited-slug list adds `"two-element-infusion"` to the modelled slugs (still 12 keys in the reasons table); the remaining `impulse-state` rows number 7 and `ticket` loses `two-element-infusion`; a new test `#2169: Two-Element Infusion moved out: parses-with-state, infusion, aura up`; the counts become `"impulse-state": 7, "parses-with-state": 5`; a drifted description falls back to `impulse-state` with the drift reason containing `#2169`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/audit-kinetic-spellshape.test.mjs`.
-- [ ] **Step 3: Implement** a branch in `classifyImpulseState` after the Clear as Air one, same pattern; change the reason to `"its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2169)"`; update the fixture entry and counts the way the Clear as Air entry shows (find the generator with `grep -rn kineticist-feat-audit tools tests`; regenerate with it if there is one, else edit by hand to the same fields).
-- [ ] **Step 4: Run** the audit test and every other test that reads the fixture (`grep -rln kineticist-feat-audit tests`), expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): audit Two-Element Infusion as modelled`.
+- [x] **Step 1: Update the tests first** (red): the audited-slug list adds `"two-element-infusion"` to the modelled slugs (still 12 keys in the reasons table); the remaining `impulse-state` rows number 7 and `ticket` loses `two-element-infusion`; a new test `#2169: Two-Element Infusion moved out: parses-with-state, infusion, aura up`; the counts become `"impulse-state": 7, "parses-with-state": 5`; a drifted description falls back to `impulse-state` with the drift reason containing `#2169`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/audit-kinetic-spellshape.test.mjs`.
+- [x] **Step 3: Implement** a branch in `classifyImpulseState` after the Clear as Air one, same pattern; change the reason to `"its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2169)"`; update the fixture entry and counts the way the Clear as Air entry shows (find the generator with `grep -rn kineticist-feat-audit tools tests`; regenerate with it if there is one, else edit by hand to the same fields).
+- [x] **Step 4: Run** the audit test and every other test that reads the fixture (`grep -rln kineticist-feat-audit tests`), expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): audit Two-Element Infusion as modelled`.
 
 ### Task 3: The pending-infusion turn state
 

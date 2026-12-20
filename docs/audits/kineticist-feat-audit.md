@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 2, parses-with-state: 4, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 8
+Counts: override: 2, parses-with-state: 5, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 7
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
 
@@ -13,10 +13,11 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Effortless Impulse | effortless-impulse | free |  | shape: turnStart:effortless-impulse |
 | Imperious Aura | imperious-aura | free |  | shape: turnStart:imperious-aura |
 
-## parses-with-state (4)
+## parses-with-state (5)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
+| Two-Element Infusion | two-element-infusion | free |  | shape: infusion; requires: auraActive |
 | Elemental Transformation | elemental-transformation | 1 |  | shape: spellEffectSelf; requires: gateDeactivated |
 | Fresh Produce | fresh-produce | 1 |  | shape: producePlant; requires: auraActive, elementIs(wood) |
 | Clear as Air | clear-as-air | 2 |  | shape: conditionSelf; requires: auraActive, elementIs(air) |
@@ -114,11 +115,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (8)
+## impulse-state (7)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
-| Two-Element Infusion | two-element-infusion | free |  | an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169) |
 | Eternal Torch | eternal-torch | 1 |  | lights an object with unlimited-duration light; unlimited-duration light sources are not modelled; reason only, no ticket |
 | Extract Element | extract-element | 1 |  | not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket |
 | Omnikinesis | omnikinesis | 1 |  | replaces one of your impulse feats outside combat; feat replacement is not modelled; reason only, no ticket |

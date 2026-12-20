@@ -6,12 +6,15 @@
  * element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances,
  * weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage
  * type to use. You gain any added effects of both elements, such as their critical blast junction effects."
- * This file holds the pure rules; the vocabulary entries and the executors follow below. Never imports dungeon-combat.mjs.
+ * This file holds the pinned text and the pure rules only (kinetic-state.mjs imports it for the audit row, so it must not import
+ * elemental-blast.mjs, which imports kinetic-state.mjs); the vocabulary entries and the executors are in two-element-blast.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { rangeMax as configRangeMax } from "./elemental-blast.mjs";
 
 export const TWO_ELEMENT_INFUSION_SLUG = "two-element-infusion";
+// The system config's `range` is a number (schema shape) or `{ max }` (live shape, as elemental-blast.mjs reads it).
+const configRangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
+
 export const TWO_ELEMENT_INFUSION_HASH = "1c408053e12f17";
 
 /** True when `description` is exactly the reviewed pf2e 8.7.2 text (the hash is the pin). */
