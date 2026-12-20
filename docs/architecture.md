@@ -525,6 +525,7 @@ Attach through `attachRiderHandled`.
 candidate per holder (an AI creature only, DC from the hold's own `escapeDc` or the grabber's Athletics DC), executes it with the multiple attack
 penalty and releases that one holder through `endHold`, and keeps a per-round critical-failure block in the Combat flag `escapeGrabBlocked`.
 `combat-leaves-4.mjs` gets the held-escape entry, `dungeon-combat.mjs` one dispatch branch and `agent-candidates.mjs` the one-attack turn-state line.
+#3111: Escape has the attack trait, so `escape-block.mjs` also exports `ESCAPE_CANDIDATE_TYPES` (the six `escape*` candidate types, not `endedByInteract`) and `isEscapeCandidate`; `agent-candidates.mjs` imports it, so `isAttackCandidate` is true for every Escape and the finisher filter and the attack-used check follow.
 A critical failure of any Escape bars every Escape until the creature's next turn: `escape-block.mjs` (imports nothing) holds the Combat flag and its two helpers; `executeEscapeMist` calls the `deps.blockEscape` hook that `mistDeps`, `runeDeps`, `webDeps`, the swallow and attach executors and the grab Escape each supply, and `computeHeldEscapeEntries` offers no `escape*` entry to a barred creature.
 Escape rolls the best of the creature's unarmed Strike, Acrobatics and Athletics: `unarmed-escape.mjs` (imports nothing) picks the unarmed Strike the way pf2e's own Escape does and rolls it, `area-move.mjs`'s `executeEscapeMist` imports it for the pick, and `combat-leaves-2.mjs` (`mistDeps`), `attach-rider.mjs` and `escape-grab.mjs` call its roll for the slug `unarmed`.
 #2739 adds Suck Blood and Chupar (two `bloodDrain` entries, `requires: "heldGrabbed"`, no save or damage, with the new `quickenedMinute` field the validator
@@ -2058,6 +2059,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
   scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
+  scripts_agent_candidates_mjs --> scripts_escape_block_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs

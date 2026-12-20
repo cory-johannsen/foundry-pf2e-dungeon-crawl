@@ -12,6 +12,7 @@ import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
+import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2183,6 +2184,8 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
  * monster ability built on a Strike. PF2e's finisher rule: none of these
  * after a finisher this turn. */
 export function isAttackCandidate(candidate) {
+  // #3111: Escape has the attack trait, whichever hold it frees the creature from.
+  if (isEscapeCandidate(candidate)) return true;
   switch (candidate?.type) {
     case 'strike':
     case 'multiStrike':
