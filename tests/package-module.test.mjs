@@ -83,7 +83,9 @@ describe("release workflow (#1992)", () => {
   it("packages through the shared script and never uses releases/latest", () => {
     expect(artJob).toContain("node tools/package-module.mjs art");
     expect(codeJob).toContain("node tools/package-module.mjs code");
-    expect(wf).not.toContain("releases/latest");
+    // #3149: the dry-run job READS the latest-release pointer through the API; nothing in the workflow may download from it.
+    expect(wf).not.toContain("releases/latest/download");
+    expect(wf).not.toMatch(/releases\/download\/latest/);
     expect(wf).toContain("module.zip");
   });
 });
