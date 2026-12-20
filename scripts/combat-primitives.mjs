@@ -1146,6 +1146,11 @@ export function sameSpeaker(a, b) {
  * between. Returns `null` when no such message is found or the nearest one
  * disagrees -- callers treat that as "natural face unknown", which draws
  * no card.
+ *
+ * Named limit (#3154): a speaker with no token pairs by actor id, with no
+ * combatant knowledge, so two tokens of one actor hitting the same target
+ * with the same weapon within one window could be paired with each other's
+ * attack message.
  */
 export function findAttackMessageForDamage(damageMessage) {
   const all = game.messages?.contents ?? [];

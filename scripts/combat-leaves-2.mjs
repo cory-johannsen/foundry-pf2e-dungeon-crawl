@@ -544,6 +544,10 @@ export function locateCombatantForActor(actor) {
  * aimed at the target is consumed with it (an attack roll and its damage roll
  * are one hit), so a later drop never reuses it. Only an opponent of `target`
  * counts; null when unreadable. Never throws.
+ *
+ * Named limit (#3154): a speaker with no token pairs by actor id, so two tokens
+ * of one actor hitting the same target with the same weapon within one window
+ * could be paired; the final combatant lookup still returns no match then.
  */
 export function takeDamagerOf(combat, target, { now = Date.now(), messages = null } = {}) {
   try {
