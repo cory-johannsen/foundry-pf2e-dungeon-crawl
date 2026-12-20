@@ -222,6 +222,14 @@ describe("executeEscapeGrab (#2968)", () => {
     expect(r2).toEqual({ performed: false });
     expect(rollSkill).not.toHaveBeenCalled();
   });
+  it("a candidate for a grabber that does not hold this creature performs nothing, even if another grabber does", async () => {
+    const { v, combat } = setup();
+    const rollSkill = roll("success");
+    const r = await executeEscapeGrab(combat, v, { type: "escapeGrab", grabberId: "b", slug: "escape-grab-b" }, { rollSkill, say });
+    expect(r).toEqual({ performed: false });
+    expect(rollSkill).not.toHaveBeenCalled();
+    expect(heldBy(combat, "a")).toEqual(["v"]);
+  });
   it("a creature with neither Athletics nor Acrobatics performs but is not freed", async () => {
     const { v, combat } = setup();
     v.actor.skills = {};

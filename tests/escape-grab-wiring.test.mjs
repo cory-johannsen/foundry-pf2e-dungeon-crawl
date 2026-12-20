@@ -10,6 +10,7 @@ import { FakeCollection, mergeFlag } from "./helpers/live-grab-combat.mjs";
 import { computeHeldEscapeEntries } from "../scripts/combat-leaves-4.mjs";
 import { applyCandidateToTurnState } from "../scripts/agent-candidates.mjs";
 import { TYPE_RANK } from "../scripts/npc-summon-vocabulary.mjs";
+import { publicActionLabel, describeAgentAction } from "../scripts/agent-action-display.mjs";
 
 let api;
 beforeAll(async () => {
@@ -93,6 +94,29 @@ describe.each([["npc"], ["character"]])("a %s held by a recorded grab", (type) =
     expect(offers(await api.getPendingAgentTurn(s.combat))).toEqual([]);
     s.combat.round = 2;
     expect(offers(await api.getPendingAgentTurn(s.combat))).toHaveLength(1);
+  });
+});
+
+describe("the decision seam", () => {
+  it("the candidate id carries the grabber, and the card names and describes it", async () => {
+    const { s } = await heldBoard();
+    await s.combat.setFlag(MODULE_ID, "agentTurnState", { combatantId: "foe", round: 1, turn: 1, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: [{ type: "escapeGrab", slug: "escape-grab-src", rationale: "r" }], counter: 3 });
+    const cand = (await api.getPendingAgentTurn(s.combat)).candidates.find((c) => c.type === "escapeGrab");
+    expect(cand.id).toBe("escapeGrab:src");
+    expect(publicActionLabel(cand)).toBe(cand.name);
+    const r = describeAgentAction(cand, { performed: true, text: "Fails to Escape.", tone: "neutral" });
+    expect(r.result?.text).toBe("Fails to Escape.");
+  });
+  it("a candidate gone stale before it is decided spends nothing and rolls nothing", async () => {
+    const { s, actor } = await heldBoard();
+    const pick = [{ type: "escapeGrab", slug: "escape-grab-src", rationale: "r" }];
+    await s.combat.setFlag(MODULE_ID, "agentTurnState", { combatantId: "foe", round: 1, turn: 1, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: pick, counter: 3 });
+    const id = (await api.getPendingAgentTurn(s.combat)).candidates.find((c) => c.type === "escapeGrab").id;
+    s.src.isDefeated = true; // the holder fell between the candidate list and the decision
+    await api.applyAgentDecision(s.combat, "foe", id, "r");
+    expect(actor.skills.athletics.roll).not.toHaveBeenCalled();
+    expect(s.combat.getFlag(MODULE_ID, "agentTurnState").mapIncrement).toBe(0);
+    expect(s.combat.getFlag(MODULE_ID, "agentTurnState").actionsRemaining).not.toBe(2);
   });
 });
 
