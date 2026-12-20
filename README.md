@@ -104,6 +104,12 @@ A scene whose flag `pf2e-dungeon-crawl.noRewards` is `true` is a scratch scene: 
 
 To start a scratch fight from a script or macro, pass `noRewards: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { noRewards: true })`. It flags the scene before the combat is created. On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat, so a request for a scratch fight can never turn into one that pays the Party. Without the option nothing changes.
 
+### Holding AI turns for testing (#3082)
+
+A scene whose flag `pf2e-dungeon-crawl.holdAi` is `true` holds the AI: an AI-controlled combatant (an NPC, or an AI-controlled party character) does not decide or play its own turn, and the fallback timer is not armed. The first held turn of a combat whispers the GM a note. Read the real candidate list with `module.api.getPendingAgentTurn` and choose one with `module.api.applyAgentDecision(combatId, combatantId, candidateId)`; you can keep applying candidates while the hold stays on. Clearing the flag (set it to false or remove it) restarts the current AI turn once, so the AI carries on. Reactions and automatic rolls are not held, and non-AI combatants play as usual. The hold has no timeout: a forgotten flag leaves the AI idle until it is cleared.
+
+To start a held fight from a script or macro, pass `holdAi: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { holdAi: true })`. It flags the scene before the combat is created and can be combined with `noRewards: true` (each works alone too). On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat. Without the option nothing changes.
+
 ### Always-visible auras
 
 With the world setting "Always show auras" on (the default), every client

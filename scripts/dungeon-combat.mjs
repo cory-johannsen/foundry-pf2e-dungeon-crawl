@@ -44,6 +44,7 @@ import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
 import { skipScratchRewards } from "./scratch-rewards.mjs"; // #3076
+import { aiTurnsHeld, holdAgentTurn } from "./scratch-hold-ai.mjs"; // #3082
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
@@ -2495,6 +2496,7 @@ export async function armAgentTimeout(
   combatant,
   { playHeuristic = playHeuristicTurn, resolveConfirm = resolveSoulConfirmTimeout, delayMs = AGENT_TIMEOUT_MS } = {},
 ) {
+  if (aiTurnsHeld(combat)) return; // #3082
   const armedRound = combat.round;
   const armedTurn = combat.turn;
   const armedCounter =
@@ -2593,6 +2595,7 @@ export async function runAgentDecisionLoop(
     makeSetupTimer = createSetupTimer,
   } = {},
 ) {
+  if (await holdAgentTurn(combat, combatant, { noteAgentPhase, whisper: whisperGmContent })) return; // #3082
   const baseUrl = game.settings.get(MODULE_ID, "agentServiceUrl");
   const apiKey = game.settings.get(MODULE_ID, "agentServiceApiKey");
   if (!baseUrl) {

@@ -243,6 +243,9 @@ import {
   BLINDHEIM_CORE, // #2271
   AURA_ENTER_CORE, // #2545
   WALL_OF_FIRE_CORE, // #1991
+  noteAgentPhase, // #3082
+  armAgentTimeout, // #3082
+  runAgentDecisionLoop, // #3082
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -343,6 +346,7 @@ import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
 import { probeLightFlatCheck } from "./flat-check-probe.mjs"; // #2863
 import { startCombatEntry } from "./start-combat-entry.mjs"; // #3040
 import { handleGrabberUnconscious, handleGrabberLeftCombat, handleGrabberDefeated } from "./dungeon-strike-riders.mjs"; // #2805
+import { handleHoldCleared } from "./scratch-hold-ai.mjs"; // #3082
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -1455,6 +1459,16 @@ Hooks.on("updateCombatant", (combatant, changes) => handleGrabberDefeated(combat
  * removes any maneuver-rider condition (Fleeing, Sly Disarm's Off-Guard)
  * whose duration ran out with this turn/round change, so it is gone before
  * the next turn plays; #915 does the same for NPC-ability conditions. */
+// #3082: clearing a scene's holdAi flag restarts the held AI turn through the calls the turn start makes (not awaited, like there).
+const restartAgentTurn = (combat, combatant) => {
+  noteAgentPhase(combat, combatant.id, "setup");
+  armAgentTimeout(combat, combatant);
+  runAgentDecisionLoop(combat, combatant);
+};
+Hooks.on("updateScene", (scene, changes) => {
+  handleHoldCleared(scene, changes, { resume: restartAgentTurn }).catch((err) => console.error("pf2e-dungeon-crawl | #3082: holdAi resume failed:", err?.message));
+});
+
 Hooks.on("updateCombat", async (combat, changes) => {
   if (changes.turn === undefined && changes.round === undefined) return;
   // #983: a summon sweep's own deletions shift the turn index; they must not

@@ -101,6 +101,7 @@ const GROUPS = [
         "scripts/player-initiative-hooks.mjs",
         "scripts/combat-rewards.mjs",
         "scripts/scratch-rewards.mjs", // #3076
+        "scripts/scratch-hold-ai.mjs", // #3082
         "scripts/combat-primitives.mjs",
         "scripts/combat-leaves.mjs",
         "scripts/combat-leaves-2.mjs",
