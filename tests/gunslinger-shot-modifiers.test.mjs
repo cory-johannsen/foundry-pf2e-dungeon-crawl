@@ -17,7 +17,7 @@ import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunsling
 import { findGunslingerFeat, firearmFacts, headshotMemoryFromFlag, headshotMemoryToFlag, twinShotPair } from "../scripts/firearm-state.mjs";
 import { readActorImmunity } from "../scripts/npc-ability-immunity-record.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
-import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
+import { makeCombatant, lowerHpOnDamage } from "./helpers/feat-execution-fixture.mjs";
 import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, turnState } from "./helpers/firearm-fixture.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
@@ -129,6 +129,7 @@ export function setup({
     foe.actor.saves = { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: ["criticalFailure", "failure", "success", "criticalSuccess"].indexOf(save) })) } };
     foe.actor.update = vi.fn(async (changes) => { if ("system.attributes.hp.value" in changes) foe.actor.system.attributes.hp.value = changes["system.attributes.hp.value"]; });
     foe.toggleDefeated = vi.fn(async () => { foe.isDefeated = true; });
+    lowerHpOnDamage(foe); // #3058: Headshot's memory needs a Strike that damaged the foe, so the hit really lowers its HP
     foe.actor.traits = new Set(foe.actor.traits ?? []);
   }
   actor.getFlag = vi.fn((_m, k) => flags[k]);

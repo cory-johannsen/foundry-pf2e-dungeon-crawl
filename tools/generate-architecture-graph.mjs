@@ -388,6 +388,7 @@ const GROUPS = [
         "scripts/combatant-write-relay.mjs",
         "scripts/defensive-advance-logic.mjs",
         "scripts/strike-damage.mjs",
+        "scripts/strike-damage-dealt.mjs", // #3058
         "scripts/defensive-advance.mjs",
         "scripts/devoted-guardian.mjs", // #2586
         "scripts/battle-medicine.mjs", // #2588

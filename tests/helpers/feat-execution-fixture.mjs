@@ -155,3 +155,16 @@ export function makeCombat(attacker, others, { picks, actionsRemaining = 3, mapI
 export function turnState(combat) {
   return combat.getFlag(MODULE_ID, "agentTurnState");
 }
+
+/** #3058: the system's applyDamage for a fixture creature: a positive amount comes off temporary HP first and then off HP (a heal or an unreadable amount changes nothing). Opt in per test: the default stub changes no HP. */
+export function lowerHpOnDamage(combatant) {
+  combatant.actor.applyDamage = vi.fn(async ({ damage } = {}) => {
+    const hp = combatant.actor.system.attributes.hp;
+    const left = Number(damage?.total ?? damage);
+    if (!(left > 0) || !hp) return;
+    const fromTemp = Math.min(Number(hp.temp) || 0, left);
+    if (fromTemp) hp.temp -= fromTemp;
+    hp.value -= left - fromTemp;
+  });
+  return combatant;
+}

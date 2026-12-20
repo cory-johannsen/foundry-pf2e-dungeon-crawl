@@ -83,6 +83,7 @@ import {
   withLightFacts, // #1424
   MAX_ACTIONS_PER_TURN, // #1687
 } from "./agent-candidates.mjs";
+import { hitPointSnapshot, annotateDamaged } from "./strike-damage-dealt.mjs"; // #3058
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { raiseDyingCapped, isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
@@ -16180,6 +16181,7 @@ export async function applyAgentDecision(
   };
 
   const combatant = combat.combatant;
+  const hitPointsBefore = hitPointSnapshot(combat); // #3058: what the Strikes below really dealt is the target's drop
   // #925: whatever this candidate's executor returned, for the AI turn card
   // and agentLog (recordAgentAction below). Stays undefined when the
   // branch found nothing to act on (target gone).
@@ -16676,6 +16678,7 @@ export async function applyAgentDecision(
   // #1389: casting a conflux spell recharges the Spellstrike.
   await rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult);
 
+  const strikeRecords = annotateDamaged(strikeRecordsOf(candidate, executionResult), hitPointsBefore, hitPointSnapshot(combat)); // #3058
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".
   await appendTurnStrikeLog(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
   // #992: hits landed on a creature, for Oath of the Avenger's invocation.
@@ -16696,19 +16699,18 @@ export async function applyAgentDecision(
 
   // #1688: the one write funnel of the creature event log.
   await recordCreatureEvent(combat, combatant, candidate, executionResult, {
-    // KNOWN GAP (#1688): a Strike executor reports only an outcome string, so a hit fully absorbed by resistance still logs as damaged.
-    strikeRecords: strikeRecordsOf(candidate, executionResult),
+    strikeRecords, // #3058: `damaged: false` on a hit that resistance or immunity absorbed in full
     move: strideMove,
   });
   await dropVolcanicPurge(combat, combatant, candidate); // #1700
-  await rememberHeadshotDamage(combatant, strikeRecordsOf(candidate, executionResult)); // #1879
+  await rememberHeadshotDamage(combatant, strikeRecords); // #1879 (#3058: it already skips a hit marked `damaged: false`)
 
   const turnState = getAgentTurnState(combat, combatantId);
   const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {
     type: lastActionTypeOf(candidate),
     // #978: the Strikes just made, each with the damage types of its own
     // Strike's static weapon data (the roll result carries none).
-    strikeRecords: strikeRecordsOf(candidate, executionResult).map((r) => ({
+    strikeRecords: strikeRecords.map((r) => ({
       ...r,
       damageTypes: damageTypesForStrike(
         (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === r.slug),

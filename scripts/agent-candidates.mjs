@@ -107,7 +107,8 @@ export function lastActionTypeOf(candidate) {
  * each `{ slug, targetId, outcome, damageTypes }`, in order): `hit`/`degree`
  * from the returned outcome string, `damageTypes` from the Strike's own
  * weapon data (damageTypesForStrike, filled in by the caller). A multi-Strike
- * action records its final Strike plus `anyHit`/`allHit`. `index` counts the
+ * action records its final Strike plus `anyHit`/`allHit`. #3058: `hit` is "the Strike hit", `dealtDamage` is "it dealt damage after resistance and
+ * immunity" (a record's `damaged: false` on a hit). `index` counts the
  * turn's actions.
  */
 export function recordLastAction(turnState, { type, strikeRecords = [], spellstrike = null }) {
@@ -120,7 +121,7 @@ export function recordLastAction(turnState, { type, strikeRecords = [], spellstr
         targetId: last.targetId ?? null,
         hit,
         degree: last.outcome ?? null,
-        dealtDamage: hit,
+        dealtDamage: hit && last.damaged !== false, // #3058: the damage really dealt (strike-damage-dealt.mjs measures `damaged`); an unmeasured record reads as the hit
         damageTypes: Array.isArray(last.damageTypes) ? [...last.damageTypes] : [],
         anyHit: made.some((r) => HIT_OUTCOMES.has(r.outcome)),
         allHit: made.every((r) => HIT_OUTCOMES.has(r.outcome)),

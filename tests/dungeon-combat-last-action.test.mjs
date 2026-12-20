@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
-import { turnState } from "./helpers/feat-execution-fixture.mjs";
+import { turnState, lowerHpOnDamage } from "./helpers/feat-execution-fixture.mjs";
 import { ability, strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
 
 // #978: applyAgentDecision writes `lastAction` after every executed candidate.
@@ -10,7 +10,7 @@ beforeEach(() => installStrikeGlobals());
 describe("lastAction record (#978)", () => {
   it("a Strike records hit/degree from the returned outcome and damageTypes from the weapon's own static data", async () => {
     const fist = strike("fist", { outcomes: ["criticalSuccess"], damageTypes: ["bludgeoning", "fire"] });
-    const pc = opponent("pc", 2, 1);
+    const pc = lowerHpOnDamage(opponent("pc", 2, 1)); // #3058: dealtDamage is the damage really dealt
     const { combat } = setup({ item: ability({ name: "Filler", description: "<p>Flavor.</p>" }), strikes: [fist], opponents: [pc], picks: [] });
     await applyAgentDecision(combat, "npc", "strike:fist:pc", "r");
     expect(turnState(combat).lastAction).toEqual({
