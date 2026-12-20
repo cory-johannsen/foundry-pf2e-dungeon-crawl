@@ -140,7 +140,7 @@
           "anyOf": [{ "type": "null" }, { "type": "object", "required": ["max", "per"], "additionalProperties": false, "properties": { "max": { "type": "integer", "minimum": 1 }, "per": { "const": "day" } } }]
         },
         "rechargeFormula": { "type": ["string", "null"], "pattern": "^[1-9]\\d?d[1-9]\\d?$" },
-        "requires": { "enum": [null, "lastStrike", "notFlying", "submergedBreathHolding"] },
+        "requires": { "enum": [null, "lastStrike", "notFlying", "submergedBreathHolding", "helplessTarget"] },
         "targetFilter": { "enum": [null, "airBreathing"] },
         "replaces": { "type": "boolean" },
         "degrees": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/degrees" }] },

@@ -50,15 +50,15 @@ Type branches: each of the four conditions; adjacent versus 10 ft away; a willin
 **Interfaces:** `illegalReason` returns `"notHelpless"` for a `helplessTarget` row when the target has none of grabbed, paralyzed, restrained, unconscious; no new exports.
 
 - [ ] **Step 1 (live gate, read-only):** print the Extract Memory hash on a live Nymolus (expect `0d752c5c79d0b9`; a mismatch stops the task) and confirm on a live Omox and a live Merfolk Wavecaller that Smother and Hydraulic Asphyxiation are offered (the rows from #2382); paste on #1350.
-- [ ] **Step 2: Write the failing tests** (live-shaped condition items beside the compendium shape): Review Focus lines 1, 2 and 4; the row validates and a missing note or wrong `requires` is rejected. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-extract-memory.test.mjs tests/npc-ended-by*.test.mjs tests/npc-helpless-target*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#1350: Extract Memory`).
+- [x] **Step 2: Write the failing tests** (live-shaped condition items beside the compendium shape): Review Focus lines 1, 2 and 4; the row validates and a missing note or wrong `requires` is rejected. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-extract-memory.test.mjs tests/npc-ended-by*.test.mjs tests/npc-helpless-target*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#1350: Extract Memory`).
 
 ### Task 2: Wiring and live check
 
 **Files:** Modify `docs/architecture.md` only if imports changed (run `update-architecture-docs`); Test `tests/requirements-gate-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while the row is absent. **Step 2:** fix gaps.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while the row is absent. **Step 2:** fix gaps.
 - [ ] **Step 3: Run:** the wiring test, Task 1 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
 - [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file expected.
 - [ ] **Step 6 (live, verification):** a Nymolus beside an Unconscious PC (offered, Will DC 27, Confused on a failure, notes on the card) and beside a healthy PC (not offered); an Omox holding a PC (Smother) and a Wavecaller with a submerged breath-holder in 30 ft (Hydraulic Asphyxiation). Note results on the ticket. **Step 7: Commit** (`#1350: wire Extract Memory`).
