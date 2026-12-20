@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { forcedStrikeOn, forcedStrikeCandidates, withForcedStrikeFlag, withRolledDuration, FORCED_STRIKE_FLAG, FORCED_STRIKE_TEXT } from "../scripts/forced-strike.mjs";
+import { forcedStrikeOn, forcedStrikeCandidates, withForcedStrikeFlag, withRolledDuration, withBadge, FORCED_STRIKE_FLAG, FORCED_STRIKE_TEXT } from "../scripts/forced-strike.mjs";
 
 // #2835: Stoke the Fervent's "Affected creatures must use at least one of their actions to Strike each round, if they're able
 // (even if it means attacking an ally, object, or thin air)": the pure half (the marker and the candidate narrowing).
@@ -84,5 +84,26 @@ describe("forcedStrikeCandidates (#2835)", () => {
   });
   it("quotes the rules text for the GM note", () => {
     expect(FORCED_STRIKE_TEXT).toContain("must use at least one of their actions to Strike each round");
+  });
+});
+
+// #1946: Prepare Fangs' counter badge (the effect's FlatModifier reads @item.badge.value, a pack default of 1; the text names 2, 3 or 4).
+describe("withBadge (#1946)", () => {
+  const source = () => ({ name: "Effect: Prepare Fangs", type: "effect", system: { badge: { type: "counter", value: 1 }, duration: { value: 1, unit: "rounds" } } });
+  it("sets the counter value, keeping the rest of the source and not mutating it", () => {
+    const src = source();
+    const out = withBadge(src, 4);
+    expect(out.system.badge).toEqual({ type: "counter", value: 4 });
+    expect(out.system.duration).toEqual({ value: 1, unit: "rounds" });
+    expect(src.system.badge.value).toBe(1);
+  });
+  it("makes a counter badge when the pack effect has none", () => {
+    expect(withBadge({ name: "x", system: {} }, 3).system.badge).toEqual({ type: "counter", value: 3 });
+  });
+  it("leaves the source untouched without a positive integer badge", () => {
+    for (const b of [undefined, null, 0, -1, 1.5, "4"]) {
+      const src = source();
+      expect(withBadge(src, b), String(b)).toBe(src);
+    }
   });
 });

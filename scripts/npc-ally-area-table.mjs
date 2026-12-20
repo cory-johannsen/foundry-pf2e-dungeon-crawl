@@ -20,6 +20,10 @@ export const LEFT_OUT = Object.freeze([
   { name: "Reminder of Doom", reason: "the text ends the +2 status bonus at the end of the mystic's next turn but Effect: Reminder of Doom expires at the start of the next turn (turn-start, 1 round), one turn short" },
   { name: "Call to Action", reason: "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable" },
   { name: "Recount Epic", reason: "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus" },
+  // #1946: abilities whose target model the table cannot express; each has its own reason.
+  { name: "Cleansing Earth", reason: "the terrain half of the text (the ground it cleanses) is not modelled, so only the creature half could be built and the text would be half covered; tracked as #3094, blocked on #2740" },
+  { name: "Body Shield", reason: "the text makes two named creatures hold an adjacency judged once or kept up, and the table writes neither a one-time adjacency check nor a kept-up one; it applies to two named creatures only" },
+  { name: "Call Dancers", reason: "the 'dancing night parade' group the text affects cannot be identified: no trait, name or aura names its members, so the subject filter is unreadable" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -87,7 +91,7 @@ function filterProblems(f) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "forcedStrike", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "forcedStrike", "badge", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -98,6 +102,8 @@ function entryProblems(e) {
   if (e.note !== undefined && !isStr(e.note)) p.push("note must be a non-empty string when present (appended to the usage card text)");
   // #2835: a text that rolls its own duration (Stoke the Fervent's 2d4 rounds) where the pack effect carries a fixed one, and the forced-Strike marker.
   if (e.durationRounds !== undefined && !DURATION_DICE_RE.test(String(e.durationRounds))) p.push("durationRounds must be a dice string like 2d4 when present");
+  // #1946: the counter badge the applied effect is created with (Prepare Fangs' poison bonus), where the pack effect carries a default of 1.
+  if (e.badge !== undefined && !posInt(e.badge)) p.push("badge must be a positive integer when present");
   if (e.forcedStrike !== undefined && e.forcedStrike !== true) p.push("forcedStrike must be true when present (omit it otherwise)");
   if (typeof e.includeSelf !== "boolean") p.push("includeSelf must be a boolean");
   if (e.audience !== undefined && !AUDIENCES.includes(e.audience)) p.push(`audience must be ${AUDIENCES.map((a) => JSON.stringify(a)).join("/")} when present (omit it for allies only)`);
@@ -240,6 +246,7 @@ export function descriptorFromEntry(entry, item = null) {
   if (entry.note) params.note = entry.note; // #2270
   if (entry.durationRounds) params.durationRounds = entry.durationRounds; // #2835
   if (entry.forcedStrike) params.forcedStrike = true; // #2835
+  if (entry.badge) params.badge = entry.badge; // #1946
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.heal) params.heal = { ...entry.heal };

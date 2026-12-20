@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json; #1762 adds Scraping Clamor, whose audience \"all\" also reaches foes). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living, nameMatches); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
+  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json; #1762 adds Scraping Clamor, whose audience \"all\" also reaches foes). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living, nameMatches, notDeafened, hasAuraEffect); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
   "entries": [
     {
       "key": "ally-area|dire-warning",
@@ -377,6 +377,81 @@
         "name": "Stoke the Fervent",
         "cost": 2,
         "descriptionHash": "1671f2e6bcf89d"
+      }
+    },
+    {
+      "key": "ally-area|stay-in-the-fight",
+      "name": "Stay in the Fight!",
+      "descriptionHash": "0c3868cf5ad899",
+      "cost": 2,
+      "distanceFeet": "scene",
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "hasAuraEffect",
+          "slug": "inspiring-aura"
+        },
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.WF0Ydce6nmFDNnrf",
+      "reviewer": "#1946 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Standard Bearer (NPC Core), 2 actions, auditory mental: 'The standard bearer shouts an inspiring cry. Each ally affected by inspiring aura gains 10 temporary Hit Points that last for 1 minute.' Effect: Stay in the Fight! (WF0Ydce6nmFDNnrf) carries one TempHP rule of 10 and a 1 minute duration, which pf2e applies when the effect item is created on the actor (TempHP events.onCreate defaults true, run by Item#_onCreate), so no tempHp field is needed. The audience is the allies carrying the user's own Inspiring Aura effect (hasAuraEffect, slug inspiring-aura, origin the user's actor uuid; live shape flags.pf2e.aura = { slug, origin, removeOnExit }), so another standard bearer's aura does not count. includeSelf is false: the text says 'each ally', and the standard bearer is not its own ally (the aura text itself says 'the standard bearer and each ally'). The text gives no radius: distanceFeet is 'scene' and the aura effect is the only limit (it exists only on allies inside the aura, who can see the banner, per the aura text), the #2270 precedent. The auditory trait rule (a Deafened creature is immune to auditory effects) is the notDeafened filter, as for Commanding Shout.",
+      "fixture": {
+        "name": "Stay in the Fight!",
+        "cost": 2,
+        "descriptionHash": "0c3868cf5ad899"
+      }
+    },
+    {
+      "key": "ally-area|prepare-fangs-enforcer",
+      "name": "Prepare Fangs",
+      "descriptionHash": "02adefba5a59a3",
+      "cost": 2,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "filters": [],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.HF2kOaqrjCkaZnK9",
+      "badge": 3,
+      "reviewer": "#1946 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Aspis Enforcer (PFS #3-98), 2 actions: 'For 1 round, all daggers wielded by the enforcer and allies within 30 feet of them deal an additional 3 poison damage.' The mechanical sentence is followed (the enforcer and allies within 30 feet, includeSelf true, distanceFeet 30, no subject filter); the flavor line's 'the enforcer's Aspis allies' is not a filter (an owner-review point of the spec). Effect: Prepare Fangs (HF2kOaqrjCkaZnK9) is a FlatModifier on dagger-damage, damageType poison, value @item.badge.value, with a counter badge of default 1 and a 1 round duration (turn-start): the entry's badge 3 sets the counter to the number this text names (the three Aspis texts differ: enforcer 3, oppressor 4, usurper 2, so each hash has its own entry). The text has no traits, so there is no hearing filter.",
+      "fixture": {
+        "name": "Prepare Fangs",
+        "cost": 2,
+        "descriptionHash": "02adefba5a59a3"
+      }
+    },
+    {
+      "key": "ally-area|prepare-fangs-oppressor",
+      "name": "Prepare Fangs",
+      "descriptionHash": "0cb5e6addc24ed",
+      "cost": 2,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "filters": [],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.HF2kOaqrjCkaZnK9",
+      "badge": 4,
+      "reviewer": "#1946 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Aspis Oppressor (PFS #3-98), 2 actions: 'For 1 round, all daggers wielded by the oppressor and allies within 30 feet of them deal an additional 4 poison damage.' The mechanical sentence is followed (the oppressor and allies within 30 feet, includeSelf true, distanceFeet 30, no subject filter); the flavor line's 'the oppressor's Aspis allies' is not a filter (an owner-review point of the spec). Effect: Prepare Fangs (HF2kOaqrjCkaZnK9) is a FlatModifier on dagger-damage, damageType poison, value @item.badge.value, with a counter badge of default 1 and a 1 round duration (turn-start): the entry's badge 4 sets the counter to the number this text names (the three Aspis texts differ: enforcer 3, oppressor 4, usurper 2, so each hash has its own entry). The text has no traits, so there is no hearing filter.",
+      "fixture": {
+        "name": "Prepare Fangs",
+        "cost": 2,
+        "descriptionHash": "0cb5e6addc24ed"
+      }
+    },
+    {
+      "key": "ally-area|prepare-fangs-usurper",
+      "name": "Prepare Fangs",
+      "descriptionHash": "0a1c3f8f11d632",
+      "cost": 2,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "filters": [],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.HF2kOaqrjCkaZnK9",
+      "badge": 2,
+      "reviewer": "#1946 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Aspis Usurper (PFS #3-98), 2 actions: 'For 1 round, all daggers wielded by the usurper and allies within 30 feet of them deal an additional 2 poison damage.' The mechanical sentence is followed (the usurper and allies within 30 feet, includeSelf true, distanceFeet 30, no subject filter); the flavor line's 'the usurper's Aspis allies' is not a filter (an owner-review point of the spec). Effect: Prepare Fangs (HF2kOaqrjCkaZnK9) is a FlatModifier on dagger-damage, damageType poison, value @item.badge.value, with a counter badge of default 1 and a 1 round duration (turn-start): the entry's badge 2 sets the counter to the number this text names (the three Aspis texts differ: enforcer 3, oppressor 4, usurper 2, so each hash has its own entry). The text has no traits, so there is no hearing filter.",
+      "fixture": {
+        "name": "Prepare Fangs",
+        "cost": 2,
+        "descriptionHash": "0a1c3f8f11d632"
       }
     }
   ]

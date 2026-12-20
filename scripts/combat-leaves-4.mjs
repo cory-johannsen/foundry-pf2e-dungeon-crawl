@@ -33,7 +33,7 @@ import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
 import { applyAllyArea } from "./npc-ally-area-apply.mjs";
 import { withEndFlags } from "./troop-defence.mjs"; // #2270
-import { withForcedStrikeFlag, withRolledDuration } from "./forced-strike.mjs"; // #2835
+import { withForcedStrikeFlag, withRolledDuration, withBadge } from "./forced-strike.mjs"; // #2835
 import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
@@ -4480,7 +4480,8 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
   }
   const forStoke = (source) => {
     const timed = rolledRounds ? withRolledDuration(source, rolledRounds) : source;
-    return params.forcedStrike ? withForcedStrikeFlag(timed, item) : timed;
+    const marked = params.forcedStrike ? withForcedStrikeFlag(timed, item) : timed;
+    return withBadge(marked, params.badge); // #1946: Prepare Fangs' counter
   };
   // #2271: a replacesPrevious entry (the Theater Phantasm's Spotlight) first ends this designator's earlier effect and flags the new one.
   const designator = params.replacesPrevious ? spotlightKeyOf(combatant) : null;

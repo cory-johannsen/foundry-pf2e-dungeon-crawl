@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 16 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(16); // #2835: + the two Stoke the Fervent texts
+  it("holds the 20 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(20); // #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1, "Stoke the Fervent": 3 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Prepare Fangs": 3, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -98,6 +98,10 @@ describe("radius, subject and filters equal the item's own text", () => {
     "15b259508f67fa": { name: "Commanding Shout", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Gorumite Infantry", "VUnzeDyz7gkJbS15"] }, { type: "notDeafened" }], effect: "F1JHRa75KBAjHOs1", cost: 1 },
     "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm", "ksJuhQGIyTejZYWS", "Kz35FBcrdy5ej0Lr"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
     "14464a6d191561": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "eE3FEpjk2HdZDzSA", cost: 2 }, // #2835
+    "0c3868cf5ad899": { name: "Stay in the Fight!", feet: "scene", self: false, filters: [{ type: "hasAuraEffect", slug: "inspiring-aura" }, { type: "notDeafened" }], effect: "WF0Ydce6nmFDNnrf", cost: 2 }, // #1946
+    "02adefba5a59a3": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Enforcer, +3
+    "0cb5e6addc24ed": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Oppressor, +4
+    "0a1c3f8f11d632": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Usurper, +2
     "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
@@ -125,9 +129,18 @@ describe("radius, subject and filters equal the item's own text", () => {
     const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/, "05fe6386aebdc8": /all creatures within 30 feet/ };
     named["15b259508f67fa"] = /commands the Gorumite infantry/; // #2270: Vofnir is not among them
     named["14464a6d191561"] = /sending themself and their allies/; // #2835: the user is named, and again in the rule sentence
+    named["02adefba5a59a3"] = /wielded by the enforcer and allies within 30 feet/; // #1946
+    named["0cb5e6addc24ed"] = /wielded by the oppressor and allies within 30 feet/; // #1946
+    named["0a1c3f8f11d632"] = /wielded by the usurper and allies within 30 feet/; // #1946
     named["1671f2e6bcf89d"] = /sending itself and its allies/; // #2835: only the opening sentence names the user (see the entry's OWNER REVIEW 1)
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
+      if (e.descriptionHash === "0c3868cf5ad899") {
+        // #1946: "Each ally affected by inspiring aura": the Standard Bearer is not its own ally (the aura text names "the standard bearer and each ally"; this one only the allies)
+        expect(t).toMatch(/Each ally affected by inspiring aura gains 10 temporary Hit Points/);
+        expect(e.includeSelf).toBe(false);
+        continue;
+      }
       if (e.descriptionHash === "15b259508f67fa") {
         expect(t).toMatch(named[e.descriptionHash]);
         expect(e.includeSelf).toBe(false);
@@ -267,8 +280,10 @@ describe("the real traits the filters read (8.7.2)", () => {
 
 describe("the left-out texts", () => {
   const names = ["No Quarter!", "Reminder of Doom", "Call to Action", "Recount Epic"];
+  const noSlice = ["Cleansing Earth", "Body Shield", "Call Dancers"]; // #1946: recorded as left out with a reason; no text in the slice
   it("are listed with a reason naming the missing part and never have an entry", () => {
-    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names].sort());
+    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names, ...noSlice].sort());
+    for (const n of noSlice) expect(entries.some((e) => e.name === n), n).toBe(false);
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(40);
     for (const f of slice.leftOut) {
       expect(names).toContain(f.name);
@@ -445,5 +460,63 @@ describe("hasAuraEffect filter validation and schema (#1946)", () => {
       if (!/is not one of/.test(msg)) accepted.push(type);
     }
     expect(accepted.sort()).toEqual(schemaTypes);
+  });
+});
+
+describe("Stay in the Fight! and Prepare Fangs (#1946)", () => {
+  const eff = (id) => slice.effects[id];
+  const stay = () => entryOfHash("0c3868cf5ad899");
+  const fangs = { "02adefba5a59a3": { who: "enforcer", n: 3 }, "0cb5e6addc24ed": { who: "oppressor", n: 4 }, "0a1c3f8f11d632": { who: "usurper", n: 2 } };
+  it("Stay in the Fight!: 10 temporary HP for 1 minute to each ally affected by inspiring aura, from the effect's own TempHP rule", () => {
+    const e = stay();
+    expect(plain(byHash(e.descriptionHash))).toMatch(/Each ally affected by inspiring aura gains 10 temporary Hit Points that last for 1 minute/);
+    expect(eff("WF0Ydce6nmFDNnrf").rules).toEqual([{ key: "TempHP", value: 10 }]);
+    expect(eff("WF0Ydce6nmFDNnrf").duration).toMatchObject({ unit: "minutes", value: 1 });
+    expect(e.distanceFeet).toBe("scene");
+    expect(e.includeSelf).toBe(false);
+    expect(e.filters).toEqual([{ type: "hasAuraEffect", slug: "inspiring-aura" }, { type: "notDeafened" }]);
+    expect(e.badge).toBeUndefined();
+    expect(slice.actors["Standard Bearer (pathfinder-npc-core)"]).toBeTruthy();
+  });
+  it("Prepare Fangs: each distinct Aspis text has its own entry, its own badge (the text's number), 30 feet, the user included, 1 round", () => {
+    for (const [hash, w] of Object.entries(fangs)) {
+      const e = entryOfHash(hash);
+      expect(e, hash).toBeTruthy();
+      expect(plain(byHash(hash)), hash).toMatch(new RegExp(`For 1 round, all daggers wielded by the ${w.who} and allies within 30 feet of them deal an additional ${w.n} poison damage`));
+      expect(e.badge, hash).toBe(w.n);
+      expect(e.distanceFeet).toBe(30);
+      expect(e.includeSelf).toBe(true);
+      expect(e.cost).toBe(2);
+    }
+    expect(eff("HF2kOaqrjCkaZnK9").rules).toEqual([{ damageType: "poison", key: "FlatModifier", selector: "dagger-damage", value: "@item.badge.value" }]);
+    expect(eff("HF2kOaqrjCkaZnK9").badge).toEqual({ type: "counter", value: 1 });
+    expect(eff("HF2kOaqrjCkaZnK9").duration).toMatchObject({ unit: "rounds", value: 1 });
+  });
+});
+
+describe("the badge entry field (#1946)", () => {
+  const good = raw.entries.find((e) => e.name === "Dire Warning");
+  const run = (...es) => validateAllyAreaTable({ version: 1, entries: es });
+  const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  it("accepts a positive integer and rejects 0, -1, 1.5 and a string", () => {
+    expect(run({ ...good, badge: 4 }).problems).toEqual([]);
+    for (const badge of [0, -1, 1.5, "4", null, [4]]) {
+      const r = run({ ...good, badge });
+      expect(r.entries, JSON.stringify(badge)).toHaveLength(0);
+      expect(r.problems.join(), JSON.stringify(badge)).toMatch(/badge/);
+    }
+  });
+  it("the schema agrees", () => {
+    expect(validate({ version: 1, entries: [{ ...good, badge: 4 }] }), JSON.stringify(validate.errors)).toBe(true);
+    for (const badge of [0, -1, 1.5, "4"]) expect(validate({ version: 1, entries: [{ ...good, badge }] }), JSON.stringify(badge)).toBe(false);
+  });
+  it("descriptorFromEntry carries badge only when the entry has it, and the filters copied", () => {
+    expect(descriptorFromEntry({ ...good, badge: 4 }).params.badge).toBe(4);
+    expect(descriptorFromEntry(good).params).not.toHaveProperty("badge");
+    const stay = entryOfHash("0c3868cf5ad899");
+    const d = descriptorFromEntry(stay);
+    expect(d.params).toMatchObject({ distanceFeet: "scene", includeSelf: false, filters: [{ type: "hasAuraEffect", slug: "inspiring-aura" }, { type: "notDeafened" }] });
+    expect(d.params.filters[0]).not.toBe(stay.filters[0]);
+    expect(descriptorFromEntry(entryOfHash("0cb5e6addc24ed")).params).toMatchObject({ distanceFeet: 30, includeSelf: true, badge: 4 });
   });
 });
