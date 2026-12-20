@@ -44,3 +44,20 @@ export function withArrivals(tokens, given = {}) {
   });
 }
 
+
+/** A hook's first step on updateToken: remembers where the move `changes` carries the token (idempotent; a payload with no readable destination
+ * leaves an earlier entry alone, a newer one replaces it). Each hook calls it itself, so none depends on another hook running first. */
+export const noteArrival = (tokenDoc, changes) => recordArrival(tokenDoc?.id, movementDestination(changes));
+
+/** Where `tokenDoc` is or WILL be: `{ x, y, width, height }`, the pending destination over the document's own values. Drops the token's entry once the
+ * document holds it. Reads (and forgets) only this token's entry; `withArrivals` is for a whole list. */
+export function positionOf(tokenDoc) {
+  const own = { x: tokenDoc?.x, y: tokenDoc?.y, width: tokenDoc?.width, height: tokenDoc?.height };
+  const dest = tokenDoc?.id == null ? undefined : pendingArrivals.get(tokenDoc.id);
+  if (!dest) return own;
+  if (POSITION_AXES.every((k) => !(k in dest) || own[k] === dest[k])) {
+    pendingArrivals.delete(tokenDoc.id);
+    return own;
+  }
+  return { ...own, ...finiteAxes(dest) };
+}

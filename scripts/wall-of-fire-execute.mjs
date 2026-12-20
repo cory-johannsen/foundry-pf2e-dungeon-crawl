@@ -17,6 +17,7 @@ import { tokenCenter, sceneBounds, positionCentre } from "./combat-primitives.mj
 import { MODULE_ID, SPELL_REGION_FLAG, SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS, castKeyOf, listOf, moduleFlagOf } from "./spell-region.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining } from "./agent-candidates.mjs";
 import { bestWallLine, wallEntryFor, wallDamageFormula, inWall, crossesWall } from "./wall-of-fire.mjs";
+import { noteArrival, positionOf } from "./token-destination.mjs";
 
 export const WALL_FLAG = "wallOfFire";
 const DIRECTION_NAMES = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
@@ -258,7 +259,8 @@ export async function runWallCrossing(combat, tokenDoc, pre, core, options = {})
     const gridSize = combat.scene?.grid?.size ?? 100;
     const size = { width: tokenDoc.width, height: tokenDoc.height };
     const from = positionCentre({ x: pre.x, y: pre.y, ...size }, gridSize);
-    const to = positionCentre({ x: tokenDoc.x, y: tokenDoc.y, ...size }, gridSize);
+    const dest = positionOf(tokenDoc); // #3178: where the move lands (the document keeps the old position until its animation ends)
+    const to = positionCentre({ x: dest.x, y: dest.y, ...size }, gridSize);
     const elevation = Math.min(Number(pre.elevation) || 0, elevationOf(tokenDoc));
     for (const { rec, wall } of wallsOf(combat.scene, core.worldTime())) {
       if (!crossesWall(from, to, wall, { elevation })) continue;
@@ -303,10 +305,12 @@ export function registerWallOfFireHooks(Hooks, core) {
   Hooks.on("updateToken", async (tokenDoc, changes, options) => {
     try {
       if (!core.isActiveGm() || !tokenDoc?.id) return;
+      noteArrival(tokenDoc, changes); // #3178: first, so the crossing and lastSeen read the destination
       const before = pre.get(tokenDoc.id) ?? (moved(changes) ? lastSeen.get(tokenDoc.id) : null);
       pre.delete(tokenDoc.id);
       if (!moved(changes)) return;
-      lastSeen.set(tokenDoc.id, { x: tokenDoc.x, y: tokenDoc.y, elevation: elevationOf(tokenDoc) });
+      const now = positionOf(tokenDoc);
+      lastSeen.set(tokenDoc.id, { x: now.x, y: now.y, elevation: elevationOf(tokenDoc) });
       if (!before) return;
       const combat = combatForToken(tokenDoc, core);
       if (combat) await runWallCrossing(combat, tokenDoc, before, core, options);

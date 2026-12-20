@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runWallTurnStart, runWallCrossing, registerWallOfFireHooks, snapshotWallPositions, buildWallRegionData } from '../scripts/wall-of-fire-execute.mjs';
 import { setWallTable } from '../scripts/wall-of-fire.mjs';
+import { clearArrivals } from '../scripts/token-destination.mjs';
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
 import { realWallSpell, wallWorld, wallCore, WALL_TABLE, MODULE, G } from './helpers/wall-of-fire-fixture.mjs';
 
@@ -28,7 +29,7 @@ const at = (c, gx, gy) => { c.token.x = gx * G; c.token.y = gy * G; };
 const damaged = (core) => core.applyBasicSaveDamage.mock.calls.map((c) => [c[2].id, c[0].formula, c[1]]);
 const tokenOf = (c, scene) => ({ id: c.token.id, x: c.token.x, y: c.token.y, width: 1, height: 1, elevation: c.token.elevation ?? 0, parent: scene });
 
-beforeEach(() => { installGlobals(); setWallTable(WALL_TABLE); });
+beforeEach(() => { installGlobals(); setWallTable(WALL_TABLE); clearArrivals(); });
 afterEach(() => { setWallTable(null); vi.restoreAllMocks(); });
 
 describe('start of turn', () => {
@@ -222,6 +223,72 @@ describe('registerWallOfFireHooks', () => {
     expect(damaged(core)).toEqual([['mv', '(4d6)[fire]', 'failure']]);
     await hooks.handlers.updateToken(doc, { x: 9 * G }, {}, 'u1'); // a repeated hook with no stashed position: nothing
     expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+  });
+  // #3178: v14 fires updateToken when a move STARTS; the token document still holds the old position until the animation lands (live capture,
+  // #2586: `{ x, _movementHistory: [{x, y, action: 'walk', movementId, ...}], _id }` in pixels, no y when only x changed).
+  const livePayload = (id, x, y) => ({ x, _movementHistory: [{ x, y, action: 'walk', movementId: 'm1' }], _id: id });
+  it('a stale document: the payload destination across the wall triggers the crossing, once', async () => {
+    const w = await world({ enemies: [['mv', 5, 3]] });
+    gameCombats(w);
+    const core = wallCore(w);
+    const hooks = fakeHooks();
+    registerWallOfFireHooks(hooks, core);
+    const doc = tokenOf(w.foes[0], w.scene); // the document stays at (5,3)
+    hooks.handlers.preUpdateToken(doc, livePayload('mv', 9 * G, 3 * G));
+    await hooks.handlers.updateToken(doc, livePayload('mv', 9 * G, 3 * G), {}, 'u1');
+    expect(damaged(core)).toEqual([['mv', '(4d6)[fire]', 'failure']]);
+  });
+  it('a stale document: the payload destination on the same side of the wall triggers nothing', async () => {
+    const w = await world({ enemies: [['mv', 5, 3]] });
+    gameCombats(w);
+    const core = wallCore(w);
+    const hooks = fakeHooks();
+    registerWallOfFireHooks(hooks, core);
+    const doc = tokenOf(w.foes[0], w.scene);
+    hooks.handlers.preUpdateToken(doc, livePayload('mv', 5 * G, 6 * G));
+    await hooks.handlers.updateToken(doc, livePayload('mv', 5 * G, 6 * G), {}, 'u1');
+    expect(core.applyBasicSaveDamage).not.toHaveBeenCalled();
+  });
+  it('lastSeen holds the destination: the next move (the document now landed) starts from where the token really was', async () => {
+    const w = await world({ enemies: [['mv', 5, 3]] });
+    gameCombats(w);
+    const core = wallCore(w);
+    const hooks = fakeHooks();
+    registerWallOfFireHooks(hooks, core);
+    snapshotWallPositions(w.combat);
+    const doc = tokenOf(w.foes[0], w.scene);
+    await hooks.handlers.updateToken(doc, livePayload('mv', 9 * G, 3 * G), {}, 'player1'); // first move: stale document, crosses
+    expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+    doc.x = 9 * G; // the first move landed
+    await hooks.handlers.updateToken(doc, livePayload('mv', 11 * G, 3 * G), {}, 'player1'); // second move, stale again: (9,3) to (11,3) never crosses
+    expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+    doc.x = 11 * G;
+    await hooks.handlers.updateToken(doc, livePayload('mv', 5 * G, 3 * G), {}, 'player1'); // and walking back from (11,3) crosses again
+    expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(2);
+  });
+  it('a newer payload for a move that never landed replaces the earlier destination', async () => {
+    const w = await world({ enemies: [['mv', 5, 3]] });
+    gameCombats(w);
+    const core = wallCore(w);
+    const hooks = fakeHooks();
+    registerWallOfFireHooks(hooks, core);
+    snapshotWallPositions(w.combat);
+    const doc = tokenOf(w.foes[0], w.scene); // never lands: stays at (5,3)
+    await hooks.handlers.updateToken(doc, livePayload('mv', 5 * G, 6 * G), {}, 'player1'); // same side: nothing
+    await hooks.handlers.updateToken(doc, livePayload('mv', 9 * G, 6 * G), {}, 'player1'); // from (5,6) to (9,6): crosses
+    expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+  });
+  it('a plain {x, y} update with the document already at the destination behaves as before', async () => {
+    const w = await world({ enemies: [['mv', 5, 3]] });
+    gameCombats(w);
+    const core = wallCore(w);
+    const hooks = fakeHooks();
+    registerWallOfFireHooks(hooks, core);
+    const doc = tokenOf(w.foes[0], w.scene);
+    hooks.handlers.preUpdateToken(doc, { x: 9 * G, y: 3 * G });
+    Object.assign(doc, { x: 9 * G, y: 3 * G });
+    await hooks.handlers.updateToken(doc, { x: 9 * G, y: 3 * G }, {}, 'u1');
+    expect(damaged(core)).toEqual([['mv', '(4d6)[fire]', 'failure']]);
   });
   it('a teleport option, a change that is not a move, and a non-GM client run nothing', async () => {
     const w = await world({ enemies: [['mv', 5, 3]] });

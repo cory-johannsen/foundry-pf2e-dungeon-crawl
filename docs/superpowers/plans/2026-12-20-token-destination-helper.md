@@ -49,22 +49,22 @@ Every test gives the stale-document shape (document at the old position, `change
 
 **Interfaces:** Produces `noteArrival(tokenDoc, changes)`, `positionOf(tokenDoc)` as above.
 
-- [ ] **Step 1: Write the failing tests:** `noteArrival` then `positionOf` on a stale document returns the payload's `x/y` with the document's width/height; `_movementHistory`-only and `_movement`-only payloads; plain `{x, y}`; no entry returns document values; a caught-up document drops the entry; a payload with no destination keeps the earlier entry; calling twice is idempotent; `forgetArrival` clears.
-- [ ] **Step 2:** `npx vitest run tests/token-destination.test.mjs`, FAIL. **Step 3:** implement. **Step 4:** PASS. **Commit** `feat(#3178): noteArrival and positionOf over the shared destination map`.
+- [x] **Step 1: Write the failing tests:** `noteArrival` then `positionOf` on a stale document returns the payload's `x/y` with the document's width/height; `_movementHistory`-only and `_movement`-only payloads; plain `{x, y}`; no entry returns document values; a caught-up document drops the entry; a payload with no destination keeps the earlier entry; calling twice is idempotent; `forgetArrival` clears.
+- [x] **Step 2:** `npx vitest run tests/token-destination.test.mjs`, FAIL. **Step 3:** implement. **Step 4:** PASS. **Commit** `feat(#3178): noteArrival and positionOf over the shared destination map`.
 
 ### Task 2: Troop Defence
 
 **Files:** Modify `scripts/troop-defence-hooks.mjs` (call `noteArrival` first in its `updateToken` handler, hand the removal check positions through `positionOf`/`withArrivals`), `scripts/troop-defence.mjs` only if its `isAdjacent` caller needs the position injected (read both files first; keep `troop-defence.mjs` pure by passing positions in, not importing); Test `tests/troop-defence-deafened.test.mjs` neighbours (`ls tests | grep -i troop`) plus a new `tests/troop-defence-destination.test.mjs`.
 
-- [ ] **Step 1: Write the red test:** two adjacent tokens with the effect; the mover's `updateToken` payload carries a destination three squares away while the document still holds the old position: the effect is removed (today it is not); the plain `{x, y}` move behaves as before; a move that stays adjacent keeps it.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Troop Defence checks adjacency at the move's destination`.
+- [x] **Step 1: Write the red test:** two adjacent tokens with the effect; the mover's `updateToken` payload carries a destination three squares away while the document still holds the old position: the effect is removed (today it is not); the plain `{x, y}` move behaves as before; a move that stays adjacent keeps it.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Troop Defence checks adjacency at the move's destination`.
 
 ### Task 3: Wall of Fire
 
 **Files:** Modify `scripts/wall-of-fire-execute.mjs` (~261 `to` from `positionOf`; ~309 `lastSeen` stores the `positionOf` x/y; call `noteArrival` at the top of the `updateToken` handler); Test `tests/wall-of-fire-execute.test.mjs` (add cases).
 
-- [ ] **Step 1: Write the red tests:** a move whose payload destination crosses the wall while the document holds the pre-move position triggers the crossing (today `from == to`, nothing triggers); `lastSeen` holds the destination, so a second move starts from it; the plain `{x, y}` path is unchanged; `options.teleport` still skips as before.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Wall of Fire judges the crossing at the move's destination`.
+- [x] **Step 1: Write the red tests:** a move whose payload destination crosses the wall while the document holds the pre-move position triggers the crossing (today `from == to`, nothing triggers); `lastSeen` holds the destination, so a second move starts from it; the plain `{x, y}` path is unchanged; `options.teleport` still skips as before.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Wall of Fire judges the crossing at the move's destination`.
 
 ### Task 4 (template, one per confirmed row; do not start before the row is confirmed)
 
