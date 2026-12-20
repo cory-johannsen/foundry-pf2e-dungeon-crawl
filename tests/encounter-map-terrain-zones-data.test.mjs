@@ -51,3 +51,16 @@ describe("batch 2: wine-cellar, reef-shipwreck, autumn-ruined-cabin, swamp-stilt
     expect(byId("reef-shipwreck").terrainZones).toEqual([]);
   });
 });
+
+describe("batch 3: forest-glade, flooded-temple-ruins, swamp-plank-crossing, haunted-bog", () => {
+  it("the flooded ruins, the plank crossing's pools and the bog are shallow water", () => {
+    for (const id of ["flooded-temple-ruins", "swamp-plank-crossing", "haunted-bog"]) {
+      expect(kinds(id).length).toBeGreaterThan(0);
+      expect(kinds(id).every((k) => k === "water")).toBe(true);
+      expect(byId(id).terrainZones.every((z) => z.depth === "shallow")).toBe(true);
+    }
+  });
+  it("the open glade carries no zones", () => {
+    expect(byId("forest-glade").terrainZones).toEqual([]);
+  });
+});
