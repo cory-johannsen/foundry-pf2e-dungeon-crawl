@@ -1678,6 +1678,7 @@ graph LR
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
+    scripts_hidden_choice_log_mjs["hidden-choice-log.mjs"]
     scripts_hp_tier_effect_mjs["hp-tier-effect.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
@@ -2471,6 +2472,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_effect_choices_mjs
+  scripts_combat_leaves_4_mjs --> scripts_hidden_choice_log_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_action_sequences_mjs
   scripts_combat_leaves_4_mjs --> scripts_antagonize_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_reactions_mjs
@@ -3286,6 +3288,7 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
+  scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
   scripts_hp_tier_effect_mjs --> scripts_condition_uuid_mjs
   scripts_human_combat_sound_hook_mjs --> scripts_human_combat_sounds_mjs
