@@ -1,11 +1,11 @@
 {
-  "autoCount": 124,
+  "autoCount": 125,
   "reportOnlyCount": 78,
-  "notOfferedCount": 167,
+  "notOfferedCount": 166,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 44,
+    "override": 45,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -231,7 +231,7 @@
       "blockUnparsed": 31,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
-      "notOffered": 160,
+      "notOffered": 159,
       "openEndedEffect": 1,
       "randomTable": 1,
       "targetFilter": 1
@@ -710,12 +710,6 @@
         "creatureCount": 1,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Frighten",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
         "ability": "Frightening Rant",
@@ -1964,9 +1958,9 @@
     {
       "creature": "Poltergeist",
       "ability": "Frighten",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 21, 30-ft emanation; success: no effect; failure: frightened 2; critical failure: frightened 2, fleeing (while frightened)",
       "reasons": []
     },
     {

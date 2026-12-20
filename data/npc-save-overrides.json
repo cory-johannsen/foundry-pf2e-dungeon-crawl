@@ -1795,6 +1795,266 @@
         "name": "Funereal Dirge",
         "descriptionHash": "0e271b346bdfe1"
       }
+    },
+    {
+      "key": "save-override|poltergeist-frighten-00be",
+      "name": "Frighten",
+      "save": "will",
+      "descriptionHash": "00beca5b0e1072",
+      "descriptor": {
+        "requires": {
+          "kind": "rollOption",
+          "option": "self:condition:invisible"
+        },
+        "shape": {
+          "areaType": "emanation",
+          "distanceFeet": 30
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "fleeing",
+                "value": null,
+                "durationSeconds": "while:frightened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Poltergeist. Read against pf2e 8.7.2: Requirements: the poltergeist must be Invisible (checked through the roll option self:condition:invisible); every creature within 30 feet (allies included) makes a Will save (DC 21); failure Frightened 2; critical failure also Fleeing for as long as it is frightened; a success (critical success included) makes the creature temporarily immune for 1 minute. The reveal and the return to Invisible at the start of its next turn are handled by the visibility module (Tasks 2-3 of the plan), not this row. Carried by: Poltergeist.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Frighten",
+        "descriptionHash": "00beca5b0e1072"
+      }
+    },
+    {
+      "key": "save-override|poltergeist-frighten-04ef",
+      "name": "Frighten",
+      "save": "will",
+      "descriptionHash": "04ef373f2f8b4e",
+      "descriptor": {
+        "requires": {
+          "kind": "rollOption",
+          "option": "self:condition:invisible"
+        },
+        "shape": {
+          "areaType": "emanation",
+          "distanceFeet": 30
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "fleeing",
+                "value": null,
+                "durationSeconds": "while:frightened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Poltergeist (Holy Hand). Read against pf2e 8.7.2: Requirements: the poltergeist must be Invisible (checked through the roll option self:condition:invisible); every creature within 30 feet (allies included) makes a Will save (DC 21); failure Frightened 2; critical failure also Fleeing for as long as it is frightened; a success (critical success included) makes the creature temporarily immune for 1 minute. The reveal and the return to Invisible at the start of its next turn are handled by the visibility module (Tasks 2-3 of the plan), not this row. Carried by: Poltergeist (Holy Hand).",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Frighten",
+        "descriptionHash": "04ef373f2f8b4e"
+      }
+    },
+    {
+      "key": "save-override|poltergeist-frighten-1039",
+      "name": "Frighten",
+      "save": "will",
+      "descriptionHash": "10390c5045d674",
+      "descriptor": {
+        "requires": {
+          "kind": "rollOption",
+          "option": "self:condition:invisible"
+        },
+        "shape": {
+          "areaType": "emanation",
+          "distanceFeet": 30
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "fleeing",
+                "value": null,
+                "durationSeconds": "while:frightened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Watchtower Poltergeist. Read against pf2e 8.7.2: Requirements: the poltergeist must be Invisible (checked through the roll option self:condition:invisible); every creature within 30 feet (allies included) makes a Will save (DC 33); failure Frightened 2; critical failure also Fleeing for as long as it is frightened; a success (critical success included) makes the creature temporarily immune for 1 minute. The reveal and the return to Invisible at the start of its next turn are handled by the visibility module (Tasks 2-3 of the plan), not this row. Carried by: Watchtower Poltergeist.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Frighten",
+        "descriptionHash": "10390c5045d674"
+      }
+    },
+    {
+      "key": "save-override|poltergeist-frighten-17af",
+      "name": "Frighten",
+      "save": "will",
+      "descriptionHash": "17afd51d7381ae",
+      "descriptor": {
+        "requires": {
+          "kind": "rollOption",
+          "option": "self:condition:invisible"
+        },
+        "shape": {
+          "areaType": "emanation",
+          "distanceFeet": 30
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": 60
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              },
+              {
+                "slug": "fleeing",
+                "value": null,
+                "durationSeconds": "while:frightened"
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Saggorak Poltergeist. Read against pf2e 8.7.2: Requirements: the poltergeist must be Invisible (checked through the roll option self:condition:invisible); every creature within 30 feet (allies included) makes a Will save (DC 33); failure Frightened 2; critical failure also Fleeing for as long as it is frightened; a success (critical success included) makes the creature temporarily immune for 1 minute. The reveal and the return to Invisible at the start of its next turn are handled by the visibility module (Tasks 2-3 of the plan), not this row. Carried by: Saggorak Poltergeist.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2390#issuecomment-7851721160",
+      "fixture": {
+        "name": "Frighten",
+        "descriptionHash": "17afd51d7381ae"
+      }
     }
   ]
 }

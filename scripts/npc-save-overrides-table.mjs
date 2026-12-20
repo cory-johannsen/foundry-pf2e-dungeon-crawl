@@ -17,7 +17,7 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const DEGREE_KEYS = ["criticalSuccess", "success", "failure", "criticalFailure"];
 const SAVES = ["fortitude", "reflex", "will"];
-const DESCRIPTOR_KEYS = ["degrees", "shape", "targetFilter", "immuneSeconds", "rechargeFormula"];
+const DESCRIPTOR_KEYS = ["degrees", "shape", "targetFilter", "immuneSeconds", "rechargeFormula", "requires"];
 const FILTER_KEYS = ["excludeTraits", "excludeNames", "livingOnly"];
 const AREA_TYPES = ["burst", "cone", "emanation", "line"];
 const HASH_RE = /^[0-9a-f]{14}$/;
@@ -109,6 +109,11 @@ function descriptorProblems(desc) {
     const ok = isObj(f) && Object.keys(f).every((k) => FILTER_KEYS.includes(k)) && Array.isArray(f.excludeTraits) && f.excludeTraits.every(nonEmpty)
       && Array.isArray(f.excludeNames) && f.excludeNames.every(nonEmpty) && typeof f.livingOnly === "boolean";
     if (!ok) p.push(`targetFilter must be exactly { excludeTraits, excludeNames, livingOnly } (the forms the module can test)`);
+  }
+  // #2874: a Requirements block the module checks for real (the actor's roll options), like the aura-linked `requires`.
+  if (desc.requires !== undefined) {
+    const r = desc.requires;
+    if (!(isObj(r) && r.kind === "rollOption" && nonEmpty(r.option) && Object.keys(r).length === 2)) p.push('requires must be { kind: "rollOption", option }');
   }
   if (desc.immuneSeconds !== undefined && !(Number.isInteger(desc.immuneSeconds) && desc.immuneSeconds > 0)) p.push("immuneSeconds must be a positive integer");
   if (desc.rechargeFormula !== undefined && !/^\d+d\d+$/.test(String(desc.rechargeFormula))) p.push("rechargeFormula must look like 1d4");
