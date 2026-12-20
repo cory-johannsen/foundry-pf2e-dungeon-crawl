@@ -67,6 +67,18 @@ describe("stageCombatForEncounterId", () => {
     expect(combat.startCombat).not.toHaveBeenCalled();
   });
 
+  it("#2208: a force's own loot list rides in the forces flag on both the staged and the started path", async () => {
+    const loot = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+    const forces = { f1: { hostility: "players", hostileTo: [], retaliation: "force", loot } };
+    await stageCombatForEncounterId(scene, "enc1", { forces });
+    expect(combat.flags["pf2e-dungeon-crawl.forces"].f1.loot).toEqual(loot);
+    const c2 = makeCombat();
+    globalThis.Combat = { create: vi.fn(async () => c2) };
+    c2.createEmbeddedDocuments = combat.createEmbeddedDocuments;
+    await startCombatForEncounterId(scene, "enc1", { forces }).catch(() => {});
+    expect(c2.flags["pf2e-dungeon-crawl.forces"].f1.loot).toEqual(loot);
+  });
+
   it("#1562: a non-empty loot record is stored as the loot flag; null or empty stores nothing", async () => {
     const loot = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
     await stageCombatForEncounterId(scene, "enc1", { loot });

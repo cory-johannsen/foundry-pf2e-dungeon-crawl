@@ -6,6 +6,7 @@
 import { TIERS } from "./force-budget.mjs";
 import { normalizeEnvironmentList } from "./environments.mjs";
 import { normalizePins } from "./encounter-pins.mjs";
+import { isEmptyLoot, normalizeLoot } from "./encounter-loot.mjs"; // #2208
 
 export const HOSTILITIES = ["players", "all"];
 export const RARITIES = ["", "common", "uncommon", "rare", "unique"];
@@ -69,5 +70,7 @@ export function normalizeForce(raw = {}, index = 0) {
     pinned: normalizePins(raw.pinned),
     // #1443: allied with the party (spawned friendly); present only when true.
     ...(raw.allied === true ? { allied: true } : {}),
+    // #2208: this force's own loot list, paid when the whole force is defeated; present only when non-empty.
+    ...(raw.loot && !isEmptyLoot(raw.loot) ? { loot: normalizeLoot(raw.loot) } : {}),
   };
 }

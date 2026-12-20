@@ -77,6 +77,7 @@ const force = (id, over = {}) => ({
   hostility: over.hostility ?? "players",
   ...(over.retaliation !== undefined ? { retaliation: over.retaliation } : {}),
   ...(over.allied ? { allied: true } : {}),
+  ...(over.loot ? { loot: over.loot } : {}),
   share: over.share ?? 50,
   filters: {
     traits: [],
@@ -136,6 +137,19 @@ describe("buildForceTable / ring colors", () => {
     expect(
       buildForceTable([force("f1", { retaliation: "victimOnly" }), force("f2", { retaliation: "attackerOnly" }), force("f3", { retaliation: "bogus" })]),
     ).toMatchObject({ f1: { retaliation: "victimOnly" }, f2: { retaliation: "attackerOnly" }, f3: { retaliation: "force" } });
+  });
+  it("#2208: stores a force's non-empty loot list on its entry, omits an empty one", () => {
+    const list = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: true };
+    const empty = { items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: true };
+    const t = buildForceTable([force("f1", { loot: list }), force("f2", { loot: empty }), force("f3")]);
+    expect(t.f1.loot).toEqual(list);
+    expect(t.f2).toEqual({ hostility: "players", hostileTo: [], retaliation: "force" });
+    expect(t.f3).toEqual({ hostility: "players", hostileTo: [], retaliation: "force" });
+  });
+  it("#2208: an allied force keeps its list in the table beside allied/flipped", () => {
+    const list = { items: [], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+    const t = buildForceTable([force("f1", { allied: true, loot: list })], { f1: { tk: -1 } });
+    expect(t.f1).toMatchObject({ allied: true, flipped: { tk: -1 }, loot: list });
   });
   it("has at least six ring colors and wraps", () => {
     expect(FORCE_RING_COLORS.length).toBeGreaterThanOrEqual(6);
@@ -248,6 +262,19 @@ describe("generateEncounter multi-force (#1083)", () => {
     chooseEncounterForces.mockResolvedValue({ ...twoForces(), loot: { items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: true } });
     await generateEncounter({ scene: { id: "scene1" } });
     expect(startCombatForEncounterId.mock.calls[0][2]).not.toHaveProperty("loot");
+  });
+
+  it("#2208: a force's list reaches the started combat's forces table through generateEncounter", async () => {
+    const list = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+    install(4);
+    const two = twoForces();
+    two.forces[1] = { ...two.forces[1], loot: list };
+    chooseEncounterForces.mockResolvedValue(two);
+    generateEncounterRoster.mockResolvedValue(roster());
+    await generateEncounter({ scene: { id: "scene1" } });
+    const table = startCombatForEncounterId.mock.calls[0][2].forces;
+    expect(table.f2.loot).toEqual(list);
+    expect(table.f1).not.toHaveProperty("loot");
   });
 
   it("spawns each force hostile with forceId flag, offset and ring color, then starts combat once with the table", async () => {
