@@ -83,8 +83,8 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/spray-pollen-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
 - [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Snapdrake cones PCs (failed save: Snapdrake Pollen stage 1, recharge waits); a creeper sprays (compelled movement, immunity after a success) and Bores a Fascinated PC. Note results on the ticket. **Step 7: Commit** (`#2764: wire spray pollen and bore into brain`).
 

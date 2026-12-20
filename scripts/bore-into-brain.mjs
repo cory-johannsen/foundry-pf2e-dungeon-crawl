@@ -29,7 +29,7 @@ const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
 const SIZES = ["tiny", "sm", "med", "lg", "huge", "grg"];
 const STATES = ["unconscious", "fascinatedBySprayPollen"];
-const FIELDS = ["key", "ability", "name", "descriptionHash", "save", "dc", "boreTarget", "boreFail", "limitations", "reviewer", "fixture"];
+const FIELDS = ["key", "ability", "name", "descriptionHash", "save", "dc", "boreTarget", "boreFail", "variant", "limitations", "reviewer", "fixture"];
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
@@ -51,6 +51,8 @@ export function boreProblems(e) {
   const f = e.boreFail;
   if (!isObj(f) || f.conditionSlug !== "stupefied" || !posInt(f.failure) || !posInt(f.criticalFailure) || !posInt(f.thrallAt) || f.criticalFailure < f.failure) p.push("boreFail must be { conditionSlug: stupefied, failure, criticalFailure, thrallAt } with positive integers");
   else for (const k of Object.keys(f)) if (!["conditionSlug", "failure", "criticalFailure", "thrallAt"].includes(k)) p.push(`boreFail: unknown field ${JSON.stringify(k)}`);
+  const v = e.variant; // the seam's cost source (grabSaveVocabularyEntry reads entry.variant.cost): Bore into Brain is a 3-action ability
+  if (!isObj(v) || !Number.isInteger(v.cost) || v.cost < 1 || v.cost > 3 || Object.keys(v).some((k) => k !== "cost")) p.push("variant must be { cost: 1-3 }");
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const fx = e.fixture;
@@ -64,6 +66,7 @@ export function boreMatches(item, entry) {
   const html = String(item?.system?.description?.value ?? "");
   const checks = [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => m[1].split("|"));
   if (checks.length !== 1 || /@Damage\[/.test(html)) return false;
+  if (item?.system?.actions?.value !== entry.variant?.cost) return false; // the action cost is part of what was reviewed
   const [type, ...opts] = checks[0];
   return type === entry.save && opts.includes(`dc:${entry.dc}`) && entry.boreTarget.traits.every((t) => opts.includes(`traits:${t}`));
 }

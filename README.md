@@ -1371,3 +1371,27 @@ Limits (recorded in the entry's `limitations`):
 3. **Readings for the owner:** "can gain a copy" read as the AI always taking the copy when one exists, highest rank first, ties by name; the
    origin-item trait fallback; the copy keeping the original's counteract record; the offer requiring the held creature within reach (the
    pattern of the other grab-save abilities).
+
+### Spray Pollen and Bore into Brain (#2764)
+
+**Snapdrake family Spray Pollen** (the Snapdrake, Marshy Snapdrake and Elite Mutant Cryptid Snapdrake; 2 actions, 1d6 recharge, 40-foot cone).
+Each creature in the cone rolls a Reflex save; on a failure or critical failure it is exposed to the snapdrake pollen (the module's
+affliction machinery, #1103: Fortitude DC 25, or 30 for the elite one, then dazzled, sickened and confused with poison damage by stage);
+on a success or critical success nothing happens. The ability's save is "basic" in the text but has no damage of its own, so the module
+reads it as pass or fail. The recharge is rolled and held by the module.
+
+**Yellow Musk Creeper Spray Pollen** (2 actions, 30-foot line or 15-foot cone, whichever catches more foes and no allies; the first-listed
+shape wins a tie). Each creature rolls a Will DC 20 save. A failure or critical failure is **Fascinated** with no duration: it must spend its
+actions moving toward the creeper if able (the GM sees the compulsion), and rolls a new Will save at the **end of each of its turns**. A
+success ends it and gives 24 hours of immunity to that creeper's Spray Pollen (a success on the first save does too). An attack by anyone on
+the fascinated creature or one of its allies frees it on a failure; on a critical failure it stays. Only attack rolls are seen by the
+module: any other hostile act against the carrier or its allies is the GM's call (end the effect by hand).
+
+**Bore into Brain** (3 actions) is offered against a Small, Medium or Large humanoid within reach that is Unconscious or carries a Spray
+Pollen record (Fascinated by Spray Pollen), and is not immune to mental effects. Fortitude DC 18: a failure is Stupefied 1, a critical
+failure Stupefied 2; each later failed save raises the value by that amount (a marker effect on the creature tells a later failure from a
+first). At **Stupefied 5** the card and a GM whisper say it becomes a **yellow musk thrall**; the module cannot replace a creature, so the GM
+swaps it by hand. Bore into Brain never ends the Spray Pollen fascination.
+
+Named limits: a willing creature is never offered (the AI reads its opponents only); the save's humanoid trait is not passed to the save
+roll; the 24-hour immunity is per creeper, not shared between creepers; each ability is pinned to its text by hash, so a changed text drops it.

@@ -53,7 +53,7 @@ describe("the entry", () => {
     expect(problems).toEqual([]);
     const item = packItem();
     expect(descriptionHash(item.system.description.value)).toBe(HASH);
-    expect(ENTRY()).toMatchObject({ key: "grab-save|bore-into-brain-0aeac2", name: "Bore into Brain", descriptionHash: HASH, save: "fortitude", dc: 18, boreFail: { conditionSlug: "stupefied", failure: 1, criticalFailure: 2, thrallAt: 5 } });
+    expect(ENTRY()).toMatchObject({ key: "grab-save|bore-into-brain-0aeac2", name: "Bore into Brain", descriptionHash: HASH, save: "fortitude", dc: 18, variant: { cost: 3 }, boreFail: { conditionSlug: "stupefied", failure: 1, criticalFailure: 2, thrallAt: 5 } });
     expect(ENTRY().boreTarget).toEqual({ sizes: ["sm", "med", "lg"], traits: ["humanoid"], states: ["unconscious", "fascinatedBySprayPollen"] });
     expect(grabSaveEntryFor(item, entries)).toBe(ENTRY());
   });
@@ -64,6 +64,7 @@ describe("the entry", () => {
     expect(grabSaveEntryFor(swap(text.replace("{Stupefied 2}", "{Stupefied 3}")), entries)).toBeNull();
     expect(grabSaveEntryFor(swap(text.replace("dc:18", "dc:19")), entries)).toBeNull();
     expect(grabSaveEntryFor({ ...item, name: "Bore" }, entries)).toBeNull();
+    expect(grabSaveEntryFor({ ...item, system: { ...item.system, actions: { value: 2 } } }, entries)).toBeNull(); // the action cost was reviewed too
     const tampered = entries.map((e) => (e.ability === BORE_ABILITY ? { ...e, dc: 20 } : e));
     expect(grabSaveEntryFor(item, tampered)).toBeNull();
   });
@@ -73,6 +74,8 @@ describe("the entry", () => {
     expect(bad((e) => { e.boreTarget.sizes = ["gargantuan"]; })).toMatch(/boreTarget/);
     expect(bad((e) => { e.boreFail.thrallAt = 0; })).toMatch(/boreFail/);
     expect(bad((e) => { e.dc = "18"; })).toMatch(/dc/);
+    expect(bad((e) => { delete e.variant; })).toMatch(/variant/);
+    expect(bad((e) => { e.variant.cost = 4; })).toMatch(/variant/);
     expect(bad((e) => { e.extra = 1; })).toMatch(/unknown field/);
   });
 });

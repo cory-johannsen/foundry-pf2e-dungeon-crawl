@@ -1489,6 +1489,9 @@
         "criticalFailure": 2,
         "thrallAt": 5
       },
+      "variant": {
+        "cost": 3
+      },
       "limitations": [
         "Willing: the offer reads the user's opponents only, so a willing creature is never a target (the GM runs it by hand).",
         "The save's humanoid trait is not passed to the module's save path.",

@@ -43,7 +43,7 @@
     },
     "boreEntry": {
       "type": "object",
-      "required": ["key", "ability", "name", "descriptionHash", "save", "dc", "boreTarget", "boreFail", "reviewer", "fixture"],
+      "required": ["key", "ability", "name", "descriptionHash", "save", "dc", "boreTarget", "boreFail", "variant", "reviewer", "fixture"],
       "additionalProperties": false,
       "properties": {
         "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
@@ -68,6 +68,7 @@
           "additionalProperties": false,
           "properties": { "conditionSlug": { "const": "stupefied" }, "failure": { "$ref": "#/definitions/posInt" }, "criticalFailure": { "$ref": "#/definitions/posInt" }, "thrallAt": { "$ref": "#/definitions/posInt" } }
         },
+        "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },
         "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
