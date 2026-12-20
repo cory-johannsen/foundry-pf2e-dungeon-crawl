@@ -77,7 +77,7 @@ Fixtures in Task 1 write both declaration files with this shape into a temp tree
 
 ### Task 4: Gate and PR
 
-- [ ] **Step 1:** Run `tests/pf2e-pack-docs.test.mjs tests/creature-art-data-source.test.mjs tests/creature-art.test.mjs tests/creature-art-layout.test.mjs tests/creature-art-assets.test.mjs tests/creature-art-pack.test.mjs tests/build-creature-art-pack.test.mjs tests/check-creature-art-pack.test.mjs tests/pf2e-data-dir.test.mjs tests/pf2e-data-dir-tools.test.mjs tests/module-manifests.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run ...`; green.
+- [x] **Step 1:** Run `tests/pf2e-pack-docs.test.mjs tests/creature-art-data-source.test.mjs tests/creature-art.test.mjs tests/creature-art-layout.test.mjs tests/creature-art-assets.test.mjs tests/creature-art-pack.test.mjs tests/build-creature-art-pack.test.mjs tests/check-creature-art-pack.test.mjs tests/pf2e-data-dir.test.mjs tests/pf2e-data-dir-tools.test.mjs tests/module-manifests.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run ...`; green.
 - [ ] **Step 2:** PR `Refs #2676, stays open` (no closing keyword), automerge with explicit `--subject/--body`; the ticket goes to `in review` then `verification` (the owner or ops-verifier confirms a real `packs:build` on the host). Deployment impact: `tools/` and `data/` only, no restart; the merge job gives a code version. The compiled pack is rebuilt at the next art batch end; until then `packs:check` shows 40 stale entries (expected).
 
 ## Self-review
