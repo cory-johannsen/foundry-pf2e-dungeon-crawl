@@ -1,0 +1,50 @@
+# #2806: regenerates docs/dungeon-combat-clusters.md and the marked graph block of docs/architecture.md after every push to main
+# and pushes one docs-only `chore(docs): regenerate generated docs` commit, so a PR never carries those files (and never conflicts
+# on them). Each such commit triggers the full `test` run on main like any push; release.yml versions nothing for a docs-only commit.
+name: generated-docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generated-docs
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Is RELEASE_TOKEN configured?
+        id: token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::notice::RELEASE_TOKEN is not set: skipping generated-docs regeneration."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Regenerate the generated docs and push
+        if: steps.token.outputs.present == 'true' && github.event_name == 'push'
+        run: node tools/regenerate-docs.mjs
+      - name: Dry-run (throwaway branch, main untouched)
+        if: steps.token.outputs.present == 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          BRANCH="generated-docs-dry-run/${{ github.run_id }}"
+          node tools/regenerate-docs.mjs --branch "$BRANCH"
+          git push origin --delete "$BRANCH" || true
