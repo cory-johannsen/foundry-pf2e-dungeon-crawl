@@ -501,6 +501,14 @@ and `npc-grab-save-apply.mjs` delegate to them in one line each. `hp-tier-effect
 owns Shadow's Displeasure: a reviewed table (`data/npc-hp-tier-effects.json`), the module-flagged effect granting Clumsy, Stupefied and
 Unconscious by HP tier, and the `updateActor` / `createCombatant` pair that `module.mjs` registers through `safeRegister` beside the
 until-healed pair.
+#3041 adds the Demom's There, There (heal 10 on the held creature) as a `heldHeal` entry of the same table: `npc-held-heal.mjs` (pure, imports
+nothing) holds its validator, matcher, offer rule (a creature this user holds Grabbed, within reach; the `heldIds` dep `grabSaveCandidates` already
+passes) and offer text, and `npc-held-heal-apply.mjs` (imports nothing) heals the target through a `healTarget` dep (`dungeon-combat.mjs` builds it
+from `applyNpcSelfHeal`'s `target` option); `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to them in one line each. Yurgak's Consume Flesh
+is a `healAndEffect` entry of the corpse table (`npc-corpse-table.mjs`, family `corpseHealEffect`): `npc-corpse-heal-effect.mjs` (imports nothing) runs
+the heal, then the linked bestiary-effects item (+1 status to skill checks, 1 minute of world time) and the memory sentence as narrative; the executor
+dispatch in `dungeon-combat.mjs` is one call-through line. `npc-corpse-table.mjs` also lists the reviewed never-offered requirement abilities that
+`tools/npc-self-audit.mjs` marks `correctlyNeverOffered` in the golden.
 #2738 adds Attach and the eight attached drains (Blood Drain x6, Drain Water, Drain Fat; `requires: "attachedTo"`, added to `REQUIRES` and
 `BLOOD_DRAIN_REQUIRES`): `attach-record.mjs` (imports `force-hostility.mjs` and `area-move.mjs`) is the record, a Combat flag `attachRecord`
 keyed by the attacher's combatant id (not an entry of the grab record, whose readers all take a Grabbed or Restrained host), with
@@ -1718,6 +1726,7 @@ graph LR
     scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
+    scripts_npc_corpse_heal_effect_mjs["npc-corpse-heal-effect.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_cost_scaled_area_save_mjs["npc-cost-scaled-area-save.mjs"]
@@ -1745,6 +1754,8 @@ graph LR
     scripts_npc_grab_save_mjs["npc-grab-save.mjs"]
     scripts_npc_heal_records_mjs["npc-heal-records.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
+    scripts_npc_held_heal_apply_mjs["npc-held-heal-apply.mjs"]
+    scripts_npc_held_heal_mjs["npc-held-heal.mjs"]
     scripts_npc_helpless_target_mjs["npc-helpless-target.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_marked_target_apply_mjs["npc-marked-target-apply.mjs"]
@@ -2709,6 +2720,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_corpse_heal_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_smothering_grasp_live_mjs
   scripts_dungeon_combat_mjs --> scripts_mortal_reflection_live_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_blood_drain_apply_mjs
@@ -3570,11 +3582,14 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_apply_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_apply_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_gnaw_mjs
+  scripts_npc_grab_save_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_grab_save_mjs --> scripts_quickened_minute_mjs
   scripts_npc_grab_save_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs

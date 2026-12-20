@@ -11,7 +11,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
-const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect", "claim"]);
+const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect", "claim", "healAndEffect"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStrList = (v) => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t === "string" && t);
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -21,11 +21,69 @@ const posInt = (v) => Number.isInteger(v) && v > 0;
  * the whole text out. Pinned by hash so the audit test notices a change. */
 export const LEFT_OUT_CORPSE_ABILITIES = Object.freeze([
   { name: "Absorb Memories", actor: "Leng Ghoul", descriptionHash: "190813e91a67c7", reason: "grants an Occultism check to learn a memory the GM chooses; the module cannot apply it" },
-  { name: "Consume Flesh", actor: "Yurgak", descriptionHash: "0ee31894bf3e53", reason: "also reveals secrets held by the flesh at the GM's discretion" },
-  { name: "Consume Flesh", actor: "Canker Cultist", descriptionHash: "0ac47cefd7f718", reason: "offers an alternative: a specially prepared lump of decaying flesh with a different amount" },
-  { name: "Consume Flesh", actor: "Kanker", descriptionHash: "0d02f444ac0f14", reason: "has a location-specific sentence (a trough of gore in area J12)" },
-  { name: "Consume Flesh", actor: "Ghast Cultist", descriptionHash: "0e8bbffdacc871", reason: "has a location-specific sentence (a bowl of maggots in area J1)" },
+  { name: "Consume Flesh", actor: "Canker Cultist", descriptionHash: "0ac47cefd7f718", reason: "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount" },
 ]);
+
+/**
+ * #3041: the requirement-predicate abilities reviewed and correctly never offered, each with the reason (pf2e 8.7.2 text) and the ticket that
+ * owns the capability it would need. Every creature is pinned by the `descriptionHash` of its item, so the audit (tools/npc-self-audit.mjs) marks
+ * a row `correctlyNeverOffered` only while the text is the reviewed one: a changed text changes the golden row and fails its test. Consume Flesh
+ * (Canker Cultist) is in LEFT_OUT_CORPSE_ABILITIES above.
+ */
+export const NEVER_OFFERED_REQUIREMENT_ABILITIES = Object.freeze([
+  Object.freeze({
+    ability: "Drain Thoughts", ticket: 1684,
+    reason: "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+    creatures: Object.freeze([
+      Object.freeze({ actor: "Kemnebi", descriptionHash: "15607c1e5a4334" }),
+      Object.freeze({ actor: "Vampire Taviah", descriptionHash: "0fea9245d57be0" }),
+      Object.freeze({ actor: "Vetalarana Emergent", descriptionHash: "1c3316f9d75af9" }),
+      Object.freeze({ actor: "Vetalarana Manipulator", descriptionHash: "1e8a0e9e0b641f" }),
+    ]),
+  }),
+  Object.freeze({
+    ability: "Drain Qi", ticket: 1684,
+    reason: "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)",
+    creatures: Object.freeze([
+      Object.freeze({ actor: "Kannijo", descriptionHash: "00385eac09cda7" }),
+      Object.freeze({ actor: "Minister Of Tumult", descriptionHash: "114dfec504f286" }),
+      Object.freeze({ actor: "Provincial Jiang-shi", descriptionHash: "01fd31216e3b92" }),
+    ]),
+  }),
+  Object.freeze({
+    ability: "Drink Blood", ticket: 1684,
+    reason: "Zinogyvaz \"may inject the victim with vampire drider venom\" and data/npc-afflictions.json holds no such entry; the rest is the modeled drink shape, but the venom is a benefit the module cannot give",
+    creatures: Object.freeze([Object.freeze({ actor: "Zinogyvaz", descriptionHash: "0cd1ca33a8c957" })]),
+  }),
+  Object.freeze({
+    ability: "Absorb Memories", ticket: 1685,
+    reason: "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses",
+    creatures: Object.freeze([Object.freeze({ actor: "Leng Ghoul", descriptionHash: "190813e91a67c7" })]),
+  }),
+  Object.freeze({
+    ability: "Restore My Masterpiece", ticket: 1759,
+    reason: "the target is an \"aberration or creature they modified using fleshwarping\" and no actor data names the modified creatures (an aberration-only filter would be incomplete), and a healer's toolkit must be held (#1759)",
+    creatures: Object.freeze([Object.freeze({ actor: "Fleshwarper", descriptionHash: "1a4fb4b970cd14" })]),
+  }),
+  Object.freeze({
+    ability: "Hunter's Onslaught", ticket: 1760,
+    reason: "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)",
+    creatures: Object.freeze([Object.freeze({ actor: "Monster Hunter", descriptionHash: "0f6e5f32feff74" })]),
+  }),
+  Object.freeze({
+    ability: "One for All", ticket: 1758,
+    reason: "an adjacent-ally bonus that stacks across creatures to +2, judged as creatures move; the module has no adjacency aura with stacking",
+    creatures: Object.freeze([Object.freeze({ actor: "Musketeer", descriptionHash: "0f795f2cf60dce" })]),
+  }),
+]);
+
+/** #3041: the reviewed never-offered record for a slice row (`actor`, `ability`, the item's `descriptionHash`), or null. Pure. */
+export function neverOfferedRecord(actor, ability, hash) {
+  const listed = NEVER_OFFERED_REQUIREMENT_ABILITIES.find((x) => x.ability === ability && x.creatures.some((c) => c.actor === actor && c.descriptionHash === hash));
+  if (listed) return { reason: listed.reason, ticket: listed.ticket };
+  const corpse = LEFT_OUT_CORPSE_ABILITIES.find((x) => x.name === ability && x.actor === actor && x.descriptionHash === hash);
+  return corpse ? { reason: corpse.reason, ticket: 1685 } : null;
+}
 
 function corpseProblems(c) {
   const p = [];
@@ -54,6 +112,13 @@ function effectProblems(e) {
     const p = [];
     if (!/^[1-9]\d?d[1-9]\d?([+-]\d+)?$/.test(String(e.heal))) p.push("effect.heal must be a dice formula");
     for (const k of ["fleshyUuid", "skeletalUuid"]) if (!/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e[k]))) p.push(`effect.${k} must be a bestiary-effects uuid`);
+    return p;
+  }
+  if (e.kind === "healAndEffect") { // #3041: a dice heal and a linked timed effect (Yurgak's Consume Flesh)
+    const p = [];
+    if (!/^[1-9]\d?d[1-9]\d?([+-]\d+)?$/.test(String(e.formula))) p.push("effect.formula must be a dice formula");
+    if (!/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
+    if (e.cardNote !== undefined && !(typeof e.cardNote === "string" && e.cardNote)) p.push("effect.cardNote must be a non-empty string");
     return p;
   }
   if (e.kind === "selfEffect") { // #2088: the linked effect only (Blood Soak)
@@ -169,6 +234,9 @@ export function descriptorFromCorpseEntry(entry) {
   } else if (e.kind === "claim") {
     family = "corpseClaim"; // #2301
     params = { formula: e.heal, fleshyUuid: e.fleshyUuid, skeletalUuid: e.skeletalUuid };
+  } else if (e.kind === "healAndEffect") {
+    family = "corpseHealEffect"; // #3041
+    params = { formula: e.formula, effectUuid: e.effectUuid, cardNote: e.cardNote ?? null };
   } else if (e.kind === "selfEffect") {
     family = "corpseSelfEffect"; // #2088
     params = { effectUuid: e.effectUuid };

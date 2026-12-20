@@ -125,6 +125,7 @@ import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
+import { CORPSE_HEAL_EFFECT_FAMILY, applyCorpseHealEffect } from "./npc-corpse-heal-effect.mjs"; // #3041
 import { smotheringGraspDeps } from "./smothering-grasp-live.mjs"; // #2371
 import { mortalReflectionDeps } from "./mortal-reflection-live.mjs"; // #2372
 import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
@@ -5327,7 +5328,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         effectSlug = effect.slug;
         // #981: an ally buff is gated per ally below, not on the actor itself.
         // #1685: Consume Organ refreshes its effect instead of being hidden by it.
-        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && descriptor.family !== "corpseTempHp" && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
+        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && descriptor.family !== "corpseTempHp" && descriptor.family !== "corpseHealEffect" && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
         if (descriptor.conditions.length) {
           const granted = await grantedConditionSlugs(rules);
           if (descriptor.conditions.some((c) => !granted.has(c))) continue;
@@ -13100,6 +13101,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "corpseTempHp" || descriptor.family === "corpseSelfEffect") result = await applyNpcCorpseTempHp(combatant, item, descriptor); // #2088: Blood Soak has no temporary HP
+  else if (descriptor.family === CORPSE_HEAL_EFFECT_FAMILY) result = await applyCorpseHealEffect({ combatant, item, descriptor }, { heal: () => applyNpcSelfHeal(combatant, item, descriptor), applyEffect: () => applyNpcCorpseTempHp(combatant, item, descriptor) }); // #3041: Yurgak's heal and +1 skill bonus
   else if (descriptor.family === "corpseExtractBones") result = await applyNpcExtractBones(combat, combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);
@@ -13490,6 +13492,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       return { dealt };
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    healTarget: (victim, amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }, { target: victim }), // #3041: There, There heals the held creature
     applyEffect: async (victim, uuid) => {
       try {
         const effect = await fromUuid(uuid);

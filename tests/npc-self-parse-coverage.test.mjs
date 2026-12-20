@@ -54,7 +54,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 220; // #2382: +0 (Hair Snare and the two Stick a Fork in It rows move from notSelfBuff to handledElsewhere, which the offered count does not include); #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 224; // #3041: +4 (Consume Flesh of the Skaveling, Kanker, Ghast Cultist and Yurgak; There, There is the grab-save family's, handledElsewhere, so it adds none); #2382: +0 (Hair Snare and the two Stick a Fork in It rows move from notSelfBuff to handledElsewhere, which the offered count does not include); #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -137,10 +137,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 63 selfHeal / 20 allyEffectArea / 21 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 30 rage / 491 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, corpseSelfEffect: 0, corpseClaim: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 66 selfHeal / 20 allyEffectArea / 21 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseHealEffect / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 30 rage / 487 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseHealEffect: 0, corpseExtractBones: 0, corpseSelfEffect: 0, corpseClaim: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 63, allyEffectArea: 20, allyEffectSingle: 21, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 30, none: 491 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 66, allyEffectArea: 20, allyEffectSingle: 21, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseHealEffect: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 30, none: 487 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -300,7 +300,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Call Dancers']).toBe(1758);
     expect(t["Artificer's Command"]).toBe(1759);
     expect(t['Words of Encouragement']).toBeUndefined(); // #1759: modeled (single-ally table)
-    expect(t["Hunter's Onslaught"]).toBe(1760);
+    expect(t["Hunter's Onslaught"]).toEqual({ neverOffered: expect.stringMatching(/favored game/) }); // #3041: reviewed and correctly never offered
   });
 
   it('the offered Bark Orders, Battle Cry and No Quarter! rows are unchanged (#1590)', () => {
@@ -399,8 +399,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   it('the six left-out own-state abilities keep an owner or a never-offered reason (#1686)', () => {
     expect(OWN_STATE_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Black Cat Curse', 'Commanding Draw', 'Consume Stone', 'Devour Soul', 'One for All', 'Restore My Masterpiece']);
     const t = golden.abilityTickets;
-    expect(t['One for All']).toBe(1758);
-    expect(t['Restore My Masterpiece']).toBe(1759);
+    expect(t['One for All']).toEqual({ neverOffered: expect.stringMatching(/stack/) }); // #3041: reviewed and correctly never offered
+    expect(t['Restore My Masterpiece']).toEqual({ neverOffered: expect.stringMatching(/fleshwarping/) }); // #3041
     for (const name of ['Commanding Draw', 'Black Cat Curse', 'Devour Soul', 'Consume Stone']) {
       expect(typeof t[name]?.neverOffered, name).toBe('string');
       expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null), name).toBe(true);
@@ -476,29 +476,29 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684 / #1685 / #1758-#1760, 25 are never offered (#1586, #1684, #1686, #1687, #1688)', () => {
+  it('the requirementPredicate abilities all have a recorded outcome: 32 are never offered, none is left with an owning ticket (#1586, #1684, #1686, #1687, #1688, #3041)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
     for (const g of ranked) {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
-    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1758', '1759', '1760']);
-    expect(owners[1684]).toHaveLength(3); // #2372: Mortal Reflection is modeled (grab-save table, mortalReflection); #2371: Smothering Grasp is modeled (grab-save table, smotheringGrasp); #2367: the Bloodsiphon's Blood Drain is modeled (grab-save table, bloodDrain); #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table); the other save-and-damage rows remain
-    expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
+    expect(Object.keys(owners).sort()).toEqual([]); // #3041: Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh (Canker Cultist), One for All, Restore My Masterpiece and Hunter's Onslaught are recorded never offered; There, There is modeled (grab-save table, heldHeal)
+    expect(owners[1684]).toBeUndefined(); // #3041: see above (the earlier grab-save, drain and corpse notes still hold)
+    expect(owners[1685]).toBeUndefined(); // #3041: Consume Flesh and Absorb Memories (the left-out variants) are never offered
     expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
-    expect(owners[1758]).toEqual(['One for All']);
-    expect(owners[1759]).toEqual(['Restore My Masterpiece']);
+    expect(owners[1758]).toBeUndefined(); // #3041: One for All is never offered
+    expect(owners[1759]).toBeUndefined(); // #3041: Restore My Masterpiece is never offered
     expect(owners[1687]).toBeUndefined(); // #1687: five built (nearbyCreature), the rest never offered
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
-    expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
-    expect(never).toHaveLength(25);
-    expect(ranked).toHaveLength(33); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
+    expect(owners[1760]).toBeUndefined(); // #3041: Hunter's Onslaught is never offered
+    expect(never).toHaveLength(32); // #3041: +7 (Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh, One for All, Restore My Masterpiece, Hunter's Onslaught)
+    expect(ranked).toHaveLength(32); // #3041: There, There is modeled (-1); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
-    expect(by('Drain Qi').ticket).toBe(1684);
+    expect(by('Drain Qi').neverOffered).toMatch(/ki spells/); // #3041
     for (const a of ['Take Root', 'Crush Chitin', 'Suck Innards', 'Smothering Grasp', 'Mortal Reflection']) expect(by(a), a).toBeUndefined(); // #2023, #2371, #2372: modeled (grabSave family)
-    expect(by('Consume Flesh').ticket).toBe(1685);
+    expect(by('Consume Flesh').neverOffered).toMatch(/lump of decaying flesh/); // #3041: only Canker Cultist's text is left
     expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
     expect(by('Consume Stone').neverOffered).toMatch(/Cling/);
     expect(by('Feed on Despair')).toBeUndefined(); // #1687: modeled (nearbyCreature)
@@ -525,6 +525,10 @@ describe('npc corpse-family exceptions (#1685)', () => {
       'Dread Leshy Ghoul|Consume Flesh': 'selfHeal',
       'Ghoul Stalker (BB)|Consume Flesh': 'selfHeal',
       'Klacktel|Extract Bones': 'corpseExtractBones',
+      'Skaveling|Consume Flesh': 'selfHeal', // #3041
+      'Kanker|Consume Flesh': 'selfHeal',
+      'Ghast Cultist|Consume Flesh': 'selfHeal',
+      'Yurgak|Consume Flesh': 'corpseHealEffect',
       'Shroudwing|Soul Feeding': 'dyingFeed',
     };
     for (const [key, family] of Object.entries(expected)) {
@@ -533,16 +537,17 @@ describe('npc corpse-family exceptions (#1685)', () => {
     }
   });
 
-  it('the five left-out abilities stay not offered, are listed with reasons and keep owner #1685', () => {
-    expect(LEFT_OUT_CORPSE_ABILITIES).toHaveLength(5);
+  it('the two left-out corpse abilities (Leng Ghoul, Canker Cultist) stay not offered, are listed with reasons and are recorded never offered (#1685, #3041)', () => {
+    expect(LEFT_OUT_CORPSE_ABILITIES).toHaveLength(2); // #3041: Yurgak, Kanker and Ghast Cultist are modeled
     for (const x of LEFT_OUT_CORPSE_ABILITIES) {
       const row = rowOf(x.actor, x.name);
       expect(row, x.actor).toBeDefined();
       expect(row.family, x.actor).toBeNull();
       expect(x.reason.length).toBeGreaterThan(10);
     }
-    const ranked = golden.remainder.ranked.filter((g) => g.shape === 'requirementPredicate' && g.ticket === 1685);
+    const ranked = golden.remainder.ranked.filter((g) => g.shape === 'requirementPredicate' && ['Absorb Memories', 'Consume Flesh'].includes(g.ability));
     expect(ranked.map((g) => g.ability).sort()).toEqual(['Absorb Memories', 'Consume Flesh']);
+    for (const g of ranked) expect(typeof g.neverOffered).toBe('string');
   });
 });
 

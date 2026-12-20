@@ -20,7 +20,7 @@ const SHIPPED = { "Corpse Sugi": "1d11a3c9f7422d", Corpseroot: "1c42f10a0909ac",
 
 describe("the slice of real pf2e 8.7.2 items", () => {
   it("holds every carrier, and each fixture hash is the hash of its text", () => {
-    expect(slice).toHaveLength(12);
+    expect(slice).toHaveLength(13); // #3041: + the Demom's There, There (npc-held-heal-table.test.mjs)
     for (const f of slice) expect(descriptionHash(f.item.system.description.value), `${f.actor} ${f.name}`).toBe(f.descriptionHash);
     expect(slice.filter((f) => f.name === "Take Root")).toHaveLength(9);
   });
@@ -31,11 +31,11 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    const older = entries.filter((e) => e.ability !== "bloodDrain" && e.ability !== "smotheringGrasp" && e.ability !== "mortalReflection" && e.ability !== "gnaw" && e.ability !== "lastStrikeFollowup" && !VARIANT_ABILITIES.includes(e.ability)); // #2372: the Mortal Reflection is pinned in mortal-reflection.test.mjs; #2371: the Smothering Grasp is pinned in smothering-grasp.test.mjs; #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs; #2792/#2794/#2795: the three follow-ups are pinned in last-strike-followups-table.test.mjs
+    const older = entries.filter((e) => e.ability !== "bloodDrain" && e.ability !== "smotheringGrasp" && e.ability !== "mortalReflection" && e.ability !== "gnaw" && e.ability !== "lastStrikeFollowup" && e.ability !== "heldHeal" && !VARIANT_ABILITIES.includes(e.ability)); // #2372: the Mortal Reflection is pinned in mortal-reflection.test.mjs; #2371: the Smothering Grasp is pinned in smothering-grasp.test.mjs; #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs; #2792/#2794/#2795: the three follow-ups are pinned in last-strike-followups-table.test.mjs
     expect(older).toHaveLength(5);
-    expect(entries).toHaveLength(43); // #2792, #2794, #2795: +3 last-strike follow-ups (last-strike-followups-table.test.mjs); #2739: +2 Suck Blood and Chupar (npc-chupacabra-table.test.mjs); #2738: +8 attached drains (npc-attached-drain-table.test.mjs); #2730: +2 Gnaw (Bergworm, Bergworm Tyrant); #2382: +1 the Omox's Smother; #2372: +1 Mortal Reflection; #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants; #2370: +1 Middenworm; #2371: +1 Smothering Grasp
+    expect(entries).toHaveLength(44); // #3041: +1 There, There (npc-held-heal-table.test.mjs); #2792, #2794, #2795: +3 last-strike follow-ups (last-strike-followups-table.test.mjs); #2739: +2 Suck Blood and Chupar (npc-chupacabra-table.test.mjs); #2738: +8 attached drains (npc-attached-drain-table.test.mjs); #2730: +2 Gnaw (Bergworm, Bergworm Tyrant); #2382: +1 the Omox's Smother; #2372: +1 Mortal Reflection; #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants; #2370: +1 Middenworm; #2371: +1 Smothering Grasp
     expect(older.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
-    expect(new Set(entries.map((e) => e.key)).size).toBe(43);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(44);
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("Take Root: Drained for the sugi and the corpseroot, Enfeebled for the Blood-Pear Tree, kill at 5, heal on every failure", () => {

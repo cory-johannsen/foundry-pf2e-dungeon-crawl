@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR. #2738 adds the eight attached drains (requires attachedTo: Blood Drain, Drain Water, Drain Fat).",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR. #2738 adds the eight attached drains (requires attachedTo: Blood Drain, Drain Water, Drain Fat). #3041 adds the Demom's There, There (heldHeal).",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -1281,6 +1281,25 @@
       "fixture": {
         "name": "Taste Blood",
         "descriptionHash": "1ea65443a0693e"
+      }
+    },
+    {
+      "key": "grab-save|there-there-095107",
+      "ability": "heldHeal",
+      "name": "There, There",
+      "descriptionHash": "095107b920a92c",
+      "requires": "heldGrabbed",
+      "heal": {
+        "amount": 10
+      },
+      "limitations": [
+        "The action's emotion and mental traits are not applied: a held creature immune to them is still healed.",
+        "Offered only while the demom holds the creature Grabbed and within its reach."
+      ],
+      "reviewer": "#3041, read against the real pf2e 8.7.2 item (tests/fixtures/npc-grab-save-slice.json): \"Requirements The demom has a creature Grabbed. Effect ... restoring 10 Hit Points to the creature.\" 1 action, no save, no condition: the creature the demom holds Grabbed regains 10 HP. Carried by: Demom (blog bestiary).",
+      "fixture": {
+        "name": "There, There",
+        "descriptionHash": "095107b920a92c"
       }
     }
   ]

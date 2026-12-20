@@ -1,0 +1,79 @@
+/**
+ * #3041: the Demom's There, There (pf2e 8.7.2, 1 action): "Requirements The demom has a creature Grabbed. Effect The demom embraces the creature
+ * ... restoring 10 Hit Points to the creature." One reviewed entry of #2023's grab-save table (data/npc-grab-save-abilities.json), pinned by
+ * `descriptionHash`, no saving throw, no condition: the creature the user holds regains the entry's amount, nothing else.
+ *
+ * The PURE part, delegated to from npc-grab-save.mjs (validator, matcher, offer rule, summary), as npc-gnaw.mjs is. The executor is
+ * npc-held-heal-apply.mjs. Kept generic on purpose: the target rule is one small predicate list in `heldHealTargets`, so a variant that also
+ * heals the user or filters held creatures by trait extends the entry fields (FIELDS) and that one function. No Foundry and no combat imports.
+ */
+
+export const HELD_HEAL_ABILITY = "heldHeal";
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const FIELDS = ["key", "ability", "name", "descriptionHash", "requires", "heal", "limitations", "reviewer", "fixture"];
+
+/** The problems of one heldHeal entry (empty when valid). */
+export function heldHealProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  for (const k of Object.keys(e)) if (!FIELDS.includes(k)) p.push(`entry: unknown field ${JSON.stringify(k)}`);
+  if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
+  if (e.ability !== HELD_HEAL_ABILITY) p.push(`ability must be ${HELD_HEAL_ABILITY}`);
+  if (!isStr(e.name)) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (e.requires !== "heldGrabbed") p.push("heldHeal requires heldGrabbed");
+  if (!isObj(e.heal) || !Number.isInteger(e.heal.amount) || e.heal.amount <= 0) p.push("heal must be { amount } with a positive integer");
+  else for (const k of Object.keys(e.heal)) if (k !== "amount") p.push(`heal: unknown field ${JSON.stringify(k)}`);
+  if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
+  if (!isStr(e.reviewer)) p.push("reviewer required");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, descriptionHash } equal to the entry's own");
+  return p;
+}
+
+const HEAL_RE = /@Damage\[(\d+)\[healing\]\]/g;
+
+/**
+ * True when `item` is the item `entry` pins (name and hash, checked by the caller's lookup): the text's one `@Damage` enricher is a healing of
+ * exactly the entry's amount, and it has no saving throw and no other damage.
+ */
+export function heldHealMatches(item, entry) {
+  if (!entry || !isObj(entry.heal)) return false;
+  const html = String(item?.system?.description?.value ?? "");
+  if (/@Check\[/.test(html)) return false;
+  if ([...html.matchAll(/@Damage\[/g)].length !== 1) return false;
+  const heals = [...html.matchAll(HEAL_RE)];
+  return heals.length === 1 && Number(heals[0][1]) === entry.heal.amount;
+}
+
+/**
+ * The creatures `combatant` can use There, There on right now: held by THIS user (`deps.heldIds`, the live grab record), still Grabbed (the text
+ * says Grabbed, not Restrained) and within reach (it embraces the creature). Never the user, a defeated creature, an unheld one or one held by
+ * someone else. `deps`: `heldIds(combatant) -> id[]`, `hasCondition(actor, slug)`, `inReach(combatant, target)`. A missing or throwing reader fails closed.
+ */
+export function heldHealTargets({ combatant, entry, pool, deps }) {
+  if (!entry || !combatant || !Array.isArray(pool) || !deps) return [];
+  const safe = (fn, ...args) => {
+    try {
+      return typeof fn === "function" ? fn(...args) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const held = safe(deps.heldIds, combatant);
+  if (!Array.isArray(held)) return [];
+  const heldSet = new Set(held);
+  return pool.filter((target) => {
+    if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
+    if (!heldSet.has(target.id)) return false;
+    if (safe(deps.hasCondition, target.actor, "grabbed") !== true) return false;
+    return safe(deps.inReach, combatant, target) === true;
+  });
+}
+
+/** The one-line summary the reasoning model sees for an offered There, There. */
+export function describeHeldHealOffer(entry, targetName) {
+  return `${targetName} regains ${entry.heal.amount} HP (the creature the user holds Grabbed; nothing else changes)`;
+}

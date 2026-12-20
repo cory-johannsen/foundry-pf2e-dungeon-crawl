@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs/pf2e NPC items named Take Root, Crush Chitin and Suck Innards (every carrier)",
+ "source": "pf2e 8.7.2 packs/pf2e NPC items named Take Root, Crush Chitin and Suck Innards (every carrier); #3041: the Demom's There, There",
  "entries": [
   {
    "actor": "Corpseroot",
@@ -325,6 +325,35 @@
       "value": [
        "primal"
       ]
+     }
+    }
+   }
+  },
+  {
+   "actor": "Demom",
+   "name": "There, There",
+   "descriptionHash": "095107b920a92c",
+   "item": {
+    "type": "action",
+    "name": "There, There",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "healing",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The demom has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}.</p>\n<hr />\n<p><strong>Effect</strong> The demom embraces the creature and pats its back soothingly as it whispers reassurances, restoring @Damage[10[healing]] Hit Points to the creature.</p>"
      }
     }
    }
