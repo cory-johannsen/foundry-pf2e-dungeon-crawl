@@ -30,7 +30,10 @@ function world({ level = 14, flag = ["false-vitality", "invisibility", "resist-e
   combatant = { id: "c1", name: "Magus", actor, initiative: 20, token: { uuid: "Scene.s.Token.t1" } };
   return stanceItem;
 }
-const stanceEffectDoc = { name: "Stance: Arcane Cascade", toObject: () => ({ name: "Stance: Arcane Cascade", type: "effect", flags: {}, system: { slug: "stance-arcane-cascade", traits: { value: [] }, duration: { unit: "unlimited", value: -1, expiry: null, sustained: false }, rules: [] } }) };
+// #3134: the REAL stance effect (its ChoiceSet carries the damage type; Arcane Cascade is on the reviewed choice list), picked as force.
+const CASCADE = JSON.parse(readFileSync(new URL("./fixtures/arcane-cascade-real.json", import.meta.url), "utf8"));
+const stanceEffectDoc = { name: "Stance: Arcane Cascade", toObject: () => ({ name: "Stance: Arcane Cascade", type: "effect", flags: {}, system: { ...structuredClone(CASCADE.effect.system), slug: "stance-arcane-cascade", traits: { value: [] } } }) };
+const FORCE = { ruleIndex: 0, value: "force", label: "Force" };
 const spellDoc = (slug) => ({ name: REAL.effects[slug].name, toObject: () => structuredClone({ ...REAL.effects[slug], flags: {} }) });
 const shrouds = () => items.filter((i) => i.flags?.[MOD]?.arcaneShroud === true);
 
@@ -52,7 +55,7 @@ afterEach(() => { vi.restoreAllMocks(); delete globalThis.fromUuid; });
 describe("entering Arcane Cascade (#2240)", () => {
   it("creates the stance effect then exactly one Shroud effect, and reports the aftereffect", async () => {
     const st = world();
-    const out = await executeSelfEffectFeat(combatant, { itemId: st.id, kind: "selfEffect" });
+    const out = await executeSelfEffectFeat(combatant, { itemId: st.id, kind: "selfEffect", choice: FORCE });
     expect(out.performed).toBe(true);
     expect(items.some((i) => i.name === "Stance: Arcane Cascade")).toBe(true);
     expect(shrouds().map((i) => i.flags[MOD].arcaneShroudSpell)).toEqual(["false-vitality"]);
@@ -62,37 +65,37 @@ describe("entering Arcane Cascade (#2240)", () => {
   });
   it("level 18 gives False Vitality at rank 4", async () => {
     const st = world({ level: 18 });
-    await executeSelfEffectFeat(combatant, { itemId: st.id, kind: "selfEffect" });
+    await executeSelfEffectFeat(combatant, { itemId: st.id, kind: "selfEffect", choice: FORCE });
     expect(shrouds()[0].system.level.value).toBe(4);
   });
   it("without the feat, or with no flagged choices, only the stance is applied", async () => {
     let st = world({ featPresent: false });
-    expect((await executeSelfEffectFeat(combatant, { itemId: st.id })).performed).toBe(true);
+    expect((await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE })).performed).toBe(true);
     expect(shrouds()).toHaveLength(0);
     st = world({ flag: null }); // (undefined would take the default)
-    const out = await executeSelfEffectFeat(combatant, { itemId: st.id });
+    const out = await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE });
     expect(out.performed).toBe(true);
     expect(shrouds()).toHaveLength(0);
   });
   it("another stance never triggers it", async () => {
     const st = world();
     st.slug = "rage"; st.system.selfEffect.uuid = STANCE_UUID;
-    await executeSelfEffectFeat(combatant, { itemId: st.id });
+    await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE });
     expect(shrouds()).toHaveLength(0);
   });
   it("a failing Shroud creation is logged and the stance still stands", async () => {
     const st = world();
     const create = actor.createEmbeddedDocuments;
     actor.createEmbeddedDocuments = vi.fn(async (t, docs) => { if (docs[0]?.flags?.[MOD]?.arcaneShroud) throw new Error("denied"); return create(t, docs); });
-    const out = await executeSelfEffectFeat(combatant, { itemId: st.id });
+    const out = await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE });
     expect(out.performed).toBe(true);
     expect(items.some((i) => i.name === "Stance: Arcane Cascade")).toBe(true);
     expect(shrouds()).toHaveLength(0);
   });
   it("entering twice does not stack two Shroud effects", async () => {
     const st = world();
-    await executeSelfEffectFeat(combatant, { itemId: st.id });
-    await executeSelfEffectFeat(combatant, { itemId: st.id });
+    await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE });
+    await executeSelfEffectFeat(combatant, { itemId: st.id, choice: FORCE });
     expect(shrouds()).toHaveLength(1);
   });
 });

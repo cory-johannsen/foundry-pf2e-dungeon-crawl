@@ -69,7 +69,20 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "extra elemental damage to Strikes and damaging spells vs creatures weak to that element",
   }),
+  // #3134: Arcane Cascade (Magus stance, 1 action). Its effect's ChoiceSet is the stance's damage type; the AI takes the default,
+  // force ("deal 1 extra force damage"; changing it to a spell's type is an optional "you can" after a spell cast this turn).
+  "arcane-cascade": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze(["force"]),
+    note: "melee Strikes gain the arcane trait and 1 extra force damage (more with Weapon Specialization), resistance to spell damage",
+  }),
 });
+
+/** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */
+export const restrictChoices = (options, config) =>
+  Array.isArray(config?.allowedChoices) ? options.filter((o) => config.allowedChoices.includes(o.value)) : options;
 
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
@@ -217,12 +230,12 @@ export function selectChoice(effectSource, ruleIndex, value) {
  * the effect has no ChoiceSet that would raise a dialog (`legalChoices` is
  * `[]`); otherwise `null`.
  */
-export function applyChoice(effectSource, actor, choice, localize) {
+export function applyChoice(effectSource, actor, choice, localize, config = null) {
   const legal = legalChoices(effectSource, actor, localize);
   if (legal === null) return null;
   if (!choice) return legal.length === 0 ? effectSource : null;
   if (legal.length !== 1) return null;
   const [set] = legal;
-  if (set.ruleIndex !== choice.ruleIndex || !set.options.some((o) => o.value === choice.value)) return null;
+  if (set.ruleIndex !== choice.ruleIndex || !restrictChoices(set.options, config).some((o) => o.value === choice.value)) return null;
   return selectChoice(effectSource, choice.ruleIndex, choice.value);
 }

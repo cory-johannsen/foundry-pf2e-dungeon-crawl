@@ -1,0 +1,231 @@
+{
+ "action": {
+  "name": "Arcane Cascade",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p>You cycle arcane power through your body and weapon using specialized forms, breathing, or footwork. While you're in the stance, your melee Strikes gain the arcane trait (making them magical) and deal 1 extra force damage, and you gain resistance 1 to damage from spells. If you have the @UUID[Compendium.pf2e.classfeatures.Item.Weapon Specialization] class feature, the damage and resistance increase to 2, and if you have @UUID[Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization], they increase to 3.</p>\n<p>If you Cast a Spell and then enter Arcane Cascade on the same turn, you can change the damage from the stance to any one damage type that spell could deal instead of force.</p>"
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Impossible Magic"
+   },
+   "rules": [],
+   "selfEffect": {
+    "name": "Stance: Arcane Cascade",
+    "uuid": "Compendium.pf2e.feat-effects.Item.Stance: Arcane Cascade"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "magus",
+     "stance"
+    ]
+   }
+  }
+ },
+ "effect": {
+  "name": "Stance: Arcane Cascade",
+  "type": "effect",
+  "system": {
+   "description": {
+    "value": "<p>Granted by @UUID[Compendium.pf2e.actionspf2e.Item.Arcane Cascade]</p>\n<p>Your melee Strikes gain the arcane trait and deal 1 extra force damage, and you gain resistance 1 to damage from spells. If you have the @UUID[Compendium.pf2e.classfeatures.Item.Weapon Specialization] class feature, the damage and resistance increase to 2, and if you have @UUID[Compendium.pf2e.classfeatures.Item.Greater Weapon Specialization], they increase to 3.</p>\n<p>If you Cast a Spell and then enter Arcane Cascade on the same turn, you can change the damage from the stance to any one damage type that spell could deal instead of force.</p>"
+   },
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "encounter",
+    "value": -1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Impossible Magic"
+   },
+   "rules": [
+    {
+     "actorFlag": true,
+     "choices": [
+      {
+       "label": "PF2E.SpecificRule.Magus.ArcaneCascade.WeaponDamage",
+       "value": "weapon-damage"
+      },
+      {
+       "label": "PF2E.TraitBludgeoning",
+       "value": "bludgeoning"
+      },
+      {
+       "label": "PF2E.TraitPiercing",
+       "value": "piercing"
+      },
+      {
+       "label": "PF2E.TraitSlashing",
+       "value": "slashing"
+      },
+      {
+       "label": "PF2E.TraitAcid",
+       "value": "acid"
+      },
+      {
+       "label": "PF2E.TraitCold",
+       "value": "cold"
+      },
+      {
+       "label": "PF2E.TraitElectricity",
+       "value": "electricity"
+      },
+      {
+       "label": "PF2E.TraitFire",
+       "value": "fire"
+      },
+      {
+       "label": "PF2E.TraitForce",
+       "value": "force"
+      },
+      {
+       "label": "PF2E.TraitMental",
+       "value": "mental"
+      },
+      {
+       "label": "PF2E.TraitPoison",
+       "value": "poison"
+      },
+      {
+       "label": "PF2E.TraitSonic",
+       "value": "sonic"
+      },
+      {
+       "label": "PF2E.TraitSpirit",
+       "value": "spirit"
+      },
+      {
+       "label": "PF2E.TraitVitality",
+       "value": "vitality"
+      },
+      {
+       "label": "PF2E.TraitVoid",
+       "value": "void"
+      }
+     ],
+     "flag": "stanceArcaneCascade",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.DamageType",
+     "rollOption": "arcane-cascade-damage"
+    },
+    {
+     "definition": [
+      "item:melee"
+     ],
+     "key": "AdjustStrike",
+     "mode": "add",
+     "property": "traits",
+     "value": "arcane"
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "melee-strike-damage",
+     "slug": "arcane-cascade-extra-damage",
+     "value": 1
+    },
+    {
+     "key": "DamageAlteration",
+     "mode": "override",
+     "predicate": [
+      {
+       "not": "arcane-cascade-damage:weapon-damage"
+      }
+     ],
+     "property": "damage-type",
+     "selectors": [
+      "melee-strike-damage"
+     ],
+     "slug": "arcane-cascade-extra-damage",
+     "value": "{item|flags.system.rulesSelections.stanceArcaneCascade}"
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "upgrade",
+     "predicate": [
+      "feature:weapon-specialization"
+     ],
+     "selector": "melee-strike-damage",
+     "slug": "arcane-cascade-extra-damage",
+     "value": 2
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "upgrade",
+     "predicate": [
+      "feature:greater-weapon-specialization"
+     ],
+     "selector": "melee-strike-damage",
+     "slug": "arcane-cascade-extra-damage",
+     "value": 3
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "flags.system.arcaneCascade.damageType",
+     "value": "{item|flags.system.rulesSelections.stanceArcaneCascade}"
+    },
+    {
+     "key": "Resistance",
+     "type": "spells",
+     "value": 1
+    },
+    {
+     "key": "Resistance",
+     "predicate": [
+      "feature:weapon-specialization"
+     ],
+     "type": "spells",
+     "value": 2
+    },
+    {
+     "key": "Resistance",
+     "predicate": [
+      "feature:greater-weapon-specialization"
+     ],
+     "type": "spells",
+     "value": 3
+    },
+    {
+     "events": {
+      "onCreate": true,
+      "onTurnStart": true
+     },
+     "key": "TempHP",
+     "predicate": [
+      "feature:inexorable-iron",
+      "self:weapon:melee",
+      "self:weapon:hands-held:2"
+     ],
+     "value": "max(floor(@actor.level / 2), 1)"
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  }
+ }
+}

@@ -12,23 +12,25 @@ const real = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-
 
 // Action slug -> status. `supported`: reachable by the AI. `deferred`: in
 // scope but not offered, and why.
-const FIVE = {
+const REVIEWED = {
   "unfazed-assessment": { effect: "Effect: Unfazed Assessment", status: "supported" },
   "hunt-runelord": { effect: "Effect: Hunt Runelord", status: "supported" },
   "come-and-get-me": { effect: "Effect: Come and Get Me", status: "supported" },
   "intensified-element-stance": { effect: "Stance: Intensified Element Stance", status: "supported" },
   "divine-weapon": { effect: "Effect: Divine Weapon", status: "supported" },
+  // #3134: the Magus stance, offered with its damage type restricted to force (allowedChoices).
+  "arcane-cascade": { effect: "Stance: Arcane Cascade", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {
-  it("the audit population contains each of the five effects", () => {
+  it("the audit population contains each reviewed effect", () => {
     const names = new Set(audit.rows.map((r) => r.name));
-    for (const { effect } of Object.values(FIVE)) expect(names.has(effect)).toBe(true);
+    for (const { effect } of Object.values(REVIEWED)) expect(names.has(effect)).toBe(true);
   });
 
   it("the reachable set is exactly the supported feats (ratchet: it may only grow by an explicit edit here)", () => {
     const reachable = [...Object.keys(CHOICE_EFFECT_ALLOWLIST), "unfazed-assessment"].sort();
-    const supported = Object.entries(FIVE).filter(([, v]) => v.status === "supported").map(([k]) => k).sort();
+    const supported = Object.entries(REVIEWED).filter(([, v]) => v.status === "supported").map(([k]) => k).sort();
     expect(reachable).toEqual(supported);
     expect(reachable.length).toBeGreaterThanOrEqual(4);
     expect(TARGETED_SELF_EFFECT_ALLOWLIST["unfazed-assessment"].perceptionCheck).toBe(true);
@@ -60,7 +62,7 @@ describe("choice/granted-item effects coverage (#991)", () => {
     }
   });
 
-  it("the reviewed list's population never shrinks below the five effects plus the rest (golden size)", () => {
+  it("the reviewed list's population never shrinks below the reviewed effects plus the rest (golden size)", () => {
     expect(audit.rows.length).toBeGreaterThanOrEqual(195);
   });
 });
