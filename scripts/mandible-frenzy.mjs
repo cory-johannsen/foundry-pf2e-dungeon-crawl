@@ -29,7 +29,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 /** The living enemies in the entry's emanation: opponents with an actor and a token, within the emanation measured
  * edge to edge in squares (the footprint-aware gap, so a Gargantuan creature's edge is the origin) and with a clear
  * line to it. Allies and defeated creatures never count. */
-function enemiesInEmanation(combat, combatant, entry, deps) {
+export function enemiesInEmanation(combat, combatant, entry, deps) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const squares = Math.floor(entry.emanationFeet / gridDistanceFt);

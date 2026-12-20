@@ -119,7 +119,31 @@ export function adjustmentsFor(combat, target, { timed = [], worldTime = worldTi
       (entry.targetActorId != null && entry.targetActorId === actorId);
     if (hit) out.push(entry.adjustment);
   }
+  out.push(...effectAdjustments(target?.actor, worldTime));
   return dedupe(out);
+}
+
+/**
+ * #2746: the adjustments carried by effects on `actor` itself (`flags[MODULE].iwrAdjustments`), e.g. the Strangleroot's Blood Engorged (no
+ * bleed immunity). Derived from the live effects at damage time, so nothing is stored that could go stale: a deleted effect adds nothing, and an
+ * effect whose `bloodEngorged.expiresAtWorldTime` is not above `worldTime` is ignored (its own expiry may not have run yet). Never throws.
+ */
+export function effectAdjustments(actor, worldTime = worldTimeNow()) {
+  const out = [];
+  try {
+    const typed = actor?.itemTypes?.effect;
+    const items = actor?.items;
+    const effects = typed && typeof typed[Symbol.iterator] === "function" ? Array.from(typed)
+      : items && typeof items[Symbol.iterator] === "function" ? Array.from(typeof items.values === "function" ? items.values() : items).filter((i) => i?.type === "effect") : [];
+    for (const effect of effects) {
+      const flags = effect?.flags?.[MODULE_ID];
+      if (!Array.isArray(flags?.iwrAdjustments)) continue;
+      const until = flags.bloodEngorged?.expiresAtWorldTime;
+      if (until != null && !(until > worldTime)) continue;
+      out.push(...flags.iwrAdjustments.filter((a) => a && typeof a === "object"));
+    }
+  } catch { /* unreadable effects: no adjustments */ }
+  return out;
 }
 
 /** Sum over distinct `stackKey` of `amount` for entries of `kind` whose

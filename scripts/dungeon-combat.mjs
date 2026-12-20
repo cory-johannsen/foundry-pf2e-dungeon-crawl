@@ -143,6 +143,8 @@ import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
 import { grantDegreeEffectItem } from "./npc-degree-effect-item.mjs"; // #2449
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
+import { bloodSprayEntries, executeBloodSpray, BLOOD_SPRAY_FAMILY } from "./blood-engorged.mjs"; // #2746
+import { drainRiderDeps } from "./drain-blood-riders.mjs"; // #2746
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
@@ -5110,6 +5112,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const costScaled = await costScaledAreaSaveEntries(combat, combatant, item, actionsRemaining, costScaledDeps());
       if (costScaled) {
         entries.push(...costScaled);
+        continue;
+      }
+      // #2746: the Strangleroot's reviewed Blood Spray is offered only while it is blood engorged and never falls through.
+      const bloodSpray = await bloodSprayEntries(combat, combatant, item, actionsRemaining, costScaledDeps());
+      if (bloodSpray) {
+        entries.push(...bloodSpray);
         continue;
       }
       // #2229: the Giant Ant Army's reviewed Grasping Mandibles and Overwhelm are offered by their own gates and never fall through.
@@ -12811,6 +12819,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (!item) return { performed: false };
   // #2230: a reviewed cost-scaled area save (Mandible Frenzy; mandible-frenzy.mjs re-resolves the entry and the enemies live).
   if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
+  // #2746: the Strangleroot's Blood Spray (blood-engorged.mjs re-resolves the entry, the engorged effect and the enemies live).
+  if (candidate.family === BLOOD_SPRAY_FAMILY) return executeBloodSpray(combat, combatant, candidate, item, costScaledDeps());
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
   if (candidate.family === ARMY_GRAB_FAMILY) return executeArmyGrab(combat, combatant, candidate, item, armyDeps());
   // #2011: Bond with Host or Ward / Peel Away / Fly Free (bond-lifecycle.mjs re-resolves the entry, the host and the record live).
@@ -13502,6 +13512,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     setImmunityUntil: (victim, seconds) => setNpcAbilityImmunityUntil(combat, item.id, victim.id, (globalThis.game?.time?.worldTime ?? 0) + seconds), // #2795: #1817's post-save immunity, recorded for every outcome
     ...mortalReflectionDeps({ combatant, item, effectSource: agentSelfEffectSource }), // #2372: Mortal Reflection (mortal-reflection.mjs): the Speed effect, the copy, the origin traits
     ...smotheringGraspDeps(), // #2371: Smothering Grasp (smothering-grasp.mjs): the Blinded effect, the Remaining Air, the breathes and already-Blinded reads
+    ...drainRiderDeps({ combatant, rollTotal: rollDiceTotal }), // #2746: the Drainberry Bush's berry clusters, the Strangleroot's Blood Engorged, the hourly Drained decrease (drain-blood-riders.mjs)
   };
   if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369
   return afterAttachedDrain(combat, combatant, entry, await (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps)); // #2367, #2738: a landed attached drain marks the attach drained

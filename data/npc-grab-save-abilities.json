@@ -604,7 +604,7 @@
         "The Fortitude save is not a basic save: a success deals no damage; a failure deals the damage and gives Drained 1; a critical failure deals double damage and gives Drained 2 (the ordinary condition, never lowering a higher value).",
         "Every creature the bush holds Grabbed rolls its own save at the resolution (the offer carries one candidate for them all; the executor re-reads the held creatures).",
         "\"At least one living creature\" is the requirement: the offer needs a living held Grabbed creature (undead and constructs are not living, as in #2367).",
-        "\"For every creature damaged this way, a cluster of blood berries immediately grows\" is a GM note naming the count: the text gives the berries no rule."
+        "\"For every creature damaged this way, a cluster of blood berries immediately grows\" (#2746): one cluster is added to the bush's counter (one day lifetime, #2151) for every creature that takes damage; a creature that saves or whose damage is fully resisted adds none. The card names the count."
       ],
       "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: requires at least one living creature Grabbed with one of its vines; every creature it has grabbed rolls Fortitude DC 25: failure (2d8+10) piercing and Drained 1, critical failure double damage and Drained 2. Carried by: Drainberry Bush.",
       "fixture": {
@@ -634,7 +634,7 @@
       "limitations": [
         "No save: the restrained creature takes the bleed damage and becomes Drained 1; the strangleroot regains HP equal to the bleed damage dealt (capped at its missing HP) only when the creature was not already drained.",
         "An already-drained creature takes the damage, its Drained rises by 1 (the value 1 higher than its current) with no healing, and it dies when that reaches 5.",
-        "\"Becomes blood engorged\" is a GM note: the text gives it no rule. \"A creature's drained condition decreases by 1 per hour\" is a GM note: the module has no world-time rule for it (#2746).",
+        "\"Becomes blood engorged\" (#2746): the Strangleroot gets a 1-hour world-time Blood Engorged effect, landed or not, which removes its bleed immunity from damage applied in a combat and enables Blood Spray (data/npc-blood-spray.json). \"A creature's drained condition decreases by 1 per hour\" (#2746): the victim carries a marker effect and the active GM lowers its drained value by 1 per elapsed world-time hour (scripts/drain-decay.mjs).",
         "The ability costs 2 actions."
       ],
       "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: 2 actions; requires a creature Restrained; 3d10 bleed damage and Drained 1 with no save; regains HP equal to the bleed dealt unless the creature was already drained, whose Drained rises by 1 and who dies at Drained 5. Carried by: Strangleroot.",

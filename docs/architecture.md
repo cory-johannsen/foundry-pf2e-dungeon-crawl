@@ -532,6 +532,15 @@ which halves a heal on a cursed creature when the card's item traits (or `item:t
 `module.mjs` from `rollSaveWithReactions` and `applyConditionWithReactions`. `curse-hooks.mjs` (imports the three curse modules) registers `deleteItem` (Doomed
 gone ends the Death Grip curse; the baykok's temporary HP end with their effect), `createItem` (the unrisen GM note) and `pf2e.restForTheNight` (the
 wasting-curse save, which pf2e fires after it has already lowered Drained) through `safeRegister` beside the until-healed pair.
+#2746 adds the Drainberry Bush's and the Strangleroot's Drain Blood riders: `blood-engorged.mjs` (imports `npc-prose-table.mjs`,
+`combat-primitives.mjs`, `mandible-frenzy.mjs`'s now-exported `enemiesInEmanation` and `npc-trample.mjs`, never `dungeon-combat.mjs`) holds the Blood Engorged
+effect (a 1-hour world-time module effect that carries `flags.iwrAdjustments`, which `iwr-adjustments.mjs`'s new `effectAdjustments` reads at damage time so
+deleting the effect restores the bleed immunity), the reviewed Blood Spray table `data/npc-blood-spray.json` (schema `data/schema/npc-blood-spray.schema.json`,
+pinned by `descriptionHash` and the holder's name) and the Blood Spray offer and executor (a `bloodSpray` family `dungeon-combat.mjs` offers beside the cost-scaled
+area save and dispatches in `executeNpcSelfCandidate`, through the same deps bag); `drain-decay.mjs` (no imports) holds the `Drained decays hourly` marker and the
+`updateWorldTime` hook `module.mjs` registers through `safeRegister` beside the until-healed pair; `drain-blood-riders.mjs` (imports `npc-heal-records.mjs`,
+`npc-own-state.mjs`, `npc-prose-table.mjs`, `blood-engorged.mjs` and `drain-decay.mjs`) builds the three deps `npc-drain-variants-apply.mjs` takes
+(`growBerries`, `createEngorged`, `markDrainDecay`), spread into the variant deps in `dungeon-combat.mjs`.
 #2738 adds Attach and the eight attached drains (Blood Drain x6, Drain Water, Drain Fat; `requires: "attachedTo"`, added to `REQUIRES` and
 `BLOOD_DRAIN_REQUIRES`): `attach-record.mjs` (imports `force-hostility.mjs` and `area-move.mjs`) is the record, a Combat flag `attachRecord`
 keyed by the attacher's combatant id (not an entry of the grab record, whose readers all take a Grabbed or Restrained host), with
