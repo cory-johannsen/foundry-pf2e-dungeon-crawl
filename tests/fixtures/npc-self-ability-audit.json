@@ -1,8 +1,8 @@
 {
-  "offeredCount": 234,
-  "notOfferedCount": 510,
+  "offeredCount": 236,
+  "notOfferedCount": 508,
   "familyCounts": {
-    "allyEffectArea": 25,
+    "allyEffectArea": 27,
     "allyEffectSingle": 25,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 68
+    "unmodeledTarget": 66
   },
   "remainder": {
     "ranked": [
@@ -728,7 +728,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
+        "neverOffered": "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable"
       },
       {
         "ability": "Call to Halt",
@@ -1490,7 +1490,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
+        "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model"
       },
       {
         "ability": "Lonely Dirge",
@@ -1595,13 +1595,6 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "No Quarter!",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Noxious Exhalation",
@@ -1789,7 +1782,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
+        "neverOffered": "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus"
       },
       {
         "ability": "Recovery",
@@ -1817,13 +1810,6 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1761
-      },
-      {
-        "ability": "Reminder of Doom",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Repair Ley Pylon",
@@ -2028,7 +2014,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
+        "neverOffered": "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered"
       },
       {
         "ability": "Soul Crush",
@@ -2396,7 +2382,9 @@
       1700
     ],
     "Bully's Rage": 2833,
-    "Call to Action": 1758,
+    "Call to Action": {
+      "neverOffered": "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable"
+    },
     "Call to Halt": 1761,
     "Catchy Slogan": 1762,
     "Challenge Foe": 1760,
@@ -2522,7 +2510,9 @@
     "Living Shield": {
       "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
     },
-    "Living Shields": 1758,
+    "Living Shields": {
+      "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model"
+    },
     "Magnificent…!": 1760,
     "Mark for Death": {
       "neverOffered": "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
@@ -2540,7 +2530,6 @@
     "Necrotic Infusion": {
       "neverOffered": "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module"
     },
-    "No Quarter!": 1758,
     "Obvious Flattery": {
       "neverOffered": "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)"
     },
@@ -2577,7 +2566,9 @@
       "neverOffered": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
     },
     "Rebuild": 1744,
-    "Recount Epic": 1758,
+    "Recount Epic": {
+      "neverOffered": "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus"
+    },
     "Recovery": {
       "neverOffered": "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against"
     },
@@ -2585,7 +2576,6 @@
       "neverOffered": "requires 'has a face' (a unique creature state)"
     },
     "Remember, You're Under Oath": 1761,
-    "Reminder of Doom": 1758,
     "Repair Ley Pylon": {
       "neverOffered": "heals a ley pylon at 0 HP (an adventure object), once per pylon"
     },
@@ -2631,7 +2621,9 @@
     "Soak Cap": {
       "neverOffered": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied"
     },
-    "Song of the Skies": 1758,
+    "Song of the Skies": {
+      "neverOffered": "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered"
+    },
     "Soul Crush": {
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
     },
@@ -4680,10 +4672,8 @@
     {
       "creature": "Thresholder Mystic",
       "ability": "Reminder of Doom",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Troll Guard",
@@ -7654,10 +7644,8 @@
     {
       "creature": "Naiad Commander",
       "ability": "No Quarter!",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 20 ft (): effect"
     },
     {
       "creature": "Naiad Raider",
