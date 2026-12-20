@@ -31,7 +31,8 @@ const CORE_PACKS = new Set(["pathfinder-monster-core", "pathfinder-monster-core-
 /**
  * The actors whose actions the slice holds: npc, and hazard (the vocabulary builders serve both, #1966: a crowd, a
  * haunt or a ship is a hazard in pf2e 8.7.2 and was an npc in 8.5.0). Characters (Amiri, Ekundayo) are player
- * sheets in 8.7.2 and get no NPC turn.
+ * sheets in 8.7.2 and get no NPC turn. Amiri's Rage row (8.5.0 npc) is dropped on purpose and stays dropped: do not
+ * widen this set to characters (dispatcher ruling on #3225).
  */
 export const SLICE_ACTOR_TYPES = new Set(["npc", "hazard"]);
 const SLICE_URL = new URL("../tests/fixtures/npc-self-ability-slice.json", import.meta.url);

@@ -90,7 +90,7 @@
         "creatureCount": 5,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "neverOffered": "not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
+        "neverOffered": "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
       },
       {
         "ability": "Blood Frenzy",
@@ -2533,7 +2533,7 @@
     "Living Shields": 1758,
     "Magnificent…!": 1760,
     "Mark for Death": {
-      "neverOffered": "not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
+      "neverOffered": "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
     },
     "Medical Malpractice": 1760,
     "Mend Soul": 1759,
