@@ -453,6 +453,37 @@
         "cost": 2,
         "descriptionHash": "0a1c3f8f11d632"
       }
+    },
+    {
+      "key": "ally-area|call-dancers",
+      "name": "Call Dancers",
+      "descriptionHash": "0141a581c5d7db",
+      "cost": 2,
+      "distanceFeet": "scene",
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "nameMatches",
+          "value": [
+            "Dancing Night Parade",
+            "vf59nmtYaF0se9Ui"
+          ]
+        },
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "heal": {
+        "formula": "30",
+        "includeSelf": false,
+        "ignoreImmunity": true
+      },
+      "reviewer": "#3142 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json, Laruhao, level 19): 2 actions, auditory healing: 'Laruhao sends out a pulse of inviting melody that calls more yokai from the ether, restoring @Damage[30[healing]] Hit Points to the dancing night parade.' The one benefit is the 30 healing (heal formula 30, ignoreImmunity like Healing Pulse; the item links no effect); Laruhao is not part of the parade (includeSelf false). The parade is the Dancing Night Parade troop (fists-of-the-ruby-phoenix-bestiary, actor vf59nmtYaF0se9Ui, system.slug null), matched by name and by compendium actor id (nameMatches reads name, slug, system.slug and the compendium source's last segment, so a renamed copy still matches; #1967, #2468). OWNER REVIEW 1 (the auditory trait, not a reading): the pf2e trait text 'A spell or effect with the auditory trait has its effect only if the target can hear it' and Deafened's 'You are immune to auditory effects while deafened' (8.7.2) ground the notDeafened filter; a deaf parade is not healed. OWNER REVIEW 2 (a deviation from the text): the text gives no range, so distanceFeet is 'scene' (the Commanding Shout and Stoke the Fervent precedent): every hearing parade on the scene is healed with no distance or line of sight measured. NAMED LIMITS: (a) a defeated parade is never a target (the resolver skips defeated combatants); (b) the heal never passes maximum HP (pf2e's applyDamage clamps); (c) a parade at full HP is not offered a heal (#3168).",
+      "fixture": {
+        "name": "Call Dancers",
+        "cost": 2,
+        "descriptionHash": "0141a581c5d7db"
+      }
     }
   ]
 }

@@ -33,6 +33,7 @@ import { soulEntryFor } from "../scripts/consume-soul.mjs"; // #2832
 import { ongoingEntryFor } from "../scripts/npc-ongoing-effects.mjs"; // #2381
 import { endedByEntryFor } from "../scripts/npc-ended-by.mjs"; // #2382
 import { areaDegreeEntryFor } from "../scripts/npc-area-degree.mjs"; // #2846
+import { LEFT_OUT as AREA_LEFT_OUT } from "../scripts/npc-ally-area-table.mjs"; // #3142
 import { NEVER_OFFERED_REQUIREMENT_ABILITIES, LEFT_OUT_CORPSE_ABILITIES, neverOfferedRecord } from "../scripts/npc-corpse-table.mjs"; // #3041
 
 const PARSERS = {
@@ -138,8 +139,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
   // Cleansing Earth is left out (its terrain half needs #2740's zones) and owned by its own ticket.
   K: Object.freeze({ owner: 3094, abilities: Object.freeze(["Cleansing Earth"]) }),
-  // #3142: left out of the ally-area table (#1946): the two-creature adjacency a one-time check cannot hold (Call Dancers is in the map below).
-  L: Object.freeze({ owner: 3142, abilities: Object.freeze(["Body Shield"]) }),
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
@@ -246,7 +245,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Silver Sustenance": 1744,
   "Water Healing": 1744,
   "Artificer's Command": 1759,
-  "Call Dancers": 3142, // #3142: left out of the ally-area table (#1946), the group cannot be identified
   "Claim Corpse": [1674, 1685],
   "Bully the Departed": [1671, 1700],
   "Shadow Rapier": 1700,
@@ -261,6 +259,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // Canker Cultist's; the other texts (the four of #3041 included) are modeled.
   ...Object.fromEntries(NEVER_OFFERED_REQUIREMENT_ABILITIES.filter((x) => x.ability !== "Drink Blood").map((x) => [x.ability, Object.freeze({ neverOffered: x.reason })])),
   "Consume Flesh": Object.freeze({ neverOffered: LEFT_OUT_CORPSE_ABILITIES.find((x) => x.actor === "Canker Cultist").reason }),
+  // #3142: Body Shield (Favored Thrall) is reviewed and never offered; the reason is the ally-area table's LEFT_OUT row (one source of truth).
+  "Body Shield": Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === "Body Shield").reason }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser

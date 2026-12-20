@@ -1,8 +1,8 @@
 {
-  "offeredCount": 228,
-  "notOfferedCount": 483,
+  "offeredCount": 229,
+  "notOfferedCount": 482,
   "familyCounts": {
-    "allyEffectArea": 24,
+    "allyEffectArea": 25,
     "allyEffectSingle": 21,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -27,7 +27,7 @@
     "multiStep": 1,
     "notSelfBuff": 94,
     "requirementPredicate": 39,
-    "selfEffectOutsideGrammar": 6,
+    "selfEffectOutsideGrammar": 5,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 66
@@ -621,7 +621,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 3142
+        "neverOffered": "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure"
       },
       {
         "ability": "Body Spout",
@@ -688,13 +688,6 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 2833
-      },
-      {
-        "ability": "Call Dancers",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 3142
       },
       {
         "ability": "Call to Action",
@@ -2247,7 +2240,9 @@
     "Blood Drain": 1684,
     "Blood Soak": 2088,
     "Bloodletting": 2088,
-    "Body Shield": 3142,
+    "Body Shield": {
+      "neverOffered": "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure"
+    },
     "Bodyguard's Defense": 1759,
     "Bond in Light": 1759,
     "Bound in Death": 1759,
@@ -2256,7 +2251,6 @@
       1700
     ],
     "Bully's Rage": 2833,
-    "Call Dancers": 3142,
     "Call to Action": 1758,
     "Call to Halt": 1761,
     "Carrion Eater": 1685,
@@ -3798,10 +3792,8 @@
     {
       "creature": "Laruhao",
       "ability": "Call Dancers",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "allyEffectArea",
+      "summary": "heals 0 allies within scene ft for 30 HP, even those normally immune to the damage"
     },
     {
       "creature": "Nai Yan Fei",

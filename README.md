@@ -610,7 +610,9 @@ use **Prepare Fangs** (2 actions): "For 1 round, all daggers wielded by the oppr
 additional 4 poison damage" (3 for the enforcer, 2 for the usurper). The module gives `Effect: Prepare Fangs` to the user and every ally
 within 30 feet, with its counter set to the number the creature's own text names. The text's flavor line speaks of "Aspis allies"; the
 mechanical sentence (every ally within 30 feet) is followed. The effect ends with the encounter. The table fields are `hasAuraEffect`
-(a filter) and `badge`. Cleansing Earth (terrain half, ticket #3094), Body Shield and Call Dancers are not modelled.
+(a filter) and `badge`. Cleansing Earth (terrain half, ticket #3094) is not modelled.
+
+**Laruhao** (Fists of the Ruby Phoenix, level 19) can use **Call Dancers** (#3142; 2 actions; auditory, healing): "restoring 30 Hit Points to the dancing night parade." The module heals each allied **Dancing Night Parade** 30 Hit Points (never above its maximum), and not Laruhao herself. A parade is matched by its name or its compendium actor id, so a renamed copy still counts; a deafened parade (the auditory trait) and a defeated one are skipped, and the ability is not offered while every parade is at full Hit Points. The text gives no range, so it reaches every hearing parade on the scene (no distance or line of sight is measured). **Body Shield** (the Favored Thrall) stays never offered: it is a Stride that must end next to Ilnaphrae or Xarbaene, then a +1 circumstance bonus to AC for the vampires adjacent at that moment, which no module family does.
 
 ### Regions for AI spell casts (#2115)
 

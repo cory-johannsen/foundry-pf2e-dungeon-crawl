@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 20 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(20); // #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
+  it("holds the 21 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(21); // #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Prepare Fangs": 3, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Prepare Fangs": 3, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -63,7 +63,7 @@ describe("the shipped table", () => {
       expect(hits, f.actors.join()).toHaveLength(1);
       expect(allyAreaEntryFor(f.item, entries)).toBe(hits[0]);
       expect(hits[0].cost, f.actors.join()).toBe(f.item.system.actions.value);
-      const changed = textOf(f).replace(/\b(gains?|granting|restores|bonus|within|until|for|allies|allied|Good|each)\b/, "XXX");
+      const changed = textOf(f).replace(/\b(gains?|granting|restores|restoring|bonus|within|until|for|allies|allied|Good|each)\b/, "XXX");
       expect(changed, f.actors.join()).not.toBe(textOf(f));
       expect(allyAreaEntryFor(withText(f, changed), entries), f.actors.join()).toBeNull();
       expect(allyAreaEntryFor({ ...f.item, name: `${f.name}!` }, entries)).toBeNull();
@@ -103,6 +103,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "0cb5e6addc24ed": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Oppressor, +4
     "0a1c3f8f11d632": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Usurper, +2
     "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
+    "0141a581c5d7db": { name: "Call Dancers", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Dancing Night Parade", "vf59nmtYaF0se9Ui"] }, { type: "notDeafened" }], effect: undefined, cost: 2 }, // #3142
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -138,6 +139,12 @@ describe("radius, subject and filters equal the item's own text", () => {
       if (e.descriptionHash === "0c3868cf5ad899") {
         // #1946: "Each ally affected by inspiring aura": the Standard Bearer is not its own ally (the aura text names "the standard bearer and each ally"; this one only the allies)
         expect(t).toMatch(/Each ally affected by inspiring aura gains 10 temporary Hit Points/);
+        expect(e.includeSelf).toBe(false);
+        continue;
+      }
+      if (e.descriptionHash === "0141a581c5d7db") {
+        // #3142: "restoring 30 Hit Points to the dancing night parade": the parade only, never Laruhao herself
+        expect(t).toMatch(/restoring .*Hit Points to the dancing night parade/);
         expect(e.includeSelf).toBe(false);
         continue;
       }
@@ -255,7 +262,7 @@ describe("the linked effects carry every benefit the text names (the completenes
   });
   it("only Inspired Recitation and Healing Pulse carry extras", () => {
     expect(entries.filter((e) => e.immunityWindow).map((e) => e.name).sort()).toEqual(["Healing Pulse", "Inspired Recitation"]);
-    expect(entries.filter((e) => e.heal).map((e) => e.name)).toEqual(["Healing Pulse"]);
+    expect(entries.filter((e) => e.heal).map((e) => e.name).sort()).toEqual(["Call Dancers", "Healing Pulse"]); // #3142: Call Dancers heals 30 and links no effect
     expect(entries.filter((e) => e.restrictedExtra).map((e) => e.name)).toEqual(["Chaotic Spawning"]);
   });
 });
@@ -280,7 +287,7 @@ describe("the real traits the filters read (8.7.2)", () => {
 
 describe("the left-out texts", () => {
   const names = ["No Quarter!", "Reminder of Doom", "Call to Action", "Recount Epic"];
-  const noSlice = ["Cleansing Earth", "Body Shield", "Call Dancers"]; // #1946: recorded as left out with a reason; no text in the slice
+  const noSlice = ["Cleansing Earth", "Body Shield"]; // #1946: recorded as left out with a reason; no text in the slice (#3142: Body Shield's real item is in slice.neverOffered)
   it("are listed with a reason naming the missing part and never have an entry", () => {
     expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names, ...noSlice].sort());
     for (const n of noSlice) expect(entries.some((e) => e.name === n), n).toBe(false);
