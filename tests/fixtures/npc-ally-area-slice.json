@@ -670,6 +670,75 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "No Quarter!",
+   "descriptionHash": "17d4edc20cf0d2",
+   "actors": [
+    "Naiad Commander"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Quarter!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The naiad commander orders their allies to fight without mercy All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Reminder of Doom",
+   "descriptionHash": "1f22575e032650",
+   "actors": [
+    "Thresholder Mystic"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Reminder of Doom",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The mystic reminds their allies of the punishments awaiting those who fail Yog-Sothoth. The mystic and their allies within @Template[emanation|distance:60]{60 feet} gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reminder of Doom]</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -833,40 +902,6 @@
    }
   },
   {
-   "pack": "pfs-season-7-bestiary",
-   "name": "No Quarter!",
-   "descriptionHash": "17d4edc20cf0d2",
-   "actors": [
-    "Naiad Commander"
-   ],
-   "item": {
-    "type": "action",
-    "name": "No Quarter!",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "auditory",
-       "concentrate",
-       "emotion",
-       "linguistic",
-       "mental"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The naiad commander orders their allies to fight without mercy All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
-     }
-    }
-   }
-  },
-  {
    "pack": "gatewalkers-bestiary",
    "name": "No Quarter!",
    "descriptionHash": "1aa15ab783c1f4",
@@ -930,41 +965,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The raelis recounts a tale to inspire their allies to heroic feats. For the next minute, all allied creatures who heard the epic gain a +1 circumstance bonus to Acrobatics, Athletics, and Performance checks.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Recount Epic]</p>"
-     }
-    }
-   }
-  },
-  {
-   "pack": "kingmaker-bestiary",
-   "name": "Reminder of Doom",
-   "descriptionHash": "1f22575e032650",
-   "actors": [
-    "Thresholder Mystic"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Reminder of Doom",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "rarity": "common",
-      "value": [
-       "auditory",
-       "concentrate",
-       "emotion",
-       "linguistic",
-       "mental"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The mystic reminds their allies of the punishments awaiting those who fail Yog-Sothoth. The mystic and their allies within @Template[emanation|distance:60]{60 feet} gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reminder of Doom]</p>"
      }
     }
    }

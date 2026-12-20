@@ -654,6 +654,26 @@ An AI **Grand Inquisitor** (NPC Core, level 15) can use **I Am the Law!** (2 act
 - **Bark Orders** goes to every hearing AI ally of any level that has no foe in its reach: it takes a 5-foot **Step** toward the nearest foe (Step needs a land Speed of at least 10 feet and triggers no reactions; the module walks it as a one-square move, so a square that costs more than one square of movement is not entered). An ally with a foe already in reach, a Speed under 10 feet, or no room to Step declines and keeps its reaction. The text names no distance, so none is measured (every hearing ally on the scene is a candidate). An ally with no melee Strike counts a foe in an adjacent square as "in reach".
 - **Artificer's Command** (Ulistul, level 11; a free action, once per round) gives one **construct** within 60 feet that **can perceive her** and has a **lower level** than hers the +1 status bonus to attack rolls, damage rolls and saving throws until the start of her next turn. "Perceive" is any sense, as in PF2e: a construct with no line of sight to her, a Deafened one and a Blinded one still perceive her; one that is both Blinded and Deafened, or that the module's stealth detection has as undetected or unnoticed, does not. The 60 feet is the only distance limit (the module has no imprecise-sense range).
 
+### No Quarter! and Reminder of Doom: `expiry: "turn-end"` (#3044)
+
+An AI **Naiad Commander** can use **No Quarter!** (1 action): every ally of equal or lower level within 20 feet (not the commander)
+gains the compendium's `Effect: No Quarter!`, +1 status to attack and damage rolls. A **Thresholder Mystic** can use **Reminder of
+Doom** (1 action): the mystic and every ally within 60 feet gain `Effect: Reminder of Doom`, +2 status to attack and damage rolls.
+Both texts say "until the end of the ... next turn" while their compendium effects expire at the *start* of the next turn (one turn
+short), so the two reviewed rows in `data/npc-ally-area-effects.json` carry the new optional field `expiry: "turn-end"` (the only legal
+value): the module creates each effect with `system.duration.expiry` set to `turn-end` (the value and unit stay the effect's own,
+1 round). An entry without `expiry` creates exactly the effect it always did (Dire Warning's own effect already ends at turn end;
+Battle Cry's at turn start).
+
+- **Reading (owner review):** both actions are auditory and linguistic, so the rows carry the table's usual `hears` filter
+  (`understand: true`): an ally that cannot hear the user or shares no language with it is not affected (the same as Dire Warning).
+  Emotion and mental immunity is read live per ally. The Ship Captain's and Captain Fraez's other **No Quarter!** texts keep the
+  regex parser.
+- **Never offered (reviewed, in `LEFT_OUT`):** **Song of the Skies** (its effect gives only a fly speed of 60 feet; Unfettered
+  Movement and the off-guard-when-airborne benefit are missing) and **Living Shields** (its effect has no rules,
+  so the +2 AC is missing, and the Archon's Aegis substitution has no model), as well as **Call to Action** and **Recount Epic**.
+- **Not verified live:** that the end-of-turn expiry lasts through the user's next turn needs a live check.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,
