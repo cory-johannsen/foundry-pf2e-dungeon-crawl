@@ -73,11 +73,11 @@ describe("Quasit and Barrow Quasit Change Shape entries (#1931)", () => {
 
   it("Speeds from the Quasit's own 15, fly 35: Toad is 5 with no fly, Wolf 40 + climb 10 with no fly, Bat fly 30", () => {
     const own = actorSpeedsOf({ system: { attributes: { speed: { value: 15, otherSpeeds: [{ type: "fly", value: 35 }] } } } });
-    const deltas = (slug) => formSpeedRules(own, form(quasit, slug).speeds).map((r) => `${r.key}:${r.selector}:${r.value}`);
-    expect(deltas("bat")).toEqual(["FlatModifier:fly-speed:-5"]);
-    expect(deltas("centipede")).toEqual(["FlatModifier:land-speed:-5", "FlatModifier:fly-speed:-35", "BaseSpeed:climb:10"]);
-    expect(deltas("toad")).toEqual(["FlatModifier:land-speed:-10", "FlatModifier:fly-speed:-35"]);
-    expect(deltas("wolf")).toEqual(["BaseSpeed:land:40", "FlatModifier:fly-speed:-35", "BaseSpeed:climb:10"]);
+    const deltas = (slug) => formSpeedRules(own, form(quasit, slug).speeds).map((r) => `${r.key}:${r.selector}:${r.value}${r.force ? ":force" : ""}`);
+    expect(deltas("bat")).toEqual(["BaseSpeed:fly:30:force"]);
+    expect(deltas("centipede")).toEqual(["BaseSpeed:land:10:force", "BaseSpeed:fly:0:force", "BaseSpeed:climb:10"]);
+    expect(deltas("toad")).toEqual(["BaseSpeed:land:5:force", "BaseSpeed:fly:0:force"]);
+    expect(deltas("wolf")).toEqual(["BaseSpeed:land:40", "BaseSpeed:fly:0:force", "BaseSpeed:climb:10"]);
   });
 
   it("every form expands to a valid single-form step", () => {
