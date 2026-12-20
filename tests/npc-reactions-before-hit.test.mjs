@@ -185,6 +185,29 @@ describe("#1887 Retract Body through the real collector and policy", () => {
     const s = setup(dragonTurtle());
     expect(decideAcBonus(collect(s), ctxFor({ total: 16, dc: 15 })).option.def.id).toBe("shell-block");
   });
+
+  // #1887 verification: the pack text is "targets it with a melee attack ... +2 circumstance bonus to its AC against the
+  // triggering attack" (a pre-roll trigger), so announcing before the Strike is text-correct. Once the roll is known the
+  // policy takes it only when the +2 turns a hit into a miss, and it is spent exactly once.
+  it("Shell Block policy: a hit the +2 turns into a miss yes; a hit it cannot change, a critical hit beyond +2 and a miss no", () => {
+    const run = (o) => { const [c] = collect(setup(dragonTurtle()), o); return c.def.policy(c.ctx); };
+    expect(run({ total: 16, dc: 15 })).toBe(true);
+    expect(run({ total: 17, dc: 15 })).toBe(false);
+    expect(run({ total: 30, dc: 15, outcome: "criticalSuccess" })).toBe(false);
+    expect(run({ total: 10, dc: 15, outcome: "failure" })).toBe(false);
+    expect(decideAcBonus(collect(setup(dragonTurtle())), ctxFor({ total: 17, dc: 15 }))).toBeFalsy();
+  });
+
+  it("Shell Block through executeAcBonusReaction is spent exactly once and the attack is recorded as a miss", async () => {
+    const s = setup(dragonTurtle());
+    const options = collect(s);
+    const decision = decideAcBonus(options, ctxFor({ total: 16, dc: 15 }));
+    expect(decision.option.def.id).toBe("shell-block");
+    const result = await executeAcBonusReaction(s.combat, options[0], s.attacker, null, { attackMessageId: "m1" });
+    expect(result.turnedToMiss).toBe(true);
+    expect(s.combat.flags.reactionUsed).toEqual({ reactor: 1 });
+    expect(s.combat.flags.reactionAttackMisses.m1).toMatchObject({ reactorId: "reactor", defId: "shell-block" });
+  });
 });
 
 describe("#1887 a reaction that triggers on a hit is never spent before the roll", () => {
