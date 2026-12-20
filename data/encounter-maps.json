@@ -5054,6 +5054,38 @@
       "environments": [
         "plains",
         "mountain"
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [21.5, 2.0],
+            [23.75, 1.5],
+            [25.5, 2.0],
+            [26.5, 4.0],
+            [26.5, 5.75],
+            [25.0, 6.75],
+            [22.75, 7.0],
+            [21.25, 5.75],
+            [21.0, 4.0]
+          ],
+          "note": "Rubble inside the ruined tower"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [17.25, 3.0],
+            [19.75, 2.75],
+            [20.0, 4.75],
+            [19.5, 7.0],
+            [21.0, 7.75],
+            [22.25, 9.25],
+            [20.75, 9.25],
+            [19.0, 7.5],
+            [17.75, 5.75]
+          ],
+          "note": "Fallen masonry west of the tower"
+        }
       ]
     },
     {
@@ -5062,6 +5094,58 @@
       "file": "assets/encounter-maps/snowfield.webp",
       "environments": [
         "arctic"
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [18.5, 2.75],
+            [21.0, 1.75],
+            [24.0, 1.75],
+            [25.75, 2.75],
+            [26.0, 4.5],
+            [25.0, 6.0],
+            [22.75, 7.25],
+            [20.75, 7.75],
+            [18.5, 6.5],
+            [18.25, 4.5]
+          ],
+          "note": "Cracked ice, frozen pond"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [5.0, 5.5],
+            [6.5, 3.25],
+            [8.0, 3.0],
+            [8.75, 5.5],
+            [7.0, 6.5]
+          ],
+          "note": "Cracked ice, north-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [5.75, 10.0],
+            [6.75, 9.25],
+            [7.75, 11.0],
+            [8.5, 12.25],
+            [6.5, 11.75]
+          ],
+          "note": "Cracked ice, south-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [22.0, 11.75],
+            [23.75, 10.25],
+            [25.5, 9.75],
+            [26.75, 10.25],
+            [25.5, 11.75],
+            [23.75, 12.75]
+          ],
+          "note": "Cracked ice, east"
+        }
       ]
     },
     {
@@ -5070,6 +5154,39 @@
       "file": "assets/encounter-maps/forest-stream-log.webp",
       "environments": [
         "forest"
+      ],
+      "terrainZones": [
+        {
+          "kind": "water",
+          "depth": "shallow",
+          "points": [
+            [0.0, 13.25],
+            [3.5, 11.75],
+            [7.25, 10.25],
+            [10.5, 8.75],
+            [13.0, 6.75],
+            [15.5, 6.0],
+            [17.5, 4.5],
+            [19.25, 3.0],
+            [22.25, 1.75],
+            [24.5, 1.0],
+            [25.75, 0.0],
+            [30.0, 0.0],
+            [30.0, 1.25],
+            [27.0, 3.25],
+            [23.5, 4.75],
+            [21.5, 6.5],
+            [18.5, 7.5],
+            [17.5, 9.0],
+            [15.25, 11.0],
+            [13.5, 12.25],
+            [10.0, 13.25],
+            [7.5, 14.75],
+            [5.0, 16.0],
+            [0.0, 16.0]
+          ],
+          "note": "Forest stream (the stones show through the water, so shallow)"
+        }
       ]
     },
     {

@@ -80,3 +80,17 @@ describe("batch 4: farmyard, coastal-cliff-road, crossroads-wagon, river-ford", 
     expect(byId("river-ford").terrainZones[0].depth).toBe("shallow");
   });
 });
+
+describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-plateau", () => {
+  it("the tower's rubble and the fallen masonry are difficult, the snowfield's four cracked-ice patches are difficult", () => {
+    expect(kinds("ruined-tower-hill")).toEqual(["difficult", "difficult"]);
+    expect(kinds("snowfield")).toEqual(["difficult", "difficult", "difficult", "difficult"]);
+  });
+  it("the forest stream is one shallow-water zone", () => {
+    expect(kinds("forest-stream-log")).toEqual(["water"]);
+    expect(byId("forest-stream-log").terrainZones[0].depth).toBe("shallow");
+  });
+  it("the elemental plateau's lava, sand and ice are not terrain kinds here, so it carries no zones", () => {
+    expect(byId("elemental-plateau").terrainZones).toEqual([]);
+  });
+});
