@@ -27,3 +27,15 @@ describe("batch 0: alpine-meadow-tarn", () => {
     expect(f).toHaveLength(7);
   });
 });
+
+describe("batch 1: summit-plateau, desert-basin, crystal-cavern-stream, druid-stone-clearing", () => {
+  it("the cavern stream and pool is water, the clearing's ferns are difficult", () => {
+    expect(kinds("crystal-cavern-stream")).toEqual(["water"]);
+    expect(byId("crystal-cavern-stream").terrainZones[0].depth).toBe("shallow");
+    expect(kinds("druid-stone-clearing")).toEqual(["difficult", "difficult"]);
+  });
+  it("the plateau and the dry basin show no difficult ground or water in the art, so carry none", () => {
+    expect(byId("summit-plateau").terrainZones).toEqual([]);
+    expect(byId("desert-basin").terrainZones).toEqual([]);
+  });
+});
