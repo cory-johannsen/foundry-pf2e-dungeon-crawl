@@ -58,9 +58,9 @@ Fixtures in Task 1 write both declaration files with this shape into a temp tree
 - Test: `tests/creature-art.test.mjs`, `tests/creature-art-layout.test.mjs`, `tests/creature-art-assets.test.mjs` (existing; must still pass)
 
 - [x] **Step 1:** With a throwaway script in the scratchpad (not committed): for each entry whose `docId` is absent from its named pack under `~/pf2e-data/packs/pf2e`, find the same `docId` in the other packs and print `id | old pack | new pack`; for a docId found nowhere (expected: Erinys `ETNlci6VnSthx5V6`), find the creature by exact `name` in all packs and print it. Expected: 39 moved (most to `feybound-bestiary`, some to `lost-omens-bestiary`) and one missing. Paste the table on #2676.
-- [ ] **Step 2:** Apply it: set each moved entry's `pack` to `pf2e.<new pack>`; Erinys gets `pack: "pf2e.lost-omens-bestiary"` and `docId: "KrxJlsL2iG1cuaYq"` after confirming the 8.7.2 document's name is `Erinys` and its level matches the entry's. Anything the table cannot place (name found in several packs, or none) stops the task and goes to the dispatcher; do not guess. Keep the file's formatting (diff touches only those lines).
-- [ ] **Step 3:** Run `git diff --stat data/creature-art.json` (expected 40 entries changed, about 41 changed lines for the docId), then the three existing creature-art tests and `node tools/check-creature-art-pack.mjs` (expected: reports the pack lagging, 40 stale entries; exit 0 without `--strict`).
-- [ ] **Step 4: Commit** `fix(#2676): re-point 40 creature-art entries to their 8.7.2 packs`.
+- [x] **Step 2:** Apply it: set each moved entry's `pack` to `pf2e.<new pack>`; Erinys gets `pack: "pf2e.lost-omens-bestiary"` and `docId: "KrxJlsL2iG1cuaYq"` after confirming the 8.7.2 document's name is `Erinys` and its level matches the entry's. Anything the table cannot place (name found in several packs, or none) stops the task and goes to the dispatcher; do not guess. Keep the file's formatting (diff touches only those lines).
+- [x] **Step 3:** Run `git diff --stat data/creature-art.json` (expected 40 entries changed, about 41 changed lines for the docId), then the three existing creature-art tests and `node tools/check-creature-art-pack.mjs` (expected: reports the pack lagging, 40 stale entries; exit 0 without `--strict`).
+- [x] **Step 4: Commit** `fix(#2676): re-point 40 creature-art entries to their 8.7.2 packs`.
 
 ### Task 3: The guard test and the real-build proof
 
