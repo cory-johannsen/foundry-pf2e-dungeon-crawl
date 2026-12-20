@@ -90,7 +90,8 @@ export function kineticState(actor, opts = {}) {
     const gate = bySlug.get(KINETIC_SLUGS.gate);
     const fromItems = KINETIC_ELEMENTS.filter((el) => bySlug.has(KINETIC_SLUGS.elementGates[el]));
     const flagged = actor?.flags?.pf2e?.kineticist?.elements ?? actor?.flags?.system?.kineticist?.elements;
-    const flaggedElements = Array.isArray(flagged) ? flagged.filter((el) => KINETIC_ELEMENTS.includes(el)) : [];
+    // #3014: live the flag is an Array of { label, value } objects (pf2e's prepared flag); a plain string is accepted too.
+    const flaggedElements = Array.isArray(flagged) ? flagged.map((el) => (typeof el === "string" ? el : el?.value)).filter((el) => KINETIC_ELEMENTS.includes(el)) : [];
     const elements = KINETIC_ELEMENTS.filter((el) => fromItems.includes(el) || flaggedElements.includes(el));
     if (!gate || !elements.length) return { ...NOT_KINETICIST, junctionElements: [] };
 
