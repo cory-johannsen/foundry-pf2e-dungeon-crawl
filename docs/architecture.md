@@ -2186,6 +2186,7 @@ graph LR
     scripts_placement_mjs["placement.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
+    scripts_spell_cast_sounds_mjs["spell-cast-sounds.mjs"]
   end
   subgraph "Run state & UI"
     scripts_ai_action_digest_mjs["ai-action-digest.mjs"]
@@ -3545,6 +3546,7 @@ graph LR
   scripts_human_combat_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_human_combat_sounds_mjs --> scripts_sound_slots_mjs
   scripts_human_combat_sounds_mjs --> scripts_npc_own_event_mjs
+  scripts_human_combat_sounds_mjs --> scripts_spell_cast_sounds_mjs
   scripts_icy_protection_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_icy_protection_mjs --> scripts_force_hostility_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
@@ -4206,6 +4208,7 @@ graph LR
   scripts_sound_mimicry_mjs --> scripts_npc_prose_table_mjs
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
+  scripts_sound_slots_mjs --> scripts_spell_cast_sounds_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
