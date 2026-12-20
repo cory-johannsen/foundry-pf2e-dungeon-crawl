@@ -521,6 +521,61 @@
         "cost": 0,
         "descriptionHash": "1f55a51ae5ee7d"
       }
+    },
+    {
+      "key": "ally-single|bodyguards-defense",
+      "name": "Bodyguard's Defense",
+      "descriptionHash": "0e6e84f1cccbde",
+      "cost": 1,
+      "rangeFeet": 5,
+      "targetFilter": "creature",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.IfUod2VxNmZMGGPq",
+      "endsWhenNotAdjacent": true,
+      "note": "until the start of the bodyguard's next turn, or until the ally is no longer adjacent, whichever comes first",
+      "reviewer": "#3042 worker, read against the real pf2e 8.7.2 item text (pathfinder-npc-core/mercenary/bodyguard.json; the Veteran Bodyguard and Master Bodyguard of pfs-season-6-bestiary carry the identical text and hash): 'The bodyguard grants an adjacent ally a +2 circumstance bonus to AC. This lasts until the start of the bodyguard's next turn or until the ally is no longer adjacent, whichever comes first.' One action, no frequency. The effect is Effect: Bodyguard's Defense (IfUod2VxNmZMGGPq), FlatModifier ac circumstance +2, 1 round, turn-start, so the bonus and the duration match the text. Modelled on the Clockwork Infantry's Raise Defenses (#2270): rangeFeet 5 is 'adjacent'; the bodyguard is not a legal target (the text says an adjacent ALLY), so no includeSelf; endsWhenNotAdjacent: the created effect records both token ids and is removed when either token moves out of adjacency and at each turn change. The Ninth Army Bodyguard's different 2-action text (a creature within 30 feet it can see and hear, the bonus only while it is adjacent and can act) is NOT this entry: it stays in LEFT_OUT.",
+      "fixture": {
+        "name": "Bodyguard's Defense",
+        "cost": 1,
+        "descriptionHash": "0e6e84f1cccbde"
+      }
+    },
+    {
+      "key": "ally-single|activate-defenses-clockwork-soldier",
+      "name": "Activate Defenses",
+      "descriptionHash": "14835f7e978a68",
+      "cost": 1,
+      "rangeFeet": 5,
+      "targetFilter": "creature",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.ya8r3IdzQ7QGNH8N",
+      "includeSelf": true,
+      "endsWhenNotAdjacent": true,
+      "replacesPrevious": true,
+      "note": "until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first; the soldier has at most one plate extended at a time",
+      "reviewer": "#3042 worker, read against the real pf2e 8.7.2 item text (pathfinder-monster-core-2/clockwork-soldier.json): 'One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time.' One action, no frequency. The effect is Effect: Activate Defenses (ya8r3IdzQ7QGNH8N), FlatModifier ac circumstance +2, 1 round, turn-start, so the bonus and the duration match the text. Modelled on the Clockwork Infantry's Raise Defenses (#2270): includeSelf true because the soldier itself is a legal target; rangeFeet 5 is 'adjacent'; endsWhenNotAdjacent as there. replacesPrevious (#2271's mechanism, the Spotlight's): 'no more than one plate extended at a time' means a second use ends the first plate's effect, wherever it is, and flags the new one. Only allies are offered (the single-ally model), though the text says 'an adjacent creature of the soldier's choice'. The two texts differ only in paragraph layout and a comma, so each has its own hash and entry.",
+      "fixture": {
+        "name": "Activate Defenses",
+        "cost": 1,
+        "descriptionHash": "14835f7e978a68"
+      }
+    },
+    {
+      "key": "ally-single|activate-defenses-clockwork-vessel",
+      "name": "Activate Defenses",
+      "descriptionHash": "050bb420d2f4d7",
+      "cost": 1,
+      "rangeFeet": 5,
+      "targetFilter": "creature",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.ya8r3IdzQ7QGNH8N",
+      "includeSelf": true,
+      "endsWhenNotAdjacent": true,
+      "replacesPrevious": true,
+      "note": "until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first; the soldier has at most one plate extended at a time",
+      "reviewer": "#3042 worker, read against the real pf2e 8.7.2 item text (pfs-season-4-bestiary/4-06/infested-clockwork-vessel.json): 'One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time.' One action, no frequency. The effect is Effect: Activate Defenses (ya8r3IdzQ7QGNH8N), FlatModifier ac circumstance +2, 1 round, turn-start, so the bonus and the duration match the text. Modelled on the Clockwork Infantry's Raise Defenses (#2270): includeSelf true because the soldier itself is a legal target; rangeFeet 5 is 'adjacent'; endsWhenNotAdjacent as there. replacesPrevious (#2271's mechanism, the Spotlight's): 'no more than one plate extended at a time' means a second use ends the first plate's effect, wherever it is, and flags the new one. Only allies are offered (the single-ally model), though the text says 'an adjacent creature of the soldier's choice'. The two texts differ only in paragraph layout and a comma, so each has its own hash and entry.",
+      "fixture": {
+        "name": "Activate Defenses",
+        "cost": 1,
+        "descriptionHash": "050bb420d2f4d7"
+      }
     }
   ]
 }

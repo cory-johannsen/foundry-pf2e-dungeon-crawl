@@ -1302,6 +1302,30 @@
         "name": "There, There",
         "descriptionHash": "095107b920a92c"
       }
+    },
+    {
+      "key": "grab-save|mend-soul-1aabff",
+      "ability": "heldHeal",
+      "name": "Mend Soul",
+      "descriptionHash": "1aabff68a0b83b",
+      "requires": "heldGrabbed",
+      "heal": {
+        "amount": 25
+      },
+      "includeSelf": true,
+      "targetTraits": [
+        "incorporeal"
+      ],
+      "limitations": [
+        "Offered for the eseneth itself (no hold needed) and for a creature it holds Grabbed, within its reach, that carries the incorporeal trait; never a corporeal, unheld or someone else's held creature.",
+        "A heal needs Hit Points missing (#3122): the eseneth at full HP, or a held creature at full HP, is not offered it. The item's own traits are manipulate only, so #3122's emotion and mental immunity test has nothing to read here.",
+        "Once per round: the item's own per-round frequency is the module's one-round recharge (the use count is never restored for a per-round item)."
+      ],
+      "reviewer": "#3042 worker, read against the real pf2e 8.7.2 item (pathfinder-monster-core-2/eseneth.json, Eseneth; the same text is in tests/fixtures/npc-self-ability-slice.json): \"Frequency once per round. Effect The eseneth restores @Damage[25[healing]] HP to itself or an incorporeal creature it has Grabbed.\" 1 action, manipulate, no save, no condition, no requirement of its own: itself or a creature it holds Grabbed that carries the incorporeal trait regains 25 HP (never above its maximum), nothing else changes. The same heldHeal family as There, There (#3041), extended with includeSelf (the user is a legal target) and targetTraits (a held creature must carry every listed trait). Carried by: Eseneth.",
+      "fixture": {
+        "name": "Mend Soul",
+        "descriptionHash": "1aabff68a0b83b"
+      }
     }
   ]
 }

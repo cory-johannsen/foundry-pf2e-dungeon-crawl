@@ -7,6 +7,10 @@
  * npc-held-heal-apply.mjs. Kept generic on purpose: the target rule is one small predicate list in `heldHealTargets`, so a variant that also
  * heals the user or filters held creatures by trait extends the entry fields (FIELDS) and that one function. No Foundry and no dungeon-combat imports.
  *
+ * #3042: Eseneth's Mend Soul (pf2e 8.7.2, 1 action, once per round): "restores 25 HP to itself or an incorporeal creature it has Grabbed". Two optional
+ * entry fields: `includeSelf: true` (the user is also a legal target) and `targetTraits: [slug, ...]` (a held creature must carry EVERY listed trait;
+ * the user is exempt, the text names no trait for itself). Without them an entry is exactly There, There.
+ *
  * #3122: the ability's emotion and mental traits are applied. A held creature immune to them (effect-trait-immunity.mjs) is unaffected, and a heal
  * needs Hit Points missing, so an immune or full-HP creature is not a target (temporary HP does not count toward full).
  */
@@ -17,7 +21,7 @@ export const HELD_HEAL_ABILITY = "heldHeal";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
-const FIELDS = ["key", "ability", "name", "descriptionHash", "requires", "heal", "limitations", "reviewer", "fixture"];
+const FIELDS = ["key", "ability", "name", "descriptionHash", "requires", "heal", "includeSelf", "targetTraits", "limitations", "reviewer", "fixture"];
 
 /** The problems of one heldHeal entry (empty when valid). */
 export function heldHealProblems(e) {
@@ -31,6 +35,10 @@ export function heldHealProblems(e) {
   if (e.requires !== "heldGrabbed") p.push("heldHeal requires heldGrabbed");
   if (!isObj(e.heal) || !Number.isInteger(e.heal.amount) || e.heal.amount <= 0) p.push("heal must be { amount } with a positive integer");
   else for (const k of Object.keys(e.heal)) if (k !== "amount") p.push(`heal: unknown field ${JSON.stringify(k)}`);
+  if (e.includeSelf !== undefined && e.includeSelf !== true) p.push("includeSelf must be true when present (omit it otherwise)");
+  if (e.targetTraits !== undefined && !(Array.isArray(e.targetTraits) && e.targetTraits.length > 0 && new Set(e.targetTraits).size === e.targetTraits.length && e.targetTraits.every((t) => /^[a-z][a-z-]*$/.test(String(t))))) {
+    p.push("targetTraits must be a non-empty list of distinct trait slugs");
+  }
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -55,10 +63,12 @@ export function heldHealMatches(item, entry) {
 
 /**
  * The creatures `combatant` can use There, There on right now: held by THIS user (`deps.heldIds`, the live grab record), still Grabbed (the text
- * says Grabbed, not Restrained) and within reach (it embraces the creature). Never the user, a defeated creature, an unheld one or one held by
- * someone else. `deps`: `heldIds(combatant) -> id[]`, `hasCondition(actor, slug)`, `inReach(combatant, target)`, and (#3122) `effectTraits`: the
- * item's own emotion / mental traits (abilityEffectTraits); absent, both are assumed. A missing or throwing reader fails closed.
- * #3122: a target immune to those traits, or with no Hit Points missing, is dropped; an unreadable immunity list or HP is dropped too.
+ * says Grabbed, not Restrained) and within reach (it embraces the creature). Never a defeated creature, an unheld one or one held by
+ * someone else, and the user only when the entry says `includeSelf` (#3042). `deps`: `heldIds(combatant) -> id[]`, `hasCondition(actor, slug)`,
+ * `inReach(combatant, target)`, `targetHasTrait(actor, slug)` (only for an entry with `targetTraits`: a held creature must carry every one), and
+ * (#3122) `effectTraits`: the item's own emotion / mental traits (abilityEffectTraits); absent, both are assumed. A missing or throwing reader
+ * fails closed. #3122: a target immune to those traits, or with no Hit Points missing, is dropped; an unreadable immunity list or HP is dropped too.
+ * #3042: the user, when allowed, comes first and meets the same two gates (it is not dropped for being the user, but it needs Hit Points missing).
  */
 export function heldHealTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool) || !deps) return [];
@@ -73,13 +83,18 @@ export function heldHealTargets({ combatant, entry, pool, deps }) {
   if (!Array.isArray(held)) return [];
   const heldSet = new Set(held);
   const traits = Array.isArray(deps.effectTraits) ? deps.effectTraits : EFFECT_IMMUNITY_TRAITS;
-  return pool.filter((target) => {
+  const eligible = pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
     if (!heldSet.has(target.id)) return false;
     if (safe(deps.hasCondition, target.actor, "grabbed") !== true) return false;
     if (safe(deps.inReach, combatant, target) !== true) return false;
+    // #3042: "an incorporeal creature it has Grabbed": every listed trait, read the way the blood-drain family reads one; unreadable fails closed.
+    if (entry.targetTraits && !entry.targetTraits.every((t) => safe(deps.targetHasTrait, target.actor, t) === true)) return false;
     return heldHealBlock(target, traits) === null;
   });
+  // #3042: "itself or ...": the user is a target too, with no hold, reach or trait test of its own; only the HP and immunity gates.
+  if (entry.includeSelf === true && combatant.actor && !combatant.isDefeated && heldHealBlock(combatant, traits) === null) return [combatant, ...eligible];
+  return eligible;
 }
 
 /**
@@ -103,7 +118,10 @@ export function heldHealBlock(target, traits) {
   return missing > 0 ? null : "full";
 }
 
-/** The one-line summary the reasoning model sees for an offered There, There. */
+/** The one-line summary the reasoning model sees for an offered There, There (or, #3042, Mend Soul: itself or a held creature with the entry's traits). */
 export function describeHeldHealOffer(entry, targetName) {
-  return `${targetName} regains ${entry.heal.amount} HP (the creature the user holds Grabbed; nothing else changes)`;
+  const kind = entry.targetTraits ? `${entry.targetTraits.join(" ")} creature` : "creature";
+  const held = `the ${kind} the user holds Grabbed`;
+  const who = entry.includeSelf === true ? `itself or ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} the user holds Grabbed` : held;
+  return `${targetName} regains ${entry.heal.amount} HP (${who}; nothing else changes)`;
 }

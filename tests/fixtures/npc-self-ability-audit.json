@@ -1,9 +1,9 @@
 {
-  "offeredCount": 230,
-  "notOfferedCount": 481,
+  "offeredCount": 232,
+  "notOfferedCount": 479,
   "familyCounts": {
     "allyEffectArea": 25,
-    "allyEffectSingle": 21,
+    "allyEffectSingle": 23,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 16,
-    "handledElsewhere": 215,
+    "handledElsewhere": 216,
     "multiStep": 1,
     "notSelfBuff": 94,
     "requirementPredicate": 39,
     "selfEffectOutsideGrammar": 5,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 65
+    "unmodeledTarget": 62
   },
   "remainder": {
     "ranked": [
@@ -83,7 +83,7 @@
         "creatureCount": 5,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
       },
       {
         "ability": "Blood Frenzy",
@@ -169,7 +169,7 @@
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
       },
       {
         "ability": "Manipulate Luck",
@@ -182,7 +182,7 @@
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)"
       },
       {
         "ability": "Sea Chantey",
@@ -222,18 +222,11 @@
         "blockedBy": null
       },
       {
-        "ability": "Bodyguard's Defense",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Bound in Death",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts"
       },
       {
         "ability": "Caustic Mucus",
@@ -485,13 +478,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Activate Defenses",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Adaptive Strike",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -630,11 +616,18 @@
         "blockedBy": null
       },
       {
-        "ability": "Bond in Light",
+        "ability": "Bodyguard's Defense",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1759
+      },
+      {
+        "ability": "Bond in Light",
+        "creatureCount": 1,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "neverOffered": "links one living creature (it glows, fast healing 10) and lets the gliminal 'substitute their own AC or corresponding save bonus if it's higher' and divert any amount of the target's damage to itself, until the target is more than 120 feet away, the gliminal falls unconscious or it uses Bond in Light again: the module has no AC or save substitution and no damage diversion, so offering only the opening effect would hand out a benefit that does not end where the text says"
       },
       {
         "ability": "Bone Drink",
@@ -1019,7 +1012,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself"
       },
       {
         "ability": "Elemental Aura",
@@ -1153,7 +1146,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a bargain with a willing creature the warden can see: +1 status to attack rolls and +5 damage against constructs, objects and structures, +2 status to Stealth against humanoids, 'only one wager granted at a time' and 'the wager ends if the target is captured or dies'; the module cannot track being captured, so the effect never ends on the text's own condition (combat end would sweep it), and the bonuses also hang on a toggleable foxs-wager roll option nothing flips"
       },
       {
         "ability": "Funereal Dirge",
@@ -1178,7 +1171,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a +2 status bonus to Society and Diplomacy for a willing creature, one gift at a time, which 'ends if the target acts hostile, or if the faydhaan renounces the recipient': the module has no model of acting hostile or of renouncing, so the effect never ends on the text's own condition (combat end would sweep it)"
       },
       {
         "ability": "Gnaw and Chew",
@@ -1389,7 +1382,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
       },
       {
         "ability": "Living Shields",
@@ -1445,8 +1438,8 @@
       {
         "ability": "Mend Soul",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1759
       },
       {
@@ -1579,7 +1572,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a once-a-month +1 status bonus to Religion checks and Will saves for a willing creature 'as long as the target creature obeys the edicts and anathemas of the algriever's bonded shrine, or until that algriever grants Pilgrim's Ward to a different creature': the module cannot track obedience to a shrine's edicts, so the effect never ends on the text's own condition (combat end would sweep it)"
       },
       {
         "ability": "Pinpoint Weakness",
@@ -1650,7 +1643,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
       },
       {
         "ability": "Rampant Growth",
@@ -1814,7 +1807,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model"
       },
       {
         "ability": "Shadow Rapier",
@@ -2117,7 +2110,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell"
       },
       {
         "ability": "Wallow",
@@ -2180,7 +2173,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
+        "neverOffered": "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists"
       },
       {
         "ability": "Wrath of Fate",
@@ -2212,7 +2205,6 @@
       "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
     },
     "Accelerating Inquest": 1760,
-    "Activate Defenses": 1759,
     "All Are One": 1672,
     "Ancestral Response": {
       "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
@@ -2237,8 +2229,12 @@
       "neverOffered": "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure"
     },
     "Bodyguard's Defense": 1759,
-    "Bond in Light": 1759,
-    "Bound in Death": 1759,
+    "Bond in Light": {
+      "neverOffered": "links one living creature (it glows, fast healing 10) and lets the gliminal 'substitute their own AC or corresponding save bonus if it's higher' and divert any amount of the target's damage to itself, until the target is more than 120 feet away, the gliminal falls unconscious or it uses Bond in Light again: the module has no AC or save substitution and no damage diversion, so offering only the opening effect would hand out a benefit that does not end where the text says"
+    },
+    "Bound in Death": {
+      "neverOffered": "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts"
+    },
     "Bully the Departed": [
       1671,
       1700
@@ -2294,7 +2290,9 @@
       "neverOffered": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out"
     },
     "Drink Blood": 1684,
-    "Eat a Pickle": 1759,
+    "Eat a Pickle": {
+      "neverOffered": "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself"
+    },
     "Engaging Duel": 1760,
     "Evoke Fault": 1760,
     "Eye Pluck": {
@@ -2311,8 +2309,12 @@
     "Fiery Rhetoric": 1761,
     "Fold Form": 1743,
     "Forest Step": 1743,
-    "Fox's Wager": 1759,
-    "Gift of Hospitality": 1759,
+    "Fox's Wager": {
+      "neverOffered": "a bargain with a willing creature the warden can see: +1 status to attack rolls and +5 damage against constructs, objects and structures, +2 status to Stealth against humanoids, 'only one wager granted at a time' and 'the wager ends if the target is captured or dies'; the module cannot track being captured, so the effect never ends on the text's own condition (combat end would sweep it), and the bonuses also hang on a toggleable foxs-wager roll option nothing flips"
+    },
+    "Gift of Hospitality": {
+      "neverOffered": "a +2 status bonus to Society and Diplomacy for a willing creature, one gift at a time, which 'ends if the target acts hostile, or if the faydhaan renounces the recipient': the module has no model of acting hostile or of renouncing, so the effect never ends on the text's own condition (combat end would sweep it)"
+    },
     "Goblin Song": 1761,
     "Grab Debris": {
       "neverOffered": "requires its nest or another environment rich with debris"
@@ -2334,12 +2336,18 @@
     "I Am the Law!": 1759,
     "Icy Protection": 2149,
     "Inhale Light": 1761,
-    "Inspiration": 1759,
-    "Inspire Envoy": 1759,
+    "Inspiration": {
+      "neverOffered": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+    },
+    "Inspire Envoy": {
+      "neverOffered": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
+    },
     "Jury-Rig": 1744,
     "Kharnas's Blessing": 1761,
     "Lawbringer": 1760,
-    "Living Shield": 1759,
+    "Living Shield": {
+      "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
+    },
     "Living Shields": 1758,
     "Magnificent…!": 1760,
     "Medical Malpractice": 1760,
@@ -2371,17 +2379,23 @@
     "Parasitic Rejuvenation": {
       "neverOffered": "it needs damage from wraithvine venom specifically; the log records that a held creature lost HP, not the source, and reading any damage would be a house simplification"
     },
-    "Pilgrim's Ward": 1759,
+    "Pilgrim's Ward": {
+      "neverOffered": "a once-a-month +1 status bonus to Religion checks and Will saves for a willing creature 'as long as the target creature obeys the edicts and anathemas of the algriever's bonded shrine, or until that algriever grants Pilgrim's Ward to a different creature': the module cannot track obedience to a shrine's edicts, so the effect never ends on the text's own condition (combat end would sweep it)"
+    },
     "Pinpoint Weakness": 1760,
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
     },
-    "Profane Gift": 1759,
+    "Profane Gift": {
+      "neverOffered": "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)"
+    },
     "Pyre's Mercy": 1761,
     "Raise Bone Wall": {
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
-    "Raise Defenses": 1759,
+    "Raise Defenses": {
+      "neverOffered": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
+    },
     "Rebuild": 1744,
     "Recount Epic": 1758,
     "Recovery": {
@@ -2410,7 +2424,9 @@
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
-    "Serve Tea": 1759,
+    "Serve Tea": {
+      "neverOffered": "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model"
+    },
     "Shackling Cold": {
       "neverOffered": "its text does not define who is 'affected' by a spell, and its two texts differ in duration (one has none)"
     },
@@ -2466,11 +2482,15 @@
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
-    "Vitality of Hell": 1759,
+    "Vitality of Hell": {
+      "neverOffered": "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell"
+    },
     "Wallow": 1744,
     "Water Healing": 1744,
     "Word of Advice": 1759,
-    "Word of Vigor": 1759
+    "Word of Vigor": {
+      "neverOffered": "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists"
+    }
   },
   "rows": [
     {
@@ -5481,10 +5501,8 @@
     {
       "creature": "Clockwork Soldier",
       "ability": "Activate Defenses",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Coral Dragon (Ancient)",
@@ -5519,8 +5537,11 @@
       "ability": "Mend Soul",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Giant Badger",
@@ -6076,10 +6097,8 @@
     {
       "creature": "Bodyguard",
       "ability": "Bodyguard's Defense",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Bosun",

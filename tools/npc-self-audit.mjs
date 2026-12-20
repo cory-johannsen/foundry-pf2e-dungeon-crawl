@@ -35,6 +35,7 @@ import { endedByEntryFor } from "../scripts/npc-ended-by.mjs"; // #2382
 import { areaDegreeEntryFor } from "../scripts/npc-area-degree.mjs"; // #2846
 import { LEFT_OUT as AREA_LEFT_OUT } from "../scripts/npc-ally-area-table.mjs"; // #3142
 import { NEVER_OFFERED_REQUIREMENT_ABILITIES, LEFT_OUT_CORPSE_ABILITIES, neverOfferedRecord } from "../scripts/npc-corpse-table.mjs"; // #3041
+import { LEFT_OUT as ALLY_SINGLE_LEFT_OUT } from "../scripts/npc-ally-single-table.mjs"; // #3042
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -78,25 +79,12 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Recount Epic",
     "Living Shields",
   ]) }),
+  // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
+  // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group). What is left is Bodyguard's Defense (the Ninth Army
+  // Bodyguard's different text, awaiting the owner) and I Am the Law! (#1949).
   B: Object.freeze({ owner: 1759, abilities: Object.freeze([
-    "Word of Vigor",
     "Bodyguard's Defense",
-    "Living Shield",
-    "Fox's Wager",
-    "Gift of Hospitality",
-    "Vitality of Hell",
-    "Eat a Pickle",
-    "Mend Soul",
-    "Bound in Death",
-    "Serve Tea",
-    "Profane Gift",
-    "Pilgrim's Ward",
-    "Inspire Envoy",
-    "Inspiration",
-    "Raise Defenses",
-    "Activate Defenses",
     "I Am the Law!",
-    "Bond in Light",
   ]) }),
   C: Object.freeze({ owner: 1760, abilities: Object.freeze([
     "Hunt Prey",
@@ -139,6 +127,13 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
 });
+
+/** #3042: the abilities of the unmodeled-target batch (group B, #1759) reviewed against their real 8.7.2 texts and correctly never offered; each
+ * one's reason is its LEFT_OUT row in scripts/npc-ally-single-table.mjs. They are out of UNMODELED_TARGET_GROUPS and carry `neverOffered` below. */
+export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
+  "Word of Vigor", "Living Shield", "Vitality of Hell", "Eat a Pickle", "Bound in Death", "Serve Tea", "Profane Gift", "Raise Defenses",
+  "Fox's Wager", "Gift of Hospitality", "Pilgrim's Ward", "Inspire Envoy", "Inspiration", "Bond in Light",
+]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -250,6 +245,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   ...Object.fromEntries(
     Object.values(UNMODELED_TARGET_GROUPS).flatMap((g) => g.abilities.map((a) => [a, g.owner])),
   ),
+  // #3042: group B's never-offered abilities, each with its LEFT_OUT reason (one row per ability name in the ally-single table).
+  ...Object.fromEntries(NEVER_OFFERED_UNMODELED_TARGET.map((name) => [name, Object.freeze({ neverOffered: ALLY_SINGLE_LEFT_OUT.find((l) => l.name === name).reason })])),
   // #3041: the requirement-predicate abilities reviewed and correctly never offered (scripts/npc-corpse-table.mjs). Drink Blood stays with
   // #1684 above: 25 of its rows are modeled (the drain table), so only Zinogyvaz's row carries the mark. Consume Flesh's only unoffered row is
   // Canker Cultist's; the other texts (the four of #3041 included) are modeled.

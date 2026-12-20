@@ -18,12 +18,12 @@ const real = () => { const f = SLICE.find((x) => x.actor === "Demom" && x.name =
 const withText = (item, text) => ({ ...item, system: { ...item.system, description: { value: text } } });
 
 describe("the There, There entry", () => {
-  it("the table still validates against its schema and the runtime validator, with exactly one heldHeal entry", () => {
+  it("the table still validates against its schema and the runtime validator, with exactly two heldHeal entries (There, There and, #3042, Mend Soul)", () => {
     expect(ABILITIES).toContain(HELD_HEAL_ABILITY);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(heal.map((e) => e.descriptionHash)).toEqual([HASH]);
+    expect(heal.map((e) => e.descriptionHash)).toEqual([HASH, "1aabff68a0b83b"]); // #3042: + Mend Soul (npc-mend-soul-3042.test.mjs)
   });
   it("its real item (plain compendium shape) matches exactly this entry, heals the item's own 10", () => {
     const item = real();
