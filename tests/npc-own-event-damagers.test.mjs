@@ -153,6 +153,16 @@ describe.each([['plain ids', false], ['live-shaped ids', true]])('a defeat appli
     expect(w2.tokenFlags.corpse.helpedKillBy).toEqual([w2.attacker.id]);
   });
 
+  it('(g) the pending killer stays listed while the damagers flag write is still in flight (settle only after the record)', async () => {
+    const w = world({ live });
+    globalThis.game = { time: { worldTime: 900 } };
+    const slowSet = w.combat.setFlag;
+    w.combat.setFlag = async (...a) => { await writeCorpseRecord(w.target); return slowSet(...a); }; // the un-awaited defeat hook lands mid-write
+    await applyTrackedDamage(beginOwnDamage(w.attacker, w.target), async () => { w.hp.value = 0; });
+    expect(w.tokenFlags.corpse.helpedKillBy).toEqual([w.attacker.id]);
+    expect(pendingDamagersFor(w.combat.id, w.target.id)).toEqual([]);
+  });
+
   it('(e) Blood Soak: the corpse is found for the redcap on the first run (no prior flag)', async () => {
     const w = world({ live });
     globalThis.game = { time: { worldTime: 900 } };

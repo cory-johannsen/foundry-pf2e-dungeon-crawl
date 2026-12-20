@@ -144,6 +144,20 @@ describe('executeNpcSelfCandidate: corpse abilities (#982)', () => {
     expect(await computeNpcSelfEntries(combat, combatant, 3)).toEqual([]);
   });
 
+  it('escapes the eater, the ability name and the corpse name in the feeding line (#2302)', async () => {
+    const real = globalThis.foundry.utils.escapeHTML;
+    globalThis.foundry.utils.escapeHTML = (v) => `[${v}]`; // marks every value that went through the escaper
+    try {
+      const item = realItem('Ghoul', 'Consume Flesh');
+      const corpse = corpseToken('c', 100, 0, rec(worldTime - 60));
+      const { combat, combatant } = scene([item], { tokens: [corpse] });
+      await executeNpcSelfCandidate(combat, combatant, candidateFor(item, 'selfHeal', 'c'));
+      expect(ChatMessage.create).toHaveBeenCalledWith({ content: '[Ghoul] uses [Consume Flesh] on the [Goblin Warrior] corpse.' });
+    } finally {
+      globalThis.foundry.utils.escapeHTML = real;
+    }
+  });
+
   it('re-reads the clock at execution: a corpse that aged out since the vocabulary was built aborts without spending anything (Review Focus)', async () => {
     const item = realItem('Ghoul', 'Consume Flesh');
     const corpse = corpseToken('c', 100, 0, rec(worldTime - 60));
