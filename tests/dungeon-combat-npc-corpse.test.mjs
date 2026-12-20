@@ -138,10 +138,24 @@ describe('executeNpcSelfCandidate: corpse abilities (#982)', () => {
     expect(Roll.last.data).toEqual({ actor: { level: 5 } });
     expect(corpse.setFlag).toHaveBeenCalledTimes(1);
     expect(corpse.flag.consumedBy).toEqual(['Scene.s.Token.tk:consume-flesh']);
-    expect(ChatMessage.create).toHaveBeenCalledWith({ content: expect.stringContaining('devours part of the Goblin Warrior corpse') });
+    expect(ChatMessage.create).toHaveBeenCalledWith({ content: expect.stringMatching(/^Ghoul uses Consume Flesh on the Goblin Warrior corpse\.$/) });
     expect(actor.applyDamage).toHaveBeenCalledTimes(1);
     // the eaten corpse is no longer offered
     expect(await computeNpcSelfEntries(combat, combatant, 3)).toEqual([]);
+  });
+
+  it('escapes the eater, the ability name and the corpse name in the feeding line (#2302)', async () => {
+    const real = globalThis.foundry.utils.escapeHTML;
+    globalThis.foundry.utils.escapeHTML = (v) => `[${v}]`; // marks every value that went through the escaper
+    try {
+      const item = realItem('Ghoul', 'Consume Flesh');
+      const corpse = corpseToken('c', 100, 0, rec(worldTime - 60));
+      const { combat, combatant } = scene([item], { tokens: [corpse] });
+      await executeNpcSelfCandidate(combat, combatant, candidateFor(item, 'selfHeal', 'c'));
+      expect(ChatMessage.create).toHaveBeenCalledWith({ content: '[Ghoul] uses [Consume Flesh] on the [Goblin Warrior] corpse.' });
+    } finally {
+      globalThis.foundry.utils.escapeHTML = real;
+    }
   });
 
   it('re-reads the clock at execution: a corpse that aged out since the vocabulary was built aborts without spending anything (Review Focus)', async () => {

@@ -301,7 +301,10 @@ never a dotted key); `corpses.mjs` copies the target's list into its corpse reco
 `corpsesNear` filter reads. Blood Soak is two entries in the corpse table (effect kind `selfEffect`, corpse filters
 `helpedKillBySelf` and `foeOnly`, family `corpseSelfEffect`); Bloodletting is a trigger-table entry with the new
 trigger `nearbyPersistentBleed`, read from a persistent-damage chat message by `persistentBleedFrom` and emitted by
-`handlePersistentBleedForBloodletting` in `dungeon-combat.mjs` (registered in `module.mjs`). No other new import edge.
+`handlePersistentBleedForBloodletting` in `dungeon-combat.mjs` (registered in `module.mjs`). #2302 adds `pending-damagers.mjs` (dependency-free, in-memory):
+`beginOwnDamage` notes the attacker, `applyTrackedDamage`'s `finally` and `abortOwnDamage` settle it (a 60 s prune backs that
+up), and `writeCorpseRecord` merges the pending ids into `helpedKillBy`, so a defeat the system applies inside the damage call
+still credits the killer. `npc-own-event.mjs` and `corpses.mjs` import it; no other new import edge.
 #1858 adds `warshard-weapon.mjs`: the module flag `warshardWeapon` on a
 weapon item (`true` is a GM choice, a lazily computed default applies only to an
 AI-controlled Warshard Warrior), `isWarshardWeapon`/`defaultWarshardWeapon`/`rankOf`

@@ -7,8 +7,10 @@
  * repoints the same token at a new loot actor, so a token flag survives it.
  *
  * Everything but `writeCorpseRecord` is pure over token snapshots
- * (`{id, x, y, width, height, getFlag}`); this file imports nothing.
+ * (`{id, x, y, width, height, getFlag}`); this file imports only the dependency-free pending-damagers map.
  */
+
+import { pendingDamagersFor } from "./pending-damagers.mjs"; // #2302
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "corpse";
@@ -104,6 +106,9 @@ export async function writeCorpseRecord(combatant) {
       const list = combatant.parent?.getFlag?.(MODULE_ID, "damagers")?.[combatant.id];
       if (Array.isArray(list)) helpedKillBy = list.map(String);
     } catch { /* unknown: empty */ }
+    try { // #2302: a damage call still in flight (the system's own defeat runs inside it): its attacker helped kill; flag ids first
+      for (const id of pendingDamagersFor(combatant.parent?.id, combatant.id)) if (!helpedKillBy.includes(String(id))) helpedKillBy.push(String(id));
+    } catch { /* an unreadable pending map never blocks the corpse */ }
     await token.setFlag(MODULE_ID, FLAG, buildCorpseRecord(combatant, { now, round, helpedKillBy }));
     return true;
   } catch (err) {

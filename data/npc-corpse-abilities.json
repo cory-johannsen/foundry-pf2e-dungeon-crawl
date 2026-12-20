@@ -158,7 +158,7 @@
         "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq"
       },
       "destroysCorpse": false,
-      "reviewer": "#2088 (Redcap in Hellbreakers and Monster Core, Shankfingers; the text says \"their cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
+      "reviewer": "#2088 (Redcap in Hellbreakers and Monster Core, Shankfingers; the text says \"their cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks and player-rolled damage are not recorded, so the redcap then has no kill to dip in (the safe direction); a system-applied defeat inside a tracked damage call does count (#2302). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
     },
     {
       "key": "blood-soak-its",
@@ -176,7 +176,7 @@
         "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq"
       },
       "destroysCorpse": false,
-      "reviewer": "#2088 (Carl the Cobbler, Redcap Cavalry; the text says \"its cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
+      "reviewer": "#2088 (Carl the Cobbler, Redcap Cavalry; the text says \"its cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks and player-rolled damage are not recorded, so the redcap then has no kill to dip in (the safe direction); a system-applied defeat inside a tracked damage call does count (#2302). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
     },
     {
       "key": "claim-corpse",

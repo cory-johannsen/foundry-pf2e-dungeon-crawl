@@ -296,6 +296,7 @@ const GROUPS = [
         "scripts/soul-confirm.mjs",
         "scripts/combatant-transform.mjs",
         "scripts/corpses.mjs",
+        "scripts/pending-damagers.mjs", // #2302
         "scripts/inhabit-body.mjs",
         "scripts/unsettling-movement.mjs",
         "scripts/unsettling-movement-hooks.mjs",
