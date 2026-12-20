@@ -45,6 +45,7 @@ import { chooseCoverItemTypes } from "./cover-items.mjs";
 import { depthBiasForDifficultyTier, xpBudget, xpFor } from "./encounter-roster.mjs";
 import { normalizePins, pinnedXp, fillerCap, mergePinsIntoRoster } from "./encounter-pins.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
+import { normalizeParticipants, subsetMembers } from "./encounter-participants.mjs"; // #3078
 import { isEmptyLoot, normalizeLoot } from "./encounter-loot.mjs"; // #1562
 import {
   splitBudget,
@@ -289,6 +290,7 @@ async function generateForces({
   partyLevel,
   partyMembers,
   partySize,
+  participants = null,
   originArea,
   forceHidden,
   extraFlags,
@@ -521,7 +523,12 @@ async function generateForces({
   if (!originArea) {
     const forceTable = buildForceTable(survivors.map((s) => s.force), flippedByForce);
     // #1562: the GM's loot list rides with the forces; an empty list leaves the call exactly as before.
-    const combatOpts = { forces: forceTable, ...(chosen.loot && !isEmptyLoot(chosen.loot) ? { loot: normalizeLoot(chosen.loot) } : {}) };
+    // #3078: the chosen subset rides with the encounter; null (the whole party) leaves the call exactly as before.
+    const combatOpts = {
+      forces: forceTable,
+      ...(chosen.loot && !isEmptyLoot(chosen.loot) ? { loot: normalizeLoot(chosen.loot) } : {}),
+      ...(participants ? { participants } : {}),
+    };
     if (chosenMap && sceneOpts.start !== "auto") {
       await stageCombatForEncounterId(combatScene, encounterId, combatOpts);
     } else {
@@ -593,10 +600,14 @@ export async function generateEncounter({
   const api = makeFoundryApi(scene);
   const creatureArt = await loadCreatureArt();
   const partyLevel = partyLevelOverride ?? (await api.partyLevel());
-  const partyMembers = (game.actors?.party?.members ?? []).filter(
+  const wholeParty = (game.actors?.party?.members ?? []).filter(
     (m) => m.type === "character",
   );
-  const partySize = Math.max(1, partyMembers.length);
+  // #3078: the GM may leave members out in the dialog; the budget, the combatants and the spawned tokens then use the
+  // subset (`participants` null = the whole party). XP and loot are untouched: every character still gets the XP.
+  let partyMembers = wholeParty;
+  let partySize = Math.max(1, partyMembers.length);
+  let participants = null;
   if (!partyMembers.length) {
     ui.notifications.warn(game.i18n.localize("PF2EDC.Encounter.PartyTooSmall"));
   }
@@ -611,8 +622,15 @@ export async function generateEncounter({
   if (skipThemeDialog) {
     theme = { traits: prefillTraits, excludeTraits: prefillExcludeTraits };
   } else {
-    const chosen = await chooseEncounterForces({ api, scene, partySize, partyLevel, prefill, reasons: prefillReasons });
+    const chosen = await chooseEncounterForces({ api, scene, partySize, partyLevel, prefill, reasons: prefillReasons, members: wholeParty });
     if (!chosen || chosen === "cancel") return;
+    participants = normalizeParticipants(chosen.participants, wholeParty);
+    if (participants && !participants.length) {
+      ui.notifications.warn(game.i18n.localize("PF2EDC.Encounter.NoParticipants"));
+      return;
+    }
+    partyMembers = subsetMembers(wholeParty, participants);
+    partySize = Math.max(1, partyMembers.length);
     if (Array.isArray(chosen.forces)) {
       return generateForces({
         chosen,
@@ -622,6 +640,7 @@ export async function generateEncounter({
         partyLevel,
         partyMembers,
         partySize,
+        participants,
         originArea,
         forceHidden,
         extraFlags,
@@ -703,6 +722,10 @@ export async function generateEncounter({
   // step, so it starts Combat immediately for whatever just spawned.
   if (!originArea) {
     // #1562: the bare-result path forwards a loot list the same way (the dialog result is the only source).
-    await startCombatForEncounterId(scene, encounterId, ...(theme?.loot && !isEmptyLoot(theme.loot) ? [{ loot: normalizeLoot(theme.loot) }] : []));
+    const startOpts = {
+      ...(theme?.loot && !isEmptyLoot(theme.loot) ? { loot: normalizeLoot(theme.loot) } : {}),
+      ...(participants ? { participants } : {}), // #3078
+    };
+    await startCombatForEncounterId(scene, encounterId, ...(Object.keys(startOpts).length ? [startOpts] : []));
   }
 }

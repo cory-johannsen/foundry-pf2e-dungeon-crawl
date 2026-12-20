@@ -35,6 +35,7 @@ import { seatDialog } from "./agent-seat.mjs"; // #1269
 import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop, wireLootDropZone, wireForceLoot, renderForceLootSection } from "./encounter-loot.mjs"; // #1562 #2208
 
 import { pickCreature } from "./creature-picker-dialog.mjs";
+import { participantsHtml, readParticipants, normalizeParticipants } from "./encounter-participants.mjs"; // #3078
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -201,13 +202,13 @@ export function readBudgetMode(root) {
   return normalizeBudgetMode(root.querySelector('input[name="budgetMode"]:checked')?.value);
 }
 
-/** #1226: Generate is blocked by an invalid scene always, by shares only in split mode. */
-export function canGenerate({ mode, sharesOk, sceneOk }) {
-  return !!sceneOk && (normalizeBudgetMode(mode) === "perForce" || !!sharesOk);
+/** #1226: Generate is blocked by an invalid scene always, by shares only in split mode. #3078: and by nobody taking part. */
+export function canGenerate({ mode, sharesOk, sceneOk, participantsOk = true }) {
+  return !!sceneOk && !!participantsOk && (normalizeBudgetMode(mode) === "perForce" || !!sharesOk);
 }
 
 /** #1226: the dialog's result object (pure so the callback is testable). */
-export function encounterResult(root, scene, lootItems = [], forceLootItems = {}) {
+export function encounterResult(root, scene, lootItems = [], forceLootItems = {}, members = []) {
   return {
     difficulty: root.querySelector('[name="difficulty"]')?.value || "moderate",
     budgetMode: readBudgetMode(root),
@@ -215,6 +216,8 @@ export function encounterResult(root, scene, lootItems = [], forceLootItems = {}
     scene,
     forces: readForcesFromForm(root, forceLootItems), // #2208: each force's own loot list rides with it
     loot: readLootFromForm(root, lootItems), // #1562
+    // #3078: the checked party members (null = the whole party); only with a checklist, so no members adds no key.
+    ...(members?.length ? { participants: normalizeParticipants(readParticipants(root, members), members) } : {}),
   };
 }
 
@@ -632,8 +635,8 @@ export function defaultEncounterResult() {
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  * On the GM-less Agent seat (#1269) it never opens and resolves to `defaultEncounterResult()`.
  */
-export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null, prefill = null, reasons = [] } = {}) {
-  const result = await seatDialog(() => buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill, reasons }), {
+export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null, prefill = null, reasons = [], members = [] } = {}) {
+  const result = await seatDialog(() => buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill, reasons, members }), {
     autoResult: defaultEncounterResult(),
     title: L("Title"),
     render: (config) => foundry.applications.api.DialogV2.wait(config),
@@ -641,7 +644,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
   return result && typeof result === "object" ? result : null;
 }
 
-async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill = null, reasons = [] }) {
+async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill = null, reasons = [], members = [] }) {
   const { DialogV2 } = foundry.applications.api;
   const traits = await api.listCreatureTraits();
   const level = partyLevel ?? (await api.partyLevel?.()) ?? 1; // #1222: pinned-creature XP is relative to the party level
@@ -702,7 +705,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   return {
     ...encounterDialogWindow(L("Title")),
     content: `<form>${prefillReasonsHtml(reasons, { header: game.i18n.localize("PF2EDC.JournalEncounter.ReasonsHeader") })}${budgetModeHtml}${difficultyHtml}${environmentHtml}
-      <div class="pf2edc-loot-host"></div>
+      ${participantsHtml({ members, labels: { title: L("ParticipantsTitle"), hint: L("ParticipantsHint") } })}<div class="pf2edc-loot-host"></div>
       <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
@@ -760,7 +763,10 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
       };
       renderLoot(initial.loot); // #1733: empty unless the journal Encounter block gave loot
 
+      // #3078: the budget is for the members ticked in the checklist (the whole party when there is none).
+      const checkedCount = () => (members?.length ? readParticipants(root, members).length : partySize);
       const refreshBudget = () => {
+        const partySizeNow = Math.max(1, checkedCount());
         const current = readForcesFromForm(root, forceLootItems);
         const mode = readBudgetMode(root);
         const perForce = mode === "perForce";
@@ -771,25 +777,25 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         const ok = perForce || shareCheck.ok;
         const tier = overallTier();
         const parts = perForce
-          ? perForceCaps(current.map((f) => f.tier), partySize)
-          : splitBudget(xpBudget(tier, partySize), shares);
+          ? perForceCaps(current.map((f) => f.tier), partySizeNow)
+          : splitBudget(xpBudget(tier, partySizeNow), shares);
         if (perForce) {
           budgetEl.textContent = "";
           budgetTableEl.innerHTML = budgetTableHtml(
-            budgetTableModel({ forces: current, partySize, mode, difficulty: tier }),
+            budgetTableModel({ forces: current, partySize: partySizeNow, mode, difficulty: tier }),
             {
               combinedLabel: L("BudgetCombined"),
               xpLabel: "XP",
               tierNames: tierNames(),
               underText: L("BudgetUnderTrivial"),
               beyondText: (n) => game.i18n.format("PF2EDC.Encounter.BudgetBeyondExtreme", { n }),
-              beyondN: xpBudget("extreme", partySize),
+              beyondN: xpBudget("extreme", partySizeNow),
             },
           );
         } else {
           budgetTableEl.innerHTML = "";
           budgetEl.textContent = ok
-            ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySize)} XP (${parts.join(" / ")})`
+            ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySizeNow)} XP (${parts.join(" / ")})`
             : game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total });
         }
         // #1222: per-force pinned XP and the filler budget left; over-budget only warns.
@@ -815,7 +821,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         });
         const sceneCheck = validateSceneChoice({ scene, environments: readEnvironmentChecks(root, "environment") });
         root.querySelector(".pf2edc-scene-warning").textContent = sceneCheck.ok ? "" : L("SceneNeedsEnvironment");
-        if (generate) generate.disabled = !canGenerate({ mode, sharesOk: shareCheck.ok, sceneOk: sceneCheck.ok });
+        if (generate) generate.disabled = !canGenerate({ mode, sharesOk: shareCheck.ok, sceneOk: sceneCheck.ok, participantsOk: checkedCount() > 0 });
         applyViewportFit(dialog);
       };
 
@@ -952,6 +958,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         applyViewportFit(dialog);
       });
       root.querySelector('[name="difficulty"]').addEventListener("change", refreshBudget);
+      root.querySelectorAll('input[name^="participant-"]').forEach((el) => el.addEventListener("change", refreshBudget)); // #3078
       root.querySelectorAll('input[name="budgetMode"]').forEach((el) =>
         el.addEventListener("change", () => {
           applyBudgetMode(root, readBudgetMode(root), { difficulty: overallTier() });
@@ -1036,7 +1043,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         action: "generate",
         label: L("GenerateButton"),
         default: true,
-        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element), lootItems, forceLootItems),
+        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element), lootItems, forceLootItems, members),
       },
       { action: "cancel", label: "Cancel" },
     ],
