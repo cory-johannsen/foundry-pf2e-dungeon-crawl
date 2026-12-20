@@ -105,11 +105,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Produces: `pairBlastEntries(actor, opponents, turnState, gridDistanceFt, deps = {}): Entry[]`, entries `{ itemId, slug, baseSlug: "two-element-blast", name, cost, targetId, traits, elements: [a, b], damageTypes: [ta, tb], oddHigher: 0 | 1, melee, rangeFeet, dieFaces, preferred, effectSummary }`, one per enemy, element pair, damage type of each element, melee or ranged, affordable cost (1, and 2 with two actions left) and `oddHigher`; range from `combineConfigs`; ranked and capped at `TWO_ELEMENT_BLAST_CAP`; `oddHigher` ranks first for the element whose type the target is weaker to (then neutral, resisted, immune), else 0.
 - Produces: `blastVocabulary(actor, opponents, turnState, gridDistanceFt, deps = {}): { elementalBlastEntries, twoElementBlastEntries, twoElementInfusionEntries }`: with `turnState.pendingInfusion` the single-element list is empty and the pair list is filled; otherwise the pair list is empty and the infusion entry appears when offered. Never throws; fail-closed to empty lists.
 
-- [ ] **Step 1: Write failing tests:** no infusion entry without the feat, with one element, aura down, a changed text (hash mismatch), an already pending record, or no enemy in range; with two elements and an enemy the entry exists with `cost: 0`; with a pending record only pair entries come back and `elementalBlastEntries` is empty; pair entries carry both elements, the larger die and larger range, and the cap; a target weak to one element's type orders that type's higher part first; both live-shaped (`range: { max }`, `damageTypes: [{ value }]`) and plain config fixtures; a throwing `makeBlast` gives empty lists.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** the three functions. Reuse `blastEntries`' gating and range logic by factoring nothing new into `elemental-blast.mjs` beyond Task 1's exports.
-- [ ] **Step 4: Run** the new file and `tests/elemental-blast-entries.test.mjs tests/elemental-blast-rank.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): Two-Element Infusion and pair-blast vocabulary entries`.
+- [x] **Step 1: Write failing tests:** no infusion entry without the feat, with one element, aura down, a changed text (hash mismatch), an already pending record, or no enemy in range; with two elements and an enemy the entry exists with `cost: 0`; with a pending record only pair entries come back and `elementalBlastEntries` is empty; pair entries carry both elements, the larger die and larger range, and the cap; a target weak to one element's type orders that type's higher part first; both live-shaped (`range: { max }`, `damageTypes: [{ value }]`) and plain config fixtures; a throwing `makeBlast` gives empty lists.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** the three functions. Reuse `blastEntries`' gating and range logic by factoring nothing new into `elemental-blast.mjs` beyond Task 1's exports.
+- [x] **Step 4: Run** the new file and `tests/elemental-blast-entries.test.mjs tests/elemental-blast-rank.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): Two-Element Infusion and pair-blast vocabulary entries`.
 
 ### Task 5: Executors
 
