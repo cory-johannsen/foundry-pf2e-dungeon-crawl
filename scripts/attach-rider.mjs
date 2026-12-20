@@ -19,6 +19,8 @@ import { executeEscapeMist } from "./area-move.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { findPath, blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";
 import { grabEscapeDc, whisperGmContent } from "./combat-primitives.mjs";
+import { blockEscape } from "./escape-block.mjs"; // #2968
+import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ATTACH_OFF_GUARD_FLAG = "attachOffGuard";
@@ -106,6 +108,7 @@ export function liveAttachDeps(combat, overrides = {}) {
     findSpot: (host, attacker, position) => liveAttachSpot(combat, host, attacker, position),
     moveToken: (attacker, spot) => attacker.token.update({ x: pixel(spot, combat.scene?.grid?.size ?? 100).x, y: pixel(spot, combat.scene?.grid?.size ?? 100).y }, { teleport: true }),
     rollSkill: async (c, slug, dc) => {
+      if (slug === "unarmed") return rollUnarmedEscape(c, dc); // #2968
       await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
       return globalThis.game?.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },
@@ -306,7 +309,7 @@ export async function executeAttachEscape(combat, combatant, candidate, deps = l
   const dc = entry.escapeDc ?? grabEscapeDc(attacker, {});
   return executeEscapeMist(
     combatant,
-    { markerOf: () => ({ escapeDC: dc }), rollSkill: deps.rollSkill, free: () => endAttach(combat, entry.attackerId, "escaped", deps) },
+    { markerOf: () => ({ escapeDC: dc }), rollSkill: deps.rollSkill, free: () => endAttach(combat, entry.attackerId, "escaped", deps), blockEscape: (c) => blockEscape(combat, c.id) /* #2968 */ },
     { subject: `${nameOf(attacker)}'s attach` },
   );
 }

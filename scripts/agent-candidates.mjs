@@ -2279,6 +2279,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
     // #940: Trip/Shove/Grapple/Disarm are attacks -- the next attack this
     // turn (Strike or maneuver) takes the higher MAP. Demoralize isn't.
     mapIncrement += 1;
+  } else if (candidate.type === 'escapeGrab') {
+    // #2968: Escape has the attack trait -- the next attack this turn takes the higher MAP.
+    mapIncrement += 1;
   }
   // #978: a restricted extra action (Quickened: Strike/Stride only) is spent
   // first when the candidate's type permits it, otherwise a normal action.

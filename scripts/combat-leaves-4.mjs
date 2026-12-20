@@ -8,6 +8,8 @@ import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { escapeAttachCandidates, attachOnPushed } from "./attach-rider.mjs"; // #2738
+import { escapeGrabCandidates } from "./escape-grab.mjs"; // #2968
+import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
 import { pendingInitiativeIds } from "./player-initiative.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary, npcAbilityRangeSquares } from "./agent-candidates.mjs";
@@ -1006,18 +1008,22 @@ export function computeHeldEscapeEntries(combat, combatant, actionsRemaining) {
   const entries = [];
   if (!combatant?.actor) return entries;
   if (actionsRemaining >= 1) {
+    // #2968: a critical failure of any Escape bars every Escape until the creature's next turn; an Interact is not an Escape.
+    const barred = escapeBlockedThisRound(combat, combatant.id);
     // #1104: a creature held by Solidify Mist may Escape (1 action).
-    for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
+    if (!barred) for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
     // #1611: a creature held by an Entangling Rune may Escape too (1 action).
-    for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
+    if (!barred) for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
     // #1663: a creature caught in a Flash Web may Escape the web (1 action).
-    for (const c of escapeWebCandidates(combatant, webDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeWeb" });
+    if (!barred) for (const c of escapeWebCandidates(combatant, webDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeWeb" });
     // #2382: an Interact toward an ended-by effect on this creature, or on an adjacent ally of it (1 action).
     for (const c of endedByInteractCandidates(combat, combatant, { combatantAllies, pf2eDistanceFeet })) entries.push({ ...c, itemId: null, descriptorKey: "endedByInteract" });
     // #1421: a swallowed creature may Escape from inside the swallower (1 action).
-    for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
+    if (!barred) for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
     // #2738: an attached creature on this one may be Escaped (1 action each, an AI host only).
-    for (const c of escapeAttachCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeAttach" });
+    if (!barred) for (const c of escapeAttachCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeAttach" });
+    // #2968: a creature held by a recorded grab may Escape each holder (1 action, an AI creature only).
+    if (!barred) for (const c of escapeGrabCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeGrab" });
   }
   return entries;
 }
@@ -3082,6 +3088,7 @@ export async function executeSwallowEscape(combat, combatant, deps = {}) {
     {
       markerOf: () => ({ escapeDC: record.escapeDc }),
       rollSkill,
+      blockEscape: (c) => blockEscape(combat, c.id), // #2968
       free: async () => {
         await endSwallow(combat, combatant.id, { reason: "escaped" });
         const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);

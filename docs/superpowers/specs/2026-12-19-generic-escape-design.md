@@ -15,12 +15,15 @@ The only AI Escape builders are mist, rune, web, swallow and the ended-by Intera
 3. **Attack trait.** Escape has the attack trait, so the roll takes the creature's current multiple attack penalty and the action adds one, through the per-turn bookkeeping the Strike path uses. The older mist, rune and swallow builders do not, and are left as they are.
 4. **Critical failure.** The creature cannot Escape again until its next turn: the per-turn state records it and the candidate is not offered again that turn.
 5. **Which holds are covered.** Only holds with a recorded grabber. A Restrained or Immobilized from a spell or an unrecorded source has no known DC, so no Escape is offered (it fails closed); mist, rune, web, swallow and ended-by keep their own builders, and a creature with both a grab and a web gets a candidate from each. The reporter can ticket specific spell effects if wanted.
-6. **Left out.** The unarmed attack modifier (the better of Athletics and Acrobatics, which the text allows), the free 5-foot Stride on a critical success (a card note) and player-owned characters.
+6. **Left out.** The free 5-foot Stride on a critical success (a card note) and player-owned characters. (The unarmed attack modifier and the cross-Escape critical-failure bar were left out here at first and are now in; see 8 and 9.)
 7. **Display.** "<creature> tries to Escape <grabber> (<skill> vs DC <n>)" and the result.
+
+8. **The unarmed attack modifier (dispatcher ruling, rule text as written).** Escape "attempt[s] a check using your unarmed attack modifier ... You can attempt an Acrobatics or Athletics check instead". Every Escape therefore rolls the best of the creature's best unarmed Strike, Acrobatics and Athletics, inside the shared `executeEscapeMist` so the mist, rune, web, swallow, attach and grab Escapes all use it. The unarmed Strike is chosen as pf2e 8.7.2's own `unarmedStrikeWithHighestModifier` does: for a character a `system.actions` strike whose `weaponTraits` include `unarmed`; for an npc a strike whose `item.category` is `unarmed`; the highest `totalModifier`. The live roll is the strike's `variants[0].roll`, graded against the DC (with the creature's multiple attack penalty on the grab Escape). An npc's `melee` items have no `category`, so, as in pf2e itself, they are not unarmed Strikes here.
+9. **A critical failure bars every Escape (dispatcher ruling, rule text as written).** "You can't attempt to Escape again until your next turn." The bar is a Combat flag (`escape-block.mjs`), recorded by the shared `executeEscapeMist` hook (`deps.blockEscape`) for the mist, rune, web, swallow, attach and grab Escapes alike, and `computeHeldEscapeEntries` offers none of the `escape*` entries to a barred creature that round. An Interact toward an ended-by effect is not an Escape and stays offered.
 
 ## Owner-review points
 
-The attack modifier is not used, so a creature whose unarmed attack beats both skills escapes slightly less often than the rules allow. The older Escape builders still ignore the multiple attack penalty; this one does not.
+None: the two rule-text differences first listed here are now implemented as written. The older Escape builders still ignore the multiple attack penalty; the grab Escape does not.
 
 ## Testing
 
@@ -28,7 +31,7 @@ A grabbed NPC, an AI-controlled character and a Restrained creature each get a c
 
 ## Architecture impact
 
-A new module `scripts/escape-grab.mjs`; the plan refreshes `docs/architecture.md`.
+New modules `scripts/escape-grab.mjs`, `scripts/escape-block.mjs` and `scripts/unarmed-escape.mjs`; the plan refreshes `docs/architecture.md`.
 
 ## Deployment impact
 

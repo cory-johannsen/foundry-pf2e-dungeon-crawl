@@ -1539,6 +1539,7 @@ export function webDeps(combat) {
     markerOf: (c) => escapeMarkerOf(c?.actor), // #2382: the web's marker, else an ended-by effect that carries an Escape DC
     free: (c) => freeFromEscape(c.actor),
     rollSkill: mistDeps(combat).rollSkill,
+    blockEscape: mistDeps(combat).blockEscape, // #2968
   };
 }
 
@@ -1556,6 +1557,7 @@ export function runeDeps(combat) {
       await removeRune(combat.scene, marker.zoneRegionId, runeRemovalDeps(combat.scene));
     },
     rollSkill: mistDeps(combat).rollSkill,
+    blockEscape: mistDeps(combat).blockEscape, // #2968
   };
 }
 
