@@ -313,7 +313,7 @@ import { landOnCreature } from "./carry-landing.mjs"; // #2220
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
 import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
-import { isEmptyLoot, normalizeLoot, payoutFromLoot } from "./encounter-loot.mjs"; // #1562
+import { payEncounterLoot } from "./force-loot.mjs"; // #2208 (the #1562 list model is read there)
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
 import { coverBetween, COVER_BONUS } from "./cover-calc.mjs";
@@ -2215,13 +2215,10 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     if (encScene || !isDungeonRunCombat) {
       let moved = null;
       try {
-        // #1562: a GM-specified loot list (a malformed flag reads as empty and #1309 runs unchanged).
-        const gmLoot = normalizeLoot(combat.getFlag(MODULE_ID, "loot"));
-        moved = await moveLootToParty(
-          defeatedHostileCombatants,
-          game.actors?.party,
-          isEmptyLoot(gmLoot) ? undefined : { loot: gmLoot, includeNpcGear: gmLoot.includeNpcGear },
-        );
+        // #1562/#2208: the encounter-wide list and each fully defeated force's own list (force-loot.mjs); with no list
+        // anywhere this is today's single transfer.
+        moved = await payEncounterLoot(combat, defeatedHostileCombatants, game.actors?.party);
+        if (moved.failed) ui.notifications?.warn(game.i18n.localize("PF2EDC.Encounter.LootFailed"));
       } catch (err) {
         console.error("pf2e-dungeon-crawl | #1296: loot transfer failed:", err);
         ui.notifications?.warn(game.i18n.localize("PF2EDC.Encounter.LootFailed"));

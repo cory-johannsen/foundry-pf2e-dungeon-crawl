@@ -572,6 +572,8 @@ const GROUPS = [
         "scripts/force-allied.mjs",
         "scripts/encounter-forces-dialog.mjs",
         "scripts/encounter-loot.mjs",
+        "scripts/force-loot.mjs",
+        "scripts/set-loot-dialog.mjs",
         "scripts/encounter-pins.mjs",
         "scripts/encounter-force-model.mjs",
         "scripts/force-presets.mjs",

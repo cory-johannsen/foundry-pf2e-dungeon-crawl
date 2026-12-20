@@ -92,6 +92,8 @@ export function buildForceTable(forces, flippedByForce = {}) {
         hostileTo: [],
         retaliation: RETALIATION_MODES.includes(f.retaliation) ? f.retaliation : "force",
         ...(f.allied === true ? { allied: true, flipped: { ...(flippedByForce[f.id] ?? {}) } } : {}),
+        // #2208: the force's own loot list, paid when the whole force is defeated; omitted when empty.
+        ...(f.loot && !isEmptyLoot(f.loot) ? { loot: normalizeLoot(f.loot) } : {}),
       },
     ]),
   );

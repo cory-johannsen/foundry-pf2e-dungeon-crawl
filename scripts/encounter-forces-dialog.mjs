@@ -32,14 +32,15 @@ import {
   FORCE_PRESETS_SETTING,
 } from "./force-presets.mjs";
 import { seatDialog } from "./agent-seat.mjs"; // #1269
-import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop, wireLootDropZone } from "./encounter-loot.mjs"; // #1562
+import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop, wireLootDropZone, wireForceLoot, renderForceLootSection } from "./encounter-loot.mjs"; // #1562 #2208
+
 import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 import { defaultForce, equalShares, normalizeForce, HOSTILITIES, RARITIES, RETALIATIONS } from "./encounter-force-model.mjs";
 
-export { defaultForce, equalShares, normalizeForce };
+export { defaultForce, equalShares, normalizeForce, wireForceLoot, renderForceLootSection };
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -206,13 +207,13 @@ export function canGenerate({ mode, sharesOk, sceneOk }) {
 }
 
 /** #1226: the dialog's result object (pure so the callback is testable). */
-export function encounterResult(root, scene, lootItems = []) {
+export function encounterResult(root, scene, lootItems = [], forceLootItems = {}) {
   return {
     difficulty: root.querySelector('[name="difficulty"]')?.value || "moderate",
     budgetMode: readBudgetMode(root),
     environments: readEnvironmentChecks(root, "environment"),
     scene,
-    forces: readForcesFromForm(root),
+    forces: readForcesFromForm(root, forceLootItems), // #2208: each force's own loot list rides with it
     loot: readLootFromForm(root, lootItems), // #1562
   };
 }
@@ -266,6 +267,7 @@ export function forceSectionHtml(force, index, labels = {}) {
     removeLabel = "Remove",
     collapsed = false,
     toggleAriaLabel = "Toggle force section",
+    lootLabels = {},
   } = labels;
   const id = force.id;
   const f = force.filters ?? {};
@@ -294,11 +296,13 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="form-group"><label>${environmentLabel}</label>${environmentCheckboxesHtml({ name: `force-${id}-environments`, selected: f.environments ?? [], labels: environmentOptions })}</div>
       ${pinGroupHtml(force, labels)}
       <div class="form-group"><label>${placementLabel}</label><select name="force-${id}-placement">${placementOptions}</select></div>
+      <div class="pf2edc-force-loot-host">${lootSectionHtml({ loot: force.loot, labels: lootLabels, prefix: `force-${id}-` })}</div>
       </div>
     </fieldset>`;
 }
 
-export function readForcesFromForm(root) {
+/** `lootItemsByForce`: force id -> the Loot section's in-memory rows (their quantity inputs are read live). */
+export function readForcesFromForm(root, lootItemsByForce = {}) {
   const val = (name) => root.querySelector(`[name="${name}"]`)?.value ?? "";
   return Array.from(root.querySelectorAll("fieldset[data-force]")).map((fs, i) => {
     const id = fs.dataset.force;
@@ -321,6 +325,7 @@ export function readForcesFromForm(root) {
         },
         placement: { mode: val(`force-${id}-placement`) },
         pinned: readPinsFromForm(fs),
+        loot: readLootFromForm(root, lootItemsByForce?.[id] ?? [], `force-${id}-`), // #2208
       },
       i,
     );
@@ -470,6 +475,11 @@ function sectionLabels(regions, partyLevel) {
     nearPartyLabel: L("ForceNearParty"),
     removeLabel: L("ForceRemoveButton"),
     toggleAriaLabel: L("ForceToggleAria"),
+    // #2208: the Loot section on each force card.
+    lootLabels: {
+      title: L("ForceLootTitle"), dropHint: L("ForceLootDropHint"), quantity: L("LootQuantity"), remove: L("LootRemove"),
+      includeGear: L("LootIncludeGear"), coins: { pp: L("LootPp"), gp: L("LootGp"), sp: L("LootSp"), cp: L("LootCp") },
+    },
     regions,
   };
 }
@@ -644,6 +654,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   let nextIndex = forces.length;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
   let lootItems = []; // #1562: the GM's dropped loot rows (source doc + quantity), per dialog session
+  const forceLootItems = {}; // #2208: each force's dropped loot rows by force id, per dialog session
 
   const budgetModeHtml = `
     <div class="form-group pf2edc-budget-mode"><label>${L("BudgetMode")}</label>
@@ -750,7 +761,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
       renderLoot(initial.loot); // #1733: empty unless the journal Encounter block gave loot
 
       const refreshBudget = () => {
-        const current = readForcesFromForm(root);
+        const current = readForcesFromForm(root, forceLootItems);
         const mode = readBudgetMode(root);
         const perForce = mode === "perForce";
         const shares = current.map((f) => f.share);
@@ -871,7 +882,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         wireTraitPickerButtons(list, traits);
         list.querySelectorAll(".pf2edc-force-remove").forEach((b) =>
           b.addEventListener("click", () => {
-            forces = readForcesFromForm(root).filter((f) => f.id !== b.dataset.force);
+            forces = readForcesFromForm(root, forceLootItems).filter((f) => f.id !== b.dataset.force);
             collapsed.delete(b.dataset.force);
             renderList();
           }),
@@ -898,12 +909,31 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
           }),
         );
         list.querySelectorAll("fieldset[data-force]").forEach(wirePins);
+        // #2208: each force card's own Loot section (rows kept in forceLootItems, read back by readForcesFromForm).
+        const forceLootOpts = {
+          labels: sectionLabels(regions, level).lootLabels,
+          itemsByForce: forceLootItems,
+          resolve: (uuid) => fromUuid(uuid),
+          getDropData: (ev) => {
+            try {
+              return foundry.applications.ux.TextEditor.implementation.getDragEventData(ev);
+            } catch {
+              return null;
+            }
+          },
+          warn: () => ui.notifications.warn(L("LootDropIgnored")),
+          onChange: () => applyViewportFit(dialog),
+        };
+        list.querySelectorAll("fieldset[data-force]").forEach((fs) => {
+          forceLootItems[fs.dataset.force] = forces.find((f) => f.id === fs.dataset.force)?.loot?.items ?? [];
+          wireForceLoot(fs, forceLootOpts);
+        });
         refreshCollapseAll();
         refreshBudget();
       };
 
       root.querySelector(".pf2edc-force-add").addEventListener("click", () => {
-        forces = readForcesFromForm(root);
+        forces = readForcesFromForm(root, forceLootItems);
         const shares = equalShares(forces.length + 1);
         forces = forces.map((f, i) => ({ ...f, share: shares[i] }));
         forces.push(defaultForce(nextIndex++, { share: shares[forces.length], tier: overallTier() }));
@@ -972,7 +1002,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
               { autoResult: false, render: (config) => DialogV2.confirm(config) },
             ),
           notify: ui.notifications,
-          readForms: () => readForcesFromForm(root),
+          readForms: () => readForcesFromForm(root, forceLootItems),
           labels: presetLabels,
         });
         const renderPresets = () => {
@@ -1006,7 +1036,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         action: "generate",
         label: L("GenerateButton"),
         default: true,
-        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element), lootItems),
+        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element), lootItems, forceLootItems),
       },
       { action: "cancel", label: "Cancel" },
     ],

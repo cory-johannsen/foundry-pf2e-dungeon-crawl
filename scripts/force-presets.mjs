@@ -29,6 +29,7 @@ function cleanForces(forces) {
   const out = forces.map((f, i) => {
     const n = normalizeForce(f && typeof f === "object" ? f : {}, i);
     if (String(n.placement?.mode ?? "").startsWith("region:")) n.placement = { mode: "nearParty" };
+    delete n.loot; // #2208: a preset is a force template; a loot list holds item documents and stays per encounter
     return structuredClone(n);
   });
   // A preset that predates the share field would otherwise carry NaN shares.
