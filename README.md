@@ -1217,6 +1217,26 @@ Limits (recorded in the entry's `limitations`):
 3. **Readings for the owner:** holding the breath first and suffocating when the air runs out ("hold its breath or begin suffocating");
    a critical failure read as a failure; the Unconscious staying after the hold ends.
 
+### Wailing Dive: the optional beak Strike (#2809)
+
+The **Kongamato** and the **Tamikan** (Wailing Dive, 2 actions) end their fly-over with "At the end of their movement, the kongamato can make a
+beak Strike". The Strike is optional, so the module takes it whenever it can and skips it otherwise. The fly-over itself is unchanged
+(#2380): every creature the kongamato flies over rolls the Will save and takes Frightened, and the hour of immunity is set whatever the
+result. After the move, and after those saves, if a ready **beak** Strike reaches the dive's target from the square where the move ended
+(its reach and a clear line), the module makes it as an ordinary Strike: the turn's multiple attack penalty applies (and rises), the
+damage, traits and riders are the beak's own, and the agent card shows the Strike next to the save lines. Otherwise there is no Strike and
+the card says why: `no Strike (no target in reach)`, or `no Strike (no ready Strike)` when the creature has no ready beak. A creature that
+was defeated or whose movement was disrupted takes no Strike. A required end Strike (the Sudden Charge wording, "if they end their movement
+within melee reach ... they can make a melee Strike") is unchanged: it is only offered when the target will be in reach.
+
+Limits:
+
+1. **The Strike is only at the dive's own target**, the creature the AI chose for the move, not at any creature that happens to be in reach.
+2. **Water Sprint** (Bog Strider, "Strides up to three times in a straight line across smooth water. They can make a single Strike against a
+   creature at the end of this movement") is **not offered**. The module has no movement across the surface of water for a land Stride, so a
+   parsed Water Sprint would run on dry ground, which the text does not allow. **Rolling Charge** (Living Boulder) and **Aquatic Dash**
+   (Merfolk Warrior) are also left out.
+
 ### Conditions ended by Escape or Interact (#2382)
 
 Ten reviewed abilities hold a creature until it Escapes, takes Interact actions or a short timer runs out. Each row in

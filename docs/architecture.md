@@ -952,6 +952,12 @@ Ravenous Void: one shared Strike roll scaled by each basic Reflex) and `finishMo
 `dungeon-combat.mjs`, whose `moveSaveDeps` hands in the core's steps. `movementBlockedEdges` takes a size for `passThroughHostiles`, and
 `trampleBudget` a plan `mode`, so Keelhaul and Flying Wheel Trample at the swim and fly Speed.
 
+#2809 adds the optional Strike at the end of a movement (Wailing Dive's beak Strike) in `npc-optional-end-strike.mjs` (no imports; `combat-leaves-4.mjs`,
+`npc-ability-gates.mjs` and `dungeon-combat.mjs` import it). `requiredEndStrike` tells a required end Strike (the Sudden Charge wording, still a Strike
+plan that fails `out-of-reach`) from an optional one, which `planNpcMove` plans as the plain move (offer, scoring and the #2380 saves untouched) and
+`optionalEndStrikePlan` decides: `optionalStrike` when a ready Strike reaches the target from the last step, else `strikeSkipped`. `takeOptionalEndStrike`
+is the executor's one-line call-through after the move's effects: it runs `executeNpcMoveStrike` (handed in) with no steps from where the mover stands.
+
 #2346 adds a model of the spells in play in two files that never import `dungeon-combat.mjs` (#2388). `spells-in-play.mjs` (imports
 `magical-darkness.mjs` only; `fire-sources.mjs` imports it) is a pure store over the scene flag `spellsInPlay`: one record per spell
 (controller, `sustained` and `maxRounds` read from the spell item's duration, `until`, `takenFromEnemy`), `transferControl`, and the

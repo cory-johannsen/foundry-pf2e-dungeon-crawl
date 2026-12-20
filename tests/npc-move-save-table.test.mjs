@@ -139,10 +139,11 @@ describe("the shipped table", () => {
     expect(mv("1534de18fa1b40").modes.sort()).toEqual(["fly", "land"]);
     expect(mv("0ad9c1e4f5a633")).toMatchObject({ modes: ["swim"], repeat: 2, straightLine: true, passThroughMaxSize: "huge" });
     expect(entries.find((e) => e.descriptionHash === "0bf22660066473").setParams).toEqual({ feet: 30 });
-    // the optional end-of-move beak Strike is a GM note: a planned Strike would make the whole dive unplannable without one (it is optional in the text)
+    // #2809: the optional end-of-move beak Strike is the row's `endStrike` (the planner takes it only when a target is in reach)
     const dive = entries.find((e) => e.descriptionHash === "0d209b26a2d71c");
     expect(dive.strike).toBeUndefined();
-    expect(dive.gmNotes.join(" ")).toMatch(/beak Strike/);
+    expect(dive.endStrike).toEqual({ limb: "beak" });
+    expect(dive.gmNotes).toBeUndefined();
   });
 
   it("recharge and frequency come from the row, matching the item's own text", () => {
@@ -224,8 +225,8 @@ describe("moveSaveDescriptor", () => {
     expect(desc("0d3f871c774d6f").plan).toMatchObject({ passThroughMaxSize: "med" });
     expect(desc("0ad9c1e4f5a633").plan).toMatchObject({ passThroughMaxSize: "huge", straightLine: true, repeat: 2, modes: ["swim"] });
   });
-  it("Wailing Dive plans as a plain move: its end-of-move beak Strike is optional, so it never gates the dive", () => {
-    expect(desc("0d209b26a2d71c").plan.strike).toBeNull();
+  it("Wailing Dive plans as a move with an OPTIONAL end beak Strike (#2809), so it never gates the dive", () => {
+    expect(desc("0d209b26a2d71c").plan.strike).toEqual({ limbs: ["beak"], timing: "end", optional: true });
   });
   it("a trample row returns plan.kind trample at the entry's Speed, the way parseTrample does", () => {
     expect(desc("1d4863517a8ec0").plan).toMatchObject({ kind: "trample", speedFactor: 2, maxSize: "huge", limb: "hull", save: "reflex", dc: 43, suppressReactions: false, mode: "swim" });

@@ -267,9 +267,9 @@
      "immuneSeconds": 3600
     }
    },
-   "gmNotes": [
-    "Wailing Dive: at the end of its movement the creature can make a beak Strike (optional, free); the module does not plan it, so the GM runs it."
-   ],
+   "endStrike": {
+    "limb": "beak"
+   },
    "aiOffered": true,
    "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Kongamato: Fly; each creature flown over, Will DC 30 or Frightened 1 (2 on a critical failure); every creature that attempted the save is immune for 1 hour whatever the result; then an optional beak Strike at the end.",
    "fixture": {
@@ -327,9 +327,9 @@
      "immuneSeconds": 3600
     }
    },
-   "gmNotes": [
-    "Wailing Dive: at the end of its movement the creature can make a beak Strike (optional, free); the module does not plan it, so the GM runs it."
-   ],
+   "endStrike": {
+    "limb": "beak"
+   },
    "aiOffered": true,
    "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Tamikan: Fly; each creature flown over, Will DC 37 or Frightened 1 (2 on a critical failure); every creature that attempted the save is immune for 1 hour whatever the result; then an optional beak Strike at the end.",
    "fixture": {

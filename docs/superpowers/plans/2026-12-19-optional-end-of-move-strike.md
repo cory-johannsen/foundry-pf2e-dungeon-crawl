@@ -54,10 +54,10 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 **Files:** Modify `scripts/npc-move-save.mjs` (validator `endStrike`, `moveSaveDescriptor`), `data/npc-move-save-abilities.json` (the two Wailing Dive rows gain `endStrike`, their GM note removed). Test: `tests/npc-move-save-end-strike.test.mjs`; regression `tests/npc-move-save*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the three hashes (expect those above; a mismatch stops the task), a live Kongamato's beak Strike slug and both move descriptors; paste on #2809.
-- [ ] **Step 2: Write the failing tests:** both rows validate with `endStrike`; a non-slug is rejected; the descriptor carries `strike { limbs: ["beak"], timing: "end", optional: true }`; the other move-save rows still carry `strike: null`; a changed text drops the row. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-save-end-strike.test.mjs tests/npc-move-save*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2809: Wailing Dive's optional beak Strike in the descriptor`).
+- [x] **Step 1 (live gate, read-only):** print the three hashes (expect those above; a mismatch stops the task), a live Kongamato's beak Strike slug and both move descriptors; paste on #2809.
+- [x] **Step 2: Write the failing tests:** both rows validate with `endStrike`; a non-slug is rejected; the descriptor carries `strike { limbs: ["beak"], timing: "end", optional: true }`; the other move-save rows still carry `strike: null`; a changed text drops the row. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-save-end-strike.test.mjs tests/npc-move-save*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2809: Wailing Dive's optional beak Strike in the descriptor`).
 
 ### Task 2: Planning and execution
 
@@ -65,26 +65,28 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 **Interfaces:** `planNpcMove(...)` for an optional plan returns `{ ok: true, kind: "move", budget, walk, optionalStrike?: { action }, strikeSkipped?: string }`.
 
-- [ ] **Step 1: Write the failing tests** (Review Focus lines 1-3, live-shaped descriptor and token cells beside the compendium shape): target in reach gives `optionalStrike`, none in reach gives `strikeSkipped`, no ready Strike gives `strikeSkipped`; Sudden Charge's required Strike still returns `out-of-reach`; Wailing Dive's saves run on both paths; the Strike runs once with the turn's MAP; a disrupted or defeated mover takes no Strike. FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/plan-npc-move-optional-strike.test.mjs tests/npc-move-optional-strike-execution.test.mjs tests/plan-npc-move*.test.mjs tests/npc-move*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2809: plan and take the optional end Strike`).
+- [x] **Step 1: Write the failing tests** (Review Focus lines 1-3, live-shaped descriptor and token cells beside the compendium shape): target in reach gives `optionalStrike`, none in reach gives `strikeSkipped`, no ready Strike gives `strikeSkipped`; Sudden Charge's required Strike still returns `out-of-reach`; Wailing Dive's saves run on both paths; the Strike runs once with the turn's MAP; a disrupted or defeated mover takes no Strike. FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/plan-npc-move-optional-strike.test.mjs tests/npc-move-optional-strike-execution.test.mjs tests/plan-npc-move*.test.mjs tests/npc-move*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2809: plan and take the optional end Strike`).
 
 ### Task 3: Water Sprint's reviewed sentences
 
+> **Worker note (#2809):** Step 1 found that Water Sprint's FIRST sentence ("Strides up to three times in a straight line across smooth water") is not in the move grammar, and a land Stride cannot enter `water` terrain (`terrain-modes.mjs`), so the ability cannot be modelled without inventing a surface-of-water movement. It stays unparsed (fail-closed); Wailing Dive is read only by the move-save row, so no sentence form is added either. Task 3 is the pin tests and the README limit; no parser change.
+
 **Files:** Modify `scripts/npc-move-parse.mjs` (the sentence forms, `reviewedIds` gate, the parse branch ~917). Test: `tests/npc-move-parse-optional-strike.test.mjs`; regression `tests/npc-move-parse*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** parse the three texts with the real parser and print the descriptors (Water Sprint's first sentence and `straightLine`, Wailing Dive's); paste on #2809.
-- [ ] **Step 2: Write the failing tests:** Water Sprint parses to a move plan with `straightLine` and the optional Strike (limbs `[]`); another creature's identical sentence with an unreviewed hash does not parse; the required conditional sentence is unchanged. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-parse-optional-strike.test.mjs tests/npc-move-parse*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS (regenerate the self-parse coverage golden only if the audit's counts legitimately change, and say so in the PR).
-- [ ] **Step 5: Commit** (`#2809: Water Sprint's optional Strike sentence`).
+- [x] **Step 1 (live gate, read-only):** parse the three texts with the real parser and print the descriptors (Water Sprint's first sentence and `straightLine`, Wailing Dive's); paste on #2809.
+- [x] **Step 2: Write the failing tests:** Water Sprint parses to a move plan with `straightLine` and the optional Strike (limbs `[]`); another creature's identical sentence with an unreviewed hash does not parse; the required conditional sentence is unchanged. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-parse-optional-strike.test.mjs tests/npc-move-parse*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS (regenerate the self-parse coverage golden only if the audit's counts legitimately change, and say so in the PR).
+- [x] **Step 5: Commit** (`#2809: Water Sprint's optional Strike sentence`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`, only if imports changed); Test `tests/optional-end-strike-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file is expected, so refresh only if imports changed.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file is expected, so refresh only if imports changed.
 - [ ] **Step 6 (live, verification):** a Kongamato Wailing Dives over PCs and ends beside one (fly-over saves and the beak Strike), and once with none in reach (saves, "no Strike"); a Bog Strider Water Sprint. Note results on the ticket. **Step 7: Commit** (`#2809: wire the optional end Strike`).
 
 ---

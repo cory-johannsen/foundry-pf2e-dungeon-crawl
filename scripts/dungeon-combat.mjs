@@ -119,6 +119,7 @@ import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
 import { loadMoveSaveTable } from "./npc-move-save.mjs";
 import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #2380
 import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
+import { takeOptionalEndStrike } from "./npc-optional-end-strike.mjs"; // #2809
 import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
 import { takeoffFor, takeOff } from "./flyer-takeoff.mjs"; // #2917
 import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
@@ -9157,6 +9158,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
       if (then.gmNote) result.gmNote = [result.gmNote, then.gmNote].filter(Boolean).join("\n");
       if (then.results) result.results = then.results;
     }
+    if (planned.optionalStrike || planned.strikeSkipped) await takeOptionalEndStrike({ strike: executeNpcMoveStrike, tokenCell }, { combat, combatant, candidate, planned, plan, result, target, walk, gridSize, gridDistanceFt, suppressReactions }); // #2809
     return result;
   }
 
