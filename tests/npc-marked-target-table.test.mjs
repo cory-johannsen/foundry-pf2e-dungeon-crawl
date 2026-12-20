@@ -32,12 +32,12 @@ afterEach(() => setMarkedTable(null));
 describe("the slice of real pf2e items", () => {
   it("holds the 11 built texts and the 48 left-out texts, each hashing to its recorded hash", () => {
     expect(slice.entries).toHaveLength(11);
-    expect(slice.leftOut).toHaveLength(48);
+    expect(slice.leftOut).toHaveLength(50);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
     expect(counts).toEqual({ "Challenge Foe": 3, "Davai!": 2, Denounce: 1, "Guiding Words": 4, "Hunt Prey": 2, "Magnificent…!": 1 });
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
-    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(59);
+    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(61);
   });
   it("every real name and effect link resolves: each name-form link in a text is an effect of the slice", () => {
     for (const f of [...slice.entries, ...slice.leftOut]) {
@@ -283,7 +283,7 @@ describe("the linked effects and the items' own rules carry every benefit the te
 });
 
 describe("the left-out texts", () => {
-  const names = ["Hunt Prey", "Hunt Will", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault"];
+  const names = ["Hunt Prey", "Hunt Will", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault", "Stalk Prey"];
   const leftOf = (name) => slice.leftOut.filter((f) => f.name === name);
   const effectNamed = (key) => slice.effects[slice.effectsByName[key]];
   it("are listed once per name with the real text and row counts and a reason naming the missing part", () => {
@@ -294,7 +294,7 @@ describe("the left-out texts", () => {
       expect(l.rows, l.name).toBe(leftOf(l.name).reduce((n, f) => n + f.actors.length, 0));
     }
     expect(Object.fromEntries(LEFT_OUT.map((l) => [l.name, [l.texts, l.rows]]))).toEqual({
-      "Hunt Prey": [40, 45], "Hunt Will": [1, 1], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1],
+      "Hunt Prey": [40, 45], "Hunt Will": [1, 1], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1], "Stalk Prey": [2, 2],
     });
   });
   it("never have an entry, by name and hash or by hash alone", () => {

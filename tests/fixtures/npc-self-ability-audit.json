@@ -345,7 +345,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "44 rows link no effect and bind no TokenMark (their +2 Seek/Track, ignored range penalty and first-hit precision damage hang on a toggleable `hunted-prey` roll option the module never flips); Commander Arsiella Dei links Effect: Hunt Prey but her 1d8 first-hit precision damage is a `first-attack` toggle nothing flips. Only the Ochiastis / The Stag Lord text (no first-hit damage) is fully carried"
       },
       {
         "ability": "Icy Protection",
@@ -378,7 +378,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the +10-foot Speed bonus when moving toward the foe hangs on the toggleable `lawbringer-speed` roll option nothing flips (and covers land Speed only where the text says Speed); the shieldmarshal text's 2d8 precision damage alone is carried by the item's own rule"
       },
       {
         "ability": "Remove Face",
@@ -436,7 +436,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the linked Effect: Stalk Prey carries a TokenMark and the +2 Seek/Track modifiers, but the two texts differ in what the effect cannot express: the Strix Hunter (concentrate; a creature it sees and hears, or one it is Tracking) adds 1d8 precision damage on the first hit per round, which hangs on no roll option the module flips, and the Hungersome Wolf designates only a SAPIENT creature it can smell and hear and gains an extra reaction each round usable only for Run If You Can against the prey; each text also ends the old prey when it is used again (#3268)"
       },
       {
         "ability": "Steadfast Formation",
@@ -517,7 +517,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text"
       },
       {
         "ability": "Accursed Breath",
@@ -835,7 +835,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
       },
       {
         "ability": "Conductive Downpour",
@@ -1078,7 +1078,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the +2 uplift when the foe affects anyone else is a separate Effect: Engaging Duel (Unengaged Target) no rule applies and the module has no trigger for, and the -1 penalty covers attack, skill-check and saving-throw selectors where the text says 'all checks and DCs'"
       },
       {
         "ability": "Engulf",
@@ -1097,7 +1097,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "Effect: Evoke Fault has no TokenMark; the +1 and extra 1d6 apply to the next Strike against the target only, then the caster becomes Clumsy 1 (stacking to 3) for 1 minute at the end of the turn"
       },
       {
         "ability": "Exalt the Little Ones",
@@ -1353,7 +1353,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "Effect: Hunt Will's +2 Seek/Track and first-hit 1d8 precision damage hang on toggleable roll options (`target:mark:hunt-will`, `first-attack`) nothing flips, so the benefits would never apply"
       },
       {
         "ability": "Hunted Fear",
@@ -1540,7 +1540,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
       },
       {
         "ability": "Mend Soul",
@@ -1686,7 +1686,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "Effect: Pinpoint Weakness has no TokenMark: its +1 status to attack and damage is unconditional (not only against the creature) and its duration is unlimited where the text ends at the start of her next turn"
       },
       {
         "ability": "Poison Frenzy",
@@ -1881,7 +1881,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs"
       },
       {
         "ability": "Sanguine Rain",
@@ -1949,7 +1949,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "each ranged hit takes the foe's Speeds -10 feet for 1 minute and drops a flying foe 20 feet (Effect: Sight Prey (Speed Penalty)); the linked effect only carries a Note and the module has no on-hit effect application for a table entry"
       },
       {
         "ability": "Silver Sustenance",
@@ -2347,7 +2347,9 @@
     "Absorb Sin": {
       "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
     },
-    "Accelerating Inquest": 1760,
+    "Accelerating Inquest": {
+      "neverOffered": "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text"
+    },
     "All Are One": 1672,
     "Ancestral Response": {
       "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
@@ -2405,7 +2407,9 @@
     "Commanding Draw": {
       "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
     },
-    "Conduct the Experiment": 1760,
+    "Conduct the Experiment": {
+      "neverOffered": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
+    },
     "Conductive Downpour": 1762,
     "Consume Confusion": {
       "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
@@ -2440,8 +2444,12 @@
     "Eat a Pickle": {
       "neverOffered": "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself"
     },
-    "Engaging Duel": 1760,
-    "Evoke Fault": 1760,
+    "Engaging Duel": {
+      "neverOffered": "the +2 uplift when the foe affects anyone else is a separate Effect: Engaging Duel (Unengaged Target) no rule applies and the module has no trigger for, and the -1 penalty covers attack, skill-check and saving-throw selectors where the text says 'all checks and DCs'"
+    },
+    "Evoke Fault": {
+      "neverOffered": "Effect: Evoke Fault has no TokenMark; the +1 and extra 1d6 apply to the next Strike against the target only, then the caster becomes Clumsy 1 (stacking to 3) for 1 minute at the end of the turn"
+    },
     "Eye Pluck": {
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
     },
@@ -2485,8 +2493,12 @@
     "Heart Break": {
       "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
     },
-    "Hunt Prey": 1760,
-    "Hunt Will": 1760,
+    "Hunt Prey": {
+      "neverOffered": "44 rows link no effect and bind no TokenMark (their +2 Seek/Track, ignored range penalty and first-hit precision damage hang on a toggleable `hunted-prey` roll option the module never flips); Commander Arsiella Dei links Effect: Hunt Prey but her 1d8 first-hit precision damage is a `first-attack` toggle nothing flips. Only the Ochiastis / The Stag Lord text (no first-hit damage) is fully carried"
+    },
+    "Hunt Will": {
+      "neverOffered": "Effect: Hunt Will's +2 Seek/Track and first-hit 1d8 precision damage hang on toggleable roll options (`target:mark:hunt-will`, `first-attack`) nothing flips, so the benefits would never apply"
+    },
     "Hunted Fear": {
       "neverOffered": "one Intimidation roll is shared by every hearing-but-unseeing creature within 60 feet, where the module's Demoralize rolls once per target, and the +4 maze bonus has no maze model"
     },
@@ -2516,7 +2528,9 @@
       "neverOffered": "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)"
     },
     "Lasting Debilitating Strike": 1701,
-    "Lawbringer": 1760,
+    "Lawbringer": {
+      "neverOffered": "the +10-foot Speed bonus when moving toward the foe hangs on the toggleable `lawbringer-speed` roll option nothing flips (and covers land Speed only where the text says Speed); the shieldmarshal text's 2d8 precision damage alone is carried by the item's own rule"
+    },
     "Living Shield": {
       "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
     },
@@ -2527,7 +2541,9 @@
     "Mark for Death": {
       "neverOffered": "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
     },
-    "Medical Malpractice": 1760,
+    "Medical Malpractice": {
+      "neverOffered": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
+    },
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
     "Mortal Reflection": 1684,
@@ -2561,7 +2577,9 @@
     "Pilgrim's Ward": {
       "neverOffered": "a once-a-month +1 status bonus to Religion checks and Will saves for a willing creature 'as long as the target creature obeys the edicts and anathemas of the algriever's bonded shrine, or until that algriever grants Pilgrim's Ward to a different creature': the module cannot track obedience to a shrine's edicts, so the effect never ends on the text's own condition (combat end would sweep it)"
     },
-    "Pinpoint Weakness": 1760,
+    "Pinpoint Weakness": {
+      "neverOffered": "Effect: Pinpoint Weakness has no TokenMark: its +1 status to attack and damage is unconditional (not only against the creature) and its duration is unlimited where the text ends at the start of her next turn"
+    },
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
     },
@@ -2602,7 +2620,9 @@
       "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
     },
     "Ride the Moonbeams": 1743,
-    "Sage's Analysis": 1760,
+    "Sage's Analysis": {
+      "neverOffered": "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs"
+    },
     "Sanguine Rain": 1762,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
@@ -2624,7 +2644,9 @@
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
     },
-    "Sight Prey": 1760,
+    "Sight Prey": {
+      "neverOffered": "each ranged hit takes the foe's Speeds -10 feet for 1 minute and drops a flying foe 20 feet (Effect: Sight Prey (Speed Penalty)); the linked effect only carries a Note and the module has no on-hit effect application for a table entry"
+    },
     "Silver Sustenance": 1744,
     "Sixfold Flurry": 1763,
     "Smothering Grasp": 1684,
@@ -2643,7 +2665,9 @@
     "Soul Lock": {
       "neverOffered": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model"
     },
-    "Stalk Prey": 1760,
+    "Stalk Prey": {
+      "neverOffered": "the linked Effect: Stalk Prey carries a TokenMark and the +2 Seek/Track modifiers, but the two texts differ in what the effect cannot express: the Strix Hunter (concentrate; a creature it sees and hears, or one it is Tracking) adds 1d8 precision damage on the first hit per round, which hangs on no roll option the module flips, and the Hungersome Wolf designates only a SAPIENT creature it can smell and hear and gains an extra reaction each round usable only for Run If You Can against the prey; each text also ends the old prey when it is used again (#3268)"
+    },
     "Steadfast Formation": {
       "neverOffered": "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)"
     },
