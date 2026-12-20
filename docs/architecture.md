@@ -2089,6 +2089,7 @@ graph LR
     scripts_encounter_generator_mjs["encounter-generator.mjs"]
     scripts_encounter_loot_mjs["encounter-loot.mjs"]
     scripts_encounter_maps_mjs["encounter-maps.mjs"]
+    scripts_encounter_participants_mjs["encounter-participants.mjs"]
     scripts_encounter_pins_mjs["encounter-pins.mjs"]
     scripts_encounter_roster_mjs["encounter-roster.mjs"]
     scripts_encounter_scene_mjs["encounter-scene.mjs"]
@@ -2701,6 +2702,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_leaves_mjs --> scripts_last_strike_followups_mjs
+  scripts_combat_leaves_mjs --> scripts_encounter_participants_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -3272,6 +3274,7 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_agent_seat_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_loot_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_creature_picker_dialog_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_encounter_participants_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_force_model_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_deck_mjs
@@ -3290,6 +3293,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_encounter_roster_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_forces_dialog_mjs
+  scripts_encounter_generator_mjs --> scripts_encounter_participants_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_loot_mjs
   scripts_encounter_generator_mjs --> scripts_force_budget_mjs
   scripts_encounter_loot_mjs --> scripts_treasure_mjs
