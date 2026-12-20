@@ -1639,7 +1639,6 @@ graph LR
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_escape_block_mjs["escape-block.mjs"]
     scripts_escape_grab_mjs["escape-grab.mjs"]
-    scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
@@ -2104,7 +2103,6 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
   scripts_area_move_mjs --> scripts_unarmed_escape_mjs
-  scripts_area_move_mjs --> scripts_escape_map_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
@@ -3144,10 +3142,9 @@ graph LR
   scripts_escape_grab_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_escape_grab_mjs --> scripts_combat_primitives_mjs
   scripts_escape_grab_mjs --> scripts_area_move_mjs
-  scripts_escape_grab_mjs --> scripts_escape_map_mjs
+  scripts_escape_grab_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_escape_grab_mjs --> scripts_unarmed_escape_mjs
   scripts_escape_grab_mjs --> scripts_escape_block_mjs
-  scripts_escape_map_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_leaves_mjs
