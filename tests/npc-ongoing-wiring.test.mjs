@@ -311,6 +311,35 @@ describe.each([[false], [true]])("group C through the real entries (live shape %
     expect(foe.actor.getCondition("fascinated")).toBeFalsy();
     expect(lines()).toMatch(/Beckoning Call on <strong>foe<\/strong> ends/);
   });
+  // #3154 (refs #3135): an unlinked rusalka's attack (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "s", token: null, alias: "src" }], [{ scene: "s" }]])("the real attack-roll handler with an unlinked rusalka (speaker %j) still marks the carrier to be freed", async (extra) => {
+    const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    globalThis.game.combats = { contents: [s.combat] };
+    s.combat.scene.id = "s";
+    s.byId("foe").tokenId = "tok-foe";
+    s.src.tokenId = "tok-src";
+    s.src.actor.id = "act-src";
+    await api.handleAttackEndsCompulsion({ flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-foe" } } } }, speaker: { ...extra, actor: "act-src" } });
+    expect(ongoingOf(s.created[0].doc).freeAtEndOf).toBe("src");
+  });
+  it("an unknown speaker token, or two combatants of the rusalka's actor, marks nothing", async () => {
+    const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
+    await pickAndDecide(s, "foe");
+    globalThis.game.combats = { contents: [s.combat] };
+    s.combat.scene.id = "s";
+    s.byId("foe").tokenId = "tok-foe";
+    s.src.tokenId = "tok-src";
+    s.src.actor.id = "act-src";
+    const msg = (speaker) => ({ flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-foe" } } } }, speaker });
+    await api.handleAttackEndsCompulsion(msg({ scene: "s", actor: "act-src", token: "elsewhere" }));
+    expect(ongoingOf(s.created[0].doc).freeAtEndOf).toBeUndefined();
+    const twin = { id: "twin", tokenId: "tok-twin", actor: { id: "act-src" } };
+    if (live) s.combat.combatants = new Collection([...s.combat.combatants, twin]);
+    else s.combat.combatants.push(twin);
+    await api.handleAttackEndsCompulsion(msg({ scene: "s", actor: "act-src" }));
+    expect(ongoingOf(s.created[0].doc).freeAtEndOf).toBeUndefined();
+  });
   it("an attack by someone other than the rusalka changes nothing through the real handler", async () => {
     const s = wiredBoard({ ability: "beckoning-29", live, degrees: { foe: "failure" } });
     await pickAndDecide(s, "foe");

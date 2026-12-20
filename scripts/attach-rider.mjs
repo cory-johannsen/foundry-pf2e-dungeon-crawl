@@ -12,6 +12,7 @@
  * persistent damage in pf2e: `1[bleed]` through applyDamage makes the persistent-damage condition); "Escaping the attach or removing it in other
  * ways doesn't cause bleed damage". A push is detected only for the module's own push (pushTokenAway); a hand-moved token is the GM's call.
  */
+import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { attachEntryFor, getAttachTable, loadAttachTable, strikeSlugOf } from "./npc-attach.mjs";
 import { attachOf, attachersOf, clearAttach, readAttaches, clearAttachesInvolving, combatantById, isLarger, markDrained, setAttach } from "./attach-record.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
@@ -324,11 +325,9 @@ export async function handleAttachEscape(message, deps = null) {
     if (context?.type !== "skill-check") return;
     if (!Array.from(context.options ?? []).includes("action:escape") && context.action !== "escape") return;
     if (context.outcome !== "success" && context.outcome !== "criticalSuccess") return;
-    const sceneId = message.speaker?.scene;
-    const tokenId = message.speaker?.token;
-    if (!sceneId || !tokenId) return;
-    const combat = Array.from(globalThis.game?.combats?.contents ?? []).find((c) => c.scene?.id === sceneId && c.combatants && Array.from(c.combatants).some((x) => x.tokenId === tokenId));
-    const roller = combat ? Array.from(combat.combatants).find((x) => x.tokenId === tokenId) : null;
+    const found = findSceneCombatantForSpeaker(message, () => true); // #3154: an unlinked host's card has no speaker.token
+    const combat = found?.combat;
+    const roller = found?.combatant;
     if (!roller || roller.isDefeated) return;
     const records = attachersOf(combat, roller.id).sort((a, b) => (a.round ?? 0) - (b.round ?? 0));
     if (!records.length) return;

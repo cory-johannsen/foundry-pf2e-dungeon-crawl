@@ -500,7 +500,7 @@ import {
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { runStrideStrikeReaction, seedMapCarry, consumeMapCarry, writeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
-import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3135
+import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3135, #3154
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
 import {
@@ -3357,13 +3357,9 @@ export async function handleSkillCheckForReactions(message) {
   const options = Array.from(context.options ?? []);
   if (options.includes("secret") || options.includes(SKILL_REACTION_HANDLED_OPTION)) return;
   if (!isActionSkillCheck(options, context.action)) return;
-  const sceneId = message.speaker?.scene;
-  const rollerTokenId = message.speaker?.token;
-  if (!sceneId || !rollerTokenId) return;
-  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-  if (!combat) return;
-  const roller = combat.combatants.find((c) => c.tokenId === rollerTokenId);
-  if (!roller || roller.isDefeated) return;
+  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's roll
+  if (!found0 || found0.combatant.isDefeated) return;
+  const { combat, combatant: roller } = found0;
   try {
     const found = collectActionInReachSkillOptions(combat, roller, { type: context.type, options, action: context.action ?? null, slug: null });
     if (!found.length) return;
@@ -3388,11 +3384,9 @@ export async function handleEscapeCritFail(message) {
     if (context?.type !== "skill-check") return;
     if (!Array.from(context.options ?? []).includes("action:escape") && context.action !== "escape") return;
     if (context.outcome != null && context.outcome !== "criticalFailure") return;
-    const sceneId = message.speaker?.scene;
-    const rollerTokenId = message.speaker?.token;
-    if (!sceneId || !rollerTokenId) return;
-    const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-    const roller = combat?.combatants.find((c) => c.tokenId === rollerTokenId);
+    const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's roll
+    const combat = found0?.combat;
+    const roller = found0?.combatant;
     if (!roller || roller.isDefeated) return;
     if (message.id) {
       if (escapeCardsHandled.has(message.id)) return;
@@ -3787,13 +3781,9 @@ export async function handleAttackRollForOtherReactions(message) {
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   const context = message.flags?.pf2e?.context;
   if (context?.type !== "attack-roll" || context.action !== "strike") return;
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
-  if (!sceneId || !attackerTokenId) return;
-  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-  if (!combat) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
-  if (!attacker || attacker.isDefeated) return;
+  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's attack
+  if (!found0 || found0.combatant.isDefeated) return;
+  const { combat, combatant: attacker } = found0;
   if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
   const targetTokenId = context.target?.token?.split(".").pop();
   const target = targetTokenId ? combat.combatants.find((c) => c.tokenId === targetTokenId) : null;
@@ -4407,15 +4397,9 @@ export async function handleRangedAttackForReactiveStrike(message) {
   if (context?.type !== "attack-roll") return;
   if (!context.options?.includes("ranged")) return;
 
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
-  if (!sceneId || !attackerTokenId) return;
-  const combat = game.combats.contents.find(
-    (c) => c.scene?.id === sceneId && isModuleCombat(c),
-  );
-  if (!combat) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
-  if (!attacker || attacker.isDefeated) return;
+  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's attack
+  if (!found0 || found0.combatant.isDefeated) return;
+  const { combat, combatant: attacker } = found0;
 
   await offerReactiveStrikesAgainst(combat, attacker, { trigger: "rangedAttack" });
 }
@@ -4461,15 +4445,9 @@ export async function handleManualStrikeDamage(message) {
     return;
   if (message.flags?.pf2e?.appliedDamage) return;
 
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
-  if (!sceneId || !attackerTokenId) return;
-  const combat = game.combats.contents.find(
-    (c) => c.scene?.id === sceneId && isModuleCombat(c),
-  );
-  if (!combat) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
-  if (!attacker || attacker.isDefeated) return;
+  const found0 = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: no speaker.token on an unlinked actor's attack
+  if (!found0 || found0.combatant.isDefeated) return;
+  const { combat, combatant: attacker } = found0;
   if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
 
   // A target's UUID is always `...Scene.<id>.Token.<id>` for a live combat

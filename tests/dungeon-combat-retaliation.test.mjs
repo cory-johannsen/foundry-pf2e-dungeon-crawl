@@ -67,3 +67,32 @@ describe("handleAttackForRetaliation", () => {
     expect(combat.setFlag).not.toHaveBeenCalled();
   });
 });
+
+// #3154 (refs #3135): an unlinked attacker's roll (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+describe("handleAttackForRetaliation, a speaker with no token (#3154)", () => {
+  let combat;
+  beforeEach(() => {
+    combat = setup();
+    combat.combatants[0].actor = { id: "a-u" };
+    combat.combatants[1].actor = { id: "a-g" };
+    combat.combatants[2].actor = { id: "a-p" };
+  });
+  const tokenless = (speaker) => ({ ...msg("x", "t-g"), speaker });
+  it.each([[{ scene: "s1", actor: "a-u", token: null, alias: "u" }], [{ scene: "s1", actor: "a-u" }]])("an unlinked attacker (speaker %j) makes the goblin force hostile", async (speaker) => {
+    await handleAttackForRetaliation(tokenless(speaker));
+    expect(combat.setFlag).toHaveBeenCalledTimes(1);
+    expect(combat.setFlag.mock.calls[0][2].f2.hostileTo).toContain("f1");
+  });
+  it("the party's unlinked actor records nothing", async () => {
+    await handleAttackForRetaliation(tokenless({ scene: "s1", actor: "a-p" }));
+    expect(combat.setFlag).not.toHaveBeenCalled();
+  });
+  it("an unknown token, two combatants of the actor, no actor and an empty speaker record nothing", async () => {
+    await handleAttackForRetaliation(tokenless({ scene: "s1", actor: "a-u", token: "elsewhere" }));
+    await handleAttackForRetaliation(tokenless({ scene: "s1", actor: null, token: null }));
+    await handleAttackForRetaliation(tokenless({ scene: "s1" }));
+    combat.combatants.push({ id: "c-u2", tokenId: "t-u2", token: tok(-1, "f1"), actor: { id: "a-u" } });
+    await handleAttackForRetaliation(tokenless({ scene: "s1", actor: "a-u" }));
+    expect(combat.setFlag).not.toHaveBeenCalled();
+  });
+});

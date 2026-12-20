@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
 import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
@@ -679,13 +680,11 @@ export async function handleAttackRollForReactions(message) {
   const context = message.flags?.pf2e?.context;
   if (context?.type !== "attack-roll" || context.action !== "strike") return;
   if (!isHitOutcome(context.outcome)) return;
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
   const targetTokenId = context.target?.token?.split(".").pop();
-  if (!sceneId || !attackerTokenId || !targetTokenId) return;
-  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-  if (!combat) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+  if (!targetTokenId) return;
+  const found = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: an unlinked player's Strike has no speaker.token
+  if (!found) return;
+  const { combat, combatant: attacker } = found;
   const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
   if (!attacker || attacker.isDefeated || !target) return;
   if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
@@ -4347,11 +4346,13 @@ export async function handleAntagonizeHostileMessage(message) {
     if (!context) return;
     let actorTokenId;
     let victimTokenId;
+    // #3154: an unlinked actor's roll has no speaker.token; its combatant is found by the actor id.
+    const speakerTokenId = findCombatantForSpeaker(message.speaker)?.combatant?.tokenId;
     if (context.type === "saving-throw") {
       actorTokenId = tokenIdFromUuid(context.origin?.token);
-      victimTokenId = message.speaker?.token;
+      victimTokenId = speakerTokenId;
     } else if (isHostileCheckContext(context)) {
-      actorTokenId = message.speaker?.token;
+      actorTokenId = speakerTokenId;
       victimTokenId = tokenIdFromUuid(context.target?.token);
     } else {
       return;
@@ -5338,8 +5339,7 @@ export async function handleAttackEndsCompulsion(message) {
       await endSustainedOnTarget(combat, actor, slug, entry, victim.id);
       await victim.actor?.decreaseCondition?.("fascinated", { forceRemove: true });
     }
-    const attackerTokenId = String(message.speaker?.token ?? "").split(".").pop();
-    const attacker = attackerTokenId ? combat.combatants.find((c) => c.tokenId === attackerTokenId) : null;
+    const attacker = findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null; // #3154: no speaker.token for an unlinked rusalka
     if (attacker) await handleOngoingAttack(combat, victim, attacker.id); // #2381: Beckoning Call, Worm Trill
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);

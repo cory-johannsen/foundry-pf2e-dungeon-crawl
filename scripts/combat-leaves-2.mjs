@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
 import { blockEscape } from "./escape-block.mjs"; // #2968
@@ -82,7 +83,7 @@ import { ANCHORITE_FLAG } from "./npc-ambush.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike } from "./flurry-of-blows-logic.mjs";
 import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
 import { canTargetState, hostileAwareness, stateFor, afterAttack } from "./stealth-detection.mjs";
-import { footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
+import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 
 /**
@@ -553,18 +554,18 @@ export function takeDamagerOf(combat, target, { now = Date.now(), messages = nul
       if (!m || (m.id && damagerMessagesUsed.has(m.id))) return false;
       const stamp = Number(m.timestamp);
       if (Number.isFinite(stamp) && now - stamp > CRITICAL_HINT_TTL_MS) return false;
-      return !!m.speaker?.token && messageTargets(m, target.actor?.id, tokenIds);
+      return !!(m.speaker?.token || m.speaker?.actor) && messageTargets(m, target.actor?.id, tokenIds); // #3154: an unlinked damager has no speaker.token
     };
     let found = null;
     for (let i = list.length - 1; i >= 0 && !found; i -= 1) if (fresh(list[i])) found = list[i];
     if (!found) return null;
     for (const m of list) {
-      if (m?.id && m.speaker?.token === found.speaker.token && fresh(m)) {
+      if (m?.id && sameSpeaker(m.speaker, found.speaker) && fresh(m)) {
         damagerMessagesUsed.add(m.id);
         if (damagerMessagesUsed.size > 200) damagerMessagesUsed.delete(damagerMessagesUsed.values().next().value);
       }
     }
-    const who = combat.combatants.find((c) => c.tokenId === found.speaker.token) ?? null;
+    const who = findCombatantForSpeaker(found.speaker, [combat])?.combatant ?? null;
     if (!who || who.id === target.id || who.isDefeated || !who.token) return null;
     return combatantOpponents(combat, target).some((c) => c.id === who.id) ? who : null;
   } catch (err) {
@@ -901,13 +902,12 @@ export async function handleAttackForRetaliationInner(message) {
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   const context = message.flags?.pf2e?.context;
   if (context?.type !== "attack-roll" && context?.type !== "damage-roll") return;
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
   const targetTokenId = context.target?.token?.split(".").pop();
-  if (!sceneId || !attackerTokenId || !targetTokenId) return;
-  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+  if (!targetTokenId) return;
+  const foundAttacker = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: an unlinked attacker has no speaker.token
+  const combat = foundAttacker?.combat;
   if (!combat || !readForces(combat)) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+  const attacker = foundAttacker.combatant;
   const victim = combat.combatants.find((c) => c.tokenId === targetTokenId);
   if (!attacker || !victim) return;
   await recordAttack(combat, attacker, victim);

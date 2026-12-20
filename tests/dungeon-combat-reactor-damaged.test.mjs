@@ -327,6 +327,61 @@ describe("#1402 Vengeful Throw (sedacthy marauder): a ranged spear Strike at a d
     expect(combat.flags.reactionUsed).toBeUndefined();
   });
 
+  // #3154 (refs #3135): an unlinked damager's damage roll (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene1", token: null }], [{}]])("a damage message from an unlinked damager (speaker %j) is still the source", async (extra) => {
+    const { thrown, marauder, damager, combat } = setup(4);
+    const m = damageMessage(damager, marauder);
+    m.speaker = { ...extra, actor: damager.actor.id, alias: "hero" };
+    const out = await drop(marauder, 20, 30);
+    expect(out.emitted).toBe(true);
+    expect(targetedId(thrown)).toBe("hero-token");
+    expect(combat.flags.reactionUsed).toEqual({ marauder: 1 });
+  });
+  it("the unlinked damager's message is consumed with its attack: the next drop has no source", async () => {
+    const { thrown, marauder, damager } = setup(4);
+    const atk = damageMessage(damager, marauder);
+    const dmg = damageMessage(damager, marauder);
+    for (const m of [atk, dmg]) m.speaker = { scene: "scene1", actor: damager.actor.id, token: null };
+    await drop(marauder, 20, 30);
+    expect(thrown.rollCalls).toHaveLength(1);
+    marauder.parent.flags.reactionUsed = undefined;
+    const out = await drop(marauder, 10, 20);
+    expect(out.emitted).toBe(false);
+    expect(thrown.rollCalls).toHaveLength(1);
+  });
+  it("consuming one unlinked damager's message leaves another unlinked damager's message unused", async () => {
+    const { thrown, marauder, damager } = setup(4);
+    const second = npc({ id: "hero2", gx: 5, disposition: -1 });
+    marauder.parent.combatants.push(second);
+    const older = damageMessage(damager, marauder);
+    const newer = damageMessage(second, marauder);
+    older.speaker = { scene: "scene1", actor: damager.actor.id, token: null };
+    newer.speaker = { scene: "scene1", actor: second.actor.id, token: null };
+    await drop(marauder, 20, 30); // newest message: hero2
+    expect(targetedId(thrown)).toBe("hero2-token");
+    marauder.parent.flags.reactionUsed = undefined;
+    const out = await drop(marauder, 10, 20); // hero's older message is still unused
+    expect(out.emitted).toBe(true);
+    expect(targetedId({ rollCalls: [thrown.rollCalls[1]] })).toBe("hero-token");
+  });
+  it.each([
+    ["an unknown token", (d) => ({ scene: "scene1", actor: d.actor.id, token: "elsewhere" }), false],
+    ["two combatants of the actor and no token", (d) => ({ scene: "scene1", actor: d.actor.id }), true],
+    ["no actor", () => ({ scene: "scene1", actor: null, token: null }), false],
+  ])("no source when the speaker has %s", async (_n, make, twinned) => {
+    const { thrown, marauder, damager, combat } = setup(4);
+    if (twinned) {
+      const twin = npc({ id: "twin", gx: 4, gy: 3, disposition: -1 });
+      twin.actor.id = damager.actor.id;
+      combat.combatants.push(twin);
+    }
+    const m = damageMessage(damager, marauder);
+    m.speaker = make(damager);
+    const out = await drop(marauder, 20, 30);
+    expect(out.emitted).toBe(false);
+    expect(thrown.rollCalls).toHaveLength(0);
+  });
+
   it("takes no range-increment penalty in the second increment (30 ft: +2 offsets the -2)", async () => {
     const { thrown, marauder, damager } = setup(6);
     damageMessage(damager, marauder);

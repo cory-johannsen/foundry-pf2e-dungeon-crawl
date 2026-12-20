@@ -174,6 +174,29 @@ describe("findAttackMessageForDamage", () => {
     expect(findAttackMessageForDamage(dmg)).toBeNull();
   });
 
+  // #3154 (refs #3135): an unlinked actor's Strike (or a base-actor roll from a script) carries speaker.actor and no speaker.token on BOTH
+  // the attack card and its damage card; they pair by the actor id.
+  it.each([[{ scene: "s", actor: "a", token: null, alias: "x" }], [{ actor: "a" }]])("pairs a damage roll with its attack by actor when neither has a token (speaker %j)", (speaker) => {
+    const dmg = { ...damageMessage(), speaker };
+    const own = { ...attackMessage({ id: "a1" }), speaker };
+    globalThis.game = { messages: { contents: [own, dmg] } };
+    expect(findAttackMessageForDamage(dmg)).toBe(own);
+  });
+  it("tokenless pairing still skips another actor's attack, and a token never pairs with a different token's card", () => {
+    const dmg = { ...damageMessage(), speaker: { actor: "a" } };
+    const own = { ...attackMessage({ id: "a1" }), speaker: { actor: "a" } };
+    const other = { ...attackMessage({ id: "a2" }), speaker: { actor: "b" } };
+    globalThis.game = { messages: { contents: [own, other, dmg] } };
+    expect(findAttackMessageForDamage(dmg)).toBe(own);
+    globalThis.game = { messages: { contents: [{ ...attackMessage({ id: "a3" }), speaker: { actor: "a", token: "other" } }, dmg] } };
+    expect(findAttackMessageForDamage(dmg)).toBeNull();
+  });
+  it("a damage message with neither token nor actor pairs with nothing", () => {
+    const dmg = { ...damageMessage(), speaker: {} };
+    globalThis.game = { messages: { contents: [{ ...attackMessage({ id: "a1" }), speaker: {} }, dmg] } };
+    expect(findAttackMessageForDamage(dmg)).toBeNull();
+  });
+
   it("returns null when there is no attack message at all", () => {
     globalThis.game = { messages: { contents: [] } };
     expect(findAttackMessageForDamage(damageMessage())).toBeNull();

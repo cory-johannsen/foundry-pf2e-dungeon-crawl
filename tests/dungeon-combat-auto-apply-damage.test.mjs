@@ -193,6 +193,30 @@ function installCriticalDeckStubs({ docs }) {
 }
 
 describe("handleManualStrikeDamage", () => {
+  // #3154 (refs #3135): an unlinked attacker's damage roll (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene1", actor: "party-actor-1", token: null, alias: "pc" }], [{ scene: "scene1", actor: "party-actor-1" }]])("applies damage for a manual strike whose speaker has no token (%j)", async (speaker) => {
+    installFoundryStubs();
+    const combat = makeCombat({ combatants: [makeAttackerCombatant(), makeTargetCombatant()] });
+    game.combats.contents.push(combat);
+    const message = makeMessage();
+    message.speaker = speaker;
+    await handleManualStrikeDamage(message);
+    expect(combat.combatants.find((c) => c.id !== "attacker1").applyDamageCalls).toHaveLength(1);
+  });
+  it("applies nothing when the speaker's token matches no combatant, the speaker has no actor, or two combatants hold the actor", async () => {
+    for (const [speaker, twin] of [[{ scene: "scene1", actor: "party-actor-1", token: "elsewhere" }, false], [{ scene: "scene1", actor: null, token: null }, false], [{ scene: "scene1", actor: "party-actor-1" }, true]]) {
+      installFoundryStubs();
+      const combatants = [makeAttackerCombatant(), makeTargetCombatant()];
+      if (twin) combatants.push(makeAttackerCombatant({ id: "attacker2", tokenId: "attacker-token-2" }));
+      const combat = makeCombat({ combatants });
+      game.combats.contents.push(combat);
+      const message = makeMessage();
+      message.speaker = speaker;
+      await handleManualStrikeDamage(message);
+      expect(combatants[1].applyDamageCalls).toHaveLength(0);
+    }
+  });
+
   it("applies damage to the roll's own stored target for a human party member's manual strike", async () => {
     installFoundryStubs();
     const attacker = makeAttackerCombatant();

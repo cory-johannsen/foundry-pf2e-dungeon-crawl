@@ -645,6 +645,33 @@ describe("handleRangedAttackForReactiveStrike", () => {
   });
 });
 
+describe("handleRangedAttackForReactiveStrike, a speaker with no token (#3154)", () => {
+  // #3154 (refs #3135): an unlinked archer's roll (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  const setup = () => {
+    installFoundryStubs();
+    const attacker = { ...makeMoverTarget({ id: "mover1" }), tokenId: "attacker-token" };
+    attacker.actor = { ...(attacker.actor ?? {}), id: "archer-actor" };
+    const reactor = makeFullReactor({ id: "r1", x: 100, y: 0 });
+    const combat = makeFullCombat({ combatants: [attacker, reactor] });
+    game.combats.contents.push(combat);
+    return { combat, attacker };
+  };
+  const message = (speaker) => ({ flags: { pf2e: { context: { type: "attack-roll", options: ["ranged"] } } }, speaker });
+  it.each([[{ scene: "scene1", actor: "archer-actor", token: null, alias: "a" }], [{ scene: "scene1", actor: "archer-actor" }]])("an unlinked archer (speaker %j) provokes the reactor", async (speaker) => {
+    const { combat } = setup();
+    await handleRangedAttackForReactiveStrike(message(speaker));
+    expect(await combat.getFlag("pf2e-dungeon-crawl", "reactionUsed")).toEqual({ r1: 1 });
+  });
+  it("an unknown token, no actor, or two combatants of the actor provoke nothing", async () => {
+    for (const [speaker, twin] of [[{ scene: "scene1", actor: "archer-actor", token: "elsewhere" }, false], [{ scene: "scene1", actor: null, token: null }, false], [{ scene: "scene1", actor: "archer-actor" }, true]]) {
+      const { combat, attacker } = setup();
+      if (twin) combat.combatants.push({ ...attacker, id: "mover2", tokenId: "attacker-token-2" });
+      await handleRangedAttackForReactiveStrike(message(speaker));
+      expect(await combat.getFlag("pf2e-dungeon-crawl", "reactionUsed")).toBeUndefined();
+    }
+  });
+});
+
 describe("strideByPosture (Reactive Strike wiring)", () => {
   it("offers a Reactive Strike after a real move ends within a reactor's reach", async () => {
     installFoundryStubs();
