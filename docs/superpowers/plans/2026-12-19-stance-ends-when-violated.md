@@ -52,8 +52,8 @@ Fixtures carry the live hook shapes (a partial `changes.system.equipped` diff, a
 **Interfaces:**
 - Produces: `relevantChange(kind: "create"|"update"|"delete", item, changes?): boolean`; `relevantActorChange(changes): boolean`; `stanceEndedMessage(featName, result): string`; pure.
 
-- [ ] **Step 1: Write the failing tests:** `relevantChange` is true for an `equipped.carryType` or `handsHeld` update on a weapon/armor/shield/equipment item, for a delete of such an item, for create/delete of a `fatigued` or `encumbered` condition, false for a potion, for a weapon name change and for any other condition; `relevantActorChange` true for a `system.traits` diff only; the message names the feat and the failed fact.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3129): which changes can violate a stance requirement`.
+- [x] **Step 1: Write the failing tests:** `relevantChange` is true for an `equipped.carryType` or `handsHeld` update on a weapon/armor/shield/equipment item, for a delete of such an item, for create/delete of a `fatigued` or `encumbered` condition, false for a potion, for a weapon name change and for any other condition; `relevantActorChange` true for a `system.traits` diff only; the message names the feat and the failed fact.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3129): which changes can violate a stance requirement`.
 
 ### Task 2: The watcher
 
@@ -61,8 +61,8 @@ Fixtures carry the live hook shapes (a partial `changes.system.equipped` diff, a
 - Modify: `scripts/stance-requirement-watch.mjs` (add `handleStanceRelevantChange(actor, userId, deps)`: guards on `userId`, debounces per actor, waits `deps.settle()` (default one `requestAnimationFrame`, a resolved promise when absent), re-reads, finds the stance effect and entry, evaluates, on `ok === false` deletes the effect and posts the whisper; returns `"skipped" | "none" | "ended" | "failed"`, never throws; `deps`: currentUserId, originOf, table, post, settle), `scripts/module.mjs` (register the hooks: one `Hooks.on` per kind, each delegating in one line)
 - Test: `tests/stance-requirement-watch.test.mjs` (extend), `tests/stance-guard.test.mjs` (unchanged and green)
 
-- [ ] **Step 1: Write the failing tests:** each case in Review Focus with a stub actor and stub `deps`; donning armor ends a Crane Stance effect and posts one whisper; an unreadable state and a stance with no entry end nothing; Rough Terrain Stance never ends; a swap in two calls inside the settle keeps the stance; `userId` mismatch returns `"skipped"`.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** both files plus `tests/stance-requirements.test.mjs tests/stance-guard.test.mjs`, PASS. **Commit** `feat(#3129): end a stance when its requirement is violated`.
+- [x] **Step 1: Write the failing tests:** each case in Review Focus with a stub actor and stub `deps`; donning armor ends a Crane Stance effect and posts one whisper; an unreadable state and a stance with no entry end nothing; Rough Terrain Stance never ends; a swap in two calls inside the settle keeps the stance; `userId` mismatch returns `"skipped"`.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** both files plus `tests/stance-requirements.test.mjs tests/stance-guard.test.mjs`, PASS. **Commit** `feat(#3129): end a stance when its requirement is violated`.
 
 ### Task 3: Docs and gate
 
