@@ -39,3 +39,15 @@ describe("batch 1: summit-plateau, desert-basin, crystal-cavern-stream, druid-st
     expect(byId("desert-basin").terrainZones).toEqual([]);
   });
 });
+
+describe("batch 2: wine-cellar, reef-shipwreck, autumn-ruined-cabin, swamp-stilt-village", () => {
+  it("the collapsed cabin interior is difficult and the swamp's reed shallows and bog are shallow water", () => {
+    expect(kinds("autumn-ruined-cabin")).toEqual(["difficult"]);
+    expect(kinds("swamp-stilt-village")).toEqual(["water", "water", "water"]);
+    expect(byId("swamp-stilt-village").terrainZones.every((z) => z.depth === "shallow")).toBe(true);
+  });
+  it("the cellar's flagstones and the underwater reef (whole-map underwater environment) carry no zones", () => {
+    expect(byId("wine-cellar").terrainZones).toEqual([]);
+    expect(byId("reef-shipwreck").terrainZones).toEqual([]);
+  });
+});

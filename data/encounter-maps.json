@@ -2367,6 +2367,19 @@
           ],
           "note": "Dead tree trunk, south-east"
         }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [19.75, 2.25],
+            [21.5, 1.0],
+            [24.5, 3.5],
+            [22.25, 5.75],
+            [20.25, 4.5]
+          ],
+          "note": "Collapsed cabin interior (rubble and fallen timber)"
+        }
       ]
     },
     {
@@ -2678,6 +2691,45 @@
             [0.3, 3.5]
           ],
           "note": "Great tree trunk, north-west bank"
+        }
+      ],
+      "terrainZones": [
+        {
+          "kind": "water",
+          "depth": "shallow",
+          "points": [
+            [0.0, 12.5],
+            [4.5, 12.25],
+            [5.75, 14.0],
+            [5.5, 16.0],
+            [0.0, 16.0]
+          ],
+          "note": "Bog pool, south-west"
+        },
+        {
+          "kind": "water",
+          "depth": "shallow",
+          "points": [
+            [0.0, 9.25],
+            [11.5, 9.25],
+            [12.0, 11.0],
+            [7.5, 12.25],
+            [0.0, 12.0]
+          ],
+          "note": "Reed shallows, west"
+        },
+        {
+          "kind": "water",
+          "depth": "shallow",
+          "points": [
+            [21.0, 9.0],
+            [27.0, 9.25],
+            [30.0, 9.75],
+            [30.0, 11.75],
+            [25.25, 10.25],
+            [21.0, 10.25]
+          ],
+          "note": "Reed shallows, east"
         }
       ]
     },
