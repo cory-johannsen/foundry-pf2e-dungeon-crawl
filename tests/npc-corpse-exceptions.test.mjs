@@ -11,11 +11,11 @@ afterEach(() => { setCorpseTable(null); delete globalThis.game; });
 
 describe('parseSelfAbility consults the corpse table first', () => {
   it('every accepted item parses to its entry; with no table they do not (Klacktel etc.)', () => {
-    for (const actor of ['Umasi', 'Ore Louse', 'Augrael', 'Zeal-damned Ghoul', 'Klacktel', 'Ghoul Stalker (BB)', 'Leshy Ghoul', 'Skaveling', 'Kanker', 'Ghast Cultist', 'Yurgak']) { // #3041: + the four Consume Flesh texts
+    for (const actor of ['Umasi', 'Ore Louse', 'Augrael', 'Zeal-damned Ghoul', 'Klacktel', 'Ghoul Stalker (BB)', 'Leshy Ghoul', 'Skaveling', 'Kanker', 'Ghast Cultist', 'Yurgak', 'Riftweasel']) { // #3041: + the four Consume Flesh texts; #3045: Carrion Eater
       expect(parseSelfAbility(realItem(actor))?.corpseEntryKey, actor).toBeTruthy();
     }
     setCorpseTable([]);
-    for (const actor of ['Umasi', 'Ore Louse', 'Augrael', 'Zeal-damned Ghoul', 'Klacktel', 'Ghoul Stalker (BB)', 'Skaveling', 'Kanker', 'Ghast Cultist', 'Yurgak']) expect(parseSelfAbility(realItem(actor)), actor).toBeNull();
+    for (const actor of ['Umasi', 'Ore Louse', 'Augrael', 'Zeal-damned Ghoul', 'Klacktel', 'Ghoul Stalker (BB)', 'Skaveling', 'Kanker', 'Ghast Cultist', 'Yurgak', 'Riftweasel']) expect(parseSelfAbility(realItem(actor)), actor).toBeNull();
   });
   it('the two left-out items stay unparsed (#3041: the other three are modeled)', () => {
     for (const actor of ['Leng Ghoul', 'Canker Cultist']) expect(parseSelfAbility(realItem(actor)), actor).toBeNull();
@@ -114,6 +114,6 @@ describe('computeNpcSelfEntries: each accepted entry is offered for a valid corp
     expect(entries[0]).toMatchObject({ family: 'corpseExtractBones', slug: 'extract-bones' });
   });
   it('the table in use is the shipped one', () => {
-    expect(table).toHaveLength(14); // #2088: + the two Blood Soak entries; #2301: + Claim Corpse; #3041: + the four Consume Flesh texts
+    expect(table).toHaveLength(15); // #3045: + Carrion Eater; #2088: + the two Blood Soak entries; #2301: + Claim Corpse; #3041: + the four Consume Flesh texts
   });
 });

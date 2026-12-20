@@ -48,7 +48,7 @@ describe("the never-offered list", () => {
   it("Canker Cultist's Consume Flesh stays in the corpse list with its reason (a carried lump of flesh the module has no item for)", () => {
     const canker = LEFT_OUT_CORPSE_ABILITIES.find((x) => x.actor === "Canker Cultist");
     expect(canker.reason).toMatch(/lump of decaying flesh/);
-    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => x.actor).sort()).toEqual(["Canker Cultist", "Leng Ghoul"]);
+    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => x.actor).sort()).toEqual(["Brensen Firecask", "Cacodaemon", "Canker Cultist", "Enduring Zombie Hulk", "Leng Ghoul", "Soul Glutton", "Tyrroicese", "Zombie Horse", "Zombie Riding Horse", "Zombie Warhorse"]); // #3045
   });
 });
 
@@ -89,7 +89,7 @@ describe("the golden", () => {
   const row = (actor, name) => golden.rows.find((r) => r.creature === actor && r.ability === name);
   it("every listed row is marked correctlyNeverOffered with the list's reason, and no other row is", () => {
     for (const c of rowsOfList) expect(row(c.actor, c.ability), `${c.actor}: ${c.ability}`).toMatchObject({ family: null, correctlyNeverOffered: true, blockedBy: c.reason });
-    expect(golden.rows.filter((r) => r.correctlyNeverOffered)).toHaveLength(13);
+    expect(golden.rows.filter((r) => r.correctlyNeverOffered)).toHaveLength(21); // #3045: + Feast x4, Soak Cap, Subsume, Soul Gorge, Soul Lock
     expect(row("Canker Cultist", "Consume Flesh")).toMatchObject({ correctlyNeverOffered: true });
   });
   it("Consume Flesh (four texts) and There, There are modeled", () => {

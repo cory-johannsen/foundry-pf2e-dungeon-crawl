@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the left-out ones). #3041: Skaveling, Kanker, Ghast Cultist and Yurgak are accepted; `effects` holds the real bestiary-effects item Yurgak's Consume Flesh links to (Effect: Consume Flesh, +1 status to skill checks, 1 minute).",
+ "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the left-out ones). #3041: Skaveling, Kanker, Ghast Cultist and Yurgak are accepted; `effects` holds the real bestiary-effects item Yurgak's Consume Flesh links to (Effect: Consume Flesh, +1 status to skill checks, 1 minute). #3045: Carrion Eater (Riftweasel) is accepted; Feast (four texts: the three zombie horses and the Enduring Zombie Hulk), Soak Cap, Subsume, Soul Gorge and Soul Lock are left out.",
  "entries": [
   {
    "name": "Consume Organ",
@@ -407,6 +407,279 @@
      "frequency": null,
      "description": {
       "value": "<p><strong>Requirements</strong> The skaveling is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> The skaveling devours a chunk of the corpse and regains 1d6 Hit Points plus 1d6 for every 2 levels the skaveling has (@Damage[(1+(max(0,floor(@actor.level/2))))d6[healing]]). They can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Carrion Eater",
+   "role": "accepted",
+   "descriptionHash": "074f9da3fe2398",
+   "actors": [
+    "Riftweasel"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Carrion Eater",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The riftweasel consumes flesh from an adjacent dead creature and regains @Damage[10d6[healing]] Hit Points. It can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Feast",
+   "role": "leftOut",
+   "descriptionHash": "1f84d3519cfac7",
+   "actors": [
+    "Zombie Horse"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the zombie horse is adjacent to a helpless or @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} creature, or a deceased creature that died in the past hour, the zombie can feast upon its flesh to heal itself. This restores @Damage[1[healing]] Hit Point. If the creature is alive, the zombie horse deals damage equal to its jaws damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Feast",
+   "role": "leftOut",
+   "descriptionHash": "0b992a43af1973",
+   "actors": [
+    "Zombie Riding Horse"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The zombie riding horse Strikes with its jaws against an adjacent living creature or a creature that has died in the past hour. On a success, the zombie riding horse can feast upon the creature's flesh to heal itself. This restores @Damage[1d6[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Feast",
+   "role": "leftOut",
+   "descriptionHash": "10e60b6a739ba0",
+   "actors": [
+    "Zombie Warhorse"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The zombie warhorse Strikes with its jaws against an adjacent living creature or a creature that has died in the past hour. On a success, the zombie warhorse can feast upon the creature's flesh to heal itself. This restores @Damage[2d6[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Feast",
+   "role": "leftOut",
+   "descriptionHash": "113363828f726e",
+   "actors": [
+    "Enduring Zombie Hulk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the enduring zombie hulk is adjacent to a helpless or @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} creature, or a deceased creature that died in the past hour, the zombie hulk can feast upon its flesh to heal itself. This restores @Damage[8[healing]] Hit Points to the zombie hulk and deals the creature @Damage[(2d10+13)[bludgeoning]] damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Soak Cap",
+   "role": "leftOut",
+   "descriptionHash": "145e39877e96e6",
+   "actors": [
+    "Brensen Firecask"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soak Cap",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Brensen dips his cap into red wine or blood from a slain foe. Wine must have been opened by Brensen within the last minute. Blood must be from a creature Brensen helped kill and must have died within the last minute. He gains a +4 status bonus to damage rolls and Fortitude saves for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq]{Effect: Blood Soak}</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Subsume",
+   "role": "leftOut",
+   "descriptionHash": "0a9a487f885287",
+   "actors": [
+    "Tyrroicese"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Subsume",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "incapacitation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tyrroicese lifts an adjacent dying creature with its pseudopods and subsumes that creature into its own oozy flesh. The subsumed creature's dying value does not increase, though it can't decrease either.</p>\n<p>Tyrroicese regains @Damage[30[healing]] HP and also gains the ability to use one or two of the subsumed creature's special abilities or feats, subject to the GM's discretion.</p>\n<p>A creature adjacent to Tyrroicese can extract a subsumed creature by spending 2 actions to attempt a @Check[athletics|dc:29|name:Extract Subsumed Creature] check.</p>\n<p>On a success, the subsumed creature is pulled from Tyrroicese and falls into the nearest available space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Soul Gorge",
+   "role": "leftOut",
+   "descriptionHash": "098684d0ee37c6",
+   "actors": [
+    "Soul Glutton"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soul Gorge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "death",
+       "divine",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The soul glutton casts mind reading on a dying creature (or the corpse of a creature that died no more than 24 hours ago). If a dying creature fails its save, it must immediately attempt a recovery check. If the creature dies as a result of this check (or if the target was a fresh corpse), the soul glutton consumes a significant portion of the creature's soul and restores @Damage[30[healing]] Hit Points, gaining any Hit Points in excess of its maximum as temporary Hit Points that last for 24 hours. A creature slain in this way can be returned to life normally once the soul glutton that killed it has been slain, otherwise any attempt to restore life requires a @Check[flat|dc:15] for success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Soul Lock",
+   "role": "leftOut",
+   "descriptionHash": "15051853ef5cd3",
+   "actors": [
+    "Cacodaemon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soul Lock",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "death",
+       "divine"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The cacodaemon ingests the soul of a sentient creature within 30 feet that died within the last minute. When they do, the cacodaemon grows a fist-sized soul gem (Hardness 2, HP 8) in their gut and can regurgitate it at any time as an Interact action. Destroying the gem frees the soul within but doesn't return the deceased creature to life. If a caster attempts to return to life a creature whose soul is trapped within a soul gem, they fail unless they succeed at a @Check[religion|dc:30] check. A success causes the soul gem to shatter so the creature is returned to life as normal for the spell.</p>\n<p>A fiend can Interact to ingest a soul gem it is holding, condemning the soul to the fiend's home plane. The fiend gains fast healing 5 for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.JgJ4Iw8BvJ4tWkah]{Effect: Soul Lock (Healing)}</p>"
      }
     }
    }
