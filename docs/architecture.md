@@ -1620,6 +1620,7 @@ graph LR
     scripts_creature_events_mjs["creature-events.mjs"]
     scripts_curse_panel_mjs["curse-panel.mjs"]
     scripts_curse_mjs["curse.mjs"]
+    scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
@@ -2357,6 +2358,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
@@ -2890,6 +2892,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_combat_mjs --> scripts_trap_combat_mjs
+  scripts_dungeon_combat_mjs --> scripts_damage_delta_mjs
   scripts_dungeon_combat_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_dungeon_combat_mjs --> scripts_self_effect_denylist_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_action_display_mjs
@@ -3171,6 +3174,7 @@ graph LR
   scripts_fated_duel_guards_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_fated_duel_guards_mjs --> scripts_combat_primitives_mjs
   scripts_fated_duel_guards_mjs --> scripts_combat_leaves_mjs
+  scripts_fated_duel_guards_mjs --> scripts_damage_delta_mjs
   scripts_fated_duel_hooks_mjs --> scripts_fated_duel_guards_mjs
   scripts_fated_duel_mjs --> scripts_npc_prose_table_mjs
   scripts_feat_action_allowlist_mjs --> scripts_kinetic_requires_mjs
@@ -3774,6 +3778,7 @@ graph LR
   scripts_npc_skill_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs
+  scripts_npc_spell_outcome_mjs --> scripts_damage_delta_mjs
   scripts_npc_spell_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_creature_events_mjs
