@@ -23,8 +23,8 @@
    "selfEffect": null,
    "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>A steady ripple from your kinetic gate maintains one of your impulses. You immediately Sustain one of your active impulses that can be sustained.</p>",
    "outcome": "override",
-   "shape": "turnStart:effortless-impulse",
-   "reason": null
+   "reason": null,
+   "shape": "turnStart:effortless-impulse"
   },
   {
    "name": "Imperious Aura",
@@ -42,8 +42,8 @@
    "selfEffect": null,
    "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>Your glowing and majestic kinetic aura marks you as a true child of the elements. Use a stance impulse that affects your kinetic aura.</p>",
    "outcome": "override",
-   "shape": "turnStart:imperious-aura",
-   "reason": null
+   "reason": null,
+   "shape": "turnStart:imperious-aura"
   },
   {
    "name": "Elemental Transformation",
@@ -63,15 +63,15 @@
     "value": 1
    },
    "selfEffect": null,
-   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your kinetic gate is deactivated.</p>\n<hr />\n<p>You open your kinetic gate, but rather than activating your kinetic aura, you instead become overwhelmed with transformative elemental energy. You're affected by an @UUID[Compendium.pf2e.spells-srd.Item.1K6AYGisvo9gqdhs]{Elemental Form} spell with the same trait as your kinetic element. You can heighten it to any spell rank up to half your level rounded up.</p>",
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your kinetic gate is deactivated.</p>\n<hr />\n<p>You open your kinetic gate, but rather than activating your kinetic aura, you instead become overwhelmed with transformative elemental energy. You're affected by an @UUID[Compendium.pf2e.spells-srd.Item]{Elemental Form} spell with the same trait as your kinetic element. You can heighten it to any spell rank up to half your level rounded up.</p>",
    "outcome": "parses-with-state",
-   "shape": "spellEffectSelf",
    "reason": null,
    "requires": [
     {
      "type": "gateDeactivated"
     }
-   ]
+   ],
+   "shape": "spellEffectSelf"
   },
   {
    "name": "Fresh Produce",
@@ -91,9 +91,8 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You grow a nourishing nut, vegetable, seed, or fruit. Choose a creature in your kinetic aura. The produce grows in their open hand, or at their feet if they have no open hands. The produce has light Bulk. A creature can eat it with an Interact action to regain @Damage[((floor((max(1,@actor.level)-1)/2)+1)d4+(floor((max(1,@actor.level)-1)/2)*5+1))[vitality,healing]] HP; this is a healing vitality effect. The creature feels full for 10 minutes, during which it has resistance 2 to void damage and can't eat another piece of produce. Produce not consumed by the start of your next turn withers away.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.2GWZgsvMJF9DN0DO]{Effect: Fresh Produce}</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4+5, and the resistance increases by 2.</p>",
+   "description": "<p>You grow a nourishing nut, vegetable, seed, or fruit. Choose a creature in your kinetic aura. The produce grows in their open hand, or at their feet if they have no open hands. The produce has light Bulk. A creature can eat it with an Interact action to regain @Damage[((floor((max(1,@actor.level)-1)/2)+1)d4+(floor((max(1,@actor.level)-1)/2)*5+1))[vitality,healing]] HP; this is a healing vitality effect. The creature feels full for 10 minutes, during which it has resistance 2 to void damage and can't eat another piece of produce. Produce not consumed by the start of your next turn withers away.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Fresh Produce}</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4+5, and the resistance increases by 2.</p>",
    "outcome": "parses-with-state",
-   "shape": "producePlant",
    "reason": null,
    "requires": [
     {
@@ -103,7 +102,8 @@
      "type": "elementIs",
      "element": "wood"
     }
-   ]
+   ],
+   "shape": "producePlant"
   },
   {
    "name": "Clear as Air",
@@ -122,9 +122,8 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Compact layers of air diffract and bend light around your body, making you appear as clear as the sky on a perfect day. You become @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible} until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed. If you activate your kinetic aura, the impulse conceals its elements, though any special effects of your aura might give away your location.</p>\n<p>This impulse weakens if you use it too frequently. Using it again within 10 minutes makes you @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} instead of invisible.</p>\n<hr />\n<p><strong>Level (10th)</strong> The impulse doesn't end if you take a hostile action, but if you're invisible, you become concealed instead of invisible until the start of your next turn.</p>\n<p><strong>Level (16th)</strong> Taking a hostile action has no effect on the impulse.</p>",
+   "description": "<p>Compact layers of air diffract and bend light around your body, making you appear as clear as the sky on a perfect day. You become @UUID[Compendium.pf2e.conditionitems.Item]{Invisible} until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed. If you activate your kinetic aura, the impulse conceals its elements, though any special effects of your aura might give away your location.</p>\n<p>This impulse weakens if you use it too frequently. Using it again within 10 minutes makes you @UUID[Compendium.pf2e.conditionitems.Item]{Concealed} instead of invisible.</p>\n<hr />\n<p><strong>Level (10th)</strong> The impulse doesn't end if you take a hostile action, but if you're invisible, you become concealed instead of invisible until the start of your next turn.</p>\n<p><strong>Level (16th)</strong> Taking a hostile action has no effect on the impulse.</p>",
    "outcome": "parses-with-state",
-   "shape": "conditionSelf",
    "reason": null,
    "requires": [
     {
@@ -134,7 +133,8 @@
      "type": "elementIs",
      "element": "air"
     }
-   ]
+   ],
+   "shape": "conditionSelf"
   },
   {
    "name": "Walk Through the Conflagration",
@@ -156,7 +156,6 @@
    "description": "<p>You fall through your own kinetic gate, leaving behind an effigy of flame and reappearing majestically near another fire. You instantly transport yourself, and any items you're wearing and holding, from your current space to a clear space within 120 feet you can observe that's adjacent to an open flame or a creature taking persistent fire damage. If this would bring another creature with you—even if you're carrying it in an extradimensional container—the action fails.</p>\n<p>A whorl of fire surrounds you in a @Template[emanation|distance:5] either before you depart or after you arrive. Each creature in the area takes @Damage[(floor((@actor.level -14)/3)+4)d6[fire]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC.</p>\n<hr />\n<p><strong>Level (+3)</strong> The fire damage increases by 1d6.</p>",
    "outcome": "parses-with-state",
    "reason": null,
-   "shape": "conflagration",
    "requires": [
     {
      "type": "auraActive"
@@ -165,7 +164,8 @@
      "type": "elementIs",
      "element": "fire"
     }
-   ]
+   ],
+   "shape": "conflagration"
   },
   {
    "name": "Armor in Earth",
@@ -199,7 +199,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>The elemental matter in your blast keeps reconstituting itself to travel onward, no matter how many bodies it collides with. If your next action is an @UUID[Compendium.pf2e.actionspf2e.Item.6lbr0Jnv0zMB5uGb]{Elemental Blast} and it hits, attempt a new ranged Elemental Blast from the target against a different creature that's within the blast's range, measuring from the creature you hit. You can keep chaining the blast in this way each time you hit. Your multiple attack penalty applies normally to any blasts in the chain after the first. You can make up to five blasts total, but you can't target the same creature more than once. Roll damage only once and apply it to each creature you hit. (If you start with a melee blast, you still add your Strength to only that blast, not the successive ranged blasts.)</p>",
+   "description": "<p>The elemental matter in your blast keeps reconstituting itself to travel onward, no matter how many bodies it collides with. If your next action is an @UUID[Compendium.pf2e.actionspf2e.Item]{Elemental Blast} and it hits, attempt a new ranged Elemental Blast from the target against a different creature that's within the blast's range, measuring from the creature you hit. You can keep chaining the blast in this way each time you hit. Your multiple attack penalty applies normally to any blasts in the chain after the first. You can make up to five blasts total, but you can't target the same creature more than once. Roll damage only once and apply it to each creature you hit. (If you start with a melee blast, you still add your Strength to only that blast, not the successive ranged blasts.)</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -278,7 +278,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A blessing of the living sea salves wounds and douses flames. Touch a willing living creature. It regains @Damage[(floor((max(1,@actor.level)-1)/2)+1)d8[healing]] HP and gains resistance 2 to fire for 1 minute. If it has persistent fire damage, it can attempt a flat check to remove it with especially appropriate help. The target is temporarily immune to healing from Ocean's Balm for 10 minutes.</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d8, and the resistance increases by 1.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.uG1EljvrnC9HGwUh]{Effect: Ocean's Balm}</p>",
+   "description": "<p>A blessing of the living sea salves wounds and douses flames. Touch a willing living creature. It regains @Damage[(floor((max(1,@actor.level)-1)/2)+1)d8[healing]] HP and gains resistance 2 to fire for 1 minute. If it has persistent fire damage, it can attempt a flat check to remove it with especially appropriate help. The target is temporarily immune to healing from Ocean's Balm for 10 minutes.</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d8, and the resistance increases by 1.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Ocean's Balm}</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -320,7 +320,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You discorporate into a cloud of whirling ash and Stride. If you have a fly Speed, you can Fly instead. This movement doesn't trigger reactions, you can move through occupied spaces and tiny cracks, and you ignore any difficult terrain and greater difficult terrain that wouldn't impede smoke. The first creature you pass through during this movement takes @Damage[(floor((@actor.level -6)/2)+3)d6[fire]] damage with a @Check[reflex|against:kineticist|basic] save against your class DC. Ash lingers around you after your movement is complete, making you @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} until the start of your next turn.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
+   "description": "<p>You discorporate into a cloud of whirling ash and Stride. If you have a fly Speed, you can Fly instead. This movement doesn't trigger reactions, you can move through occupied spaces and tiny cracks, and you ignore any difficult terrain and greater difficult terrain that wouldn't impede smoke. The first creature you pass through during this movement takes @Damage[(floor((@actor.level -6)/2)+3)d6[fire]] damage with a @Check[reflex|against:kineticist|basic] save against your class DC. Ash lingers around you after your movement is complete, making you @UUID[Compendium.pf2e.conditionitems.Item]{Concealed} until the start of your next turn.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -358,7 +358,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Flames flow out of you in a cascade, engulfing everyone in a @Template[cone|distance:30]. Each creature in the area takes @Damage[(floor((@actor.level -4)/2)+4)d6[fire]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that critically fails its save is knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
+   "description": "<p>Flames flow out of you in a cascade, engulfing everyone in a @Template[cone|distance:30]. Each creature in the area takes @Damage[(floor((@actor.level -4)/2)+4)d6[fire]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that critically fails its save is knocked @UUID[Compendium.pf2e.conditionitems.Item]{Prone}.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -378,7 +378,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You adapt a creature to live among the trees, improving its ability to climb, balance, and leap. Target a willing creature within 30 feet. For 10 minutes, it gains a climb Speed equal to its Speed and a +1 circumstance bonus to Acrobatics checks to @UUID[Compendium.pf2e.actionspf2e.Item.M76ycLAqHoAgbcej]{Balance} and Athletics checks to @UUID[Compendium.pf2e.actionspf2e.Item.JUvAvruz7yRQXfz2]{Long Jump} and @UUID[Compendium.pf2e.actionspf2e.Item.2HJ4yuEFY1Cast4h]{High Jump}. When it Leaps, it increases the distance it can @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} horizontally by 5 feet and vertically by 2 feet. If you use Born to the Trees again, any existing one ends.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.uaWIJU1m2eHgfkDp]{Effect: Born to the Trees}</p>\n<hr />\n<p><strong>Level (6th)</strong> You can target up to 5 willing creatures.</p>",
+   "description": "<p>You adapt a creature to live among the trees, improving its ability to climb, balance, and leap. Target a willing creature within 30 feet. For 10 minutes, it gains a climb Speed equal to its Speed and a +1 circumstance bonus to Acrobatics checks to @UUID[Compendium.pf2e.actionspf2e.Item]{Balance} and Athletics checks to @UUID[Compendium.pf2e.actionspf2e.Item]{Long Jump} and @UUID[Compendium.pf2e.actionspf2e.Item]{High Jump}. When it Leaps, it increases the distance it can @UUID[Compendium.pf2e.actionspf2e.Item]{Leap} horizontally by 5 feet and vertically by 2 feet. If you use Born to the Trees again, any existing one ends.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Born to the Trees}</p>\n<hr />\n<p><strong>Level (6th)</strong> You can target up to 5 willing creatures.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -400,7 +400,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You create a faintly glowing sigil (shedding normal light in a 5-foot radius) on the target's body, after which you command the target to approach you, run away (as if it had the @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing} condition), release what it's holding, drop @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}, or stand in place. The target then attempts a @Check[fortitude|against:class] save against your class DC.</p><hr /><p><strong>Critical Success</strong> The sigil immediately vanishes, and the creature is unaffected.</p>\n<p><strong>Success</strong> The sigil acts as a magnet for your fiery attacks, granting the creature a –1 penalty to its saves and AC against your fire impulses. The sigil lasts until the end of your next turn or until the creature spends at least 1 action obeying your command, whichever happens first.</p>\n<p><strong>Failure</strong> At the start of the creature's next turn, if it doesn't use their first action to obey the command, the sigil ignites as it vanishes, dealing @Damage[((@actor.level/2)+2)d6[fire]] damage and @Damage[(floor((@actor.level -12)/2)+2)d6[persistent,fire]] damage to the creature.</p>\n<p><strong>Critical Failure</strong> The creature must spend the first action of its next turn to obey your command; it can't Delay. The sigil vanishes at the end of its turn; it ignites if the creature didn't use all its remaining actions to continue to obey your command, dealing @Damage[((@actor.level/2)+2)d6[fire]] damage and @Damage[(floor((@actor.level -12)/2)+2)d6[persistent,fire]] damage to the creature.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6, and the persistent damage increases by 1d6.</p>",
+   "description": "<p>You create a faintly glowing sigil (shedding normal light in a 5-foot radius) on the target's body, after which you command the target to approach you, run away (as if it had the @UUID[Compendium.pf2e.conditionitems.Item]{Fleeing} condition), release what it's holding, drop @UUID[Compendium.pf2e.conditionitems.Item]{Prone}, or stand in place. The target then attempts a @Check[fortitude|against:class] save against your class DC.</p><hr /><p><strong>Critical Success</strong> The sigil immediately vanishes, and the creature is unaffected.</p>\n<p><strong>Success</strong> The sigil acts as a magnet for your fiery attacks, granting the creature a –1 penalty to its saves and AC against your fire impulses. The sigil lasts until the end of your next turn or until the creature spends at least 1 action obeying your command, whichever happens first.</p>\n<p><strong>Failure</strong> At the start of the creature's next turn, if it doesn't use their first action to obey the command, the sigil ignites as it vanishes, dealing @Damage[((@actor.level/2)+2)d6[fire]] damage and @Damage[(floor((@actor.level -12)/2)+2)d6[persistent,fire]] damage to the creature.</p>\n<p><strong>Critical Failure</strong> The creature must spend the first action of its next turn to obey your command; it can't Delay. The sigil vanishes at the end of its turn; it ignites if the creature didn't use all its remaining actions to continue to obey your command, dealing @Damage[((@actor.level/2)+2)d6[fire]] damage and @Damage[(floor((@actor.level -12)/2)+2)d6[persistent,fire]] damage to the creature.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6, and the persistent damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -419,7 +419,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A condensed burst of flame shoots behind you, propelling you forward with its sheer force. Stride up to 40 feet in a straight line. Movement from this impulse ignores difficult terrain and doesn't trigger reactions.</p>\n<hr />\n<p><strong>Level (6th)</strong> The maximum distance of the Stride is 60 feet. You can choose to @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} up to 40 feet in any direction instead of Striding. If you're in the air at the end of this Leap, you fall normally.</p>\n<p><strong>Level (10th)</strong> As 6th level, but you hover briefly after leaping into the air. If you Leap, you don't fall until the end of your next turn. If you use Burning Jet again on a subsequent turn, you remain airborne.</p>",
+   "description": "<p>A condensed burst of flame shoots behind you, propelling you forward with its sheer force. Stride up to 40 feet in a straight line. Movement from this impulse ignores difficult terrain and doesn't trigger reactions.</p>\n<hr />\n<p><strong>Level (6th)</strong> The maximum distance of the Stride is 60 feet. You can choose to @UUID[Compendium.pf2e.actionspf2e.Item]{Leap} up to 40 feet in any direction instead of Striding. If you're in the air at the end of this Leap, you fall normally.</p>\n<p><strong>Level (10th)</strong> As 6th level, but you hover briefly after leaping into the air. If you Leap, you don't fall until the end of your next turn. If you use Burning Jet again on a subsequent turn, you remain airborne.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -457,7 +457,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You grasp the animating force within an elemental creature and bend it to your will. Choose a trait matching one of your kinetic elements and target an elemental creature within 30 feet that has the chosen trait. The elemental becomes controlled by you if its level is equal to or lower than your level - 3, or @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} for as long as you Sustain the effect if its level is equal to your level - 2 or higher. It can attempt a @Check[will|against:kineticist] saving throw against your class DC to resist being @UUID[Compendium.pf2e.conditionitems.Item.9qGBRpbX9NEwtAAr]{Controlled} by you or to end the slowed effect. If the target is already under someone else's command, it can't be slowed by this ability, and the controlling creature also rolls a saving throw, with the elemental using the better result.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected and is temporarily immune for 24 hours.</p>\n<p><strong>Success</strong> The target is unaffected.</p>\n<p><strong>Failure</strong> The elemental creature is controlled or slowed as long as you Sustain the impulse, up to 1 minute. This effect ends if you or an ally attacks the elemental.</p>\n<p><strong>Critical Failure</strong> As failure, but you can Sustain the impulse up to 1 hour.</p>",
+   "description": "<p>You grasp the animating force within an elemental creature and bend it to your will. Choose a trait matching one of your kinetic elements and target an elemental creature within 30 feet that has the chosen trait. The elemental becomes controlled by you if its level is equal to or lower than your level - 3, or @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} for as long as you Sustain the effect if its level is equal to your level - 2 or higher. It can attempt a @Check[will|against:kineticist] saving throw against your class DC to resist being @UUID[Compendium.pf2e.conditionitems.Item]{Controlled} by you or to end the slowed effect. If the target is already under someone else's command, it can't be slowed by this ability, and the controlling creature also rolls a saving throw, with the elemental using the better result.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected and is temporarily immune for 24 hours.</p>\n<p><strong>Success</strong> The target is unaffected.</p>\n<p><strong>Failure</strong> The elemental creature is controlled or slowed as long as you Sustain the impulse, up to 1 minute. This effect ends if you or an ally attacks the elemental.</p>\n<p><strong>Critical Failure</strong> As failure, but you can Sustain the impulse up to 1 hour.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -478,7 +478,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A floating metal ball forms in a space within 30 feet, flashing with electricity. It can't be targeted or damaged. Any of your allies adjacent to it gain resistance to electricity equal to your level and add the <em>@UUID[Compendium.pf2e.equipment-srd.Item.NVst7e69agGG9Qwd]{Shock}</em> rune to all their Strikes with metal objects. The sphere lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>\n<p>When you conjure the sphere and the first time you Sustain the impulse on subsequent rounds, you can either have it Fly up to 20 feet or deal @Damage[(floor((@actor.level - 5)/3))d12[electricity]] damage to an adjacent creature with a @Check[reflex|against:kineticist|basic] save against your class DC.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.sl3umfGcLROU3U5U]{Effect: Conductive Sphere}</p><hr /><p><strong>Level (+3)</strong> The damage dealt by the sphere increases by 1d12.</p>",
+   "description": "<p>A floating metal ball forms in a space within 30 feet, flashing with electricity. It can't be targeted or damaged. Any of your allies adjacent to it gain resistance to electricity equal to your level and add the <em>@UUID[Compendium.pf2e.equipment-srd.Item]{Shock}</em> rune to all their Strikes with metal objects. The sphere lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>\n<p>When you conjure the sphere and the first time you Sustain the impulse on subsequent rounds, you can either have it Fly up to 20 feet or deal @Damage[(floor((@actor.level - 5)/3))d12[electricity]] damage to an adjacent creature with a @Check[reflex|against:kineticist|basic] save against your class DC.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Conductive Sphere}</p><hr /><p><strong>Level (+3)</strong> The damage dealt by the sphere increases by 1d12.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -497,7 +497,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Whorls of wind surround your lower body, forming a cyclone that lifts you into the air. You gain a fly Speed equal to your land Speed or 30 feet, whichever is greater, for 10 minutes. Unlike with a normal fly Speed, you can move upward without treating it as difficult terrain. In addition, you can remain in the air at the end of your turn if you used an air impulse during that turn, even if you didn't use a Fly action that turn.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.SZY4zxhxoeehYRdN]{Effect: Cyclonic Ascent}</p>\n<hr />\n<p><strong>Level (14th)</strong> You can target up to five additional creatures, each of which gains a fly Speed equal to its land Speed or 30 feet, whichever is greater. They don't gain the other benefits.</p>",
+   "description": "<p>Whorls of wind surround your lower body, forming a cyclone that lifts you into the air. You gain a fly Speed equal to your land Speed or 30 feet, whichever is greater, for 10 minutes. Unlike with a normal fly Speed, you can move upward without treating it as difficult terrain. In addition, you can remain in the air at the end of your turn if you used an air impulse during that turn, even if you didn't use a Fly action that turn.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Cyclonic Ascent}</p>\n<hr />\n<p><strong>Level (14th)</strong> You can target up to five additional creatures, each of which gains a fly Speed equal to its land Speed or 30 feet, whichever is greater. They don't gain the other benefits.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -519,7 +519,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A small cloud of medicinal herbs heal a creature. The type of herbs depends on which malady you decide to treat: @UUID[Compendium.pf2e.conditionitems.Item.yblD8fOR1J8rDwEQ]{Confused}, disease, poison, @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened}, or injuries. Target one living creature within 30 feet, who regains @Damage[((floor((max(6,@actor.level)-6)/2)+2)d8+4)[healing]] HP and can attempt a new save against one malady of the chosen kind. If you chose injuries, instead increase the healing dice to @Damage[((floor((max(6,@actor.level)-6)/2)+2)d10+4)[healing]]{d10s}. The creature becomes temporarily immune to Dash of Herbs for 10 minutes.</p>\n<p>Alternatively, you can add the herbs to a dish of food being prepared for up to six people. Creatures who partake in the meal gain the benefits. The herbs' healing effects wear off if not eaten within an hour, though their flavor remains.</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d8.</p>",
+   "description": "<p>A small cloud of medicinal herbs heal a creature. The type of herbs depends on which malady you decide to treat: @UUID[Compendium.pf2e.conditionitems.Item]{Confused}, disease, poison, @UUID[Compendium.pf2e.conditionitems.Item]{Sickened}, or injuries. Target one living creature within 30 feet, who regains @Damage[((floor((max(6,@actor.level)-6)/2)+2)d8+4)[healing]] HP and can attempt a new save against one malady of the chosen kind. If you chose injuries, instead increase the healing dice to @Damage[((floor((max(6,@actor.level)-6)/2)+2)d10+4)[healing]]{d10s}. The creature becomes temporarily immune to Dash of Herbs for 10 minutes.</p>\n<p>Alternatively, you can add the herbs to a dish of food being prepared for up to six people. Creatures who partake in the meal gain the benefits. The herbs' healing effects wear off if not eaten within an hour, though their flavor remains.</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -617,7 +617,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Intense cold swirls around your foe, covering it in frost that slows it down and turns its body to ice. Target a creature you can observe within 120 feet. It must attempt a @Check[fortitude|against:kineticist] save against your class DC. The creature is then temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} until the end of its next turn.</p>\n<p><strong>Failure</strong> The target is frozen solid. It can't act, its AC is 9, it has Hardness 5, and it's immune to other cold effects, critical hits, and precision damage. This lasts until the end of your next turn, but if the target is affected by a hostile action, this effect ends immediately after that action.</p>\n<p><strong>Critical Failure</strong> As failure, but after becoming unfrozen, the creature is slowed 1 until the end of its next turn.</p>",
+   "description": "<p>Intense cold swirls around your foe, covering it in frost that slows it down and turns its body to ice. Target a creature you can observe within 120 feet. It must attempt a @Check[fortitude|against:kineticist] save against your class DC. The creature is then temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} until the end of its next turn.</p>\n<p><strong>Failure</strong> The target is frozen solid. It can't act, its AC is 9, it has Hardness 5, and it's immune to other cold effects, critical hits, and precision damage. This lasts until the end of your next turn, but if the target is affected by a hostile action, this effect ends immediately after that action.</p>\n<p><strong>Critical Failure</strong> As failure, but after becoming unfrozen, the creature is slowed 1 until the end of its next turn.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -744,7 +744,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Spinning molten iron through a vortex of fire, you trap your foe in searing wires. Make an @Check[impulse|defense:ac]{impulse attack} roll against a creature within 15 feet. On a success, the target takes @Damage[(floor((@actor.level -6)/4)+2)d6[slashing]] damage and is wrapped in molten wire for 1 minute. It is @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} and takes @Damage[(floor((@actor.level -6)/4)+2)d4[fire]] damage at the start of each of its turns, with a basic Reflex save. The wire's @UUID[Compendium.pf2e.actionspf2e.Item.SkZAQRkLLkmBQNB9]{Escape} DC is your class DC. The wire has AC 10 and 75 HP. The impulse ends if the creature Escapes or the wire is destroyed.</p>\n<hr />\n<p><strong>Level (+4)</strong> The slashing damage increases by 1d6, the fire damage increases by 1d4, and the wire's HP increases by 25.</p>",
+   "description": "<p>Spinning molten iron through a vortex of fire, you trap your foe in searing wires. Make an @Check[impulse|defense:ac]{impulse attack} roll against a creature within 15 feet. On a success, the target takes @Damage[(floor((@actor.level -6)/4)+2)d6[slashing]] damage and is wrapped in molten wire for 1 minute. It is @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 1} and takes @Damage[(floor((@actor.level -6)/4)+2)d4[fire]] damage at the start of each of its turns, with a basic Reflex save. The wire's @UUID[Compendium.pf2e.actionspf2e.Item]{Escape} DC is your class DC. The wire has AC 10 and 75 HP. The impulse ends if the creature Escapes or the wire is destroyed.</p>\n<hr />\n<p><strong>Level (+4)</strong> The slashing damage increases by 1d6, the fire damage increases by 1d4, and the wire's HP increases by 25.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -802,7 +802,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You adapt a creature to living and moving in water. Target a willing creature within 30 feet. For 10 minutes, it gains the effects of a @UUID[Compendium.pf2e.spells-srd.Item.RvBlSIJmxiqfCpR9]{Feet to Fins} spell, can breathe water, and gets a +1 status bonus to AC and saves against any creature with the amphibious, aquatic, or water trait. In addition, its attacks ignore the effects water normally has on bludgeoning and slashing attacks. If you use Return to the Sea again, any existing one ends.</p>\n<hr />\n<p><strong>Level (6th)</strong> You can target up to 5 willing creatures.</p>",
+   "description": "<p>You adapt a creature to living and moving in water. Target a willing creature within 30 feet. For 10 minutes, it gains the effects of a @UUID[Compendium.pf2e.spells-srd.Item]{Feet to Fins} spell, can breathe water, and gets a +1 status bonus to AC and saves against any creature with the amphibious, aquatic, or water trait. In addition, its attacks ignore the effects water normally has on bludgeoning and slashing attacks. If you use Return to the Sea again, any existing one ends.</p>\n<hr />\n<p><strong>Level (6th)</strong> You can target up to 5 willing creatures.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -823,7 +823,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You form water and earth into a mudslide that smashes your opponents and coats them in mud. Each creature in a @Template[cone|distance:30] takes @Damage[(floor((@actor.level -6)/4)+2)d8[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails is also pushed 5 feet (or 10 feet on a critical failure) and coated in mud until the end of its next turn. While coated in mud, the creature falls @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} at the end of its movement any time it ends a move action other than a @UUID[Compendium.pf2e.actionspf2e.Item.Tj055UcNm6UEgtCg]{Crawl} or Step. The creature can attempt an Acrobatics check or @Check[reflex|against:kineticist] save against your class DC, avoiding the fall if it succeeds.</p>\n<hr />\n<p><strong>Level (+4)</strong> The damage increases by 1d8.</p>",
+   "description": "<p>You form water and earth into a mudslide that smashes your opponents and coats them in mud. Each creature in a @Template[cone|distance:30] takes @Damage[(floor((@actor.level -6)/4)+2)d8[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails is also pushed 5 feet (or 10 feet on a critical failure) and coated in mud until the end of its next turn. While coated in mud, the creature falls @UUID[Compendium.pf2e.conditionitems.Item]{Prone} at the end of its movement any time it ends a move action other than a @UUID[Compendium.pf2e.actionspf2e.Item]{Crawl} or Step. The creature can attempt an Acrobatics check or @Check[reflex|against:kineticist] save against your class DC, avoiding the fall if it succeeds.</p>\n<hr />\n<p><strong>Level (+4)</strong> The damage increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -842,7 +842,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A figure of sand with grasping arms arises in an unoccupied square within 30 feet. You can choose to make it Small or Medium size, and it can flank. When the sand snatcher appears, you can have it attempt to @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple} one creature adjacent to it that's no more than one size larger than it. This Grapple uses your impulse attack roll instead of an Athletics check and shares your multiple attack penalty. The sand snatcher lasts until the end of your next turn, and you can Sustain the impulse up to 1 minute. Each time you Sustain the impulse, you can have the sand snatcher either Grapple again or Burrow, Climb, or Stride up to 20 feet. Attempts to @UUID[Compendium.pf2e.actionspf2e.Item.SkZAQRkLLkmBQNB9]{Escape} its grasp use your class DC.</p>\n<hr />\n<p><strong>Level (10th)</strong> You can also choose Large size.</p>\n<p><strong>Level (14th)</strong> You can also choose Large or Huge size.</p>",
+   "description": "<p>A figure of sand with grasping arms arises in an unoccupied square within 30 feet. You can choose to make it Small or Medium size, and it can flank. When the sand snatcher appears, you can have it attempt to @UUID[Compendium.pf2e.actionspf2e.Item]{Grapple} one creature adjacent to it that's no more than one size larger than it. This Grapple uses your impulse attack roll instead of an Athletics check and shares your multiple attack penalty. The sand snatcher lasts until the end of your next turn, and you can Sustain the impulse up to 1 minute. Each time you Sustain the impulse, you can have the sand snatcher either Grapple again or Burrow, Climb, or Stride up to 20 feet. Attempts to @UUID[Compendium.pf2e.actionspf2e.Item]{Escape} its grasp use your class DC.</p>\n<hr />\n<p><strong>Level (10th)</strong> You can also choose Large size.</p>\n<p><strong>Level (14th)</strong> You can also choose Large or Huge size.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -861,7 +861,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Jagged metal shards form in the air and lash out from you. You choose shards or spines, which changes the area, damage type, and critical failure effect. Each creature in the area attempts a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC.</p>\n<p><strong>Shards</strong> Shards deal @Damage[(floor((@actor.level -1)/2)+1)d6[slashing]|options:area-damage] damage in a @Template[cone|distance:15], and a creature that critically fails takes @Damage[1d6[bleed]] damage.</p>\n<p><strong>Spines</strong> Spines deal @Damage[(floor((@actor.level -1)/2)+1)d6[piercing]|options:area-damage] damage in a @Template[line|distance:30], and a creature that critically fails is @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} until the start of your next turn.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
+   "description": "<p>Jagged metal shards form in the air and lash out from you. You choose shards or spines, which changes the area, damage type, and critical failure effect. Each creature in the area attempts a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC.</p>\n<p><strong>Shards</strong> Shards deal @Damage[(floor((@actor.level -1)/2)+1)d6[slashing]|options:area-damage] damage in a @Template[cone|distance:15], and a creature that critically fails takes @Damage[1d6[bleed]] damage.</p>\n<p><strong>Spines</strong> Spines deal @Damage[(floor((@actor.level -1)/2)+1)d6[piercing]|options:area-damage] damage in a @Template[line|distance:30], and a creature that critically fails is @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 1} until the start of your next turn.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -880,7 +880,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You touch a willing creature, causing its skin to harden and form spiky protrusions. The target gains resistance 4 to all physical damage (except adamantine).</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.pFEk5cwegWqXvX4D]{Effect: Spike Skin}</p>\n<p>Whenever a creature damages the target with an unarmed attack or non-reach melee weapon, the attacking creature takes @Damage[(max(2,floor((@actor.level -8)/2)*2+2))[piercing]] damage.</p>\n<p>This impulse lasts for 10 minutes, but each time the target takes physical damage, the duration decreases by 1 minute. The target is temporarily immune to this impulse for 1 hour. If you use Spike Skin again, any previous one ends.</p><hr /><p><strong>Level (+2)</strong> The resistance and damage each increase by 2.</p>",
+   "description": "<p>You touch a willing creature, causing its skin to harden and form spiky protrusions. The target gains resistance 4 to all physical damage (except adamantine).</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Spike Skin}</p>\n<p>Whenever a creature damages the target with an unarmed attack or non-reach melee weapon, the attacking creature takes @Damage[(max(2,floor((@actor.level -8)/2)*2+2))[piercing]] damage.</p>\n<p>This impulse lasts for 10 minutes, but each time the target takes physical damage, the duration decreases by 1 minute. The target is temporarily immune to this impulse for 1 hour. If you use Spike Skin again, any previous one ends.</p><hr /><p><strong>Level (+2)</strong> The resistance and damage each increase by 2.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -919,7 +919,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>The earth parts before you, letting you swim through it. You gain a burrow Speed equal to your land Speed and can immediately Burrow once. You don't gain the ability to breathe while in the earth, so you must hold your breath. The impulse ends at the end of your next turn, but you can Sustain it up to 1 minute. If you're inside the earth when the impulse ends, you immediately return to the surface directly above you, fall @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} when you reach the surface, and are @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} until the end of your next turn.</p>\n<hr />\n<p><strong>Level (14th)</strong> You can burrow through rock and similar dense earthen matter, leaving no tunnels or signs of your passing.</p>",
+   "description": "<p>The earth parts before you, letting you swim through it. You gain a burrow Speed equal to your land Speed and can immediately Burrow once. You don't gain the ability to breathe while in the earth, so you must hold your breath. The impulse ends at the end of your next turn, but you can Sustain it up to 1 minute. If you're inside the earth when the impulse ends, you immediately return to the surface directly above you, fall @UUID[Compendium.pf2e.conditionitems.Item]{Prone} when you reach the surface, and are @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} until the end of your next turn.</p>\n<hr />\n<p><strong>Level (14th)</strong> You can burrow through rock and similar dense earthen matter, leaving no tunnels or signs of your passing.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -982,7 +982,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You unleash a small, localized tremor in a @Template[burst|distance:10] within 30 feet. Each creature in the area takes @Damage[(ceil(@actor.level/2)d8)[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. A creature that critically fails is knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}. Earth and stone in the area is difficult terrain until the start of your next turn.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
+   "description": "<p>You unleash a small, localized tremor in a @Template[burst|distance:10] within 30 feet. Each creature in the area takes @Damage[(ceil(@actor.level/2)d8)[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. A creature that critically fails is knocked @UUID[Compendium.pf2e.conditionitems.Item]{Prone}. Earth and stone in the area is difficult terrain until the start of your next turn.</p><hr /><p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1001,7 +1001,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A slew of logs eject from the Plane of Wood and slam into your enemies. They roll in a @Template[line|distance:30|width:10]{10-foot-wide, 30-foot-long line}. Non-magical difficult terrain on any ground the logs roll over is smashed flat; greater difficult terrain remains. Each creature in the area takes @Damage[(floor((@actor.level -4)/3)+2)d8[bludgeoning]|options:area-damage] damage and might be moved by the logs, depending on its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage and is pushed out of the line in the most direct path available.</p>\n<p><strong>Critical Failure</strong> The creature takes double damage and is knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}.</p>\n<hr />\n<p><strong>Level (+3)</strong> The damage increases by 1d8.</p>",
+   "description": "<p>A slew of logs eject from the Plane of Wood and slam into your enemies. They roll in a @Template[line|distance:30|width:10]{10-foot-wide, 30-foot-long line}. Non-magical difficult terrain on any ground the logs roll over is smashed flat; greater difficult terrain remains. Each creature in the area takes @Damage[(floor((@actor.level -4)/3)+2)d8[bludgeoning]|options:area-damage] damage and might be moved by the logs, depending on its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage and is pushed out of the line in the most direct path available.</p>\n<p><strong>Critical Failure</strong> The creature takes double damage and is knocked @UUID[Compendium.pf2e.conditionitems.Item]{Prone}.</p>\n<hr />\n<p><strong>Level (+3)</strong> The damage increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1044,7 +1044,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Speaking lies, you set them loose upon a drifting wind. You create an auditory illusion that comes from a square within 500 feet and can be as loud as four normal humans talking. The sound can be intricate, including speech or music, though the GM might require you to attempt a check or know a language for it to be convincing. The illusion lasts until the end of your next turn, and you can Sustain the impulse.</p>\n<p>You can have any creature within 40 feet of the illusion, or that comes within 40 feet of it during the duration, attempt a @Check[will|against:kineticist] save against your class DC. This is a mental effect.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected, disbelieves the illusion, and is temporarily immune for 1 hour.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.AdPVz7rbaVSRxHFg]{Fascinated} with the source of the sound until the end of its next turn. When the fascination ends, the creature is temporarily immune for 1 hour.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is fascinated for 1 minute or until it disbelieves.</p>",
+   "description": "<p>Speaking lies, you set them loose upon a drifting wind. You create an auditory illusion that comes from a square within 500 feet and can be as loud as four normal humans talking. The sound can be intricate, including speech or music, though the GM might require you to attempt a check or know a language for it to be convincing. The illusion lasts until the end of your next turn, and you can Sustain the impulse.</p>\n<p>You can have any creature within 40 feet of the illusion, or that comes within 40 feet of it during the duration, attempt a @Check[will|against:kineticist] save against your class DC. This is a mental effect.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected, disbelieves the illusion, and is temporarily immune for 1 hour.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item]{Fascinated} with the source of the sound until the end of its next turn. When the fascination ends, the creature is temporarily immune for 1 hour.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is fascinated for 1 minute or until it disbelieves.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1086,7 +1086,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You touch a creature to implant a malignant seed in its body. The creature takes @Damage[(floor((@actor.level -12)/4)+5)d10[piercing]] damage and other effects depending on its @Check[fortitude|against:kineticist] save against your class DC. The creature is then temporarily immune for 24 hours. Creatures with the fungus, plant, or wood trait are immune.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage and takes a –10-foot status penalty to all its Speeds until the end of its next turn.</p>\n<p><strong>Failure</strong> The target takes full damage and is @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 2} and @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} until the end of its next turn.</p>\n<p><strong>Critical Failure</strong> The target takes double damage and is clumsy 2 and immobilized. It attempts a new save at the end of each of its turns, ending the effect if it succeeds.</p>\n<hr />\n<p><strong>Level (+4)</strong> The damage increases by 1d10.</p>",
+   "description": "<p>You touch a creature to implant a malignant seed in its body. The creature takes @Damage[(floor((@actor.level -12)/4)+5)d10[piercing]] damage and other effects depending on its @Check[fortitude|against:kineticist] save against your class DC. The creature is then temporarily immune for 24 hours. Creatures with the fungus, plant, or wood trait are immune.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage and takes a –10-foot status penalty to all its Speeds until the end of its next turn.</p>\n<p><strong>Failure</strong> The target takes full damage and is @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 2} and @UUID[Compendium.pf2e.conditionitems.Item]{Immobilized} until the end of its next turn.</p>\n<p><strong>Critical Failure</strong> The target takes double damage and is clumsy 2 and immobilized. It attempts a new save at the end of each of its turns, ending the effect if it succeeds.</p>\n<hr />\n<p><strong>Level (+4)</strong> The damage increases by 1d10.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1129,7 +1129,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You plant the seed of a giant bladderwort in an unoccupied square of ground or water within 30 feet. It lasts for 10 minutes. Using this impulse again ends any previous one. If a creature enters its square, the seed erupts into a voluminous, translucent plant that seals tight around the triggering creature and fills with water. Unless the creature succeeds at a @Check[reflex|against:kineticist] save against your class DC, it's @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} within the bladderwort and must hold its breath or begin drowning. The @UUID[Compendium.pf2e.actionspf2e.Item.SkZAQRkLLkmBQNB9]{Escape} DC is also your class DC. The plant has AC 10 and 50 Hit Points.</p>\n<p>If a creature dies inside it, the plant shrinks down, converting itself and the remains into a watery fruit. A creature can eat this consumable to regain @Damage[((floor((max(4,@actor.level)-4)/4)+1)d8+(floor((max(4,@actor.level)-4)/4)*4+4))[healing]] HP, after which that creature is temporarily immune for 10 minutes. This fruit rots after 1 hour.</p><hr /><p><strong>Level (+4)</strong> The bladderwort's HP increase by 25 and the fruit's healing increases by 1d8+4.</p>",
+   "description": "<p>You plant the seed of a giant bladderwort in an unoccupied square of ground or water within 30 feet. It lasts for 10 minutes. Using this impulse again ends any previous one. If a creature enters its square, the seed erupts into a voluminous, translucent plant that seals tight around the triggering creature and fills with water. Unless the creature succeeds at a @Check[reflex|against:kineticist] save against your class DC, it's @UUID[Compendium.pf2e.conditionitems.Item]{Immobilized} within the bladderwort and must hold its breath or begin drowning. The @UUID[Compendium.pf2e.actionspf2e.Item]{Escape} DC is also your class DC. The plant has AC 10 and 50 Hit Points.</p>\n<p>If a creature dies inside it, the plant shrinks down, converting itself and the remains into a watery fruit. A creature can eat this consumable to regain @Damage[((floor((max(4,@actor.level)-4)/4)+1)d8+(floor((max(4,@actor.level)-4)/4)*4+4))[healing]] HP, after which that creature is temporarily immune for 10 minutes. This fruit rots after 1 hour.</p><hr /><p><strong>Level (+4)</strong> The bladderwort's HP increase by 25 and the fruit's healing increases by 1d8+4.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1150,7 +1150,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Flames rise and shape to your will, forming a wall or dome of your design. You create a @UUID[Compendium.pf2e.spells-srd.Item.IarZrgCeaiUqOuRu]{Wall of Fire} within 120 feet. In addition to the normal choices, you can make the wall up to 10 feet long and 60 feet high. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p><hr /><p><strong>Level (+3)</strong> The damage increases by 1d6.</p>",
+   "description": "<p>Flames rise and shape to your will, forming a wall or dome of your design. You create a @UUID[Compendium.pf2e.spells-srd.Item]{Wall of Fire} within 120 feet. In addition to the normal choices, you can make the wall up to 10 feet long and 60 feet high. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p><hr /><p><strong>Level (+3)</strong> The damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1169,7 +1169,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You conjure metal elemental mounts made of interlocking metal pieces. Target up to 5 Medium or smaller willing creatures within 30 feet. Large mounts appear underneath them, and the targets can immediately @UUID[Compendium.pf2e.actionspf2e.Item.PM5jvValFkbFH3TV]{Mount} the creatures. Each mount can take four different forms. One form has only a land Speed of 80 feet, and the other forms each have a land Speed of 30 feet with a climb, fly, or swim Speed of 60 feet. Each rider chooses the initial form and can change the form as a single action, which has the concentration trait.</p>\n<p>The mounts have AC 40, Fortitude +30, Reflex +30, Will +25, and 180 Hit Points. They're mindless and immune to bleed, healing, @UUID[Compendium.pf2e.conditionitems.Item.6uEgoh53GbXuHpTF]{Paralyzed}, poison, and sleep. They can't attack. They remain for 1 minute or until you use this impulse again. You can use this impulse as a 1-minute exploration activity to make the duration 1 hour, but this halves the mounts' defenses and HP.</p>",
+   "description": "<p>You conjure metal elemental mounts made of interlocking metal pieces. Target up to 5 Medium or smaller willing creatures within 30 feet. Large mounts appear underneath them, and the targets can immediately @UUID[Compendium.pf2e.actionspf2e.Item]{Mount} the creatures. Each mount can take four different forms. One form has only a land Speed of 80 feet, and the other forms each have a land Speed of 30 feet with a climb, fly, or swim Speed of 60 feet. Each rider chooses the initial form and can change the form as a single action, which has the concentration trait.</p>\n<p>The mounts have AC 40, Fortitude +30, Reflex +30, Will +25, and 180 Hit Points. They're mindless and immune to bleed, healing, @UUID[Compendium.pf2e.conditionitems.Item]{Paralyzed}, poison, and sleep. They can't attack. They remain for 1 minute or until you use this impulse again. You can use this impulse as a 1-minute exploration activity to make the duration 1 hour, but this halves the mounts' defenses and HP.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1189,7 +1189,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Heavy drops of rain batter down, hitting like sling stones and impeding vision. Each creature in a @Template[burst|distance:15] within 120 feet takes @Damage[(floor((@actor.level -6)/2)+3)d8[bludgeoning]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. Until the start of your next turn, all creatures are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} while in the area, and all creatures outside the area are concealed to creatures within it.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
+   "description": "<p>Heavy drops of rain batter down, hitting like sling stones and impeding vision. Each creature in a @Template[burst|distance:15] within 120 feet takes @Damage[(floor((@actor.level -6)/2)+3)d8[bludgeoning]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. Until the start of your next turn, all creatures are @UUID[Compendium.pf2e.conditionitems.Item]{Concealed} while in the area, and all creatures outside the area are concealed to creatures within it.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1252,7 +1252,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>The landscape fills with monumental filaments of metal. The needles lance into a cube 30 feet on a side within 500 feet. Each creature in the area takes @Damage[(ternary(gte(@actor.level,20),17,13))d6[piercing]|options:area-damage] damage, with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. Each creature that fails its save is impaled, becoming @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} until it @UUID[Compendium.pf2e.actionspf2e.Item.SkZAQRkLLkmBQNB9]{Escapes} (the DC is your class DC); a creature that critically failed is also off-guard as long as it's impaled. The hell remains until the end of your next turn, but you can Sustain it up to 1 minute. Using this impulse again ends any previous one. The first time you Sustain it each round, lightning crisscrosses the needles. Each creature in the area takes @Damage[3d12[electricity]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic] save against your class DC. Squares in the area are hazardous terrain. A creature takes @Damage[(ternary(gte(@actor.level,20),7,6))[piercing]] damage for every square of the area it moves through.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 17d6, and the hazardous terrain damage is 7.</p>",
+   "description": "<p>The landscape fills with monumental filaments of metal. The needles lance into a cube 30 feet on a side within 500 feet. Each creature in the area takes @Damage[(ternary(gte(@actor.level,20),17,13))d6[piercing]|options:area-damage] damage, with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. Each creature that fails its save is impaled, becoming @UUID[Compendium.pf2e.conditionitems.Item]{Immobilized} until it @UUID[Compendium.pf2e.actionspf2e.Item]{Escapes} (the DC is your class DC); a creature that critically failed is also off-guard as long as it's impaled. The hell remains until the end of your next turn, but you can Sustain it up to 1 minute. Using this impulse again ends any previous one. The first time you Sustain it each round, lightning crisscrosses the needles. Each creature in the area takes @Damage[3d12[electricity]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic] save against your class DC. Squares in the area are hazardous terrain. A creature takes @Damage[(ternary(gte(@actor.level,20),7,6))[piercing]] damage for every square of the area it moves through.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 17d6, and the hazardous terrain damage is 7.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1273,7 +1273,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Fog condenses in a chaotic, swirling pattern, thick enough that it seems to push back against you. You call forth a fog bank in a @Template[burst|distance:10] within 120 feet. All creatures in the fog are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed}, and all creatures outside the fog become concealed to creatures within it. The fog is so magically dense it impedes movement, making the area difficult terrain. The fog lasts until the end of your next turn, and you can Sustain the impulse up to 1 minute.</p>\n<hr />\n<p><strong>Level (+3)</strong> You can make the radius of the burst larger. Increase its maximum size by 5 feet.</p>",
+   "description": "<p>Fog condenses in a chaotic, swirling pattern, thick enough that it seems to push back against you. You call forth a fog bank in a @Template[burst|distance:10] within 120 feet. All creatures in the fog are @UUID[Compendium.pf2e.conditionitems.Item]{Concealed}, and all creatures outside the fog become concealed to creatures within it. The fog is so magically dense it impedes movement, making the area difficult terrain. The fog lasts until the end of your next turn, and you can Sustain the impulse up to 1 minute.</p>\n<hr />\n<p><strong>Level (+3)</strong> You can make the radius of the burst larger. Increase its maximum size by 5 feet.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1296,7 +1296,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>An illusion of a limitless expanse with an impossibly blue sky makes all within feel the sensation of falling... forever. The vision appears in a @Template[burst|distance:20] within 100 feet. The illusion lasts until the end of your next turn, but you can Sustain it up to 1 minute. Using this impulse again ends any previous one. Each creature in the area or that later enters it must attempt a @Check[will|against:kineticist] save against your class DC. Creatures with the air trait are immune. Any effect of the illusion ends for a creature as soon as it leaves the illusion's area or the impulse ends, and the creature then becomes temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard}.</p>\n<p><strong>Failure</strong> The creature is off-guard. It is @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing} from the illusory sky but is also disoriented; any time it uses an action to attempt to flee, it must succeed at a @Check[flat|dc:11] or flee to a space that's still within the illusion. The GM determines where the creatures ends up, but the creature can't stay stationary if it's able to move.</p>",
+   "description": "<p>An illusion of a limitless expanse with an impossibly blue sky makes all within feel the sensation of falling... forever. The vision appears in a @Template[burst|distance:20] within 100 feet. The illusion lasts until the end of your next turn, but you can Sustain it up to 1 minute. Using this impulse again ends any previous one. Each creature in the area or that later enters it must attempt a @Check[will|against:kineticist] save against your class DC. Creatures with the air trait are immune. Any effect of the illusion ends for a creature as soon as it leaves the illusion's area or the impulse ends, and the creature then becomes temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item]{Off-Guard}.</p>\n<p><strong>Failure</strong> The creature is off-guard. It is @UUID[Compendium.pf2e.conditionitems.Item]{Fleeing} from the illusory sky but is also disoriented; any time it uses an action to attempt to flee, it must succeed at a @Check[flat|dc:11] or flee to a space that's still within the illusion. The GM determines where the creatures ends up, but the creature can't stay stationary if it's able to move.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1401,7 +1401,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You conjure a red raincloud in a @Template[burst|distance:10] within 60 feet, which pours rust-colored rain directly below it. Any creature in the rain with the metal trait, that is made of metal, or is wearing metal armor is covered in corrosive build-up. Any such creature is @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} as long as it remains in the area. If such a creature is in the rain at the start of its turn, it takes @Damage[(floor((@actor.level -4)/2)+3)d6[untyped]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC, plus @Damage[1d6[persistent,untyped]|options:area-damage] damage if it fails. Damage from this impulse ignores Hardness. The cloud lasts 1 minute but ends if you use the impulse again.</p><hr /><p><strong>Level (+2)</strong> The initial damage increases by 1d6.</p>",
+   "description": "<p>You conjure a red raincloud in a @Template[burst|distance:10] within 60 feet, which pours rust-colored rain directly below it. Any creature in the rain with the metal trait, that is made of metal, or is wearing metal armor is covered in corrosive build-up. Any such creature is @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 1} as long as it remains in the area. If such a creature is in the rain at the start of its turn, it takes @Damage[(floor((@actor.level -4)/2)+3)d6[untyped]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC, plus @Damage[1d6[persistent,untyped]|options:area-damage] damage if it fails. Damage from this impulse ignores Hardness. The cloud lasts 1 minute but ends if you use the impulse again.</p><hr /><p><strong>Level (+2)</strong> The initial damage increases by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1464,7 +1464,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Drawing on your connection to the Plane of Earth, you form a wall of rock and earth. This has the effect of @UUID[Compendium.pf2e.spells-srd.Item.kOa055FIrO9Smnya]{Wall of Stone}, but the wall's maximum length is 40 feet. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>\n<hr />\n<p><strong>Level (+4)</strong> The maximum length of the wall increases by 10 feet, and the Hit Points of each section increase by 5.</p>",
+   "description": "<p>Drawing on your connection to the Plane of Earth, you form a wall of rock and earth. This has the effect of @UUID[Compendium.pf2e.spells-srd.Item]{Wall of Stone}, but the wall's maximum length is 40 feet. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>\n<hr />\n<p><strong>Level (+4)</strong> The maximum length of the wall increases by 10 feet, and the Hit Points of each section increase by 5.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1485,7 +1485,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Terrifying trees attack your enemies. Three Large trees appear in unoccupied spaces within 500 feet, at least 15 feet from one another. Each tree has AC 40, Fortitude +33, Reflex +24, Will +30, and 200 HP. The trees can flank, but are unable to move. When the trees appear, each makes a Strike; they share a multiple attack penalty. The tree's melee Strike is a branch that has reach 10 feet; on a hit, the target is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} by the tree ([[/act escape dc=40]]). The ranged Strike is a hurled fruit, gourd, seed, or stone with a range increment of 60 feet. Either Strike has a [[/r 1d20+30]]{+30} attack modifier and deals @Damage[(ternary(gte(@actor.level, 20), 5, 4)d10+9)[bludgeoning]] damage.</p>\n<p>The trees last until the end of your next turn, and you can Sustain the impulse. Each time you Sustain the impulse, you can have one tree make a Strike.</p><hr /><p><strong>Level (20th)</strong> The attack modifier is [[/r 1d20+32]]{+32} and the Strike damage is 5d10+9.</p>",
+   "description": "<p>Terrifying trees attack your enemies. Three Large trees appear in unoccupied spaces within 500 feet, at least 15 feet from one another. Each tree has AC 40, Fortitude +33, Reflex +24, Will +30, and 200 HP. The trees can flank, but are unable to move. When the trees appear, each makes a Strike; they share a multiple attack penalty. The tree's melee Strike is a branch that has reach 10 feet; on a hit, the target is @UUID[Compendium.pf2e.conditionitems.Item]{Grabbed} by the tree ([[/act escape dc=40]]). The ranged Strike is a hurled fruit, gourd, seed, or stone with a range increment of 60 feet. Either Strike has a [[/r 1d20+30]]{+30} attack modifier and deals @Damage[(ternary(gte(@actor.level, 20), 5, 4)d10+9)[bludgeoning]] damage.</p>\n<p>The trees last until the end of your next turn, and you can Sustain the impulse. Each time you Sustain the impulse, you can have one tree make a Strike.</p><hr /><p><strong>Level (20th)</strong> The attack modifier is [[/r 1d20+32]]{+32} and the Strike damage is 5d10+9.</p>",
    "outcome": "unsupported",
    "reason": "no plain 'Make a Strike.' sentence"
   },
@@ -1569,7 +1569,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Blinding flames explode in a swirling sphere! The detonation fills a @Template[burst|distance:20] within 60 feet of you. Each creature in the area takes @Damage[(floor((@actor.level -8)/2)+6)d6[fire],(floor((@actor.level -8)/2)+2)d6[vitality]|options:area-damage] damage, and can become @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} or @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} depending on the result of its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save. The light from Solar Detonation is sunlight for creatures with a particular vulnerability to sunlight. Each creature that attempts a save becomes temporarily immune to being dazzled or blinded by Solar Detonation for 10 minutes, but not the impulse's other effects.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage and is dazzled until the start of your next turn.</p>\n<p><strong>Failure</strong> The creature takes full damage and is blinded until the start of your next turn.</p>\n<p><strong>Critical Failure</strong> The creature takes double damage and is blinded for 1 minute.</p>\n<hr />\n<p><strong>Level (+2)</strong> Increase the fire damage by 1d6 and the vitality damage by 1d6.</p>",
+   "description": "<p>Blinding flames explode in a swirling sphere! The detonation fills a @Template[burst|distance:20] within 60 feet of you. Each creature in the area takes @Damage[(floor((@actor.level -8)/2)+6)d6[fire],(floor((@actor.level -8)/2)+2)d6[vitality]|options:area-damage] damage, and can become @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} or @UUID[Compendium.pf2e.conditionitems.Item]{Blinded} depending on the result of its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save. The light from Solar Detonation is sunlight for creatures with a particular vulnerability to sunlight. Each creature that attempts a save becomes temporarily immune to being dazzled or blinded by Solar Detonation for 10 minutes, but not the impulse's other effects.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage and is dazzled until the start of your next turn.</p>\n<p><strong>Failure</strong> The creature takes full damage and is blinded until the start of your next turn.</p>\n<p><strong>Critical Failure</strong> The creature takes double damage and is blinded for 1 minute.</p>\n<hr />\n<p><strong>Level (+2)</strong> Increase the fire damage by 1d6 and the vitality damage by 1d6.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1591,7 +1591,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Dark thunderclouds swirl in a miniature storm, crisscrossed with lightning bolts; a tremendous thunderclap fills the air. The storm appears in a @Template[burst|distance:20] within 60 feet. Each creature in the area takes @Damage[(floor((@actor.level -8)/3)+3)d12[electricity],1d10[sonic]|options:area-damage] damage, with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails its save is @UUID[Compendium.pf2e.conditionitems.Item.9PR9y0bi4JPKnHPR]{Deafened} until the end of its next turn (or for 1 minute on a critical failure). A creature wearing metal armor or made of metal takes a -1 circumstance penalty to its save.</p>\n<hr />\n<p><strong>Level (+3)</strong> The electricity damage increases by 1d12.</p>",
+   "description": "<p>Dark thunderclouds swirl in a miniature storm, crisscrossed with lightning bolts; a tremendous thunderclap fills the air. The storm appears in a @Template[burst|distance:20] within 60 feet. Each creature in the area takes @Damage[(floor((@actor.level -8)/3)+3)d12[electricity],1d10[sonic]|options:area-damage] damage, with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails its save is @UUID[Compendium.pf2e.conditionitems.Item]{Deafened} until the end of its next turn (or for 1 minute on a critical failure). A creature wearing metal armor or made of metal takes a -1 circumstance penalty to its save.</p>\n<hr />\n<p><strong>Level (+3)</strong> The electricity damage increases by 1d12.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1611,7 +1611,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A massive sphere of rock explodes, unleashing a cataclysm of falling debris and deadly shrapnel. Its destruction falls in a @Template[burst|distance:20] within 120 feet. Creatures in the area take @Damage[(ternary(gte(@actor.level,20),10,9))d10[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. Those who fail are knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}. For the next minute, rocks continue to fall, making the area difficult terrain and dealing @Damage[(ternary(gte(@actor.level,20),4,3))d10[bludgeoning]|options:area-damage] damage to any creature that ends its turn in the area. If you use this impulse again, any previous one ends.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 10d10, and the area damage is 4d10.</p>",
+   "description": "<p>A massive sphere of rock explodes, unleashing a cataclysm of falling debris and deadly shrapnel. Its destruction falls in a @Template[burst|distance:20] within 120 feet. Creatures in the area take @Damage[(ternary(gte(@actor.level,20),10,9))d10[bludgeoning]|options:area-damage] damage with a @Check[fortitude|against:kineticist|basic|options:area-effect] save against your class DC. Those who fail are knocked @UUID[Compendium.pf2e.conditionitems.Item]{Prone}. For the next minute, rocks continue to fall, making the area difficult terrain and dealing @Damage[(ternary(gte(@actor.level,20),4,3))d10[bludgeoning]|options:area-damage] damage to any creature that ends its turn in the area. If you use this impulse again, any previous one ends.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 10d10, and the area damage is 4d10.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1632,7 +1632,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You conjure a massive willow tree, which lashes your foes with a thousand branches. The trunk of the weeping willow tree is 10-feet in diameter and appears in an unoccupied space within 500 feet. The tree whips its branches at all your enemies within a @Template[emanation|distance:30]{30-foot-radius emanation} centered on the willow's trunk, dealing @Damage[(10 + floor(@actor.level/20)*4)d8[slashing]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect,inflicts:slowed] save against your class DC. A creature that fails its save is also overcome with sorrow, becoming @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} for as long as the willow remains, as it weeps uncontrollably. The willow doesn't target you or your allies.</p>\n<p>The willow tree remains until the end of your next turn, but you can Sustain it up to 1 minute. The first time you Sustain the impulse each round, the weeping willow attacks again, dealing @Damage[floor(@actor.level/4)d8[slashing]|options:area-damage] damage to all enemies in the area with a basic reflex save. If you use this impulse again, the previous one ends.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 14d8, and the Sustained damage is 5d8.</p>",
+   "description": "<p>You conjure a massive willow tree, which lashes your foes with a thousand branches. The trunk of the weeping willow tree is 10-feet in diameter and appears in an unoccupied space within 500 feet. The tree whips its branches at all your enemies within a @Template[emanation|distance:30]{30-foot-radius emanation} centered on the willow's trunk, dealing @Damage[(10 + floor(@actor.level/20)*4)d8[slashing]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect,inflicts:slowed] save against your class DC. A creature that fails its save is also overcome with sorrow, becoming @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} for as long as the willow remains, as it weeps uncontrollably. The willow doesn't target you or your allies.</p>\n<p>The willow tree remains until the end of your next turn, but you can Sustain it up to 1 minute. The first time you Sustain the impulse each round, the weeping willow attacks again, dealing @Damage[floor(@actor.level/4)d8[slashing]|options:area-damage] damage to all enemies in the area with a basic reflex save. If you use this impulse again, the previous one ends.</p><hr /><p><strong>Level (20th)</strong> The initial damage is 14d8, and the Sustained damage is 5d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1653,7 +1653,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>An ephemeral tree bursts forth, floating on air in an unoccupied square of your choice within 60 feet. Blooming flowers and fungal growths shed pollen and spores, which a swirling gust of air spreads in a @Template[emanation|distance:10] around it. The tree lasts until the end of your next turn, and you can Sustain it up to 1 minute. This has both of the following effects.</p><ul><li><strong>Cleansing Pollen</strong> (healing, vitality) Each living ally that's in the area or enters it regains @Damage[(floor((max(6,@actor.level)-6)/2)+3)d4[healing]] HP and is then temporarily immune to regaining HP from Tree of Duality for 10 minutes.</li><li><strong>Hallucinogenic Spores</strong> (mental) Enemies in the area are @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled}. An enemy that leaves the area remains dazzled until the start of its next turn.</li></ul><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4.</p>",
+   "description": "<p>An ephemeral tree bursts forth, floating on air in an unoccupied square of your choice within 60 feet. Blooming flowers and fungal growths shed pollen and spores, which a swirling gust of air spreads in a @Template[emanation|distance:10] around it. The tree lasts until the end of your next turn, and you can Sustain it up to 1 minute. This has both of the following effects.</p><ul><li><strong>Cleansing Pollen</strong> (healing, vitality) Each living ally that's in the area or enters it regains @Damage[(floor((max(6,@actor.level)-6)/2)+3)d4[healing]] HP and is then temporarily immune to regaining HP from Tree of Duality for 10 minutes.</li><li><strong>Hallucinogenic Spores</strong> (mental) Enemies in the area are @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled}. An enemy that leaves the area remains dazzled until the start of its next turn.</li></ul><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1673,7 +1673,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>The seasons shift rapidly. This impulse affects a cube 100 feet in each dimension within 1,000 feet. Choose the starting season. The impulse lasts for 4 rounds, proceeding to the next season at the start of each of your turns. You can't use this impulse again until the previous one ends.</p>\n<p><strong>Spring</strong> Each ally in the cube gains 20 temporary HP that last until the start of your next turn. Any dying ally rolls a recovery check, but can't get worse than a success.</p>\n<p><strong>Summer</strong> (light) Each enemy in the area is exposed to sunlight and must attempt a @Check[reflex|against:kineticist|traits:light] save against your class DC. It's unaffected on a critical success, @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} until the start of your next turn on a success, or @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} until the start of your next turn on a failure.</p>\n<p><strong>Autumn</strong> Leaves and rain make everything in the area @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} until the start of your next turn, and a cold wind makes each enemy in the area @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} until the start of your next turn unless it succeeds at a @Check[fortitude|against:kineticist] save against your class DC.</p>\n<p><strong>Winter</strong> Each enemy in the aura takes @Damage[5d6[cold]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails its save also takes @Damage[2d6[persistent,cold]] damage.</p>",
+   "description": "<p>The seasons shift rapidly. This impulse affects a cube 100 feet in each dimension within 1,000 feet. Choose the starting season. The impulse lasts for 4 rounds, proceeding to the next season at the start of each of your turns. You can't use this impulse again until the previous one ends.</p>\n<p><strong>Spring</strong> Each ally in the cube gains 20 temporary HP that last until the start of your next turn. Any dying ally rolls a recovery check, but can't get worse than a success.</p>\n<p><strong>Summer</strong> (light) Each enemy in the area is exposed to sunlight and must attempt a @Check[reflex|against:kineticist|traits:light] save against your class DC. It's unaffected on a critical success, @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} until the start of your next turn on a success, or @UUID[Compendium.pf2e.conditionitems.Item]{Blinded} until the start of your next turn on a failure.</p>\n<p><strong>Autumn</strong> Leaves and rain make everything in the area @UUID[Compendium.pf2e.conditionitems.Item]{Concealed} until the start of your next turn, and a cold wind makes each enemy in the area @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} until the start of your next turn unless it succeeds at a @Check[fortitude|against:kineticist] save against your class DC.</p>\n<p><strong>Winter</strong> Each enemy in the aura takes @Damage[5d6[cold]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC. A creature that fails its save also takes @Damage[2d6[persistent,cold]] damage.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1693,7 +1693,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>The moon has always been connected to the tides, and now you can grasp that connection. You can create massive amounts of water and control these tides, subverting even the moon's sovereignty over the oceans and seas. Choose an area @Template[square|distance:50]{50 feet long by 50 feet wide} within 500 feet, and choose two different effects from the options provided below. The effects take place in the listed order.</p>\n<ul>\n<li><strong>Flood</strong> You create a pool of pure, clean water in the area, which coalesces from ambient moisture. This water must be created on a surface-not in air-and flows normally.</li>\n<li><strong>Control</strong> You tug on the moon to raise or lower the level of bodies of water in the area by 10 feet. If you control a portion of a larger body of water, the water then equalizes normally.</li>\n<li><strong>Modulate</strong> With a wave of your hand, you create or smooth ripples, making all bodies of water in the area either calm or turbulent. Making it calm turns difficult terrain or greater difficult terrain to calm water, and making it turbulent turns calm water into difficult terrain.</li>\n<li><strong>Slow</strong> By exercising your rightful control over all water, each creature with the water trait in the area must succeed at a @Check[fortitude|against:kineticist] save against your class DC or be @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} (or @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 2} on a critical failure).</li>\n</ul>\n<p>Flood and control are permanent and non-magical. Modulate and slow last until the end of your next turn, but you can Sustain the impulse to continue them.</p>",
+   "description": "<p>The moon has always been connected to the tides, and now you can grasp that connection. You can create massive amounts of water and control these tides, subverting even the moon's sovereignty over the oceans and seas. Choose an area @Template[square|distance:50]{50 feet long by 50 feet wide} within 500 feet, and choose two different effects from the options provided below. The effects take place in the listed order.</p>\n<ul>\n<li><strong>Flood</strong> You create a pool of pure, clean water in the area, which coalesces from ambient moisture. This water must be created on a surface-not in air-and flows normally.</li>\n<li><strong>Control</strong> You tug on the moon to raise or lower the level of bodies of water in the area by 10 feet. If you control a portion of a larger body of water, the water then equalizes normally.</li>\n<li><strong>Modulate</strong> With a wave of your hand, you create or smooth ripples, making all bodies of water in the area either calm or turbulent. Making it calm turns difficult terrain or greater difficult terrain to calm water, and making it turbulent turns calm water into difficult terrain.</li>\n<li><strong>Slow</strong> By exercising your rightful control over all water, each creature with the water trait in the area must succeed at a @Check[fortitude|against:kineticist] save against your class DC or be @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 1} (or @UUID[Compendium.pf2e.conditionitems.Item]{Slowed 2} on a critical failure).</li>\n</ul>\n<p>Flood and control are permanent and non-magical. Modulate and slow last until the end of your next turn, but you can Sustain the impulse to continue them.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1713,7 +1713,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A packed cloud of thundering boulders descends from the sky, beating down everyone in its path. The rain of stone falls in a @Template[cylinder|distance:10]{cylinder 20 feet in diameter} and 80 feet high, and the bottom must be within 120 feet of you. Each creature in the area takes @Damage[(floor((@actor.level -6)/2)+4)d8[bludgeoning]|options:area-damage] damage and might be pushed downward, depending on its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage and is pushed downward 40 feet without taking falling damage. If it reaches the bottom of the cylinder or the ground, the push ends. If the creature is pushed to the ground, it can't Fly, @UUID[Compendium.pf2e.spells-srd.Item.fI20AVwOzJMHXRdo]{Levitate}, or otherwise leave the ground for 1 round.</p>\n<p><strong>Critical Failure</strong> As failure, but double damage and the distance the creature is pushed is 80 feet.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
+   "description": "<p>A packed cloud of thundering boulders descends from the sky, beating down everyone in its path. The rain of stone falls in a @Template[cylinder|distance:10]{cylinder 20 feet in diameter} and 80 feet high, and the bottom must be within 120 feet of you. Each creature in the area takes @Damage[(floor((@actor.level -6)/2)+4)d8[bludgeoning]|options:area-damage] damage and might be pushed downward, depending on its @Check[reflex|against:kineticist|options:area-effect,damaging-effect] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage and is pushed downward 40 feet without taking falling damage. If it reaches the bottom of the cylinder or the ground, the push ends. If the creature is pushed to the ground, it can't Fly, @UUID[Compendium.pf2e.spells-srd.Item]{Levitate}, or otherwise leave the ground for 1 round.</p>\n<p><strong>Critical Failure</strong> As failure, but double damage and the distance the creature is pushed is 80 feet.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d8.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1753,7 +1753,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Precious metal flows from your fingers to plate an object. This has the effects of a @UUID[Compendium.pf2e.spells-srd.Item.7dBxguCNWCoPYxIi]{Clad In Metal} spell with a rank equal to half your level rounded up. While you're wearing or holding an item of light Bulk or greater that's Plated in Treasure, any metal created by one of your impulses is plated with the metal. If you use Plate in Treasure again, any previous one ends.</p>",
+   "description": "<p>Precious metal flows from your fingers to plate an object. This has the effects of a @UUID[Compendium.pf2e.spells-srd.Item]{Clad In Metal} spell with a rank equal to half your level rounded up. While you're wearing or holding an item of light Bulk or greater that's Plated in Treasure, any metal created by one of your impulses is plated with the metal. If you use Plate in Treasure again, any previous one ends.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   },
@@ -1775,7 +1775,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You speak in a whisper, a soft wind carrying your words far away. This has the effect of the @UUID[Compendium.pf2e.spells-srd.Item.vLzFcIaSXs7YTIqJ]{Message} spell with a range of 500 feet, and it can target only a creature surrounded by air. If you start your message with the target's name, you and the target don't need to be able to see each other, nor do you need line of effect.</p>\n<hr />\n<p><strong>Level (4th)</strong> The range is 1 mile.</p>\n<p><strong>Level (14th)</strong> The range is planetary plus the Plane of Air.</p>",
+   "description": "<p>You speak in a whisper, a soft wind carrying your words far away. This has the effect of the @UUID[Compendium.pf2e.spells-srd.Item]{Message} spell with a range of 500 feet, and it can target only a creature surrounded by air. If you start your message with the target's name, you and the target don't need to be able to see each other, nor do you need line of effect.</p>\n<hr />\n<p><strong>Level (4th)</strong> The range is 1 mile.</p>\n<p><strong>Level (14th)</strong> The range is planetary plus the Plane of Air.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   },
@@ -1795,7 +1795,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>A slim, symmetrical tree travels from the Plane of Wood. You conjure a tree within 30 feet, as a @UUID[Compendium.pf2e.spells-srd.Item.K9gI08enGtmih5X1]{Protector Tree} spell of a rank equal to half your level rounded up. If you use this impulse again, any previous one ends, and an ordinary tree remains.</p>",
+   "description": "<p>A slim, symmetrical tree travels from the Plane of Wood. You conjure a tree within 30 feet, as a @UUID[Compendium.pf2e.spells-srd.Item]{Protector Tree} spell of a rank equal to half your level rounded up. If you use this impulse again, any previous one ends, and an ordinary tree remains.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   },
@@ -1817,7 +1817,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You form an intricate structure of ice, such as a wall of bricks made of packed snow or a screen of enormous icicles. This has the effect of a @UUID[Compendium.pf2e.spells-srd.Item.R5FHRv7VqyRnxg2t]{Wall of Ice} spell with a spell rank equal to half your level rounded up. It can only be a wall (not a hemisphere), and you choose whether the ice is transparent or opaque. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>",
+   "description": "<p>You form an intricate structure of ice, such as a wall of bricks made of packed snow or a screen of enormous icicles. This has the effect of a @UUID[Compendium.pf2e.spells-srd.Item]{Wall of Ice} spell with a spell rank equal to half your level rounded up. It can only be a wall (not a hemisphere), and you choose whether the ice is transparent or opaque. The wall lasts until the end of your next turn, but you can Sustain it up to 1 minute.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   },
@@ -1852,7 +1852,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Slamming one element into another, you combine their strengths. If the next action you use is an @UUID[Compendium.pf2e.actionspf2e.Item.6lbr0Jnv0zMB5uGb]{Elemental Blast}, choose two of your kinetic elements instead of one. The blast gains the traits of both elements and uses the highest range and damage die among the two elements. Half the blast's damage is the damage type of one element, and the other half is the damage type of the other element. If the total damage is an odd number, you choose which element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances, weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage type to use. You gain any added effects of both elements, such as their critical blast junction effects.</p>",
+   "description": "<p>Slamming one element into another, you combine their strengths. If the next action you use is an @UUID[Compendium.pf2e.actionspf2e.Item]{Elemental Blast}, choose two of your kinetic elements instead of one. The blast gains the traits of both elements and uses the highest range and damage die among the two elements. Half the blast's damage is the damage type of one element, and the other half is the damage type of the other element. If the total damage is an odd number, you choose which element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances, weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage type to use. You gain any added effects of both elements, such as their critical blast junction effects.</p>",
    "outcome": "impulse-state",
    "reason": "an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169)"
   },
@@ -1873,7 +1873,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You open a connection to your kinetic gate, large enough for a torch flame to flow. You create a magical, torch-like flame within 120 feet in any color you choose. It's as bright and hot as a torch. You can have it orbit a target willing creature or emit from a target object that's unattended or attended by a willing creature. If you create a flame on a weapon, you still need to use it as an improvised weapon to attack with the flame, just as with a torch.</p>\n<p>The flame has an unlimited duration. You can have a maximum number of Eternal Torches equal to your Constitution modifier, and you can Dismiss each torch individually.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.61qS86bjxg8HCJBY]{Effect: Eternal Torch}</p><hr /><p><strong>Level (8th)</strong> All your torches—even ones you already created—shed bright light in a 60-foot radius (and dim light for the next 60 feet).</p>",
+   "description": "<p>You open a connection to your kinetic gate, large enough for a torch flame to flow. You create a magical, torch-like flame within 120 feet in any color you choose. It's as bright and hot as a torch. You can have it orbit a target willing creature or emit from a target object that's unattended or attended by a willing creature. If you create a flame on a weapon, you still need to use it as an improvised weapon to attack with the flame, just as with a torch.</p>\n<p>The flame has an unlimited duration. You can have a maximum number of Eternal Torches equal to your Constitution modifier, and you can Dismiss each torch individually.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Eternal Torch}</p><hr /><p><strong>Level (8th)</strong> All your torches—even ones you already created—shed bright light in a 60-foot radius (and dim light for the next 60 feet).</p>",
    "outcome": "impulse-state",
    "reason": "lights an object with unlimited-duration light; unlimited-duration light sources are not modelled; reason only, no ticket"
   },
@@ -1947,7 +1947,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Though not unique to Chelaxian kineticists, this sarglagoninspired technique floods enemies' lungs. Your elemental gate exudes a faint mist that feels as thick as standing water. The moisture doesn't just tug at limbs; it forcibly seeps into the nostrils and lungs of air-breathing creatures. While in this stance, your aura is difficult terrain for any creature that doesn't have a swim Speed. Creatures that can't breathe water must hold their breath while in the aura, and when such creatures take an action that reduces their remaining air by 1 or more rounds, they must also attempt a @Check[fortitude|against:class] save against your class DC (maximum once per round). You're immune to the effects of your own Drowning Mist.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and becomes temporarily immune to the effects of this impulse for 24 hours.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> Moisture seeps into the creature's lungs, making the creature @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1}.</p>\n<p><strong>Critical Failure</strong> As failure, but @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 2}.</p>",
+   "description": "<p>Though not unique to Chelaxian kineticists, this sarglagoninspired technique floods enemies' lungs. Your elemental gate exudes a faint mist that feels as thick as standing water. The moisture doesn't just tug at limbs; it forcibly seeps into the nostrils and lungs of air-breathing creatures. While in this stance, your aura is difficult terrain for any creature that doesn't have a swim Speed. Creatures that can't breathe water must hold their breath while in the aura, and when such creatures take an action that reduces their remaining air by 1 or more rounds, they must also attempt a @Check[fortitude|against:class] save against your class DC (maximum once per round). You're immune to the effects of your own Drowning Mist.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and becomes temporarily immune to the effects of this impulse for 24 hours.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> Moisture seeps into the creature's lungs, making the creature @UUID[Compendium.pf2e.conditionitems.Item]{Sickened 1}.</p>\n<p><strong>Critical Failure</strong> As failure, but @UUID[Compendium.pf2e.conditionitems.Item]{Sickened 2}.</p>",
    "outcome": "impulse-state",
    "reason": "a stance that makes the aura terrain and imposes breath-holding on creatures in it; aura terrain and breath tracking for it are not modelled; reason only, no ticket"
   },
@@ -1987,7 +1987,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Striking the ground with the gravity of the deepest rocks, you cause an earthquake. This has the effects of @UUID[Compendium.pf2e.spells-srd.Item.x7SPrsRxGb2Vy2nu]{Earthquake} but comes from you, with an area of a @Template[cone|distance:60] or an emanation with the same size as your kinetic aura. You and your space are unaffected by the quake. The fissures are only 10 feet deep, and the DC of the flat check for a collapse is 4 higher.</p>\n<hr />\n<p><strong>Level (16th)</strong> Fissures are 20 feet deep, and the DC of the flat check is 2 higher.</p>\n<p><strong>Level (20th)</strong> The fissures and flat check are unchanged from the spell.</p>",
+   "description": "<p>Striking the ground with the gravity of the deepest rocks, you cause an earthquake. This has the effects of @UUID[Compendium.pf2e.spells-srd.Item]{Earthquake} but comes from you, with an area of a @Template[cone|distance:60] or an emanation with the same size as your kinetic aura. You and your space are unaffected by the quake. The fissures are only 10 feet deep, and the DC of the flat check for a collapse is 4 higher.</p>\n<hr />\n<p><strong>Level (16th)</strong> Fissures are 20 feet deep, and the DC of the flat check is 2 higher.</p>\n<p><strong>Level (20th)</strong> The fissures and flat check are unchanged from the spell.</p>",
    "outcome": "impulse-state",
    "reason": "casts Earthquake with you as the source; the spell's area and terrain effects from the actor are not modelled; reason only, no ticket"
   }

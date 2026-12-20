@@ -1,10 +1,10 @@
 {
- "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"ancestry-skill\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998/#999)",
+ "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"ancestry-skill\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "ancestry-skill",
  "counts": {
   "partial": 4,
-  "unsupported": 17,
-  "noMechanicalOutcome": 3
+  "unsupported": 19,
+  "noMechanicalOutcome": 4
  },
  "entries": [
   {
@@ -22,7 +22,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're holding or wearing a healer's toolkit.</p>\n<hr />\n<p>You can patch up wounds, even in combat. Attempt a Medicine check with the same DC as for @UUID[Compendium.pf2e.actionspf2e.Item.1kGNdIIhuglAjIp9]{Treat Wounds} and restore the corresponding amount of HP; this doesn't remove the wounded condition. As with Treat Wounds, you can attempt checks against higher DCs if you have the minimum proficiency rank. The target is then @UUID[Compendium.pf2e.feat-effects.Item.2XEYQNZTCGpdkyR6]{immune} to your Battle Medicine for 1 day. This does not make them immune to, or otherwise count as, Treat Wounds.</p>",
+   "description": "<p><strong>Requirements</strong> You're holding or wearing a healer's toolkit.</p><hr /><p>You can patch up wounds, even in combat. Attempt a Medicine check with the same DC as for [[/act treat-wounds]] and restore the corresponding amount of HP; this doesn't remove the wounded condition. As with @UUID[Compendium.pf2e.actionspf2e.Item]{Treat Wounds}, you can attempt checks against higher DCs if you have the minimum proficiency rank. The target is then @UUID[Compendium.pf2e.feat-effects.Item]{immune} to your Battle Medicine for 1 day. This does not make them immune to, or otherwise count as, Treat Wounds.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -41,7 +41,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You have a hand free and are within melee reach of an opponent.</p><hr /><p>You hook a foe's bootlaces together, pull their hat over their eyes, loosen their belt, or otherwise confound their mobility through an underhanded tactic. Attempt a @Check[thievery|defense:reflex] check against the target's Reflex DC.</p><hr /><p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} until they use an Interact action to end the impediment</p>\n<p><strong>Success</strong> As critical success, but the condition ends automatically after 1 round.</p>\n<p><strong>Critical Failure</strong> You fall @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} as your attempt backfires.</p>",
+   "description": "<p><strong>Requirements</strong> You have a hand free and are within melee reach of an opponent.</p><hr /><p>You hook a foe's bootlaces together, pull their hat over their eyes, loosen their belt, or otherwise confound their mobility through an underhanded tactic. Attempt a @Check[thievery|defense:reflex] check against the target's Reflex DC.</p><hr /><p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 1} until they use an Interact action to end the impediment</p>\n<p><strong>Success</strong> As critical success, but the condition ends automatically after 1 round.</p>\n<p><strong>Critical Failure</strong> You fall @UUID[Compendium.pf2e.conditionitems.Item]{Prone} as your attempt backfires.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -62,7 +62,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> The target ally lost Stamina Points within the last round.</p>\n<hr />\n<p>You give an ally within 30 feet a quick pep talk, helping them recover. Attempt a Diplomacy check. The DC is usually 15, though the GM might adjust it based on the circumstances. If you have expert proficiency in Diplomacy, you can instead attempt a DC 20 check to increase the Stamina Points recovered by 5; if you have master proficiency, you can attempt a DC 30 check to increase the Stamina Points by 15; if you have legendary proficiency, you can attempt a DC 40 check to increase the Stamina Points by 25. No matter the result, the ally is temporarily immune to Encouraging Words until they either @UUID[Compendium.pf2e.actionspf2e.Item.qc0VsZ0UesnurUUB]{Take a Breather} or rest for the day.</p>\n<hr />\n<p><strong>Critical Success</strong> The ally recovers 2d8 Stamina Points.</p>\n<p><strong>Success</strong> The ally recovers 1d8 Stamina Points.</p>\n<p><strong>Critical Failure</strong> The ally takes 1d8 mental damage, but this can reduce only Stamina Points, never Hit Points.</p>",
+   "description": "<p><strong>Requirements</strong> The target ally lost Stamina Points within the last round.</p>\n<hr />\n<p>You give an ally within 30 feet a quick pep talk, helping them recover. Attempt a Diplomacy check. The DC is usually 15, though the GM might adjust it based on the circumstances. If you have expert proficiency in Diplomacy, you can instead attempt a DC 20 check to increase the Stamina Points recovered by 5; if you have master proficiency, you can attempt a DC 30 check to increase the Stamina Points by 15; if you have legendary proficiency, you can attempt a DC 40 check to increase the Stamina Points by 25. No matter the result, the ally is temporarily immune to Encouraging Words until they either @UUID[Compendium.pf2e.actionspf2e.Item]{Take a Breather} or rest for the day.</p>\n<hr />\n<p><strong>Critical Success</strong> The ally recovers 2d8 Stamina Points.</p>\n<p><strong>Success</strong> The ally recovers 1d8 Stamina Points.</p>\n<p><strong>Critical Failure</strong> The ally takes 1d8 mental damage, but this can reduce only Stamina Points, never Hit Points.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -79,7 +79,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You have a deck of playing cards in your possession.</p>\n<hr />\n<p>A good getaway requires a good distraction. You Interact to draw a deck of cards and flip it in a fluttering explosion, causing you to become briefly @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all other creatures using vision as their precise sense, and then you Sneak. You have enough cover to Sneak until the end of your turn. This leaves all of the cards from the deck scattered about the room; collecting them into a deck again takes several minutes.</p>",
+   "description": "<p><strong>Requirements</strong> You have a deck of playing cards in your possession.</p>\n<hr />\n<p>A good getaway requires a good distraction. You Interact to draw a deck of cards and flip it in a fluttering explosion, causing you to become briefly @UUID[Compendium.pf2e.conditionitems.Item]{Hidden} to all other creatures using vision as their precise sense, and then you Sneak. You have enough cover to Sneak until the end of your turn. This leaves all of the cards from the deck scattered about the room; collecting them into a deck again takes several minutes.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -96,7 +96,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Trigger</strong> You are about to attempt to @UUID[Compendium.pf2e.actionspf2e.Item.tHCqgwjtQtzNqVvd]{Coerce} a merchant or crafter.</p>\n<hr />\n<p>You have an eye for detail and a mouth for pointing out flaws, which makes it all the easier to convince the merchants and crafters of King's Heart to help you. You quickly analyze the triggering creature's wares in hopes of finding something useful in your coercion and attempt a Crafting check.</p>\n<hr />\n<p><strong>Critical Success</strong> You have plenty to work with and can leave your target shocked with your analysis. If you a roll a success on your Intimidation check, you get a critical success instead. If you roll a critical failure, you get a failure instead.</p>\n<p><strong>Success</strong> As critical success, but you only gain the benefits when rolling a success on your Intimidation check.</p>\n<p><strong>Failure</strong> You misjudge the wares, which makes you come across as unknowledgeable and less intimidating. You take a –1 circumstance penalty to your Intimidation check to Coerce.</p>\n<p><strong>Critical Failure</strong> As failure, but the penalty is –2.</p>",
+   "description": "<p><strong>Trigger</strong> You are about to attempt to @UUID[Compendium.pf2e.actionspf2e.Item]{Coerce} a merchant or crafter.</p>\n<hr />\n<p>You have an eye for detail and a mouth for pointing out flaws, which makes it all the easier to convince the merchants and crafters of King's Heart to help you. You quickly analyze the triggering creature's wares in hopes of finding something useful in your coercion and attempt a Crafting check.</p>\n<hr />\n<p><strong>Critical Success</strong> You have plenty to work with and can leave your target shocked with your analysis. If you a roll a success on your Intimidation check, you get a critical success instead. If you roll a critical failure, you get a failure instead.</p>\n<p><strong>Success</strong> As critical success, but you only gain the benefits when rolling a success on your Intimidation check.</p>\n<p><strong>Failure</strong> You misjudge the wares, which makes you come across as unknowledgeable and less intimidating. You take a –1 circumstance penalty to your Intimidation check to Coerce.</p>\n<p><strong>Critical Failure</strong> As failure, but the penalty is –2.</p>",
    "outcome": "unsupported",
    "reason": "has a trigger"
   },
@@ -136,7 +136,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You launch an insightful quip at a foe, distracting them. Choose a foe within 30 feet and roll a @Check[diplomacy|against:will] check against the target's Will DC.</p><hr /><p><strong>Critical Success</strong> The target is distracted and takes a –3 status penalty to Perception and Will saves for 1 minute.</p>\n<p>The target can end the effect early with a retort to your Bon Mot. This can either be a single action that has the concentrate trait or an appropriate skill action to frame their retort. The GM determines which skill actions qualify, though they must take at least 1 action. Typically, the retort needs to use a linguistic Charisma-based skill action.</p>\n<p><strong>Success</strong> As critical success, but the penalty is –2.</p>\n<p><strong>Critical Failure</strong> Your quip is atrocious. You take the same penalty an enemy would take had you succeeded. This ends after 1 minute or if you issue another Bon Mot and succeed.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.GoSls6SKCFmSoDxT]{Effect: Bon Mot}</p>",
+   "description": "<p>You launch an insightful quip at a foe, distracting them. Choose a foe within 30 feet and roll a @Check[diplomacy|against:will] check against the target's Will DC.</p><hr /><p><strong>Critical Success</strong> The target is distracted and takes a –3 status penalty to Perception and Will saves for 1 minute.</p>\n<p>The target can end the effect early with a retort to your Bon Mot. This can either be a single action that has the concentrate trait or an appropriate skill action to frame their retort. The GM determines which skill actions qualify, though they must take at least 1 action. Typically, the retort needs to use a linguistic Charisma-based skill action.</p>\n<p><strong>Success</strong> As critical success, but the penalty is –2.</p>\n<p><strong>Critical Failure</strong> Your quip is atrocious. You take the same penalty an enemy would take had you succeeded. This ends after 1 minute or if you issue another Bon Mot and succeed.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item]{Effect: Bon Mot}</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -153,7 +153,26 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Your performances are especially distracting, allowing your allies to @UUID[Compendium.pf2e.actionspf2e.Item.VMozDqMMuK5kpoX4]{Sneak} away with ease. You [[/act create-a-diversion statistic=performance]], except you roll a Performance check instead of Deception, and the benefits of successful checks apply to an ally of your choice instead of you. The effects of a success last until the end of that ally's turn, and can end early based on the ally's actions. You don't need to be observing your ally or know where they are, but you need to know they're present to choose them.</p>",
+   "description": "<p>Your performances are especially distracting, allowing your allies to @UUID[Compendium.pf2e.actionspf2e.Item]{Sneak} away with ease. You @UUID[Compendium.pf2e.actionspf2e.Item]{Create a Diversion}, except you roll a Performance check instead of Deception, and the benefits of successful checks apply to an ally of your choice instead of you. The effects of a success last until the end of that ally's turn, and can end early based on the ally's actions. You don't need to be observing your ally or know where they are, but you need to know they're present to choose them.</p>\n<p>[[/act create-a-diversion variant=distracting-words statistic=performance]]{Create a Diversion - Distracting Words}</p>\n<p>[[/act create-a-diversion variant=gesture statistic=performance]]{Create a Diversion - Gesture}</p>\n<p>[[/act create-a-diversion variant=trick statistic=performance]]{Create a Diversion - Trick}</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Distracting Pratfall",
+   "slug": "distracting-pratfall",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "general",
+    "mental",
+    "skill",
+    "visual"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your stumbling and bumbling can provide a brief distraction that renders an enemy unprepared for an attack. You Drop Prone, then attempt a @Check[deception|against:perception] check against the Perception DC of a target within 30 feet who can see you.</p><hr /><p><strong>Critical Success</strong> The target is completely distracted by your fall. It's @UUID[Compendium.pf2e.conditionitems.Item]{Off-Guard} against attacks from creatures other than you until the start of your next turn.</p>\n<p><strong>Success</strong> The target's attention is momentarily diverted to you. It's off-guard against the next attack a creature other than you attempts against it before the start of your next turn.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> Your pratfall turns into a real fall. You take @Damage[1d6[bludgeoning]] damage.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -173,7 +192,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You point out a detail that incontrovertibly supports your faith, causing a listener's mind to whirl. Attempt a @Check[diplomacy|against:will] check and compare the result to the Will DC of a single target that can hear you and understands your language; that target is then temporarily immune to Evangelize with respect to your deity or philosophy for 1 day. A creature that already agrees with you is unaffected, and at the GM's discretion, a target that genuinely changes its perspective to support your faith as a result of the argument is also otherwise unaffected.</p><hr /><p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 round.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} for 1 round.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>",
+   "description": "<p>You point out a detail that incontrovertibly supports your faith, causing a listener's mind to whirl. Attempt a @Check[diplomacy|against:will] check and compare the result to the Will DC of a single target that can hear you and understands your language; that target is then temporarily immune to Evangelize with respect to your deity or philosophy for 1 day. A creature that already agrees with you is unaffected, and at the GM's discretion, a target that genuinely changes its perspective to support your faith as a result of the argument is also otherwise unaffected.</p><hr /><p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item]{Stupefied 2} for 1 round.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item]{Stupefied 1} for 1 round.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -190,7 +209,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You've learned to quickly estimate the number of items in a group with relative accuracy at only a glance. You immediately learn the number of visually similar items in a group you can see, rounded to the first digit in the total number. For example, you could look at a case of potion vials and learn that it held about 30 vials, but you wouldn't know that it was exactly 33 vials, how many different types of potions there were, or how many of which type. Similarly, you could look at a pile of 2,805 coins and know that there were about 3,000 coins in all. You can use this ability only on items that can typically be counted, so you can't use it on grains of sand or stars in the sky, for example.</p>\n<p>If you count a specific number of items possessed by an enemy, such as the number of coins or pieces of equipment they're carrying, you can use this information the next time you @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} or @UUID[Compendium.pf2e.actionspf2e.Item.GkmbTGfg8KcgynOA]{Create a Diversion} against that target within 1 minute. If you do, you gain a +1 circumstance bonus to your check and can use Society instead of Deception for the check.</p>\n<p>You can use this action during an attempt to Decipher Writing that is primarily numerical or mathematical to gain a +2 circumstance bonus to your check.</p>",
+   "description": "<p>You've learned to quickly estimate the number of items in a group with relative accuracy at only a glance. You immediately learn the number of visually similar items in a group you can see, rounded to the first digit in the total number. For example, you could look at a case of potion vials and learn that it held about 30 vials, but you wouldn't know that it was exactly 33 vials, how many different types of potions there were, or how many of which type. Similarly, you could look at a pile of 2,805 coins and know that there were about 3,000 coins in all. You can use this ability only on items that can typically be counted, so you can't use it on grains of sand or stars in the sky, for example.</p>\n<p>If you count a specific number of items possessed by an enemy, such as the number of coins or pieces of equipment they're carrying, you can use this information the next time you @UUID[Compendium.pf2e.actionspf2e.Item]{Feint} or @UUID[Compendium.pf2e.actionspf2e.Item]{Create a Diversion} against that target within 1 minute. If you do, you gain a +1 circumstance bonus to your check and can use Society instead of Deception for the check.</p>\n<p>You can use this action during an attempt to Decipher Writing that is primarily numerical or mathematical to gain a +2 circumstance bonus to your check.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -210,7 +229,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You're a wild card on the battlefield, inventing unpredictable tactics and surprising foes. You employ one of these strategies, adding either your choice of the auditory or visual trait. Attempt a @Check[warfare-lore|against:perception] check against the Perception DC of a creature within 30 feet, after which the target becomes temporarily immune to further uses of Improvise Strategy for 1 hour.</p><hr /><p><strong>Critical Success</strong> The target gains one of the following conditions of your choice until the end of your next turn: @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1}, @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled}, @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard}, or @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1}. The target can end the effect by using either a single action with the concentrate trait to regain their bearings (if your strategy had the auditory trait) or an Interact action to rub their eyes (if your strategy had the visual trait). In addition, the target isn't temporarily immune to further uses of Improvise Strategy.</p>\n<p><strong>Success</strong> As critical success, but the target is temporarily immune to further uses of Improvise Strategy.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> The target sees through the gambit, leaving you off-guard until the beginning of your next turn.</p><hr /><p><strong>Special</strong> Once per day, if you lead a troop that has a skirmish bond, you can Improvise Strategy to attempt a Warfare Lore check against a standard DC for your troop's level, rather than targeting a foe. If you succeed, your troop replaces its current skirmish bond with another of your choice until the end of your next turn.</p>",
+   "description": "<p>You're a wild card on the battlefield, inventing unpredictable tactics and surprising foes. You employ one of these strategies, adding either your choice of the auditory or visual trait. Attempt a @Check[warfare-lore|against:perception] check against the Perception DC of a creature within 30 feet, after which the target becomes temporarily immune to further uses of Improvise Strategy for 1 hour.</p><hr /><p><strong>Critical Success</strong> The target gains one of the following conditions of your choice until the end of your next turn: @UUID[Compendium.pf2e.conditionitems.Item]{Clumsy 1}, @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled}, @UUID[Compendium.pf2e.conditionitems.Item]{Off-Guard}, or @UUID[Compendium.pf2e.conditionitems.Item]{Stupefied 1}. The target can end the effect by using either a single action with the concentrate trait to regain their bearings (if your strategy had the auditory trait) or an Interact action to rub their eyes (if your strategy had the visual trait). In addition, the target isn't temporarily immune to further uses of Improvise Strategy.</p>\n<p><strong>Success</strong> As critical success, but the target is temporarily immune to further uses of Improvise Strategy.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> The target sees through the gambit, leaving you off-guard until the beginning of your next turn.</p><hr /><p><strong>Special</strong> Once per day, if you lead a troop that has a skirmish bond, you can Improvise Strategy to attempt a Warfare Lore check against a standard DC for your troop's level, rather than targeting a foe. If you succeed, your troop replaces its current skirmish bond with another of your choice until the end of your next turn.</p>",
    "outcome": "unsupported",
    "reason": "has a Special/other labelled block"
   },
@@ -246,7 +265,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You reveal that you played a minor but recurring role in another humanoid's life-or at least convince them that's the case. Attempt a @Check[deception|against:will|options:inflicts:frightened] check against the target's Will DC. On a success, the revelation makes them @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2}, and on a critical success they are @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3}. In addition, you gain information about the subject as though you had attempted to @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} about them using an appropriate skill and received the same result on your roll. You can't use this ability against the same humanoid again until 1 day has passed and you've also successfully disguised yourself as a different person.</p>\n<p><strong>Special</strong> At the GM’s discretion, this feat can be used against non-humanoids if they have regular contact with humanoids or you are able to disguise yourself as a member of the target’s ancestry or type of creature.</p>",
+   "description": "<p>You reveal that you played a minor but recurring role in another humanoid's life-or at least convince them that's the case. Attempt a @Check[deception|against:will|options:inflicts:frightened] check against the target's Will DC. On a success, the revelation makes them @UUID[Compendium.pf2e.conditionitems.Item]{Frightened 2}, and on a critical success they are @UUID[Compendium.pf2e.conditionitems.Item]{Frightened 3}. In addition, you gain information about the subject as though you had attempted to @UUID[Compendium.pf2e.actionspf2e.Item]{Recall Knowledge} about them using an appropriate skill and received the same result on your roll. You can't use this ability against the same humanoid again until 1 day has passed and you've also successfully disguised yourself as a different person.</p>\n<p><strong>Special</strong> At the GM’s discretion, this feat can be used against non-humanoids if they have regular contact with humanoids or you are able to disguise yourself as a member of the target’s ancestry or type of creature.</p>",
    "outcome": "unsupported",
    "reason": "has a Special/other labelled block"
   },
@@ -266,9 +285,30 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You can frighten foes so much, they might die. Attempt an @Check[intimidation|defense:will] check against the Will DC of a living creature within 30 feet of you that you sense or observe and who can sense or observe you. If the target can't hear you or doesn't understand the language you are speaking, you take a –4 circumstance penalty. The creature is temporarily immune for 1 minute.</p><hr /><p><strong>Critical Success</strong> The target must attempt a @Check[fortitude|against:intimidation] save against your Intimidation DC. On a critical failure, it dies. On any other result, it becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2} and is @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing} for 1 round. The critical failure effect has the death trait.</p>\n<p><strong>Success</strong> The target becomes frightened 2.</p>\n<p><strong>Failure</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The target is unaffected.</p>",
+   "description": "<p>You can frighten foes so much, they might die. Attempt an @Check[intimidation|defense:will] check against the Will DC of a living creature within 30 feet of you that you sense or observe and who can sense or observe you. If the target can't hear you or doesn't understand the language you are speaking, you take a –4 circumstance penalty. The creature is temporarily immune for 1 minute.</p><hr /><p><strong>Critical Success</strong> The target must attempt a @Check[fortitude|against:intimidation] save against your Intimidation DC. On a critical failure, it dies. On any other result, it becomes @UUID[Compendium.pf2e.conditionitems.Item]{Frightened 2} and is @UUID[Compendium.pf2e.conditionitems.Item]{Fleeing} for 1 round. The critical failure effect has the death trait.</p>\n<p><strong>Success</strong> The target becomes frightened 2.</p>\n<p><strong>Failure</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The target is unaffected.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Spit-Take",
+   "slug": "spit-take",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "general",
+    "manipulate",
+    "skill"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You're holding an item you can drink from (such as a potion or a waterskin).</p><hr /><p>You spit out something you drink as a comical, exaggerated bit. You Interact to drink from the item. If the item is a potion, elixir, or similar item, you can Activate it, provided it takes 1 action to do so. You then spit out a fine spray of the liquid into the face of an adjacent creature, attempting a @Check[performance|against:fortitude] check against that creature's Fortitude DC. Regardless of the result, that creature is temporarily immune to Spit-Take for 1 hour.</p><hr /><p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} for 1 minute.</p>\n<p><strong>Success</strong> The target is dazzled for 1 round.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> You choke a little, becoming @UUID[Compendium.pf2e.conditionitems.Item]{Sickened 1}.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
   },
   {
    "name": "Trick Magic Item",
@@ -323,7 +363,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You utter a litany of dreadful names, prophecies, and descriptions of realms beyond mortal comprehension, drawn from your study of forbidden tomes and scrolls. Even those who don't understand your language are unsettled by these dire secrets.</p>\n<p>Attempt an @Check[occultism|defense:will] check and compare the result to the Will DC of an enemy within 30 feet, or to the Will DCs of any number of enemies within 30 feet if you are legendary in Occultism. Those creatures are temporarily immune for 24 hours.</p><hr /><p><strong>Critical Success</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.yblD8fOR1J8rDwEQ]{Confused} for 1 round and @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}.</p>\n<p><strong>Success</strong> The target becomes frightened 1.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> You get overly caught up in your own words and become frightened 1.</p>",
+   "description": "<p>You utter a litany of dreadful names, prophecies, and descriptions of realms beyond mortal comprehension, drawn from your study of forbidden tomes and scrolls. Even those who don't understand your language are unsettled by these dire secrets.</p>\n<p>Attempt an @Check[occultism|defense:will] check and compare the result to the Will DC of an enemy within 30 feet, or to the Will DCs of any number of enemies within 30 feet if you are legendary in Occultism. Those creatures are temporarily immune for 24 hours.</p><hr /><p><strong>Critical Success</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item]{Confused} for 1 round and @UUID[Compendium.pf2e.conditionitems.Item]{Frightened 1}.</p>\n<p><strong>Success</strong> The target becomes frightened 1.</p>\n<p><strong>Failure</strong> The target is unaffected.</p>\n<p><strong>Critical Failure</strong> You get overly caught up in your own words and become frightened 1.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -378,7 +418,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You can negotiate incredibly quickly in adverse situations. You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.OX4fy22hQgUHDr0q]{Make an Impression} and then @UUID[Compendium.pf2e.actionspf2e.Item.DCb62iCBrJXy0Ik6]{Request} your opponent cease their current activity and engage in negotiations. You take a –5 penalty to your Diplomacy check. Generally, the DC of this check is the creature's Will DC, although your GM may modify it based on the situation. Some creatures may be unable to stop regardless of their personal desires, and even those who agree to parley might ultimately find your arguments lacking and return to violence.</p>",
+   "description": "<p>You can negotiate incredibly quickly in adverse situations. You attempt to @UUID[Compendium.pf2e.actionspf2e.Item]{Make an Impression} and then @UUID[Compendium.pf2e.actionspf2e.Item]{Request} your opponent cease their current activity and engage in negotiations. You take a –5 penalty to your Diplomacy check. Generally, the DC of this check is the creature's Will DC, although your GM may modify it based on the situation. Some creatures may be unable to stop regardless of their personal desires, and even those who agree to parley might ultimately find your arguments lacking and return to violence.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -400,9 +440,29 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You attempt to reduce panic. Attempt a @Check[diplomacy] check, comparing it to the Will DC of creatures in a @Template[emanation|distance:10] around you who are @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened}. Each of them is temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> Reduce the creature's frightened value by 2.</p>\n<p><strong>Success</strong> Reduce the creature's frightened value by 1.</p>",
+   "description": "<p>You attempt to reduce panic. Attempt a @Check[diplomacy] check, comparing it to the Will DC of creatures in a @Template[emanation|distance:10] around you who are @UUID[Compendium.pf2e.conditionitems.Item]{Frightened}. Each of them is temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> Reduce the creature's frightened value by 2.</p>\n<p><strong>Success</strong> Reduce the creature's frightened value by 1.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Fey Prankster",
+   "slug": "fey-prankster",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "general",
+    "skill"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your last action was a successful @UUID[Compendium.pf2e.feats-srd.Item]{Dirty Trick}.</p><hr /><p>You have learned a little something about trickery from fey creatures and gain their favor when you prank someone. You become @UUID[Compendium.pf2e.conditionitems.Item]{Quickened} on your next turn. You can use the extra action only to [[/act create-a-diversion]], [[/act feint]], or [[/act tumble-through]].</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
   },
   {
    "name": "Kip Up",
@@ -451,7 +511,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Cost</strong> 1 Resolve Point</p>\n<hr />\n<p>Regain Stamina Points equal to half your maximum.</p>\n<p>@UUID[Compendium.pf2e.action-macros.Macro.oxowCzHbxSGOWRke]{Steel Your Resolve}</p>",
+   "description": "<p><strong>Cost</strong> 1 Resolve Point</p>\n<hr />\n<p>Regain Stamina Points equal to half your maximum.</p>\n<p>@UUID[Compendium.pf2e.action-macros.Macro]{Steel Your Resolve}</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   }

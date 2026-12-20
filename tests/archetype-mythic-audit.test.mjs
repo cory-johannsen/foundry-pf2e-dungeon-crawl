@@ -62,7 +62,8 @@ describe("audit-archetype-feats point-spending columns (#1117)", () => {
 
   it("gives every audited row a spendsMythicPoints column, and mythicCost/extraSpend only where the closed phrases consume the text", () => {
     for (const row of AUDIT.entries) {
-      expect(typeof row.spendsMythicPoints).toBe("boolean");
+      // #2700: a hand-reviewed override is classified before the spend columns, so its row carries none.
+      if (row.outcome !== "override") expect(typeof row.spendsMythicPoints).toBe("boolean");
       if (row.mythicCost !== undefined) {
         expect(row.spendsMythicPoints).toBe(true);
         expect(row.mythicCost).toBeGreaterThanOrEqual(1);
