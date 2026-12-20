@@ -1729,6 +1729,8 @@ graph LR
     scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
+    scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
+    scripts_hazard_turn_mjs["hazard-turn.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
     scripts_hidden_choice_log_mjs["hidden-choice-log.mjs"]
@@ -2558,6 +2560,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
+  scripts_combat_leaves_mjs --> scripts_hazard_turn_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_mjs --> scripts_ai_history_journals_mjs
@@ -2983,6 +2986,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_combat_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_combat_mjs --> scripts_damage_delta_mjs
+  scripts_dungeon_combat_mjs --> scripts_hazard_turn_mjs
+  scripts_dungeon_combat_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_dungeon_combat_mjs --> scripts_self_effect_denylist_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_action_display_mjs
@@ -3374,9 +3379,14 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_runner_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_trap_combat_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
@@ -3455,6 +3465,7 @@ graph LR
   scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
+  scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
@@ -4096,6 +4107,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_placement_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
+  scripts_trap_combat_mjs --> scripts_hazard_turn_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
   scripts_treasure_dive_mjs --> scripts_npc_prose_table_mjs
