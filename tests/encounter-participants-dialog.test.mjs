@@ -117,3 +117,14 @@ describe("encounterResult / canGenerate / default result", () => {
     expect(defaultEncounterResult()).not.toHaveProperty("participants");
   });
 });
+
+describe("the strings", () => {
+  it("every PF2EDC.Encounter participants string the code reads is in lang/en.json", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    for (const k of ["ParticipantsTitle", "ParticipantsHint", "NoParticipants"]) {
+      expect(typeof lang[`PF2EDC.Encounter.${k}`]).toBe("string");
+      expect(lang[`PF2EDC.Encounter.${k}`].length).toBeGreaterThan(10);
+    }
+  });
+});
