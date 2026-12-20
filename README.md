@@ -952,6 +952,12 @@ is offered; otherwise each entry is `gate: detail`, the first failing gate first
 board; a cone's template is not evaluated (`offered: null` when nothing is held). A reason starting `unexplained:` means the
 printout itself is out of date.
 
+Manipulate Flames (the Red Dragon's fire counteract, #2346) gets a `vocabulary: "npcSelf"` row that also lists every fire source on the
+combat's scene (`fires`: registry fields, distance against the 100 ft radius, resolvable or the failing field, recorded controller,
+and whether it would be ended, taken under control, or neither, with the reason), whether the table row matched the item's text
+(`prose`), and `candidateStage`: an offered entry becomes a candidate only when the AI's candidate stage picks it, and the turn
+card's `Vocabulary: npcSelf N` counts offered entries, not picks.
+
 ## Development
 
 ```bash

@@ -270,6 +270,23 @@ export function fireSourcesInEmanation(sources, center, feet, { gridSize = 100, 
   });
 }
 
+/**
+ * #2346: how many squares a source is from `center` (a token-like `{x, y, width, height}`), the same edge-to-edge reading
+ * `fireSourcesInEmanation` uses, so a printout can say how far a fire is, not only that it is in or out. A Region's `cells`
+ * give the nearest listed square.
+ */
+export function fireDistanceSquares(source, center, { gridSize = 100 } = {}) {
+  const gap = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + (bSize - 1)), bMin - (aMin + (aSize - 1)), 0);
+  };
+  if (source.cells) {
+    return Math.min(...source.cells.map((c) => Math.max(gap(center.x, center.width ?? 1, c.gx * gridSize, 1), gap(center.y, center.height ?? 1, c.gy * gridSize, 1))));
+  }
+  return Math.max(gap(center.x, center.width ?? 1, source.position.x, source.width ?? 1), gap(center.y, center.height ?? 1, source.position.y, source.height ?? 1));
+}
+
 /** #1592: a non-magical fire larger than one square (Drench's single square puts out only that size or smaller). */
 export function isOversizedFire(source) {
   return !source.magical && ((source.width ?? 1) > 1 || (source.height ?? 1) > 1);

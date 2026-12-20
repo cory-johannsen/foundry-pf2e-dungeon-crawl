@@ -14,7 +14,7 @@
  * Not evaluated here (said in `notes`): a cone's template shape (those rows are `offered: null` when the real path holds
  * nothing), the bonded-guardian widening of a placement (#2360), and the pistol move entries (#2317).
  */
-import { computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove } from "./combat-leaves-4.mjs";
+import { computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove, computeNpcProseEntries, proseDeps } from "./combat-leaves-4.mjs";
 import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
 import { buildNpcMoveVocabulary, NPC_ABILITY_VOCABULARY_CAP, withinRangeAndSight, npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
@@ -31,7 +31,10 @@ import { blindheimEntryFor, getBlindheimTable, loadBlindheimTable } from "./blin
 import { ongoingOffered, getOngoingTable, loadOngoingTable } from "./npc-ongoing-effects.mjs";
 import { endedByEntryFor, getEndedByTable, loadEndedByTable } from "./npc-ended-by.mjs";
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs";
-import { descriptionHash } from "./npc-prose-table.mjs";
+import { descriptionHash, matchProseEntry, loadProseAbilityTable } from "./npc-prose-table.mjs";
+import { fireSourcesOnScene } from "./fire-sources.mjs";
+import { fireSideOf } from "./npc-counteract-targets.mjs";
+import { fireGateRecord, fireFailure } from "./npc-flames-gates.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs";
 import { loadMoveSaveTable } from "./npc-move-save.mjs";
 import { loadTimedTable } from "./npc-timed-self-state.mjs";
@@ -201,6 +204,49 @@ function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
 }
 
 /**
+ * #2346: the row of a Manipulate Flames style item (a prose row whose step is `counteractFire`), or null for any other item.
+ * `offered` is whether the real prose vocabulary holds an entry for the item; `prose` says whether the table row matched the
+ * item's text (its hash against the row's); `fires` is every fire source on the combat's scene with its gates. An offered
+ * entry is still not a candidate until the candidate stage picks it (`candidateStage`), which the AI turn card does not show.
+ */
+async function flamesRow({ item, combat, combatant, actions, gridSize, gridDistanceFt, table }) {
+  const named = table.filter((e) => e.name === item.name && e.steps.some((s) => s.op === "counteractFire"));
+  if (!named.length) return null;
+  const hash = descriptionHash(String(item.system?.description?.value ?? ""));
+  const { entry } = matchProseEntry(table, item);
+  const step = (entry ?? named[0]).steps.find((s) => s.op === "counteractFire");
+  const row = {
+    ability: item.name, itemId: item.id, vocabulary: "npcSelf", offered: false, reasons: [],
+    prose: { key: (entry ?? named[0]).key, matched: !!entry, itemHash: hash, tableHash: named.map((e) => e.fixture.descriptionHash) },
+    fires: [], candidateStage: null,
+  };
+  const entries = (await computeNpcProseEntries(combat, combatant, actions)).filter((e) => e.itemId === item.id);
+  row.offered = entries.length > 0;
+  const deps = await proseDeps();
+  const scene = combat.scene;
+  const token = combatant.token?.document ?? combatant.token;
+  const inRadiusIds = new Set((deps.fireSourcesNear(combatant, step.radiusFeet) ?? []).map((s) => s.id));
+  const side = fireSideOf(combatant, deps.alliesOf(combat, combatant));
+  const sources = fireSourcesOnScene(scene);
+  row.fires = sources.map((source) => fireGateRecord({ source, center: token, radiusFeet: step.radiusFeet, inRadiusIds, controller: deps.fireControllerOf(combat, source), side, gridSize, gridDistanceFt }));
+  const state = getAgentTurnState(combat, combatant.id);
+  const picked = (state.maneuverPicks ?? []).some((p) => entries.some((e) => e.slug === p?.slug));
+  row.candidateStage = state.maneuverPicks == null ? "not run this turn: an offered entry becomes a candidate only when the candidate stage picks it" : picked ? "picked" : "run, not picked: the model did not pick it, so it is not a candidate";
+  if (row.offered) return row;
+  const reasons = row.reasons;
+  if (!entry) reasons.push(`table-miss: the prose row ${named[0].key} (descriptionHash ${list(named.map((e) => e.fixture.descriptionHash))}) does not match this item's text, which hashes to ${hash}`);
+  if (entry && entry.cost > actions) reasons.push(`cost: costs ${entry.cost}, ${actions} action(s) left`);
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) reasons.push(`recharge: ${actionItemSlug(item)} is still recharging`);
+  if (!sources.length) reasons.push(`fire: no fire source on the combat's scene (${scene?.id ?? "none"})`);
+  for (const f of row.fires) {
+    const failure = fireFailure(f);
+    if (failure) reasons.push(failure);
+  }
+  if (!reasons.length) reasons.push("unexplained: the real prose vocabulary does not hold this ability and no gate in this printout failed (the printout is out of date)");
+  return row;
+}
+
+/**
  * The printout for one combatant: an array of `{ ability, itemId, vocabulary, offered, reasons }`, one row per vocabulary an
  * action item can be offered through. `offered` is true / false (or null for a cone the real path holds nothing for);
  * `reasons` is empty when offered, else `"gate: detail"` strings, the first failing gate first and every other failing
@@ -234,7 +280,13 @@ export async function explainCombatantAbilityGates(combat, combatant, { actionsR
     }
   };
   const actionItems = actorActionItems(actor);
+  const proseTable = await loadProseAbilityTable();
   for (const item of actionItems) {
+    const flames = await flamesRow({ item, combat, combatant, actions, gridSize, gridDistanceFt, table: proseTable }).catch((err) => ({ ability: item.name, itemId: item.id, vocabulary: "npcSelf", offered: false, reasons: [`error: ${err?.message ?? String(err)}`] }));
+    if (flames) {
+      rows.push(flames);
+      continue;
+    }
     const skip = read(() => ownOfferSkip(item));
     const descriptor = read(() => parseSaveAbility(item));
     const moveDescriptor = read(() => npcMoveDescriptorFor(combat, combatant, item, actor));
