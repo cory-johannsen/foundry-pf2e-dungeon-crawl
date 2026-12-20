@@ -396,6 +396,7 @@
   "PF2EDC.Dungeon.XpSource.puzzle": "Puzzle",
   "PF2EDC.Dungeon.XpSource.trap": "Trap",
   "PF2EDC.Dungeon.XpSource.other": "Dungeon",
+  "PF2EDC.Dungeon.RewardsSkipped": "Rewards skipped (scratch scene \"{scene}\"): {xp} XP and {items} items would have been awarded.",
   "PF2EDC.Dungeon.ReadyToLevelUp": "{names} reached enough XP to level up!",
   "PF2EDC.Dungeon.LevelsLabel": "Number of levels (separate dungeons joined by stairs)",
   "PF2EDC.Dungeon.Stairs.Locked": "The way down opens once this level's goal room is resolved.",
