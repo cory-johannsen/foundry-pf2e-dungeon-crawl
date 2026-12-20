@@ -63,8 +63,8 @@ Every test gives the stale-document shape (document at the old position, `change
 
 **Files:** Modify `scripts/wall-of-fire-execute.mjs` (~261 `to` from `positionOf`; ~309 `lastSeen` stores the `positionOf` x/y; call `noteArrival` at the top of the `updateToken` handler); Test `tests/wall-of-fire-execute.test.mjs` (add cases).
 
-- [ ] **Step 1: Write the red tests:** a move whose payload destination crosses the wall while the document holds the pre-move position triggers the crossing (today `from == to`, nothing triggers); `lastSeen` holds the destination, so a second move starts from it; the plain `{x, y}` path is unchanged; `options.teleport` still skips as before.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Wall of Fire judges the crossing at the move's destination`.
+- [x] **Step 1: Write the red tests:** a move whose payload destination crosses the wall while the document holds the pre-move position triggers the crossing (today `from == to`, nothing triggers); `lastSeen` holds the destination, so a second move starts from it; the plain `{x, y}` path is unchanged; `options.teleport` still skips as before.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `fix(#3178): Wall of Fire judges the crossing at the move's destination`.
 
 ### Task 4 (template, one per confirmed row; do not start before the row is confirmed)
 
