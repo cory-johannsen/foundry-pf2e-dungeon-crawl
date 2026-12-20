@@ -13106,7 +13106,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     if (!consumed.announced) {
       try {
         const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-        await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} devours part of the ${esc(corpse.record.name)} corpse.` });
+        await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} uses ${esc(item.name)} on the ${esc(corpse.record.name)} corpse.` });
       } catch (err) {
         console.warn("#982: announcing the corpse feeding failed:", err.message);
       }

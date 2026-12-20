@@ -112,7 +112,7 @@ describe('executor against a PC corpse (#1065)', () => {
     await executeNpcSelfCandidate(combat, combatant, cand(item, 'selfHeal', 'm'));
     expect(whispers()).toHaveLength(0);
     expect(publicLines().join(' ')).not.toContain('remains');
-    expect(publicLines().join(' ')).toContain('devours part of the Goblin Warrior corpse');
+    expect(publicLines().join(' ')).toContain('Ghoul uses Consume Flesh on the Goblin Warrior corpse.');
   });
   it('a flag-write failure returns gmNote and still posts the lines', async () => {
     const item = realItem('Ghoul', 'Consume Flesh');

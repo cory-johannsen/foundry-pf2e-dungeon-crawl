@@ -138,7 +138,7 @@ describe('executeNpcSelfCandidate: corpse abilities (#982)', () => {
     expect(Roll.last.data).toEqual({ actor: { level: 5 } });
     expect(corpse.setFlag).toHaveBeenCalledTimes(1);
     expect(corpse.flag.consumedBy).toEqual(['Scene.s.Token.tk:consume-flesh']);
-    expect(ChatMessage.create).toHaveBeenCalledWith({ content: expect.stringContaining('devours part of the Goblin Warrior corpse') });
+    expect(ChatMessage.create).toHaveBeenCalledWith({ content: expect.stringMatching(/^Ghoul uses Consume Flesh on the Goblin Warrior corpse\.$/) });
     expect(actor.applyDamage).toHaveBeenCalledTimes(1);
     // the eaten corpse is no longer offered
     expect(await computeNpcSelfEntries(combat, combatant, 3)).toEqual([]);

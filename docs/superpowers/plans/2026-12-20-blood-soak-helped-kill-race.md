@@ -43,15 +43,15 @@
 
 **Files:** Create `scripts/pending-damagers.mjs`; Test `tests/pending-damagers.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** note then `pendingDamagersFor` returns the attacker; two attackers for one target both return, de-duplicated; another target/combat returns `[]`; settle removes only that pair; an entry older than 60 s is pruned (inject `now`); missing ids are ignored without throwing.
-- [ ] **Step 2:** `npx vitest run tests/pending-damagers.test.mjs`, FAIL. **Step 3:** implement. **Step 4:** PASS. **Commit** `feat(#2302): an in-memory record of attackers mid-damage`.
+- [x] **Step 1: Write the failing tests:** note then `pendingDamagersFor` returns the attacker; two attackers for one target both return, de-duplicated; another target/combat returns `[]`; settle removes only that pair; an entry older than 60 s is pruned (inject `now`); missing ids are ignored without throwing.
+- [x] **Step 2:** `npx vitest run tests/pending-damagers.test.mjs`, FAIL. **Step 3:** implement. **Step 4:** PASS. **Commit** `feat(#2302): an in-memory record of attackers mid-damage`.
 
 ### Task 2: Wire it into damage tracking and the corpse record
 
 **Files:** Modify `scripts/npc-own-event.mjs` (`beginOwnDamage`, `abortOwnDamage`, `applyTrackedDamage`), `scripts/corpses.mjs` (`writeCorpseRecord`). Tests: `tests/corpses-helped-kill.test.mjs`, `tests/dungeon-combat-blood-soak.test.mjs`, the `npc-own-event` tests (`ls tests | grep -i own-event`).
 
-- [ ] **Step 1: Write the failing tests:** (a) `applyTrackedDamage` whose `applyFn` calls `writeCorpseRecord` for the target before returning (the system-defeat order) produces a record with `helpedKillBy` containing the attacker, with the combat's `damagers` flag empty at that moment; (b) `applyFn` that removes no HP leaves `helpedKillBy` empty and the pending map empty after; (c) `applyFn` that throws leaves the pending map empty and rethrows; (d) the module-driven order (flag written, then record) gives the same ids with no duplicates; (e) the Blood Soak path offers the ability on the first run (no prior flag) when the redcap's blow killed the target.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement** as in Global Constraints. **Step 4: Run** those files, PASS. **Commit** `fix(#2302): a system-applied defeat still credits the killer in the corpse record`.
+- [x] **Step 1: Write the failing tests:** (a) `applyTrackedDamage` whose `applyFn` calls `writeCorpseRecord` for the target before returning (the system-defeat order) produces a record with `helpedKillBy` containing the attacker, with the combat's `damagers` flag empty at that moment; (b) `applyFn` that removes no HP leaves `helpedKillBy` empty and the pending map empty after; (c) `applyFn` that throws leaves the pending map empty and rethrows; (d) the module-driven order (flag written, then record) gives the same ids with no duplicates; (e) the Blood Soak path offers the ability on the first run (no prior flag) when the redcap's blow killed the target.
+- [x] **Step 2: Run to verify failure. Step 3: Implement** as in Global Constraints. **Step 4: Run** those files, PASS. **Commit** `fix(#2302): a system-applied defeat still credits the killer in the corpse record`.
 
 ### Task 3: The chat line, the table note and the gate
 
