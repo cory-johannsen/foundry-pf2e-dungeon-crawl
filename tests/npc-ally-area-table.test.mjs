@@ -418,3 +418,32 @@ describe("descriptorFromEntry", () => {
     expect("effectUuid" in pulse.params).toBe(false);
   });
 });
+
+// #1946: the hasAuraEffect filter and the badge field.
+describe("hasAuraEffect filter validation and schema (#1946)", () => {
+  const good = raw.entries.find((e) => e.name === "Dire Warning");
+  const run = (...es) => validateAllyAreaTable({ version: 1, entries: es });
+  const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  it("accepts { type, slug }; rejects a missing or empty slug and extra keys", () => {
+    expect(run({ ...good, filters: [{ type: "hasAuraEffect", slug: "inspiring-aura" }] }).problems).toEqual([]);
+    for (const f of [{ type: "hasAuraEffect" }, { type: "hasAuraEffect", slug: "" }, { type: "hasAuraEffect", slug: 3 }, { type: "hasAuraEffect", slug: "x", origin: "y" }]) {
+      const r = run({ ...good, filters: [f] });
+      expect(r.entries, JSON.stringify(f)).toHaveLength(0);
+      expect(r.problems.join(), JSON.stringify(f)).toMatch(/hasAuraEffect/);
+    }
+  });
+  it("the schema and the validator agree on the filter variant", () => {
+    const withFilter = (f) => ({ ...raw, entries: [{ ...good, filters: [f] }] });
+    expect(validate(withFilter({ type: "hasAuraEffect", slug: "inspiring-aura" })), JSON.stringify(validate.errors)).toBe(true);
+    for (const f of [{ type: "hasAuraEffect" }, { type: "hasAuraEffect", slug: "" }, { type: "hasAuraEffect", slug: "x", origin: "y" }]) expect(validate(withFilter(f)), JSON.stringify(f)).toBe(false);
+  });
+  it("the schema lists exactly the filter types the validator accepts", () => {
+    const schemaTypes = schema.definitions.filter.oneOf.map((v) => v.properties.type.const).sort();
+    const accepted = [];
+    for (const type of ["ancestryOrTrait", "levelAtMost", "hears", "alignmentTrait", "traitGroup", "living", "nameMatches", "notDeafened", "hasAuraEffect", "bogusType"]) {
+      const msg = run({ ...good, filters: [{ type }] }).problems.join();
+      if (!/is not one of/.test(msg)) accepted.push(type);
+    }
+    expect(accepted.sort()).toEqual(schemaTypes);
+  });
+});

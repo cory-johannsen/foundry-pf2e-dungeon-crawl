@@ -74,8 +74,13 @@ function filterProblems(f) {
       // #2270: the creature can hear (the PF2e auditory trait rule; see allyMatchesBuffFilter). Unreadable conditions exclude it.
       noExtra(f, ["type"], "filter notDeafened", p);
       return p;
+    case "hasAuraEffect":
+      // #1946: the ally carries an effect of the user's own aura with this slug (see allyMatchesBuffFilter).
+      noExtra(f, ["type", "slug"], "filter hasAuraEffect", p);
+      if (!isStr(f.slug)) p.push("filter hasAuraEffect: slug required");
+      return p;
     default:
-      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches/notDeafened`];
+      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches/notDeafened/hasAuraEffect`];
   }
 }
 

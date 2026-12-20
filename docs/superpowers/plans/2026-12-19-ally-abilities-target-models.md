@@ -47,10 +47,10 @@ Fixtures carry the live-shaped aura flag beside the compendium-shaped effect.
 - Modify: `tests/fixtures/npc-ally-area-slice.json` (add the real 8.7.2 item texts of the two abilities, in the file's existing shape)
 - Test: `tests/npc-ally-area-table.test.mjs` (extend in Task 3)
 
-- [ ] **Step 1 (read-only live gate, CLAUDE.md):** query a live world read-only (REST, `foundry-rest` skill) for an actor carrying an Inspiring Aura effect granted by a Standard Bearer in a scratch scene; paste its `flags.pf2e.aura` and effect id on #1946. If none exists, read pf2e's aura code for the flag shape (`~/pf2e-data` has the packs only, so state that the shape was not confirmed and ask the ops-verifier for the query before Task 2 merges).
-- [ ] **Step 2:** From `~/pf2e-data/packs/pf2e/` read the action items (Standard Bearer's Stay in the Fight!; Aspis Oppressor, Enforcer, Usurper's Prepare Fangs) and their linked effects; record each item's name, action count, description, `descriptionHash` (the tool: `node -e` importing `descriptionHash`), the effect uuid (`Compendium.pf2e.bestiary-effects.Item.<16 chars>`) and rules; append the texts to the slice fixture. Check each oppressor's text hash: if the three Aspis texts differ, each distinct hash gets its own entry (as Battle Cry has four).
+- [x] **Step 1 (read-only live gate, CLAUDE.md):** query a live world read-only (REST, `foundry-rest` skill) for an actor carrying an Inspiring Aura effect granted by a Standard Bearer in a scratch scene; paste its `flags.pf2e.aura` and effect id on #1946. If none exists, read pf2e's aura code for the flag shape (`~/pf2e-data` has the packs only, so state that the shape was not confirmed and ask the ops-verifier for the query before Task 2 merges).
+- [x] **Step 2:** From `~/pf2e-data/packs/pf2e/` read the action items (Standard Bearer's Stay in the Fight!; Aspis Oppressor, Enforcer, Usurper's Prepare Fangs) and their linked effects; record each item's name, action count, description, `descriptionHash` (the tool: `node -e` importing `descriptionHash`), the effect uuid (`Compendium.pf2e.bestiary-effects.Item.<16 chars>`) and rules; append the texts to the slice fixture. Check each oppressor's text hash: if the three Aspis texts differ, each distinct hash gets its own entry (as Battle Cry has four).
 - [ ] **Step 3:** Decide with a unit test in Task 4 whether the `TempHP` rule applies when the effect is created (pf2e applies `TempHP` rules on effect creation); if the live check in Task 4's gate shows it does not, add the entry field `tempHp: { amount: 10 }` (the table validator, schema and descriptor builder pass it to the existing `params.tempHp` path of `applyAllyArea`). Record the answer in the PR.
-- [ ] **Step 4: Commit** `test(#1946): add the Stay in the Fight! and Prepare Fangs texts to the ally-area slice`.
+- [x] **Step 4: Commit** `test(#1946): add the Stay in the Fight! and Prepare Fangs texts to the ally-area slice`.
 
 ### Task 2: The `hasAuraEffect` filter
 
@@ -61,8 +61,8 @@ Fixtures carry the live-shaped aura flag beside the compendium-shaped effect.
 **Interfaces:**
 - Produces: filter `{ type: "hasAuraEffect", slug: string }`; `allyMatchesBuffFilter({ type: "hasAuraEffect", slug }, allyActor, actor)` is true when `allyActor.itemTypes?.effect` has an item with `flags.pf2e.aura.slug === slug` and `flags.pf2e.aura.origin === actor.uuid`; false otherwise and on any missing field.
 
-- [ ] **Step 1: Write the failing tests:** match with the user's aura; a second Standard Bearer's aura (other origin) does not match; an ally with no effects, with `itemTypes` undefined, and with an effect lacking `flags.pf2e` do not match; validation accepts `{ type, slug }`, rejects no slug, empty slug and extra keys; the schema file lists the variant (a test reads both and compares the type set to the validator's).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-area-table.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#1946): hasAuraEffect ally filter`.
+- [x] **Step 1: Write the failing tests:** match with the user's aura; a second Standard Bearer's aura (other origin) does not match; an ally with no effects, with `itemTypes` undefined, and with an effect lacking `flags.pf2e` do not match; validation accepts `{ type, slug }`, rejects no slug, empty slug and extra keys; the schema file lists the variant (a test reads both and compares the type set to the validator's).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-area-table.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#1946): hasAuraEffect ally filter`.
 
 ### Task 3: The `badge` field and the two entries
 

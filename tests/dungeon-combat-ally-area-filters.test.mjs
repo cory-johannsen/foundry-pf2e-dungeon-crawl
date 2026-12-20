@@ -261,3 +261,41 @@ describe("Chaotic Spawning is offered (#1967)", () => {
     expect(await offered(setup(item, { others: [swarm] }))).toEqual([]);
   });
 });
+
+// #1946: the hasAuraEffect filter. Live shape (read-only query of the live world, #1946 comment): an ally's aura effect is an
+// effect item in `actor.itemTypes.effect` (an Array) with `flags.pf2e.aura = { slug, origin, removeOnExit }`, `origin` the
+// aura source actor's uuid. The pack effect itself has no such flag (pf2e adds it when the aura creates the effect).
+describe("hasAuraEffect (#1946)", () => {
+  const SELF_UUID = "Actor.StandardBearer01";
+  const auraEffect = (slug, origin, extra = {}) => ({ name: "Effect: Inspiring Aura", type: "effect", flags: { pf2e: { aura: { slug, origin, removeOnExit: true } } }, ...extra });
+  const user = { uuid: SELF_UUID, name: "Standard Bearer" };
+  const ally = (effects) => ({ itemTypes: { effect: effects } });
+  const f = { type: "hasAuraEffect", slug: "inspiring-aura" };
+  it("matches an ally carrying the user's own aura effect", () => {
+    expect(allyMatchesBuffFilter(f, ally([auraEffect("inspiring-aura", SELF_UUID)]), user)).toBe(true);
+  });
+  it("also matches when itemTypes.effect is a Collection-like (not an Array)", () => {
+    const effects = [auraEffect("inspiring-aura", SELF_UUID)];
+    const coll = { [Symbol.iterator]: () => effects[Symbol.iterator](), contents: effects, size: 1 };
+    expect(allyMatchesBuffFilter(f, ally(coll), user)).toBe(true);
+  });
+  it("does not match another source's Inspiring Aura (a second Standard Bearer)", () => {
+    expect(allyMatchesBuffFilter(f, ally([auraEffect("inspiring-aura", "Actor.OtherBearer02")]), user)).toBe(false);
+  });
+  it("does not match the same origin's different aura", () => {
+    expect(allyMatchesBuffFilter(f, ally([auraEffect("champions-aura", SELF_UUID)]), user)).toBe(false);
+  });
+  it("is false on unreadable data: no effects, no itemTypes, a missing flag or a missing user uuid", () => {
+    expect(allyMatchesBuffFilter(f, ally([]), user)).toBe(false);
+    expect(allyMatchesBuffFilter(f, {}, user)).toBe(false);
+    expect(allyMatchesBuffFilter(f, null, user)).toBe(false);
+    expect(allyMatchesBuffFilter(f, ally([{ name: "Effect: Inspiring Aura", flags: {} }]), user)).toBe(false);
+    expect(allyMatchesBuffFilter(f, ally([{ name: "Effect: Inspiring Aura" }]), user)).toBe(false);
+    expect(allyMatchesBuffFilter(f, ally([auraEffect("inspiring-aura", SELF_UUID)]), {})).toBe(false);
+    expect(allyMatchesBuffFilter(f, ally([auraEffect("inspiring-aura", undefined)]), { uuid: undefined })).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "hasAuraEffect" }, ally([auraEffect(undefined, SELF_UUID)]), user)).toBe(false);
+  });
+  it("an effect of the same name without the aura flag (the compendium shape) does not match", () => {
+    expect(allyMatchesBuffFilter(f, ally([{ name: "Effect: Inspiring Aura", type: "effect", system: { slug: "inspiring-aura" } }]), user)).toBe(false);
+  });
+});
