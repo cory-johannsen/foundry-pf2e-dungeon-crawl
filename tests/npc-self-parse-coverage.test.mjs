@@ -277,17 +277,17 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget' && typeof golden.abilityTickets[r.ability]?.neverOffered !== 'string').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(20); // #3044: group A is Bark Orders and Flight Commander of Dis; // #1949: I Am the Law! leaves group B; // #3225: +4 (Flight Commander of Dis in group A, Stalk Prey in group C, Witty Repartee in group D, Change Shape in the new group L: new in pf2e 8.7.2), -1 (Challenge Foe: every row is now handledElsewhere, the marked-target table matches the 8.7.2 text); #3042: group B keeps Bodyguard's Defense (the Ninth Army text) and I Am the Law! (Bodyguard's Defense, Activate Defenses and Mend Soul are modeled; the fourteen never-offered abilities left their group); #3045: Carrion Eater is modeled and group E1's other five are reviewed and never offered (group E1 is gone); #3142: Body Shield is reviewed and never offered (group L is gone); #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table); // #2340: Technology Control (group F) is modeled (the prose table's chooseControlTarget op); #2369: Drain Blood (the Fulthrethu's, group E2) is modeled (the grab-save table); #2271: Spotlight (the Theater Phantasm's) is modeled (the single-ally table, replacesPrevious); #2270: Commanding Shout is modeled (the ally-area table); #2272: Asp Stance (Irabel) is modeled (the gated table, stance true); #1965: Sanguine Rain is modeled (prose table, zone flags concealsWithin and bleedLock); #1967: Chaotic Spawning is modeled (the ally-area table); #1966: Catchy Slogan is modeled (prose buffHazards op); #1956: Arcane Consumption and Inhale Light are modeled (prose table); #2088: Blood Soak is modeled (the corpse table), and Icy Protection is split to #2149; #2149: Icy Protection is modeled; // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled; #3046: the five #1761 abilities in group D are reviewed and never offered (group D keeps Witty Repartee)
+    expect(all).toHaveLength(9); // #3044: group A is Bark Orders and Flight Commander of Dis; // #1949: I Am the Law! leaves group B; // #3225: +4 (Flight Commander of Dis in group A, Stalk Prey in group C, Witty Repartee in group D, Change Shape in the new group L: new in pf2e 8.7.2), -1 (Challenge Foe: every row is now handledElsewhere, the marked-target table matches the 8.7.2 text); #3042: group B keeps Bodyguard's Defense (the Ninth Army text) and I Am the Law! (Bodyguard's Defense, Activate Defenses and Mend Soul are modeled; the fourteen never-offered abilities left their group); #3045: Carrion Eater is modeled and group E1's other five are reviewed and never offered (group E1 is gone); #3142: Body Shield is reviewed and never offered (group L is gone); #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table); // #2340: Technology Control (group F) is modeled (the prose table's chooseControlTarget op); #2369: Drain Blood (the Fulthrethu's, group E2) is modeled (the grab-save table); #2271: Spotlight (the Theater Phantasm's) is modeled (the single-ally table, replacesPrevious); #2270: Commanding Shout is modeled (the ally-area table); #2272: Asp Stance (Irabel) is modeled (the gated table, stance true); #1965: Sanguine Rain is modeled (prose table, zone flags concealsWithin and bleedLock); #1967: Chaotic Spawning is modeled (the ally-area table); #1966: Catchy Slogan is modeled (prose buffHazards op); #1956: Arcane Consumption and Inhale Light are modeled (prose table); #2088: Blood Soak is modeled (the corpse table), and Icy Protection is split to #2149; #2149: Icy Protection is modeled; // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled; #3046: the five #1761 abilities in group D are reviewed and never offered (group D keeps Witty Repartee); #3043: -11 (the eleven #1760 abilities are reviewed and never offered, group C keeps Stalk Prey);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([2, 1, 12, 1, 2, 1, 1]); // #3044: group A is 2; // #1949: group B is Bodyguard's Defense alone; // #3225: +1 in groups A and D, +0 in C (Stalk Prey in, Challenge Foe out), and the new group L (Change Shape); #3042: group B is Bodyguard's Defense and I Am the Law!; #3045: group E1 is gone; #3142: Body Shield is never offered, so group L is gone; // #1946: group A loses Stay in the Fight!, Prepare Fangs and Cleansing Earth (modeled, modeled, now group K / #3094); // #2340: group F (Technology Control) is gone; #2369: group E2 (Drain Blood) is gone; #2271: group B loses Spotlight; #2270: group G loses Commanding Shout; #2272: group G loses Asp Stance; #1965: group F loses Sanguine Rain; #1967: group F loses Chaotic Spawning; #1966: group F loses Catchy Slogan; #1956: group D loses Arcane Consumption and Inhale Light; #2088: group H is Icy Protection alone; #2149: group H is gone (Icy Protection is modeled); #3046: group D loses the five #1761 abilities
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([2, 1, 1, 1, 2, 1, 1]); // #3044: group A is 2; // #1949: group B is Bodyguard's Defense alone; // #3225: +1 in groups A and D, +0 in C (Stalk Prey in, Challenge Foe out), and the new group L (Change Shape); #3042: group B is Bodyguard's Defense and I Am the Law!; #3045: group E1 is gone; #3142: Body Shield is never offered, so group L is gone; // #1946: group A loses Stay in the Fight!, Prepare Fangs and Cleansing Earth (modeled, modeled, now group K / #3094); // #2340: group F (Technology Control) is gone; #2369: group E2 (Drain Blood) is gone; #2271: group B loses Spotlight; #2270: group G loses Commanding Shout; #2272: group G loses Asp Stance; #1965: group F loses Sanguine Rain; #1967: group F loses Chaotic Spawning; #1966: group F loses Catchy Slogan; #1956: group D loses Arcane Consumption and Inhale Light; #2088: group H is Icy Protection alone; #2149: group H is gone (Icy Protection is modeled); #3046: group D loses the five #1761 abilities; #3043: group C keeps Stalk Prey alone;
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBeUndefined(); // #3044: No Quarter! and Reminder of Doom are modeled (the ally-area table, expiry turn-end)
     expect(typeof t['Call to Action'].neverOffered).toBe('string'); // #3044: reviewed and recorded never offered (was owned by #1758), like Recount Epic, Song of the Skies and Living Shields
     expect(typeof t['Word of Vigor'].neverOffered).toBe('string'); // #3042: reviewed and recorded never offered (was owned by #1759); Word of Heroism, Word of Caution and the rest of the accepted entries are modeled
     expect(t['Word of Heroism']).toBeUndefined();
-    expect(t['Hunt Prey']).toBe(1760);
+    expect(typeof t['Hunt Prey'].neverOffered).toBe('string'); // #3043: reviewed and recorded never offered (was owned by #1760)
     expect(t['Call to Halt']).toBe(1761);
     expect(typeof t['Soul Lock'].neverOffered).toBe('string'); // #3045: recorded never offered (was owned by #1685)
     expect(t['Drain Blood']).toBe(1684);
@@ -296,6 +296,39 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Icy Protection']).toBe(2149); // #2088: split from #1699; #2149: now handledElsewhere (triggerAbility), the ticket echo stays
     expect(t['Forest Step']).toBe(1743); // #1743: now handledElsewhere (a reviewed teleport), the ticket echo stays
     expect(golden.shapeTickets.unmodeledTarget).toBe(1590);
+  });
+
+  // #3043: the eleven #1760 abilities that were never modeled are reviewed against their real pf2e 8.7.2 text and recorded never offered, each reason
+  // naming the capability that is missing. Challenge Foe is modeled (#3225): all three rows are handledElsewhere (asserted above).
+  it('the #1760 unmodeled-target abilities are recorded never offered, each with its missing capability (#3043)', () => {
+    const missing = {
+      'Hunt Prey': /toggleable `hunted-prey` roll option/,
+      'Hunt Will': /toggleable roll options/,
+      Lawbringer: /`lawbringer-speed` roll option/,
+      'Engaging Duel': /Unengaged Target/,
+      'Sight Prey': /no on-hit effect application/,
+      'Evoke Fault': /no TokenMark/,
+      'Pinpoint Weakness': /no TokenMark/,
+      'Conduct the Experiment': /ends on a critical hit/,
+      'Medical Malpractice': /ends on a critical hit/,
+      "Sage's Analysis": /no Recall Knowledge check/,
+      'Accelerating Inquest': /no Step action/,
+    };
+    for (const [ability, re] of Object.entries(missing)) {
+      const own = golden.abilityTickets[ability];
+      expect(typeof own?.neverOffered, ability).toBe('string');
+      expect(own.neverOffered, ability).toMatch(re);
+      expect(SCREEN_ABILITY_TICKETS[ability], ability).toEqual(own);
+      for (const g of Object.values(UNMODELED_TARGET_GROUPS)) expect(g.abilities, ability).not.toContain(ability);
+      // every row of the ability keeps its place in the golden
+      expect(golden.rows.filter((r) => r.ability === ability).length, ability).toBeGreaterThan(0);
+    }
+    expect(golden.rows.filter((r) => ['Lawbringer', 'Challenge Foe'].includes(r.ability)).map((r) => `${r.creature}:${r.ability}:${r.shape}`).sort()).toEqual([
+      'Corrupt Shieldmarshal (Clan Pistol):Lawbringer:unmodeledTarget', 'Einherji:Challenge Foe:handledElsewhere', 'Gunmarshal:Lawbringer:unmodeledTarget',
+      'Svaryr Soldier:Challenge Foe:handledElsewhere', 'Yagrekash:Challenge Foe:handledElsewhere']);
+    expect(SCREEN_ABILITY_TICKETS['Challenge Foe']).toBeUndefined(); // modeled: no owner in the source map (the golden keeps its old echo, like Icy Protection's)
+    expect(golden.abilityTickets['Stalk Prey']).toBe(1760); // new in 8.7.2 and not part of the twelve: still owned by #1760
+    expect(UNMODELED_TARGET_GROUPS.C.abilities).toEqual(['Stalk Prey']);
   });
 
   it('no ability points at the #1590 tracker where a capability ticket owns it (#1766)', () => {
