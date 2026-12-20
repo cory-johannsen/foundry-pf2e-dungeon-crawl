@@ -163,6 +163,36 @@
   "key": "ally-single|raise-defenses-clockwork-infantry"
  },
  {
+  "name": "Activate Defenses",
+  "descriptionHash": "050bb420d2f4d7",
+  "actors": [
+   "Infested Clockwork Vessel",
+   "Possessed Clockwork Vessel"
+  ],
+  "status": "accepted",
+  "key": "ally-single|activate-defenses-clockwork-vessel"
+ },
+ {
+  "name": "Activate Defenses",
+  "descriptionHash": "14835f7e978a68",
+  "actors": [
+   "Clockwork Soldier"
+  ],
+  "status": "accepted",
+  "key": "ally-single|activate-defenses-clockwork-soldier"
+ },
+ {
+  "name": "Bodyguard's Defense",
+  "descriptionHash": "0e6e84f1cccbde",
+  "actors": [
+   "Bodyguard",
+   "Master Bodyguard",
+   "Veteran Bodyguard"
+  ],
+  "status": "accepted",
+  "key": "ally-single|bodyguards-defense"
+ },
+ {
   "name": "Bound in Death",
   "descriptionHash": "03c20869fde253",
   "actors": [
@@ -197,15 +227,6 @@
   ],
   "status": "left out",
   "missing": "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself"
- },
- {
-  "name": "Mend Soul",
-  "descriptionHash": "1aabff68a0b83b",
-  "actors": [
-   "Eseneth"
-  ],
-  "status": "left out",
-  "missing": "heals 'itself or an incorporeal creature it has Grabbed': the target is a creature the eseneth holds, which the single-ally model (an ally within range) does not express"
  },
  {
   "name": "Profane Gift",
@@ -282,5 +303,157 @@
   ],
   "status": "left out",
   "missing": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
+ },
+ {
+  "name": "Bodyguard's Defense",
+  "descriptionHash": "0f752ba650f2d1",
+  "actors": [
+   "Ninth Army Bodyguard"
+  ],
+  "status": "left out",
+  "missing": "ONLY the Ninth Army Bodyguard's 2-action text (the 1-action Bodyguard's is a reviewed entry): 'selects one creature they can see and hear within 30 feet. That creature gains a +2 circumstance bonus to AC as long as the bodyguard is adjacent to the chosen creature and can act'; the chosen creature need not be adjacent when it is picked and the bonus applies only while the bodyguard is adjacent and able to act, which the table (a creature within reach, an effect that ends for good when the pair separates) cannot hold whole; left out pending the owner's decision (#3042)"
+ },
+ {
+  "name": "Bond in Light",
+  "descriptionHash": "1f2bf68bd9bf41",
+  "actors": [
+   "Gliminal"
+  ],
+  "status": "left out",
+  "missing": "links one living creature (it glows, fast healing 10) and lets the gliminal 'substitute their own AC or corresponding save bonus if it's higher' and divert any amount of the target's damage to itself, until the target is more than 120 feet away, the gliminal falls unconscious or it uses Bond in Light again: the module has no AC or save substitution and no damage diversion, so offering only the opening effect would hand out a benefit that does not end where the text says"
+ },
+ {
+  "name": "Fox's Wager",
+  "descriptionHash": "193025b4258946",
+  "actors": [
+   "Warden of Forests and Meadows"
+  ],
+  "status": "left out",
+  "missing": "a bargain with a willing creature the warden can see: +1 status to attack rolls and +5 damage against constructs, objects and structures, +2 status to Stealth against humanoids, 'only one wager granted at a time' and 'the wager ends if the target is captured or dies'; the module cannot track being captured, so the effect never ends on the text's own condition (combat end would sweep it), and the bonuses also hang on a toggleable foxs-wager roll option nothing flips"
+ },
+ {
+  "name": "Gift of Hospitality",
+  "descriptionHash": "0caec9fc9ebbad",
+  "actors": [
+   "Faydhaan"
+  ],
+  "status": "left out",
+  "missing": "a +2 status bonus to Society and Diplomacy for a willing creature, one gift at a time, which 'ends if the target acts hostile, or if the faydhaan renounces the recipient': the module has no model of acting hostile or of renouncing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "08757c8dc84758",
+  "actors": [
+   "Dryad Queen",
+   "Naiad Queen",
+   "Nemyra",
+   "Timonithaea",
+   "Timonithaea (7-9)"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "0c37f82b1ab7f3",
+  "actors": [
+   "Lampad Queen"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "0e3e065804155d",
+  "actors": [
+   "Hesperid Queen"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "0f6bc16f9c5591",
+  "actors": [
+   "Pholebis"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "1b8119dbf58cec",
+  "actors": [
+   "Summer Hora Queen"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspiration",
+  "descriptionHash": "1c2636d0e7b284",
+  "actors": [
+   "Nyrissa"
+  ],
+  "status": "left out",
+  "missing": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+ },
+ {
+  "name": "Inspire Envoy",
+  "descriptionHash": "07b8549ff8a68f",
+  "actors": [
+   "Sovereign Archdragon",
+   "Sovereign Archdragon (Spellcaster)"
+  ],
+  "status": "left out",
+  "missing": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
+ },
+ {
+  "name": "Inspire Envoy",
+  "descriptionHash": "0a15bfab8b8591",
+  "actors": [
+   "Sovereign Dragon (Adult)",
+   "Sovereign Dragon (Adult, Spellcaster)"
+  ],
+  "status": "left out",
+  "missing": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
+ },
+ {
+  "name": "Inspire Envoy",
+  "descriptionHash": "178f6ff0691c30",
+  "actors": [
+   "Sovereign Dragon (Ancient)",
+   "Sovereign Dragon (Ancient, Spellcaster)"
+  ],
+  "status": "left out",
+  "missing": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
+ },
+ {
+  "name": "Living Shield",
+  "descriptionHash": "0458f6197c3264",
+  "actors": [
+   "Rekhep"
+  ],
+  "status": "left out",
+  "missing": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
+ },
+ {
+  "name": "Living Shield",
+  "descriptionHash": "096cf1bedd85f5",
+  "actors": [
+   "Bartolo Posandi",
+   "Bartolo Posandi (3-4)"
+  ],
+  "status": "left out",
+  "missing": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
+ },
+ {
+  "name": "Pilgrim's Ward",
+  "descriptionHash": "1e58eaa86971d7",
+  "actors": [
+   "Algriever"
+  ],
+  "status": "left out",
+  "missing": "a once-a-month +1 status bonus to Religion checks and Will saves for a willing creature 'as long as the target creature obeys the edicts and anathemas of the algriever's bonded shrine, or until that algriever grants Pilgrim's Ward to a different creature': the module cannot track obedience to a shrine's edicts, so the effect never ends on the text's own condition (combat end would sweep it)"
  }
 ]

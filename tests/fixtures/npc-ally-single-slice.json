@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Mend Soul, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects #3042 adds Bodyguard's Defense, Activate Defenses (the Clockwork Soldier's 8.7.2 text and the two clockwork vessels' older one) and the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration and Bond in Light; Mend Soul moved to the grab-save heldHeal table (its real item is in tests/fixtures/npc-self-ability-slice.json).",
  "entries": [
   {
    "pack": "pathfinder-npc-core",
@@ -656,6 +656,93 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Activate Defenses",
+   "descriptionHash": "050bb420d2f4d7",
+   "actors": [
+    "Infested Clockwork Vessel",
+    "Possessed Clockwork Vessel"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Activate Defenses",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice.</p>\n<p>The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Activate Defenses]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Activate Defenses",
+   "descriptionHash": "14835f7e978a68",
+   "actors": [
+    "Clockwork Soldier"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Activate Defenses",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Activate Defenses]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Bodyguard's Defense",
+   "descriptionHash": "0e6e84f1cccbde",
+   "actors": [
+    "Bodyguard",
+    "Master Bodyguard",
+    "Veteran Bodyguard"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bodyguard's Defense",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bodyguard grants an adjacent ally a +2 circumstance bonus to AC. This lasts until the start of the bodyguard's next turn or until the ally is no longer adjacent, whichever comes first.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bodyguard's Defense]</p>"
+     }
+    }
+   }
   }
  ],
  "leftOut": [
@@ -780,41 +867,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Effect</strong> The goblin chef draws a pickle and eats it or feeds it to an adjacent ally. The chef or ally gains 4 temporary Hit Points and ignores any penalties from emotion effects or fatigue for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Eat a Pickle]</p>"
-     }
-    }
-   }
-  },
-  {
-   "pack": "pathfinder-monster-core-2",
-   "name": "Mend Soul",
-   "descriptionHash": "1aabff68a0b83b",
-   "actors": [
-    "Eseneth"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Mend Soul",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "manipulate"
-      ]
-     },
-     "frequency": {
-      "max": 1,
-      "per": "round",
-      "value": 1
-     },
-     "rules": [],
-     "selfEffect": null,
-     "description": {
-      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The eseneth restores @Damage[25[healing]] HP to itself or an incorporeal creature it has @UUID[Compendium.pf2e.conditionitems.Item.Grabbed].</p>"
      }
     }
    }
@@ -1094,6 +1146,527 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The splinter officer mentally commands its undead allies to strengthen their defenses. For 1 round, each undead that shares the officer's splintered soul gains a +1 circumstance bonus to AC.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Raise Defenses]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-3-bestiary",
+   "name": "Bodyguard's Defense",
+   "descriptionHash": "0f752ba650f2d1",
+   "actors": [
+    "Ninth Army Bodyguard"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bodyguard's Defense",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bodyguard selects one creature they can see and hear within 30 feet. That creature gains a +2 circumstance bonus to AC as long as the bodyguard is adjacent to the chosen creature and can act; this bonus lasts until the start of the bodyguard's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bodyguard's Defense]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Bond in Light",
+   "descriptionHash": "1f2bf68bd9bf41",
+   "actors": [
+    "Gliminal"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bond in Light",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The gliminal magically links to one living creature within the radius of their radiant mantle. This creature glows with bright light in a 20-foot emanation and dim light to 40 feet.</p>\n<p>While the link is in effect, the target has fast healing 10, and any time the target needs to defend against an attack or attempt a save, the gliminal can substitute their own AC or corresponding save bonus if it's higher than the target's.</p>\n<p>Any time the target takes damage, the gliminal can choose to divert any amount of that damage to themself. The damage has the same type and still applies the gliminal's immunities, resistances, and weaknesses.</p>\n<p>The link remains until the target is more than 120 feet away, the gliminal falls unconscious, or the gliminal uses Bond in Light again.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bond in Light]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Fox's Wager",
+   "descriptionHash": "193025b4258946",
+   "actors": [
+    "Warden of Forests and Meadows"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Fox's Wager",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The warden grants a boon to a willing creature he can see other than himself, requesting that the creature promise to use the granted power to destroy or undermine the creations of civilization. The target gains a +1 status bonus to attack rolls and a +5 status bonus to damage against constructs, objects, and structures constructed by humanoids. It also gains a +2 status bonus to Stealth checks against humanoids. The warden can have only one wager granted at a time. The wager ends if the target is captured or dies.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Fox's Wager]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Gift of Hospitality",
+   "descriptionHash": "0caec9fc9ebbad",
+   "actors": [
+    "Faydhaan"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Gift of Hospitality",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "emotion",
+       "mental"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The faydhaan gives another willing creature a magical gift or an agreeable conversation. The creature gains a +2 status bonus to Society and Diplomacy checks. A creature can't have more than one gift at a time, and a faydhaan can't grant more than one gift at a time.</p>\n<p>The gift ends if the target acts hostile, or if the faydhaan renounces the recipient (a single action).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Gift of Hospitality]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Inspiration",
+   "descriptionHash": "08757c8dc84758",
+   "actors": [
+    "Dryad Queen",
+    "Naiad Queen",
+    "Nemyra",
+    "Timonithaea",
+    "Timonithaea (7-9)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The nymph queen inspires a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair, though it can be some other significant object as well. As long as the creature carries her token and remains in good standing with her, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves.</p>\n<p>If the nymph grants her token to a bard, and she's the bard's muse, the queen chooses one additional benefit granted by her token: a +1 status bonus to all Lore checks, a +2 status bonus to Performance checks when determining the effects of compositions, a +4 status bonus to untrained skill checks, or a +2 status bonus to Will saves against fey.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nymph Queen's Inspiration]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Inspiration",
+   "descriptionHash": "0c37f82b1ab7f3",
+   "actors": [
+    "Lampad Queen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A lampad queen can inspire a single intelligent creature by giving that creature a token of their favor, typically a lock of their hair. As long as the creature carries the token and remains in good standing with the lampad queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves.</p>\n<p>If a lampad queen grants their Inspiration to a bard and they're that bard's muse, the bard gains an additional benefit depending on their muse theme: for lore muse, the bard also gains a +1 status bonus to all Lore checks; for maestro muse, the status bonus to Performance checks increases to +2 for the purpose of determining the effects of compositions; for polymath muse, the bard gains a +4 status bonus to untrained skill checks; and for all other muses, the Will save bonus increases to +2 against fey.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nymph Queen's Inspiration]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Inspiration",
+   "descriptionHash": "0e3e065804155d",
+   "actors": [
+    "Hesperid Queen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A hesperid queen can inspire a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair. As long as the creature carries her token and remains in good standing with the lampad queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves.</p>\n<p>If a hesperid queen grants her Inspiration to a bard and they are that bard's muse, the bard gains an additional benefit depending on their muse theme: for lore muse, the bard also gains a +1 status bonus to all Lore checks; for maestro muse, the status bonus to Performance checks increases to +2 for the purpose of determining the effects of compositions; for polymath muse, the bard gains a +4 status bonus to untrained skill checks; and for all other muses, the Will save bonus increases to +2 against fey.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nymph Queen's Inspiration]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "Inspiration",
+   "descriptionHash": "0f6bc16f9c5591",
+   "actors": [
+    "Pholebis"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A nymph queen can inspire a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair. As long as the creature carries her token and remains in good standing with the nymph queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves.</p>\n<p>If a nymph queen grants her Inspiration to a bard and the nymph queen is that bard's muse, the bard gains an additional benefit depending on their muse theme: for lore muse, the bard also gains a +1 status bonus to all Lore checks; for maestro muse, the status bonus to Performance checks increases to +2 for the purpose of determining the effects of compositions; for polymath muse, the bard gains a +4 status bonus to untrained skill checks; and for all other muses, the Will save bonus increases to +2 against fey.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nymph Queen's Inspiration]{Effect: Naiad Queen's Inspiration}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Inspiration",
+   "descriptionHash": "1b8119dbf58cec",
+   "actors": [
+    "Summer Hora Queen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A nymph queen can inspire a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair. As long as the creature carries her token and remains in good standing with the nymph queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves.</p>\n<p>If a nymph queen grants her Inspiration to a bard and the nymph queen is that bard's muse, the bard gains an additional benefit depending on their muse theme: for lore muse, the bard also gains a +1 status bonus to all Lore checks; for maestro muse, the status bonus to Performance checks increases to +2 for the purpose of determining the effects of compositions; for polymath muse, the bard gains a +4 status bonus to untrained skill checks; and for all other muses, the Will save bonus increases to +2 against fey.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nymph Queen's Inspiration]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Inspiration",
+   "descriptionHash": "1c2636d0e7b284",
+   "actors": [
+    "Nyrissa"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental",
+       "primal"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Nyrissa can inspire an intelligent, willing creature by scratching that creature with a thorn from her body. This reduces that creature's Hit Points by 1 permanently, but grants the creature several abilities: @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Darkvision], the ability to see @UUID[Compendium.pf2e.conditionitems.Item.Invisible] creatures, and an ability boost to an ability of Nyrissa's choice. A bard granted this inspiration gains a +2 status bonus to Performance when determining the effect of compositions. Only one creature at a time can benefit from this inspiration. For the bulk of this Adventure Path, King Irovetti carries this inspiration, but once he is slain or defeated, who Nyrissa grants the bonus to instead (if anyone) is left to the GM to determine.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Inspire Envoy",
+   "descriptionHash": "07b8549ff8a68f",
+   "actors": [
+    "Sovereign Archdragon",
+    "Sovereign Archdragon (Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspire Envoy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The dragon chooses a mortal and offers their august blessing in exchange for the creature carrying out a specific directive, such as defeating a tyrant or protecting a sacred site. If the creature agrees, until its next daily preparations, it gains a +3 status bonus to the dragon's choice of attack rolls, AC, or all of the following: Perception, Will saves, and Charisma-based skill checks. The dragon can Dismiss this benefit, which they're swift to do if the mortal dares to defy the dragon's directive.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspire Envoy]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Inspire Envoy",
+   "descriptionHash": "0a15bfab8b8591",
+   "actors": [
+    "Sovereign Dragon (Adult)",
+    "Sovereign Dragon (Adult, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspire Envoy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The dragon chooses a mortal and offers their august blessing in exchange for the creature carrying out a specific directive, such as defeating a tyrant or protecting a sacred site. If the creature agrees, until its next daily preparations, it gains a +1 status bonus to the dragon's choice of attack rolls, AC, or all of the following: Perception, Will saves, and Charisma-based skill checks. The dragon can Dismiss this benefit, which they're swift to do if the mortal dares to defy the dragon's directive.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspire Envoy]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Inspire Envoy",
+   "descriptionHash": "178f6ff0691c30",
+   "actors": [
+    "Sovereign Dragon (Ancient)",
+    "Sovereign Dragon (Ancient, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspire Envoy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The dragon chooses a mortal and offers their august blessing in exchange for the creature carrying out a specific directive, such as defeating a tyrant or protecting a sacred site. If the creature agrees, until its next daily preparations, it gains a +2 status bonus to the dragon's choice of attack rolls, AC, or all of the following: Perception, Will saves, and Charisma-based skill checks. The dragon can Dismiss this benefit, which they're swift to do if the mortal dares to defy the dragon's directive.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspire Envoy]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Living Shield",
+   "descriptionHash": "0458f6197c3264",
+   "actors": [
+    "Rekhep"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Living Shield",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The rekhep grants an adjacent ally a +2 circumstance bonus to AC until they're no longer adjacent or until the start of the archon's next turn, whichever comes first. When the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally.</p>\n<hr />\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Living Shield]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "Living Shield",
+   "descriptionHash": "096cf1bedd85f5",
+   "actors": [
+    "Bartolo Posandi",
+    "Bartolo Posandi (3-4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Living Shield",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Bartolo grapples a creature and uses it as a shield, gaining +2 to his AC and the Shield Block reaction while the target is grabbed. Use the creature's level plus item bonus to AC (if any) as its Hardness.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "season-of-ghosts-bestiary",
+   "name": "Pilgrim's Ward",
+   "descriptionHash": "1e58eaa86971d7",
+   "actors": [
+    "Algriever"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Pilgrim's Ward",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "P1M"
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per month</p><hr /><p><strong>Effect</strong> The algriever touches a willing creature and fills it with reverence for their bonded shrine. As long as the target creature obeys the edicts and anathemas of the algriever's bonded shrine, or until that algriever grants Pilgrim's Ward to a different creature, that creature gains a +1 status bonus to all Religion checks and Will saves.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Pilgrim's Ward]</p>"
      }
     }
    }
@@ -1480,6 +2053,52 @@
     ],
     "description": {
      "value": "<p>You gain a +2 circumstances bonus to AC.</p>"
+    }
+   }
+  },
+  {
+   "id": "IfUod2VxNmZMGGPq",
+   "name": "Effect: Bodyguard's Defense",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": "ac",
+      "type": "circumstance",
+      "value": 2
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a +2 circumstance bonus to AC.</p>"
+    }
+   }
+  },
+  {
+   "id": "ya8r3IdzQ7QGNH8N",
+   "name": "Effect: Activate Defenses",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": "ac",
+      "type": "circumstance",
+      "value": 2
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a +2 circumstance bonus to AC.</p>"
     }
    }
   }

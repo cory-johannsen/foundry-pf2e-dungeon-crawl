@@ -171,6 +171,8 @@
         "selfHeal": { "type": "object", "required": ["amount"], "additionalProperties": false, "properties": { "amount": { "$ref": "#/definitions/posInt" } } },
         "condition": { "type": "object", "required": ["slug", "value"], "additionalProperties": false, "properties": { "slug": { "const": "drained" }, "value": { "enum": [1, 2] } } },
         "livingTarget": { "const": true },
+        "includeSelf": { "const": true },
+        "targetTraits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } },
         "variant": {
           "type": "object",
           "additionalProperties": false,

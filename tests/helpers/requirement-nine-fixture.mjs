@@ -110,22 +110,24 @@ export const liveImmunity = (type, exceptions = []) => {
 /** The immunity rows of an actor: live `Immunity` objects, or the compendium's plain { type, exceptions }. */
 export const immunityRows = (specs, live) => specs.map(([type, exceptions = []]) => (live ? liveImmunity(type, exceptions) : { type, exceptions }));
 
-/** A There, There world: a Demom holding the creatures `held` (each `{ id, gx, gy, hp, conds }`), by the live grab store shape. */
-export function holdWorld({ held = [], others = [], hp = { value: 20, max: 40 }, live = false }) {
-  const src = realItemSource("Demom", "There, There");
-  const item = ability({ name: src.name, description: src.system.description.value, cost: src.system.actions.value, traits: src.system.traits.value });
+/** A held-creature heal world: by default a Demom's There, There, holding the creatures `held` (each `{ id, gx, gy, hp, conds, traits }`), by the live grab store shape.
+ * #3042: `actorName` / `abilityName` / `slug` pick another real item (Eseneth's Mend Soul). */
+export function holdWorld({ held = [], others = [], hp = { value: 20, max: 40 }, live = false, actorName = "Demom", abilityName = "There, There", slug = "there-there", selfPick = false }) {
+  const src = realItemSource(actorName, abilityName);
+  const item = ability({ name: src.name, description: src.system.description.value, cost: src.system.actions.value, traits: src.system.traits.value, frequency: src.system.frequency ? structuredClone(src.system.frequency) : null });
   const make = (h) => {
     const c = opponent(h.id, h.gx, h.gy, { hp: h.hp?.max ?? 40 });
     withConditions(c, h.conds ?? ["grabbed"]);
     hpMoves(c.actor, h.hp ?? { value: 15, max: 40 });
     c.actor.uuid = `Actor.${h.id}`;
     c.actor.attributes.immunities = immunityRows(h.immunities ?? [], live); // #3122: [[type, exceptions?]]
-    if (live) { c.actor.traits = new Set(["human", "humanoid"]); c.actor.system.traits = { value: ["human", "humanoid"] }; }
+    const traits = h.traits ?? ["human", "humanoid"];
+    if (live) { c.actor.traits = new Set(traits); c.actor.system.traits = { value: traits }; } else if (h.traits) c.actor.system.traits = { ...c.actor.system.traits, value: traits };
     return c;
   };
   const heldCombatants = held.map(make);
   const otherCombatants = others.map(make);
-  const picks = [...heldCombatants, ...otherCombatants].map((c) => ({ type: "npcSelf", slug: "there-there", targetId: c.id, rationale: "comfort" }));
+  const picks = [...heldCombatants, ...otherCombatants, ...(selfPick ? [{ id: "npc" }] : [])].map((c) => ({ type: "npcSelf", slug, targetId: c.id, rationale: "comfort" }));
   const w = setup({ item, strikes: [], opponents: [...heldCombatants, ...otherCombatants], picks, npcGx: 1, npcGy: 1 });
   hpMoves(w.npc.actor, hp);
   w.npc.actor.update = vi.fn(async () => {});
