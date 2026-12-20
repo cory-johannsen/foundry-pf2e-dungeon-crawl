@@ -60,7 +60,7 @@ import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { describeAgentAction } from "./agent-action-display.mjs";
 import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./self-effect-summary.mjs";
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
-import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice } from "./feat-effect-choices.mjs";
+import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
 import { KINETIC_SLUGS, auraEffectSource, kineticState, markAuraChannelled } from "./kinetic-state.mjs";
@@ -946,7 +946,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
   const legal = legalChoices(source, actor, localizeKey);
   if (legal === null || legal.length > 1) return [];
-  const options = legal.length ? legal[0].options.slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
+  const options = legal.length ? restrictChoices(legal[0].options, config).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
   if (!options.length) return [];
   const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
   const summary = `${summarizeEffect(rules)} (${config.note})`;
@@ -2819,7 +2819,7 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
-    source = applyChoice(source, actor, candidate.choice, localizeKey);
+    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig);
     if (!source) return { performed: false };
     if (choiceConfig.endsWithCombat) {
       source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };

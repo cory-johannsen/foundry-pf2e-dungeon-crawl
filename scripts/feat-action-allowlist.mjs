@@ -58,6 +58,8 @@ export const FEAT_ALLOWLIST = {
   ancestrySkill: new Set([]),
   // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
+  // #3134: Arcane Cascade is NOT offered through this list: the stance is a self-effect action on the reviewed choice-effect list
+  // (feat-effect-choices.mjs CHOICE_EFFECT_ALLOWLIST, damage type restricted to force), so it never needed an entry here.
   magusGunslinger: new Set([]),
 };
 
