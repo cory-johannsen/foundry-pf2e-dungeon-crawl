@@ -1,0 +1,201 @@
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+// #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
+// (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
+// disabled or at combat end. Simple hazards never join. Never imports dungeon-combat.mjs (#2388): the turn dispatcher calls
+// `hazardTurn` through a deps bag.
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const HAZARD_COMBATANT_FLAG = "hazardCombatant";
+
+/** Whether `actor` is a complex hazard (the system gives only these an initiative). */
+export function isComplexHazard(actor) {
+  return actor?.type === "hazard" && actor?.system?.details?.isComplex === true;
+}
+
+/** Whether `combatant` is a hazard the module added to a combat. Works on a Combatant document or its source. */
+export function isHazardCombatant(combatant) {
+  if (!combatant) return false;
+  return (combatant.getFlag?.(MODULE_ID, HAZARD_COMBATANT_FLAG) ?? combatant.flags?.[MODULE_ID]?.[HAZARD_COMBATANT_FLAG]) === true;
+}
+
+const listOf = (c) => Array.from(c?.contents ?? c ?? []);
+
+/**
+ * Adds a triggered complex hazard to `combat` and rolls its Stealth initiative. Idempotent (an existing combatant for the token is
+ * returned). Never throws. `{ joined, combatantId?, reason? }`; reason is "simple", "noCombat" or "already".
+ */
+export async function joinHazard(combat, hazardToken) {
+  try {
+    const actor = hazardToken?.actor;
+    if (!isComplexHazard(actor)) return { joined: false, reason: "simple" };
+    if (!combat || typeof combat.createEmbeddedDocuments !== "function") return { joined: false, reason: "noCombat" };
+    const existing = listOf(combat.combatants).find((c) => c.tokenId === hazardToken.id);
+    if (existing) return { joined: false, combatantId: existing.id, reason: "already" };
+    const [created] = await combat.createEmbeddedDocuments("Combatant", [
+      { tokenId: hazardToken.id, actorId: actor.id, sceneId: combat.scene?.id ?? hazardToken.parent?.id, flags: { [MODULE_ID]: { [HAZARD_COMBATANT_FLAG]: true } } },
+    ]);
+    if (!created) return { joined: false, reason: "noCombat" };
+    await combat.rollInitiative([created.id], { skipDialog: true });
+    return { joined: true, combatantId: created.id };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2664: joining the hazard to the combat failed:`, err?.message ?? err);
+    return { joined: false, reason: "noCombat" };
+  }
+}
+
+/** The module combat on `scene` (flagged for a dungeon slot or an encounter), or null. */
+export function moduleCombatOn(scene, combats = globalThis.game?.combats) {
+  return listOf(combats).find((c) => c.scene?.id === scene?.id && (c.getFlag?.(MODULE_ID, "dungeonSlot") != null || c.getFlag?.(MODULE_ID, "encounterId") != null)) ?? null;
+}
+
+/** Removes the hazard's combatant (the token stays on the map). Never throws; true when one was removed. */
+export async function leaveHazard(combat, hazardToken) {
+  try {
+    const c = listOf(combat?.combatants).find((x) => x.tokenId === hazardToken?.id && isHazardCombatant(x));
+    if (!c) return false;
+    await c.delete();
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2664: removing the hazard from the combat failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Removes every hazard combatant of `combat` (combat end). Never throws. */
+export async function leaveAllHazards(combat) {
+  let n = 0;
+  for (const c of listOf(combat?.combatants).filter(isHazardCombatant)) {
+    try { await c.delete(); n += 1; } catch (err) { console.warn(`${MODULE_ID} | #2664: removing a hazard combatant failed:`, err?.message ?? err); }
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The routine table (data/hazard-routines.json): pinned by hazard name + routine descriptionHash, whole-or-nothing per row.
+
+export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature"]);
+const HASH_RE = /^[0-9a-f]{14}$/;
+const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+function rowProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["row must be an object"];
+  if (!nonEmpty(e.name)) p.push("name required");
+  if (!HASH_RE.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!nonEmpty(e.reviewer)) p.push("reviewer required");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, descriptionHash } equal to the row's own");
+  if (!Array.isArray(e.steps) || e.steps.length === 0) p.push("steps must be a non-empty array");
+  else e.steps.forEach((s, i) => {
+    if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
+  });
+  return p;
+}
+
+/** `{ entries, problems }`: a bad or duplicate row is dropped with a problem and the rest load. */
+export function validateRoutineTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const seen = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.name ? ` (${e.name})` : ""}`;
+    const bad = rowProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (seen.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    seen.add(pin);
+    entries.push(structuredClone(e));
+  });
+  return { entries, problems };
+}
+
+let TABLE = [];
+export const getRoutineTable = () => TABLE;
+export const setRoutineTable = (entries) => { TABLE = Array.isArray(entries) ? entries : []; };
+
+export async function loadRoutineTable() {
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/hazard-routines.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateRoutineTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #2664: skipping hazard routine ${problem}`);
+    TABLE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2664: hazard routine table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The routine row for `actor` (name plus the hash of its `system.details.routine` text), or null (a changed text matches nothing). */
+export function routineFor(actor, table = TABLE) {
+  const text = actor?.system?.details?.routine;
+  if (!text) return null;
+  const hash = descriptionHash(text);
+  return table.find((e) => e.name === actor.name && e.descriptionHash === hash) ?? null;
+}
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The creatures a step's `targets` names: live combatants that are not hazards. */
+export function routineTargets(combat, combatant, targets, { random = Math.random, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+  const live = listOf(combat?.combatants).filter((c) => c.id !== combatant.id && !isHazardCombatant(c) && !c.isDefeated && c.token);
+  if (targets === "allCreatures") return live;
+  if (targets === "adjacentCreatures") {
+    const reach = (a, b) => {
+      const ax = a.x / gridSize, ay = a.y / gridSize, bx = b.x / gridSize, by = b.y / gridSize;
+      const gap = (p, ps, q, qs) => Math.max(0, Math.max(p - (q + qs), q - (p + ps)));
+      return Math.max(gap(ax, a.width ?? 1, bx, b.width ?? 1), gap(ay, a.height ?? 1, by, b.height ?? 1)) <= 0.0001;
+    };
+    return live.filter((c) => reach(combatant.token, c.token));
+  }
+  if (targets === "oneRandomCreature") return live.length ? [live[Math.floor(random() * live.length)]] : [];
+  return [];
+}
+
+/** Runs a reviewed routine: each step triggers the hazard's own modelled action at its targets. Never throws; the number of triggers. */
+export async function runRoutine(combat, combatant, row, deps) {
+  let n = 0;
+  for (const step of row.steps) {
+    for (const target of routineTargets(combat, combatant, step.targets, deps)) {
+      try {
+        await deps.trigger(combatant.actor, { actor: target.actor, token: target.token?.object ?? target.token }, { hazardToken: combatant.token, scene: combat.scene, combat });
+        n += 1;
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #2664: ${combatant.name} routine step failed:`, err?.message ?? err);
+      }
+    }
+  }
+  return n;
+}
+
+/**
+ * The hazard's turn. A reviewed routine runs and the turn ends; otherwise a GM card carries the routine text and the turn is left to
+ * the GM to end, or ended at once when no GM is active (offline play). `deps = { trigger, whisper, gmActive, endTurn, table?, random? }`.
+ * Never throws.
+ */
+export async function hazardTurn(combat, combatant, deps) {
+  try {
+    const actor = combatant.actor;
+    const row = routineFor(actor, deps.table ?? TABLE);
+    if (row) {
+      await runRoutine(combat, combatant, row, deps);
+      await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);
+      await deps.endTurn();
+      return { ran: true };
+    }
+    const routine = actor?.system?.details?.routine;
+    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>The module does not model this routine: run it and end the hazard's turn.</p>`);
+    if (!deps.gmActive?.()) {
+      await deps.endTurn();
+      return { ran: false, reason: "noGm" };
+    }
+    return { ran: false, reason: "gmCard" };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2664: the hazard's turn failed:`, err?.message ?? err);
+    try { await deps.endTurn(); } catch { /* the turn flow must never stall on a hazard */ }
+    return { ran: false, reason: "error" };
+  }
+}
