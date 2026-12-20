@@ -47,8 +47,8 @@ Fixtures use live-shaped effect items (`system.duration.expiry`) beside the comp
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-slice.json` (the real items: No Quarter! (every distinct text), Reminder of Doom, Song of the Skies, Living Shields)
 
-- [ ] **Step 1:** From `~/pf2e-data/packs/pf2e/` read the items; record action count, `descriptionHash` per distinct text, creatures, the linked effect uuid and its rules and `duration`. Confirm both linked effects carry exactly the attack and damage `FlatModifier`s (+1 and +2 status) and expire `turn-start`, 1 round; if not, stop and message the planner. Add the real items to the slice fixture.
-- [ ] **Step 2: Commit** `test(#3044): the real No Quarter!, Reminder of Doom, Song of the Skies and Living Shields items`.
+- [x] **Step 1:** From `~/pf2e-data/packs/pf2e/` read the items; record action count, `descriptionHash` per distinct text, creatures, the linked effect uuid and its rules and `duration`. Confirm both linked effects carry exactly the attack and damage `FlatModifier`s (+1 and +2 status) and expire `turn-start`, 1 round; if not, stop and message the planner. Add the real items to the slice fixture.
+- [x] **Step 2: Commit** `test(#3044): the real No Quarter!, Reminder of Doom, Song of the Skies and Living Shields items`.
 
 ### Task 2: The `expiry` field and two entries
 
