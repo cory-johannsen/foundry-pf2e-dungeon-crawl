@@ -73,8 +73,8 @@
 **Interfaces:**
 - `startCombatEntry(scene, flagKey, flagValue, opts, deps)`: when `opts.noRewards === true`, awaits `markNoRewards(resolved)` before `startCombat` and strips `noRewards` from the options it forwards; a refused mark throws and no combat is started. Without the option the call is byte-for-byte today's.
 
-- [ ] **Step 1: Write the failing tests** (extend the file, keep the existing four): `noRewards: true` on a plain scene calls `setFlag` once before `startCombat` and forwards options without `noRewards`; on an `encounterScene` and on a dungeon-run scene the call rejects, no `setFlag`, `startCombat` NOT called; `noRewards: false` or absent sets nothing and forwards the options unchanged (`toHaveBeenCalledWith(scene, k, v, opts)` with the same object content).
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the file, PASS. **Commit** `feat(#3076): startCombat opts.noRewards flags a scratch scene`.
+- [x] **Step 1: Write the failing tests** (extend the file, keep the existing four): `noRewards: true` on a plain scene calls `setFlag` once before `startCombat` and forwards options without `noRewards`; on an `encounterScene` and on a dungeon-run scene the call rejects, no `setFlag`, `startCombat` NOT called; `noRewards: false` or absent sets nothing and forwards the options unchanged (`toHaveBeenCalledWith(scene, k, v, opts)` with the same object content).
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the file, PASS. **Commit** `feat(#3076): startCombat opts.noRewards flags a scratch scene`.
 
 ### Task 4: Gate and PR
 
