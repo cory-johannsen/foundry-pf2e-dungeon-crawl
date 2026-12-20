@@ -28,12 +28,12 @@ const entryNamed = (hash) => entries.find((e) => e.descriptionHash === hash);
 afterEach(() => setAllySingleTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 20 built texts and the 28 left-out texts, each hashed as recorded", () => {
-    expect(slice.entries).toHaveLength(20); // #3042: + Bodyguard's Defense and the two Activate Defenses texts
+  it("holds the 21 built texts and the 28 left-out texts, each hashed as recorded", () => {
+    expect(slice.entries).toHaveLength(21); // #1949: + Artificer's Command; #3042: + Bodyguard's Defense and the two Activate Defenses texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + 1;
     expect(counts).toEqual({
-      "Activate Defenses": 2, "Bodyguard's Defense": 1, "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
+      "Activate Defenses": 2, "Artificer's Command": 1, "Bodyguard's Defense": 1, "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
       "Plunderer's Command": 1, "Raise Defenses": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
     });
     expect(slice.leftOut).toHaveLength(28); // #3042: Mend Soul moved to the grab-save table; + the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration, Bond in Light and the Ninth Army Bodyguard's Defense
@@ -61,7 +61,7 @@ describe("the shipped table", () => {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
       expect(hits, f.actors.join()).toHaveLength(1);
       expect(allySingleEntryFor(f.item, entries)).toBe(hits[0]);
-      expect(hits[0].cost, f.actors.join()).toBe(f.item.system.actions.value);
+      expect(hits[0].cost, f.actors.join()).toBe(f.item.system.actions.value ?? 0); // #1949: a free action has actions.value null
       const changed = textOf(f).replace(/\b(gains?|regains?|orders?|bandage|praises|inspire|within|until|for|an|a)\b/, "XXX");
       expect(changed, f.actors.join()).not.toBe(textOf(f));
       expect(allySingleEntryFor(withText(f, changed), entries), f.actors.join()).toBeNull();
@@ -134,12 +134,12 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
       const t = plain(fixtureOf(e));
       if (e.rangeFeet === "reach") expect(t, e.key).toMatch(/within (?:its |their )?reach/);
       else if (e.rangeFeet === 5) expect(t, e.key).toMatch(/adjacent/);
-      else if (/Word of|Display/.test(e.name)) expect(t, e.key).toMatch(new RegExp(`within ${e.rangeFeet} feet`));
+      else if (/Word of|Display|Artificer/.test(e.name)) expect(t, e.key).toMatch(new RegExp(`within ${e.rangeFeet} feet`));
       else expect(["Words of Encouragement", "Bosun's Command", "Leader's Command", "Plunderer's Command", "Captain's Command"], `${e.key}: a text with no range of its own`).toContain(e.name);
     }
   });
   it("the target filters follow the text: a kobold, a minion, an undead target, any creature otherwise", () => {
-    const want = { "Inspiring Display": "kobold", "Sting of the Lash": "minion", "Damned Restoration": "undead" };
+    const want = { "Inspiring Display": "kobold", "Sting of the Lash": "minion", "Damned Restoration": "undead", "Artificer's Command": "construct" }; // #1949
     for (const e of entries) expect(e.targetFilter, e.key).toBe(want[e.name] ?? "creature");
   });
   it("each effect is the one its text links, and its duration, bonus and temp HP match", () => {
@@ -157,6 +157,7 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
       "Raise Defenses": { effect: "Effect: Raise Defenses", unit: "rounds", expiry: "turn-start" }, // #2270
       "Bodyguard's Defense": { effect: "Effect: Bodyguard's Defense", unit: "rounds", expiry: "turn-start" }, // #3042
       "Activate Defenses": { effect: "Effect: Activate Defenses", unit: "rounds", expiry: "turn-start" }, // #3042
+      "Artificer's Command": { effect: "Effect: Artificer's Command", unit: "rounds", expiry: "turn-start" }, // #1949
     };
     for (const e of entries) {
       const w = want[e.name];
@@ -294,5 +295,34 @@ describe("descriptorFromSingleEntry", () => {
     expect(d.params.choices.map((c) => c.key)).toEqual(["attack", "speed"]);
     const m = descriptorFromSingleEntry(entryNamed("18484f01ec6a75"));
     expect(m.params).toEqual({ rangeFeet: 5, targetFilter: "creature", heal: { formula: "5d8+20", includeSelf: false, ignoreImmunity: true }, immunityWindow: { seconds: 86400, appliesTo: "benefited" } });
+  });
+});
+
+describe("#1949: the lowerLevelThanSelf and perceivesUser filters", () => {
+  const artificer = () => structuredClone(raw.entries.find((e) => e.key === "ally-single|artificers-command"));
+  const problemsOf = (mutate) => { const e = artificer(); expect(e, "the Artificer's Command entry exists").toBeTruthy(); mutate(e); return validateAllySingleTable({ entries: [e] }).problems.join("\n"); };
+  it("the Artificer's Command entry validates (no extra keys on either filter) and against the JSON schema", () => {
+    expect(artificer()).toBeTruthy();
+    expect(problemsOf(() => {})).toBe("");
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
+  });
+  it("rejects an extra key on a new filter and any other filter type, and still accepts hears", () => {
+    expect(problemsOf((e) => { e.filters[0].value = 1; })).toMatch(/lowerLevelThanSelf/);
+    expect(problemsOf((e) => { e.filters[1].understand = true; })).toMatch(/perceivesUser/);
+    expect(problemsOf((e) => { e.filters.push({ type: "living" }); })).toMatch(/reviewed filter/);
+    expect(problemsOf((e) => { e.filters.push({ type: "hears", understand: false }); })).toBe("");
+  });
+  it("the JSON schema rejects the same shapes", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const mutated = (mutate) => { const t = structuredClone(raw); const e = t.entries.find((x) => x.key === "ally-single|artificers-command"); expect(e, "the Artificer's Command entry exists").toBeTruthy(); mutate(e); return validate(t); };
+    expect(mutated(() => {})).toBe(true);
+    expect(mutated((e) => { e.filters[0].value = 1; })).toBe(false);
+    expect(mutated((e) => { e.filters.push({ type: "living" }); })).toBe(false);
+  });
+  it("a changed text or name drops the entry; the real item matches it once", () => {
+    const f = slice.entries.find((x) => x.name === "Artificer's Command");
+    expect(allySingleEntryFor(f.item, entries)?.key).toBe("ally-single|artificers-command");
+    expect(allySingleEntryFor(withText(f, textOf(f).replace("lower than hers", "lower than his")), entries)).toBeNull();
   });
 });

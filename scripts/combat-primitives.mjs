@@ -2706,6 +2706,13 @@ export function circumstanceModifier(slug, label, value) {
   return new Modifier({ slug, label, modifier: value, type: "circumstance" });
 }
 
+/** #1949: a pf2e status Modifier for a one-roll attack bonus (I Am the Law!'s +2 status bonus), or null when the system class is unavailable. */
+export function statusModifier(slug, label, value) {
+  const Modifier = game.pf2e?.Modifier;
+  if (typeof Modifier !== "function" || !value) return null;
+  return new Modifier({ slug, label, modifier: value, type: "status" });
+}
+
 export function strikeTone(outcomes) {
   if (!outcomes.length) return "neutral";
   if (outcomes.every(isHitOutcome)) return "success";

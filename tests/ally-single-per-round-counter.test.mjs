@@ -67,6 +67,10 @@ function setup(item) {
   npc.actor.itemTypes.action = [item];
   npc.actor.items = [item];
   const ally = member("ally", 3, 1);
+  if (item.name === "Artificer's Command") { // #1949: one construct of lower level than hers
+    npc.actor.system.details = { level: { value: 11 }, languages: { value: ["common"] } };
+    ally.actor.system.traits.value = ["construct"];
+  }
   const combat = makeCombat(npc, [ally], { picks: [], actionsRemaining: 3, width: 24 });
   combat.turns = [npc, ally];
   combat.round = 1;
@@ -79,7 +83,7 @@ const nextRound = (combat) => { combat.round += 1; };
 describe("the per-round entries of the single-ally table (real items)", () => {
   it("are the Commands and Words the issue lists", () => {
     expect(PER_ROUND.map((f) => f.name).sort()).toEqual([
-      "Bosun's Command", "Captain's Command", "Leader's Command", "Plunderer's Command", "Raise Defenses",
+      "Artificer's Command", "Bosun's Command", "Captain's Command", "Leader's Command", "Plunderer's Command", "Raise Defenses",
       "Word of Caution", "Word of Caution", "Word of Caution", "Word of Caution", "Word of Heroism", "Word of Heroism",
     ]);
     for (const f of PER_ROUND) expect(allySingleEntryFor(f.item, entries), f.name).toBeTruthy();

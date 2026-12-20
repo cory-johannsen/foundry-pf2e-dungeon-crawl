@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects #3042 adds Bodyguard's Defense, Activate Defenses (the Clockwork Soldier's 8.7.2 text and the two clockwork vessels' older one) and the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration and Bond in Light; Mend Soul moved to the grab-save heldHeal table (its real item is in tests/fixtures/npc-self-ability-slice.json).",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Artificer's Command (#1949), Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects #3042 adds Bodyguard's Defense, Activate Defenses (the Clockwork Soldier's 8.7.2 text and the two clockwork vessels' older one) and the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration and Bond in Light; Mend Soul moved to the grab-save heldHeal table (its real item is in tests/fixtures/npc-self-ability-slice.json).",
  "entries": [
   {
    "pack": "pathfinder-npc-core",
@@ -740,6 +740,39 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The bodyguard grants an adjacent ally a +2 circumstance bonus to AC. This lasts until the start of the bodyguard's next turn or until the ally is no longer adjacent, whichever comes first.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bodyguard's Defense]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Artificer's Command",
+   "descriptionHash": "063ef904640999",
+   "actors": [
+    "Ulistul"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Artificer's Command",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr />\n<p><strong>Effect</strong> Ulistul directs one construct within 60 feet that can perceive her and has a level lower than hers, delivering helpful commands that improve its capabilities. The construct gains a +1 status bonus to attack rolls, damage rolls, and saving throws.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Artificer's Command]</p>"
      }
     }
    }
@@ -2099,6 +2132,33 @@
     ],
     "description": {
      "value": "<p>You gain a +2 circumstance bonus to AC.</p>"
+    }
+   }
+  },
+  {
+   "id": "FjcvJWPFwkyy5vEk",
+   "name": "Effect: Artificer's Command",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": [
+       "attack",
+       "saving-throw",
+       "damage"
+      ],
+      "type": "status",
+      "value": 1
+     }
+    ],
+    "description": {
+     "value": "<p>The creature gains a +1 status bonus to attack rolls, damage rolls, and saving throws.</p>"
     }
    }
   }

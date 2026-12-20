@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { allyMatchesBuffFilter, resolveAllyBuffTargets, computeNpcSelfEntries } from "../scripts/dungeon-combat.mjs";
 import { validateAllyAreaTable, setAllyAreaTable, descriptorFromEntry } from "../scripts/npc-ally-area-table.mjs";
+import { validateAllySingleTable, setAllySingleTable } from "../scripts/npc-ally-single-table.mjs"; // #1949
 
 // #1758: the new ally-area filters (hears, alignmentTrait, traitGroup, living) and the immunity window, in the
 // Foundry-touching half of the ally-buff path, against the real pf2e 8.7.2 items and effects.
@@ -297,5 +298,121 @@ describe("hasAuraEffect (#1946)", () => {
   });
   it("an effect of the same name without the aura flag (the compendium shape) does not match", () => {
     expect(allyMatchesBuffFilter(f, ally([{ name: "Effect: Inspiring Aura", type: "effect", system: { slug: "inspiring-aura" } }]), user)).toBe(false);
+  });
+});
+
+// #1949: Artificer's Command (Ulistul, level 11): "one construct within 60 feet that can perceive her and has a level lower than hers".
+// `lowerLevelThanSelf` is strict; `perceivesUser` follows PF2e's any-sense rule through the module's detection state (stateFor, scripts/stealth-detection.mjs):
+// a Deafened-only ally, a Blinded-only ally, a `hidden` one and one with no line of sight all perceive her; `unnoticed` / `undetected`, or Blinded AND Deafened, do not.
+describe("allyMatchesBuffFilter: lowerLevelThanSelf and perceivesUser (#1949)", () => {
+  const user = actorOf({ name: "ulistul", level: 11 });
+  const userC = { id: "ulistul", token: at(0, 0) };
+  // the live conditions collection iterates its values (Foundry's Collection), unlike a Map
+  const liveConditions = (...slugs) => { const m = new (class extends Map { *[Symbol.iterator]() { yield* this.values(); } })(); for (const s of slugs) m.set(s, { slug: s }); return m; };
+  const ctxFor = (flag, ally = { id: "c1", token: at(3, 0) }) => ({ combat: { getFlag: (_m, k) => (k === "detection" ? flag : undefined) }, combatant: userC, ally, gridSize: 100, gridDistanceFt: 5, rangeFeet: 60 });
+  const lower = (ally) => allyMatchesBuffFilter({ type: "lowerLevelThanSelf" }, ally, user);
+  const perceives = (ally, flag, c = ctxFor(flag)) => allyMatchesBuffFilter({ type: "perceivesUser" }, ally, user, c);
+  it("lowerLevelThanSelf is strict: a lower level passes, an equal or higher one fails, an unreadable level fails", () => {
+    expect(lower(actorOf({ level: 10 }))).toBe(true);
+    expect(lower(actorOf({ level: 11 }))).toBe(false);
+    expect(lower(actorOf({ level: 12 }))).toBe(false);
+    const noLevel = actorOf();
+    noLevel.system.details.level = undefined;
+    expect(lower(noLevel)).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "lowerLevelThanSelf" }, actorOf({ level: 1 }), { system: {} })).toBe(false);
+  });
+  it.each([["no detection flag", undefined], ["an empty matrix", {}], ["the live matrix without this pair", { pc: { c1: "unnoticed" } }]])("perceivesUser passes an ordinary ally (%s: the pair is observed)", (_n, flag) => {
+    expect(perceives(actorOf({ level: 5 }), flag)).toBe(true);
+  });
+  it("fails when the module's detection state of her for that ally is unnoticed or undetected, passes observed or hidden (an imprecise sense locates her)", () => {
+    expect(perceives(actorOf(), { ulistul: { c1: "unnoticed" } })).toBe(false);
+    expect(perceives(actorOf(), { ulistul: { c1: "undetected" } })).toBe(false);
+    expect(perceives(actorOf(), { ulistul: { c1: "hidden" } })).toBe(true);
+    expect(perceives(actorOf(), { ulistul: { c1: "observed" } })).toBe(true);
+  });
+  it("a Deafened-only ally and a Blinded-only ally still perceive her; one both Blinded and Deafened does not (plain and live-shaped conditions)", () => {
+    for (const make of [(...slugs) => slugs.map((slug) => ({ slug })), liveConditions]) {
+      expect(perceives(actorOf({ conditions: make("deafened") }))).toBe(true);
+      expect(perceives(actorOf({ conditions: make("blinded") }))).toBe(true);
+      expect(perceives(actorOf({ conditions: make("blinded", "deafened") }))).toBe(false);
+      expect(perceives(actorOf({ conditions: make("dazzled") }))).toBe(true);
+    }
+  });
+  it("does not need line of effect: a wall between her and the ally changes nothing", () => {
+    const wall = { c: [200, -500, 200, 500], move: 20, sight: 20, sound: 20, door: 0 }; // on a grid line, so it really blocks sight (a mid-cell wall blocks nothing)
+    const c = ctxFor(undefined);
+    c.combat.scene = { grid: { size: 100, distance: 5 }, walls: { contents: [wall] } };
+    expect(perceives(actorOf(), undefined, c)).toBe(true);
+  });
+  it("is false when the data is unreadable: no ctx, no ids, unreadable conditions, an unreadable detection state, a throwing flag read", () => {
+    expect(allyMatchesBuffFilter({ type: "perceivesUser" }, actorOf(), user)).toBe(false);
+    expect(perceives(actorOf(), undefined, { ...ctxFor(undefined), combatant: { token: at(0, 0) } })).toBe(false);
+    expect(perceives(actorOf(), undefined, ctxFor(undefined, { token: at(3, 0) }))).toBe(false);
+    expect(perceives({ ...actorOf(), conditions: null }, undefined)).toBe(false);
+    expect(perceives(actorOf(), { ulistul: { c1: "bogus" } })).toBe(false);
+    expect(perceives(actorOf(), undefined, { ...ctxFor(undefined), combat: { getFlag: () => { throw new Error("x"); } } })).toBe(false);
+  });
+});
+
+describe("Artificer's Command is offered to a lower-level construct that perceives her (#1949)", () => {
+  const ulistul = load("tests/fixtures/npc-ally-single-slice.json");
+  const hash = "063ef904640999";
+  const raw = load("data/npc-ally-single-effects.json");
+  const { entries: singleEntries } = validateAllySingleTable(raw);
+  beforeEach(() => {
+    setAllySingleTable(singleEntries);
+    for (const e of ulistul.effects) effectDocs[`Compendium.pf2e.bestiary-effects.Item.${e.id}`] = { slug: "effect-artificers-command", name: e.name, system: { rules: e.system.rules, duration: e.system.duration } };
+  });
+  afterEach(() => setAllySingleTable(null));
+  const item = (frequency) => {
+    const f = structuredClone(ulistul.entries.find((x) => x.descriptionHash === hash).item);
+    if (frequency !== undefined) f.system.frequency = frequency;
+    return { ...f, id: "ac1", uuid: "Actor.cmd.Item.ac1", slug: "artificers-command" };
+  };
+  const board = (others, { frequency, flag } = {}) => {
+    const actor = actorOf({ name: "ulistul", level: 11, items: [item(frequency)] });
+    const combatant = { id: "ulistul", name: "ulistul", actor, token: at(0, 0), isDefeated: false };
+    const flags = { detection: flag };
+    return { combat: { round: 1, scene: { grid: { size: 100, distance: 5 }, walls: { contents: [] } }, combatants: [combatant, ...others], getFlag: (_m, k) => flags[k] }, combatant };
+  };
+  const names = async (ctx, actions = 3) => (await computeNpcSelfEntries(ctx.combat, ctx.combatant, actions)).filter((e) => e.name === "Artificer's Command").map((e) => e.targetId);
+  it("the entry is in the shipped table, a free action, once per round, 60 feet, construct, with the two new filters", () => {
+    const e = singleEntries.find((x) => x.name === "Artificer's Command");
+    expect(e).toMatchObject({ key: "ally-single|artificers-command", descriptionHash: hash, cost: 0, rangeFeet: 60, targetFilter: "construct", oncePerRound: true, effectUuid: "Compendium.pf2e.bestiary-effects.Item.FjcvJWPFwkyy5vEk" });
+    expect(e.filters).toEqual([{ type: "lowerLevelThanSelf" }, { type: "perceivesUser" }]);
+    expect(e.fixture).toEqual({ name: e.name, cost: 0, descriptionHash: hash });
+  });
+  it("offers a lower-level construct within 60 feet, free (with no actions left too), and not an equal-level, a higher-level, a non-construct, a far one or an opponent", async () => {
+    const ctx = board([
+      mate("ok", 3, 0, { traits: ["construct"], level: 10 }), mate("equal", 3, 1, { traits: ["construct"], level: 11 }), mate("higher", 3, 2, { traits: ["construct"], level: 12 }),
+      mate("flesh", 4, 0, { traits: ["humanoid"], level: 3 }), mate("far", 20, 0, { traits: ["construct"], level: 3 }), mate("foe", 5, 0, { traits: ["construct"], level: 3, disposition: 1 }),
+    ]);
+    expect(await names(ctx)).toEqual(["ok"]);
+    expect(await names(ctx, 0)).toEqual(["ok"]);
+  });
+  it("a construct with no line of sight (a wall), a Deafened-only, a Blinded-only and a hidden one are still offered; undetected and Blinded-and-Deafened ones are not (the offer lists at most 3 allies, so the cases are split)", async () => {
+    const construct = (id, gx, extra = {}) => mate(id, gx, 0, { traits: ["construct"], level: 3, ...extra });
+    const wall = { contents: [{ c: [200, -500, 200, 500], move: 20, sight: 20, sound: 20, door: 0 }] };
+    const some = board([construct("walled", 3), construct("deaf", 4, { conditions: [{ slug: "deafened" }] }), construct("blind", 5, { conditions: [{ slug: "blinded" }] })]);
+    some.combat.scene.walls = wall;
+    expect((await names(some)).sort()).toEqual(["blind", "deaf", "walled"]);
+    const hidden = board([construct("hid", 3)], { flag: { ulistul: { hid: "hidden" } } });
+    expect(await names(hidden)).toEqual(["hid"]);
+    const none = board(
+      [construct("unseen", 3), construct("unnoticed", 4), construct("both", 5, { conditions: [{ slug: "blinded" }, { slug: "deafened" }] })],
+      { flag: { ulistul: { unseen: "undetected", unnoticed: "unnoticed" } } },
+    );
+    expect(await names(none)).toEqual([]);
+  });
+  it("once per round: spent for the round it is used in, offered again the next round (the module's one-round recharge, the live shape's counter ignored)", async () => {
+    const live = { max: 1, per: "round", value: 0 };
+    const ctx = board([mate("ok", 3, 0, { traits: ["construct"], level: 10 })], { frequency: live });
+    expect(await names(ctx)).toEqual(["ok"]);
+  });
+  it("a changed text drops the entry", async () => {
+    const ctx = board([mate("ok", 3, 0, { traits: ["construct"], level: 10 })]);
+    const it0 = ctx.combatant.actor.items[0];
+    it0.system.description = { value: it0.system.description.value.replace("lower than hers", "lower than his") };
+    expect(await names(ctx)).toEqual([]);
   });
 });

@@ -82,7 +82,7 @@ import { shouldClearReveal, clearGoDarkReveal } from "./go-dark-reveal.mjs";
 import { ANCHORITE_FLAG } from "./npc-ambush.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike } from "./flurry-of-blows-logic.mjs";
 import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
-import { canTargetState, hostileAwareness, stateFor, afterAttack } from "./stealth-detection.mjs";
+import { canTargetState, hostileAwareness, stateFor, afterAttack, DETECTION } from "./stealth-detection.mjs";
 import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 
@@ -1048,6 +1048,28 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       allyDeafened: allyActor?.conditions == null ? null : actorHasCondition(allyActor, "deafened"),
       allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
     });
+  }
+  // #1949: Artificer's Command, "a level lower than hers": strictly lower than the user's. Unreadable level -> false.
+  if (filter?.type === "lowerLevelThanSelf") {
+    const level = Number(allyActor?.system?.details?.level?.value ?? allyActor?.level);
+    const own = Number(actor?.system?.details?.level?.value ?? actor?.level);
+    return Number.isFinite(level) && Number.isFinite(own) && level < own;
+  }
+  // #1949: "can perceive her" is PF2e's any-sense rule (a precise or imprecise sense): no line of effect is needed (a hearing-only ally
+  // perceives), a Deafened-only or Blinded-only ally still perceives, one both Blinded and Deafened has no sense the module models, and
+  // the module's detection state of the user for that ally (stateFor, the matrix detectableOpponents reads; absent = observed) is
+  // unnoticed / undetected when it cannot. `observed` and `hidden` (located by an imprecise sense) pass. Unreadable data -> false.
+  if (filter?.type === "perceivesUser") {
+    try {
+      const userId = ctx?.combatant?.id;
+      const allyId = ctx?.ally?.id;
+      if (!userId || !allyId || allyActor?.conditions == null) return false;
+      const state = stateFor(ctx.combat?.getFlag?.(MODULE_ID, "detection"), userId, allyId);
+      if (state !== DETECTION.OBSERVED && state !== DETECTION.HIDDEN) return false; // unnoticed / undetected, or a value the module does not know
+      return !(actorHasCondition(allyActor, "blinded") && actorHasCondition(allyActor, "deafened"));
+    } catch {
+      return false;
+    }
   }
   if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   // #2270: the PF2e auditory trait (an auditory effect "has its effect only if the target can hear it"; Deafened: "immune to auditory effects"). Unreadable conditions -> false.

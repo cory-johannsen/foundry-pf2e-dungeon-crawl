@@ -240,6 +240,7 @@ const GROUPS = [
         "scripts/unleash-psyche.mjs", // #2845
         "scripts/word-of-advice.mjs", // #2831
         "scripts/consume-soul.mjs", // #2832
+        "scripts/ally-reaction-grants.mjs", // #1949
         "scripts/forced-strike.mjs", // #2835
         "scripts/combat-scoped-effect.mjs", // #2878
         "scripts/npc-ongoing-effects.mjs", // #2381

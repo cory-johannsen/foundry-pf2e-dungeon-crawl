@@ -101,10 +101,11 @@ describe("the audit tool and the golden (#3042)", () => {
       expect(isOwned(golden.abilityTickets[name])).toBe(true);
     }
   });
-  it("group B keeps only the abilities not yet decided: Bodyguard's Defense (the Ninth Army text) and I Am the Law! (#1949)", () => {
-    expect(UNMODELED_TARGET_GROUPS.B.abilities).toEqual(["Bodyguard's Defense", "I Am the Law!"]);
+  it("group B keeps only the ability not yet decided: Bodyguard's Defense (the Ninth Army text); I Am the Law! is modeled (#1949: the reaction-grant table)", () => {
+    expect(UNMODELED_TARGET_GROUPS.B.abilities).toEqual(["Bodyguard's Defense"]);
     expect(golden.abilityTickets["Bodyguard's Defense"]).toBe(1759);
-    expect(golden.abilityTickets["I Am the Law!"]).toBe(1759);
+    expect(golden.abilityTickets["I Am the Law!"]).toBe(1759); // the ticket echo stays with the ability (as Word of Advice's does); its row is handledElsewhere
+    expect(golden.rows.filter((r) => r.ability === "I Am the Law!").map((r) => [r.shape, r.handlers])).toEqual([["handledElsewhere", ["allyReactionGrant"]]]);
   });
   it("the modeled rows are offered or handled, the left-out rows stay unmodeledTarget", () => {
     const row = (creature, ability) => golden.rows.find((r) => r.creature === creature && r.ability === ability);

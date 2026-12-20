@@ -193,6 +193,15 @@
   "key": "ally-single|bodyguards-defense"
  },
  {
+  "name": "Artificer's Command",
+  "descriptionHash": "063ef904640999",
+  "actors": [
+   "Ulistul"
+  ],
+  "status": "accepted",
+  "key": "ally-single|artificers-command"
+ },
+ {
   "name": "Bound in Death",
   "descriptionHash": "03c20869fde253",
   "actors": [
