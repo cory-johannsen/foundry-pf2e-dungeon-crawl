@@ -1856,6 +1856,7 @@ graph LR
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
     scripts_spotlight_designation_mjs["spotlight-designation.mjs"]
+    scripts_stance_guard_mjs["stance-guard.mjs"]
     scripts_stat_block_firearm_mjs["stat-block-firearm.mjs"]
     scripts_steal_breath_mjs["steal-breath.mjs"]
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
@@ -3301,6 +3302,7 @@ graph LR
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
+  scripts_module_mjs --> scripts_stance_guard_mjs
   scripts_module_mjs --> scripts_turn_start_feat_trigger_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs
@@ -3845,6 +3847,7 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
+  scripts_stance_guard_mjs --> scripts_mountain_stance_mjs
   scripts_start_combat_entry_mjs --> scripts_dungeon_combat_mjs
   scripts_start_combat_entry_mjs --> scripts_scratch_rewards_mjs
   scripts_start_combat_entry_mjs --> scripts_scratch_hold_ai_mjs

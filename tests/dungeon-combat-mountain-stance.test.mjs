@@ -5,7 +5,7 @@ import { handleMountainStanceCard } from "../scripts/mountain-stance.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike } from "../scripts/flurry-of-blows-logic.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 
-// #2587: the AI is offered Mountain Stance only when unarmored and touching the ground; a player's card gets a note, never a block.
+// #2587: the AI is offered Mountain Stance only when unarmored and touching the ground; a player's stance effect is refused when it fails (stance-guard.mjs); the card notes an unreadable value.
 // Fixture: the real feat and effect from pf2e 8.7.2.
 const REAL = JSON.parse(readFileSync(new URL("./fixtures/mountain-stance-real.json", import.meta.url), "utf8"));
 const UUID = REAL.feat.system.selfEffect.uuid;
@@ -59,13 +59,14 @@ describe("handleMountainStanceCard (a player's feat card)", () => {
   const message = (slug = "mountain-stance") => ({ flags: { pf2e: { origin: { type: "feat", rollOptions: [`origin:item:slug:${slug}`] } } }, author: { isSelf: true }, speaker: { actor: "m" } });
   const feat = featItem();
   const deps = (actor) => ({ actorOf: () => actor, post: vi.fn(async () => {}) });
-  it("posts a note when the requirement fails or cannot be read, never blocks, and stays quiet when it holds", async () => {
-    for (const [a, expected] of [[monk({ worn: armor("heavy") }), "armor"], [monk({ token: null }), "could not be read"]]) {
-      const d = deps(a);
-      await handleMountainStanceCard(message(), d);
-      expect(d.post).toHaveBeenCalledTimes(1);
-      expect(d.post.mock.calls[0][0]).toContain(expected);
-    }
+  it("posts a note only when the requirement cannot be read (a failing one is refused by stance-guard.mjs), and stays quiet when it holds", async () => {
+    const unreadable = deps(monk({ token: null }));
+    await handleMountainStanceCard(message(), unreadable);
+    expect(unreadable.post).toHaveBeenCalledTimes(1);
+    expect(unreadable.post.mock.calls[0][0]).toContain("could not be read");
+    const armored = deps(monk({ worn: armor("heavy") }));
+    await handleMountainStanceCard(message(), armored);
+    expect(armored.post).not.toHaveBeenCalled();
     const ok = deps(monk());
     await handleMountainStanceCard(message(), ok);
     expect(ok.post).not.toHaveBeenCalled();

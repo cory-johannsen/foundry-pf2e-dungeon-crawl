@@ -1,8 +1,8 @@
 /**
  * #2587: what the system's `Stance: Mountain Stance` effect lacks (pf2e 8.7.2 gives the falling-stone Strike, +4 item AC, Dexterity cap 0,
  * -5 Speed and +2 against Shove and Trip). Added here, never by editing or copying the system's rules:
- *  - the feat's requirement "You are unarmored and touching the ground": the AI is offered the stance only when it holds; a player's card gets a
- *    note, never a block; a value that cannot be read gives `ok: null` (offered, with a note);
+ *  - the feat's requirement "You are unarmored and touching the ground": the AI is offered the stance only when it holds; a player's stance
+ *    effect is refused when it fails (stance-guard.mjs, #2587 live), and the card gets a note when a value cannot be read (`ok: null`: allowed);
  *  - the +2 circumstance bonus "against Reposition and other forced movement": a separate module effect on the Monk, added when the stance effect
  *    appears and removed when it goes (Reposition is checked against Fortitude DC; the module's own push/pull saves carry the `forced-movement`
  *    roll option, see area-move.mjs).
@@ -129,8 +129,7 @@ export function isMountainStanceCard(message) {
 }
 
 /**
- * The createChatMessage hook body for a player's Mountain Stance card: a note (never a block) when "unarmored and touching the ground" fails or
- * could not be read. Runs on the card's author's client only. `deps`: actorOf(message) -> actor, post(html).
+ * The createChatMessage hook body for a player's Mountain Stance card: a note when "unarmored and touching the ground" could not be read. Runs on the card's author's client only. `deps`: actorOf(message) -> actor, post(html).
  */
 export async function handleMountainStanceCard(message, { actorOf, post }) {
   try {
@@ -139,8 +138,9 @@ export async function handleMountainStanceCard(message, { actorOf, post }) {
     if (!actor) return;
     const feat = (actor.itemTypes?.feat ?? []).find((i) => slugOf(i) === MOUNTAIN_STANCE_FEAT_SLUG);
     if (feat && !isMountainStance(feat)) return;
-    const note = mountainStanceNote(mountainStanceRequirement(actor, tokenDocOf(actor)));
-    if (note) await post(`<p>${note}.</p>`);
+    // A failing requirement is refused when the effect is created (stance-guard.mjs, which whispers why); only an unreadable one is noted here.
+    const req = mountainStanceRequirement(actor, tokenDocOf(actor));
+    if (req.ok === null) await post(`<p>${mountainStanceNote(req)}.</p>`);
   } catch (err) {
     console.error(`${MODULE_ID} | #2587: the Mountain Stance card note failed:`, err?.message ?? err);
   }
