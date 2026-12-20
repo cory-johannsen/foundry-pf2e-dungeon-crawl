@@ -1,11 +1,11 @@
 {
-  "autoCount": 125,
+  "autoCount": 126,
   "reportOnlyCount": 78,
-  "notOfferedCount": 166,
+  "notOfferedCount": 165,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 45,
+    "override": 46,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -231,7 +231,7 @@
       "blockUnparsed": 31,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
-      "notOffered": 159,
+      "notOffered": 158,
       "openEndedEffect": 1,
       "randomTable": 1,
       "targetFilter": 1
