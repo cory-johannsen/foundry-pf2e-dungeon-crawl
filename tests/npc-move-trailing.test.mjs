@@ -15,7 +15,7 @@ describe('applyGrabOnHit (#1038)', () => {
     const mover = { id: 'n1' };
     const result = await applyGrabOnHit(combat, mover, target, outcome, plan, { recordGrab: record });
     expect(target.actor.increaseCondition).toHaveBeenCalledWith('grabbed');
-    expect(record).toHaveBeenCalledWith(combat, mover, target, { expiresOnGrabberTurn: true, escapeDc: 20 });
+    expect(record).toHaveBeenCalledWith(combat, mover, target, { expiresOnGrabberTurn: true, escapeDc: 20, condition: 'grabbed' });
     expect(result.grabbed).toBe(true);
     expect(result.note).toContain('Escape DC 20');
   });

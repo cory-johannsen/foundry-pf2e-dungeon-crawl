@@ -130,6 +130,7 @@ import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
 import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
 import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
+import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
@@ -8126,6 +8127,7 @@ async function buildPendingAgentTurn(combat, timer) {
     opponents,
     readyActions,
     riders: riderFor(combatant.actor), // #2790
+    grabHolds: grabHoldsOf(combat, combatant), // #1917: what each Grab limb holds
     readySpells: [...readySpells, ...readyVariableCostSpells],
     gridDistanceFt,
     readyAreaSpells,
@@ -11969,12 +11971,12 @@ async function applyBaseManeuverOutcome(slug, combat, combatant, target, outcome
   } else if (slug === "grapple") {
     if (outcome === "criticalSuccess") {
       await target.actor.increaseCondition("restrained");
-      await recordGrab(combat, combatant, target);
+      await recordGrab(combat, combatant, target, { condition: "restrained" });
       return "target is Restrained";
     }
     if (outcome === "success") {
       await target.actor.increaseCondition("grabbed");
-      await recordGrab(combat, combatant, target);
+      await recordGrab(combat, combatant, target, { condition: "grabbed" });
       return "target is Grabbed";
     }
   } else if (slug === "disarm") {

@@ -273,13 +273,13 @@ describe("the hold ends: the release sweep through the registered deleteItem han
     expect(airEffects(v.actor)).toHaveLength(0);
     expect(v.actor.getCondition("blinded")).toBeNull();
   });
-  it("KNOWN LIMIT (plan mismatch, reported on #2371): a grabber's death only forgets the grab record (clearGrabsInvolving, no condition change), so the victim keeps Grabbed and the effects stay until the condition goes", async () => {
+  it("a grabber's death releases the hold (#1917): the victim loses Grabbed and the whileGrabbed effects end with it", async () => {
     const { v, w } = await smothered();
     await clearGrabsInvolving(w.combat, w.npc.id);
     await tick();
-    expect(v.actor.getCondition("grabbed")).toBeTruthy();
-    expect(blindEffects(v.actor)).toHaveLength(1);
-    expect(airEffects(v.actor)).toHaveLength(1);
+    expect(v.actor.getCondition("grabbed")).toBeNull();
+    expect(blindEffects(v.actor)).toHaveLength(0);
+    expect(airEffects(v.actor)).toHaveLength(0);
   });
   it("an escape that removes the Grabbed condition by hand ends them the same way", async () => {
     const { v } = await smothered();

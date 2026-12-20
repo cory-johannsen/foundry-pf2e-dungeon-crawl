@@ -53,44 +53,44 @@ Type branches: free limb versus occupied limb; same target versus different; lim
 
 **Interfaces:** `endHold(combat, grabberId, entry, { restoreCaptive?, removeCondition? }) -> Promise<boolean>` (true when the entry was ended; never throws); `recordGrab(..., { condition })`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live combat's grab store after a real Grab and the captive's conditions (Off-Guard/Immobilized behaviour on removal); list every `recordGrab` caller; paste on #1917.
-- [ ] **Step 2: Write the failing tests** (live-shaped store and condition items beside the compendium shape): Review Focus lines 2 and 3; a legacy entry with no `condition` releases both slugs as today. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/grab-release.test.mjs tests/grab*.test.mjs tests/dungeon-strike-riders*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#1917: one release helper for a grab hold`).
+- [x] **Step 1 (live gate, read-only):** print a live combat's grab store after a real Grab and the captive's conditions (Off-Guard/Immobilized behaviour on removal); list every `recordGrab` caller; paste on #1917. (skipped: live gate, left to the ops-verifier; the code-side caller list was done in Step 0)
+- [x] **Step 2: Write the failing tests** (live-shaped store and condition items beside the compendium shape): Review Focus lines 2 and 3; a legacy entry with no `condition` releases both slugs as today. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/grab-release.test.mjs tests/grab*.test.mjs tests/dungeon-strike-riders*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#1917: one release helper for a grab hold`).
 
 ### Task 2: The limb rule
 
 **Files:** Modify `scripts/dungeon-strike-riders.mjs` (`storeGrab` limb rule, `resolveGrabRider` passes `single: false, holdsByLimb: true`, `recordGrab` accepts `holdsByLimb`). Test: `tests/grab-second-creature.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus lines 1, 2 and 4 plus: re-grabbing the same target refreshes round and keeps the carry block; a Grapple-action grab replaces only limb-less holds; a replaced creature in a carry block has `settleCarry` run once. FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/grab-second-creature.test.mjs tests/grab*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#1917: a hold belongs to a limb`).
+- [x] **Step 1: Write the failing tests:** Review Focus lines 1, 2 and 4 plus: re-grabbing the same target refreshes round and keeps the carry block; a Grapple-action grab replaces only limb-less holds; a replaced creature in a carry block has `settleCarry` run once. FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/grab-second-creature.test.mjs tests/grab*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#1917: a hold belongs to a limb`).
 
 ### Task 3: Release on defeat
 
 **Files:** Modify `scripts/dungeon-strike-riders.mjs` (`clearGrabsInvolving` ends a defeated grabber's captives through `endHold`; a defeated target's own entry is record-only; `handleGrabConditionRemoved` passes `removeCondition: false`). Test: `tests/grab-defeat-release.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus line 5 (a defeated grabber releases every captive's condition unless another grabber holds it; a defeated captive is just dropped; an externally removed condition clears the record without touching conditions; Constrict still reads the list). FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/grab-defeat-release.test.mjs tests/grab*.test.mjs tests/constrict*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#1917: a defeated grabber releases its captives`).
+- [x] **Step 1: Write the failing tests:** Review Focus line 5 (a defeated grabber releases every captive's condition unless another grabber holds it; a defeated captive is just dropped; an externally removed condition clears the record without touching conditions; Constrict still reads the list). FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/grab-defeat-release.test.mjs tests/grab*.test.mjs tests/constrict*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#1917: a defeated grabber releases its captives`).
 
 ### Task 4: AI candidates and card text
 
 **Files:** Modify the Grab Strike candidate builder (Step 1 names the file: `agent-candidates.mjs` or the strike-candidate assembly) and the strike card text; **call-through lines only** in `dungeon-combat.mjs`. Test: `tests/grab-second-creature-ai.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** find where the Grab Strike candidates are built and how the captive's name can reach the summary; paste on #1917.
-- [ ] **Step 2: Write the failing tests:** the summary says "releases <captive>" when the limb is occupied by a different creature; a free Grab limb is preferred; no change for a creature holding nothing. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/grab-second-creature-ai.test.mjs tests/agent-candidates*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#1917: the AI knows what a Grab releases`).
+- [x] **Step 1 (live gate, read-only):** find where the Grab Strike candidates are built and how the captive's name can reach the summary; paste on #1917.
+- [x] **Step 2: Write the failing tests:** the summary says "releases <captive>" when the limb is occupied by a different creature; a free Grab limb is preferred; no change for a creature holding nothing. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/grab-second-creature-ai.test.mjs tests/agent-candidates*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#1917: the AI knows what a Grab releases`).
 
 ### Task 5: Wiring and live check
 
 **Files:** Test `tests/grab-second-creature-wiring.test.mjs`; `docs/architecture.md` only if imports changed (`update-architecture-docs`).
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-4 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file or import expected.
-- [ ] **Step 6 (live, verification):** a creature with two Grab limbs grabs two PCs (both Grabbed); a third Grab with an occupied limb releases that captive and its Grabbed; kill the grabber and both lose Grabbed. Note results on the ticket. **Step 7: Commit** (`#1917: wire the grab release`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-4 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file or import expected.
+- [x] **Step 6 (live, verification):** a creature with two Grab limbs grabs two PCs (both Grabbed); a third Grab with an occupied limb releases that captive and its Grabbed; kill the grabber and both lose Grabbed. Note results on the ticket. **Step 7: Commit** (`#1917: wire the grab release`). (skipped: live gate, left to the ops-verifier)
 
 ---
 
