@@ -1655,6 +1655,7 @@ graph LR
     scripts_blood_target_mjs["blood-target.mjs"]
     scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
+    scripts_brand_of_impenitent_mjs["brand-of-impenitent.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
     scripts_breath_multi_damage_mjs["breath-multi-damage.mjs"]
@@ -2003,6 +2004,7 @@ graph LR
     scripts_submerged_regions_mjs["submerged-regions.mjs"]
     scripts_summon_derive_mjs["summon-derive.mjs"]
     scripts_surgical_wound_mjs["surgical-wound.mjs"]
+    scripts_suspend_soul_mjs["suspend-soul.mjs"]
     scripts_sustained_effects_dialog_mjs["sustained-effects-dialog.mjs"]
     scripts_sustained_effects_mjs["sustained-effects.mjs"]
     scripts_sustaining_steel_mjs["sustaining-steel.mjs"]
@@ -2250,6 +2252,9 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_placement_mjs
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_bond_lifecycle_mjs --> scripts_share_life_mjs
+  scripts_brand_of_impenitent_mjs --> scripts_combat_primitives_mjs
+  scripts_brand_of_impenitent_mjs --> scripts_suspend_soul_mjs
+  scripts_brand_of_impenitent_mjs --> scripts_npc_skill_reactions_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_called_shot_mjs --> scripts_firearm_state_mjs
@@ -2391,6 +2396,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ended_by_mjs
+  scripts_combat_leaves_3_mjs --> scripts_suspend_soul_mjs
   scripts_combat_leaves_3_mjs --> scripts_light_of_avarice_mjs
   scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
@@ -2921,6 +2927,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_blood_engorged_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_riders_mjs
+  scripts_dungeon_combat_mjs --> scripts_suspend_soul_mjs
+  scripts_dungeon_combat_mjs --> scripts_brand_of_impenitent_mjs
   scripts_dungeon_combat_mjs --> scripts_swarming_bites_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
@@ -3605,6 +3613,8 @@ graph LR
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
   scripts_module_mjs --> scripts_isolating_lash_mjs
+  scripts_module_mjs --> scripts_suspend_soul_mjs
+  scripts_module_mjs --> scripts_brand_of_impenitent_mjs
   scripts_module_mjs --> scripts_curse_hooks_mjs
   scripts_module_mjs --> scripts_cursed_healing_mjs
   scripts_module_mjs --> scripts_opkherab_grab_mjs
@@ -4149,6 +4159,8 @@ graph LR
   scripts_submerged_regions_mjs --> scripts_terrain_mjs
   scripts_submerged_regions_mjs --> scripts_save_outcome_effects_mjs
   scripts_submerged_regions_mjs --> scripts_npc_ability_parse_mjs
+  scripts_suspend_soul_mjs --> scripts_npc_prose_table_mjs
+  scripts_suspend_soul_mjs --> scripts_combat_primitives_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_sustained_effects_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_agent_seat_mjs
   scripts_sustaining_steel_mjs --> scripts_npc_prose_table_mjs
