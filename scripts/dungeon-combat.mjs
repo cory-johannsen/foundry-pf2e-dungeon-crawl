@@ -8174,7 +8174,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withTechnologyControl(withCompulsion(withForcedStrike(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant, turnState, readyActions, allies), combat, combatant), combat, combatant); // #2340, #2353: Retch joins; #2835: the forced Strike
   const takeoff = takeoffFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining, targets: rawOpponents }); // #2917: the take-off Fly that sets up a Powerful Dive
-  const allCandidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -8213,7 +8213,7 @@ async function buildPendingAgentTurn(combat, timer) {
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
     takeoff, // #2917
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
-  const candidates = withThrallOrders(allCandidates, combat, combatant); // #2965: a spectral thrall does not obey obviously self-destructive orders
+  const offeredCandidates = withThrallOrders(candidates, combat, combatant); // #2965: a spectral thrall does not obey obviously self-destructive orders
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -8221,10 +8221,10 @@ async function buildPendingAgentTurn(combat, timer) {
       self,
       opponents,
       allies,
-      candidates,
+      candidates: offeredCandidates,
       roundNumber: combat.round,
     }),
-    candidates,
+    candidates: offeredCandidates,
     maneuverVocabulary,
     featVocabulary,
     npcAbilityVocabulary,
