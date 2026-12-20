@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { validateOngoingTable, setOngoingTable, ongoingOf, ongoingCompulsionOf, ongoingEntryFor } from "../scripts/npc-ongoing-effects.mjs";
 import { ongoingEntries, executeOngoing, ONGOING_FAMILY, linePlacements } from "../scripts/npc-ongoing-execute.mjs";
-import { onAttackedByAnyone, runTurnEnd, handleOngoingAttack } from "../scripts/ongoing-schedule.mjs";
+import { onAttacked, onAttackedByAnyone, runTurnEnd, handleOngoingAttack } from "../scripts/ongoing-schedule.mjs";
 import { combatantAllies } from "../scripts/combat-primitives.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { board, MODULE_ID, ongoingItem } from "./helpers/ongoing-fixture.mjs";
@@ -112,6 +112,7 @@ describe.each([[false], [true]])("applying it (live shape %s)", (live) => {
     expect(ongoingCompulsionOf(b.combat, "t1", TABLE, 1000)).toMatchObject({ sourceCombatantId: "src", abilityName: "Spray Pollen", compulsion: { kind: "moveToward" } });
     expect(r.text).toMatch(/Spray Pollen: t1 (fails|critically fails) the Will DC 20 save \(Fascinated \(unlimited duration\); a new save at the end of each of its turns/);
     expect(r.gmNote).toMatch(/hostile action/);
+    expect(b.calls.effects.at(-1).opts.description).toMatch(/A new Will DC 20 save is allowed at the end of each of its turns/); // the effect's own text names the repeat
   });
   it("the recharge is not read (the text has none), and the use spends no frequency", async () => {
     const b = board({ ability: "creeper-spray", live });
@@ -152,6 +153,13 @@ describe.each([[false], [true]])("a hostile action against the creature or its a
       expect(b.byId("t1").actor.getCondition("fascinated")).toBeNull();
       expect(d.calls.posts.join()).toMatch(/Spray Pollen on .*ends \(the creature was attacked\)/);
     }
+  });
+  it("the creeper's own-attack rule leaves an anyone rule to onAttackedByAnyone (no double handling): onAttacked alone frees nothing", async () => {
+    const b = await sprayed("failure", { live, targets });
+    const d = depsFor(b);
+    await onAttacked(b.combat, b.byId("t1"), "src", d.deps);
+    expect(b.effectsOn("t1")).toHaveLength(1);
+    expect(d.calls.posts).toEqual([]);
   });
   it("ends it when an ally of the creature is attacked; an attack on the creeper's own side does not", async () => {
     const b = await sprayed("failure", { live, targets });
