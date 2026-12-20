@@ -42,7 +42,7 @@ const sluggify = (text) => String(text ?? "").toLowerCase().replace(/['\u2019]/g
  * The actor's feat (or action) a stance effect came from: the effect's origin item (the embedded feat itself, or its slug looked up on the
  * actor when the origin is a compendium document), else the feat named by the effect's own slug (`stance-<feat slug>`). Null when none.
  */
-export function stanceFeatOf(actor, effect, originOf) {
+function stanceFeatOf(actor, effect, originOf) {
   const owned = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])];
   const uuid = originUuidOf(effect);
   const origin = uuid ? originOf(uuid) : null;
