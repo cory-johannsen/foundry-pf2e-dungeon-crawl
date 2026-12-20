@@ -25,6 +25,7 @@ function setup({ aura = true, configs = [liveConfig()], outcome = "success", map
     setUserTarget: vi.fn(async (t) => { calls.push(["target", t]); return restore; }),
     suppressDialogs: vi.fn(async (run) => { calls.push(["dialogs-off"]); try { return await run(); } finally { calls.push(["dialogs-on"]); } }),
     outcomeOf: vi.fn(() => outcome),
+    reactToAttack: vi.fn(async ({ outcome: o }) => ({ outcome: o, turnedBy: null })), // #2919
     applyDamage: vi.fn(async (a) => { calls.push(["apply", a.outcome]); }),
     distanceFeet: vi.fn(() => distance),
   };
@@ -135,5 +136,46 @@ describe("executeElementalBlast: everything is re-derived from the live actor (f
     const s = setup({ configs: [schemaConfig({ element: "air" })] });
     const r = await executeElementalBlast(s.combat, s.attacker, cand({ element: "air", damageType: "slashing" }), s.deps);
     expect(r.performed).toBe(true);
+  });
+});
+
+describe("executeElementalBlast: the AC-bonus reactions after the roll (#2919)", () => {
+  it("calls reactToAttack once, after the attack and before the damage, with the rolled outcome, melee and damage type", async () => {
+    const s = setup();
+    await executeElementalBlast(s.combat, s.attacker, cand(), s.deps);
+    expect(s.deps.reactToAttack).toHaveBeenCalledTimes(1);
+    expect(s.deps.reactToAttack.mock.calls[0][0]).toMatchObject({ combat: s.combat, combatant: s.attacker, target: s.target, outcome: "success", melee: false, damageType: "fire" });
+    expect(s.deps.reactToAttack.mock.invocationCallOrder[0]).toBeGreaterThan(s.blast.attack.mock.invocationCallOrder[0]);
+    expect(s.deps.reactToAttack.mock.invocationCallOrder[0]).toBeLessThan(s.blast.damage.mock.invocationCallOrder[0]);
+  });
+  it("a hit turned into a miss rolls and applies no damage, and the card names the reaction", async () => {
+    const s = setup();
+    s.deps.reactToAttack = vi.fn(async () => ({ outcome: "failure", turnedBy: "Wing Deflection" }));
+    const r = await executeElementalBlast(s.combat, s.attacker, cand(), s.deps);
+    expect(s.blast.damage).not.toHaveBeenCalled();
+    expect(s.deps.applyDamage).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ performed: true, attacks: 1, tone: "failure" });
+    expect(r.text).toMatch(/a miss \(turned by Wing Deflection\)\.$/);
+  });
+  it("an unturned hit deals the same damage", async () => {
+    const s = setup({ outcome: "criticalSuccess" });
+    const r = await executeElementalBlast(s.combat, s.attacker, cand(), s.deps);
+    expect(s.blast.damage.mock.calls[0][0].outcome).toBe("criticalSuccess");
+    expect(r.text).toMatch(/a critical hit, 9 fire damage\./);
+  });
+  it("a failing or garbage reaction answer never blocks the blast", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const react of [async () => { throw new Error("boom"); }, async () => null, async () => ({ outcome: "nonsense" })]) {
+      const s = setup();
+      s.deps.reactToAttack = vi.fn(react);
+      const r = await executeElementalBlast(s.combat, s.attacker, cand(), s.deps);
+      expect(s.deps.applyDamage).toHaveBeenCalledTimes(1);
+      expect(r.text).not.toMatch(/turned by/);
+    }
+  });
+  it("a miss is not offered to the reactions' card text twice: a rolled miss stays a plain miss", async () => {
+    const s = setup({ outcome: "failure" });
+    const r = await executeElementalBlast(s.combat, s.attacker, cand(), s.deps);
+    expect(r.text).toMatch(/a miss\.$/);
   });
 });
