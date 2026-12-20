@@ -262,6 +262,7 @@ const GROUPS = [
         "scripts/npc-move-save-execute.mjs", // #2380
         "scripts/npc-powerful-dive.mjs", // #2397
         "scripts/npc-powerful-dive-execute.mjs", // #2397
+        "scripts/flyer-takeoff.mjs", // #2917
         "scripts/npc-ability-gates.mjs", // #2970
         "scripts/npc-degree-effect-item.mjs", // #2449
         "scripts/npc-flames-gates.mjs", // #2346

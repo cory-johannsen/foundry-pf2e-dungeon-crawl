@@ -753,6 +753,14 @@ Regions behaves exactly as before; generated dungeons do not place any.
   trigger a walk-over trap.
 - Reach, range and templates stay 2-D; the AI report notes when a flyer is
   elevated.
+- **AI flyers take off to dive (#2917).** A grounded AI creature with a fly Speed (at least 20 ft, since climbing counts as
+  difficult terrain) and a reviewed Powerful Dive (the Wyvern, Bloom Wyvern, Bloodwing, Minognos-Ushad) is offered a one-action
+  "Take off": the PF2e Fly action, straight up to 10 ft in its own square. It is offered only when a dive can follow the same turn:
+  at least 3 actions left and a legal dive (20 ft forward, 10 ft down, an enemy its size or smaller) to at least one enemy. It is
+  not offered to a flyer that is already airborne, is held, holds a creature (moving ends the grab) or is immobilized, or whose
+  take-off square is within reach of an enemy that could react to it (Fly has the move trait, so it would draw a Reactive Strike).
+  The creature stays at 10 ft until a later land move lowers it; the module has no fall rule for a flyer that ends its turn
+  airborne. There is no general-purpose Fly action for the AI yet.
 
 #### Hazard reactions fired by an event (#2311)
 

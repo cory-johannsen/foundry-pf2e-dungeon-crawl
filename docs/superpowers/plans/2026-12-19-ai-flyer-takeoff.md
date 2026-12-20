@@ -50,26 +50,26 @@ Type branches: grounded versus airborne; fly Speed versus none; dive entry versu
 
 **Interfaces:** `takeoffOffered({ grounded, hasFlySpeed, hasDiveEntry, actionsRemaining, diveLegalFromAir }) -> boolean`; `takeoffCandidate({ id: "fly:takeoff", type: "stride", posture: "takeoff", targetId: null, cost: 1, summary: "Take off (fly to 10 ft) to dive" })`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live grounded Wyvern's token elevation, speeds, Powerful Dive hash and the dive planner's answer with a hypothetical `startElevation` 10 (via a read-only call of `planNpcMove` with the new option once added, or by reading `divePlanProblem` directly); paste on #2917.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 plus the spec's testing list (live-shaped elevation and speeds beside the compendium shape). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/flyer-takeoff.test.mjs tests/npc-powerful-dive-wiring.test.mjs tests/agent-candidates*.test.mjs tests/plan-npc-move*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2917: offer a take-off Fly before a dive`).
+- [x] **Step 1 (live gate, read-only):** print a live grounded Wyvern's token elevation, speeds, Powerful Dive hash and the dive planner's answer with a hypothetical `startElevation` 10 (via a read-only call of `planNpcMove` with the new option once added, or by reading `divePlanProblem` directly); paste on #2917.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 plus the spec's testing list (live-shaped elevation and speeds beside the compendium shape). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/flyer-takeoff.test.mjs tests/npc-powerful-dive-wiring.test.mjs tests/agent-candidates*.test.mjs tests/plan-npc-move*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2917: offer a take-off Fly before a dive`).
 
 ### Task 2: Executing the take-off
 
 **Files:** Modify `scripts/dungeon-combat.mjs` (**one call-through** in the `stride` branch ~16172: `posture === "takeoff"` runs `takeOff(combatant)`), `scripts/flyer-takeoff.mjs` (`takeOff(combatant, deps) -> Promise<{ performed, text }>`; deps default to `setMoverElevation`), `scripts/agent-action-display.mjs` only if the card text needs a case. Test: `tests/flyer-takeoff-execution.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (elevation 10 written once, same square, one action; already airborne writes nothing and spends nothing; after take-off the dive candidate is offered and `divePlanProblem` sees start elevation 10; a failed token write reports and spends no action). FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/flyer-takeoff-execution.test.mjs tests/npc-powerful-dive*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2917: execute the take-off`).
+- [x] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (elevation 10 written once, same square, one action; already airborne writes nothing and spends nothing; after take-off the dive candidate is offered and `divePlanProblem` sees start elevation 10; a failed token write reports and spends no action). FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/flyer-takeoff-execution.test.mjs tests/npc-powerful-dive*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2917: execute the take-off`).
 
 ### Task 3: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/flyer-takeoff-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a grounded Wyvern with 3 actions and a PC in dive range takes off (token at 10 ft, same square) then dives (Powerful Dive and its Grab or Prone); with 2 actions it only moves on land. Note results on the ticket. **Step 7: Commit** (`#2917: wire the take-off`).
 
 ---
