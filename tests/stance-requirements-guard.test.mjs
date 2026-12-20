@@ -105,6 +105,19 @@ describe("a failing Requirement refuses the stance", () => {
     expect(result).toBe("refused");
     expect(post.mock.calls[0][0]).toMatch(/^<p>Bullet Dancer Stance needs you unarmored and wielding a simple firearm or simple combination weapon, but you are wearing armor, so/);
   });
+  it("an origin that is only an index entry (name, no description) resolves to the actor's action by its slug", async () => {
+    const bullet = featOf("bullet-dancer-stance");
+    const a = actorWith({ feats: [bullet], worn: chain, weapons: [weapon("hand-cannon")] });
+    const { result } = await enter(a, effectFor(bullet), { originOf: () => ({ name: "Bullet Dancer Stance" }) });
+    expect(result).toBe("refused");
+  });
+  it("an effect with no origin is matched to the feat by its own slug (stance-<feat slug>)", async () => {
+    const crane = featOf("crane-stance");
+    const a = actorWith({ feats: [crane], worn: chain });
+    const eff = effectFor(crane);
+    eff.system.context = {};
+    expect((await enter(a, eff)).result).toBe("refused");
+  });
   it("Dueling Dance (Fighter) and (Swashbuckler) each refuse under their own name and requirement", async () => {
     for (const [slug, name, need] of [["dueling-dance-fighter", "Dueling Dance (Fighter)", "holding nothing else in your hands"], ["dueling-dance-swashbuckler", "Dueling Dance (Swashbuckler)", "with your other hand or hands free"]]) {
       const feat = featOf(slug);
@@ -178,6 +191,19 @@ describe("a stance whose Requirement holds, is unchecked, or cannot be read is e
 });
 
 describe("Mountain Stance behaves as before, through its table row", () => {
+  it("with no Mountain feat on the actor the effect slug still applies its row", async () => {
+    const mountain = featOf("mountain-stance");
+    const a = actorWith({ feats: [], worn: chain });
+    expect((await enter(a, effectFor(mountain))).result).toBe("refused");
+  });
+  it("an unreadable token is allowed and the guard posts nothing (the card note is the card handler's)", async () => {
+    const mountain = featOf("mountain-stance");
+    const a = actorWith({ feats: [mountain] });
+    a.getActiveTokens = () => [];
+    const { result, post } = await enter(a, effectFor(mountain));
+    expect(result).toBe("none");
+    expect(post).not.toHaveBeenCalled();
+  });
   it("refused in armor with its own wording and the grounded half", async () => {
     const mountain = featOf("mountain-stance");
     const a = actorWith({ feats: [mountain], worn: chain, elevation: 0 });

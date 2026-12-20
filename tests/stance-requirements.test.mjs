@@ -185,6 +185,26 @@ describe("onlyWielding / handsFree", () => {
   });
 });
 
+describe("mutation-found gaps", () => {
+  it("a shield in itemTypes that is not held (no heldShield property) does not count", () => {
+    const a = actor(); delete a.heldShield; a.itemTypes.shield = [liveShield({ carryType: "worn", handsHeld: 0 })];
+    expect(ok([{ predicate: "wieldingShield" }], a)).toBe(false);
+    a.itemTypes.shield = [liveShield()];
+    expect(ok([{ predicate: "wieldingShield" }], a)).toBe(true);
+  });
+  it("traits are ALL required", () => {
+    const w = liveWeapon({ slug: "x", group: "sword", traits: ["monk"] });
+    expect(ok([{ predicate: "wieldingWeapon", traits: ["monk", "parry"] }], actor({ weapons: [w] }))).toBe(false);
+    expect(ok([{ predicate: "wieldingWeapon", traits: ["monk"] }], actor({ weapons: [w] }))).toBe(true);
+  });
+  it("onlyWielding: holding only a shield is not wielding only a weapon", () => {
+    expect(ok([{ predicate: "onlyWielding", hands: 1 }], actor({ shield: liveShield() }))).toBe(false);
+  });
+  it("a weapon with handsHeld set but carryType not held is not held", () => {
+    expect(ok([{ predicate: "wieldingWeapon", kind: "melee" }], actor({ weapons: [liveWeapon({ slug: "longsword", carryType: "worn", handsHeld: 1 })] }))).toBe(false);
+  });
+});
+
 describe("notCondition / notTrait", () => {
   it("notCondition reads the actor's conditions", () => {
     const P = [{ predicate: "notCondition", condition: "fatigued" }];
@@ -261,6 +281,7 @@ describe("validateStanceRequirementTable", () => {
     expect(bad((e) => { e.surprise = true; }).entries).toHaveLength(0);
     expect(bad((e) => { e.requires = [{ predicate: "handsFree", min: 0 }]; }).entries).toHaveLength(0);
     expect(bad((e) => { e.requires = [{ predicate: "wieldingWeapon", kind: "thrown" }]; }).entries).toHaveLength(0);
+    expect(bad((e) => { e.requires = [{ predicate: "wieldingWeapon", count: 3 }]; }).entries).toHaveLength(0);
     expect(bad((e) => { e.requires = [{ predicate: "wieldingWeapon", alternatives: [{ count: 2 }] }]; }).entries).toHaveLength(0);
     const dup = good(); dup.entries.push({ ...dup.entries[0] });
     expect(validateStanceRequirementTable(dup).entries).toHaveLength(1);
