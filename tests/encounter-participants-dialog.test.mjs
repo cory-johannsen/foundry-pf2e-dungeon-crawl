@@ -104,9 +104,9 @@ describe("encounterResult / canGenerate / default result", () => {
       sel.startsWith("input[name^=\"participant-\"]") ? checkedIds.map((value) => ({ value })) : [],
   });
   it("adds participants when members are given and none when they are not", () => {
-    expect(encounterResult(rootWith([ID(0), ID(1)]), scene, [], MEMBERS).participants).toEqual([ID(0), ID(1)]);
-    expect(encounterResult(rootWith([ID(0), ID(1), ID(2), ID(3)]), scene, [], MEMBERS).participants).toBeNull();
-    expect(encounterResult(rootWith([]), scene, [], MEMBERS).participants).toEqual([]);
+    expect(encounterResult(rootWith([ID(0), ID(1)]), scene, [], {}, MEMBERS).participants).toEqual([ID(0), ID(1)]);
+    expect(encounterResult(rootWith([ID(0), ID(1), ID(2), ID(3)]), scene, [], {}, MEMBERS).participants).toBeNull();
+    expect(encounterResult(rootWith([]), scene, [], {}, MEMBERS).participants).toEqual([]);
     expect(encounterResult(rootWith([ID(0)]), scene)).not.toHaveProperty("participants");
   });
   it("canGenerate also needs participants unless told they are fine", () => {
@@ -121,7 +121,7 @@ describe("encounterResult / canGenerate / default result", () => {
 describe("the strings", () => {
   it("every PF2EDC.Encounter participants string the code reads is in lang/en.json", async () => {
     const { readFileSync } = await import("node:fs");
-    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    const lang = JSON.parse(readFileSync("lang/en.json", "utf8"));
     for (const k of ["ParticipantsTitle", "ParticipantsHint", "NoParticipants"]) {
       expect(typeof lang[`PF2EDC.Encounter.${k}`]).toBe("string");
       expect(lang[`PF2EDC.Encounter.${k}`].length).toBeGreaterThan(10);
