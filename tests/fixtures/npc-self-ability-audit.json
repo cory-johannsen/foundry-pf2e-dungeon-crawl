@@ -103,7 +103,7 @@
         "creatureCount": 4,
         "shape": "unmodeledTarget",
         "blockedBy": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out",
-        "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider"
+        "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider; adjacent to a helpless or unconscious creature or a creature that died in the past hour, it heals 8 and deals the creature 2d10+13 bludgeoning damage; the corpse half fits (no age limit beyond the hour, 8 HP), but the damage lands on a living helpless or unconscious victim, which the corpse table cannot apply, and a helpless or unconscious living creature is not a corpse, so the completeness rule leaves the whole text out"
       },
       {
         "ability": "Gleaming Armor",
@@ -2301,7 +2301,7 @@
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
     },
     "Feast": {
-      "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider"
+      "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider; adjacent to a helpless or unconscious creature or a creature that died in the past hour, it heals 8 and deals the creature 2d10+13 bludgeoning damage; the corpse half fits (no age limit beyond the hour, 8 HP), but the damage lands on a living helpless or unconscious victim, which the corpse table cannot apply, and a helpless or unconscious living creature is not a corpse, so the completeness rule leaves the whole text out"
     },
     "Feed": 1688,
     "Feed on Magic": {
@@ -6663,7 +6663,8 @@
       "family": null,
       "summary": null,
       "shape": "notSelfBuff",
-      "blockedBy": null
+      "blockedBy": "adjacent to a helpless or unconscious creature or a creature that died in the past hour, it heals 8 and deals the creature 2d10+13 bludgeoning damage; the corpse half fits (no age limit beyond the hour, 8 HP), but the damage lands on a living helpless or unconscious victim, which the corpse table cannot apply, and a helpless or unconscious living creature is not a corpse, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Glurorchaes (7-8)",

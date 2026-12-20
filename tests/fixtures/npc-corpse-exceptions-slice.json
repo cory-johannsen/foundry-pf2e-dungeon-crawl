@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the left-out ones). #3041: Skaveling, Kanker, Ghast Cultist and Yurgak are accepted; `effects` holds the real bestiary-effects item Yurgak's Consume Flesh links to (Effect: Consume Flesh, +1 status to skill checks, 1 minute). #3045: Carrion Eater (Riftweasel) is accepted; Feast (three texts), Soak Cap, Subsume, Soul Gorge and Soul Lock are left out.",
+ "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the left-out ones). #3041: Skaveling, Kanker, Ghast Cultist and Yurgak are accepted; `effects` holds the real bestiary-effects item Yurgak's Consume Flesh links to (Effect: Consume Flesh, +1 status to skill checks, 1 minute). #3045: Carrion Eater (Riftweasel) is accepted; Feast (four texts: the three zombie horses and the Enduring Zombie Hulk), Soak Cap, Subsume, Soul Gorge and Soul Lock are left out.",
  "entries": [
   {
    "name": "Consume Organ",
@@ -523,6 +523,36 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The zombie warhorse Strikes with its jaws against an adjacent living creature or a creature that has died in the past hour. On a success, the zombie warhorse can feast upon the creature's flesh to heal itself. This restores @Damage[2d6[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Feast",
+   "role": "leftOut",
+   "descriptionHash": "113363828f726e",
+   "actors": [
+    "Enduring Zombie Hulk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the enduring zombie hulk is adjacent to a helpless or @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} creature, or a deceased creature that died in the past hour, the zombie hulk can feast upon its flesh to heal itself. This restores @Damage[8[healing]] Hit Points to the zombie hulk and deals the creature @Damage[(2d10+13)[bludgeoning]] damage.</p>"
      }
     }
    }

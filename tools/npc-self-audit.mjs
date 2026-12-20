@@ -260,7 +260,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Consume Flesh": Object.freeze({ neverOffered: LEFT_OUT_CORPSE_ABILITIES.find((x) => x.actor === "Canker Cultist").reason }),
   // #3142: Body Shield (Favored Thrall) is reviewed and never offered; the reason is the ally-area table's LEFT_OUT row (one source of truth).
   "Body Shield": Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === "Body Shield").reason }),
-  // #3045: group E1's never-offered abilities (Carrion Eater is modeled): one reason per ability, a text's own reasons joined (Feast has three).
+  // #3045: group E1's never-offered abilities (Carrion Eater is modeled): one reason per ability, a text's own reasons joined (Feast has four: the three zombie horses and the Enduring Zombie Hulk, whose row is notSelfBuff).
   ...Object.fromEntries(UNMODELED_TARGET_GROUPS.E1.abilities.map((name) => [name, Object.freeze({ neverOffered: [...new Set(LEFT_OUT_CORPSE_ABILITIES.filter((x) => x.name === name).map((x) => x.reason))].join("; ") })])),
 });
 
@@ -511,7 +511,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
   }
   const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable);
   // #3041, #3045: a row whose text is the reviewed never-offered one says why instead of the generic blocker (a changed text drops the mark).
-  const never = shape === "requirementPredicate" || shape === "unmodeledTarget" ? neverOfferedRecord(entry.actor, entry.name, descriptionHash(entry.item?.system?.description?.value)) : null;
+  const never = shape === "requirementPredicate" || shape === "unmodeledTarget" || shape === "notSelfBuff" ? neverOfferedRecord(entry.actor, entry.name, descriptionHash(entry.item?.system?.description?.value)) : null;
   if (never) return { ...base, family: null, summary: null, shape, blockedBy: never.reason, correctlyNeverOffered: true };
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }

@@ -75,7 +75,7 @@ describe("matching real items", () => {
   });
   it("lists the two left-out abilities (Leng Ghoul, Canker Cultist) with reasons, matching real slice items (#3041: the other three are modeled)", () => {
     expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => `${x.name}|${x.actor}`).sort()).toEqual(["Absorb Memories|Leng Ghoul", "Consume Flesh|Canker Cultist",
-      "Feast|Zombie Horse", "Feast|Zombie Riding Horse", "Feast|Zombie Warhorse", "Soak Cap|Brensen Firecask", "Soul Gorge|Soul Glutton", "Soul Lock|Cacodaemon", "Subsume|Tyrroicese"]); // #3045: + the seven unmodeled-target texts
+      "Feast|Enduring Zombie Hulk", "Feast|Zombie Horse", "Feast|Zombie Riding Horse", "Feast|Zombie Warhorse", "Soak Cap|Brensen Firecask", "Soul Gorge|Soul Glutton", "Soul Lock|Cacodaemon", "Subsume|Tyrroicese"]); // #3045: + the eight unmodeled-target texts
     for (const x of LEFT_OUT_CORPSE_ABILITIES) {
       expect(x.reason.length).toBeGreaterThan(10);
       expect(slice.entries.some((f) => f.role === "leftOut" && f.descriptionHash === x.descriptionHash && f.name === x.name), x.actor).toBe(true);

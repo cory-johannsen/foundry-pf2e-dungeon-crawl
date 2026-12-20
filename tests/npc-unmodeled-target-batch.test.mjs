@@ -9,6 +9,7 @@ import { setCorpseTable, validateCorpseTable, corpseEntryFor, LEFT_OUT_CORPSE_AB
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
 import { auditRow, buildAudit, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from "../tools/npc-self-audit.mjs";
+import { opponent, withConditions } from "./helpers/npc-strike-fixture.mjs";
 import { installNine, corpseWorld, corpseToken, record, realItemSource, SELF_SLICE, CORPSE_SLICE, CORPSE_TABLE, MODULE_ID } from "./helpers/requirement-nine-fixture.mjs";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -21,6 +22,7 @@ afterEach(() => { setCorpseTable(null); vi.restoreAllMocks(); });
 const NEVER = [
   ["Zombie Horse", "Feast"], ["Zombie Riding Horse", "Feast"], ["Zombie Warhorse", "Feast"],
   ["Brensen Firecask", "Soak Cap"], ["Tyrroicese", "Subsume"], ["Soul Glutton", "Soul Gorge"], ["Cacodaemon", "Soul Lock"],
+  ["Enduring Zombie Hulk", "Feast"], // the eighth: heals 8 AND deals 2d10+13 to the victim; its audit shape is notSelfBuff
 ];
 const asItem = (src, desc = src.system.description.value) => ({ type: "action", name: src.name, system: { ...src.system, description: { value: desc } } });
 
@@ -94,7 +96,7 @@ describe.each([[false], [true]])("Carrion Eater through the real turn (live shap
 });
 
 describe("the never-offered texts", () => {
-  it("LEFT_OUT_CORPSE_ABILITIES lists the seven new rows, each with a reason and the real item's hash, beside the two older ones", () => {
+  it("LEFT_OUT_CORPSE_ABILITIES lists the eight new rows, each with a reason and the real item's hash, beside the two older ones", () => {
     const rows = LEFT_OUT_CORPSE_ABILITIES.map((x) => `${x.name}|${x.actor}`).sort();
     expect(rows).toEqual([...NEVER.map(([a, n]) => `${n}|${a}`), "Absorb Memories|Leng Ghoul", "Consume Flesh|Canker Cultist"].sort());
     for (const [actor, name] of NEVER) {
@@ -122,6 +124,28 @@ describe("the never-offered texts", () => {
   });
 });
 
+describe("the Enduring Zombie Hulk's Feast: the reviewed reason", () => {
+  const x = LEFT_OUT_CORPSE_ABILITIES.find((r) => r.actor === "Enduring Zombie Hulk");
+  it("pins the real hash and says why: damage to the victim, living helpless or unconscious victims, no corpse-only reading", () => {
+    expect(x).toMatchObject({ name: "Feast", descriptionHash: "113363828f726e" });
+    expect(descriptionHash(realItemSource("Enduring Zombie Hulk", "Feast").system.description.value)).toBe("113363828f726e");
+    expect(x.reason).toMatch(/2d10\+13/);
+    expect(x.reason).toMatch(/helpless|unconscious/);
+    expect(x.reason).not.toMatch(/Zombie Horse|jaws/);
+  });
+  describe.each([[false], [true]])("through the real turn (live shape %s)", (live) => {
+    it("is not offered next to a living unconscious victim, with or without a fresh corpse beside it", async () => {
+      const foe = opponent("victim", 2, 1, { hp: 30 });
+      withConditions(foe, ["unconscious"]);
+      for (const corpses of [[], [corpseToken("c", 1, 2, record(10_000 - 10))]]) {
+        const w = corpseWorld({ actorName: "Enduring Zombie Hulk", abilityName: "Feast", slug: "feast", corpses, live, foes: [foe] });
+        if (live) liveShape(w);
+        expect(await offers(w, "Feast")).toEqual([]);
+      }
+    });
+  });
+});
+
 describe("the golden audit", () => {
   const row = (creature, ability) => golden.rows.find((r) => r.creature === creature && r.ability === ability);
   it("Carrion Eater is offered and out of the unmodeledTarget groups", () => {
@@ -133,7 +157,7 @@ describe("the golden audit", () => {
   it.each(NEVER)("%s: %s is recorded correctly never offered with its own reason", (actor, name) => {
     const r = row(actor, name);
     const x = LEFT_OUT_CORPSE_ABILITIES.find((y) => y.actor === actor && y.name === name);
-    expect(r).toMatchObject({ family: null, shape: "unmodeledTarget", blockedBy: x.reason, correctlyNeverOffered: true });
+    expect(r).toMatchObject({ family: null, shape: actor === "Enduring Zombie Hulk" ? "notSelfBuff" : "unmodeledTarget", blockedBy: x.reason, correctlyNeverOffered: true });
     expect(auditRow(SELF_SLICE.find((e) => e.actor === actor && e.name === name), [], null)).toMatchObject({ correctlyNeverOffered: true });
   });
   it("the five abilities carry a neverOffered reason, not a ticket", () => {
@@ -144,9 +168,11 @@ describe("the golden audit", () => {
       for (const x of LEFT_OUT_CORPSE_ABILITIES.filter((y) => y.name === name)) expect(golden.abilityTickets[name].neverOffered, `${name}: ${x.actor}`).toContain(x.reason);
     }
   });
-  it("the Enduring Zombie Hulk's Feast (a fourth text, notSelfBuff) is untouched", () => {
-    expect(row("Enduring Zombie Hulk", "Feast")).toMatchObject({ family: null, shape: "notSelfBuff" });
-    expect(row("Enduring Zombie Hulk", "Feast").correctlyNeverOffered).toBeUndefined();
+  it("the Enduring Zombie Hulk's Feast (a fourth text, notSelfBuff) is recorded never offered, and Feast's ticket joins all four reasons", () => {
+    expect(row("Enduring Zombie Hulk", "Feast")).toMatchObject({ family: null, shape: "notSelfBuff", correctlyNeverOffered: true });
+    expect(golden.rows.filter((r) => r.ability === "Feast" && r.correctlyNeverOffered)).toHaveLength(4);
+    for (const x of LEFT_OUT_CORPSE_ABILITIES.filter((y) => y.name === "Feast")) expect(golden.abilityTickets.Feast.neverOffered, x.actor).toContain(x.reason);
+    expect(LEFT_OUT_CORPSE_ABILITIES.filter((y) => y.name === "Feast")).toHaveLength(4);
   });
 });
 

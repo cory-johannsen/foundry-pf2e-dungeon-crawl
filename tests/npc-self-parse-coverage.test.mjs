@@ -544,7 +544,7 @@ describe('npc corpse-family exceptions (#1685)', () => {
   });
 
   it('the two left-out corpse abilities (Leng Ghoul, Canker Cultist) stay not offered, are listed with reasons and are recorded never offered (#1685, #3041)', () => {
-    expect(LEFT_OUT_CORPSE_ABILITIES).toHaveLength(9); // #3041: Yurgak, Kanker and Ghast Cultist are modeled; #3045: + Feast x3, Soak Cap, Subsume, Soul Gorge, Soul Lock
+    expect(LEFT_OUT_CORPSE_ABILITIES).toHaveLength(10); // #3041: Yurgak, Kanker and Ghast Cultist are modeled; #3045: + Feast x4, Soak Cap, Subsume, Soul Gorge, Soul Lock
     for (const x of LEFT_OUT_CORPSE_ABILITIES) {
       const row = rowOf(x.actor, x.name);
       expect(row, x.actor).toBeDefined();
