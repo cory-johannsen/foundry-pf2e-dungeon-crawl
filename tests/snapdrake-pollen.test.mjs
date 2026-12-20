@@ -173,3 +173,15 @@ describe.skipIf(data.missing)("the cone is offered through the real vocabulary a
     expect(computeReadyNpcAbilities(later, m, []).readyAreaAbilities).toHaveLength(1);
   });
 });
+
+describe("the save-override validator's exposure effects (#2764)", () => {
+  const raw = () => JSON.parse(readFileSync(new URL("../data/npc-save-overrides.json", import.meta.url), "utf8"));
+  const problemsOf = (mutate) => { const t = raw(); const row = t.entries.find((e) => e.name === "Spray Pollen"); mutate(row); return validateSaveOverridesTable(t).problems.join(" | "); };
+  it("accepts the shipped rows and rejects a none degree with effects, empty effects, another kind, and a bad basicPassFail", () => {
+    expect(validateSaveOverridesTable(raw()).problems).toEqual([]);
+    expect(problemsOf((r) => { r.descriptor.degrees.failure.none = true; })).toMatch(/needs a degree that is not none/);
+    expect(problemsOf((r) => { r.descriptor.degrees.failure.effects = []; })).toMatch(/non-empty array/);
+    expect(problemsOf((r) => { r.descriptor.degrees.failure.effects[0].kind = "damage"; })).toMatch(/must be \{ kind: "expose"/);
+    expect(problemsOf((r) => { r.descriptor.basicPassFail = false; })).toMatch(/basicPassFail/);
+  });
+});
