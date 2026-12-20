@@ -401,6 +401,16 @@ usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Mo
 not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
 the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
 
+### Stances a player enters (#2587)
+
+The system's "apply effect" button on a stance's card only creates the stance's effect. The module adds what the **Stance** trait
+asks for: entering a stance ends any other stance you are in, entering the stance you are already in leaves the first effect and
+removes the new one (no second copy), and **Mountain Stance** is refused while you wear armor (explorer's clothing, bracers of armor,
+bands of force and mage armor count as unarmored) or are off the ground (token elevation above 0, or flying or swimming); a whisper
+says why and any stance you were in stays. If the armor or the elevation cannot be read, the stance is allowed and the card says to
+check by hand. Not covered: the Requirements of other stances (Crane Stance's unarmored and the like), and a stance effect dragged
+onto a sheet by hand (it carries neither the stance trait nor an origin feat, so the module cannot tell it is a stance).
+
 ### Taljjae: Change Characters and Second Act (#2130)
 
 An AI Taljjae (the seven personas and the plain Taljjae, Monsters of Myth, level 18) can use **Change Characters** (1 action, stance,

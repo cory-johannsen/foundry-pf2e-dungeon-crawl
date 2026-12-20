@@ -12,6 +12,7 @@ import { registerFreshProduceHooks } from "./fresh-produce-feat.mjs"; // #2170
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
+import { handleStanceEffectCreated } from "./stance-guard.mjs"; // #2587
 import { emitTurnStart } from "./turn-start-feat-trigger.mjs"; // #2166
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
@@ -1773,6 +1774,8 @@ Hooks.on("deleteItem", (item) => handleMaelstromFlowEffectDeleted(item));
 
 /** #2587: the Mountain Stance effect appearing or going adds or removes its +2 companion (Reposition and forced movement); a player's card gets the requirement note. */
 Hooks.on("createItem", (item) => handleMountainStanceEffectChange(item));
+/** #2587: a stance a player enters ends the other stance, a repeat entry makes no second copy, Mountain Stance is refused in armor (the creating user's client acts). */
+Hooks.on("createItem", (item, _options, userId) => handleStanceEffectCreated(item, userId));
 Hooks.on("deleteItem", (item) => handleMountainStanceEffectChange(item));
 Hooks.on("createChatMessage", (message) => handleMountainStanceCard(message, {
   actorOf: (m) => game.actors?.get?.(m.speaker?.actor) ?? null,
