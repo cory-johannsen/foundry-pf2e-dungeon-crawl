@@ -9,8 +9,9 @@
 import { kineticState } from "./kinetic-state.mjs";
 import { featGatingTraits } from "./combat-leaves.mjs";
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
-import { blastEntries, readyConfigs, dtValue, damageTypeStanding, rankBlasts, defaultMakeBlast } from "./elemental-blast.mjs";
-import { combineConfigs, isReviewedTwoElementInfusion, TWO_ELEMENT_INFUSION_SLUG } from "./two-element-infusion.mjs";
+import { blastEntries, readyConfigs, dtValue, damageTypeStanding, rankBlasts, defaultMakeBlast, liveDeps, combatantById, OUTCOME_TEXT } from "./elemental-blast.mjs";
+import { combineConfigs, splitTotal, splitFormula, isReviewedTwoElementInfusion, TWO_ELEMENT_INFUSION_SLUG } from "./two-element-infusion.mjs";
+import { withModuleRoll } from "./module-roll-marker.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2169:`;
@@ -148,6 +149,142 @@ export function blastVocabulary(actor, opponents, turnState, gridDistanceFt, dep
     };
   } catch (err) {
     console.warn(`${TAG} the blast vocabulary failed; offering none:`, err?.message ?? err);
+    return none;
+  }
+}
+
+const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
+
+/** A multi-instance `DamageRoll` of `formula` (numeric parts, so evaluating is deterministic); the class is found by name in `CONFIG.Dice.rolls`, as bond-lifecycle.mjs does. */
+async function defaultMakeRoll(formula) {
+  const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
+  if (!DamageRollClass) throw new Error("DamageRoll is unavailable");
+  const roll = new DamageRollClass(formula);
+  await roll.evaluate();
+  return roll;
+}
+
+/** Posts the combined roll to chat (the instances and their types show on the card). Failing to post never fails the blast. */
+async function defaultPostRoll(roll, flavor, combatant) {
+  try {
+    await roll.toMessage?.({ flavor, speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: combatant?.actor, token: combatant?.token }) });
+  } catch (err) {
+    console.warn(`${TAG} posting the combined damage roll failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * The free action. The pending record itself is set by the turn-state transition (applyCandidateToTurnState); this verifies the
+ * feat is still the reviewed one and the actor still has the aura and two elements (else `performed: false`, nothing recorded) and
+ * returns the action line. Never throws.
+ */
+export async function executeTwoElementInfusion(combat, combatant, candidate, deps = {}) {
+  const none = { performed: false, attacks: 0 };
+  try {
+    const actor = combatant?.actor;
+    if (!actor || actor.type !== "character") return none;
+    const item = reviewedInfusionItem(actor);
+    const state = kineticState(actor);
+    if (!item || !state.auraActive || state.elements.length < 2) return none;
+    return { performed: true, attacks: 0, tone: "success", text: `${item.name}: ${combatant.name}'s next action, if an Elemental Blast, combines two of their elements.` };
+  } catch (err) {
+    console.warn(`${TAG} the infusion failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/**
+ * The combined blast. Rolls the attack and ONE base damage through the system's class (the larger-die element's config; the base amount,
+ * outcome `success` always, since the system's critical roll is already doubled), splits that total into two parts (the odd-total
+ * choice is `candidate.oddHigher`), doubles each part on a critical hit, and applies one multi-instance roll with a type per part
+ * through the same damage seam as the single blast. Returns `{ performed, attacks, text, tone }`; `performed: false` (nothing rolled)
+ * spends no action, so the pending infusion is kept. Never throws.
+ * `deps` = executeElementalBlast's, plus `makeRoll(formula) -> evaluated roll` and `postRoll(roll, flavor, combatant)`.
+ */
+export async function executeTwoElementBlast(combat, combatant, candidate, deps = {}) {
+  const none = { performed: false, attacks: 0 };
+  try {
+    const d = { makeRoll: defaultMakeRoll, postRoll: defaultPostRoll, ...liveDeps(deps), ...deps };
+    const actor = combatant?.actor;
+    if (!actor || actor.type !== "character" || !kineticState(actor).auraActive || !reviewedInfusionItem(actor)) return none;
+    const [elA, elB] = Array.isArray(candidate?.elements) ? candidate.elements : [];
+    const [tA, tB] = Array.isArray(candidate?.damageTypes) ? candidate.damageTypes : [];
+    if (!elA || !elB || elA === elB || !tA || !tB) return none;
+    const target = combatantById(combat, candidate?.targetId);
+    const token = target?.token?.object ?? null;
+    if (!target || !token) return none;
+    const blast = d.makeBlast(actor);
+    const configs = readyConfigs(blast);
+    const has = (c, t) => (Array.isArray(c.damageTypes) ? c.damageTypes : []).map(dtValue).includes(t);
+    const a = configs.find((c) => c.element === elA && has(c, tA));
+    const b = configs.find((c) => c.element === elB && has(c, tB));
+    if (!a || !b) return none;
+    const combined = combineConfigs(a, b);
+    const dist = Number(d.distanceFeet(combat, combatant, target));
+    const reach = Number(combat?.scene?.grid?.distance) > 0 ? Number(combat.scene.grid.distance) : 5;
+    if (!Number.isFinite(dist) || (candidate.melee ? dist > reach : !(combined.rangeMax !== null && dist <= combined.rangeMax))) return none;
+    const melee = candidate.melee === true;
+    const mapIncreases = Math.min(2, Math.max(0, Number(d.mapIncrement(combat, combatant)) || 0));
+    // The attack and the base damage use the config with the larger die: "the highest range and damage die among the two elements".
+    const usesA = combined.damageConfig === a;
+    const base = { element: usesA ? elA : elB, damageType: usesA ? tA : tB, melee };
+    const types = [tA, tB];
+    return await withModuleRoll(async () => {
+      const restore = await d.setUserTarget(token);
+      try {
+        let rolled;
+        try {
+          rolled = await d.suppressDialogs(() => blast.attack({ ...base, mapIncreases }));
+        } catch (err) {
+          console.warn(`${TAG} the combined blast attack failed:`, err?.message ?? err);
+          return none;
+        }
+        if (rolled === null || rolled === undefined) return none;
+        const rolledOutcome = d.outcomeOf(rolled);
+        // #2919 (when merged, liveDeps carries it): the AC-bonus reactions after the roll, before damage. Never blocks the blast.
+        let reacted = null;
+        if (typeof d.reactToAttack === "function") {
+          try { reacted = await d.reactToAttack({ combat, combatant, target, outcome: rolledOutcome, melee, damageType: base.damageType }); } catch (err) { console.warn(`${TAG} the blast's reaction check failed:`, err?.message ?? err); }
+        }
+        const outcome = OUTCOMES.has(reacted?.outcome) ? reacted.outcome : rolledOutcome;
+        const turnedBy = outcome !== rolledOutcome ? (reacted?.turnedBy ?? "a reaction") : null;
+        const hit = outcome === "success" || outcome === "criticalSuccess";
+        const what = `${elA} + ${elB} blast (${tA} + ${tB}, ${candidate.cost} action${candidate.cost === 1 ? "" : "s"})`;
+        let dealt = "";
+        if (hit) {
+          try {
+            // The amounts are fixed before halving, doubling, resistances and weaknesses: the base amount (outcome `success`) is split,
+            // then each part is doubled on a critical hit, then the damage seam applies resistances per instance.
+            const damageArgs = { ...base, outcome: "success", actionCost: candidate.cost };
+            const baseRoll = await d.suppressDialogs(() => blast.damage(damageArgs));
+            const total = Number(baseRoll?.total);
+            if (!Number.isFinite(total)) {
+              dealt = ", no damage rolled";
+            } else {
+              const parts = splitTotal(total, candidate.oddHigher === 1 ? 1 : 0).map((n) => (outcome === "criticalSuccess" ? n * 2 : n));
+              const formula = splitFormula(parts, types);
+              if (!formula) {
+                dealt = ", no damage";
+              } else {
+                const roll = await d.makeRoll(formula);
+                await d.postRoll(roll, `Two-Element Infusion: ${elA} + ${elB} blast${outcome === "criticalSuccess" ? " (critical hit, each part doubled)" : ""}`, combatant);
+                await d.applyDamage({ combat, combatant, target, roll, outcome, melee });
+                const shown = parts.map((n, i) => (n > 0 ? `${n} ${types[i]}` : null)).filter(Boolean).join(" + ");
+                dealt = `, ${shown} damage`;
+              }
+            }
+          } catch (err) {
+            console.error(`${TAG} the combined blast damage failed:`, err?.message ?? err);
+            dealt = ", but the damage failed (see the console)";
+          }
+        }
+        return { performed: true, attacks: 1, tone: hit ? "success" : "failure", text: `Elemental Blast (Two-Element Infusion): ${combatant.name} ${what} at ${target.name}: ${OUTCOME_TEXT[outcome] ?? outcome}${turnedBy ? ` (turned by ${turnedBy})` : ""}${dealt}.` };
+      } finally {
+        try { await restore?.(); } catch (err) { console.warn(`${TAG} restoring the user's targets failed:`, err?.message ?? err); }
+      }
+    });
+  } catch (err) {
+    console.warn(`${TAG} the combined blast failed:`, err?.message ?? err);
     return none;
   }
 }
