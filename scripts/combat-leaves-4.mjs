@@ -3659,7 +3659,7 @@ export function planNpcTeleport(combat, combatant, posture, target, rangeSquares
  *    square in reach. An approach that already starts in reach is not
  *    offered (that is a plain Strike).
  */
-export function planNpcMove(combat, combatant, descriptor, posture, target) {
+export function planNpcMove(combat, combatant, descriptor, posture, target, opts = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const plan = descriptor?.plan;
@@ -3733,7 +3733,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
   const steps = walk.waypoint.steps;
   if (plan.dive) {
     // #2397: Powerful Dive -- an enemy the carrier's size or smaller; forward and down enough, read off the token elevations.
-    const why = divePlanProblem(plan.dive, { carrierSize: combatant.actor?.system?.traits?.size?.value, targetSize: target.actor?.system?.traits?.size?.value, startElevation: combatant.token?.elevation ?? 0, landingElevation: target.token?.elevation ?? 0, start, steps, gridDistanceFt });
+    const why = divePlanProblem(plan.dive, { carrierSize: combatant.actor?.system?.traits?.size?.value, targetSize: target.actor?.system?.traits?.size?.value, startElevation: opts.startElevation ?? combatant.token?.elevation ?? 0, landingElevation: target.token?.elevation ?? 0, start, steps, gridDistanceFt });
     if (why) return { ok: false, reason: why };
   }
   if (plan.strike.timing === "end") {

@@ -50,10 +50,10 @@ Type branches: grounded versus airborne; fly Speed versus none; dive entry versu
 
 **Interfaces:** `takeoffOffered({ grounded, hasFlySpeed, hasDiveEntry, actionsRemaining, diveLegalFromAir }) -> boolean`; `takeoffCandidate({ id: "fly:takeoff", type: "stride", posture: "takeoff", targetId: null, cost: 1, summary: "Take off (fly to 10 ft) to dive" })`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live grounded Wyvern's token elevation, speeds, Powerful Dive hash and the dive planner's answer with a hypothetical `startElevation` 10 (via a read-only call of `planNpcMove` with the new option once added, or by reading `divePlanProblem` directly); paste on #2917.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 plus the spec's testing list (live-shaped elevation and speeds beside the compendium shape). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/flyer-takeoff.test.mjs tests/npc-powerful-dive-wiring.test.mjs tests/agent-candidates*.test.mjs tests/plan-npc-move*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2917: offer a take-off Fly before a dive`).
+- [x] **Step 1 (live gate, read-only):** print a live grounded Wyvern's token elevation, speeds, Powerful Dive hash and the dive planner's answer with a hypothetical `startElevation` 10 (via a read-only call of `planNpcMove` with the new option once added, or by reading `divePlanProblem` directly); paste on #2917.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 plus the spec's testing list (live-shaped elevation and speeds beside the compendium shape). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/flyer-takeoff.test.mjs tests/npc-powerful-dive-wiring.test.mjs tests/agent-candidates*.test.mjs tests/plan-npc-move*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2917: offer a take-off Fly before a dive`).
 
 ### Task 2: Executing the take-off
 
