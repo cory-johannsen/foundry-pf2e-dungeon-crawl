@@ -139,6 +139,26 @@ cannot be used (an unknown key, trait or value, a repeated force name, an empty
 force, a creature that is not in the compendium, more than 10 creatures in one
 force) is dropped and listed in one notice; the rest still opens.
 
+### Loot lists per force, and for hand-started fights (#2208)
+
+The advanced Generate Encounter dialog's **Encounter loot (paid on any victory)** section (#1562) is unchanged. Each force
+card also has its own **Loot when this force is defeated** section: drop items on it (with quantities), set coins, and tick
+**Also pay the NPCs' own gear** if that force's creatures' own gear should be paid as well. A force's list is paid to the
+party stash only when every creature of that force in the combat is defeated and the force is not allied with the party: a
+force with a survivor, an allied force, and a force with no creature in the combat pay nothing. A force that owns a list pays
+its creatures' own gear only through its own checkbox (the encounter-wide checkbox never applies to it); creatures of forces
+without a list follow the encounter-wide rule as before. Each paying list is one transfer and the victory posts one chat card
+with the combined totals; a failed transfer warns, the other lists still pay and the combat still resolves. A flee or a wipe
+pays nothing, and with no list set anywhere a victory pays exactly what it did before. A force's list is not saved in a
+force preset. A creature that left the combat (for example one that fled and was removed) is not counted as a member of its
+force, so a force whose remaining creatures are all defeated pays.
+
+For a fight started by hand, or to change the lists of a generated one, a GM right-clicks a combatant in the combat tracker and
+chooses **Set loot...**: the dialog shows the encounter-wide list and, when the combat has a forces table, one list per force,
+pre-filled with what is stored. An emptied list is removed. The entry is shown only to the GM, for a combat that still exists
+and whose victory pays loot (an encounter scene or a standalone fight; a dungeon-room fight turns its defeated creatures into
+lootable corpses instead).
+
 ### Scratch scenes pay no rewards (#3076)
 
 A scene whose flag `pf2e-dungeon-crawl.noRewards` is `true` is a scratch scene: when a fight on it ends in victory the module awards no XP, no level-up flag, no loot and no coins, and the real Party actor is left untouched. It posts one chat line instead, `Rewards skipped (scratch scene "<name>"): N XP and M items would have been awarded.`, so the GM can see what an ordinary scene would have paid. The rest of the victory (corpse cleanup, returning from an encounter scene) runs as usual; fleeing or losing is unchanged.
