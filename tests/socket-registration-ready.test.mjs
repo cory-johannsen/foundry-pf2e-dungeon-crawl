@@ -12,7 +12,7 @@ const src = Object.fromEntries(files.map((f) => [f, readFileSync(join(SCRIPTS, f
 
 // Registrations whose enclosing function has no ready-time caller in scripts/, with a reason.
 const ALLOWLIST = {
-  registerChoiceSocket: "player-choice.mjs: exported but never called from scripts/ at all (separate anomaly, out of #2642 scope)",
+  registerChoiceSocket: "player-choice.mjs: registered by the sibling module deck-of-many-more-things 0.74.0 (its module.mjs, Hooks.once(\"ready\", registerChoiceSocket)); never called here on purpose (#2644)",
 };
 
 function socketRegistrations() {
@@ -48,6 +48,46 @@ function offendingCalls(fn) {
   }
   return bad;
 }
+
+/** #2644: every exported `register*Socket` has a caller somewhere in scripts/ or a reasoned allowlist entry; every allowlist key is still exported. Pure. */
+export function checkSocketExports(srcMap, allowlist) {
+  const exported = new Set();
+  for (const text of Object.values(srcMap)) for (const m of text.matchAll(/^export\s+(?:async\s+)?function\s+(register\w*Socket)\b/gm)) exported.add(m[1]);
+  const isCall = (name, line) => {
+    if (!new RegExp(`\\b${name}\\b`).test(line)) return false;
+    if (/^\s*(\/\/|\*|\/\*)/.test(line) || /^\s*import\b/.test(line) || /^\s*}?\s*from\b/.test(line)) return false;
+    if (new RegExp(`function\\s+${name}\\b`).test(line)) return false;
+    if (/^\s+\w+,?\s*(\/\/.*)?$/.test(line)) return false; // import/export-list member
+    return true;
+  };
+  const called = (name) => Object.values(srcMap).some((text) => text.split("\n").some((line) => isCall(name, line)));
+  const unregistered = [...exported].filter((n) => !called(n) && !(n in allowlist)).sort();
+  const emptyReason = Object.keys(allowlist).filter((n) => typeof allowlist[n] !== "string" || !allowlist[n].trim()).sort();
+  const stale = Object.keys(allowlist).filter((n) => !exported.has(n)).sort();
+  return { unregistered, emptyReason, stale };
+}
+
+describe("exported register*Socket functions (#2644)", () => {
+  const one = (extra = "") => ({ "a.mjs": `export function registerXSocket() {}\n${extra}`, "b.mjs": "const q = 1;\n" });
+  it("an exported register*Socket with no caller and no allowlist entry is named", () => {
+    expect(checkSocketExports(one(), {}).unregistered).toEqual(["registerXSocket"]);
+  });
+  it("a reasoned allowlist entry clears it; an empty reason is named", () => {
+    expect(checkSocketExports(one(), { registerXSocket: "owned by a sibling module" })).toEqual({ unregistered: [], emptyReason: [], stale: [] });
+    expect(checkSocketExports(one(), { registerXSocket: "" }).emptyReason).toEqual(["registerXSocket"]);
+  });
+  it("an allowlist key that is no longer exported is stale", () => {
+    expect(checkSocketExports({ "a.mjs": "const x = 1;\n" }, { registerGoneSocket: "reason" }).stale).toEqual(["registerGoneSocket"]);
+  });
+  it("a real call counts; a comment, an import and a list member do not", () => {
+    expect(checkSocketExports(one('Hooks.once("ready", registerXSocket);\n'), {}).unregistered).toEqual([]);
+    const notCalls = { "a.mjs": "export function registerXSocket() {}\n", "b.mjs": 'import { registerXSocket } from "./a.mjs";\n// registerXSocket()\nexport {\n  registerXSocket,\n};\n' };
+    expect(checkSocketExports(notCalls, {}).unregistered).toEqual(["registerXSocket"]);
+  });
+  it("the real tree: every exported register*Socket has a caller or a reasoned entry, and no entry is stale", () => {
+    expect(checkSocketExports(src, ALLOWLIST)).toEqual({ unregistered: [], emptyReason: [], stale: [] });
+  });
+});
 
 describe("socket listener registration timing (#2642)", () => {
   const regs = socketRegistrations();
