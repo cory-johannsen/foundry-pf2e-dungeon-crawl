@@ -59,9 +59,9 @@ Fixtures carry a live troop actor (`_stats.compendiumSource`, HP) beside the com
 
 ### Task 3: Body Shield, golden and gate
 
-- [ ] **Step 1: Write the failing test** in `tests/npc-ally-single-table.test.mjs`: `LEFT_OUT` names Body Shield with the reason above (no mention of closed #1758) and the real item yields no offer.
-- [ ] **Step 2:** Update `LEFT_OUT` in `scripts/npc-ally-single-table.mjs`; update the audit tool and regenerate the golden as the Global Constraints say; diff: only Body Shield's and Call Dancers' rows and entries change.
-- [ ] **Step 3:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. PR "Refs #3142, #1946, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3142 to `in review`, then `verification`. Deployment impact: `data/` (and the `scripts/` list), a world reload. The ops-verifier checks live in the zz scratch scope (with `noRewards` and `holdAi` set): Laruhao with a wounded Dancing Night Parade ally uses Call Dancers and it heals 30.
+- [x] **Step 1: Write the failing test** in `tests/npc-ally-single-table.test.mjs`: `LEFT_OUT` names Body Shield with the reason above (no mention of closed #1758) and the real item yields no offer.
+- [x] **Step 2:** Update `LEFT_OUT` in `scripts/npc-ally-single-table.mjs`; update the audit tool and regenerate the golden as the Global Constraints say; diff: only Body Shield's and Call Dancers' rows and entries change.
+- [x] **Step 3:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. PR "Refs #3142, #1946, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3142 to `in review`, then `verification`. Deployment impact: `data/` (and the `scripts/` list), a world reload. The ops-verifier checks live in the zz scratch scope (with `noRewards` and `holdAi` set): Laruhao with a wounded Dancing Night Parade ally uses Call Dancers and it heals 30.
 
 ## Self-review
 

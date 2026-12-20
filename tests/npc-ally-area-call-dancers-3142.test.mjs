@@ -111,6 +111,15 @@ describe("Call Dancers: who is healed (#3142)", () => {
     expect(near.actor.system.attributes.hp.value).toBe(450);
     expect(low.actor.system.attributes.hp.value).toBe(330);
   });
+  it("the text gives no range: a parade far across the scene (170 ft away) is healed, wounded Laruhao herself is not", async () => {
+    const far = member("far", 35, 1, { name: "Dancing Night Parade", hp: [300, 450] });
+    const { npc, combat } = setup(realItem(), [far], { picks: pick });
+    npc.actor.system.attributes.hp.value = 100;
+    await applyAgentDecision(combat, "npc", "npcSelf:cd1", "dance");
+    expect(far.actor.system.attributes.hp.value).toBe(330);
+    expect(npc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(npc.actor.system.attributes.hp.value).toBe(100);
+  });
   it("a renamed parade (compendium source set, another name) is still healed, compendium-id source or the token actor's", async () => {
     const byStats = member("r1", 3, 1, { name: "Revellers of the Lantern Road", src: PARADE_SRC, hp: [300, 450] });
     const bySourceId = member("r2", 4, 1, { name: "Moon Festival", hp: [300, 450] });
