@@ -62,12 +62,12 @@
         "dc": 19
       },
       "immuneSeconds": 86400,
-      "recordSeconds": 6,
+      "recordSeconds": null,
       "nameDcBonus": 2,
       "gmNotes": [
-        "Luring Cry: only creatures deceived by the Sound Mimicry that came straight before it roll; a failure is Fascinated and Off-Guard and must move toward the leucrotta's voice on its turn; if the leucrotta attacks a creature, its fascination ends (only that creature's); a success is immune to Luring Cry for 24 hours; the -2 circumstance penalty when the leucrotta speaks the creature's name is the flag luringCrySpeaksNames on the leucrotta's actor (default off), applied as a DC 2 higher. The text states no duration: the module ends the compulsion after 1 round (as every group C compulsion), a reuse needs a new Sound Mimicry."
+        "Luring Cry: only creatures deceived by the Sound Mimicry that came straight before it roll; a failure is Fascinated and Off-Guard and must move toward the leucrotta's voice on its turn; if the leucrotta attacks a creature, its fascination ends (only that creature's); a success is immune to Luring Cry for 24 hours; the -2 circumstance penalty when the leucrotta speaks the creature's name is the flag luringCrySpeaksNames on the leucrotta's actor (default off), applied as a DC 2 higher. The text states no duration, so Fascinated, Off-Guard and the compulsion last until the leucrotta attacks that creature or the encounter ends; a reuse needs a new Sound Mimicry."
       ],
-      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Leucrotta (Bestiary 2): 2 actions, traits aura, incapacitation, linguistic, mental, primal; 60-foot emanation; requirement: its last action was Sound Mimicry; each creature in it that was deceived by Sound Mimicry saves Will DC 19 or is Fascinated and Off-Guard and compelled to move toward its voice on its turn; success: immune for 24 hours. The text lists no critical results: a critical failure is a failure, a critical success a success. OWNER-REVIEW: the text states no duration; 1 round.",
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Leucrotta (Bestiary 2): 2 actions, traits aura, incapacitation, linguistic, mental, primal; 60-foot emanation; requirement: its last action was Sound Mimicry; each creature in it that was deceived by Sound Mimicry saves Will DC 19 or is Fascinated and Off-Guard and compelled to move toward its voice on its turn; success: immune for 24 hours. The text lists no critical results: a critical failure is a failure, a critical success a success. The text states no duration (dispatcher ruling): unlimited until the leucrotta attacks the creature (fascination ends only for it) or the encounter ends.",
       "fixture": {
         "name": "Luring Cry",
         "cost": 2,

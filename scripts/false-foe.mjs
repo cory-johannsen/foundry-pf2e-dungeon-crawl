@@ -13,10 +13,10 @@
  * `ongoingCompulsionOf` (npc-ongoing-effects.mjs) and `compelledCandidates` (sustained-effects.mjs): the Strike against the chosen creature, else a
  * Stride toward it. A player character's turn is a GM whisper (ongoing-schedule.mjs).
  *
- * The chosen creature is the module's pick and an OWNER-REVIEW point: the target's nearest enemy that is not the japalisura (the lower Hit Points on a
+ * The chosen creature is the module's pick and an dispatcher ruling: one creature of the japalisura's choice, so the target attacks its own side: the target's nearest ALLY that is not the japalisura (the lower Hit Points on a
  * tie, then the lower id); the text leaves the choice to the japalisura. This module never imports dungeon-combat.mjs (#2388).
  *
- * `core`: detectableOpponents(combat, combatant), combatantOpponents(combat, combatant), pf2eDistanceFeet(a, b, gridSize, gridFeet), actionItemSlug(item),
+ * `core`: detectableOpponents(combat, combatant), combatantAllies(combat, combatant), pf2eDistanceFeet(a, b, gridSize, gridFeet), actionItemSlug(item),
  * featGatingTraits(item), isAbilityRecharged(combat, id, slug), setAbilityRecharge(combat, id, slug, formula), getNpcAbilityImmunityUntil(combat, itemId,
  * targetId), isImmuneToAbility(actor, item), rollSkillTotal(actor, skill) -> { total, natural } | null, degreeVsDc(total, dc, natural) -> 0..3,
  * applyDegree(combat, combatant, item, target, degree, { dc }), createEffect(combatant, item, target, rules, seconds, { name, description, flags }),
@@ -50,13 +50,13 @@ function perceptionDcOf(actor) {
 }
 
 /**
- * The creature `target` is told is its mortal foe: its nearest enemy (not defeated, with a token) that is not the japalisura, the lower Hit Points on a
- * tie in distance, then the lower id; null when it has none. `core`: { combatantOpponents, pf2eDistanceFeet }.
+ * The creature `target` is told is its mortal foe: its nearest ally (not defeated, with a token) that is not the japalisura, the lower Hit Points on a
+ * tie in distance, then the lower id; null when it has none. `core`: { combatantAllies, pf2eDistanceFeet }.
  */
 export function chooseFoe(combat, target, japalisura, core) {
   const [gridSize, gridFeet] = gridOf(combat);
   const hp = (c) => (Number.isFinite(c.actor?.system?.attributes?.hp?.value) ? c.actor.system.attributes.hp.value : Infinity);
-  const ranked = list(core.combatantOpponents(combat, target))
+  const ranked = list(core.combatantAllies(combat, target))
     .filter((c) => c?.token && c.actor && !c.isDefeated && c.id !== japalisura?.id && c.id !== target?.id)
     .map((c) => ({ c, d: core.pf2eDistanceFeet(target.token, c.token, gridSize, gridFeet) }))
     .sort((a, b) => a.d - b.d || hp(a.c) - hp(b.c) || String(a.c.id).localeCompare(String(b.c.id)));

@@ -14306,7 +14306,7 @@ const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, acti
 /** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
 const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
 /** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */
-const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantOpponents, rollSkillTotal, degreeVsDc });
+const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSkillTotal, degreeVsDc });
 
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), setImmunity: setNpcAbilityImmunityUntil, post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent }); // #2764: setImmunity

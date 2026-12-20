@@ -7,6 +7,7 @@ import { runTurnEnd, runTurnStartSaves } from "../scripts/ongoing-schedule.mjs";
 import { compelledCandidates } from "../scripts/sustained-effects.mjs";
 import { withCompulsion } from "../scripts/combat-leaves-2.mjs";
 import { combatantOpponents } from "../scripts/combat-leaves.mjs";
+import { combatantAllies } from "../scripts/combat-primitives.mjs";
 import { degreeVsDc } from "../scripts/combat-primitives.mjs";
 import { board, MODULE_ID } from "./helpers/ongoing-fixture.mjs";
 
@@ -17,9 +18,9 @@ const TABLE = validateOngoingTable(RAW).entries;
 beforeEach(() => setOngoingTable(TABLE));
 afterEach(() => { setOngoingTable(null); vi.restoreAllMocks(); });
 
-const TARGETS = [{ id: "t1", gx: 1 }, { id: "foeA", gx: 2, disposition: -1 }, { id: "foeB", gx: 4, disposition: -1 }];
+const TARGETS = [{ id: "t1", gx: 1 }, { id: "foeA", gx: 2 }, { id: "foeB", gx: 4 }];
 
-/** The Japalisura next to t1, whose own enemies are foeA (near) and foeB (far); a scripted Deception roll against t1's Perception DC `dc`. */
+/** The Japalisura next to t1, whose own allies are foeA (near) and foeB (far); a scripted Deception roll against t1's Perception DC `dc`. */
 function setup({ live = false, targets = TARGETS, roll = { total: 20, natural: 10 }, dc = 18, degrees = {} } = {}) {
   const b = board({ ability: "false-foe", live, targets, degrees });
   for (const t of b.targets) {
@@ -79,21 +80,27 @@ describe("the shipped row", () => {
 
 describe.each([[false], [true]])("chooseFoe (live shape %s)", (live) => {
   const fx = (targets) => { const s = setup({ live, targets }); return s.b; };
-  it("is the target's nearest enemy that is not the Japalisura", () => {
+  it("is the target's nearest ALLY, never one of the Japalisura's side even when it is nearer (the target attacks its own side)", () => {
+    const b = fx([...TARGETS, { id: "decoy", gx: 1, gy: 0, disposition: -1 }]);
+    const core = { combatantAllies, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
+    expect(chooseFoe(b.combat, b.byId("t1"), b.src, core)).toBe("foeA");
+    expect(b.byId("decoy").token.disposition).toBe(-1);
+  });
+  it("is the target's nearest ally that is not the Japalisura or the target", () => {
     const b = fx(TARGETS);
-    const core = { combatantOpponents, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
+    const core = { combatantAllies, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
     expect(chooseFoe(b.combat, b.byId("t1"), b.src, core)).toBe("foeA");
   });
-  it("never the Japalisura, even when it is the target's only or nearest enemy; null when there is no other", () => {
+  it("never the Japalisura or the target itself; null when the target has no ally", () => {
     const b = fx([{ id: "t1", gx: 1 }]);
-    const core = { combatantOpponents, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
+    const core = { combatantAllies, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
     expect(chooseFoe(b.combat, b.byId("t1"), b.src, core)).toBeNull();
     const c = fx(TARGETS);
     expect(chooseFoe(c.combat, c.byId("t1"), c.src, core)).not.toBe("src");
   });
-  it("breaks a tie in distance by the lower HP, and skips a defeated enemy", () => {
-    const b = fx([{ id: "t1", gx: 2 }, { id: "up", gx: 1, gy: 1, disposition: -1 }, { id: "low", gx: 3, gy: 1, disposition: -1 }]);
-    const core = { combatantOpponents, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
+  it("breaks a tie in distance by the lower HP, and skips a defeated ally", () => {
+    const b = fx([{ id: "t1", gx: 2 }, { id: "up", gx: 1, gy: 1 }, { id: "low", gx: 3, gy: 1 }]);
+    const core = { combatantAllies, pf2eDistanceFeet: b.core.pf2eDistanceFeet };
     b.byId("up").actor.system.attributes.hp.value = 15;
     b.byId("low").actor.system.attributes.hp.value = 4;
     expect(chooseFoe(b.combat, b.byId("t1"), b.src, core)).toBe("low");
@@ -111,7 +118,7 @@ describe.each([[false], [true]])("the offer (live shape %s)", (live) => {
     expect(out[0].summary).toBe("False Foe (1 action): t1, Deception against its Perception DC; critical success: it attacks foeA for 1 minute (Will DC 32 at the end of each of its turns)");
   });
   it("is not offered at 10 feet, with no action left, with no other enemy to choose, for an immune target, or one that already carries it", async () => {
-    expect(await setup({ live, targets: [{ id: "t1", gx: 2 }, { id: "foeA", gx: 3, disposition: -1 }] }).offer()).toEqual([]);
+    expect(await setup({ live, targets: [{ id: "t1", gx: 2 }, { id: "foeA", gx: 3 }] }).offer()).toEqual([]);
     expect(await setup({ live }).offer(0)).toEqual([]);
     expect(await setup({ live, targets: [{ id: "t1", gx: 1 }] }).offer()).toEqual([]);
     const imm = setup({ live });

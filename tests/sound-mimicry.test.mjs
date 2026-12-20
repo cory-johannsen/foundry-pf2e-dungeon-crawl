@@ -8,6 +8,7 @@ import {
   SOUND_MIMICRY_FAMILY, LURING_CRY_FAMILY,
 } from "../scripts/sound-mimicry.mjs";
 import { onAttacked } from "../scripts/ongoing-schedule.mjs";
+import { cleanupAgentSelfEffectsPass } from "../scripts/combat-leaves-3.mjs";
 import { ongoingOf, ongoingCompulsionOf, setOngoingTable } from "../scripts/npc-ongoing-effects.mjs";
 import { combatantOpponents, getNpcAbilityImmunityUntil } from "../scripts/combat-leaves.mjs";
 import { recordCreatureEvent, withCompulsion } from "../scripts/combat-leaves-2.mjs";
@@ -75,7 +76,7 @@ describe("the shipped table", () => {
     const [leu, graul, cry] = TABLE;
     expect(leu).toMatchObject({ cost: 1, listenerBonusToggle: true, followUp: "Luring Cry" });
     expect(graul).toMatchObject({ cost: 1, listenerBonusToggle: false, followUp: null });
-    expect(cry).toMatchObject({ cost: 2, save: { stat: "will", dc: 19 }, rangeFeet: 60, immuneSeconds: 86400 });
+    expect(cry).toMatchObject({ cost: 2, save: { stat: "will", dc: 19 }, rangeFeet: 60, immuneSeconds: 86400, recordSeconds: null }); // the text states no duration: unlimited
   });
   it("validates against its JSON schema", () => {
     const schema = JSON.parse(readFileSync(new URL("../data/schema/npc-sound-mimicry.schema.json", import.meta.url), "utf8"));
@@ -246,7 +247,7 @@ describe.each([[false], [true]])("Luring Cry (live shape %s)", (live) => {
     expect(getNpcAbilityImmunityUntil(s.b.combat, "lc1", "t2")).toBe(1000 + 86400);
     expect(getNpcAbilityImmunityUntil(s.b.combat, "lc1", "t1")).toBe(0);
     const rec = ongoingOf(s.b.effectsOn("t1")[0]);
-    expect(rec).toMatchObject({ sourceCombatantId: "src", sourceAbility: "Luring Cry", outcome: "failure", compulsion: { kind: "moveToward" }, attacked: { failure: "free", criticalFailure: "free" }, expiresAt: 1006, grants: [{ slug: "fascinated" }, { slug: "off-guard" }] });
+    expect(rec).toMatchObject({ sourceCombatantId: "src", sourceAbility: "Luring Cry", outcome: "failure", compulsion: { kind: "moveToward" }, attacked: { failure: "free", criticalFailure: "free" }, expiresAt: null, endsWithCombat: true, grants: [{ slug: "fascinated" }, { slug: "off-guard" }] });
     expect(r.text).toMatch(/Luring Cry: t1 fails the Will DC 19 save/);
     expect(r.text).toMatch(/t2 succeeds the Will DC 19 save \(immune for 1 day\)/);
     expect(s.cry.toMessage).toHaveBeenCalledTimes(1);
@@ -307,6 +308,52 @@ describe.each([[false], [true]])("Luring Cry (live shape %s)", (live) => {
     expect(ongoingCompulsionOf(s.b.combat, "t1", [], 1000)).toMatchObject({ sourceCombatantId: "src", abilityName: "Luring Cry", compulsion: { kind: "moveToward" } });
     expect(withCompulsion(list(), s.b.combat, s.b.byId("t1")).map((x) => x.type)).toEqual(["stride", "endTurn"]);
     expect(withCompulsion(list(), s.b.combat, s.b.byId("t2")).map((x) => x.type)).toEqual(["endTurn"]);
-    expect(ongoingCompulsionOf(s.b.combat, "t1", [], 1007)).toBeNull(); // it lasts 1 round
+  });
+  it("the text states no duration: the record, the conditions and the compulsion last until they end (an hour on, a day on)", async () => {
+    const s = setup({ live, degrees: { t1: "failure", t2: "failure" } });
+    await mimic(s);
+    const [c] = await s.offerLc();
+    const r = await s.lc(c);
+    expect(r.text).not.toMatch(/1 round|6 seconds/);
+    expect(s.b.effectsOn("t1")[0].system.duration).toMatchObject({ unit: "unlimited" });
+    expect(s.b.combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? []).toEqual([]); // no timer sweeps the conditions
+    for (const later of [1007, 1000 + 3600, 1000 + 86400 * 3]) expect(ongoingCompulsionOf(s.b.combat, "t1", [], later)).toMatchObject({ abilityName: "Luring Cry", compulsion: { kind: "moveToward" } });
+    expect(s.b.byId("t1").actor.getCondition("fascinated")).toBeTruthy();
+  });
+  it("an attack by anyone but the Leucrotta ends nothing", async () => {
+    const s = setup({ live, degrees: { t1: "failure", t2: "failure" } });
+    await mimic(s);
+    const [c] = await s.offerLc();
+    await s.lc(c);
+    const deps = { entryByKey: () => null, post: vi.fn(async () => {}), worldTime: () => globalThis.game.time.worldTime };
+    await onAttacked(s.b.combat, s.b.byId("t1"), "t2", deps);
+    expect(s.b.byId("t1").actor.getCondition("fascinated")).toBeTruthy();
+    expect(ongoingOf(s.b.effectsOn("t1")[0])).toBeTruthy();
+  });
+  it("combat end (the real cleanupAgentSelfEffectsPass) removes the record AND the Fascinated and Off-Guard it granted, and only those", async () => {
+    const s = setup({ live, degrees: { t1: "failure", t2: "failure" } });
+    await mimic(s);
+    const [c] = await s.offerLc();
+    await s.lc(c);
+    expect(s.b.byId("t1").actor.getCondition("off-guard")).toBeTruthy();
+    await cleanupAgentSelfEffectsPass(s.b.combat);
+    for (const id of ["t1", "t2"]) {
+      expect(s.b.effectsOn(id)).toEqual([]);
+      expect(s.b.byId(id).actor.getCondition("fascinated")).toBeFalsy();
+      expect(s.b.byId(id).actor.getCondition("off-guard")).toBeFalsy();
+    }
+  });
+  it("combat end leaves the conditions of an ordinary unlimited record (no endsWithCombat) alone", async () => {
+    const s = setup({ live, degrees: { t1: "failure", t2: "failure" } });
+    await mimic(s);
+    const [c] = await s.offerLc();
+    await s.lc(c);
+    const effect = s.b.effectsOn("t1")[0];
+    const rec = ongoingOf(effect);
+    delete rec.endsWithCombat;
+    effect.getFlag = (m, k) => (m === MODULE_ID && k === "ongoing" ? rec : undefined);
+    effect.flags[MODULE_ID].ongoing = rec;
+    await cleanupAgentSelfEffectsPass(s.b.combat);
+    expect(s.b.byId("t1").actor.getCondition("fascinated")).toBeTruthy();
   });
 });

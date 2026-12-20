@@ -77,7 +77,8 @@ function entryProblems(e) {
     if (e.cost !== 2) p.push("cost must be 2 for Luring Cry (the text's two actions)");
     if (e.listenerBonusToggle !== false || e.followUp !== null) p.push("a Luring Cry row has no listener toggle and no follow-up");
     if (!isObj(e.save) || e.save.stat !== "will" || !posInt(e.save.dc)) p.push("save must be { stat: will, dc }");
-    if (!posInt(e.immuneSeconds) || !posInt(e.recordSeconds) || !posInt(e.nameDcBonus)) p.push("immuneSeconds, recordSeconds and nameDcBonus must be positive integers");
+    if (!posInt(e.immuneSeconds) || !posInt(e.nameDcBonus)) p.push("immuneSeconds and nameDcBonus must be positive integers");
+    if (e.recordSeconds !== null && !posInt(e.recordSeconds)) p.push("recordSeconds must be null (no duration in the text) or seconds");
   }
   if (!(Number.isInteger(e.rangeFeet) && e.rangeFeet >= 5)) p.push("rangeFeet must be a number of feet");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");
@@ -303,23 +304,25 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
           continue;
         }
         const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
-        await core.applyDegree(combat, combatant, item, target, { none: false, conditions: slugs.map((slug) => ({ slug, durationSeconds: entry.recordSeconds })), penalties: [], immuneSeconds: null }, { dc });
+        await core.applyDegree(combat, combatant, item, target, { none: false, conditions: slugs.map((slug) => ({ slug, durationSeconds: entry.recordSeconds ?? null })), penalties: [], immuneSeconds: null }, { dc });
         const grantedIds = conditionIds(target.actor, slugs, before);
         const record = {
           key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
-          save: { stat: entry.save.stat, dc }, grants: slugs.map((slug) => ({ slug, value: null })), expiresAt: now + entry.recordSeconds, nextSaveAt: null,
+          save: { stat: entry.save.stat, dc }, grants: slugs.map((slug) => ({ slug, value: null })), expiresAt: entry.recordSeconds == null ? null : now + entry.recordSeconds, nextSaveAt: null,
           decay: null, maxValue: null, extendRounds: 0, immuneUntil: null, traits, outcome: "failure", grantedItemIds: grantedIds,
           // the record carries its own rules (this row is not in the ongoing table): the compulsion toward the Leucrotta's voice, and "if the leucrotta
           // attacks, the fascinated condition ends only for the creature that is attacked" (a critical failure is a failure: the text lists none)
           compulsion: { kind: "moveToward" }, attacked: { failure: "free", criticalFailure: "free" }, round: combat.round ?? 0, itemId: item.id ?? null,
+          // the text has no duration: it lasts until the Leucrotta attacks the creature or the encounter ends (cleanupAgentSelfEffectsPass takes the granted conditions too)
+          endsWithCombat: true,
         };
-        const effect = await core.createEffect(combatant, item, target, [], entry.recordSeconds, {
+        const effect = await core.createEffect(combatant, item, target, [], entry.recordSeconds ?? null, {
           name: entry.name,
-          description: `<p>${entry.name}: Fascinated and Off-Guard (${durationWords(entry.recordSeconds)}), compelled to move toward the sound of ${nameOf(combatant)}'s voice on its turn. It ends if ${nameOf(combatant)} attacks this creature.</p>`,
+          description: `<p>${entry.name}: Fascinated and Off-Guard (until it ends), compelled to move toward the sound of ${nameOf(combatant)}'s voice on its turn. It ends if ${nameOf(combatant)} attacks this creature.</p>`,
           flags: { [MODULE_ID]: { agentSelfEffect: true, ongoing: record } },
         });
         if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
-        lines.push(`${nameOf(target)} fails the Will DC ${dc} save (Fascinated and Off-Guard for ${durationWords(entry.recordSeconds)}, compelled to move toward ${nameOf(combatant)}'s voice)`);
+        lines.push(`${nameOf(target)} fails the Will DC ${dc} save (Fascinated and Off-Guard until it ends, compelled to move toward ${nameOf(combatant)}'s voice)`);
       } catch (err) {
         console.error(`${MODULE_ID} | #2765: ${item.name} against ${nameOf(target)} failed:`, err?.message ?? err);
         notes.push(`${nameOf(target)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);

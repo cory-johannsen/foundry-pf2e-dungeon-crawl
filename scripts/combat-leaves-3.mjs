@@ -2877,11 +2877,13 @@ export async function cleanupAgentSelfEffectsPass(combat) {
           !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])),
     );
     if (!toRemove.length) continue;
+    // #2765: a record that ends with the encounter (Luring Cry) took the conditions it granted with it (they carry no timer of their own)
+    const grantedByRecord = toRemove.flatMap((e) => (e.flags?.[MODULE_ID]?.ongoing?.endsWithCombat === true ? e.flags[MODULE_ID].ongoing.grantedItemIds ?? [] : [])).filter((id) => !actor.items?.get || actor.items.get(id));
     markModuleDeletion(toRemove.map((e) => e.id)); // #1095: not an air-effect expiry
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {
-      await actor.deleteEmbeddedDocuments("Item", toRemove.map((e) => e.id));
+      await actor.deleteEmbeddedDocuments("Item", [...toRemove.map((e) => e.id), ...grantedByRecord]);
     } catch (err) {
       console.error(`#914: failed to clean up agent self-effects on ${actor.name}:`, err.message);
       try {

@@ -9,6 +9,7 @@ import { setOngoingTable, ongoingOf } from "../scripts/npc-ongoing-effects.mjs";
 import { setSoundMimicryTable } from "../scripts/sound-mimicry.mjs";
 import { computeReadyNpcAbilities } from "../scripts/combat-leaves-3.mjs";
 import { withCompulsion } from "../scripts/combat-leaves-2.mjs";
+import { cleanupAgentSelfEffectsPass } from "../scripts/combat-leaves-3.mjs";
 import { registerOngoingHooks, scheduleDeps } from "../scripts/ongoing-schedule.mjs";
 import { wiredBoard, MODULE_ID, packItem } from "./helpers/ongoing-fixture.mjs";
 import { turnState } from "./helpers/feat-execution-fixture.mjs";
@@ -73,7 +74,7 @@ describe.each([[false], [true]])("Sound Mimicry then Luring Cry through the real
     expect(s.byId("foe1").actor.getCondition("fascinated")).toBeTruthy();
     expect(s.byId("foe1").actor.getCondition("off-guard")).toBeTruthy();
     expect(s.byId("foe2").actor.getCondition("fascinated")).toBeFalsy();
-    expect(recordOf(s, "foe1")).toMatchObject({ sourceAbility: "Luring Cry", compulsion: { kind: "moveToward" } });
+    expect(recordOf(s, "foe1")).toMatchObject({ sourceAbility: "Luring Cry", compulsion: { kind: "moveToward" }, expiresAt: null, endsWithCombat: true }); // no duration in the text
     expect(s.combat.getFlag(MODULE_ID, "npcAbilityImmunity")[s.cry.id].foe2).toBe(1000 + 86400);
     expect(logOf(s).result.text).toMatch(/Luring Cry: foe1 fails the Will DC 19 save/);
     expect(turnState(s.combat).actionsRemaining).toBe(0);
@@ -81,6 +82,11 @@ describe.each([[false], [true]])("Sound Mimicry then Luring Cry through the real
     const stride = { id: "stride:approach:src", type: "stride", posture: "approach", targetId: "src", summary: "toward" };
     s.byId("foe1").token.x = 6 * 100;
     expect(withCompulsion([stride, { id: "endTurn", type: "endTurn" }], s.combat, s.byId("foe1")).map((c) => c.type)).toEqual(["stride", "endTurn"]);
+    // the encounter ends: the real combat-end pass takes the record and the conditions it granted off the creature
+    await cleanupAgentSelfEffectsPass(s.combat);
+    expect(s.byId("foe1").actor.getCondition("fascinated")).toBeFalsy();
+    expect(s.byId("foe1").actor.getCondition("off-guard")).toBeFalsy();
+    expect(s.byId("foe1").actor.itemTypes.effect.filter((e) => e.name === "Luring Cry")).toEqual([]);
   });
   it("Luring Cry is not offered after another action followed the Sound Mimicry", async () => {
     const s = leucrotta(live);
@@ -138,8 +144,8 @@ describe.each([[false], [true]])("Compel Condemned through the real turn (live s
 });
 
 describe.each([[false], [true]])("False Foe through the real turn (live shape %s)", (live) => {
-  it("is offered for an adjacent foe that has another enemy, a critical success leaves the record naming the chosen creature, and the card names it", async () => {
-    const s = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3, disposition: -1 }] });
+  it("is offered for an adjacent foe that has an ally, a critical success leaves the record naming the chosen creature, and the card names it", async () => {
+    const s = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3 }] });
     s.byId("foe").actor.perception = { dc: { value: 18 } };
     s.actor.skills = { deception: { roll: vi.fn(async () => ({ total: 30, dice: [{ faces: 20, total: 14 }], degreeOfSuccess: 3 })) } };
     const p = await pending(s);
@@ -155,7 +161,7 @@ describe.each([[false], [true]])("False Foe through the real turn (live shape %s
     expect(out.map((c) => c.id)).toEqual(["strike:x:buddy"]);
   });
   it("is not offered a second time in the round, and a changed text is offered by nobody", async () => {
-    const s = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3, disposition: -1 }] });
+    const s = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3 }] });
     s.byId("foe").actor.perception = { dc: { value: 18 } };
     s.actor.skills = { deception: { roll: vi.fn(async () => ({ total: 5, dice: [{ faces: 20, total: 2 }], degreeOfSuccess: 0 })) } };
     const p = await pending(s);
@@ -164,7 +170,7 @@ describe.each([[false], [true]])("False Foe through the real turn (live shape %s
     await decide(s, s.item, "foe");
     turnState(s.combat).actionsRemaining = 3;
     expect(family(await pending(s), "falseFoe")).toEqual([]);
-    const changed = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3, disposition: -1 }], itemOver: (i) => { i.system.description.value += "<p>Extra.</p>"; } });
+    const changed = wiredBoard({ ability: "false-foe", live, foes: [{ id: "foe", gx: 1 }, { id: "buddy", gx: 3 }], itemOver: (i) => { i.system.description.value += "<p>Extra.</p>"; } });
     expect(family(await pending(changed), "falseFoe")).toEqual([]);
   });
 });
