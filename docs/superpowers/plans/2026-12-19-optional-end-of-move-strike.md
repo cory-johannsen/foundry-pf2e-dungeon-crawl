@@ -71,12 +71,14 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 ### Task 3: Water Sprint's reviewed sentences
 
+> **Worker note (#2809):** Step 1 found that Water Sprint's FIRST sentence ("Strides up to three times in a straight line across smooth water") is not in the move grammar, and a land Stride cannot enter `water` terrain (`terrain-modes.mjs`), so the ability cannot be modelled without inventing a surface-of-water movement. It stays unparsed (fail-closed); Wailing Dive is read only by the move-save row, so no sentence form is added either. Task 3 is the pin tests and the README limit; no parser change.
+
 **Files:** Modify `scripts/npc-move-parse.mjs` (the sentence forms, `reviewedIds` gate, the parse branch ~917). Test: `tests/npc-move-parse-optional-strike.test.mjs`; regression `tests/npc-move-parse*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** parse the three texts with the real parser and print the descriptors (Water Sprint's first sentence and `straightLine`, Wailing Dive's); paste on #2809.
-- [ ] **Step 2: Write the failing tests:** Water Sprint parses to a move plan with `straightLine` and the optional Strike (limbs `[]`); another creature's identical sentence with an unreviewed hash does not parse; the required conditional sentence is unchanged. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-parse-optional-strike.test.mjs tests/npc-move-parse*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS (regenerate the self-parse coverage golden only if the audit's counts legitimately change, and say so in the PR).
-- [ ] **Step 5: Commit** (`#2809: Water Sprint's optional Strike sentence`).
+- [x] **Step 1 (live gate, read-only):** parse the three texts with the real parser and print the descriptors (Water Sprint's first sentence and `straightLine`, Wailing Dive's); paste on #2809.
+- [x] **Step 2: Write the failing tests:** Water Sprint parses to a move plan with `straightLine` and the optional Strike (limbs `[]`); another creature's identical sentence with an unreviewed hash does not parse; the required conditional sentence is unchanged. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-parse-optional-strike.test.mjs tests/npc-move-parse*.test.mjs tests/npc-self-parse-coverage.test.mjs`. PASS (regenerate the self-parse coverage golden only if the audit's counts legitimately change, and say so in the PR).
+- [x] **Step 5: Commit** (`#2809: Water Sprint's optional Strike sentence`).
 
 ### Task 4: Wiring, architecture and live check
 
