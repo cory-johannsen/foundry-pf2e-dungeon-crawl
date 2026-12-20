@@ -128,6 +128,8 @@ import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
+import { controlledTurnMode, announceControlledTurn, applyControlOutcome } from "./controlled-creature.mjs"; // #2965
+import { withThrallOrders } from "./controlled-creature-turn.mjs"; // #2965
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { CORPSE_HEAL_EFFECT_FAMILY, applyCorpseHealEffect } from "./npc-corpse-heal-effect.mjs"; // #3041
@@ -7094,6 +7096,8 @@ export async function autoPlayCombatantTurnIfDue(combat) {
   // fire even for a run's AI-controlled party actor. Leaves the
   // pre-existing exclusion of a manually-added, player-summoned ally
   // (which never receives this flag) completely unchanged.
+  // #2965: a controlled creature's turn is announced; a player-driven thrall is left to the GM.
+  if ((await announceControlledTurn(combat, combatant, { post: (html) => ChatMessage.create({ content: html }) })) === "gm") return;
   if (isExcludedFromAutoPlay(combatant, partyActorIds())) return;
 
   // #2664: a complex hazard in the combat takes its own turn (a reviewed routine, else a GM card).
@@ -7121,7 +7125,7 @@ export async function autoPlayCombatantTurnIfDue(combat) {
     return;
   }
 
-  if (combatant.getFlag(MODULE_ID, "agentControlled")) {
+  if (combatant.getFlag(MODULE_ID, "agentControlled") || controlledTurnMode(combat, combatant) === "ai") { // #2965
     // Not awaited — arms a background timeout and returns immediately, same
     // fire-and-forget style module.mjs's own updateCombat hook already uses
     // to call this function. runAgentDecisionLoop is the thing that actually
@@ -7272,7 +7276,7 @@ async function buildPendingAgentTurn(combat, timer) {
   if (
     !combatant ||
     combatant.isDefeated ||
-    !combatant.getFlag(MODULE_ID, "agentControlled") ||
+    !(combatant.getFlag(MODULE_ID, "agentControlled") || controlledTurnMode(combat, combatant) === "ai") || // #2965
     // #983: a minion is never polled for its own decision.
     combatant.getFlag(MODULE_ID, "minionOf")
   )
@@ -8170,7 +8174,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withTechnologyControl(withCompulsion(withForcedStrike(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant, turnState, readyActions, allies), combat, combatant), combat, combatant); // #2340, #2353: Retch joins; #2835: the forced Strike
   const takeoff = takeoffFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining, targets: rawOpponents }); // #2917: the take-off Fly that sets up a Powerful Dive
-  const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const allCandidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -8209,6 +8213,7 @@ async function buildPendingAgentTurn(combat, timer) {
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
     takeoff, // #2917
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
+  const candidates = withThrallOrders(allCandidates, combat, combatant); // #2965: a spectral thrall does not obey obviously self-destructive orders
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -10369,6 +10374,17 @@ function strikeSaveCore() {
     DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0], applyDefeat: applyDefeatIfReducedToZero,
     flyAfter: npcFlyAfterStrike, creatureLog: (c, who) => getCreatureLog(c, who.id),
     alliesOf: (c, who) => isolationAlliesOf(c, who, sameSideAs), isolate: isolateFromAllies, teleportAdjacent: teleportAdjacentLive, // #2758
+    poolOf: actorHpPool, tempHp: writeLargerTempHp, control: applyControlOutcome, // #2965: Spectral Corruption
+  };
+}
+
+/** #2965: what controlled-creature.mjs takes from this file (module.mjs registers its hooks with it). */
+export function controlledCore() {
+  const stupefied = { conditions: [{ slug: "stupefied", value: 2, durationSeconds: 3600 }] }; // "Stupefied 2 for 1 hour"
+  return {
+    post: (html) => ChatMessage.create({ content: html }),
+    rollSave: (_combat, thrall, controller, spec) => rollNpcAbilitySave(controller, thrall, null, { save: spec.save, dc: spec.dc, traits: spec.traits ?? [], rollOptions: [] }),
+    applyStupefied: (combat, thrall, controller, record) => applyNpcAbilityDegree(combat, controller ?? thrall, { name: record?.label ?? record?.key ?? "Controlled" }, thrall, stupefied),
   };
 }
 

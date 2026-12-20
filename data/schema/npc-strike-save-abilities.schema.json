@@ -27,7 +27,21 @@
       "properties": {
         "none": { "const": true },
         "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
-        "immuneSeconds": { "$ref": "#/definitions/posInt" }
+        "immuneSeconds": { "$ref": "#/definitions/posInt" },
+        "control": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["untilEndOfNextTurn", "unlimited"] },
+            "resave": {
+              "type": "object",
+              "required": ["save", "dc"],
+              "additionalProperties": false,
+              "properties": { "save": { "const": "will" }, "dc": { "$ref": "#/definitions/posInt" } }
+            }
+          }
+        }
       }
     },
     "entry": {
@@ -50,6 +64,8 @@
           "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+$" }, "type": { "type": "string", "minLength": 1 } }
         },
         "extraDamageDie": { "const": true },
+        "requiresDamage": { "const": true },
+        "selfTempHp": { "$ref": "#/definitions/posInt" },
         "selfConditions": {
           "type": "array",
           "minItems": 1,

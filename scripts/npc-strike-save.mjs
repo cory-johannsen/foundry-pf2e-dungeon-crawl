@@ -22,6 +22,8 @@ const posInt = (v) => Number.isInteger(v) && v > 0;
 const SLUG = /^[a-z-]+$/;
 /** #2758: how long a condition the user puts on ITSELF lasts (the acting creature's own next turn, from its own point of view). */
 const SELF_DURATIONS = Object.freeze(["actorNextTurnStart", "actorNextTurnEnd"]);
+/** #2965: how long a control outcome holds (controlled-creature.mjs KINDS; this file imports no module). */
+const CONTROL_KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited"]);
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -30,7 +32,7 @@ const noExtra = (o, allowed, where, p) => {
 function degreeProblems(d, where) {
   const p = [];
   if (!isObj(d)) return [`${where} must be an object`];
-  noExtra(d, ["none", "conditions", "immuneSeconds"], where, p);
+  noExtra(d, ["none", "conditions", "immuneSeconds", "control"], where, p);
   if (d.none !== undefined && d.none !== true) p.push(`${where}.none must be true when present`);
   if (d.conditions !== undefined && !Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
   for (const c of Array.isArray(d.conditions) ? d.conditions : []) {
@@ -40,13 +42,24 @@ function degreeProblems(d, where) {
     if (c.durationSeconds !== undefined && !posInt(c.durationSeconds) && !["untilNextTurn", "actorNextTurnEnd"].includes(c.durationSeconds)) p.push(`${where}.conditions durationSeconds is not a duration`);
   }
   if (d.immuneSeconds !== undefined && !posInt(d.immuneSeconds)) p.push(`${where}.immuneSeconds must be a positive integer`);
+  if (d.control !== undefined) {
+    const c = d.control;
+    if (!isObj(c) || !CONTROL_KINDS.includes(c.kind)) p.push(`${where}.control must be { kind } with kind one of ${CONTROL_KINDS.join("/")}`);
+    else {
+      noExtra(c, ["kind", "resave"], `${where}.control`, p);
+      if (c.resave !== undefined && !(isObj(c.resave) && c.resave.save === "will" && posInt(c.resave.dc))) p.push(`${where}.control.resave must be { save: "will", dc }`);
+      else if (isObj(c.resave)) noExtra(c.resave, ["save", "dc"], `${where}.control.resave`, p);
+      if (c.kind === "unlimited" && c.resave === undefined) p.push(`${where}.control: an unlimited control needs its resave`);
+      if (c.kind !== "unlimited" && c.resave !== undefined) p.push(`${where}.control: only an unlimited control has a resave`);
+    }
+  }
   return p;
 }
 
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "meleeOnly", "requiresEarlierHit", "bonusDamage", "extraDamageDie", "selfConditions", "isolate", "reachFeet", "teleportAdjacent", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "meleeOnly", "requiresEarlierHit", "bonusDamage", "extraDamageDie", "selfConditions", "selfTempHp", "requiresDamage", "isolate", "reachFeet", "teleportAdjacent", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
   if (!/^strike-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be strike-save|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -81,6 +94,15 @@ function entryProblems(e) {
         if (!posInt(c.durationSeconds) && !SELF_DURATIONS.includes(c.durationSeconds)) p.push(`selfConditions durationSeconds must be a positive integer or one of ${SELF_DURATIONS.join("/")}`);
       }
     }
+  }
+  if (e.requiresDamage !== undefined) {
+    if (e.requiresDamage !== true) p.push("requiresDamage must be true when present");
+    if (e.family !== "strike") p.push("requiresDamage is only for a strike entry");
+  }
+  if (e.selfTempHp !== undefined) {
+    if (!posInt(e.selfTempHp)) p.push("selfTempHp must be a positive integer");
+    if (e.family !== "strike") p.push("selfTempHp is only for a strike entry");
+    if (e.requiresDamage !== true) p.push("selfTempHp needs requiresDamage");
   }
   if (e.isolate !== undefined) {
     const i = e.isolate;
@@ -118,6 +140,7 @@ function entryProblems(e) {
     for (const d of DEGREES) if (e.degrees[d] === undefined) p.push(`degrees.${d} required`);
     for (const d of DEGREES) if (e.degrees[d] !== undefined) p.push(...degreeProblems(e.degrees[d], `degrees.${d}`));
   }
+  if (e.family !== "strike" && isObj(e.degrees) && DEGREES.some((d) => isObj(e.degrees[d]) && e.degrees[d].control !== undefined)) p.push("a control outcome is only for a strike entry");
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -199,15 +222,21 @@ export function earlierHitOk(creatureLog, targetId) {
 const label = (slug) => slug.charAt(0).toUpperCase() + slug.slice(1);
 const phrase = (c) => `${label(c.slug)}${c.value != null ? ` ${c.value}` : ""}`;
 
+/** #2965: a control outcome in words (the model reads it): who holds the creature, and for how long. */
+const controlLine = (d) => `controlled by it ${d.control.kind === "unlimited" ? `with a new ${label(d.control.resave?.save ?? "will")} save each turn` : "until the end of its next turn"}`;
+
 /** The one-line summary the reasoning model sees for an offered Strike-with-a-save ability. */
 export function describeStrikeSave(entry, targetName) {
   const save = `${label(entry.save.type)} DC ${entry.save.dc}`;
-  const fail = (entry.degrees.failure.conditions ?? []).map(phrase).join(", ") || "no effect";
-  const crit = (entry.degrees.criticalFailure.conditions ?? []).map(phrase).join(", ");
+  const outcomeWords = (d) => [...(d.conditions ?? []).map(phrase), ...(d.control ? [controlLine(d)] : [])].join(", ");
+  const fail = outcomeWords(entry.degrees.failure) || "no effect";
+  const crit = outcomeWords(entry.degrees.criticalFailure);
   const worse = crit && crit !== fail ? ` (${crit} on a critical failure)` : "";
   const bonus = entry.bonusDamage ? ` and takes ${entry.bonusDamage.formula} ${entry.bonusDamage.type} damage extra` : "";
   const pull = entry.teleportAdjacent ? ", teleported beside it" : "";
   const die = entry.extraDamageDie ? " and one more damage die" : "";
   const first = entry.requiresEarlierHit ? " (needs a hit on it earlier this turn)" : "";
-  return `${targetName}${first}: on a hit${bonus}${die}, a ${save} save or ${fail}${worse}${entry.isolate ? " (cut off from its allies)" : ""}${pull}`;
+  const gate = entry.requiresDamage ? "on a hit that damages it" : "on a hit";
+  const temp = entry.selfTempHp ? `, the user gains ${entry.selfTempHp} temporary HP` : "";
+  return `${targetName}${first}: ${gate}${bonus}${die}${temp}, a ${save} save or ${fail}${worse}${entry.isolate ? " (cut off from its allies)" : ""}${pull}`;
 }

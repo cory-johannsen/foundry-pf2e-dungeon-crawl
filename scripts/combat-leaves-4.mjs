@@ -4271,7 +4271,7 @@ export function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
 
-  if (shape === "strikeThenSave") return strikeThenSaveTargets(combat, combatant, params.entry, live, { npcStrikeActions, inStrikeReach, creatureLog: (c, who) => getCreatureLog(c, who.id) }); // #2379
+  if (shape === "strikeThenSave") return strikeThenSaveTargets(combat, combatant, params.entry, live, { npcStrikeActions, inStrikeReach, creatureLog: (c, who) => getCreatureLog(c, who.id), isImmune: (t) => t.actor?.isImmuneTo?.(item) === true || (globalThis.game?.time?.worldTime ?? 0) < getNpcAbilityImmunityUntil(combat, item.id, t.id) }); // #2379, #2965
 
   if (shape === "strikePlusSelfBuff") {
     const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);

@@ -205,6 +205,7 @@ import {
   registerCurseItemIcons, // #1208
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
+  controlledCore, // #2965
   runBreathMessage, // #1095
   runSpellOutcomeMessage, // #1105
   bindSuffocationCardRender, // #1095
@@ -260,6 +261,7 @@ import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
+import { registerControlledHooks } from "./controlled-creature.mjs"; // #2965
 import { registerSuspendHooks, installSuspendHealingWrapper } from "./suspend-soul.mjs"; // #2766
 import { repentMenuItem } from "./brand-of-impenitent.mjs"; // #2766
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
@@ -1917,6 +1919,9 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   // #2301: a corpselight that started its turn in wisp form checks flat DC 16 or loses 1 HP (corpselight-hooks.mjs).
   wispEndOfTurn(encounter ?? combatant?.combat, combatant, { applyDefeat: applyDefeatIfReducedToZero });
 });
+
+/** #2965: a spectral thrall's turn start/end, its new saves, and the controller or thrall falling or leaving (controlled-creature.mjs). */
+safeRegister("registerControlledHooks", () => registerControlledHooks(Hooks, { isGm: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, deps: controlledCore }));
 
 /** #1424: Magical / Rank fields on the ambient light sheet (stored as module flags). */
 Hooks.on("renderAmbientLightConfig", (app, html) => {

@@ -1,0 +1,359 @@
+/**
+ * #2965: a generic "controlled creature" record (the Controlled condition: "The controller dictates how you act and can make you
+ * use any of your actions ... usually doesn't have to spend their own actions"), first used by Spectral Corruption's spectral
+ * thrall (Specter, Poisoning Room Specter). A LEAF: it imports no combat module, so the side helpers (sameSideAs, combatantAllies,
+ * combatantOpponents, areHostile) can import it without a cycle. The record lives on the thrall's COMBATANT:
+ * `flags[MODULE_ID].controlled = { controllerId, key, label, kind, startRound, startTurn, resave, conditionAdded, armed }`.
+ * `kind` is "untilEndOfNextTurn" or "unlimited"; `resave` is `{ save: "will", dc }` or null; `conditionAdded` says the module itself
+ * added the native Controlled condition (only such a condition is ever removed); `armed` is set when the thrall's first turn after
+ * the record began starts, so "the end of the thrall's next turn" is the first turn end that follows it. Every function that
+ * writes never throws.
+ */
+export const MODULE_ID = "pf2e-dungeon-crawl";
+export const CONTROLLED_FLAG = "controlled";
+export const KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited"]);
+const TAG = `${MODULE_ID} | #2965:`;
+const MAX_CHAIN = 3;
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** The record on `combatant`, or null. Read with getFlag (live) else the plain flags object; a ForcedDeletion operator object left
+ * by a v14 unsetFlag in an update diff has no controllerId and is no record. */
+export function controlledOf(combatant) {
+  let raw;
+  try {
+    raw = combatant?.getFlag?.(MODULE_ID, CONTROLLED_FLAG);
+  } catch {
+    raw = undefined;
+  }
+  raw ??= combatant?.flags?.[MODULE_ID]?.[CONTROLLED_FLAG];
+  return isObj(raw) && typeof raw.controllerId === "string" && raw.controllerId ? raw : null;
+}
+
+const combatantById = (combat, id) => {
+  const list = combat?.combatants;
+  if (!list) return null;
+  if (typeof list.get === "function") return list.get(id) ?? null;
+  return (list.contents ?? Array.from(list)).find((c) => c?.id === id) ?? null;
+};
+
+/** The controlling combatant, or null (no record, the controller is gone or defeated). */
+export function controllerOf(combat, combatant) {
+  const rec = controlledOf(combatant);
+  if (!rec) return null;
+  const controller = combatantById(combat, rec.controllerId);
+  return controller && !controller.isDefeated && controller.id !== combatant.id ? controller : null;
+}
+
+/** The combatant whose side `combatant` is on: its controller (followed up to a few hops, a cycle ends at the start) or itself. */
+export function sideCombatant(combat, combatant) {
+  let current = combatant;
+  const seen = new Set([combatant?.id]);
+  for (let i = 0; i < MAX_CHAIN; i += 1) {
+    const next = controllerOf(combat, current);
+    if (!next) return current;
+    if (seen.has(next.id)) return combatant;
+    seen.add(next.id);
+    current = next;
+  }
+  return current;
+}
+
+const hasCondition = (actor, slug) => !!(actor?.getCondition?.(slug) ?? actor?.hasCondition?.(slug));
+
+/**
+ * Makes `thrall` controlled by `controller`: writes the record and adds the native Controlled condition once (only a condition the
+ * module added is later removed). `{ key, kind, resave }`. A second call for the same record is idempotent; a later "unlimited"
+ * upgrades an "untilEndOfNextTurn" record (never the reverse); a different controller replaces the record. True when the record
+ * stands; false (and nothing half-written) on any failure.
+ */
+export async function startControl(combat, thrall, controller, { key, kind, resave = null, label = null } = {}) {
+  try {
+    if (!thrall?.actor || !controller || !KINDS.includes(kind)) return false;
+    const existing = controlledOf(thrall);
+    const same = existing && existing.controllerId === controller.id && existing.key === key;
+    let conditionAdded = existing ? existing.conditionAdded === true : false;
+    let added = false;
+    if (!existing) {
+      if (hasCondition(thrall.actor, "controlled")) conditionAdded = false;
+      else {
+        await thrall.actor.increaseCondition("controlled");
+        conditionAdded = true;
+        added = true;
+      }
+    }
+    const nextKind = same && existing.kind === "unlimited" ? "unlimited" : kind;
+    const record = {
+      controllerId: controller.id,
+      key,
+      label: label ?? (same ? existing.label : null) ?? key,
+      kind: nextKind,
+      startRound: same ? existing.startRound : combat?.round ?? 0,
+      startTurn: same ? existing.startTurn : combat?.turn ?? 0,
+      resave: nextKind === "unlimited" ? resave ?? (same ? existing.resave ?? null : null) : null,
+      conditionAdded,
+      armed: same ? existing.armed === true : false,
+    };
+    try {
+      await thrall.setFlag(MODULE_ID, CONTROLLED_FLAG, record);
+    } catch (err) {
+      console.error(`${TAG} recording the control failed:`, err?.message ?? err);
+      if (added) {
+        try {
+          await thrall.actor.decreaseCondition("controlled", { forceRemove: true });
+        } catch (err2) {
+          console.error(`${TAG} removing the unflagged Controlled failed:`, err2?.message ?? err2);
+        }
+      }
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`${TAG} start control failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/**
+ * Ends `thrall`'s control: removes the record, the module's own Controlled condition (never one it did not add), and, with
+ * `stupefied`, applies Stupefied 2 for 1 hour through `deps.applyStupefied(combat, thrall, controller)` (the controller is looked up
+ * before the record goes). Sides are restored the moment the record goes. Does nothing when there is no record. `force` carries on
+ * past a failed record write (a deleted combatant). Never throws.
+ */
+export async function endControl(combat, thrall, reason, { stupefied = false, force = false } = {}, deps = {}) {
+  try {
+    const rec = controlledOf(thrall);
+    if (!rec) return;
+    const controller = combatantById(combat, rec.controllerId);
+    try {
+      await thrall.unsetFlag(MODULE_ID, CONTROLLED_FLAG);
+    } catch (err) {
+      console.error(`${TAG} clearing the control record failed (${reason}):`, err?.message ?? err);
+      if (!force) return; // `force` (the combat is over) takes the condition back even when the combatant can no longer be written
+    }
+    if (rec.conditionAdded === true && hasCondition(thrall.actor, "controlled")) {
+      try {
+        await thrall.actor.decreaseCondition("controlled", { forceRemove: true });
+      } catch (err) {
+        console.error(`${TAG} removing Controlled failed:`, err?.message ?? err);
+      }
+    }
+    if (stupefied) {
+      try {
+        await deps.applyStupefied?.(combat, thrall, controller, rec);
+      } catch (err) {
+        console.error(`${TAG} applying Stupefied failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${TAG} end control failed:`, err?.message ?? err);
+  }
+}
+
+// --- who plays the turn --------------------------------------------------------
+
+/**
+ * How a controlled combatant's turn is played: null (no live record: the creature acts normally), "ai" (the module's AI chooses the
+ * actions, with the swapped sides, for an NPC or a party character the module already plays) or "gm" (a player-driven creature: a
+ * `character` or player-owned actor with no agentControlled flag; the module does not take a player's character away, the GM plays it).
+ */
+export function controlledTurnMode(combat, combatant) {
+  if (!controllerOf(combat, combatant)) return null;
+  if (combatant.getFlag?.(MODULE_ID, "agentControlled") === true) return "ai";
+  const actor = combatant.actor;
+  return actor?.type === "character" || actor?.hasPlayerOwner === true ? "gm" : "ai";
+}
+
+const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const announced = new Set();
+
+/**
+ * The start of a controlled creature's turn: posts one card per turn naming the controller ("controlled by X: the GM plays this turn"
+ * for a player-driven creature, "controlled by X and acts for it this turn" for one the AI plays) and returns the mode (null for a
+ * creature that is not controlled; the caller leaves a "gm" turn alone). `deps.post(html)`. Never throws.
+ */
+export async function announceControlledTurn(combat, combatant, deps = {}) {
+  try {
+    const mode = controlledTurnMode(combat, combatant);
+    if (!mode) return null;
+    const key = `${combat?.id}:${combat?.round}:${combat?.turn}:${combatant.id}`;
+    if (announced.has(key)) return mode;
+    announced.add(key);
+    const controller = controllerOf(combat, combatant);
+    const who = `<strong>${escapeHtml(combatant.name)}</strong>`;
+    const by = escapeHtml(controller?.name);
+    const text = mode === "gm" ? `${who} is controlled by ${by}: the GM plays this turn.` : `${who} is controlled by ${by} and acts for it this turn.`;
+    try {
+      await deps.post?.(`<p>${text}</p>`);
+    } catch (err) {
+      console.warn(`${TAG} the controlled-turn card failed:`, err?.message ?? err);
+    }
+    return mode;
+  } catch (err) {
+    console.error(`${TAG} controlled turn announce failed:`, err?.message ?? err);
+    return null;
+  }
+}
+
+/**
+ * "A spectral thrall does not obey obviously self-destructive orders": a thrall's candidate list loses a Stride whose destination is
+ * hazard terrain and any candidate aimed at the thrall itself. `deps.destinationOf(candidate) -> cell | null` and
+ * `deps.isHazardCell(cell)`. The list itself comes back for a creature that is not a thrall; a dep that throws keeps the candidate.
+ */
+export function thrallCandidateFilter(combat, thrall, candidates, deps = {}) {
+  if (!Array.isArray(candidates) || !controllerOf(combat, thrall)) return candidates;
+  const aimsAtSelf = (c) => c?.targetId === thrall.id || (Array.isArray(c?.targetIds) && c.targetIds.includes(thrall.id));
+  const intoHazard = (c) => {
+    if (c?.type !== "stride") return false;
+    try {
+      const cell = deps.destinationOf?.(c);
+      return !!cell && deps.isHazardCell?.(cell) === true;
+    } catch {
+      return false;
+    }
+  };
+  return candidates.filter((c) => !aimsAtSelf(c) && !intoHazard(c));
+}
+
+// --- the Spectral Corruption outcome -------------------------------------------
+
+const sluggify = (name) => String(name ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/**
+ * A strike-save control outcome (`spec`: `{ kind, resave }` with the resave `{ save, dc, traits }`): makes `target` controlled by
+ * `controller` through `item` and returns the line for the result card, or null when the record could not be written.
+ */
+export async function applyControlOutcome(combat, controller, target, item, spec) {
+  const ok = await startControl(combat, target, controller, { key: sluggify(item?.name), label: item?.name, kind: spec?.kind, resave: spec?.resave ?? null });
+  if (!ok) return null;
+  const by = controller.name ?? controller.id;
+  return spec.kind === "unlimited"
+    ? `controlled by ${by}${spec.resave ? `; a new ${spec.resave.save} DC ${spec.resave.dc} save at the end of each of its turns` : ""}`
+    : `controlled by ${by} until the end of its next turn`;
+}
+
+// --- ending control ------------------------------------------------------------
+
+const worldCombatants = (combat) => {
+  const list = combat?.combatants;
+  if (!list) return [];
+  return list.contents ?? Array.from(list);
+};
+
+/** The start of `combatant`'s turn: a thrall's record is armed, so the first turn END after it is "the end of the thrall's next turn". */
+export async function onTurnStart(combat, combatant) {
+  try {
+    const rec = controlledOf(combatant);
+    if (!rec || rec.armed === true) return;
+    await combatant.setFlag(MODULE_ID, CONTROLLED_FLAG, { ...rec, armed: true });
+  } catch (err) {
+    console.error(`${TAG} arming the control record failed:`, err?.message ?? err);
+  }
+}
+
+const SAVED = new Set(["success", "criticalSuccess"]);
+
+/**
+ * The end of `ended`'s turn. A creature that is not a thrall: nothing. A thrall whose controller is gone: control ends, no Stupefied.
+ * An "unlimited" thrall rolls its new save (`deps.rollSave(combat, thrall, spec)` -> outcome | null, spec `{ save, dc, traits }`):
+ * a success ends control with Stupefied 2 for 1 hour. An "untilEndOfNextTurn" thrall whose record is armed (the turn that just ended
+ * started after the record did) is released with Stupefied. `deps`: rollSave, applyStupefied, post. Never throws.
+ */
+export async function onTurnEnd(combat, ended, deps = {}) {
+  try {
+    const rec = controlledOf(ended);
+    if (!rec) return;
+    const controller = controllerOf(combat, ended);
+    const who = `<strong>${escapeHtml(ended.name)}</strong>`;
+    const say = async (html) => {
+      try {
+        await deps.post?.(`<p>${html}</p>`);
+      } catch (err) {
+        console.warn(`${TAG} the control card failed:`, err?.message ?? err);
+      }
+    };
+    if (!controller) {
+      await endControl(combat, ended, "controller gone", { stupefied: false }, deps);
+      await say(`${who} is no longer controlled: its controller is gone.`);
+      return;
+    }
+    const by = escapeHtml(controller.name);
+    if (rec.kind === "unlimited") {
+      if (!rec.resave) return;
+      let outcome = null;
+      try {
+        outcome = await deps.rollSave?.(combat, ended, controller, rec.resave);
+      } catch (err) {
+        console.error(`${TAG} the thrall's new save failed:`, err?.message ?? err);
+      }
+      if (!outcome) {
+        await say(`${who}: the new ${rec.resave.save} DC ${rec.resave.dc} save against ${by}'s control could not be rolled -- resolve it by hand.`);
+        return;
+      }
+      if (SAVED.has(outcome)) {
+        await endControl(combat, ended, "re-save", { stupefied: true }, deps);
+        await say(`${who} shakes off ${by}'s control (new ${rec.resave.save} DC ${rec.resave.dc} save: ${outcome}) and is Stupefied 2 for 1 hour.`);
+      } else {
+        await say(`${who} fails the new ${rec.resave.save} DC ${rec.resave.dc} save (${outcome}) and stays controlled by ${by}.`);
+      }
+      return;
+    }
+    if (rec.armed === true) {
+      await endControl(combat, ended, "turn end", { stupefied: true }, deps);
+      await say(`${who} is no longer controlled by ${by} and is Stupefied 2 for 1 hour.`);
+    }
+  } catch (err) {
+    console.error(`${TAG} turn-end control check failed:`, err?.message ?? err);
+  }
+}
+
+/** `controllerId` is defeated or gone: every creature it controls is released, with no Stupefied (a defeated controller gives no
+ * orders and the text is silent). Never throws. */
+export async function onControllerGone(combat, controllerId, deps = {}, { force = false } = {}) {
+  try {
+    for (const c of worldCombatants(combat)) {
+      if (controlledOf(c)?.controllerId === controllerId) await endControl(combat, c, "controller gone", { stupefied: false, force }, deps);
+    }
+  } catch (err) {
+    console.error(`${TAG} releasing a defeated controller's thralls failed:`, err?.message ?? err);
+  }
+}
+
+/** The combat is over: every thrall is released, no Stupefied, even when its combatant can no longer be written. */
+export async function onCombatEnd(combat, deps = {}) {
+  try {
+    for (const c of worldCombatants(combat)) {
+      if (controlledOf(c)) await endControl(combat, c, "combat ended", { stupefied: false, force: true }, deps);
+    }
+  } catch (err) {
+    console.error(`${TAG} releasing the thralls at combat end failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Registers the hooks: `pf2e.startTurn` (arms), `pf2e.endTurn` (the end / re-save), `updateCombatant` (a defeated controller or thrall),
+ * `deleteCombatant` (a removed controller or thrall) and `deleteCombat`. `ctx`: `{ isGm(), deps() }`; every handler runs on the active
+ * GM only and never throws.
+ */
+export function registerControlledHooks(Hooks, { isGm, deps }) {
+  const run = (label, fn) => async (...args) => {
+    try {
+      if (isGm()) await fn(...args);
+    } catch (err) {
+      console.error(`${TAG} ${label} hook failed:`, err?.message ?? err);
+    }
+  };
+  const combatOf = (c, enc) => enc ?? c?.parent ?? c?.combat ?? null;
+  Hooks.on("pf2e.startTurn", run("startTurn", (c, enc) => onTurnStart(combatOf(c, enc), c)));
+  Hooks.on("pf2e.endTurn", run("endTurn", (c, enc) => onTurnEnd(combatOf(c, enc), c, deps())));
+  const gone = async (c, force) => {
+    const combat = combatOf(c);
+    await onControllerGone(combat, c.id, deps(), { force });
+    if (controlledOf(c)) await endControl(combat, c, "thrall gone", { stupefied: false, force }, deps());
+  };
+  Hooks.on("updateCombatant", run("updateCombatant", async (c, changes) => {
+    if (changes?.defeated === true || c?.isDefeated === true && changes?.defeated !== undefined) await gone(c, false);
+  }));
+  Hooks.on("deleteCombatant", run("deleteCombatant", (c) => gone(c, true)));
+  Hooks.on("deleteCombat", run("deleteCombat", (combat) => onCombatEnd(combat, deps())));
+}

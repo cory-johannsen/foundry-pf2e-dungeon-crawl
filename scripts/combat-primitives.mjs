@@ -7,6 +7,7 @@ import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, readForces } from "./force-hostility.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #2965
 import { getRunState } from "./dungeon-runner.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, parseMultiStrikeBundle, parseChainHopDistance, parseAreaSpellTierOverrides, parseActionGlyphTiers, parseTargetCountFormula, parseAutoHitAreaTiers } from "./agent-candidates.mjs";
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, requiresHolds } from "./aura-linked-save.mjs";
@@ -408,21 +409,22 @@ export function isDownedCharacter(combatant) {
  * only half the picture; which allies it would also catch is the other
  * half). */
 export function combatantAllies(combat, combatant) {
+  const side = sideCombatant(combat, combatant); // #2965: a controlled creature's allies are its controller's
   if (readForces(combat))
     return combat.combatants.filter(
       (c) =>
         c.id !== combatant.id &&
         !c.isDefeated &&
         c.token &&
-        forceIdOf(c) === forceIdOf(combatant),
+        forceIdOf(sideCombatant(combat, c)) === forceIdOf(side),
     );
-  const mySide = combatant.token?.disposition;
+  const mySide = side.token?.disposition;
   return combat.combatants.filter(
     (c) =>
       c.id !== combatant.id &&
       !c.isDefeated &&
       c.token &&
-      c.token.disposition === mySide,
+      sideCombatant(combat, c).token?.disposition === mySide,
   );
 }
 
@@ -2218,6 +2220,7 @@ export const otherDeathHandled = new Set();
  * them, token disposition otherwise) -- combatantAllies' own rule, minus its
  * defeated filter (a dead subject is still the reactor's ally). */
 export function sameSideAs(combat, a, b) {
+  [a, b] = [sideCombatant(combat, a), sideCombatant(combat, b)]; // #2965: a controlled creature is on its controller's side
   if (readForces(combat)) return forceIdOf(a) === forceIdOf(b);
   return a.token?.disposition === b.token?.disposition;
 }

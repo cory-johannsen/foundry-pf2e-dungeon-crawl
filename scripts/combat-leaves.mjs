@@ -9,6 +9,7 @@ import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; /
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { isHazardCombatant } from "./hazard-turn.mjs"; // #2664
 import { areHostile, forcesWriteValue, isAlliedForceCombatant, readForces } from "./force-hostility.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #2965
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
@@ -659,14 +660,14 @@ export function combatantOpponents(combat, combatant, { includeDyingDefeated = f
         !isHazardCombatant(c) && // #2664
         areHostile(combat, combatant, c),
     );
-  const mySide = combatant.token?.disposition;
+  const mySide = sideCombatant(combat, combatant).token?.disposition; // #2965: a controlled creature fights for its controller
   return combat.combatants.filter(
     (c) =>
       c.id !== combatant.id &&
       alive(c) &&
       c.token &&
       !isHazardCombatant(c) && // #2664
-      c.token.disposition !== mySide,
+      sideCombatant(combat, c).token?.disposition !== mySide,
   );
 }
 

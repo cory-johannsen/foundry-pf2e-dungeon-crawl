@@ -6,6 +6,7 @@
  * No table (every legacy / dungeon-room combat) = the old disposition rule.
  */
 import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
+import { sideCombatant } from "./controlled-creature.mjs"; // #2965
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PARTY_FORCE = "party";
 export const DEFAULT_FORCE = "default";
@@ -128,6 +129,8 @@ export function addGrudge(grudges, sideA, sideB) {
 
 export function areHostile(combat, a, b) {
   if (!a || !b || a.id === b.id) return false;
+  [a, b] = [sideCombatant(combat, a), sideCombatant(combat, b)]; // #2965: a controlled creature is on its controller's side
+  if (a.id === b.id) return false;
   const forces = readForces(combat);
   const fa = forceIdOf(a);
   const fb = forceIdOf(b);
