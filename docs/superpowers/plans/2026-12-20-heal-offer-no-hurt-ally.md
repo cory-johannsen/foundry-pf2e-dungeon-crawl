@@ -42,16 +42,16 @@ Fixtures: Foundry-like actors with `system.attributes.hp` `{ value, max }` besid
 
 **Files:** Modify `scripts/combat-leaves-3.mjs` (`resolveAllyBuffTargets`: wrap the final `pool.filter(...)` result in a variable and apply the rule above); Test `tests/dungeon-combat-ally-area-heal.test.mjs` (create) or extend `tests/dungeon-combat-ally-area-extras.test.mjs` where the Healing Pulse cases already live (`grep -n "Healing Pulse" tests/*.mjs`).
 
-- [ ] **Step 1: Write the failing tests** (names and assertions as in Review Focus): all at full HP → `resolveAllyBuffTargets` returns `[]`, the vocabulary builder lists no Healing Pulse entry, and executing it writes no immunity-window flag and applies no healing; one ally hurt → targets include the hurt ally, the full-HP ally and the turtle; only the turtle hurt → offered; Lantern of Hope-style area entry (with `effectUuid`) at full HP → unchanged; stale offer → execution recompute returns `[]`.
-- [ ] **Step 2:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` (or the new file), FAIL. **Step 3: Implement.** **Step 4:** run, PASS. **Commit** `fix(#3168): Healing Pulse is not offered when nobody in range is hurt`.
+- [x] **Step 1: Write the failing tests** (names and assertions as in Review Focus): all at full HP → `resolveAllyBuffTargets` returns `[]`, the vocabulary builder lists no Healing Pulse entry, and executing it writes no immunity-window flag and applies no healing; one ally hurt → targets include the hurt ally, the full-HP ally and the turtle; only the turtle hurt → offered; Lantern of Hope-style area entry (with `effectUuid`) at full HP → unchanged; stale offer → execution recompute returns `[]`.
+- [x] **Step 2:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` (or the new file), FAIL. **Step 3: Implement.** **Step 4:** run, PASS. **Commit** `fix(#3168): Healing Pulse is not offered when nobody in range is hurt`.
 
 ### Task 2: Regression tests for Medic! and Damned Restoration, and gate
 
 **Files:** Test `tests/dungeon-combat-ally-single-gates.test.mjs` (add cases).
 
-- [ ] **Step 1:** Add tests (they pass at once, as pins): Medic! with only full-HP adjacent creatures yields no targets and is not offered; Damned Restoration with an undead at full HP is offered (targets include it).
-- [ ] **Step 2:** Run every touched test file plus the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`; green. **Commit** `test(#3168): pin Medic! and Damned Restoration offers`.
-- [ ] **Step 3:** PR "Refs #3168, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3168 to `in review`, then `verification`. The ops-verifier checks live in the zz scratch scope (`noRewards`, `holdAi` set): a scratch turtle with full-HP allies is not offered Healing Pulse; with one ally hurt it is, and the lockout appears only after it is used. Deployment impact: world reload.
+- [x] **Step 1:** Add tests (done in tests/ally-heal-no-hurt-target.test.mjs, not the planned file) (they pass at once, as pins): Medic! with only full-HP adjacent creatures yields no targets and is not offered; Damned Restoration with an undead at full HP is offered (targets include it).
+- [x] **Step 2:** Run every touched test file plus the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`; green. **Commit** `test(#3168): pin Medic! and Damned Restoration offers`.
+- [x] **Step 3:** (skipped: PR left to the dispatcher/worker; live gate left to the ops-verifier) PR "Refs #3168, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3168 to `in review`, then `verification`. The ops-verifier checks live in the zz scratch scope (`noRewards`, `holdAi` set): a scratch turtle with full-HP allies is not offered Healing Pulse; with one ally hurt it is, and the lockout appears only after it is used. Deployment impact: world reload.
 
 ## Self-review
 
