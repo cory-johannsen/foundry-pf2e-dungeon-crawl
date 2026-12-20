@@ -23,7 +23,7 @@ const SHIPPING = [HELLCAT, GREATER, SLEEP, BMUSK, MUSK, SHRIKE, DIRGE]; // #2449
 // #2447: Blinding Mane left this list too (targetNextTurnStart).
 // #2450: the Korred's Otherworldly Laugh and the Vrock's Stunning Screech left this list (reviewed burst rows).
 // #2448: Melody On The Wind, Melodic Squall, Torturous Buzz and Light Pulse left this list (rolled durations).
-const DEFERRED = { [DERG]: "no stated range" };
+// #2885: Derghodaemon's Stare (DERG, no stated range) now ships as its own row (tests/derghodaemon-stare.test.mjs); nothing is deferred.
 
 beforeEach(() => setSaveOverridesTable(ALL_ROWS));
 afterEach(() => setSaveOverridesTable([]));
@@ -137,8 +137,8 @@ describe("a drifted text disables its entry", () => {
 });
 
 describe("the deferred rows stay out (a need the pipeline lacks is not guessed)", () => {
-  it.each(Object.entries(DEFERRED))("%s (%s) is not an override", (h) => {
-    expect(parseSaveAbility(itemOf(h))?.family ?? null).not.toBe("override");
+  it("Derghodaemon's Stare is no longer deferred: it reads as an override (#2885)", () => {
+    expect(parseSaveAbility(itemOf(DERG))?.family).toBe("override");
   });
   it("Mesmerizing Melody (05b085...) is already automatic from the grammar, so it needs no entry", () => {
     expect(parseSaveAbility(itemOf(MEL_B))).toMatchObject({ mode: "auto", family: "blocks" });

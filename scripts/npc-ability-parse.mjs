@@ -999,8 +999,12 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
     // #1097: the aura-linked table may do the same (the nymph queens state no numeric range).
     // #1104: and the area-move table (the aura's radius lives in a sibling aura item).
     const reviewed = findReviewedEntry(item, renderPlain(html), check.type, { auraEntries })?.descriptor;
-    if (!reviewed?.shape) return null;
-    shape = reviewed.shape;
+    // #2885: or no distance cap at all ("lineOfSightOnly": Derghodaemon's Stare states no range; line of sight is the reach).
+    if (reviewed?.lineOfSightOnly === true && !reviewed.shape) shape = { rangeFeet: Infinity };
+    else {
+      if (!reviewed?.shape) return null;
+      shape = reviewed.shape;
+    }
   }
 
   const rechargeMatch = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(html);
@@ -1257,7 +1261,9 @@ export function describeNpcAbility(descriptor) {
   const { shape } = descriptor;
   const shapeLabel = shape.areaType
     ? `${shape.distanceFeet}-ft ${shape.areaType}`
-    : `single target within ${shape.rangeFeet} ft`;
+    : shape.rangeFeet === Infinity
+      ? "single target in line of sight (no range limit)" // #2885: no stated range, line of sight is the reach
+      : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
   const filterParts = filter
     ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresSight ? ["sighted"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : []).concat(filter.requiresAtRiskLiquids ? ["carrying liquid items below its level"] : [])

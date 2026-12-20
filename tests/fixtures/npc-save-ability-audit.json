@@ -556,12 +556,6 @@
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
-        "ability": "Derghodaemon's Stare",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
         "ability": "Despairing Weep",
         "creatureCount": 1,
         "shape": "inlineUnparsed",
@@ -3902,9 +3896,9 @@
     {
       "creature": "Derghodaemon",
       "ability": "Derghodaemon's Stare",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 32, single target in line of sight (no range limit) (non-evil, sighted only); success: no effect; failure: confused (1 round); critical failure: confused (1 minute)",
       "reasons": []
     },
     {

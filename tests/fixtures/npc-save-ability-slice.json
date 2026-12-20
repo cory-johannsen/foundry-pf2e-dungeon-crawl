@@ -7988,7 +7988,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary-2",
