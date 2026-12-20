@@ -42,8 +42,8 @@ As #3122 (live `Immunity` objects with `test()`; plain `{ type, exceptions }`); 
 - Modify: `scripts/npc-ally-area-table.mjs` and `scripts/npc-ally-single-table.mjs` (or the target-selection functions they feed; `grep -n "resolveAllyBuffTargets\|allyMatchesBuffFilter" scripts/*.mjs` finds the shared path: prefer one change there, applying `abilityEffectTraits(item)` and `immuneToEffectTraits`)
 - Test: `tests/npc-ally-area-table.test.mjs`, `tests/npc-ally-single-table.test.mjs`, `tests/dungeon-combat-ally-area-filters.test.mjs`
 
-- [ ] **Step 1:** From `~/pf2e-data/packs/pf2e` read the traits of every table row's item; confirm 24 rows / 12 abilities carry emotion or mental (message the planner if not).
-- [ ] **Step 2: Write the failing tests** (the cases in Review Focus, live `Immunity` objects and plain rows). **Step 3: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3130): table buffs skip allies immune to their emotion or mental trait`.
+- [x] **Step 1:** From `~/pf2e-data/packs/pf2e` read the traits of every table row's item; confirm 24 rows / 12 abilities carry emotion or mental (message the planner if not).
+- [x] **Step 2: Write the failing tests** (the cases in Review Focus, live `Immunity` objects and plain rows). **Step 3: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3130): table buffs skip allies immune to their emotion or mental trait`.
 
 ### Task 2: Apply and gate
 
@@ -51,9 +51,9 @@ As #3122 (live `Immunity` objects with `test()`; plain `{ type, exceptions }`); 
 - Modify: `scripts/npc-ally-area-apply.mjs` (re-check at apply; summary line), the single-ally apply path in `scripts/combat-leaves-4.mjs` (the same re-check, one call)
 - Test: `tests/npc-ally-area-apply.test.mjs`, `tests/dungeon-combat-ally-single-exec.test.mjs`, `tests/npc-ally-area-vocabulary.test.mjs`
 
-- [ ] **Step 1: Write the failing tests:** an ally that turned immune after the offer receives nothing and no immunity window and is named in the summary; the other targets still receive the effect; an unchanged row (Enraging Whistle) behaves as before.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3130): table buffs re-check immunity at apply`.
-- [ ] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3130, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3130 to `in review`, then `verification`. Deployment impact: `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a Dire Warning near a mental-immune ally leaves that ally unbuffed and names it.
+- [x] **Step 1: Write the failing tests:** an ally that turned immune after the offer receives nothing and no immunity window and is named in the summary; the other targets still receive the effect; an unchanged row (Enraging Whistle) behaves as before.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3130): table buffs re-check immunity at apply`.
+- [x] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3130, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3130 to `in review`, then `verification`. Deployment impact: `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a Dire Warning near a mental-immune ally leaves that ally unbuffed and names it. (Ran: 80 files, 1413 tests, green. skipped: PR left to the dispatcher/worker; live gate left to the ops-verifier; versions are assigned at merge)
 
 ## Self-review
 

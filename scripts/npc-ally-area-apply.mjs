@@ -13,7 +13,8 @@ const list = (xs) => xs.map(nameOf).join(", ");
 
 /**
  * `ctx`: { item, params (the descriptor's: `heal?`, `immunityWindow?`, #1759 `tempHp?`), effectName?, targets, self, durationRounds? (#2835:
- * the rounds the text rolled, for the card) }.
+ * the rounds the text rolled, for the card), immune? (#3130: `{ target, traits }` for each creature the board found immune to the ability's
+ * emotion / mental traits; they are not in `targets`, and the summary names them) }.
  * `deps`:
  *  createEffect(target) -> void (throws on failure; only when the descriptor has an effect);
  *  rollHeal(formula) -> total (rolled ONCE for every target, as the real text reads);
@@ -98,5 +99,8 @@ export async function applyAllyArea(ctx, deps) {
     }
   }
   // #2270: a reviewed entry's own card note (what the text did not let it measure) follows the result.
-  return { performed: true, text: params.note ? `${parts.join("; ")} (${params.note})` : parts.join("; "), tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+  const base = params.note ? `${parts.join("; ")} (${params.note})` : parts.join("; ");
+  // #3130: a creature immune to the ability's trait is unaffected and named ("Orc Warrior is immune to mental effects and is unaffected.").
+  const unaffected = (ctx.immune ?? []).map(({ target, traits }) => `${nameOf(target)} is immune to ${traits.join(" and ")} effects and is unaffected.`);
+  return { performed: true, text: unaffected.length ? `${base}. ${unaffected.join(" ")}` : base, tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }

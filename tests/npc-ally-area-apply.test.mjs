@@ -116,3 +116,16 @@ describe("#2120: one heal sound hook per area heal, only when HP was restored", 
     await expect(applyAllyArea(ctx, deps())).resolves.toMatchObject({ performed: true });
   });
 });
+
+// #3130: an ally the board found immune to the ability's emotion / mental trait is named, in the summary, as unaffected.
+describe("immune allies are named (#3130)", () => {
+  it("appends one sentence per immune ally after the result, naming the traits", async () => {
+    const r = await applyAllyArea({ item: { name: "Dire Warning" }, params: {}, effectName: "Effect: Dire Warning", targets: [t("a")], self: t("me"), immune: [{ target: t("b"), traits: ["mental"] }, { target: t("c"), traits: ["emotion", "mental"] }] }, deps());
+    expect(r.text).toBe("gives Effect: Dire Warning to a. b is immune to mental effects and is unaffected. c is immune to emotion and mental effects and is unaffected.");
+  });
+  it("adds nothing without an immune list, and an immune ally alone spends nothing (nothing benefited)", async () => {
+    const d = deps();
+    expect((await applyAllyArea({ item: { name: "x" }, params: {}, effectName: "E", targets: [t("a")], self: t("me") }, d)).text).toBe("gives E to a");
+    expect(await applyAllyArea({ item: { name: "x" }, params: {}, effectName: "E", targets: [], self: t("me"), immune: [{ target: t("b"), traits: ["mental"] }] }, d)).toEqual({ performed: false });
+  });
+});

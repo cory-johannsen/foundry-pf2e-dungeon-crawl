@@ -4450,7 +4450,8 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
   const params = descriptor.params;
   const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
   if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };
-  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug);
+  const immuneOut = []; // #3130: allies the live board now finds immune to the ability's emotion / mental traits (named in the summary)
+  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug, immuneOut);
   if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
   if (!targets.length) return { performed: false };
   // #1759: a Command's chosen option (the candidate's `effect` key) must be one of the entry's; its ChoiceSet is preset
@@ -4489,7 +4490,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
   const flagged = (source) => (designator ? withSpotlightSource(source, designator) : source);
   // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
   const applied = await applyAllyArea(
-    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds },
+    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds, immune: descriptor.family === "allyEffectSingle" ? immuneOut.filter((i) => i.target.id === candidate.targetId) : immuneOut },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
       createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target)))]), // #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker

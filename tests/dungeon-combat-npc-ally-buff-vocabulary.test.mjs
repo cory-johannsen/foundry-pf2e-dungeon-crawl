@@ -32,6 +32,7 @@ function actorOf({ traits = [], level = 1, effects = [], conditions = [], items 
     itemTypes: { action: items, effect: effects, melee: [] },
     conditions,
     traits: new Set(traits),
+    attributes: { immunities: [] }, // #3130: the live shape (an Array); always present on a live actor
     system: { traits: { value: traits }, details: { level: { value: level } }, attributes: { hp: { value: 10, max: 10 } } },
   };
 }
