@@ -59,6 +59,9 @@ describe("castSlotForSpell", () => {
     expect(castSlotForSpell(compendium("X", ["detection", "teleportation"]))).toBe("castTeleport");
     expect(castSlotForSpell(compendium("X", ["light", "detection"]))).toBe("castDetect");
     expect(castSlotForSpell(compendium("X", ["healing", "air"]))).toBe("castWind");
+    expect(castSlotForSpell(compendium("X", ["earth", "air"]))).toBe("castWind");
+    expect(castSlotForSpell(compendium("X", ["metal", "air"]))).toBe("castWind");
+    expect(castSlotForSpell(compendium("X", ["water", "earth"]))).toBe("castEarth");
   });
 
   it("an item with a Set of traits does not throw", () => {
