@@ -74,7 +74,9 @@ describe.each([[false], [true]])("Consume Flesh through the real turn (live shap
     const w = corpseWorld({ actorName: "Yurgak", corpses: [fresh("a"), corpseToken("b", 1, 2, record(10_000 - 60))], live, level: 14 });
     await decide(w, "a");
     w.combat.getFlag(MODULE_ID, "agentTurnState").actionsRemaining = 3;
+    const rolledBefore = Roll.formulas.length;
     await decide(w, "b");
+    expect(Roll.formulas.length, "the second corpse was consumed (healed again)").toBeGreaterThan(rolledBefore);
     expect(w.effects).toHaveLength(1);
   });
   it("Skaveling, Kanker and Ghast Cultist gain no effect", async () => {

@@ -5,7 +5,7 @@ import { setGrabSaveTable } from "../scripts/npc-grab-save.mjs";
 import { auditRow, SCREEN_ABILITY_TICKETS } from "../tools/npc-self-audit.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
-import { installNine, corpseToken, record, SELF_SLICE, CORPSE_TABLE, GRAB_TABLE, MODULE_ID } from "./helpers/requirement-nine-fixture.mjs";
+import { installNine, corpseToken, record, SELF_SLICE } from "./helpers/requirement-nine-fixture.mjs";
 import { ability, opponent, setup, withConditions } from "./helpers/npc-strike-fixture.mjs";
 
 // #3041 Task 4: the seven abilities (and Canker Cultist's Consume Flesh) that are correctly never offered, with their reasons, recorded

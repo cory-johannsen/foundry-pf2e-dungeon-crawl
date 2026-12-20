@@ -62,7 +62,7 @@ export function liveEffects(actor) {
   const effects = [];
   actor.itemTypes.effect = effects;
   actor.items = [...(actor.items ?? []), ...[]];
-  actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s) => { const e = { id: `fx${effects.length}`, slug: s.system?.slug ?? s.slug, ...structuredClone(s) }; effects.push(e); return e; }));
+  actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s) => { const e = { id: `fx${effects.length}`, ...structuredClone(s), slug: s.system?.slug ?? s.slug ?? String(s.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }; effects.push(e); return e; }));
   actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { for (const i of ids) { const k = effects.findIndex((e) => e.id === i); if (k >= 0) effects.splice(k, 1); } });
   return effects;
 }
