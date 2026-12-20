@@ -1,9 +1,9 @@
 {
-  "offeredCount": 233,
-  "notOfferedCount": 511,
+  "offeredCount": 234,
+  "notOfferedCount": 510,
   "familyCounts": {
     "allyEffectArea": 25,
-    "allyEffectSingle": 24,
+    "allyEffectSingle": 25,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 19,
-    "handledElsewhere": 221,
+    "handledElsewhere": 222,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 51,
-    "selfEffectOutsideGrammar": 5,
+    "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 69
+    "unmodeledTarget": 68
   },
   "remainder": {
     "ranked": [
@@ -563,13 +563,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "neverOffered": "requires a direct superior supervising (narrative)"
-      },
-      {
-        "ability": "Artificer's Command",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1759
       },
       {
         "ability": "Asp Stance",
@@ -1392,8 +1385,8 @@
       {
         "ability": "I Am the Law!",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1759
       },
       {
@@ -2377,7 +2370,6 @@
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
     "Arcane Consumption": 1761,
-    "Artificer's Command": 1759,
     "Asp Stance": 1747,
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
@@ -5058,10 +5050,8 @@
     {
       "creature": "Ulistul",
       "ability": "Artificer's Command",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Archdragon (Spellcaster)",
@@ -6662,8 +6652,11 @@
       "ability": "I Am the Law!",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "allyReactionGrant"
+      ]
     },
     {
       "creature": "Guide",
