@@ -23,7 +23,7 @@ const ID = (i) => MEMBERS[i].id;
 
 let config;
 let root;
-async function openDialog({ members = MEMBERS, partySize = 4 } = {}) {
+async function openDialog({ members = MEMBERS, partySize = 4, prefill = null } = {}) {
   globalThis.game = {
     user: { id: "gm", name: "GM", isGM: false }, // isGM false: no presets row
     i18n: { localize: (k) => k, format: (k, d) => `${k}:${JSON.stringify(d ?? {})}` },
@@ -35,7 +35,7 @@ async function openDialog({ members = MEMBERS, partySize = 4 } = {}) {
     utils: { escapeHTML: (s) => String(s), randomID: () => "id" },
   };
   const api = { listCreatureTraits: vi.fn(async () => []), partyLevel: vi.fn(async () => 3) };
-  await chooseEncounterForces({ api, scene: null, partySize, partyLevel: 3, members });
+  await chooseEncounterForces({ api, scene: null, partySize, partyLevel: 3, members, prefill });
   document.body.innerHTML = `<div class="dlg">${config.content}<button data-action="generate"></button></div>`;
   root = document.body.querySelector(".dlg");
   config.render(null, { element: root });
@@ -93,6 +93,49 @@ describe("the participants checklist in the dialog", () => {
     expect(resultNow().participants).toBeNull();
     untick(1);
     expect(resultNow().participants).toEqual([ID(0), ID(2), ID(3)]);
+  });
+});
+
+describe("every budget surface follows the checked count", () => {
+  const ogre = { pack: "pf2e.b1", id: "ogre", name: "Ogre", level: 2, count: 1 };
+  const tableText = () => root.querySelector(".pf2edc-force-budget-table").textContent;
+  const pinText = () => root.querySelector(".pf2edc-force-pin-budget").textContent;
+  const perForce = () => {
+    const r = root.querySelector('input[name="budgetMode"][value="perForce"]');
+    r.checked = true;
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  it("perForce: the combined row's XP is the tier budget for the checked size", async () => {
+    await openDialog();
+    perForce();
+    expect(tableText()).toContain(`${xpBudget("moderate", 4)} XP`);
+    untick(3); untick(2);
+    expect(tableText()).toContain(`${xpBudget("moderate", 2)} XP`);
+    expect(tableText()).not.toContain(`${xpBudget("moderate", 4)} XP`);
+  });
+  it("perForce: the beyond-Extreme limit named in the table is Extreme's budget for the checked size", async () => {
+    await openDialog({ prefill: { forces: [{ name: "Second" }] } });
+    perForce();
+    for (const sel of root.querySelectorAll('select[name$="-tier"]')) {
+      sel.value = "extreme";
+      sel.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    expect(tableText()).toContain(`"n":${xpBudget("extreme", 4)}`);
+    untick(3);
+    expect(tableText()).toContain(`"n":${xpBudget("extreme", 3)}`);
+  });
+  it("split: a pinned creature's cap (the force's share of the budget) follows the checked size", async () => {
+    await openDialog({ prefill: { pins: [ogre] } });
+    expect(pinText()).toContain(`"cap":${xpBudget("moderate", 4)}`);
+    untick(3);
+    expect(pinText()).toContain(`"cap":${xpBudget("moderate", 3)}`);
+  });
+  it("perForce: a pinned creature's cap is the tier budget for the checked size", async () => {
+    await openDialog({ prefill: { pins: [ogre] } });
+    perForce();
+    expect(pinText()).toContain(`"cap":${xpBudget("moderate", 4)}`);
+    untick(1);
+    expect(pinText()).toContain(`"cap":${xpBudget("moderate", 3)}`);
   });
 });
 
