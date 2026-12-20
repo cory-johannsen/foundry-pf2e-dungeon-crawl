@@ -117,6 +117,7 @@ import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatio
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
+import { noteHiddenForChoice } from "./hidden-choice-log.mjs";
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
 import { reactionItemsFor, withinFeet, isHitOutcome, defensiveReactionMode, reactionGmNoteHtml, degreeOfSuccess, COORDINATED_CHARGE_REACTION_DEF } from "./npc-reactions.mjs";
@@ -780,7 +781,10 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
       const rules = effect.system?.rules ?? [];
       const duration = effect.system?.duration;
       const targetDependence = classifyTargetEffect(rules, effect.system?.slug);
-      if (isUnsafeSelfEffect(rules, duration, targetDependence)) continue;
+      if (isUnsafeSelfEffect(rules, duration, targetDependence)) {
+        noteHiddenForChoice(actor, item, rules, duration); // #3147: name a feat hidden only for its choice
+        continue;
+      }
       // #946: the target-conditional effects #914 used to exclude are
       // admitted only when their own Requirements hold (Point Blank
       // Stance's ranged weapon, Spell Parry's free hand); a requirement

@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { CHOICE_EFFECT_ALLOWLIST, isUnsafeChoiceEffect, legalChoices, OFF_GUARD_UUID } from "../scripts/feat-effect-choices.mjs";
+import { CHOICE_EFFECT_ALLOWLIST, isUnsafeChoiceEffect, legalChoices, isOffGuardUuid } from "../scripts/feat-effect-choices.mjs";
 import { TARGETED_SELF_EFFECT_ALLOWLIST } from "../scripts/targeted-feat-actions.mjs";
 
 // #991 coverage audit (#935's ratchet pattern): the population is every
-// pf2e 8.5.0 feat-effect carrying a ChoiceSet or GrantItem; exactly the five
+// pf2e 8.7.2 effect carrying a ChoiceSet or GrantItem (tests/fixtures/choice-effects-audit.json,
+// #3147; regenerate with tools/audit-choice-effects.mjs); exactly the five
 // reviewed feats are in scope, and nothing else is let through.
 
-const audit = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-item-effects-audit.json", import.meta.url), "utf8"));
+const audit = JSON.parse(readFileSync(new URL("./fixtures/choice-effects-audit.json", import.meta.url), "utf8"));
 const real = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-real.json", import.meta.url), "utf8"));
 
 // Action slug -> status. `supported`: reachable by the AI. `deferred`: in
@@ -48,7 +49,7 @@ describe("choice/granted-item effects coverage (#991)", () => {
   });
 
   it("every other effect that grants an item other than Off-Guard stays unsafe", () => {
-    const others = audit.rows.filter((r) => r.grantItemUuids.length && !r.grantItemUuids.every((u) => u === OFF_GUARD_UUID));
+    const others = audit.rows.filter((r) => r.grantItemUuids.length && !r.grantItemUuids.every((u) => isOffGuardUuid(u)));
     expect(others.length).toBeGreaterThan(0);
     for (const row of others) {
       const rules = row.grantItemUuids.map((uuid) => ({ key: "GrantItem", uuid }));
@@ -63,6 +64,6 @@ describe("choice/granted-item effects coverage (#991)", () => {
   });
 
   it("the reviewed list's population never shrinks below the reviewed effects plus the rest (golden size)", () => {
-    expect(audit.rows.length).toBeGreaterThanOrEqual(195);
+    expect(audit.rows.length).toBeGreaterThanOrEqual(645);
   });
 });
