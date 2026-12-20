@@ -300,6 +300,9 @@ export async function resolveGrabRider(combatant, target, strike, outcome, comba
       if (combat) {
         await recordGrab(combat, combatant, target, {
           limb: strike?.item?.slug ?? strike?.slug ?? strike?.label ?? null,
+          single: false, // #1917: a hold belongs to a limb, so a free limb adds a captive
+          holdsByLimb: true,
+          condition: "grabbed",
         });
       }
       return text;
@@ -333,7 +336,7 @@ export async function applyTailImpale({ combat, attacker, target, strike, outcom
     if (immuneAt && sizeRank(size) >= sizeRank(immuneAt)) return none;
     await target.actor.increaseCondition("grabbed");
     if (!actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS)) return none; // immune: no half record
-    await recordGrab(combat, attacker, target, { limb, escapeDc: entry.impale.escapeDC ?? null, impaled: true, single: false });
+    await recordGrab(combat, attacker, target, { limb, escapeDc: entry.impale.escapeDC ?? null, impaled: true, single: false, condition: "grabbed" });
     return { impaled: true, note: `${target.name ?? "target"} is impaled on ${attacker.name ?? "the attacker"}'s ${limb} and Grabbed` };
   } catch (err) {
     console.error(`${MODULE_ID} | #1863: tail impalement failed:`, err?.message ?? err);
@@ -421,9 +424,12 @@ function withEntries(grabs, grabberId, entries) {
  * with (the Grab rider's Strike), or null (the Grapple action). #1863: `impaled`
  * marks an Impaling Charge / Tail Impalement grab: it has no expiry, may carry its own `escapeDc`
  * (Cuetzmonquali's 40; none means the grabber's Athletics DC), and a re-record of the same target keeps both.
+ * #1917: `condition` ("grabbed" | "restrained") is the condition the grab applied, stored on the entry so `endHold` removes
+ * exactly that one; a re-record without it keeps the stored one. `holdsByLimb` makes the hold belong to its `limb`: a free
+ * limb adds a captive, an occupied limb releases the creature it held (see `storeGrab`).
  */
-export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true, impaled = false } = {}) {
-  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single, impaled });
+export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true, impaled = false, holdsByLimb = false, condition = null } = {}) {
+  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single, impaled, holdsByLimb, condition });
   if (!combat || !grabber?.id || !target?.id) return;
   // #1030: observers (Liberating Step's grab trigger) run once the record is
   // stored, each isolated; they never change this function's result.
@@ -452,7 +458,7 @@ export function onGrabRecorded(fn) {
   };
 }
 
-async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true, impaled = false }) {
+async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true, impaled = false, holdsByLimb = false, condition = null }) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
   const entries = grabEntriesOf(combat, grabber.id);
@@ -466,6 +472,7 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   // #1863: an impaled grab (no expiry) keeps its flag and Escape DC through a re-record of the same target.
   const keepsImpaled = previous?.impaled === true && !expiresOnGrabberTurn;
   const impaledDc = keepsImpaled ? previous.escapeDc : escapeDc;
+  const heldCondition = condition ?? previous?.condition ?? null; // #1917: what the grab applied, for endHold
   const entry = {
     targetId: target.id,
     targetActorUuid: target.actor?.uuid ?? null,
@@ -476,19 +483,23 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
       ? { impaled: true, ...(Number.isFinite(impaledDc) && impaledDc > 0 ? { escapeDc: impaledDc } : {}) }
       : {}),
     ...(keepsCarry ? { carry: previous.carry } : {}),
+    ...(heldCondition ? { condition: heldCondition } : {}),
   };
   let next;
-  if (single) {
+  if (single || holdsByLimb) {
     // #1907: grabbing a different creature while carrying the first settles the
     // old carry block (captive elevation, module-applied Encumbered) before the
     // new record replaces it; settleCarry isolates each step.
     // #2213: an impaled creature is held without the grabber's limb ("the claws become free to Grab other creatures"), so
     // another single-creature Grab never drops it; the newest grab is read first.
-    const impaledKept = entries.filter((e) => e.impaled === true && e.targetId !== target.id);
-    next = [entry, ...impaledKept];
-    const replaced = entries.filter((e) => e.targetId !== target.id && !impaledKept.includes(e));
+    // #1917: a hold belongs to a limb. Only the creature held by the SAME limb is replaced (a limb-less Grapple replaces only
+    // limb-less holds); the other limbs' captives stay, and the replaced creature is released through endHold.
+    const slot = entry.limb;
+    const replaced = entries.filter((e) => e.targetId !== target.id && e.impaled !== true && (slot ? e.limb === slot : e.limb == null));
+    const kept = entries.filter((e) => e.targetId !== target.id && !replaced.includes(e));
+    next = holdsByLimb ? (previous ? entries.filter((e) => !replaced.includes(e)).map((e) => (e === previous ? entry : e)) : [...kept, entry]) : [entry, ...kept];
     await writeGrabs(combat, withEntries(grabs, grabber.id, next));
-    for (const old of replaced) if (old.carry) await settleCarry(combat, grabber.id, old);
+    for (const old of replaced) await endHold(combat, grabber.id, old);
     return;
   }
   next = previous ? entries.map((e) => (e === previous ? entry : e)) : [...entries, entry];
@@ -712,6 +723,40 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
   }
 }
 
+/**
+ * #1917: the one release helper. Ends `entry` (one of `grabberId`'s holds): removes it from the grabber's list, settles its
+ * carry block (`settleCarry`), and removes the condition the grab applied (`entry.condition`; an entry written before the
+ * field existed means both Grabbed and Restrained) from the captive, unless another grabber's record still holds that
+ * captive. Off-Guard and Immobilized leave with the native condition. `removeCondition: false` drops the record only (the
+ * condition is already gone or the captive is); `restoreCaptive: false` leaves the captive token where it is (it left the
+ * fight). An entry already gone from the list is still settled and released. True when the hold was ended; never throws.
+ */
+export async function endHold(combat, grabberId, entry, { restoreCaptive = true, removeCondition = true } = {}) {
+  try {
+    if (!combat || !grabberId || !entry || entry.targetId == null) return false;
+    const entries = grabEntriesOf(combat, grabberId);
+    const live = entries.find((e) => e.targetId === entry.targetId);
+    if (live) await writeGrabs(combat, withEntries(readGrabs(combat), grabberId, entries.filter((e) => e !== live)));
+    await settleCarry(combat, grabberId, live ?? entry, { restoreCaptive });
+    if (removeCondition) await removeHeldCondition(combat, entry);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1917: ending a hold failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #1917: removes the condition `entry`'s grab applied from its captive, unless another record still holds the captive. */
+async function removeHeldCondition(combat, entry) {
+  const heldElsewhere = Object.keys(readGrabs(combat)).some((gid) => grabEntriesOf(combat, gid).some((e) => e.targetId === entry.targetId));
+  if (heldElsewhere) return;
+  const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
+  const slugs = entry.condition && GRAB_CONDITION_SLUGS.includes(entry.condition) ? [entry.condition] : GRAB_CONDITION_SLUGS;
+  for (const slug of slugs) {
+    if (actorHasAnyCondition(target?.actor, [slug])) await target.actor.decreaseCondition?.(slug, { forceRemove: true });
+  }
+}
+
 /** #933: forgets `grabberId`'s grab record (no condition change). #1865: with
  * `targetId`, only that entry; without, every entry (today's meaning). */
 export async function clearGrab(combat, grabberId, { targetId = null } = {}) {
@@ -727,7 +772,8 @@ export async function clearGrab(combat, grabberId, { targetId = null } = {}) {
 
 /** #933: forgets every grab record that involves `combatantId` as grabber
  * or target -- that creature was defeated or left the fight. #1865: a defeated
- * carrier loses its whole list; a defeated target only its own entry. */
+ * carrier loses its whole list; a defeated target only its own entry. #1917: returns `[{ grabberId, entry }]` for the holds a
+ * defeated grabber released (none otherwise). */
 export async function clearGrabsInvolving(combat, combatantId) {
   const grabs = readGrabs(combat);
   let next = grabs;
@@ -739,10 +785,21 @@ export async function clearGrabsInvolving(combat, combatantId) {
     next = withEntries(next, grabberId, entries.filter((e) => !removed.includes(e)));
     for (const entry of removed) ended.push([grabberId, entry]);
   }
-  if (next === grabs) return;
+  if (next === grabs) return [];
   await writeGrabs(combat, next);
   // #1385: a carried grab ends with the fight's loss of either party.
-  for (const [grabberId, entry] of ended) await settleCarry(combat, grabberId, entry, { restoreCaptive: entry?.targetId !== combatantId });
+  // #1917: a defeated GRABBER ends each hold through endHold, so the condition it applied goes unless another grabber holds the
+  // captive (the seam #2805 reuses); a defeated TARGET only drops its own entry (it is gone: no condition to remove).
+  const released = [];
+  for (const [grabberId, entry] of ended) {
+    if (grabberId === combatantId) {
+      await endHold(combat, grabberId, entry);
+      released.push({ grabberId, entry });
+    } else {
+      await endHold(combat, grabberId, entry, { restoreCaptive: entry?.targetId !== combatantId, removeCondition: false });
+    }
+  }
+  return released;
 }
 
 /** #933: the raw grab record for `grabberId`, or null. #1865: the FIRST entry of
@@ -794,15 +851,7 @@ export async function releaseGrab(combat, grabber, { targetId = null } = {}) {
   try {
     const entries = grabEntriesOf(combat, grabber?.id).filter((e) => targetId == null || e.targetId === targetId);
     if (!entries.length) return false;
-    for (const entry of entries) {
-      const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
-      await clearGrab(combat, grabber.id, { targetId: entry.targetId });
-      for (const slug of GRAB_CONDITION_SLUGS) {
-        if (actorHasAnyCondition(target?.actor, [slug])) {
-          await target.actor.decreaseCondition?.(slug, { forceRemove: true });
-        }
-      }
-    }
+    for (const entry of entries) await endHold(combat, grabber.id, entry); // #1917: record, carry block and the condition it applied
     return true;
   } catch (err) {
     console.error(`${MODULE_ID} | #933: releasing a grab failed:`, err?.message);
@@ -829,7 +878,7 @@ export async function handleGrabConditionRemoved(item, { combats = [], isGm = tr
           const target = Array.from(combat.combatants ?? []).find((c) => c.id === record?.targetId);
           const sameActor =
             (record?.targetActorUuid && record.targetActorUuid === actor.uuid) || target?.actor === actor;
-          if (sameActor) await clearGrab(combat, grabberId, { targetId: record.targetId });
+          if (sameActor) await endHold(combat, grabberId, record, { removeCondition: false }); // #1917: the condition is already gone
         }
       }
     }

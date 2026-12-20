@@ -11968,12 +11968,12 @@ async function applyBaseManeuverOutcome(slug, combat, combatant, target, outcome
   } else if (slug === "grapple") {
     if (outcome === "criticalSuccess") {
       await target.actor.increaseCondition("restrained");
-      await recordGrab(combat, combatant, target);
+      await recordGrab(combat, combatant, target, { condition: "restrained" });
       return "target is Restrained";
     }
     if (outcome === "success") {
       await target.actor.increaseCondition("grabbed");
-      await recordGrab(combat, combatant, target);
+      await recordGrab(combat, combatant, target, { condition: "grabbed" });
       return "target is Grabbed";
     }
   } else if (slug === "disarm") {

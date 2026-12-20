@@ -353,8 +353,8 @@ describe("the Clumsy a carry rider applied comes off with the grab (#1862)", () 
     expect(clumsyOf(a.pc)).toBe(0);
     const b = await rampaged();
     b.pc.actor = null;
-    await expect(clearGrabsInvolving(b.combat, "pc")).resolves.toBeUndefined();
-    await expect(clearGrabsInvolving((await rampaged()).combat, "sorvuth")).resolves.toBeUndefined();
+    await expect(clearGrabsInvolving(b.combat, "pc")).resolves.toEqual([]); // a defeated captive releases nobody
+    await expect(clearGrabsInvolving((await rampaged()).combat, "sorvuth")).resolves.toHaveLength(1); // #1917: the released hold
   });
 
   it("only the Clumsy the module applied: a pre-existing Clumsy 1 plus the module's 2 ends at Clumsy 1", async () => {

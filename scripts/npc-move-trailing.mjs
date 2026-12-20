@@ -42,6 +42,7 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, d
   await record(combat, combatant, target, {
     expiresOnGrabberTurn: grab.untilNextTurn === true,
     escapeDc: grab.escapeDc ?? null,
+    condition: "grabbed",
   });
   const dc = grab.escapeDc ? ` (Escape DC ${grab.escapeDc})` : "";
   return { grabbed: true, note: `${target.name ?? "target"} is Grabbed until the start of its next turn${dc}` };
@@ -60,7 +61,7 @@ export async function applyImpale(combat, combatant, target, outcome, grab, reco
     await target.actor.increaseCondition("grabbed");
     const held = Array.from(target.actor.conditions ?? []).some((c) => c?.slug === "grabbed" || c?.slug === "restrained");
     if (!held) return { grabbed: false, note: `${name} is immune to Grabbed and is not impaled` };
-    await record(combat, combatant, target, { limb: deps.limb ?? grab.limb ?? null, escapeDc: grab.escapeDc ?? null, impaled: true, single: false });
+    await record(combat, combatant, target, { limb: deps.limb ?? grab.limb ?? null, escapeDc: grab.escapeDc ?? null, impaled: true, single: false, condition: "grabbed" });
   } catch (err) {
     console.error("pf2e-dungeon-crawl | #1863: impaling failed:", err?.message);
     return { grabbed: false, note: null };

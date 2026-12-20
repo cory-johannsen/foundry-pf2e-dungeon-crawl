@@ -198,7 +198,7 @@ async function applyGrapple(combat, combatant, target, degree) {
     const slug = degree === "criticalSuccess" ? "restrained" : "grabbed";
     const already = actorHasCondition(target.actor, "restrained") || (slug === "grabbed" && actorHasCondition(target.actor, "grabbed"));
     if (!already) await target.actor.increaseCondition(slug);
-    await recordGrab(combat, combatant, target, { limb: null, single: false });
+    await recordGrab(combat, combatant, target, { limb: null, single: false, condition: slug });
     return { text: `${name} ${degree === "criticalSuccess" ? "is Restrained" : "is Grabbed"}${already ? " (already held)" : ""}`, tone: "success" };
   }
   // RAW Grapple: a failure ends the Grabbed or Restrained the army already had on the target.
