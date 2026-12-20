@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-suspend-brand.json (#2766)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "duration": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["value", "unit"],
+          "additionalProperties": false,
+          "properties": { "value": { "type": "integer" }, "unit": { "enum": ["rounds", "minutes", "hours", "days", "unlimited"] } }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "cost", "heldBy", "save", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^suspend-brand\\|[a-z-]+$" },
+        "ability": { "enum": ["suspendSoul", "brand"] },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "enum": [1, 2] },
+        "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "save": {
+          "type": "object",
+          "required": ["type", "dc", "traits"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["will"] },
+            "dc": { "type": "integer", "minimum": 1 },
+            "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z-]+$" } }
+          }
+        },
+        "rangeFeet": { "type": "integer", "minimum": 1 },
+        "durationSeconds": { "type": "integer", "minimum": 1 },
+        "auraFeet": { "type": "integer", "minimum": 1 },
+        "frequency": {
+          "type": "object",
+          "required": ["max", "per"],
+          "additionalProperties": false,
+          "properties": { "max": { "type": "integer", "minimum": 1 }, "per": { "enum": ["day"] } }
+        },
+        "effect": {
+          "type": "object",
+          "required": ["uuid", "name"],
+          "additionalProperties": false,
+          "properties": { "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z-]+\\.Item\\.[A-Za-z0-9]+$" }, "name": { "type": "string", "minLength": 1 } }
+        },
+        "durations": {
+          "type": "object",
+          "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+          "additionalProperties": false,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/duration" },
+            "success": { "$ref": "#/definitions/duration" },
+            "failure": { "$ref": "#/definitions/duration" },
+            "criticalFailure": { "$ref": "#/definitions/duration" }
+          }
+        },
+        "resistanceReduction": { "type": "integer", "minimum": 1 },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash", "cost"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }, "cost": { "enum": [1, 2] } }
+        }
+      }
+    }
+  }
+}

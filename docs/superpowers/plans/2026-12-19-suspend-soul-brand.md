@@ -53,27 +53,27 @@ Type branches: dying versus not dying; first versus repeated use; magical versus
 
 **Interfaces:** `suspendedHealing(actor, args, deps) -> Promise<args | null>` (null: the heal is blocked); `executeSuspendSoul(combat, combatant, candidate, deps) -> Promise<{ performed, text, tone, gmNote? }>`; never throw.
 
-- [ ] **Step 1 (live gate, read-only):** print the hash (expect `0e46ecc0c8bf85`; a mismatch stops the task), how dying is changed live for a PC and an NPC (and which update the guard must intercept), and a live Heal's `applyDamage` arguments and roll traits; paste on #2766.
-- [ ] **Step 2: Write the failing tests** from Review Focus plus the spec's testing list (reuse ends the first effect; a non-dying target is not offered; expiry at 10 minutes; changed text drops the entry; a throwing step never blocks a normal update). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/suspend-soul.test.mjs tests/suspend-soul-table.test.mjs tests/reaction-intercept*.test.mjs tests/fated-duel*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2766: Suspend Soul`).
+- [x] **Step 1 (live gate, read-only):** print the hash (expect `0e46ecc0c8bf85`; a mismatch stops the task), how dying is changed live for a PC and an NPC (and which update the guard must intercept), and a live Heal's `applyDamage` arguments and roll traits; paste on #2766.
+- [x] **Step 2: Write the failing tests** from Review Focus plus the spec's testing list (reuse ends the first effect; a non-dying target is not offered; expiry at 10 minutes; changed text drops the entry; a throwing step never blocks a normal update). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/suspend-soul.test.mjs tests/suspend-soul-table.test.mjs tests/reaction-intercept*.test.mjs tests/fated-duel*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2766: Suspend Soul`).
 
 ### Task 2: Brand of the Impenitent
 
 **Files:** Create `scripts/brand-of-impenitent.mjs` (`brandEntries`, `executeBrand`, `brandEffect`); modify `data/npc-suspend-brand.json` (the Brand row), `scripts/iwr-adjustments.mjs` (**only if #2746 has not added** the effect-carried `iwrAdjustments` read), `scripts/dungeon-combat.mjs` (deps and candidate-family lines). Test: `tests/brand-of-impenitent.test.mjs`; regression `tests/iwr-adjustments*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the hash (expect `1e6e0df55038ce`), the pack effect's id and rules, the #1817 once-per-day flag shape, and whether `adjustmentsFor` already reads effect-carried `iwrAdjustments` (merged #2746) or not; paste on #2766.
-- [ ] **Step 2: Write the failing tests:** each degree's duration (critical success none, success 1 round, failure 1 day, critical failure unlimited); the -1 and holy weakness come from the pack effect; with the effect all resistances fall by 2 for damage to that actor and not after it is deleted; once per day holds; unavailable without the toggle or outside 20 feet/reach or on an already-branded target. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/brand-of-impenitent.test.mjs tests/iwr-adjustments*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2766: Brand of the Impenitent`).
+- [x] **Step 1 (live gate, read-only):** print the hash (expect `1e6e0df55038ce`), the pack effect's id and rules, the #1817 once-per-day flag shape, and whether `adjustmentsFor` already reads effect-carried `iwrAdjustments` (merged #2746) or not; paste on #2766.
+- [x] **Step 2: Write the failing tests:** each degree's duration (critical success none, success 1 round, failure 1 day, critical failure unlimited); the -1 and holy weakness come from the pack effect; with the effect all resistances fall by 2 for damage to that actor and not after it is deleted; once per day holds; unavailable without the toggle or outside 20 feet/reach or on an already-branded target. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/brand-of-impenitent.test.mjs tests/iwr-adjustments*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2766: Brand of the Impenitent`).
 
 ### Task 3: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/suspend-brand-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a table, hooks, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a table, hooks, imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Quintessivore Suspends a dying PC (HP and dying frozen, a Heal rolls a new save); a Balisse Brands a PC after the toggle. Note results on the ticket. **Step 7: Commit** (`#2766: wire suspend soul and brand`).
 
 ---

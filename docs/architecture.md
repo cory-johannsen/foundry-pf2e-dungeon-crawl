@@ -550,6 +550,18 @@ area save and dispatches in `executeNpcSelfCandidate`, through the same deps bag
 `updateWorldTime` hook `module.mjs` registers through `safeRegister` beside the until-healed pair; `drain-blood-riders.mjs` (imports `npc-heal-records.mjs`,
 `npc-own-state.mjs`, `npc-prose-table.mjs`, `blood-engorged.mjs` and `drain-decay.mjs`) builds the three deps `npc-drain-variants-apply.mjs` takes
 (`growBerries`, `createEngorged`, `markDrainDecay`), spread into the variant deps in `dungeon-combat.mjs`.
+#2766 adds the Quintessivore's Suspend Soul and the Balisse's Brand of the Impenitent: `suspend-soul.mjs` (imports `npc-prose-table.mjs` and
+`combat-primitives.mjs`, never `dungeon-combat.mjs`) holds the shared reviewed table `data/npc-suspend-brand.json` (schema
+`data/schema/npc-suspend-brand.schema.json`, pinned by `descriptionHash`, the holder's name and the item's own save numbers), the Suspend Soul offer and
+executor (a `suspendSoul` family `dungeon-combat.mjs` offers and dispatches through the same deps bag as Blood Spray; `combat-leaves-3.mjs` skips the
+reviewed item in the report-only save list), the 10-minute module effect with its frozen HP and dying value, and the guard: a `preUpdateActor` strip of the
+HP and dying writes with an `updateActor` revert backstop, a `preUpdateItem` / `preDeleteItem` / `preCreateItem` guard on the dying condition item (dying is a
+condition item in pf2e), an `applyDamage` wrapper (`installSuspendHealingWrapper`, on every client like `cursed-healing.mjs`) that rolls the new Will save for
+magical healing, and an `updateWorldTime` expiry sweep, all registered by `module.mjs` through `safeRegister`; `until-healed.mjs` ignores its revert option.
+`brand-of-impenitent.mjs` (imports `suspend-soul.mjs`, `combat-primitives.mjs` and `npc-skill-reactions.mjs`) holds the Brand offer and executor (a `brand`
+family), the pack effect with its save-dependent duration and `flags.iwrAdjustments` (a 2-point cut to all resistances that `iwr-adjustments.mjs`'s
+`effectAdjustments` reads, now also honouring an effect's own `iwrAdjustmentsUntil` stamp and pf2e's `isExpired`) and the GM's "refused to repent" toggle on the
+target's combatant (`repentMenuItem`, a combat tracker context entry `module.mjs` adds).
 #2738 adds Attach and the eight attached drains (Blood Drain x6, Drain Water, Drain Fat; `requires: "attachedTo"`, added to `REQUIRES` and
 `BLOOD_DRAIN_REQUIRES`): `attach-record.mjs` (imports `force-hostility.mjs` and `area-move.mjs`) is the record, a Combat flag `attachRecord`
 keyed by the attacher's combatant id (not an entry of the grab record, whose readers all take a Grabbed or Restrained host), with

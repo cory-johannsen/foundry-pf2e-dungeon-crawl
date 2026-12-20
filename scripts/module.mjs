@@ -260,6 +260,8 @@ import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
+import { registerSuspendHooks, installSuspendHealingWrapper } from "./suspend-soul.mjs"; // #2766
+import { repentMenuItem } from "./brand-of-impenitent.mjs"; // #2766
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
 import { installCursedHealingWrapper } from "./cursed-healing.mjs"; // #2763
 import { registerOpkherabGrab } from "./opkherab-grab.mjs"; // #2763
@@ -1347,6 +1349,8 @@ safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // 
 safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks)); // #2367: Drained until healed ends on any HP rise (no socket, so top level like the duel pair)
 safeRegister("registerIsolationHooks", () => registerIsolationHooks(Hooks)); // #2758: Isolating Lash's detection pairs end with the window or the target's defeat
 safeRegister("registerDrainDecayHooks", () => registerDrainDecayHooks(Hooks)); // #2746: the Strangleroot's Drained decreases by 1 per hour (updateWorldTime, active GM only)
+safeRegister("registerSuspendHooks", () => registerSuspendHooks(Hooks)); // #2766: Suspend Soul's HP and dying guards on every client (the revert and the expiry sweep are active GM only)
+Hooks.once("ready", () => safeRegister("installSuspendHealingWrapper", () => installSuspendHealingWrapper({ whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "will", dc); return r ? { outcome: r.degree } : null; } }))); // #2766: a magical heal on a suspended creature rolls a new Will save
 // #2763: the Death Grip / wasting curse endings and the rest save (pf2e.restForTheNight), active GM only; the halving wrapper runs on every client (a player's own Heal click).
 safeRegister("registerCurseHooks", () => registerCurseHooks(Hooks, { isActiveGm: isActiveGmClient, whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "fortitude", dc); return r ? { outcome: r.degree } : null; } }));
 Hooks.once("ready", () => safeRegister("installCursedHealingWrapper", () => installCursedHealingWrapper({ whisper: whisperGmContent })));
@@ -2101,6 +2105,7 @@ function combatantContextEntries() {
   items.push(...aiControlMenuItems({ autoPlay: autoPlayCombatantTurnIfDue })); // #2321: Mark AI-controlled / Return to player for a party member
   items.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
   items.push(setLootMenuItem()); // #2208
+  items.push(repentMenuItem()); // #2766: the GM marks a creature as having refused to repent (Brand of the Impenitent's requirement)
   items.push(sustainedEffectsMenuItem({ getDeps: (combatant) => gmSustainedDeps(game.combat, combatant) })); // #1624 #1625
   items.push({
     name: "PF2EDC.Dungeon.Combat.ReactiveStrikeCheckLabel",
