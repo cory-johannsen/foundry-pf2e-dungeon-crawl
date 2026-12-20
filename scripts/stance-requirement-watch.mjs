@@ -70,8 +70,8 @@ export async function handleStanceRelevantChange(actor, userId, deps = {}) {
     const notReadable = new Set(NOT_ENFORCEABLE_STANCES.map((s) => s.slug));
     let ended = 0;
     for (const effect of stances) {
-      const { feat, entry } = stanceEntryOf(actor, effect, deps.originOf, table);
-      if (!entry || notReadable.has(entry.featSlug) || notReadable.has(feat?.slug ?? feat?.system?.slug)) continue;
+      const { entry } = stanceEntryOf(actor, effect, deps.originOf, table);
+      if (!entry || notReadable.has(entry.featSlug)) continue;
       const result = evaluateStanceRequirement(entry, actor, tokenDocOf(actor));
       if (result.ok !== false) continue;
       await actor.deleteEmbeddedDocuments("Item", [effect.id]);
