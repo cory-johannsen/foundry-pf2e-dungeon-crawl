@@ -2105,6 +2105,7 @@ graph LR
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
+  scripts_attach_rider_mjs --> scripts_save_speaker_combatant_mjs
   scripts_attach_rider_mjs --> scripts_npc_attach_mjs
   scripts_attach_rider_mjs --> scripts_attach_record_mjs
   scripts_attach_rider_mjs --> scripts_condition_uuid_mjs
@@ -2181,6 +2182,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
+  scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_2_mjs --> scripts_escape_block_mjs
@@ -2262,6 +2264,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_3_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_3_mjs --> scripts_warshard_weapon_mjs
   scripts_combat_leaves_3_mjs --> scripts_agent_candidates_mjs
@@ -2348,6 +2351,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_helpless_target_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
@@ -3804,6 +3808,7 @@ graph LR
   scripts_panic_the_dead_hooks_mjs --> scripts_panic_the_dead_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_panic_the_dead_mjs --> scripts_save_speaker_combatant_mjs
   scripts_panic_the_dead_mjs --> scripts_npc_prose_table_mjs
   scripts_pc_corpses_mjs --> scripts_corpses_mjs
   scripts_penetrating_fire_mjs --> scripts_firearm_state_mjs
@@ -3843,6 +3848,7 @@ graph LR
   scripts_remorseless_lash_hooks_mjs --> scripts_remorseless_lash_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
+  scripts_remorseless_lash_mjs --> scripts_save_speaker_combatant_mjs
   scripts_remorseless_lash_mjs --> scripts_npc_prose_table_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
@@ -3867,7 +3873,6 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
-  scripts_save_speaker_combatant_mjs --> scripts_combat_primitives_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
   scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
