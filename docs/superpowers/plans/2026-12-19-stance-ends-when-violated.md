@@ -66,7 +66,7 @@ Fixtures carry the live hook shapes (a partial `changes.system.equipped` diff, a
 
 ### Task 3: Docs and gate
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirement-watch.mjs`, imported by `module.mjs`).
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirement-watch.mjs`, imported by `module.mjs`).
 - [ ] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3129, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3129 to `in review`, then `verification`. Deployment impact: `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a character in Crane Stance dons armor and the stance ends with the whisper.
 
 ## Self-review
