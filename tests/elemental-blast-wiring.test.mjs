@@ -117,10 +117,12 @@ describe("Elemental Blast: the dispatch runs the executor and the damage seam", 
 describe("dungeon-combat.mjs keeps only the call-throughs (#2388)", () => {
   const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8").split("\n");
   const hits = src.filter((l) => /elemental-blast|blastEntries|executeElementalBlast|elementalBlast/.test(l));
-  it("has exactly one import, one entries line and one dispatch line, each a single line", () => {
-    expect(hits.length).toBe(3);
+  // #2169: the entries line is now the `...blastVocabulary(...)` spread (tests/two-element-infusion-wiring.test.mjs asserts it): it returns
+  // the single-element list as `elementalBlastEntries` together with the Two-Element Infusion lists.
+  it("has exactly one import and one dispatch line, each a single line (the entries come through blastVocabulary, #2169)", () => {
+    expect(hits.length).toBe(2);
     expect(hits.filter((l) => /^import /.test(l)).length).toBe(1);
-    expect(hits.filter((l) => /elementalBlastEntries: blastEntries\(/.test(l)).length).toBe(1);
     expect(hits.filter((l) => /candidate\.kind === "elementalBlast".*executeElementalBlast\(/.test(l)).length).toBe(1);
+    expect(src.filter((l) => /blastEntries\(/.test(l)).length).toBe(0);
   });
 });

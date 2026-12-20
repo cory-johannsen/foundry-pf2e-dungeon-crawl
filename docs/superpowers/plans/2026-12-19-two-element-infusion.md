@@ -139,11 +139,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Consumes: `blastVocabulary`, `executeTwoElementInfusion`, `executeTwoElementBlast`.
 - Produces: candidates `kind: "twoElementInfusion"` (cost 0) and `kind: "twoElementBlast"` carrying `elements`, `damageTypes`, `oddHigher`, `melee`, `rangeFeet`, `preferred`, one id per pair-blast variant.
 
-- [ ] **Step 1: Write failing tests:** `buildFeatVocabulary` with the new entry lists yields the two kinds with their fields; `buildFeatCandidates` gives distinct ids per variant and none without a matching opponent; a source-scan test that `dungeon-combat.mjs` calls `blastVocabulary` and dispatches both kinds (the wiring tests in `tests/elemental-blast-wiring.test.mjs` show the pattern); the form-state map has both kinds.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** the wiring, one line per call site, delegating to the new module.
-- [ ] **Step 4: Run** the new file, `tests/elemental-blast-wiring.test.mjs`, `tests/agent-candidates-blast.test.mjs` and the `dungeon-combat` export-pin and cycle guards named in `.claude/skills/extract-combat-cluster`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): offer and run Two-Element Infusion`.
+- [x] **Step 1: Write failing tests:** `buildFeatVocabulary` with the new entry lists yields the two kinds with their fields; `buildFeatCandidates` gives distinct ids per variant and none without a matching opponent; a source-scan test that `dungeon-combat.mjs` calls `blastVocabulary` and dispatches both kinds (the wiring tests in `tests/elemental-blast-wiring.test.mjs` show the pattern); the form-state map has both kinds.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** the wiring, one line per call site, delegating to the new module.
+- [x] **Step 4: Run** the new file, `tests/elemental-blast-wiring.test.mjs`, `tests/agent-candidates-blast.test.mjs` and the `dungeon-combat` export-pin and cycle guards named in `.claude/skills/extract-combat-cluster`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): offer and run Two-Element Infusion`.
 
 ### Task 7: Live-shape test, docs and PR
 
