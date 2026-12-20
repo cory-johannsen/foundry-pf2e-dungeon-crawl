@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #2809 Task 3 (live gate): the real pf2e 8.7.2 texts through the real parser. Wailing Dive (Kongamato, Tamikan) is read only by
 // its reviewed move-save row (the Will-save sentences are not part of this grammar), so its Strike sentence needs no parser form.
@@ -36,10 +37,11 @@ describe("the required conditional Strike is unchanged", () => {
   });
 });
 
-const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+const data = checkPf2eDataDir();
 describe("Wailing Dive's own text is not parsed by the movement grammar", () => {
-  it.skipIf(!existsSync(`${PACKS}/pathfinder-bestiary-3/kongamato.json`))("both pack texts (hashes 0d209b26a2d71c, 127c2c9f4e39be) are null here and read only by the move-save row", () => {
-    const pack = (file) => JSON.parse(readFileSync(`${PACKS}/${file}`, "utf8"));
+  it.skipIf(data.missing)("both pack texts (hashes 0d209b26a2d71c, 127c2c9f4e39be) are null here and read only by the move-save row", () => {
+    requirePf2eDataDir();
+    const pack = (file) => JSON.parse(readFileSync(`${data.packsDir}/${file}`, "utf8"));
     for (const [file, hash] of [["pathfinder-bestiary-3/kongamato.json", "0d209b26a2d71c"], ["fists-of-the-ruby-phoenix-bestiary/book-1-despair-on-danger-island/tamikan.json", "127c2c9f4e39be"]]) {
       const item = pack(file).items.find((i) => i.name === "Wailing Dive");
       expect(descriptionHash(item.system.description.value), file).toBe(hash);

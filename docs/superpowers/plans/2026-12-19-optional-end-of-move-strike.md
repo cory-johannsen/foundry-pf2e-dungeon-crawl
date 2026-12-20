@@ -84,9 +84,9 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`, only if imports changed); Test `tests/optional-end-strike-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file is expected, so refresh only if imports changed.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** run `update-architecture-docs`; no new file is expected, so refresh only if imports changed.
 - [ ] **Step 6 (live, verification):** a Kongamato Wailing Dives over PCs and ends beside one (fly-over saves and the beak Strike), and once with none in reach (saves, "no Strike"); a Bog Strider Water Sprint. Note results on the ticket. **Step 7: Commit** (`#2809: wire the optional end Strike`).
 
 ---
