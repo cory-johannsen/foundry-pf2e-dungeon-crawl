@@ -14,7 +14,7 @@ describe("encounter-forces-dialog #2208 wiring", () => {
     expect((builder.match(/readForcesFromForm\(root, forceLootItems\)/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });
   it("the Generate button's result carries the per-force rows", () => {
-    expect(builder).toMatch(/encounterResult\(dialog\.element, readScene\(dialog\.element\), lootItems, forceLootItems\)/);
+    expect(builder).toMatch(/encounterResult\(dialog\.element, readScene\(dialog\.element\), lootItems, forceLootItems, members\)/);
   });
   it("each rendered force card wires its Loot section and seeds its rows from the force", () => {
     expect(builder).toMatch(/const forceLootItems = \{\}/);
