@@ -4002,6 +4002,7 @@ graph LR
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_token_destination_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
@@ -4081,6 +4082,7 @@ graph LR
   scripts_wall_of_fire_execute_mjs --> scripts_spell_region_mjs
   scripts_wall_of_fire_execute_mjs --> scripts_agent_candidates_mjs
   scripts_wall_of_fire_execute_mjs --> scripts_wall_of_fire_mjs
+  scripts_wall_of_fire_execute_mjs --> scripts_token_destination_mjs
   scripts_wall_of_fire_mjs --> scripts_npc_prose_table_mjs
   scripts_wall_of_fire_mjs --> scripts_prose_zones_mjs
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
