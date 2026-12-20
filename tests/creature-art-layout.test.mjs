@@ -24,7 +24,7 @@ describe("creature-art layout (#628)", () => {
   it(`every id is prefixed by its folder (dashes to underscores; shared/ also by the entry's own pack source) and has no _lob suffix (${HINT})`, () => {
     // #2676: an id is a stable key, so a shared/ entry re-pointed to its 8.7.2 pack
     // keeps the id minted from the pack it used to name (pack in 8.7.2: feybound-bestiary).
-    const KEPT_ID_PACK = { shared__pathfinder_bestiary_2__nuglub: "pathfinder_bestiary_2", shared__pathfinder_bestiary_2__jabberwock: "pathfinder_bestiary_2" };
+    const KEPT_ID_PACK = JSON.parse(readFileSync(new URL("../data/creature-art-known-pack-moves.json", import.meta.url), "utf8")).idPrefixPack;
     const bad = entries.filter((e) => {
       const folder = e.art.split("/")[0];
       const packSource = KEPT_ID_PACK[e.id] ?? e.pack.replace(/^pf2e\./, "").replace(/-/g, "_");
