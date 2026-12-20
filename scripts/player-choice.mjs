@@ -4,6 +4,7 @@ import { promptChooseAbility, promptChooseOption, promptChooseMany,
 const MODULE_ID = 'pf2e-dungeon-crawl';
 // Shared with deck-of-many-more-things's own player-choice prompts (gm-resolution.mjs/keep-one.mjs
 // import this constant directly) — one channel, discriminated by message type.
+// registerChoiceSocket and askPlayer are consumed by deck-of-many-more-things, which owns their registration (module.mjs Hooks.once("ready", registerChoiceSocket)); this module must not register them (#2644: a second listener would double every dialog).
 export const SOCKET = `module.${MODULE_ID}`;
 
 /**
