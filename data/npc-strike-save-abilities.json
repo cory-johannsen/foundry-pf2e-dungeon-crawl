@@ -547,6 +547,128 @@
         "cost": 2,
         "descriptionHash": "1e3e6fd7406f55"
       }
+    },
+    {
+      "key": "strike-save|spectral-corruption-1fedff",
+      "name": "Spectral Corruption",
+      "descriptionHash": "1fedff20ba46fc",
+      "family": "strike",
+      "limb": "vile-touch",
+      "requiresDamage": true,
+      "selfTempHp": 5,
+      "save": {
+        "type": "will",
+        "dc": 24,
+        "traits": [
+          "curse",
+          "divine",
+          "incapacitation",
+          "mental"
+        ]
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 60
+        },
+        "success": {
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 3600
+            }
+          ]
+        },
+        "failure": {
+          "conditions": [],
+          "control": {
+            "kind": "untilEndOfNextTurn"
+          }
+        },
+        "criticalFailure": {
+          "conditions": [],
+          "control": {
+            "kind": "unlimited",
+            "resave": {
+              "save": "will",
+              "dc": 24
+            }
+          }
+        }
+      },
+      "reviewer": "#2965 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/spectral-corruption-items.json): a Vile Touch Strike; only if it damages a living creature the specter gains 5 temporary Hit Points (the larger stands, they do not stack) and the target attempts Will DC 24 (curse, divine, incapacitation, mental). Critical success: unaffected and immune to spectral corruption for 1 minute; success: Stupefied 2 for 1 hour; failure: a spectral thrall, Controlled by the specter until the end of the thrall's next turn, then Stupefied 2 for 1 hour; critical failure: as failure but unlimited, with a new Will save at the end of each of the thrall's turns (controlled-creature.mjs). The incapacitation shift is the engine's own (the item's traits are passed to the save). The Stupefied after a control ends is applied by controlled-creature.mjs, not by this row. Carried by: Specter. The two texts differ only in markup.",
+      "limitations": [
+        "Obeying orders is the module's AI choosing for the specter: a thrall's Strides never end in hazard terrain and nothing is aimed at the thrall itself (controlled-creature-turn.mjs); any other 'obviously self-destructive' judgement is the GM's.",
+        "A player-driven character that becomes a thrall is played by the GM: the module posts a card and does not take its turn."
+      ],
+      "fixture": {
+        "name": "Spectral Corruption",
+        "cost": 2,
+        "descriptionHash": "1fedff20ba46fc"
+      }
+    },
+    {
+      "key": "strike-save|spectral-corruption-19d06b",
+      "name": "Spectral Corruption",
+      "descriptionHash": "19d06be9c12da3",
+      "family": "strike",
+      "limb": "vile-touch",
+      "requiresDamage": true,
+      "selfTempHp": 5,
+      "save": {
+        "type": "will",
+        "dc": 24,
+        "traits": [
+          "curse",
+          "divine",
+          "incapacitation",
+          "mental"
+        ]
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 60
+        },
+        "success": {
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2,
+              "durationSeconds": 3600
+            }
+          ]
+        },
+        "failure": {
+          "conditions": [],
+          "control": {
+            "kind": "untilEndOfNextTurn"
+          }
+        },
+        "criticalFailure": {
+          "conditions": [],
+          "control": {
+            "kind": "unlimited",
+            "resave": {
+              "save": "will",
+              "dc": 24
+            }
+          }
+        }
+      },
+      "reviewer": "#2965 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/spectral-corruption-items.json): a Vile Touch Strike; only if it damages a living creature the specter gains 5 temporary Hit Points (the larger stands, they do not stack) and the target attempts Will DC 24 (curse, divine, incapacitation, mental). Critical success: unaffected and immune to spectral corruption for 1 minute; success: Stupefied 2 for 1 hour; failure: a spectral thrall, Controlled by the specter until the end of the thrall's next turn, then Stupefied 2 for 1 hour; critical failure: as failure but unlimited, with a new Will save at the end of each of the thrall's turns (controlled-creature.mjs). The incapacitation shift is the engine's own (the item's traits are passed to the save). The Stupefied after a control ends is applied by controlled-creature.mjs, not by this row. Carried by: Poisoning Room Specter. The two texts differ only in markup.",
+      "limitations": [
+        "Obeying orders is the module's AI choosing for the specter: a thrall's Strides never end in hazard terrain and nothing is aimed at the thrall itself (controlled-creature-turn.mjs); any other 'obviously self-destructive' judgement is the GM's.",
+        "A player-driven character that becomes a thrall is played by the GM: the module posts a card and does not take its turn."
+      ],
+      "fixture": {
+        "name": "Spectral Corruption",
+        "cost": 2,
+        "descriptionHash": "19d06be9c12da3"
+      }
     }
   ]
 }

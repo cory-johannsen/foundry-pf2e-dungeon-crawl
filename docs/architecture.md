@@ -980,6 +980,21 @@ square (`teleportSquare`: free, within the giant's normal reach, most flanking p
 `shadow-chain-runtime.mjs` (imports `placement.mjs`, `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` and `shadow-chain.mjs`;
 imported by `dungeon-combat.mjs`) reads occupancy, scene bounds and forbidden zones and places the token with `{ teleport: true }`.
 
+#2965 adds the controlled-creature model and Spectral Corruption (Specter, Poisoning Room Specter). `controlled-creature.mjs` is a leaf (it imports
+no module, so the side helpers can import it without a cycle; imported by `combat-primitives.mjs`, `combat-leaves.mjs`, `force-hostility.mjs`,
+`npc-strike-save-execute.mjs`, `dungeon-combat.mjs` and `module.mjs`) and holds the record on the thrall's combatant flag (`controlledOf`,
+`controllerOf`, `startControl`, `endControl`, `applyControlOutcome`), the side swap (`sideCombatant`: `sameSideAs`, `combatantAllies`,
+`combatantOpponents` and `areHostile` each substitute the controller's side for a controlled creature), who plays the turn (`controlledTurnMode`,
+`announceControlledTurn`), the thrall's candidate filter (`thrallCandidateFilter`) and the release (`onTurnStart` arms the record,
+`onTurnEnd` ends it or rolls the new save, `onControllerGone`, `onCombatEnd`; `registerControlledHooks` registers `pf2e.startTurn`, `pf2e.endTurn`,
+`updateCombatant`, `deleteCombatant` and `deleteCombat` on the active GM, called by `module.mjs` with `controlledCore` from `dungeon-combat.mjs`).
+`controlled-creature-turn.mjs` (imports `combat-leaves-4.mjs`'s `planPostureWalk`, `combat-leaves.mjs`, `combat-primitives.mjs` and `terrain.mjs`; never
+imports `dungeon-combat.mjs`, #2388; imported by `dungeon-combat.mjs`) feeds the filter the module's own walk destination and hazard kinds
+(`withThrallOrders`, one wrapper on the candidate chain). The strike-save table gains `requiresDamage` and `selfTempHp` on a `strike` entry and a
+`control` degree outcome (`npc-strike-save.mjs`, schema updated); `npc-strike-save-execute.mjs` reads the target's HP pool across the Strike (`core.poolOf`),
+grants the larger temporary HP (`core.tempHp`) and calls `core.control`; `dungeon-combat.mjs` hands those in through `strikeSaveCore` and the
+turn seams (`announceControlledTurn` before the auto-play exclusion, `controlledTurnMode` in the agent branch and `buildPendingAgentTurn`).
+
 #2380 adds the move-through-save abilities (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach,
 Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) in two files that never import `dungeon-combat.mjs` (#2388).
 `npc-move-save.mjs` (reviewed table `data/npc-move-save-abilities.json`, 18 entries pinned per item by `descriptionHash`; schema

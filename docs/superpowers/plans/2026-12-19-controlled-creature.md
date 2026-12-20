@@ -62,45 +62,45 @@ Type branches: thrall NPC versus player-driven character; forces versus disposit
 
 **Interfaces:** `controlledOf(combatant) -> record | null`; `controllerOf(combat, combatant) -> combatant | null` (null when no record, the controller is gone or defeated); `startControl(combat, thrall, controller, { key, kind, resave }) -> Promise<boolean>` (writes the flag, adds the condition once; never throws); `endControl(combat, thrall, reason, { stupefied: boolean }) -> Promise<void>` (removes record and the module's own condition, applies Stupefied 2 for 3600 s when asked).
 
-- [ ] **Step 1 (live gate, read-only):** print a live combat's sides (forces table or dispositions) and the Controlled condition item on a test actor; paste on #2965 with the pack texts and hashes above (a mismatch stops the task).
-- [ ] **Step 2: Write the failing tests** (live-shaped combatant flag and forces beside disposition fixtures): Review Focus line 1 for forces and disposition; `startControl` is idempotent and adds the condition once; `endControl` removes only the module's condition. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature.test.mjs tests/force-hostility*.test.mjs tests/combatant-opponents*.test.mjs tests/combat-module-cycles.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2965: controlled record and side swap`).
+- [x] **Step 1 (live gate, read-only):** print a live combat's sides (forces table or dispositions) and the Controlled condition item on a test actor; paste on #2965 with the pack texts and hashes above (a mismatch stops the task).
+- [x] **Step 2: Write the failing tests** (live-shaped combatant flag and forces beside disposition fixtures): Review Focus line 1 for forces and disposition; `startControl` is idempotent and adds the condition once; `endControl` removes only the module's condition. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature.test.mjs tests/force-hostility*.test.mjs tests/combatant-opponents*.test.mjs tests/combat-module-cycles.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2965: controlled record and side swap`).
 
 ### Task 2: Who plays the turn, and what a thrall will not do
 
 **Files:** Modify `scripts/dungeon-combat.mjs` (**call-through lines** at the `agentControlled` turn branch ~7067 and the other reads Step 1 names), `scripts/controlled-creature.mjs` (`controlledTurnMode(combatant) -> "ai" | "gm" | null`, `thrallCandidateFilter(combat, thrall, candidates)`), `scripts/agent-candidates.mjs` only if the filter needs a seam. Test: `tests/controlled-creature-turn.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** list each `agentControlled` read and what it gates; print how the AI's stride candidates avoid hazards today; paste on #2965.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 2 and 3 (NPC thrall runs the AI with swapped sides; a player-driven thrall gets the GM card and no AI; hazard moves and self-damaging candidates dropped; the card wording). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature-turn.test.mjs tests/agent-candidates*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2965: the controller plays the thrall's turn`).
+- [x] **Step 1 (live gate, read-only):** list each `agentControlled` read and what it gates; print how the AI's stride candidates avoid hazards today; paste on #2965.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 2 and 3 (NPC thrall runs the AI with swapped sides; a player-driven thrall gets the GM card and no AI; hazard moves and self-damaging candidates dropped; the card wording). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature-turn.test.mjs tests/agent-candidates*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2965: the controller plays the thrall's turn`).
 
 ### Task 3: Ending control
 
 **Files:** Modify `scripts/controlled-creature.mjs` (`onTurnEnd(combat, endedId, deps)`, `onControllerGone(combat, controllerId, deps)`, `registerControlledHooks(Hooks, ...)`), `scripts/module.mjs` (registration through `safeRegister`, call-through only). Test: `tests/controlled-creature-end.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the previous combatant's id at a live turn change and whether #2381's repeat save supports a turn-end timing; paste on #2965 and choose the re-save path.
-- [ ] **Step 2: Write the failing tests:** Review Focus line 4 (end at the end of the thrall's next turn, not the specter's; unlimited re-saves each turn; success ends control with Stupefied 2 for 1 hour; defeated or removed controller and combat end end control with no Stupefied; a condition from another source is never removed). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature-end.test.mjs tests/ongoing*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2965: controlled creatures are released`).
+- [x] **Step 1 (live gate, read-only):** print the previous combatant's id at a live turn change and whether #2381's repeat save supports a turn-end timing; paste on #2965 and choose the re-save path.
+- [x] **Step 2: Write the failing tests:** Review Focus line 4 (end at the end of the thrall's next turn, not the specter's; unlimited re-saves each turn; success ends control with Stupefied 2 for 1 hour; defeated or removed controller and combat end end control with no Stupefied; a condition from another source is never removed). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/controlled-creature-end.test.mjs tests/ongoing*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2965: controlled creatures are released`).
 
 ### Task 4: Spectral Corruption
 
 **Files:** Modify `data/npc-strike-save-abilities.json` (two rows), `scripts/npc-strike-save.mjs` (`selfTempHp`, a `control` degree outcome, validated, only on `family: "strike"`), `scripts/npc-strike-save-execute.mjs` (apply them), `scripts/controlled-creature.mjs` (`applyControlOutcome`). Test: `tests/spectral-corruption.test.mjs`; regression `tests/npc-strike-save*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** confirm #2758's fields are merged and the executor passes the item's traits to the save; print both hashes on a live Specter and a Poisoning Room Specter; paste on #2965. Missing #2758 pieces stop the task.
-- [ ] **Step 2: Write the failing tests:** Review Focus line 5 (the temp HP only after damaging a living creature and the larger value stands; each degree's result; the 1-minute immunity on a critical success; a level 8 target shifts one degree; a changed text drops its row; the AI offer prefers a non-immune, non-controlled target). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/spectral-corruption.test.mjs tests/npc-strike-save*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2965: Spectral Corruption`).
+- [x] **Step 1 (live gate, read-only):** confirm #2758's fields are merged and the executor passes the item's traits to the save; print both hashes on a live Specter and a Poisoning Room Specter; paste on #2965. Missing #2758 pieces stop the task.
+- [x] **Step 2: Write the failing tests:** Review Focus line 5 (the temp HP only after damaging a living creature and the larger value stands; each degree's result; the 1-minute immunity on a critical success; a level 8 target shifts one degree; a changed text drops its row; the AI offer prefers a non-immune, non-controlled target). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/spectral-corruption.test.mjs tests/npc-strike-save*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2965: Spectral Corruption`).
 
 ### Task 5: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/controlled-creature-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-4 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new leaf module, three seams); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-4 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new leaf module, three seams); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Specter hits an NPC and a player character: failure makes the NPC thrall fight its allies for one turn, then Stupefied 2; critical failure repeats the save each turn; a player-driven thrall shows the GM card; the specter defeated frees a thrall with no Stupefied. Note results on the ticket. **Step 7: Commit** (`#2965: wire the controlled creature`).
 
 ---

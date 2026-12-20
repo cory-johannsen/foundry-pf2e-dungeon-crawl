@@ -1,0 +1,83 @@
+{
+ "source": "pf2e 8.7.2: Spectral Corruption and Vile Touch as carried by the Specter (pathfinder-bestiary-2/specter.json) and the Poisoning Room Specter (abomination-vaults-bestiary/book-3-eyes-of-empty-death/poisoning-room-specter.json); the Controlled condition (conditions/controlled.json)",
+ "creatures": [
+  {
+   "creature": "Specter",
+   "file": "pathfinder-bestiary-2/specter.json",
+   "level": 7,
+   "traits": [
+    "evil",
+    "incorporeal",
+    "lawful",
+    "undead",
+    "unholy"
+   ],
+   "spectralCorruption": {
+    "name": "Spectral Corruption",
+    "type": "action",
+    "actions": 2,
+    "traits": [
+     "curse",
+     "divine",
+     "incapacitation",
+     "mental"
+    ],
+    "description": "<p>The specter makes a Vile Touch Strike. If it damages a living creature, the specter gains [[/r 5 #Temporary Hit Points]]{5 temporary Hit Points} and the target creature must attempt a @Check[will|dc:24] save to avoid becoming corrupted.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune to spectral corruption for 1 minute.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} for 1 hour.</p>\n<p><strong>Failure</strong> The creature succumbs to the corruption and becomes a spectral thrall temporarily. The creature is @UUID[Compendium.pf2e.conditionitems.Item.Controlled] by the specter, obeying the specter's telepathic or spoken orders, though a spectral thrall does not obey obviously self-destructive orders. This lasts until the end of the thrall's next turn, at which point it is no longer controlled but becomes stupefied 2 for 1 hour.</p>\n<p><strong>Critical Failure</strong> As failure, but the duration is unlimited. The thrall can attempt a new Will save at the end of each of its turns; on a success, it is no longer controlled by the specter but becomes stupefied 2 for 1 hour.</p>"
+   },
+   "vileTouch": {
+    "name": "Vile Touch",
+    "type": "melee",
+    "traits": [
+     "finesse"
+    ],
+    "damageRolls": {
+     "0": {
+      "damage": "2d8+8",
+      "damageType": "void"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Poisoning Room Specter",
+   "file": "abomination-vaults-bestiary/book-3-eyes-of-empty-death/poisoning-room-specter.json",
+   "level": 7,
+   "traits": [
+    "evil",
+    "incorporeal",
+    "lawful",
+    "undead",
+    "unholy"
+   ],
+   "spectralCorruption": {
+    "name": "Spectral Corruption",
+    "type": "action",
+    "actions": 2,
+    "traits": [
+     "curse",
+     "divine",
+     "incapacitation",
+     "mental"
+    ],
+    "description": "<p>The specter makes a vile touch Strike. If it damages a living creature, the specter gains 5 temporary Hit Points and the target creature must attempt a @Check[will|dc:24] save to avoid becoming corrupted.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune to spectral corruption for 1 minute.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} for 1 hour.</p>\n<p><strong>Failure</strong> The creature succumbs to the corruption and becomes a spectral thrall temporarily. The creature is @UUID[Compendium.pf2e.conditionitems.Item.Controlled] by the specter, obeying the specter's telepathic or spoken orders, though a spectral thrall does not obey obviously self-destructive orders. This lasts until the end of the thrall's next turn, at which point it is no longer controlled but becomes @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} for 1 hour.</p>\n<p><strong>Critical Failure</strong> As failure, but the duration is unlimited. The thrall can attempt a new Will save at the end of each of its turns; on a success, it is no longer controlled by the specter but becomes @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} for 1 hour.</p>"
+   },
+   "vileTouch": {
+    "name": "Vile Touch",
+    "type": "melee",
+    "traits": [
+     "finesse"
+    ],
+    "damageRolls": {
+     "0": {
+      "damage": "2d8+8",
+      "damageType": "void"
+     }
+    }
+   }
+  }
+ ],
+ "controlled": {
+  "name": "Controlled",
+  "description": "<p>You have been commanded, magically dominated, or otherwise had your will subverted. The controller dictates how you act and can make you use any of your actions, including attacks, reactions, or even @UUID[Compendium.pf2e.actionspf2e.Item.Delay]. The controller usually doesn't have to spend their own actions when controlling you.</p>"
+ }
+}

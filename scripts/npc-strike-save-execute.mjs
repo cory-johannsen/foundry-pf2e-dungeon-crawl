@@ -5,9 +5,13 @@
  *
  * `core`: { npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
  * rollSave, applyDegree, getImmunityUntil, worldTime, doubleOnCrit, DamageRoll, applyDefeat, flyAfter,
- * creatureLog, alliesOf, isolate, teleportAdjacent }.
+ * creatureLog, alliesOf, isolate, teleportAdjacent, poolOf, tempHp, control }.
+ * #2965: `poolOf(actor)` is the actor's HP plus temporary HP (null when unreadable), `tempHp(actor, amount)` writes temporary HP without lowering a larger
+ * amount, `control(combat, controller, target, item, spec)` makes the target a controlled creature (controlled-creature.mjs applyControlOutcome).
  */
 import { earlierHitOk } from "./npc-strike-save.mjs";
+import { isLivingTarget } from "./npc-own-state-apply.mjs"; // #2965: "damages a living creature"
+import { controlledOf } from "./controlled-creature.mjs"; // #2965: prefer a target that is not already controlled
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -30,11 +34,14 @@ export function strikeThenSaveTargets(combat, combatant, entry, live, core) {
   const [action] = core.npcStrikeActions(combatant.actor, entry.limb ?? null, gridDistanceFt);
   if (!action) return [];
   const log = entry.requiresEarlierHit ? core.creatureLog(combat, combatant) : null;
-  return live
+  const reachable = live
     // #2758: a reviewed reach (Shadow Chain's 60 feet) replaces the Strike's own for this Strike only; nothing is stored on the actor.
     .filter((t) => core.inStrikeReach(combat, combatant, t, entry.reachFeet ? entry.reachFeet / gridDistanceFt : action.reachSquares, gridSize))
     .filter((t) => !entry.requiresEarlierHit || earlierHitOk(log, t.id))
-    .map((t) => ({ targetIds: [t.id] }));
+    .filter((t) => !entry.requiresDamage || isLivingTarget(t.actor)); // #2965: only a living creature can be damaged by it
+  // #2965: a foe that is immune to the ability or already controlled is offered last (a stable sort keeps the board's own order).
+  const spent = (t) => (entry.degrees?.failure?.control ? (controlledOf(t) || core.isImmune?.(t) === true ? 1 : 0) : 0);
+  return reachable.map((t, i) => ({ t, i })).sort((a, b) => spent(a.t) - spent(b.t) || a.i - b.i).map(({ t }) => ({ targetIds: [t.id] }));
 }
 
 /**
@@ -62,8 +69,21 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
       gmLines.push(`${item.name}: ${entry.selfConditions.map((c) => c.slug).join(", ")} on the user failed -- apply it by hand`);
     }
   }
+  const poolBefore = entry.requiresDamage ? core.poolOf?.(target.actor) ?? null : null;
   const outcomes = await core.npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement]);
-  const hit = outcomes.length === 1 && core.isHitOutcome(outcomes[0]);
+  let hit = outcomes.length === 1 && core.isHitOutcome(outcomes[0]);
+  if (hit && entry.requiresDamage) {
+    // #2965: "If it damages a living creature": the Strike must have taken Hit Points off a living target (its HP plus temporary HP
+    // dropped across the Strike, the way Flay reads it). An unreadable pool is told to the GM and nothing further is applied.
+    const poolAfter = core.poolOf?.(target.actor) ?? null;
+    if (poolBefore == null || poolAfter == null) {
+      gmLines.push(`${item.name}: the damage the Strike dealt could not be read -- if it damaged a living creature, give ${combatant.name ?? combatant.id} ${entry.selfTempHp ?? 0} temporary HP and roll the ${entry.save.type} DC ${entry.save.dc} save by hand`);
+      hit = false;
+    } else if (!(poolAfter < poolBefore) || !isLivingTarget(target.actor)) {
+      text.push(isLivingTarget(target.actor) ? "no damage dealt: no save" : "not a living creature: no save");
+      hit = false;
+    }
+  }
   text.push(core.strikeResultText(outcomes));
   const bonus = entry.bonusDamage ?? (entry.extraDamageDie ? extraDieFor(action.action?.item ?? action.item) : null);
   if (entry.extraDamageDie && !bonus && hit) gmLines.push(`${item.name}: the Strike's damage die was not readable -- add one damage die by hand`);
@@ -79,6 +99,16 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
       } catch (err) {
         console.error(`${MODULE_ID} | #2379: ${item.name}'s extra damage failed:`, err?.message ?? err);
         gmLines.push(`${item.name}: the extra ${bonus.formula} ${bonus.type} damage failed -- apply it by hand`);
+      }
+    }
+    if (entry.selfTempHp) {
+      try {
+        const before = combatant.actor?.system?.attributes?.hp?.temp ?? 0;
+        await core.tempHp(combatant.actor, entry.selfTempHp);
+        text.push(before >= entry.selfTempHp ? `already has ${before} temporary HP (they do not stack)` : `${combatant.name ?? combatant.id} gains ${entry.selfTempHp} temporary HP`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2965: ${item.name}'s temporary HP failed:`, err?.message ?? err);
+        gmLines.push(`${item.name}: the ${entry.selfTempHp} temporary HP failed -- give them by hand`);
       }
     }
     try {
@@ -103,6 +133,15 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
             const moved = await core.teleportAdjacent(combat, combatant, target);
             if (moved?.moved) text.push(moved.note);
             else gmLines.push(`${item.name}: ${moved?.note ?? "the teleport did not happen"}`);
+          }
+          const control = entry.degrees[outcome]?.control;
+          if (control) {
+            // #2965: a controlled-creature outcome (Spectral Corruption's spectral thrall). The new save carries the item's traits.
+            const traits = [...new Set([...entry.save.traits, ...(item.system?.traits?.value ?? [])])];
+            const spec = { kind: control.kind, resave: control.resave ? { ...control.resave, traits } : null };
+            const done = await core.control(combat, combatant, target, item, spec);
+            if (done) text.push(done);
+            else gmLines.push(`${item.name}: ${target.name ?? target.id} is a thrall of ${combatant.name ?? combatant.id} but the control could not be recorded -- rule it by hand`);
           }
           if (entry.isolate && (outcome === "failure" || outcome === "criticalFailure")) {
             // #2758: imperceptible to its allies, and they to it, for the window.

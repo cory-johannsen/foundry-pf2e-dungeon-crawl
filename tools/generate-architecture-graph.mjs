@@ -267,6 +267,8 @@ const GROUPS = [
         "scripts/isolating-lash.mjs", // #2758
         "scripts/shadow-chain.mjs", // #2758
         "scripts/shadow-chain-runtime.mjs", // #2758
+        "scripts/controlled-creature.mjs", // #2965
+        "scripts/controlled-creature-turn.mjs", // #2965
         "scripts/npc-move-save.mjs", // #2380
         "scripts/npc-move-save-execute.mjs", // #2380
         "scripts/npc-optional-end-strike.mjs", // #2809
