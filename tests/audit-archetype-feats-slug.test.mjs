@@ -1,6 +1,6 @@
 // #2700: the audit slug fallback follows pf2e's sluggify; the regeneration seam builds one group's fixture.
 import { describe, it, expect } from "vitest";
-import { auditSlug, toEntry, buildGroupFixture, runAudit, inPopulation } from "../tools/audit-archetype-feats.mjs";
+import { normalizeDescriptionLinks, auditSlug, toEntry, buildGroupFixture, runAudit, inPopulation } from "../tools/audit-archetype-feats.mjs";
 
 describe("auditSlug", () => {
   it.each([
@@ -56,5 +56,24 @@ describe("buildGroupFixture", () => {
     expect(Object.keys(out)).toEqual(["source", "counts", "entries"]);
     expect(out.source).toContain("with an archetype or mythic trait");
     expect(out.entries.map((e) => e.slug)).toEqual(["mythic-one"]);
+  });
+});
+
+describe("normalizeDescriptionLinks (#2700): checkout and live compiled shapes audit identically)", () => {
+  const checkout = "<p>As with @UUID[Compendium.pf2e.actionspf2e.Item.Treat Wounds], then @UUID[Compendium.pf2e.action-macros.Macro.Steel Your Resolve]</p>";
+  const live = "<p>As with @UUID[Compendium.pf2e.actionspf2e.Item.1kGNdIIhuglAjIp9]{Treat Wounds}, then @UUID[Compendium.pf2e.action-macros.Macro.oxowCzHbxSGOWRke]{Steel Your Resolve}</p>";
+  it("maps both shapes to the same string", () => {
+    expect(normalizeDescriptionLinks(checkout)).toBe(normalizeDescriptionLinks(live));
+    expect(normalizeDescriptionLinks(live)).toBe("<p>As with @UUID[Compendium.pf2e.actionspf2e.Item]{Treat Wounds}, then @UUID[Compendium.pf2e.action-macros.Macro]{Steel Your Resolve}</p>");
+  });
+  it("is idempotent and leaves other markup and non-compendium links alone", () => {
+    const once = normalizeDescriptionLinks(live);
+    expect(normalizeDescriptionLinks(once)).toBe(once);
+    const other = "[[/act demoralize]] @Check[thievery|defense:reflex] @UUID[Actor.abc]{x} @UUID[Scene.a.b.c.d]{y} @Damage[1d6[fire]]";
+    expect(normalizeDescriptionLinks(other)).toBe(other);
+  });
+  it("toEntry normalises the description; missing is empty", () => {
+    expect(toEntry({ name: "X", type: "feat", system: { description: { value: live } } }, "p").description).toBe(normalizeDescriptionLinks(live));
+    expect(toEntry({ name: "X", type: "feat", system: {} }, "p").description).toBe("");
   });
 });

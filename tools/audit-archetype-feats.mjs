@@ -234,6 +234,20 @@ export function runAudit(entries, group = "archetype-mythic") {
     );
 }
 
+/**
+ * One canonical link form for a description, so the checkout JSON and the live compiled packs audit identically (#2700):
+ * `@UUID[Compendium.pf2e.pack.Item.<id or name>]{Label}` and the label-less `@UUID[...Item.<name>]` both become
+ * `@UUID[Compendium.pf2e.pack.Item]{Label}` (any document type).
+ */
+export function normalizeDescriptionLinks(html) {
+  return String(html ?? "").replace(/@UUID\[([^\]]*)\](?:\{([^}]*)\})?/g, (m, ref, label) => {
+    const segs = ref.split(".");
+    if (segs[0] !== "Compendium" || segs.length < 5) return m; // Compendium.<system>.<pack>.<Type>.<id or name>
+    const name = label ?? segs.slice(4).join(".");
+    return `@UUID[${segs.slice(0, 4).join(".")}]{${name}}`;
+  });
+}
+
 /** pf2e's sluggify for a document without `system.slug` (the checkout's JSON has none): drop apostrophes, then slug. */
 export function auditSlug(name) {
   return name.replace(/['\u2019]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -251,7 +265,7 @@ export function toEntry(doc, pack) {
     traits: sys.traits?.value ?? [],
     frequency: sys.frequency ?? null,
     selfEffect: sys.selfEffect ?? null,
-    description: sys.description?.value ?? "",
+    description: normalizeDescriptionLinks(sys.description?.value),
   };
 }
 
