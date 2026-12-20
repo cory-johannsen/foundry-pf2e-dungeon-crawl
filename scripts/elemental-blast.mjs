@@ -73,18 +73,18 @@ export function rankBlasts(blasts, { adjacent = false, actionsRemaining = 3 } = 
     .map((p) => p.x);
 }
 
-const dtValue = (d) => (typeof d === "string" ? d : d?.value);
-const rangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
+export const dtValue = (d) => (typeof d === "string" ? d : d?.value);
+export const rangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
 const finite = (n) => (Number.isFinite(n) ? n : null);
 
 /** `new game.pf2e.ElementalBlast(actor)` (the handle is verified live as a function); null when there is none. */
-function defaultMakeBlast(actor) {
+export function defaultMakeBlast(actor) {
   const C = globalThis.game?.pf2e?.ElementalBlast;
   return typeof C === "function" ? new C(actor) : null;
 }
 
 /** The ready configs of `blast` (an Array of `{ element, ready, dieFaces, range, damageTypes }`), or []. */
-function readyConfigs(blast) {
+export function readyConfigs(blast) {
   return (Array.isArray(blast?.configs) ? blast.configs : []).filter((c) => c && c.ready === true && typeof c.element === "string");
 }
 

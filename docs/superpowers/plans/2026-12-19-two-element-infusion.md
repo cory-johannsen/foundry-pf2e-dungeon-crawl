@@ -54,11 +54,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Produces: `splitTotal(total: number, higherIndex: 0 | 1): [number, number]` (parts sum to `total`; an even total splits equally; an odd total gives `ceil(total/2)` to `higherIndex`).
 - Produces: `splitFormula(parts: [number, number], types: [string, string]): string`, `"(a)[t1],(b)[t2]"`, a part of 0 omitted (a single instance `"(a)[t1]"`).
 
-- [ ] **Step 1: Write the failing tests:** `isReviewedTwoElementInfusion` true for the audit fixture's description, false for an edited one and for non-strings; `splitTotal(10,0)` is `[5,5]`; `splitTotal(9,0)` is `[5,4]`, `splitTotal(9,1)` is `[4,5]`; `splitTotal(1,0)` is `[1,0]`; `splitFormula([5,4],["fire","cold"])` is `"(5)[fire],(4)[cold]"`; `splitFormula([1,0],["fire","cold"])` is `"(1)[fire]"`; `combineConfigs` with d6 range 60 and d8 range 30 gives die 8, range 60, damageConfig the d8 one; null range when one is missing; equal dice pick the first.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-rules.test.mjs`, expect FAIL (module missing).
-- [ ] **Step 3: Implement** the four functions and constants in `scripts/two-element-infusion.mjs` (pure, no Foundry globals; import `descriptionHash` from `./npc-prose-table.mjs`); add the `export` keywords in `scripts/elemental-blast.mjs`.
-- [ ] **Step 4: Run** the new file and `npx vitest run tests/elemental-blast-entries.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): Two-Element Infusion rules`.
+- [x] **Step 1: Write the failing tests:** `isReviewedTwoElementInfusion` true for the audit fixture's description, false for an edited one and for non-strings; `splitTotal(10,0)` is `[5,5]`; `splitTotal(9,0)` is `[5,4]`, `splitTotal(9,1)` is `[4,5]`; `splitTotal(1,0)` is `[1,0]`; `splitFormula([5,4],["fire","cold"])` is `"(5)[fire],(4)[cold]"`; `splitFormula([1,0],["fire","cold"])` is `"(1)[fire]"`; `combineConfigs` with d6 range 60 and d8 range 30 gives die 8, range 60, damageConfig the d8 one; null range when one is missing; equal dice pick the first.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-rules.test.mjs`, expect FAIL (module missing).
+- [x] **Step 3: Implement** the four functions and constants in `scripts/two-element-infusion.mjs` (pure, no Foundry globals; import `descriptionHash` from `./npc-prose-table.mjs`); add the `export` keywords in `scripts/elemental-blast.mjs`.
+- [x] **Step 4: Run** the new file and `npx vitest run tests/elemental-blast-entries.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): Two-Element Infusion rules`.
 
 ### Task 2: Audit row and fixture
 
