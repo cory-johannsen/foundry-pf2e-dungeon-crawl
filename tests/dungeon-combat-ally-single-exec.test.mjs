@@ -139,6 +139,24 @@ describe("temporary HP (written larger-of, tracked by the effect)", () => {
     expect(k2.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(item2.toMessage).not.toHaveBeenCalled();
   });
+  it("Inspiring Display: a kobold that turned immune to mental or emotion after the offer gets nothing (the gate is re-read at execution); a non-immune one still gets 4", async () => {
+    for (const type of ["mental", "emotion"]) {
+      const item = realItem("0e12d5bc429e4b", `i-${type}`);
+      const k = member("k", 3, 1, { traits: ["kobold"] });
+      const { npc, combat } = setup(item, { allies: [k], log: CAST });
+      k.actor.attributes.immunities = [{ type, exceptions: [] }];
+      expect((await run(combat, npc, item, "k")).performed).toBe(false);
+      expect(k.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+      expect(k.actor.system.attributes.hp.temp).toBe(0);
+      expect(item.toMessage).not.toHaveBeenCalled();
+    }
+    const item = realItem("0e12d5bc429e4b", "i-ok");
+    const k = member("k", 3, 1, { traits: ["kobold"] });
+    k.actor.attributes.immunities = [{ type: "fire", exceptions: [] }];
+    const { npc, combat } = setup(item, { allies: [k], log: CAST });
+    expect((await run(combat, npc, item, "k")).performed).toBe(true);
+    expect(k.actor.system.attributes.hp.temp).toBe(4);
+  });
   it("a failed effect creation sets no temp HP and no window (nothing benefited)", async () => {
     const item = realItem("091cf07e6eef41", "s1");
     const imp = member("imp", 2, 1, { traits: ["minion"] });

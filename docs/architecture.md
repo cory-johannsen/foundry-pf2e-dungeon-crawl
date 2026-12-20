@@ -501,9 +501,10 @@ and `npc-grab-save-apply.mjs` delegate to them in one line each. `hp-tier-effect
 owns Shadow's Displeasure: a reviewed table (`data/npc-hp-tier-effects.json`), the module-flagged effect granting Clumsy, Stupefied and
 Unconscious by HP tier, and the `updateActor` / `createCombatant` pair that `module.mjs` registers through `safeRegister` beside the
 until-healed pair.
-#3041 adds the Demom's There, There (heal 10 on the held creature) as a `heldHeal` entry of the same table: `npc-held-heal.mjs` (pure, imports
-nothing) holds its validator, matcher, offer rule (a creature this user holds Grabbed, within reach; the `heldIds` dep `grabSaveCandidates` already
-passes) and offer text, and `npc-held-heal-apply.mjs` (imports nothing) heals the target through a `healTarget` dep (`dungeon-combat.mjs` builds it
+#3041 adds the Demom's There, There (heal 10 on the held creature) as a `heldHeal` entry of the same table: `npc-held-heal.mjs` (pure; imports
+`effect-trait-immunity.mjs` and `combat-primitives.mjs`'s `hpMissing`) holds its validator, matcher, offer rule (a creature this user holds Grabbed, within reach
+(the `heldIds` dep `grabSaveCandidates` already passes), not immune to the ability's emotion / mental traits and with Hit Points missing, #3122: the
+`effectTraits` dep) and offer text, and `npc-held-heal-apply.mjs` (imports `npc-held-heal.mjs` and `effect-trait-immunity.mjs`) re-checks both and heals the target through a `healTarget` dep (`dungeon-combat.mjs` builds it
 from `applyNpcSelfHeal`'s `target` option); `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to them in one line each. Yurgak's Consume Flesh
 is a `healAndEffect` entry of the corpse table (`npc-corpse-table.mjs`, family `corpseHealEffect`): `npc-corpse-heal-effect.mjs` (imports nothing) runs
 the heal, then the linked bestiary-effects item (+1 status to skill checks, 1 minute of world time) and the memory sentence as narrative; the executor
@@ -750,6 +751,10 @@ matched item as `handledElsewhere`.
 `createNpcMarkEffect`, and the per-target immunity window; a Demoralize-kind entry runs the existing
 Demoralize check. `save-outcome-effects.mjs` now imports `feat-effect-choices.mjs` to preset a granted
 effect's ChoiceSet. The audit tool counts a matched item as `handledElsewhere`.
+#3122 adds `effect-trait-immunity.mjs` (pure, imports nothing): `immuneToEffectTraits(actor, traits)` answers whether an actor's immunities (live `Immunity`
+objects through `test()`, or plain `{ type, exceptions }` rows; an unreadable list is immune) cover an effect with those emotion / mental traits. It gates There, There
+(above) and, through the reviewed `effectTraits` field of the single-ally table (`npc-ally-single-table.mjs` imports its trait list; `resolveAllyBuffTargets` in
+`combat-leaves-3.mjs` calls it), Inspiring Display's target list.
 #1759 adds the NPC single-ally buffs, temp HP and heals: `npc-ally-single-table.mjs` (reviewed table
 `data/npc-ally-single-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-single-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items (Word of
@@ -1621,6 +1626,7 @@ graph LR
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
     scripts_effect_start_stamp_mjs["effect-start-stamp.mjs"]
+    scripts_effect_trait_immunity_mjs["effect-trait-immunity.mjs"]
     scripts_elemental_blast_mjs["elemental-blast.mjs"]
     scripts_ended_by_gm_card_mjs["ended-by-gm-card.mjs"]
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
@@ -2325,6 +2331,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_3_mjs --> scripts_troop_cover_mjs
   scripts_combat_leaves_3_mjs --> scripts_cover_calc_mjs
+  scripts_combat_leaves_3_mjs --> scripts_effect_trait_immunity_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
@@ -3534,6 +3541,7 @@ graph LR
   scripts_npc_ally_area_apply_mjs --> scripts_forced_strike_mjs
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ally_single_table_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_breath_multi_damage_mjs
@@ -3620,6 +3628,10 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_held_heal_apply_mjs --> scripts_npc_held_heal_mjs
+  scripts_npc_held_heal_apply_mjs --> scripts_effect_trait_immunity_mjs
+  scripts_npc_held_heal_mjs --> scripts_effect_trait_immunity_mjs
+  scripts_npc_held_heal_mjs --> scripts_combat_primitives_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs

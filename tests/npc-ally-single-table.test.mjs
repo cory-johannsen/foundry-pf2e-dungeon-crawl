@@ -224,6 +224,35 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
   });
 });
 
+// #3122: a reviewed `effectTraits` list makes the target path honour trait immunity; only Inspiring Display carries it (the other rows are #3130's).
+describe("effectTraits (#3122)", () => {
+  it("both Inspiring Display rows carry exactly the emotion and mental traits of the real item, and no other row carries the field", () => {
+    for (const e of entries.filter((x) => x.name === "Inspiring Display")) {
+      const itemTraits = fixtureOf(e).item.system.traits.value;
+      expect(e.effectTraits).toEqual(["emotion", "mental"].filter((t) => itemTraits.includes(t)));
+      expect(e.effectTraits).toEqual(["emotion", "mental"]);
+    }
+    expect(allEntries.filter((x) => x.effectTraits).map((x) => x.name)).toEqual(["Inspiring Display", "Inspiring Display"]);
+  });
+  it("the descriptor passes the list on as params.effectTraits, and nothing for a row without it", () => {
+    const display = entries.find((x) => x.name === "Inspiring Display");
+    expect(descriptorFromSingleEntry(display).params.effectTraits).toEqual(["emotion", "mental"]);
+    expect(descriptorFromSingleEntry(entries.find((x) => !x.effectTraits)).params.effectTraits).toBeUndefined();
+  });
+  it("the validator and the schema reject a bad list", () => {
+    const base = structuredClone(raw.entries.find((x) => x.name === "Inspiring Display"));
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    for (const bad of [[], "mental", ["fire"], ["mental", "mental"], [1], ["emotion", "mental", "fear"]]) {
+      const doc = { ...raw, entries: [{ ...base, effectTraits: bad }] };
+      expect(validateAllySingleTable(doc).entries, JSON.stringify(bad)).toEqual([]);
+      expect(validate(doc), JSON.stringify(bad)).toBe(false);
+    }
+    const ok = { ...raw, entries: [{ ...base, effectTraits: ["mental"] }] };
+    expect(validateAllySingleTable(ok).problems).toEqual([]);
+    expect(validate(ok)).toBe(true);
+  });
+});
+
 describe("the left-out texts", () => {
   it("every left-out name is a documented LEFT_OUT row with a reason, and every LEFT_OUT row has a real text", () => {
     const names = new Set(slice.leftOut.map((f) => f.name));
@@ -248,7 +277,7 @@ describe("descriptorFromSingleEntry", () => {
       params: { rangeFeet: 30, targetFilter: "kobold", effectUuid: e.effectUuid, filters: [{ type: "hears", understand: true }], tempHp: { amount: 4 } },
       allySingleEntryKey: e.key,
     });
-    expect(Object.keys(d.params).sort()).toEqual(["effectUuid", "filters", "rangeFeet", "targetFilter", "tempHp"]);
+    expect(Object.keys(d.params).sort()).toEqual(["effectTraits", "effectUuid", "filters", "rangeFeet", "targetFilter", "tempHp"]);
   });
   it("a per-round frequency is replaced by the one-round recharge (#2725); a per-day frequency with no remaining value counts as unspent, one with a value is kept", () => {
     const woh = entryNamed("098353c29d9496");

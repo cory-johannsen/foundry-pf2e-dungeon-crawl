@@ -25,10 +25,11 @@ beforeEach(() => {
 });
 afterEach(() => setAllySingleTable(null));
 
-function actorOf({ name = "x", traits = [], languages = ["common"], conditions = [], effects = [], items = [], melee = [], flags = {}, hp = [10, 10] } = {}) {
+function actorOf({ name = "x", traits = [], languages = ["common"], conditions = [], effects = [], items = [], melee = [], flags = {}, hp = [10, 10], immunities = [] } = {}) {
   return {
     type: "npc", name, items, itemTypes: { action: items, effect: effects, melee }, conditions, flags,
     traits: new Set(traits),
+    attributes: { immunities }, // #3122: the live shape (an Array of Immunity objects / rows); always present on a live actor
     system: { traits: { value: traits }, details: { level: { value: 1 }, languages: { value: languages, details: "" } }, attributes: { hp: { value: hp[0], max: hp[1] } } },
   };
 }
@@ -120,6 +121,31 @@ describe("the gates (built when candidates are built)", () => {
     expect(await offered(setup(item, { others: others(), log: STRIDE }))).toEqual([]);
     expect(await offered(setup(item, { others: others() }))).toEqual([]);
     expect(await offered(setup(item, { others: others(), log: { current: [], previous: CAST.current, heldHpAtTurnEnd: {} } }))).toEqual([]);
+  });
+  // #3122: Inspiring Display (auditory, emotion, linguistic, mental) is unaffected by a kobold immune to emotion or mental.
+  describe.each([["plain rows", false], ["live Immunity objects", true]])("Inspiring Display honours trait immunity (%s)", (_n, live) => {
+    const imm = (type, exceptions = []) => (live ? { type, exceptions, test: (o) => (type === "emotion" ? o.has("item:type:effect") && o.has("item:trait:emotion") : o.has("damage:type:mental") || (o.has("item:type:effect") && o.has("item:trait:mental"))) && !exceptions.some((x) => o.has(`item:trait:${x}`)) } : { type, exceptions });
+    const world = (kobolds) => setup(real(DISPLAY, "i1"), { others: kobolds, log: CAST });
+    it("drops a kobold immune to mental or to emotion, keeps a non-immune one and one with an unrelated immunity", async () => {
+      const ctx = world([mate("m", 2, 0, { traits: ["kobold"], immunities: [imm("mental")] }), mate("e", 3, 0, { traits: ["kobold"], immunities: [imm("emotion")] }),
+        mate("ok", 4, 0, { traits: ["kobold"] }), mate("fire", 5, 0, { traits: ["kobold"], immunities: [{ type: "fire", exceptions: [] }] })]);
+      expect(ids(await offered(ctx))).toEqual(["ok", "fire"]);
+    });
+    it("an exception covering the trait does not block", async () => {
+      expect(ids(await offered(world([mate("k", 2, 0, { traits: ["kobold"], immunities: [imm("mental", ["mental"])] })])))).toEqual(["k"]);
+    });
+    it("an unreadable immunity list drops the kobold (fail closed)", async () => {
+      const k = mate("k", 2, 0, { traits: ["kobold"] });
+      delete k.actor.attributes;
+      expect(await offered(world([k]))).toEqual([]);
+    });
+    it("a full-HP kobold is still offered (temp HP is not healing)", async () => {
+      expect(ids(await offered(world([mate("k", 2, 0, { traits: ["kobold"], hp: [10, 10] })])))).toEqual(["k"]);
+    });
+  });
+  it("other single-ally rows are unchanged by a mental immunity (their behaviour is #3130's)", async () => {
+    const hurt = mate("hurt", 1, 0, { hp: [5, 50], immunities: [{ type: "mental", exceptions: [] }] });
+    expect(ids(await offered(setup(real(MEDIC, "m1"), { others: [hurt] })))).toEqual(["hurt"]);
   });
   it("a ChoiceSet effect, a 24-hour effect and a TempHP effect all pass the reviewed-effect screen", async () => {
     const cmd = real(LEADER, "l1");

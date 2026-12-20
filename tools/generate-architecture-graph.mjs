@@ -206,6 +206,7 @@ const GROUPS = [
         "scripts/quickened-minute.mjs", // #2739
         "scripts/last-strike-followups.mjs", // #2792, #2794, #2795
         "scripts/blood-target.mjs", // #2368
+        "scripts/effect-trait-immunity.mjs", // #3122
         "scripts/npc-drain-variants.mjs", // #2369
         "scripts/npc-drain-variants-apply.mjs", // #2369
         "scripts/drain-blood-rider.mjs", // #2369
