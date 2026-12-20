@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,774 |
+| file size (lines) | 33,050 | 16,775 |
 | top-level symbols | 1,236 | 341 |
 | exported symbols (declaration lines starting `export`) | 437 | 149 |
 | module-level state bindings | 48 | 11 |
@@ -79,8 +79,8 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols
 | Band | Description | Symbols | Lines | Exports | State | Uses from other bands | Used by other bands |
 |---|---|---|---|---|---|---|---|
 | setup-core | setup, initiative, small per-creature special cases | 0 | 0 | 0 | 0 | 0 | 0 |
-| turn-automation | non-player turn automation, spell scope, area and range helpers | 12 | 377 | 8 | 0 | 3 | 1 |
-| damage-reactions | reactions to damage, strike and attack execution | 37 | 1215 | 28 | 1 | 20 | 12 |
+| turn-automation | non-player turn automation, spell scope, area and range helpers | 11 | 373 | 7 | 0 | 3 | 1 |
+| damage-reactions | reactions to damage, strike and attack execution | 38 | 1219 | 29 | 1 | 20 | 12 |
 | self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 26 | 1317 | 16 | 1 | 27 | 6 |
 | vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 63 | 1083 | 30 | 6 | 18 | 26 |
 | other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1246 | 5 | 0 | 20 | 3 |
@@ -163,7 +163,7 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 |---|---|---|---|---|---|---|---|
 | 1 | sustained-effects | 1 | 29 | 0 | 1 | - | 0 |
 | 2 | other-reactions | 2 | 83 | 0 | 4 | - | 0 |
-| 3 | turn-automation | 9 | 162 | 0 | 4 | - | 0 |
+| 3 | turn-automation | 8 | 158 | 0 | 3 | - | 0 |
 | 4 | feat-executors | 1 | 3 | 0 | 1 | - | 0 |
 | 5 | timed-self-effects | 1 | 3 | 0 | 2 | - | 0 |
 | 6 | agent-turns | 2 | 19 | 0 | 2 | - | 0 |
@@ -172,7 +172,7 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 | 9 | summoning-own-state | 7 | 117 | 0 | 6 | - | 0 |
 | 10 | vocabulary-entries | 21 | 321 | 0 | 16 | - | 0 |
 | 11 | self-entries | 12 | 367 | 0 | 10 | vocabulary-entries (1) | 0 |
-| 12 | damage-reactions | 13 | 291 | 0 | 11 | vocabulary-entries (2) | 0 |
+| 12 | damage-reactions | 14 | 295 | 0 | 11 | vocabulary-entries (2) | 0 |
 
 The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward needs on the core" are symbols that live in setup-core today: each must move down (into the foundation) before its cluster can leave without an upward import.
 
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2469 | damage-reactions |
-| inChampionReaction | let | self-entries | 4116 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5570 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5571 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6107 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6191 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6192 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6778 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10716 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12116 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13548 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2470 | damage-reactions |
+| inChampionReaction | let | self-entries | 4117 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5571 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5572 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6108 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6192 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6193 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6779 | vocabulary-entries |
+| spellshapeDeps | let | strike-move-planning | 10717 | executors, strike-move-planning **(shared)** |
+| timedStrikeSeam | let | timed-self-effects | 12117 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13549 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6127: `registerTurnStartFeatDeps(() => ({`
-- line 6884: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14245: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14246: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6128: `registerTurnStartFeatDeps(() => ({`
+- line 6885: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14246: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14247: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1907-line import block, plus 20 percent: **under 2,300 lines** (from 16,774 now). The foundation's 265 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1908-line import block, plus 20 percent: **under 2,300 lines** (from 16,775 now). The foundation's 265 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
