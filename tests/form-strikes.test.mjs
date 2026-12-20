@@ -42,21 +42,21 @@ describe("strikeReplaced (#1931)", () => {
 
 describe("formSpeedRules (#1931)", () => {
   const quasit = { land: 15, fly: 35 };
-  it("Toad (land 5): lowers land and drops fly with untyped FlatModifier deltas", () => {
+  it("Toad (land 5): a forced BaseSpeed lowers land, a forced BaseSpeed of 0 drops fly", () => {
     expect(formSpeedRules(quasit, { land: 5 })).toEqual([
-      { key: "FlatModifier", selector: "land-speed", type: "untyped", value: -10 },
-      { key: "FlatModifier", selector: "fly-speed", type: "untyped", value: -35 },
+      { key: "BaseSpeed", selector: "land", value: 5, force: true },
+      { key: "BaseSpeed", selector: "fly", value: 0, force: true },
     ]);
   });
   it("Wolf (land 40, climb 10): BaseSpeed for the raised and added Speeds, fly dropped", () => {
     expect(formSpeedRules(quasit, { land: 40, climb: 10 })).toEqual([
       { key: "BaseSpeed", selector: "land", value: 40 },
-      { key: "FlatModifier", selector: "fly-speed", type: "untyped", value: -35 },
+      { key: "BaseSpeed", selector: "fly", value: 0, force: true },
       { key: "BaseSpeed", selector: "climb", value: 10 },
     ]);
   });
-  it("Bat (land 15, fly 30): only the 5 foot fly drop", () => {
-    expect(formSpeedRules(quasit, { land: 15, fly: 30 })).toEqual([{ key: "FlatModifier", selector: "fly-speed", type: "untyped", value: -5 }]);
+  it("Bat (land 15, fly 30): only the fly lowered, forced to 30", () => {
+    expect(formSpeedRules(quasit, { land: 15, fly: 30 })).toEqual([{ key: "BaseSpeed", selector: "fly", value: 30, force: true }]);
   });
   it("equal Speeds give no rule", () => {
     expect(formSpeedRules(quasit, quasit)).toEqual([]);

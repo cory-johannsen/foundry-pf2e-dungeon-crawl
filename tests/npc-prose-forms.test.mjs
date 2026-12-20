@@ -124,7 +124,7 @@ describe("assuming a form with Strikes and Speeds (#1931)", () => {
     expect(await run(s, shape, { formSlug: "bat" })).toMatchObject({ performed: true });
     expect(rulesOf(s)).toEqual([
       { key: "CreatureSize", value: "tiny" }, strike,
-      { key: "FlatModifier", selector: "fly-speed", type: "untyped", value: -5 },
+      { key: "BaseSpeed", selector: "fly", value: 30, force: true },
     ]);
     expect(currentForm(s.actor)).toMatchObject({ slug: "bat", formSlug: "bat", name: "Bat Form", replacesStrikes: "all", dismissCost: 1 });
     expect(s.createTimedEffectFromRules.mock.calls[0][5].name).toBe("Bat Form");
@@ -134,8 +134,8 @@ describe("assuming a form with Strikes and Speeds (#1931)", () => {
     const s = setup({ entries: [shape], items: [mkItem("i1", "Change Shape", HTML)] });
     await run(s, shape, { formSlug: "toad" });
     expect(rulesOf(s)).toEqual([
-      { key: "FlatModifier", selector: "land-speed", type: "untyped", value: -10 },
-      { key: "FlatModifier", selector: "fly-speed", type: "untyped", value: -35 },
+      { key: "BaseSpeed", selector: "land", value: 5, force: true },
+      { key: "BaseSpeed", selector: "fly", value: 0, force: true },
     ]);
     expect(currentForm(s.actor).replacesStrikes).toEqual(["claw"]);
   });

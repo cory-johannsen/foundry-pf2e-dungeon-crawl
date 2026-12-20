@@ -6,9 +6,9 @@
  * - `isOwnStrike` / `strikeReplaced`: which Strike actions a form record hides
  *   (`replacesStrikes`). The creature's own Strike items are never deleted or
  *   disabled; the form record just names them.
- * - `formSpeedRules`: BaseSpeed can only raise or add a Speed, so a form that
- *   lowers or drops one of the creature's own Speeds needs a computed
- *   FlatModifier delta.
+ * - `formSpeedRules`: an unforced BaseSpeed can only raise or add a Speed, so a
+ *   form that lowers or drops one of the creature's own Speeds uses a FORCED
+ *   BaseSpeed (value 0 removes the Speed, as pf2e's own prepareMovementData does).
  * - `expandForms`: a table step with a `forms` list becomes one ordinary
  *   single-form `assumeForm` step per form the creature can take.
  */
@@ -66,10 +66,14 @@ export function actorSpeedsOf(actor) {
 }
 
 /**
- * The rules that turn the creature's own Speeds into the form's: a `BaseSpeed`
- * for every Speed the form has above the creature's own (or the creature lacks),
- * a negative untyped `FlatModifier` on `<type>-speed` for every own Speed the
- * form lowers or drops. Equal Speeds give no rule.
+ * The rules that turn the creature's own Speeds into the form's: an unforced
+ * `BaseSpeed` for every Speed the form has above the creature's own (or the
+ * creature lacks); a FORCED `BaseSpeed` (`force: true`) for every own Speed the
+ * form lowers, and with value 0 for every own Speed the form drops. pf2e 8.7.2's
+ * `prepareMovementData` prefers forced candidates over the creature's own base,
+ * and a forced 0 removes the Speed (`movement.speeds[type]` is null). #1931:
+ * the earlier negative `FlatModifier` was floored at 5 live (fly 35 - 35 = 5,
+ * not removed). Equal Speeds give no rule.
  */
 export function formSpeedRules(actorSpeeds, formSpeeds) {
   const rules = [];
@@ -77,7 +81,7 @@ export function formSpeedRules(actorSpeeds, formSpeeds) {
     const own = Number(actorSpeeds?.[type]) > 0 ? Number(actorSpeeds[type]) : 0;
     const form = Number(formSpeeds?.[type]) > 0 ? Number(formSpeeds[type]) : 0;
     if (form > own) rules.push({ key: "BaseSpeed", selector: type, value: form });
-    else if (form < own) rules.push({ key: "FlatModifier", selector: `${type}-speed`, type: "untyped", value: form - own });
+    else if (form < own) rules.push({ key: "BaseSpeed", selector: type, value: form, force: true });
   }
   return rules;
 }

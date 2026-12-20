@@ -58,8 +58,8 @@ describe("Barghest Change Shape entry (#1931)", () => {
     expect([strike(jaws), strike(claw)].map((a) => strikeReplaced(goblin, actor, a))).toEqual([true, true]);
     const wolf = {};
     expect([strike(jaws), strike(claw)].map((a) => strikeReplaced(wolf, actor, a))).toEqual([false, false]);
-    expect(formSpeedRules({ land: 35 }, { land: 20 })).toEqual([{ key: "FlatModifier", selector: "land-speed", type: "untyped", value: -15 }]);
-    expect(formSpeedRules(actorSpeedsOf({ system: { attributes: { speed: { value: 25, otherSpeeds: [] } } } }), { land: 20 })).toEqual([{ key: "FlatModifier", selector: "land-speed", type: "untyped", value: -5 }]);
+    expect(formSpeedRules({ land: 35 }, { land: 20 })).toEqual([{ key: "BaseSpeed", selector: "land", value: 20, force: true }]);
+    expect(formSpeedRules(actorSpeedsOf({ system: { attributes: { speed: { value: 25, otherSpeeds: [] } } } }), { land: 20 })).toEqual([{ key: "BaseSpeed", selector: "land", value: 20, force: true }]);
   });
 
   it.skipIf(data.missing)("matches the real Greater Barghest and Barghest items by hash; Wolf Shape exists with the rules the reviewer cites; the creatures' Strikes are jaws and claw", () => {
