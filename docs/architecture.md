@@ -483,6 +483,7 @@ opponent view and passes `riderFor(combatant.actor)`. The decision providers see
 #1917 makes a grab hold belong to a limb: `dungeon-strike-riders.mjs` gains the one release helper `endHold` (record, carry block and the condition the grab applied,
 unless another grabber's record still holds the captive) and `grab-limb-holds.mjs` (imports `dungeon-strike-riders.mjs` only; never `dungeon-combat.mjs`) reads which
 captive each Grab Strike holds; `buildStrikeCandidates` takes `grabHolds` (passed by `buildCandidateList`; `dungeon-combat.mjs` calls `grabHoldsOf`) and says what a Grab releases.
+#2805 ends a grab when the grabber can no longer hold: `dungeon-strike-riders.mjs` gains `releaseGrabsOf` (one release per grabber at a time, a repeat joins the running one, through `endHold`), `announceReleased` and `releaseLine` (one chat line per released captive), and the three hook bodies `handleGrabberUnconscious` (a `createItem` of the Unconscious condition), `handleGrabberLeftCombat` (`deleteCombatant`) and `handleGrabberDefeated` (`updateCombatant` defeated). `module.mjs` imports them (a new edge) and registers each, caught; `dungeon-combat.mjs`'s defeat path calls `releaseGrabsOf` in place of `clearGrabsInvolving`. No new file.
 #2371 adds the Omox Slime Pool's Smothering Grasp to the same table (`ability: "smotheringGrasp"`, `blinded` and `holdBreath` objects):
 `smothering-grasp.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher and `condition-uuid.mjs`) holds its validator, matcher, offer rule,
 offer text, the Blinded effect source and `applySmotheringGrasp`, and `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it in one
@@ -3430,6 +3431,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_ability_gates_mjs
   scripts_module_mjs --> scripts_flat_check_probe_mjs
   scripts_module_mjs --> scripts_start_combat_entry_mjs
+  scripts_module_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_monster_hunter_mjs --> scripts_npc_prose_table_mjs
   scripts_monster_hunter_mjs --> scripts_combat_leaves_mjs
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs

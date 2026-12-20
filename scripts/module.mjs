@@ -342,6 +342,7 @@ import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // 
 import { explainNpcAbilityGates } from "./npc-ability-gates.mjs"; // #2970
 import { probeLightFlatCheck } from "./flat-check-probe.mjs"; // #2863
 import { startCombatEntry } from "./start-combat-entry.mjs"; // #3040
+import { handleGrabberUnconscious, handleGrabberLeftCombat, handleGrabberDefeated } from "./dungeon-strike-riders.mjs"; // #2805
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -1444,6 +1445,11 @@ Hooks.on("deleteCombatant", (combatant) =>
     console.error("pf2e-dungeon-crawl | #946: mark cleanup failed:", err.message),
   ),
 );
+
+/** #2805: a grab ends when the grabber can no longer hold it: defeated, deleted from the combat, or gaining Unconscious (each caught: a failure never blocks the other hooks). */
+Hooks.on("createItem", (item) => handleGrabberUnconscious(item).catch((err) => console.error("pf2e-dungeon-crawl | #2805: grabber Unconscious release failed:", err.message)));
+Hooks.on("deleteCombatant", (combatant) => handleGrabberLeftCombat(combatant).catch((err) => console.error("pf2e-dungeon-crawl | #2805: grabber left-combat release failed:", err.message)));
+Hooks.on("updateCombatant", (combatant, changes) => handleGrabberDefeated(combatant, changes ?? {}).catch((err) => console.error("pf2e-dungeon-crawl | #2805: grabber defeated release failed:", err.message)));
 
 /** ITEM-8: plays a non-player combatant's turn automatically. #911: first
  * removes any maneuver-rider condition (Fleeing, Sly Disarm's Off-Guard)
