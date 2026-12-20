@@ -1612,6 +1612,7 @@ graph LR
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
+    scripts_blast_reactions_mjs["blast-reactions.mjs"]
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blindheim_light_mjs["blindheim-light.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
@@ -2236,6 +2237,7 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_check_roll_intercept_mjs --> scripts_mythic_points_mjs
   scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
+  scripts_check_roll_intercept_mjs --> scripts_blast_reactions_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_clear_as_air_feat_mjs --> scripts_feat_action_shapes_mjs
@@ -3189,6 +3191,7 @@ graph LR
   scripts_elemental_blast_mjs --> scripts_npc_own_event_mjs
   scripts_elemental_blast_mjs --> scripts_trap_combat_mjs
   scripts_elemental_blast_mjs --> scripts_module_roll_marker_mjs
+  scripts_elemental_blast_mjs --> scripts_blast_reactions_mjs
   scripts_elemental_blast_mjs --> scripts_vocabulary_caps_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
