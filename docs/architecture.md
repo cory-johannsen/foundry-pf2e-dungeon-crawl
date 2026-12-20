@@ -1569,6 +1569,7 @@ graph LR
     scripts_agent_service_client_mjs["agent-service-client.mjs"]
     scripts_dungeon_customization_fulfillment_mjs["dungeon-customization-fulfillment.mjs"]
     scripts_journal_encounter_block_mjs["journal-encounter-block.mjs"]
+    scripts_journal_encounter_forces_mjs["journal-encounter-forces.mjs"]
     scripts_journal_encounter_mjs["journal-encounter.mjs"]
     scripts_journal_suggestion_map_mjs["journal-suggestion-map.mjs"]
     tools_agent_service_candidate_generator_mjs["agent-service/candidate-generator.mjs"]
@@ -3445,10 +3446,13 @@ graph LR
   scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_loot_mjs
+  scripts_journal_encounter_forces_mjs --> scripts_journal_encounter_block_mjs
+  scripts_journal_encounter_forces_mjs --> scripts_encounter_pins_mjs
   scripts_journal_encounter_mjs --> scripts_environments_mjs
   scripts_journal_encounter_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_mjs --> scripts_encounter_loot_mjs
   scripts_journal_encounter_mjs --> scripts_journal_encounter_block_mjs
+  scripts_journal_encounter_mjs --> scripts_journal_encounter_forces_mjs
   scripts_journal_encounter_mjs --> scripts_agent_service_client_mjs
   scripts_journal_suggestion_map_mjs --> scripts_environments_mjs
   scripts_kinetic_aura_unlock_mjs --> scripts_clear_as_air_feat_mjs
