@@ -8,6 +8,7 @@
  * Pure of Foundry globals apart from the reads it is handed: everything the hooks need (the active-GM check, the combatant lookups, hostility,
  * whispers) is injected by module.mjs, so this file imports nothing from the combat core.
  */
+import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -66,7 +67,7 @@ export async function handleStrikeForRemorselessLash(message, deps) {
     if (!deps.isActiveGm()) return;
     const context = message?.flags?.pf2e?.context;
     if (context?.type !== "attack-roll" || !isHit(context.outcome)) return;
-    const found = deps.findCombatant(message.speaker?.token);
+    const found = findCombatantForSpeaker(message.speaker, undefined, deps.findCombatant); // #3154: an unlinked actor's Strike has no speaker.token
     if (!found) return;
     const { combat, combatant: lash } = found;
     const feat = (lash.actor?.itemTypes?.feat ?? []).find((i) => (i.slug ?? i.system?.slug) === REMORSELESS_LASH.slug);

@@ -362,3 +362,65 @@ describe("clearAntagonizeForCombat", () => {
     expect(swash.actor.unsetFlag).not.toHaveBeenCalled();
   });
 });
+
+// #3154 (refs #3135): pf2e names only a LINKED token in a message speaker, so an unlinked actor's roll (or a base-actor roll from a script)
+// carries speaker.actor and no speaker.token. The combatant is then the one combatant that holds that actor.
+const tokenless = (who, extra = {}) => ({ scene: "s1", actor: who.actor.id, token: null, alias: who.name, ...extra });
+describe("a speaker with no token (#3154)", () => {
+  // Demoralize creates the floor, so those tests start with none; the hostile-action tests start with swash's floor on the ogre.
+  const withIds = () => { for (const c of [swash, ogre, goblin]) c.actor.id = `id-${c.id}`; };
+  const floorWorld = () => { installWorld({ ogreAntagonize: { cSwash: ENTRY } }); withIds(); };
+  beforeEach(() => { installWorld(); withIds(); });
+
+  it.each([["speaker.token null", (c) => tokenless(c)], ["actor only", (c) => ({ actor: c.actor.id })]])("Demoralize by an unlinked Swashbuckler (%s) creates the floor", async (_n, make) => {
+    const m = demoralizeMessage();
+    m.speaker = make(swash);
+    await handleDemoralizeForAntagonize(m);
+    expect(antagonizeOf(ogre)).toHaveProperty("cSwash");
+  });
+  it("Demoralize: the linked-token shape is unchanged, an unknown token or an empty speaker records nothing", async () => {
+    await handleDemoralizeForAntagonize(demoralizeMessage());
+    expect(antagonizeOf(ogre)).toHaveProperty("cSwash");
+    for (const speaker of [{ scene: "s1", actor: swash.actor.id, token: "elsewhere" }, {}, { actor: null, token: null }]) {
+      installWorld();
+      withIds();
+      const m = demoralizeMessage();
+      m.speaker = speaker;
+      await handleDemoralizeForAntagonize(m);
+      expect(ogre.actor.setFlag).not.toHaveBeenCalled();
+    }
+  });
+  it("Demoralize: two combatants of one actor are not told apart, so nothing is guessed", async () => {
+    combat.combatants.push(makeCombatant("cSwash2", "tSwash2", swash.actor));
+    const m = demoralizeMessage();
+    m.speaker = tokenless(swash);
+    await handleDemoralizeForAntagonize(m);
+    expect(ogre.actor.setFlag).not.toHaveBeenCalled();
+  });
+
+  it("the frightened creature's unlinked attack on its antagonizer ends the floor", async () => {
+    floorWorld();
+    const m = rollMessage();
+    m.speaker = tokenless(ogre);
+    await handleAntagonizeHostileMessage(m);
+    expect(antagonizeOf(ogre)).toBeUndefined();
+  });
+  it("the antagonizer's unlinked save against an effect the frightened creature originated ends the floor", async () => {
+    floorWorld();
+    await handleAntagonizeHostileMessage({
+      speaker: tokenless(swash),
+      flags: { pf2e: { context: { type: "saving-throw", origin: { token: "Scene.s1.Token.tOgre" }, target: { token: "Scene.s1.Token.tSwash" } } } },
+    });
+    expect(antagonizeOf(ogre)).toBeUndefined();
+  });
+  it("hostile message: an unknown token, two holders of the actor, an empty speaker and a null actor end nothing", async () => {
+    floorWorld();
+    combat.combatants.push(makeCombatant("cOgre2", "tOgre2", ogre.actor));
+    for (const speaker of [{ scene: "s1", actor: ogre.actor.id, token: "elsewhere" }, { scene: "s1", actor: ogre.actor.id }, {}, { actor: null, token: null }]) {
+      const m = rollMessage();
+      m.speaker = speaker;
+      await handleAntagonizeHostileMessage(m);
+    }
+    expect(ogre.actor.unsetFlag).not.toHaveBeenCalled();
+  });
+});

@@ -246,6 +246,34 @@ describe("#961 attack-triggered counter-Strikes against a player's Strike", () =
     return { attack, damage };
   }
 
+  // #3154 (refs #3135): an unlinked player's attack (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene1", actor: "pc-actor", token: null, alias: "Hero" }], [{ scene: "scene1", actor: "pc-actor" }]])("Avenging Bite answers an unlinked player's attack (speaker %j)", async (speaker) => {
+    const jaws = strikeAction({ slug: "jaws", label: "Jaws" });
+    const warg = npc({ id: "warg", x: 100, y: 0, items: [derivedReaction("ab", "Avenging Bite", AVENGING_BITE)], strikes: [jaws] });
+    const ally = npc({ id: "ally", x: 200, y: 0 });
+    const hero = pc();
+    const combat = makeCombat({ combatants: [hero, warg, ally] });
+    const { attack } = playerAttack();
+    attack.speaker = speaker;
+
+    await handleAttackRollForOtherReactions(attack);
+
+    expect(jaws.rollCalls).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ warg: 1 });
+  });
+  it("an unknown speaker token or a speaker with no actor starts nothing", async () => {
+    for (const speaker of [{ scene: "scene1", actor: "pc-actor", token: "elsewhere" }, { scene: "scene1", actor: null, token: null }]) {
+      const jaws = strikeAction({ slug: "jaws", label: "Jaws" });
+      const warg = npc({ id: "warg", x: 100, y: 0, items: [derivedReaction("ab", "Avenging Bite", AVENGING_BITE)], strikes: [jaws] });
+      const combat = makeCombat({ combatants: [pc(), warg, npc({ id: "ally", x: 200, y: 0 })] });
+      const { attack } = playerAttack();
+      attack.speaker = speaker;
+      await handleAttackRollForOtherReactions(attack);
+      expect(jaws.rollCalls).toHaveLength(0);
+      expect(combat.flags.reactionUsed).toBeUndefined();
+    }
+  });
+
   it("Avenging Bite answers the player's attack on an NPC ally with a jaws Strike on the player", async () => {
     const jaws = strikeAction({ slug: "jaws", label: "Jaws" });
     const warg = npc({ id: "warg", x: 100, y: 0, items: [derivedReaction("ab", "Avenging Bite", AVENGING_BITE)], strikes: [jaws] });

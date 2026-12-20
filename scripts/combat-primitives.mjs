@@ -1125,6 +1125,17 @@ export function damageRollTypes(roll) {
 }
 
 /**
+ * #3154: whether two chat-message speakers are the same roller. pf2e names only a linked
+ * token in a speaker, so an unlinked actor's cards carry `speaker.actor` and no
+ * `speaker.token`: a token on either side decides by token; with none on both, the actor
+ * id decides; a speaker with neither matches nothing.
+ */
+export function sameSpeaker(a, b) {
+  if (a?.token || b?.token) return !!a?.token && a.token === b?.token;
+  return !!a?.actor && a.actor === b?.actor;
+}
+
+/**
  * #976: the attack-roll chat message a manual Strike's damage-roll
  * `damageMessage` was rolled from -- the nearest earlier
  * `context.type === "attack-roll"` message from the same speaker token and
@@ -1135,12 +1146,17 @@ export function damageRollTypes(roll) {
  * between. Returns `null` when no such message is found or the nearest one
  * disagrees -- callers treat that as "natural face unknown", which draws
  * no card.
+ *
+ * Named limit (#3154): a speaker with no token pairs by actor id, with no
+ * combatant knowledge, so two tokens of one actor hitting the same target
+ * with the same weapon within one window could be paired with each other's
+ * attack message.
  */
 export function findAttackMessageForDamage(damageMessage) {
   const all = game.messages?.contents ?? [];
   const context = damageMessage?.flags?.pf2e?.context;
-  const tokenId = damageMessage?.speaker?.token;
-  if (!context || !tokenId) return null;
+  const speaker = damageMessage?.speaker;
+  if (!context || !(speaker?.token || speaker?.actor)) return null;
   const originUuid = damageMessage.flags?.pf2e?.origin?.uuid ?? null;
   const ownIndex =
     damageMessage.id != null
@@ -1151,7 +1167,7 @@ export function findAttackMessageForDamage(damageMessage) {
     const candidate = all[i];
     const candidateContext = candidate?.flags?.pf2e?.context;
     if (candidateContext?.type !== "attack-roll") continue;
-    if (candidate.speaker?.token !== tokenId) continue;
+    if (!sameSpeaker(candidate.speaker, speaker)) continue;
     if (
       originUuid &&
       candidate.flags?.pf2e?.origin?.uuid !== originUuid

@@ -117,6 +117,29 @@ describe("handleAttachEscape (a player host's Escape card)", () => {
     await handleAttachEscape(card(w.bee), w.deps);
     expect(attachOf(w.combat, "bug")).not.toBeNull();
   });
+  // #3154 (refs #3135): an unlinked host's Escape (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene-1", token: null }], [{ scene: "scene-1" }]])("an unlinked host's Escape card with speaker %j ends the attach", async (extra) => {
+    const w = await pcWorld();
+    const m = card(w.host);
+    m.speaker = { ...extra, actor: w.host.actor.id, alias: "host" };
+    await handleAttachEscape(m, w.deps);
+    expect(attachOf(w.combat, "bug")).toBeNull();
+  });
+  it("a token that matches nothing, two combatants of the host's actor, or no actor do not end an attach", async () => {
+    const w = await pcWorld();
+    for (const speaker of [{ scene: "scene-1", actor: w.host.actor.id, token: "elsewhere" }, { scene: "scene-1" }, { scene: "scene-1", actor: null, token: null }]) {
+      const m = card(w.host);
+      m.speaker = speaker;
+      await handleAttachEscape(m, w.deps);
+    }
+    const twin = makeCombatant({ id: "twin", gx: 6, gy: 6, type: "character" });
+    twin.actor.id = w.host.actor.id;
+    w.combat.combatants.add(twin);
+    const m = card(w.host);
+    m.speaker = { scene: "scene-1", actor: w.host.actor.id };
+    await handleAttachEscape(m, w.deps);
+    expect(attachOf(w.combat, "bug")).not.toBeNull();
+  });
   it("a card is handled once, and a non-GM client ignores it", async () => {
     const w = await pcWorld();
     await setAttach(w.combat, w.bee, w.host, {});

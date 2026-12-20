@@ -567,6 +567,38 @@ describe("#931 defensive reactions against a player's Strike", () => {
     expect(combat.flags.reactionUsed).toBeUndefined();
   });
 
+  // #3154 (refs #3135): an unlinked player character's Strike (or a base-actor roll from a script) carries speaker.actor and no speaker.token
+  // on both cards; the attack still reaches the reaction check, and the paired damage roll is still skipped when the reaction turns it into a miss.
+  it.each([[{ scene: "scene1", actor: "pc-actor", token: null, alias: "Hero" }], [{ scene: "scene1", actor: "pc-actor" }]])("GM-less run: Wing Deflection answers an unlinked player's Strike (speaker %j) and its damage roll is skipped", async (speaker) => {
+    installFoundryStubs({ gmLessSceneId: "scene1" });
+    const drake = npc({ id: "drake", x: 100, y: 0, items: [reactionItem("Wing Deflection")] });
+    const hero = pc();
+    const combat = makeCombat({ combatants: [hero, drake] });
+    const { attack, damage } = playerAttack();
+    attack.speaker = speaker;
+    damage.speaker = speaker;
+
+    await handleAttackRollForReactions(attack);
+    await handleManualStrikeDamage(damage);
+
+    expect(combat.flags.reactionUsed).toEqual({ drake: 1 });
+    expect(combat.flags.reactionAttackMisses).toHaveProperty("attack1");
+    expect(drake.applyDamageCalls).toHaveLength(0);
+  });
+  it("an unknown speaker token, no actor, or two combatants of the actor never reach the reaction check", async () => {
+    for (const [speaker, twin] of [[{ scene: "scene1", actor: "pc-actor", token: "elsewhere" }, false], [{ scene: "scene1", actor: null, token: null }, false], [{ scene: "scene1", actor: "pc-actor" }, true]]) {
+      installFoundryStubs({ gmLessSceneId: "scene1" });
+      const drake = npc({ id: "drake", x: 100, y: 0, items: [reactionItem("Wing Deflection")] });
+      const hero = pc();
+      const others = twin ? [Object.assign(pc({ id: "pc2" }), { tokenId: "pc2-token" })] : [];
+      const combat = makeCombat({ combatants: [hero, drake, ...others] });
+      const { attack } = playerAttack();
+      attack.speaker = speaker;
+      await handleAttackRollForReactions(attack);
+      expect(combat.flags.reactionUsed).toBeUndefined();
+    }
+  });
+
   it("Swat Projectile only answers a physical ranged attack", async () => {
     installFoundryStubs({ gmLessSceneId: "scene1" });
     const giant = npc({ id: "drake", x: 100, y: 0, items: [reactionItem("Swat Projectile")] });

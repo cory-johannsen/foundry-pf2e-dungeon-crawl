@@ -287,6 +287,30 @@ describe("handleEscapeCritFail (#1893)", () => {
     expect(miss.strike.rollCalls).toHaveLength(0);
   });
 
+  // #3154 (refs #3135): an unlinked creature's Escape (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene1", actor: "pc-actor", token: null, alias: "pc" }], [{ scene: "scene1", actor: "pc-actor" }]])("an unlinked roller's critically failed Escape (speaker %j) still gives the holder its Strike", async (speaker) => {
+    const { strike, combat } = await scene("16d859475a3952");
+    await handleEscapeCritFail({ ...escapeCard(), speaker });
+    expect(strike.rollCalls).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ holder: 1 });
+  });
+  it("an unknown token, no actor, an empty speaker, or two combatants of the roller's actor does not", async () => {
+    for (const speaker of [{ scene: "scene1", actor: "pc-actor", token: "elsewhere" }, { scene: "scene1", actor: null, token: null }, { scene: "scene1" }]) {
+      installFoundryStubs();
+      const { strike } = await scene("16d859475a3952");
+      await handleEscapeCritFail({ ...escapeCard(), speaker });
+      expect(strike.rollCalls).toHaveLength(0);
+    }
+    installFoundryStubs();
+    const twin = await scene("16d859475a3952");
+    const second = pc();
+    second.tokenId = "pc2-token";
+    second.id = "pc2";
+    twin.combat.combatants.push(second);
+    await handleEscapeCritFail({ ...escapeCard(), speaker: { scene: "scene1", actor: "pc-actor" } });
+    expect(twin.strike.rollCalls).toHaveLength(0);
+  });
+
   it("is a no-op off the active GM's client", async () => {
     const { strike } = await scene("16d859475a3952");
     game.users.activeGM = { isSelf: false };

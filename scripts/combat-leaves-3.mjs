@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { endArcaneShroudEffects } from "./arcane-shroud.mjs"; // #2240
 import { isWarshardWeapon } from "./warshard-weapon.mjs";
 import { parseReactiveStrikeWeaponRestriction, MAX_ACTIONS_PER_TURN } from "./agent-candidates.mjs";
@@ -2416,7 +2417,7 @@ export async function handleDemoralizeForAntagonize(message) {
     if (context?.type !== "skill-check") return;
     if (!context.options?.includes("action:demoralize")) return;
     if (context.outcome !== "success" && context.outcome !== "criticalSuccess") return;
-    const found = findCombatantByTokenId(message.speaker?.token);
+    const found = findCombatantForSpeaker(message.speaker); // #3154: an unlinked actor's check has no speaker.token
     if (!found) return;
     const targetTokenId = tokenIdFromUuid(context.target?.token);
     const target = Array.from(found.combat.combatants ?? []).find((c) => c.tokenId === targetTokenId);

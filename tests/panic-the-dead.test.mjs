@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   PANIC_THE_DEAD, isPanicTheDead, panicFeatState, isUndeadActor, panicTheDeadRider, blockedByFearImmunity, startOfNextTurnOf,
   applyPanicTheDead, handlePanicSaveMessage,
@@ -136,6 +136,46 @@ describe("handlePanicSaveMessage (a player's sheet cast)", () => {
     await handlePanicSaveMessage(card(), s.deps);
     expect(s.apply).toHaveBeenCalledTimes(1);
     expect(s.apply.mock.calls[0][0]).toEqual({ frightened: 1, fleeing: false });
+  });
+  // #3154 (refs #3135): pf2e names only a LINKED token in a message speaker, so an unlinked actor's save (or a base-actor roll from a script)
+  // carries speaker.actor and no speaker.token. The combatant is then found by the actor id, when exactly one combatant holds it.
+  describe("speaker with no token (#3154)", () => {
+    const tokenOnly = (target, combat) => (id) => (id === "tok" ? { combat, combatant: target } : null);
+    const world = (over = {}) => {
+      const s = setup(over);
+      s.target.tokenId = "tok";
+      s.target.actor.id = "ghoul-actor";
+      globalThis.game = { combats: { contents: [s.combat] } };
+      s.deps.findCombatant = tokenOnly(s.target, s.combat);
+      return s;
+    };
+    afterEach(() => { delete globalThis.game; });
+    it.each([[{ scene: "s1", actor: "ghoul-actor", token: null, alias: "Ghoul" }], [{ actor: "ghoul-actor" }]])("unlinked actor %j applies the rider once", async (speaker) => {
+      const s = world();
+      await handlePanicSaveMessage({ ...card({}, "u1"), speaker }, s.deps);
+      expect(s.apply).toHaveBeenCalledTimes(1);
+      expect(s.apply.mock.calls[0][0]).toEqual({ frightened: 1, fleeing: false });
+    });
+    it("the linked-token shape is unchanged", async () => {
+      const s = world();
+      await handlePanicSaveMessage({ ...card({}, "u2"), speaker: { scene: "s1", actor: "ghoul-actor", token: "tok" } }, s.deps);
+      expect(s.apply).toHaveBeenCalledTimes(1);
+    });
+    it("a token that matches nothing does not fall back to the actor; two combatants of one actor, an empty speaker and a null actor match nothing", async () => {
+      for (const [speaker, twin] of [[{ actor: "ghoul-actor", token: "other" }, false], [{ actor: "ghoul-actor" }, true], [{}, false], [{ actor: null, token: null }, false]]) {
+        const s = world();
+        if (twin) s.combat.combatants.push({ id: "g2", tokenId: "tok2", actor: { id: "ghoul-actor" } });
+        await handlePanicSaveMessage({ ...card({}, `n${Math.random()}`), speaker }, s.deps);
+        expect(s.apply).not.toHaveBeenCalled();
+      }
+    });
+    it("a Collection of combatants (iterates its values) resolves the actor", async () => {
+      const s = world();
+      const list = s.combat.combatants;
+      s.combat.combatants = { [Symbol.iterator]: () => list.values(), get contents() { return list; } };
+      await handlePanicSaveMessage({ ...card({}, "col"), speaker: { actor: "ghoul-actor" } }, s.deps);
+      expect(s.apply).toHaveBeenCalledTimes(1);
+    });
   });
   it("a critical failure carries Fleeing", async () => {
     const s = setup();

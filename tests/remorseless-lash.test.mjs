@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   REMORSELESS_LASH, isRemorselessLash, readLashMap, lashTriggers, recordRemorselessLash, handleStrikeForRemorselessLash,
   lashEntryExpired, sweepRemorselessLash,
@@ -108,6 +108,31 @@ describe("handleStrikeForRemorselessLash", () => {
       await handleStrikeForRemorselessLash(message, setup.deps);
       expect(setup.record).not.toHaveBeenCalled();
     }
+  });
+  // #3154 (refs #3135): an unlinked actor's Strike (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  describe("speaker with no token (#3154)", () => {
+    const withGame = (m) => { globalThis.game = { combats: { contents: [m.combat] } }; };
+    const actorBound = (m) => { lashC.actor.id = "lash-actor"; withGame(m); };
+    afterEach(() => { delete globalThis.game; delete lashC.actor.id; });
+    it.each([[{ scene: "s1", actor: "lash-actor", token: null, alias: "Griffith" }], [{ actor: "lash-actor" }]])("unlinked actor %j records the floor", async (speaker) => {
+      const a = mk();
+      actorBound(a);
+      await handleStrikeForRemorselessLash({ ...card(), speaker }, a.deps);
+      expect(a.record).toHaveBeenCalledWith(a.combat, lashC, a.f);
+    });
+    it("the linked-token shape is unchanged; an unknown token, two holders of the actor, an empty speaker and a null actor record nothing", async () => {
+      const a = mk();
+      actorBound(a);
+      await handleStrikeForRemorselessLash({ ...card(), speaker: { scene: "s1", actor: "lash-actor", token: "lashTok" } }, a.deps);
+      expect(a.record).toHaveBeenCalledTimes(1);
+      for (const [speaker, twin] of [[{ actor: "lash-actor", token: "other" }, false], [{ actor: "lash-actor" }, true], [{}, false], [{ actor: null, token: null }, false]]) {
+        const b = mk();
+        actorBound(b);
+        if (twin) b.combat.combatants.push({ id: "l2", tokenId: "lashTok2", actor: { id: "lash-actor" } });
+        await handleStrikeForRemorselessLash({ ...card(), speaker }, b.deps);
+        expect(b.record).not.toHaveBeenCalled();
+      }
+    });
   });
   it("needs the feat, with the real text; a drifted feat records nothing and whispers the GM once", async () => {
     const noFeat = mk();

@@ -8,6 +8,7 @@
  * traits, so a mindless undead's `mental` immunity never matches it; a specific fear or condition immunity still does (blockedByFearImmunity).
  * Pure of Foundry globals: the hooks file injects every lookup, and nothing here imports the combat core.
  */
+import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -126,7 +127,7 @@ export async function applyPanicForSave({ combat, casterActor, casterCombatant, 
 
 /**
  * createChatMessage body for a player's sheet cast: a failed Fortitude save card whose origin is a Heal spell. Skips module-rolled saves (the AI
- * seam handles those) and handles a card once. `deps`: isActiveGm(), isModuleRolling(), findCombatant(tokenId) -> { combat, combatant } | null,
+ * seam handles those) and handles a card once. `deps`: isActiveGm(), isModuleRolling(), findCombatant(tokenId) -> { combat, combatant } | null (the token lookup; a speaker with no token is found by its actor),
  * resolveActor(uuid), casterCombatant(combat, actor), apply, driftNote, handled (a Set of message ids). Never throws.
  */
 export async function handlePanicSaveMessage(message, deps) {
@@ -139,7 +140,7 @@ export async function handlePanicSaveMessage(message, deps) {
     const origin = message.flags.pf2e.origin;
     if (!(origin?.rollOptions ?? []).includes(HEAL_ORIGIN_OPTION)) return;
     if (message.id && deps.handled.has(message.id)) return;
-    const found = deps.findCombatant(message.speaker?.token);
+    const found = findCombatantForSpeaker(message.speaker, undefined, deps.findCombatant); // #3154: an unlinked actor's save has no speaker.token
     if (!found) return;
     const casterActor = deps.resolveActor(origin.actor);
     if (!casterActor) return;

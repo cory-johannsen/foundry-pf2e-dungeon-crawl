@@ -401,6 +401,21 @@ describe("handleSkillCheckForReactions: the player-client fallback (#1403)", () 
     expect(strike.rollCalls).toHaveLength(0);
   });
 
+  // #3154 (refs #3135): an unlinked creature's check (or a base-actor roll from a script) carries speaker.actor and no speaker.token.
+  it.each([[{ scene: "scene1", actor: "pc-actor", token: null, alias: "pc" }], [{ scene: "scene1", actor: "pc-actor" }]])("an unlinked roller's action skill check (speaker %j) is answered too", async (speaker) => {
+    const { strike, combat } = setup("Tail Lash", "River Drake", "Tail", 15);
+    await handleSkillCheckForReactions({ ...message(), speaker });
+    expect(strike.rollCalls).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ tailer: 1 });
+  });
+  it("an unknown token, no actor or an empty speaker is answered by nothing", async () => {
+    const { strike } = setup("Tail Lash", "River Drake", "Tail", 15);
+    for (const speaker of [{ scene: "scene1", actor: "pc-actor", token: "elsewhere" }, { scene: "scene1", actor: null, token: null }, { scene: "scene1" }]) {
+      await handleSkillCheckForReactions({ ...message(), speaker });
+    }
+    expect(strike.rollCalls).toHaveLength(0);
+  });
+
   it("only the active GM client handles it", async () => {
     const { strike } = setup("Tail Lash", "River Drake", "Tail", 15);
     game.users.activeGM = { isSelf: false };
