@@ -120,6 +120,17 @@ describe("the real seams", () => {
     await applyAgentDecision(s.combat, "atk", `feat:eb1:opp:${PAIR}`, "r");
     expect(s.foeC.actor.applyDamage.mock.calls[0][0].damage.formula).toBe("(10)[fire],(8)[cold]");
   });
+  it("a combined blast that drops the enemy to 0 HP runs the defeat seam (the dispatcher's defeat step reached the executor)", async () => {
+    const s = setup({ total: 9 });
+    s.foeC.actor.applyDamage = vi.fn(async () => { s.foeC.actor.system.attributes.hp.value = 0; });
+    s.foeC.toggleDefeated = vi.fn(async () => {});
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "atk", "feat:tei1", "r");
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "atk", `feat:eb1:opp:${PAIR}`, "r");
+    expect(s.foeC.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(s.foeC.toggleDefeated).toHaveBeenCalledTimes(1);
+  });
   it("any other action after the infusion drops it: nothing is gained and the single blasts return", async () => {
     const s = setup();
     await getPendingAgentTurn(s.combat);

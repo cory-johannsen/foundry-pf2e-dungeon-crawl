@@ -147,6 +147,10 @@ describe("kineticist impulse-state reasons (#1857)", () => {
     expect(row(KINETICIST, "two-element-infusion")).toMatchObject({ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] });
     expect(IMPULSE_STATE_REASONS["two-element-infusion"]).toContain("#2169");
   });
+  it("#2169: the classifier itself (not only the stored row) reduces the reviewed text to the infusion shape", () => {
+    const r = row(KINETICIST, "two-element-infusion");
+    expect(classifyEntry({ ...r, outcome: undefined }, "kineticist")).toMatchObject({ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] });
+  });
   it("#2169: a drifted Two-Element Infusion text falls back to impulse-state with the drift reason", () => {
     const r = row(KINETICIST, "two-element-infusion");
     const drifted = { ...r, outcome: undefined, description: r.description.replace("two of your", "three of your") };

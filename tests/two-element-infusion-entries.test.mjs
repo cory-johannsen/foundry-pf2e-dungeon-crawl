@@ -121,6 +121,9 @@ describe("the pair-blast entries", () => {
     const x = opts(SHAPES.live);
     expect(pairBlastEntries(x.actor, x.opponents, x.ts, 5, { makeBlast: () => { throw new Error("boom"); } })).toEqual([]);
   });
+  it("one element's duplicate config is never paired with itself", () => {
+    expect(pairs([fireLive(), fireLive()], { actor: actorWith({ elements: ["fire", "water"] }) })).toEqual([]);
+  });
   it("a one-action turn offers only the 1-action blast", () => {
     expect(pairs(SHAPES.live, { ts: turn(1) }).every((e) => e.cost === 1)).toBe(true);
   });
