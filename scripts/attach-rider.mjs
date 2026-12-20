@@ -110,7 +110,7 @@ export function liveAttachDeps(combat, overrides = {}) {
     moveToken: (attacker, spot) => attacker.token.update({ x: pixel(spot, combat.scene?.grid?.size ?? 100).x, y: pixel(spot, combat.scene?.grid?.size ?? 100).y }, { teleport: true }),
     rollSkill: async (c, slug, dc, modifiers = []) => {
       if (slug === "unarmed") return rollUnarmedEscape(c, dc, modifiers); // #2968 (#3161: with the MAP)
-      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, ...(modifiers.length ? { modifiers } : {}) });
+      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, skipDialog: true, ...(modifiers.length ? { modifiers } : {}) });
       return globalThis.game?.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },
     ...overrides,

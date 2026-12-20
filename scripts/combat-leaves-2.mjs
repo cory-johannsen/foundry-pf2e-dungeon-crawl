@@ -1279,7 +1279,7 @@ export function mistDeps(combat) {
     blockEscape: (c) => blockEscape(combat, c.id), // #2968
     rollSkill: async (c, slug, dc, modifiers = []) => {
       if (slug === "unarmed") return rollUnarmedEscape(c, dc, modifiers); // #2968: Escape's default statistic, the best unarmed Strike (#3161: with the MAP)
-      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, ...(modifiers.length ? { modifiers } : {}) });
+      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, skipDialog: true, ...(modifiers.length ? { modifiers } : {}) });
       return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },
   };
