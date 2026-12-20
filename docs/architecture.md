@@ -1501,6 +1501,7 @@ architecture:graph`) from the actual current `import` statements under
 `scripts/` and `tools/agent-service/` — regenerate and paste over the block
 below any time the graph might have changed, rather than hand-editing it.
 
+<!-- generated:architecture-graph:start -->
 ```mermaid
 graph LR
   subgraph "Hosted agent service (combat AI + flavor customization)"
@@ -4102,6 +4103,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+<!-- generated:architecture-graph:end -->
 
 ```
 

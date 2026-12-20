@@ -14,12 +14,16 @@
  * the next time `.claude/skills/update-architecture-docs` runs.
  *
  * Run: node tools/generate-architecture-graph.mjs (also `npm run
- * architecture:graph`) — prints the Mermaid block to stdout, ready to
- * paste into docs/architecture.md.
+ * architecture:graph`) — prints the Mermaid block to stdout. #2806: `--write`
+ * replaces the block between the generated markers of docs/architecture.md and
+ * `--check` exits 1 when it is stale; CI's generated-docs workflow runs `--write`
+ * after every merge, so a PR never pastes the block.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
+import { readFileSync as readText, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { ARCH_START, ARCH_END, extractBlock, replaceBlock } from "./lib/generated-docs.mjs";
 
 const ROOT = dirname(fileURLToPath(new URL(".", import.meta.url).href)).replace(
   /\/tools$/,
@@ -39,7 +43,7 @@ function walk(dir) {
 
 const IMPORT_RE = /import\s+(?:[\s\S]*?)\s+from\s+["']([^"']+)["']/g;
 
-function relativeImports(file) {
+function relativeImports(file, root = ROOT) {
   const content = readFileSync(file, "utf8");
   const specs = [];
   let m;
@@ -47,7 +51,7 @@ function relativeImports(file) {
   while ((m = IMPORT_RE.exec(content))) {
     if (m[1].startsWith(".")) specs.push(m[1]);
   }
-  return specs.map((spec) => relative(ROOT, join(dirname(file), spec)));
+  return specs.map((spec) => relative(root, join(dirname(file), spec)));
 }
 
 // Subsystem groupings (#69's own scope) — order matters: first match wins,
@@ -626,15 +630,16 @@ function nodeId(path) {
   return path.replace(/[^a-zA-Z0-9]/g, "_");
 }
 
-function main() {
+/** The fenced mermaid block text for the import graph under `root` (#2806: the default stdout output of the CLI). */
+export function buildGraph(root = ROOT) {
   const files = [
-    ...walk(join(ROOT, "scripts")),
-    ...walk(join(ROOT, "tools", "agent-service")),
-  ].map((f) => relative(ROOT, f));
+    ...walk(join(root, "scripts")),
+    ...walk(join(root, "tools", "agent-service")),
+  ].map((f) => relative(root, f));
 
   const edges = [];
   for (const file of files) {
-    for (const dep of relativeImports(join(ROOT, file))) {
+    for (const dep of relativeImports(join(root, file), root)) {
       edges.push([file, dep]);
     }
   }
@@ -664,7 +669,27 @@ function main() {
   }
   lines.push("```");
 
-  console.log(lines.join("\n"));
+  return lines.join("\n");
 }
 
-main();
+const ARCH_DOC = (root) => join(root, "docs", "architecture.md");
+
+/** #2806: `--write` replaces the marked block of docs/architecture.md; `--check` exits 1 when it differs. Returns the exit code. */
+export function runCli(argv, root = ROOT, out = console) {
+  const graph = buildGraph(root);
+  if (!argv.includes("--write") && !argv.includes("--check")) {
+    out.log(graph);
+    return 0;
+  }
+  const doc = readText(ARCH_DOC(root), "utf8");
+  if (argv.includes("--write")) {
+    writeFileSync(ARCH_DOC(root), replaceBlock(doc, ARCH_START, ARCH_END, graph));
+    return 0;
+  }
+  const current = extractBlock(doc, ARCH_START, ARCH_END);
+  if (current !== null && current.trim() === graph.trim()) return 0;
+  out.error("docs/architecture.md graph block is out of date: run node tools/generate-architecture-graph.mjs --write");
+  return 1;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = runCli(process.argv.slice(2));
