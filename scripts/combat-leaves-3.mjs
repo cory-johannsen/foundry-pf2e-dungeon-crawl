@@ -141,8 +141,8 @@ export async function handleStealthBreakMessage(message, deps = {}) {
 }
 
 /** #1296: create the Combat (flags, forces, combatants) without rolling initiative or starting it. */
-export async function stageCombatForEncounterId(scene, encounterId, { forces = null, loot = null } = {}) {
-  const created = await createCombat(scene, "encounterId", encounterId, { forces, loot });
+export async function stageCombatForEncounterId(scene, encounterId, { forces = null, loot = null, participants = null } = {}) {
+  const created = await createCombat(scene, "encounterId", encounterId, { forces, loot, ...(participants ? { participants } : {}) });
   return created?.combat ?? null;
 }
 

@@ -1919,8 +1919,8 @@ export {
   endOfTargetsNextTurn,
 };
 
-export async function startCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}, deps = {}) {
-  const created = await createCombat(scene, flagKey, flagValue, { forces, loot });
+export async function startCombat(scene, flagKey, flagValue, { forces = null, loot = null, participants = null } = {}, deps = {}) {
+  const created = await createCombat(scene, flagKey, flagValue, { forces, loot, ...(participants ? { participants } : {}) });
   if (!created) return null;
   const { combat, combatants, partyIds } = created;
   // #1026: Spring upon Prey / Rise Up act before ANY initiative is rolled.
@@ -2083,8 +2083,8 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
 // dungeon-scene.mjs's buildPopulateAndUnlockGraphNode).
 export const startCombatForRoom = (scene, slot) =>
   startCombat(scene, "dungeonSlot", slot);
-export const startCombatForEncounterId = (scene, encounterId, { forces = null, loot = null } = {}) =>
-  startCombat(scene, "encounterId", encounterId, { forces, loot });
+export const startCombatForEncounterId = (scene, encounterId, { forces = null, loot = null, participants = null } = {}) =>
+  startCombat(scene, "encounterId", encounterId, { forces, loot, ...(participants ? { participants } : {}) });
 
 /**
  * Grants XP on victory, then deletes the Combat either way — and, since this

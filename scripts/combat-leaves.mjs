@@ -98,6 +98,7 @@ import { uniformCondition } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, isAgentEligible, DISPLAY_CONDITIONS, stealthDefaults, ambushEscape, defaultIsActiveGm, stakePickTable, gmNote, goDarkGM, REBUILD_ACTION, REBUILD_SECONDS, rebuildText, postPublicChat, ACTION_PACE_DELAY_MS, agentFallbackReasons, AGENT_FALLBACK_REASONS_MAX, agentTurnKey, candidateStageInfos, CANDIDATE_FAILURE_DEFAULT_THRESHOLD, AGENT_PHASES, AGENT_PHASE_MAX, agentPhases, agentTimerGenerations, isDyingDefeatedCharacter, isDownedCharacter, footprintGapSquares, spellRangeSquares, isDualNatureTieredSpellInScope, minimumVariableCost, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, hpBeforeUpdate, actorKey, crumbleEmitted, damagedEmitted, proximityEndTurnOffered, playerReactionRegistry, reactionLabelFor, isStrikeAttackContext, hasTrait, CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID, findAttackMessageForDamage, soulI18n, soulEsc, SOUL_RESULT_KEYS, tokenCenter, MELEE_MANEUVER_SLUGS, hasFreeHandOrManeuverWeapon, actorFeatSlugs, DEMORALIZE_BLOCKING_IMMUNITIES, isUnsafeSelfEffectForNpc, FREQUENCY_PER_LABELS, FEAT_TURN_GATING_TRAITS, hasUnresolvedChoiceSet, actorHasCondition, heldItemsOf, castSpellOf, isFoeCorpse, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, finisherRollOption, kineticImpulseRequirementsHold, spellCastsLeft, spontaneousSlotPool, hasHeadshotFeat, GUNSLINGER_OWN_REQUIREMENT, reloadsWithOneInteract, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneWallBlockedEdges, cellOccupied, pathCost, balanceOffGuard, deathReactionsHandled, nextTurnStartOf, COVER_EFFECT_SLUG, AREA_SHAPES, isCell, drawHitCardMultiplier, SWALLOWS_FLAG, SWALLOW_OFF_GUARD_FLAG, SWALLOW_CUT_ACTION, CARRY_MODE_OF, shieldWallEntry, impaleActionEntry, FLY_ELEVATION_FT, NPC_MOVE_MODES, NPC_MOVE_MODE_LABEL, strikeDamageType, NPC_STRIKE_HIT_TEXT, fireStrikeDescriptor, damageCardAttacker, woundCardsHandled, MANEUVER_CHECK_TIMEOUT_MS, maneuverRiderExpired, resolveBreathSubject, isActiveGmClient, combatantById, whileConditionEnded, dropHeldItem, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, applyNpcSelfHeal, writeLargerTempHp, rollSkillAgainstDc, SOUL_DRAINED_FLAG, DOOMED_MAX, postNpcSelfUsage, VOLCANIC_PURGE_KEY, rollPersistentRecovery, escHtml, spendTargetedFeatUse, npcPenaltyEffectDuration, otherVisibleTokenFootprints, HIT_TONES, DEGREE_OUTCOMES, endOfTargetsNextTurn, sustainPrevPositions, whisperGmContent, SOUL_CONFIRMATION_ANSWERS } from "./combat-primitives.mjs";
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { devourModifiers } from "./last-strike-followups.mjs"; // #2794
+import { filterPartyTokens } from "./encounter-participants.mjs"; // #3078
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -164,7 +165,7 @@ export function isExcludedFromAutoPlay(combatant, partyIds) {
  * at all — but excluding it here anyway costs nothing and closes off the
  * exact same class of bug before it can ever recur for a hazard actor that,
  * like a cover item, should never take a turn either. */
-export function combatantTokens(scene, flagKey, flagValue) {
+export function combatantTokens(scene, flagKey, flagValue, participants = null) {
   const monsterTokens = scene.tokens.filter(
     (t) =>
       t.getFlag(MODULE_ID, flagKey) === flagValue &&
@@ -172,7 +173,8 @@ export function combatantTokens(scene, flagKey, flagValue) {
       !t.getFlag(MODULE_ID, "trapHazard"),
   );
   const partyIds = partyActorIds();
-  const partyTokens = scene.tokens.filter((t) => partyIds.has(t.actor?.id));
+  // #3078: with `participants` (the actor ids the GM ticked) a left-out member's token stays on the scene, no combatant.
+  const partyTokens = filterPartyTokens(scene.tokens.filter((t) => partyIds.has(t.actor?.id)), partyIds, participants);
   return [...monsterTokens, ...partyTokens];
 }
 

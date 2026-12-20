@@ -576,6 +576,7 @@ const GROUPS = [
         "scripts/set-loot-dialog.mjs",
         "scripts/encounter-pins.mjs",
         "scripts/encounter-force-model.mjs",
+        "scripts/encounter-participants.mjs",
         "scripts/force-presets.mjs",
         "scripts/time-of-day.mjs",
         "scripts/time-of-day-chip.mjs",
