@@ -1,0 +1,407 @@
+[
+ {
+  "slug": "anchor-stance",
+  "name": "Anchor Stance",
+  "type": "feat",
+  "file": "feats/archetype/undersea-privateer/level-4/anchor-stance.json",
+  "requirements": "You're in or under water.",
+  "descriptionHash": "0b1d9b78d07f1f",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "buckler-dance",
+  "name": "Buckler Dance",
+  "type": "feat",
+  "file": "feats/class/swashbuckler/level-10/buckler-dance.json",
+  "requirements": "You are wielding a Buckler.",
+  "descriptionHash": "16595aba23424e",
+  "group": "enforceable"
+ },
+ {
+  "slug": "bullet-dancer-stance",
+  "name": "Bullet Dancer Stance",
+  "type": "action",
+  "file": "actions/archetype/bullet-dancer/bullet-dancer-stance.json",
+  "requirements": "You're unarmored and wielding a simple firearm or simple combination weapon",
+  "descriptionHash": "1723ed6d2d9772",
+  "group": "enforceable"
+ },
+ {
+  "slug": "cenotaph-stance",
+  "name": "Cenotaph Stance",
+  "type": "feat",
+  "file": "feats/archetype/lastwall-sentry/cenotaph-stance.json",
+  "requirements": "You're wielding a shield.",
+  "descriptionHash": "1a9ba2884f0abb",
+  "group": "enforceable"
+ },
+ {
+  "slug": "crane-stance",
+  "name": "Crane Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/crane-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "016ec6e4689f93",
+  "group": "enforceable"
+ },
+ {
+  "slug": "defy-hell",
+  "name": "Defy Hell",
+  "type": "feat",
+  "file": "feats/archetype/hellbreaker/level-10/defy-hell.json",
+  "requirements": "You aren't unholy.",
+  "descriptionHash": "19b0c6bc1c5f6a",
+  "group": "enforceable"
+ },
+ {
+  "slug": "disarming-stance",
+  "name": "Disarming Stance",
+  "type": "feat",
+  "file": "feats/class/fighter/level-6/disarming-stance.json",
+  "requirements": "You are wielding a single one-handed melee weapon and hold nothing else in your hands.",
+  "descriptionHash": "0fd6d9f08bd6d5",
+  "group": "enforceable"
+ },
+ {
+  "slug": "dragon-stance",
+  "name": "Dragon Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/dragon-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "0eac52a47a1ac5",
+  "group": "enforceable"
+ },
+ {
+  "slug": "dueling-dance-fighter",
+  "name": "Dueling Dance (Fighter)",
+  "type": "feat",
+  "file": "feats/class/fighter/level-12/dueling-dance-fighter.json",
+  "requirements": "You are wielding a single one-handed melee weapon and hold nothing else in your hands.",
+  "descriptionHash": "19845dcb04b6f2",
+  "group": "enforceable"
+ },
+ {
+  "slug": "dueling-dance-swashbuckler",
+  "name": "Dueling Dance (Swashbuckler)",
+  "type": "feat",
+  "file": "feats/class/swashbuckler/level-10/dueling-dance-swashbuckler.json",
+  "requirements": "You are wielding only a single one-handed melee weapon and have your other hand or hands free.",
+  "descriptionHash": "11b7dcb25d1928",
+  "group": "enforceable"
+ },
+ {
+  "slug": "duelists-form",
+  "name": "Duelist's Form",
+  "type": "feat",
+  "file": "feats/archetype/aldori-duelist/level-16/duelists-form.json",
+  "requirements": "You are wielding only an Aldori Dueling Sword and have your other hand or hands free; you are not Fatigued.",
+  "descriptionHash": "19ba50880353c3",
+  "group": "enforceable"
+ },
+ {
+  "slug": "everstand-stance",
+  "name": "Everstand Stance",
+  "type": "feat",
+  "file": "feats/class/shared-class-feats/level-1/everstand-stance.json",
+  "requirements": "You are wielding a shield.",
+  "descriptionHash": "03f42aac013a43",
+  "group": "enforceable"
+ },
+ {
+  "slug": "forests-heart",
+  "name": "Forest's Heart",
+  "type": "feat",
+  "file": "feats/class/animist/level-16/forests-heart.json",
+  "requirements": "Your attuned apparition grants Forest Lore or Herbalism Lore as one of its apparition skills.",
+  "descriptionHash": "1a35a6e89f9a86",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "haft-striker-stance",
+  "name": "Haft Striker Stance",
+  "type": "feat",
+  "file": "feats/class/shared-class-feats/level-4/haft-striker-stance.json",
+  "requirements": "You are wielding a two-handed hammer, spear, or polearm.",
+  "descriptionHash": "0277bdde63713f",
+  "group": "enforceable"
+ },
+ {
+  "slug": "intensified-element-stance",
+  "name": "Intensified Element Stance",
+  "type": "feat",
+  "file": "feats/class/shared-class-feats/level-6/intensified-element-stance.json",
+  "requirements": "You were the recipient of elemental medicine (see Prepare Elemental Medicine) during your last daily preparations.",
+  "descriptionHash": "043bfc9ae2f1cc",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "ironblood-stance",
+  "name": "Ironblood Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-8/ironblood-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "0e72cdb1feec48",
+  "group": "enforceable"
+ },
+ {
+  "slug": "jellyfish-stance",
+  "name": "Jellyfish Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-8/jellyfish-stance.json",
+  "requirements": "You are unarmored.",
+  "descriptionHash": "0e185621c5ea50",
+  "group": "enforceable"
+ },
+ {
+  "slug": "jesters-gambol",
+  "name": "Jester's Gambol",
+  "type": "feat",
+  "file": "feats/class/animist/level-16/jesters-gambol.json",
+  "requirements": "You are attuned to an apparition that grants Circus Lore or Fey Lore as one of its apparition skills.",
+  "descriptionHash": "1b2846ad076464",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "kaiju-stance",
+  "name": "Kaiju Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-8/kaiju-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "1ccc269b5d5186",
+  "group": "enforceable"
+ },
+ {
+  "slug": "lunging-stance",
+  "name": "Lunging Stance",
+  "type": "feat",
+  "file": "feats/class/fighter/level-12/lunging-stance.json",
+  "requirements": "You are wielding a melee weapon.",
+  "descriptionHash": "0cb017b65d0573",
+  "group": "enforceable"
+ },
+ {
+  "slug": "monastic-archer-stance",
+  "name": "Monastic Archer Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/monastic-archer-stance.json",
+  "requirements": "You are unarmored and wielding a longbow, shortbow, or a bow with the monk trait.",
+  "descriptionHash": "02e2fb76db6833",
+  "group": "enforceable"
+ },
+ {
+  "slug": "mountain-stance",
+  "name": "Mountain Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/mountain-stance.json",
+  "requirements": "You are unarmored and touching the ground",
+  "descriptionHash": "09970e6f61cc2f",
+  "group": "mountain"
+ },
+ {
+  "slug": "multishot-stance",
+  "name": "Multishot Stance",
+  "type": "feat",
+  "file": "feats/class/fighter/level-16/multishot-stance.json",
+  "requirements": "You are wielding a ranged weapon with reload 0.",
+  "descriptionHash": "111a05fb8d23b7",
+  "group": "enforceable"
+ },
+ {
+  "slug": "paragons-guard",
+  "name": "Paragon's Guard",
+  "type": "feat",
+  "file": "feats/class/shared-class-feats/level-12/paragons-guard.json",
+  "requirements": "You are wielding a shield.",
+  "descriptionHash": "1bb0bac7536f09",
+  "group": "enforceable"
+ },
+ {
+  "slug": "peafowl-stance",
+  "name": "Peafowl Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-4/peafowl-stance.json",
+  "requirements": "You are wielding a sword that has the monk trait in one hand.",
+  "descriptionHash": "0e8edd6077bb11",
+  "group": "enforceable"
+ },
+ {
+  "slug": "point-blank-stance",
+  "name": "Point Blank Stance",
+  "type": "feat",
+  "file": "feats/class/fighter/level-1/point-blank-stance.json",
+  "requirements": "You are wielding a ranged weapon.",
+  "descriptionHash": "0109d48eb7cf44",
+  "group": "enforceable"
+ },
+ {
+  "slug": "rain-of-embers-stance",
+  "name": "Rain of Embers Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/rain-of-embers-stance.json",
+  "requirements": "You are unarmored.",
+  "descriptionHash": "0c3684949662e0",
+  "group": "enforceable"
+ },
+ {
+  "slug": "reflective-ripple-stance",
+  "name": "Reflective Ripple Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/reflective-ripple-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "013d3c7418fbf0",
+  "group": "enforceable"
+ },
+ {
+  "slug": "rough-terrain-stance",
+  "name": "Rough Terrain Stance",
+  "type": "feat",
+  "file": "feats/archetype/geomancer/rough-terrain-stance.json",
+  "requirements": "You gained a terrain attunement benefit this turn. You need to meet this requirement only to enter the stance, not to remain in it.",
+  "descriptionHash": "157081b9d22dd6",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "rushing-goat-stance",
+  "name": "Rushing Goat Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/rushing-goat-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "06ac9c348fd8e8",
+  "group": "enforceable"
+ },
+ {
+  "slug": "six-pillars-stance",
+  "name": "Six Pillars Stance",
+  "type": "feat",
+  "file": "feats/archetype/sixth-pillar/six-pillars-stance.json",
+  "requirements": "You are unarmored.",
+  "descriptionHash": "117ee166340ee9",
+  "group": "enforceable"
+ },
+ {
+  "slug": "sky-and-heaven-stance",
+  "name": "Sky and Heaven Stance",
+  "type": "feat",
+  "file": "feats/archetype/jalmeri-heavenseeker/sky-and-heaven-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "1d7cd77993fef1",
+  "group": "enforceable"
+ },
+ {
+  "slug": "spear-of-doom",
+  "name": "Spear of Doom",
+  "type": "feat",
+  "file": "feats/archetype/warrior-of-legend/spear-of-doom.json",
+  "requirements": "An enemy hit you with an attack dealing the same damage type as your cursed weakness within the last round, and you are Doomed 1 or greater.",
+  "descriptionHash": "1de641a5cb8f8e",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "stellar-dance-stance",
+  "name": "Stellar Dance Stance",
+  "type": "action",
+  "file": "actions/archetype/stellar-dancer/stellar-dance-stance.json",
+  "requirements": "You aren't encumbered or wearing medium or heavy armor",
+  "descriptionHash": "10e9f68900a2fa",
+  "group": "enforceable"
+ },
+ {
+  "slug": "stoked-flame-stance",
+  "name": "Stoked Flame Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/stoked-flame-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "07a9db6c178aa3",
+  "group": "enforceable"
+ },
+ {
+  "slug": "stunt-performer-stance",
+  "name": "Stunt Performer Stance",
+  "type": "feat",
+  "file": "feats/archetype/kitharodian-actor/stunt-performer-stance.json",
+  "requirements": "You are unarmored.",
+  "descriptionHash": "1de1d21bb6cf14",
+  "group": "enforceable"
+ },
+ {
+  "slug": "tangled-forest-stance",
+  "name": "Tangled Forest Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-8/tangled-forest-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "18dd1b16959108",
+  "group": "enforceable"
+ },
+ {
+  "slug": "tenacious-stance",
+  "name": "Tenacious Stance",
+  "type": "action",
+  "file": "actions/archetype/stalwart-defender/tenacious-stance.json",
+  "requirements": "You are wearing armor",
+  "descriptionHash": "0b2001a97988d2",
+  "group": "enforceable"
+ },
+ {
+  "slug": "tiger-stance",
+  "name": "Tiger Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/tiger-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "1cb02097a55a01",
+  "group": "enforceable"
+ },
+ {
+  "slug": "twinned-defense-fighter",
+  "name": "Twinned Defense (Fighter)",
+  "type": "feat",
+  "file": "feats/class/fighter/level-16/twinned-defense-fighter.json",
+  "requirements": "You are wielding two melee weapons, one in each hand.",
+  "descriptionHash": "0858b0097516aa",
+  "group": "enforceable"
+ },
+ {
+  "slug": "twinned-defense-swashbuckler",
+  "name": "Twinned Defense (Swashbuckler)",
+  "type": "feat",
+  "file": "feats/class/swashbuckler/level-14/twinned-defense-swashbuckler.json",
+  "requirements": "You are wielding two melee weapons, one in each hand",
+  "descriptionHash": "182b730412d675",
+  "group": "enforceable"
+ },
+ {
+  "slug": "twisting-petal-stance",
+  "name": "Twisting Petal Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/twisting-petal-stance.json",
+  "requirements": "You're unarmored.",
+  "descriptionHash": "01f5cdf1e9a3bb",
+  "group": "enforceable"
+ },
+ {
+  "slug": "unified-stance",
+  "name": "Unified Stance",
+  "type": "feat",
+  "file": "feats/archetype/beast-lord/level-16/unified-stance.json",
+  "requirements": "You and your united companion are within 15 feet of each other.",
+  "descriptionHash": "0a701b045d8f67",
+  "group": "notEnforceable"
+ },
+ {
+  "slug": "whirlwind-stance",
+  "name": "Whirlwind Stance",
+  "type": "feat",
+  "file": "feats/archetype/staff-acrobat/whirlwind-stance.json",
+  "requirements": "You are wielding your staff, which must have the parry trait.",
+  "descriptionHash": "0edb58de8873ac",
+  "group": "enforceable"
+ },
+ {
+  "slug": "wolf-stance",
+  "name": "Wolf Stance",
+  "type": "feat",
+  "file": "feats/class/monk/level-1/wolf-stance.json",
+  "requirements": "You are unarmored",
+  "descriptionHash": "18e30596676488",
+  "group": "enforceable"
+ }
+]

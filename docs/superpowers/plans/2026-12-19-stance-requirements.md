@@ -51,9 +51,9 @@ Each predicate has a live-shaped fixture and a compendium-shaped one.
 **Files:**
 - Create: `tests/fixtures/stance-requirements-feats.json` (the 45 real feat items: slug, name, requirements text, `descriptionHash`)
 
-- [ ] **Step 1 (read-only live gate):** query one live character (foundry-rest skill, read-only) for `wornArmor`, `heldShield`, a held weapon's `equipped`, `system.range`, `system.reload` and `system.traits.value`; paste the shapes on #3124.
-- [ ] **Step 2:** From `~/pf2e-data/packs/pf2e/feats` collect every feat or action with the stance trait and a Requirements line; record slug, text and hash; confirm 45 and the spec's partition (37 + 7 + Mountain). If the counts differ, stop and message the planner.
-- [ ] **Step 3: Commit** `test(#3124): the real stance feats`.
+- [x] **Step 1 (read-only live gate):** query one live character (foundry-rest skill, read-only) for `wornArmor`, `heldShield`, a held weapon's `equipped`, `system.range`, `system.reload` and `system.traits.value`; paste the shapes on #3124.
+- [x] **Step 2:** From `~/pf2e-data/packs/pf2e/feats` collect every feat or action with the stance trait and a Requirements line; record slug, text and hash; confirm 45 and the spec's partition (37 + 7 + Mountain). If the counts differ, stop and message the planner.
+- [x] **Step 3: Commit** `test(#3124): the real stance feats`.
 
 ### Task 2: The evaluator
 
@@ -64,8 +64,8 @@ Each predicate has a live-shaped fixture and a compendium-shaped one.
 **Interfaces:**
 - Produces: `evaluateStanceRequirement(entry, actor, tokenDoc): { ok: true|false|null, failed: Array<{ predicate, fact }> }`; `validateStanceRequirementTable(raw): { entries, problems }`; `stanceRequirementEntryFor(feat, table): entry|null` (slug and hash); `stanceRequirementMessage(featName, result): string`; `NOT_ENFORCEABLE_STANCES`; pure, no Foundry globals. `isUnarmoredForStance` and `touchingGround` are reused from `scripts/mountain-stance.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** each of the nine predicates passes and fails on a live-shaped actor (a `wornArmor` object, a held weapon with `equipped { carryType: "held", handsHeld: 1 }`, an `itemTypes` shape) and on the compendium shape; `onlyWielding` with an extra held item fails; `handsFree` counts `handsHeld`; `notTrait` reads `system.traits.value`; an unreadable input (missing `itemTypes`) gives `ok: null` unless another predicate already failed (then `ok: false`); the message is "Crane Stance needs you unarmored, but you are wearing armor, so the stance was not entered."; the validator rejects an unknown predicate or field and a bad hash.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/stance-requirements.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3124): the stance requirement evaluator`.
+- [x] **Step 1: Write the failing tests:** each of the nine predicates passes and fails on a live-shaped actor (a `wornArmor` object, a held weapon with `equipped { carryType: "held", handsHeld: 1 }`, an `itemTypes` shape) and on the compendium shape; `onlyWielding` with an extra held item fails; `handsFree` counts `handsHeld`; `notTrait` reads `system.traits.value`; an unreadable input (missing `itemTypes`) gives `ok: null` unless another predicate already failed (then `ok: false`); the message is "Crane Stance needs you unarmored, but you are wearing armor, so the stance was not entered."; the validator rejects an unknown predicate or field and a bad hash.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/stance-requirements.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3124): the stance requirement evaluator`.
 
 ### Task 3: The table and the guard
 
@@ -74,13 +74,13 @@ Each predicate has a live-shaped fixture and a compendium-shaped one.
 - Modify: `scripts/stance-guard.mjs` (before the duplicate/replace logic, for any stance effect: find the actor's matching feat, `stanceRequirementEntryFor`, evaluate, on `ok === false` delete the new effect, whisper, return `"refused"`; the Mountain Stance special case becomes a table entry plus the existing grounded read), `scripts/module.mjs` (load the table at ready, one line)
 - Test: `tests/stance-guard.test.mjs`, `tests/dungeon-combat-mountain-stance.test.mjs`, `tests/stance-requirements-table.test.mjs` (create)
 
-- [ ] **Step 1: Write the failing tests:** every entry validates and its hash equals the real feat's (Task 1 fixture); `handleStanceEffectCreated` refuses Crane Stance on an armored actor (effect deleted, one whisper, nothing else ended), allows it unarmored, allows a stance with no entry, allows a drifted-hash feat, allows with the card note when unreadable; Dueling Dance (Fighter) and (Swashbuckler) resolve to their own entries; each of the seven not-enforceable is allowed; Mountain Stance results are unchanged (the existing tests pass untouched).
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the three files plus `tests/stance-guard.test.mjs` and the Task 2 file, PASS. **Commit** `feat(#3124): enforce every stance's requirements on entry`.
+- [x] **Step 1: Write the failing tests:** every entry validates and its hash equals the real feat's (Task 1 fixture); `handleStanceEffectCreated` refuses Crane Stance on an armored actor (effect deleted, one whisper, nothing else ended), allows it unarmored, allows a stance with no entry, allows a drifted-hash feat, allows with the card note when unreadable; Dueling Dance (Fighter) and (Swashbuckler) resolve to their own entries; each of the seven not-enforceable is allowed; Mountain Stance results are unchanged (the existing tests pass untouched).
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the three files plus `tests/stance-guard.test.mjs` and the Task 2 file, PASS. **Commit** `feat(#3124): enforce every stance's requirements on entry`.
 
 ### Task 4: Docs and gate
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirements.mjs`, imported by `stance-guard.mjs`).
-- [ ] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3124, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3124 to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a character in armor entering Crane Stance is refused with the whisper; unarmored it enters.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirements.mjs`, imported by `stance-guard.mjs`).
+- [x] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3124, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3124 to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a character in armor entering Crane Stance is refused with the whisper; unarmored it enters.
 
 ## Self-review
 
