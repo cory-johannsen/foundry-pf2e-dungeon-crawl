@@ -1,6 +1,6 @@
 /**
  * #2382: offering and executing a reviewed ended-by ability (the table of npc-ended-by.mjs): Hair Snare, Ravenous Earthunholy, Amber Strikes,
- * Cone of Chalk, Viscous Choke, both Stick a Fork in It texts, Web Burst, Hydraulic Asphyxiation and Rootbound. Everything is re-read now, and a
+ * Cone of Chalk, Viscous Choke, both Stick a Fork in It texts, Web Burst, Hydraulic Asphyxiation, Rootbound and (#1350) Extract Memory. Everything is re-read now, and a
  * use that no longer holds returns `{ performed: false }` with nothing spent.
  *
  * Per target: the save through the module's own save path, then the degree's conditions through its own degree path (`core.applyDegree`, which also
@@ -29,6 +29,7 @@ import { breathesAir } from "./submerged-regions.mjs";
 import { subtractAir } from "./breath-math.mjs";
 import { dropToZero, restoreAir } from "./breath-hooks.mjs";
 import { fallDamage } from "./area-move.mjs";
+import { isHelplessTarget } from "./npc-helpless-target.mjs"; // #1350
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export { ENDED_BY_FAMILY };
@@ -45,6 +46,9 @@ const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(
 export const isAiControlled = (combatant) => combatant?.getFlag?.(MODULE_ID, "agentControlled") === true;
 
 const hasCondition = (actor, slug) => Boolean(actor?.getCondition?.(slug));
+/** #1350: the live condition reader of the Requirements gate (combat-primitives actorHasCondition): `actor.conditions` is a Collection (or Set or Array) of
+ * condition items carrying `slug`; `getCondition` is the fallback for an actor that exposes only that. */
+const holdsCondition = (actor, slug) => Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug) || hasCondition(actor, slug);
 
 /** The row's range in feet: its own, or the named OWNER APPROVAL NEEDED constant where the text states none; null when neither (not offered). */
 const rangeOf = (entry) => entry.shape.rangeFeet ?? ASSUMED_RANGE_FEET[entry.key] ?? null;
@@ -88,6 +92,7 @@ function illegalReason(combat, combatant, item, entry, target, core, strike) {
   if (entry.targetFilter === "airBreathing" && !breathesAir(target.actor)) return "doesNotBreatheAir";
   if (entry.requires === "lastStrike" && strike?.targetId !== target.id) return "notTheStrike";
   if (entry.requires === "submergedBreathHolding" && !submergedAir(target.actor)) return "notSubmerged";
+  if (entry.requires === "helplessTarget" && !isHelplessTarget(target.actor, holdsCondition)) return "notHelpless"; // #1350: Extract Memory, Grabbed, Paralyzed, Restrained or Unconscious
   if (!entry.replaces && carriedFrom(target, entry, combatant.id).length) return "carrying";
   if (entry.requires === "lastStrike" && !chosenOption(entry, target)) return "noOption";
   return null;

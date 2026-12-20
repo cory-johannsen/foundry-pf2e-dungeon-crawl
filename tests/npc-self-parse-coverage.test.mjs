@@ -626,11 +626,11 @@ describe('the reviewed ongoing-effect rows (#2381)', () => {
   });
 });
 
-// #2382: the 10 reviewed ended-by rows are handledElsewhere (handler "endedBy" alone: the generic save reader skips them), never a gap and never
+// #2382: the reviewed ended-by rows (10, plus #1350 Extract Memory) are handledElsewhere (handler "endedBy" alone: the generic save reader skips them), never a gap and never
 // offered twice. The offered count only counts rows with a `family`, so these rows leave MIN_OFFERED_COUNT as it is. The Omox's Smother is a grab-save row.
 describe('the reviewed ended-by rows (#2382)', () => {
   const args = [proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable];
-  const ROWS = ['hair', 'ravenous', 'amber', 'chalk', 'choke', 'cookware', 'silverware', 'web', 'hydraulic', 'rootbound'];
+  const ROWS = ['hair', 'ravenous', 'amber', 'chalk', 'choke', 'cookware', 'silverware', 'web', 'hydraulic', 'rootbound', 'extract'];
   it('every shipped row, read from its real pack text, audits as handledElsewhere by endedBy alone', () => {
     for (const key of ROWS) {
       const row = auditRow({ actor: key, name: ENDED_SOURCES[key][1], item: endedPackItem(key) }, ...args);

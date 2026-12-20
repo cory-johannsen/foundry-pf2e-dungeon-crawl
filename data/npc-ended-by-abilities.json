@@ -1046,6 +1046,85 @@
         "cost": 2,
         "descriptionHash": "0df7b031b02693"
       }
+    },
+    {
+      "key": "ended-by|extract-memory|nymolus-0d75",
+      "name": "Extract Memory",
+      "descriptionHash": "0d752c5c79d0b9",
+      "cost": 3,
+      "save": {
+        "stat": "will",
+        "dc": 27
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "requires": "helplessTarget",
+      "targetFilter": null,
+      "replaces": false,
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "confused",
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "confused",
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "holdBreath": false,
+          "airLoss": null,
+          "falls": false,
+          "endedBy": null
+        }
+      },
+      "options": null,
+      "gmNotes": [
+        "Extract Memory: on a success, failure or critical failure the target loses up to 10 minutes of memory (the module cannot remove memories; resolve it by hand)",
+        "On a critical failure the creature can roll to end Confused only if the nymolus damages it or an effect of at least 13th level or 7th rank counteracts it (the module's Confused has no roll to end; the 1 minute runs in world time)",
+        "Willing creatures: the text also allows a willing target, which the module cannot detect, so it is only offered against a Grabbed, Paralyzed, Restrained or Unconscious opponent"
+      ],
+      "reviewer": "#1350 worker, read against the real pf2e 8.7.2 item text (Nymolus, pathfinder-monster-core-2, 3 actions, manipulate mental): requires a Grabbed, Paralyzed, Restrained, Unconscious or willing target, adjacent; Will DC 27; critical success unaffected, success loses the memory, failure also Confused for 1 minute, critical failure as failure with a restricted way to end Confused. Willing is not modelled (no signal), memory loss and the critical-failure restriction are card notes.",
+      "fixture": {
+        "name": "Extract Memory",
+        "cost": 3,
+        "descriptionHash": "0d752c5c79d0b9"
+      }
     }
   ]
 }

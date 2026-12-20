@@ -6,7 +6,7 @@ import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { validateEndedByTable, endedByEntryFor, endedByOf, interactStep, ASSUMED_ESCAPE_KEYS, ASSUMED_RANGE_FEET } from "../scripts/npc-ended-by.mjs";
 import { SOURCES, endedItem, packItem, packEffect, endedEffect, baseRecord } from "./helpers/ended-by-fixture.mjs";
 
-// #2382: the reviewed ended-by table (10 rows, 11 texts), pinned per text by descriptionHash against the real pf2e 8.7.2 items, and the
+// #2382: the reviewed ended-by table (11 rows, 12 texts), pinned per text by descriptionHash against the real pf2e 8.7.2 items, and the
 // pure record steps (the Interact count). Smother (the 11th text) is a row of the grab-save table, pinned in smothering-grasp.test.mjs.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const raw = () => load("data/npc-ended-by-abilities.json");
@@ -16,12 +16,12 @@ const IDS = Object.keys(SOURCES).filter((id) => id !== "smother");
 const rowOf = (id) => entries.find((e) => e.descriptionHash === SOURCES[id][2] && e.name === SOURCES[id][1]);
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator, one row per text (10 rows)", () => {
+  it("validates against its JSON schema and the runtime validator, one row per text (11 rows)", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw()), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(10);
-    expect(IDS).toHaveLength(10);
+    expect(entries).toHaveLength(11);
+    expect(IDS).toHaveLength(11);
   });
   it.each(IDS)("%s: the row pins the real pack text, cost and frequency, and the fixture equals the entry", (id) => {
     const item = packItem(id);
@@ -70,7 +70,7 @@ describe("the shipped table", () => {
     bad.entries[0].extra = 1;
     bad.entries.push(structuredClone(bad.entries[1]));
     const out = validateEndedByTable(bad);
-    expect(out.entries).toHaveLength(9); // 10 rows, one bad, one duplicate dropped
+    expect(out.entries).toHaveLength(10); // 11 rows, one bad, one duplicate dropped
     expect(out.problems.join("\n")).toMatch(/unknown field/);
     expect(out.problems.join("\n")).toMatch(/duplicate/);
     expect(validateEndedByTable({}).entries).toEqual([]);

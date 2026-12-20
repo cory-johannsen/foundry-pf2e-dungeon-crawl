@@ -1,7 +1,7 @@
 /**
  * #2382: the reviewed ended-by abilities (pf2e 8.7.2): a condition (or penalty) held on the victim until it Escapes, takes Interact actions
  * or a timer runs out. Hair Snare, Ravenous Earthunholy, Amber Strikes, Cone of Chalk, Viscous Choke, both Stick a Fork in It texts, Web
- * Burst, Hydraulic Asphyxiation and Rootbound (10 rows, 11 texts with the Omox's Smother, which is a row of the grab-save table).
+ * Burst, Hydraulic Asphyxiation, Rootbound and (#1350) Extract Memory (11 rows, 12 texts with the Omox's Smother, which is a row of the grab-save table).
  *
  * The reviewed table (data/npc-ended-by-abilities.json) pins each text by `descriptionHash`: a changed text or name disables only its own row.
  * This file holds the table's validator, loader and matcher and the pure record steps (no Foundry globals, no combat imports: #2388). The record
@@ -108,7 +108,7 @@ function entryProblems(e) {
   } else if (!(Number.isInteger(e.shape.rangeFeet) && e.shape.rangeFeet >= 5)) p.push("shape.rangeFeet must be a whole number of feet (5 or more)");
   if (e.frequency !== null && !(isObj(e.frequency) && posInt(e.frequency.max) && e.frequency.per === "day")) p.push("frequency must be null or { max, per: day }");
   if (e.rechargeFormula !== null && !/^[1-9]\d?d[1-9]\d?$/.test(String(e.rechargeFormula))) p.push("rechargeFormula must be null or dice like 1d4");
-  if (![null, "lastStrike", "notFlying", "submergedBreathHolding"].includes(e.requires)) p.push("requires must be null, lastStrike, notFlying or submergedBreathHolding");
+  if (![null, "lastStrike", "notFlying", "submergedBreathHolding", "helplessTarget"].includes(e.requires)) p.push("requires must be null, lastStrike, notFlying, submergedBreathHolding or helplessTarget");
   if (![null, "airBreathing"].includes(e.targetFilter)) p.push("targetFilter must be null or airBreathing");
   if (typeof e.replaces !== "boolean") p.push("replaces must be a boolean");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");

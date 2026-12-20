@@ -32,6 +32,7 @@ export const SOURCES = {
   hydraulic: ["pathfinder-monster-core/merfolk-wavecaller.json", "Hydraulic Asphyxiation", "088b98579fdd5d"],
   rootbound: ["feybound-bestiary/gathlain-wanderer.json", "Rootbound", "0df7b031b02693"],
   smother: ["pathfinder-monster-core/omox.json", "Smother", "0c03ca5c770500"],
+  extract: ["pathfinder-monster-core-2/nymolus.json", "Extract Memory", "0d752c5c79d0b9"],
 };
 
 const files = new Map();
@@ -71,7 +72,7 @@ export const baseRecord = (over = {}) => ({
 
 const DEGREE_INDEX = { criticalFailure: 0, failure: 1, success: 2, criticalSuccess: 3 };
 
-function makeTarget({ id, gx, gy = 1, type = "character", live = false, disposition = 1, name = id, elevation = 0, player = false, traits = [] }) {
+function makeTarget({ id, gx, gy = 1, type = "character", live = false, disposition = 1, name = id, elevation = 0, player = false, traits = [], conditions: startWith = [] }) {
   const c = makeCombatant({ id, gx, gy, disposition, type });
   c.name = name;
   c.initiative = 5;
@@ -107,6 +108,10 @@ function makeTarget({ id, gx, gy = 1, type = "character", live = false, disposit
     actor.itemTypes.condition = [...conditions.values()];
     return ids;
   });
+  // #1350: `actor.conditions` as the module's live reader (actorHasCondition) iterates it: a Collection of condition items live, an Array of { slug } otherwise.
+  let assigned = null; // a test may still assign `actor.conditions` itself (the escape tests do)
+  Object.defineProperty(actor, "conditions", { configurable: true, get: () => assigned ?? (live ? new Collection([...conditions.values()]) : [...conditions.values()]), set: (v) => { assigned = v; } });
+  for (const slug of startWith) { conditions.set(slug, mk(slug, null)); actor.itemTypes.condition = [...conditions.values()]; }
   c.setCondition = (slug, value = null) => { conditions.set(slug, mk(slug, value)); actor.itemTypes.condition = [...conditions.values()]; };
   return c;
 }
