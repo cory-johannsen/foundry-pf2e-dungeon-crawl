@@ -8,9 +8,9 @@ import { pf2eDataDirOrExit } from "../tools/lib/pf2e-data-dir.mjs";
 // #1909: the audit tools resolve and version-check the pf2e data directory
 // through tools/lib/pf2e-data-dir.mjs and fail loudly on a mismatch.
 // #1922 adds the four tools that read the pack directories themselves.
-const TOOLS = ["area-heals", "check-heals", "prose-abilities", "spell-outcomes", "strike-long-tail", "transformations", "archetype-feats", "character-reactions", "creature-environments", "toggle-marked-effects", "choice-effects", "build-creature-art-pack"];
-// The audit tools are tools/audit-<name>.mjs; the art-pack build is tools/build-creature-art-pack.mjs.
-const fileOf = (n) => (n.startsWith("build-") ? n : `audit-${n}`);
+const TOOLS = ["area-heals", "check-heals", "prose-abilities", "spell-outcomes", "strike-long-tail", "transformations", "archetype-feats", "character-reactions", "creature-environments", "toggle-marked-effects", "choice-effects", "build-creature-art-pack", "gen-npc-self-slice"];
+// The audit tools are tools/audit-<name>.mjs; the art-pack build is tools/build-creature-art-pack.mjs; #3225: tools/gen-npc-self-slice.mjs.
+const fileOf = (n) => (n.startsWith("build-") || n.startsWith("gen-") ? n : `audit-${n}`);
 const toolPath = (n) => new URL(`../tools/${fileOf(n)}.mjs`, import.meta.url).pathname;
 
 let tmp;

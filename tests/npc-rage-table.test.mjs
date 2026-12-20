@@ -92,7 +92,7 @@ describe('hash pins', () => {
 describe('completeness', () => {
   it('every rage-family row of the self-ability slice has an entry or a recorded left-out reason', () => {
     const family = allSelf.filter((r) => RAGE_ABILITY_NAMES.includes(r.name));
-    expect(family.length).toBeGreaterThanOrEqual(30);
+    expect(family.length).toBeGreaterThanOrEqual(29); // #3225: 30 -> 29: Amiri (Level 1, Kingmaker) is a character sheet in pf2e 8.7.2, so the regenerated slice (npc and hazard actors) has no row for her Rage
     const unaccounted = [];
     for (const r of family) {
       const hash = hashOf(r.item);

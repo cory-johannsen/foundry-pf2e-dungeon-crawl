@@ -78,6 +78,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Song of the Skies",
     "Recount Epic",
     "Living Shields",
+    "Flight Commander of Dis", // #3225: new in pf2e 8.7.2 (Munagola): fly Speed bonus for itself and unholy allies within 30 feet, an ally-area effect
   ]) }),
   // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
   // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group). What is left is Bodyguard's Defense (the Ninth Army
@@ -90,7 +91,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Hunt Prey",
     "Hunt Will",
     "Lawbringer",
-    "Challenge Foe",
+    // #3225: Challenge Foe is gone from this group: the marked-target table pins the 8.7.2 text ([[/act demoralize]]), which the regenerated slice now carries, so every Challenge Foe row is handledElsewhere.
     "Engaging Duel",
     "Sight Prey",
     "Evoke Fault",
@@ -99,6 +100,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Medical Malpractice",
     "Sage's Analysis",
     "Accelerating Inquest",
+    "Stalk Prey", // #3225: new in pf2e 8.7.2 (Hungersome Wolf, Strix Hunter): designates a prey creature, like Hunt Prey
   ]) }),
   D: Object.freeze({ owner: 1761, abilities: Object.freeze([
     "Hunted Fear",
@@ -106,6 +108,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Fickle Prophecy",
     "Kharnas's Blessing",
     "Hypnotic Stare",
+    "Witty Repartee", // #3225: new in pf2e 8.7.2 (Kaztili): a Performance check against Will, then a +1 bonus or -1 penalty to the target
   ]) }),
   // #3045: group E1 (Feast, Subsume, Soul Gorge, Soul Lock, Soak Cap) is gone: they are reviewed and never offered (LEFT_OUT_CORPSE_ABILITIES, one SCREEN_ABILITY_TICKETS neverOffered entry each), as #3142 did for Body Shield.
   // #2369: group E2 (Drain Blood, Fulthrethu's) is modeled (the grab-save table, fulthrethuDrain); its abilityTickets echo stays in the golden.
@@ -123,6 +126,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
   // Cleansing Earth is left out (its terrain half needs #2740's zones) and owned by its own ticket.
   K: Object.freeze({ owner: 3094, abilities: Object.freeze(["Cleansing Earth"]) }),
+  // #3225: Change Shape (the Sublime Breath, new in pf2e 8.7.2) is an observer-keyed disguise like the other Change Shape texts (#1743).
+  L: Object.freeze({ owner: 1743, abilities: Object.freeze(["Change Shape"]) }),
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
@@ -256,6 +261,22 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Body Shield": Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === "Body Shield").reason }),
   // #3045: group E1's never-offered abilities (Carrion Eater is modeled): one reason per ability, a text's own reasons joined (Feast has four: the three zombie horses and the Enduring Zombie Hulk, whose row is notSelfBuff).
   ...Object.fromEntries(CORPSE_NEVER_OFFERED_ABILITIES.map((name) => [name, Object.freeze({ neverOffered: [...new Set(LEFT_OUT_CORPSE_ABILITIES.filter((x) => x.name === name).map((x) => x.reason))].join("; ") })])),
+  // #3225: the abilities that are new in pf2e 8.7.2 and not offered, each read against its real text. An owner is given where a capability
+  // ticket exists for the family; the rest are recorded as not modeled with the missing capability, for the owner to confirm or to ticket.
+  "Lasting Debilitating Strike": 1701, // Master Xun: the choose-one table's Debilitating Strike, with a week-long critical hit
+  "Decreed Strikes": 1700, // the Hellknight Signifer: Strikes gain damage after a spell, the spell weapon rider table's family
+  "Triumphant Roar": Object.freeze({ neverOffered: "not modeled (new in pf2e 8.7.2): needs a demoralize against up to four foes and a temporary-HP gain per success, gated on the last action having reduced a foe to 0 HP" }),
+  "(Nymph Queen) Inspiration": Object.freeze({ neverOffered: "a token of favor the creature carries while in good standing (a narrative relationship), as the Inspiration row of the ally-single table" }),
+  "Mark for Death": Object.freeze({ neverOffered: "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them" }),
+  "Wear Skin": Object.freeze({ neverOffered: "requires holding the stolen skin of a Small, Medium or Large creature (an item state the module does not track), and the disguise ends on damage" }),
+  "Knowledge from the Stars": Object.freeze({ neverOffered: "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)" }),
+  "Feast on Fear": Object.freeze({ neverOffered: "requires an adjacent creature with a mushroom from Sprout Fear growing on it (a creature-borne effect the module does not track)" }),
+  "Festive Rampage": Object.freeze({ neverOffered: "requires permission to enter a structure (narrative) and lasts until it leaves the structure or is offered food and drink" }),
+  "Obvious Flattery": Object.freeze({ neverOffered: "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)" }),
+  "Steadfast Formation": Object.freeze({ neverOffered: "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)" }),
+  "Repair Ley Pylon": Object.freeze({ neverOffered: "heals a ley pylon at 0 HP (an adventure object), once per pylon" }),
+  "Impenetrable Scales": Object.freeze({ neverOffered: "requires that it took physical damage since the end of its last turn (the damage-taken record covers rage, not this window) and a once-per-minute frequency" }),
+  "Feed on Sickness": Object.freeze({ neverOffered: "requires a sickened enemy within 15 feet and deals damage to that enemy with a save before it heals (an area-damage heal)" }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
