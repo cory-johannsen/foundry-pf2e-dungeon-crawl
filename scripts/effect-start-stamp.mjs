@@ -73,25 +73,35 @@ export function stampEffectStart(document, data) {
   }
 }
 
-/** createItem handler, creating client only: re-stamps once when the stored initiative still differs. */
+/** #3090: removes the restore marker from `item` when it carries it. Never throws (a failure is warned about). */
+async function clearRestoreMarker(item) {
+  try {
+    if (item.flags?.[MODULE_ID]?.[START_STAMP_FLAG] !== true) return;
+    await item.unsetFlag(MODULE_ID, START_STAMP_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2671: clearing the restore marker failed; continuing:`, err);
+  }
+}
+
+/** createItem handler, creating client only: re-stamps once when the stored initiative still differs, and clears the restore marker. */
 export async function restampCreatedEffect(item, _options, userId) {
   try {
     if (!item || item.type !== "effect" || userId !== globalThis.game?.user?.id) return;
     const key = keyOf(item);
     const entry = pending.get(key);
-    if (!entry) return;
+    // #3090: the marker is cleared on every path below, not only after a matched pending entry (no entry, the TTL and a
+    // different instance used to return before reaching it and left `startStamp: true` on the effect).
+    if (!entry) return await clearRestoreMarker(item);
     const sameDoc = entry.document === item || (entry.id && item.id && entry.id === item.id);
     const knownOther = (entry.id && item.id && entry.id !== item.id);
-    if (knownOther || (!sameDoc && Date.now() - entry.at >= PENDING_TTL_MS)) return;
+    if (knownOther || (!sameDoc && Date.now() - entry.at >= PENDING_TTL_MS)) return await clearRestoreMarker(item);
     pending.delete(key);
     const start = item._source?.system?.start;
     // #2671: the value is compared too, so a wrong value is corrected whichever order the system's _preCreate and the hook ran in
     if (start?.initiative !== entry.initiative || start?.value !== entry.value) {
       await item.update({ "system.start": { value: entry.value, initiative: entry.initiative } });
     }
-    if (entry.marked) {
-      try { await item.unsetFlag(MODULE_ID, START_STAMP_FLAG); } catch (err) { console.warn(`${MODULE_ID} | #2671: clearing the restore marker failed; continuing:`, err); }
-    }
+    await clearRestoreMarker(item);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1762: re-stamping an effect's start failed; continuing:`, err);
   }
