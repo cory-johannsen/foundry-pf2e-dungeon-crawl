@@ -930,7 +930,7 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 #2169 adds Two-Element Infusion in two files that never import `dungeon-combat.mjs` (#2388). `two-element-infusion.mjs` is pure (imports `npc-prose-table.mjs` for the description-hash pin; imported by `kinetic-state.mjs` for the audit row, `agent-candidates.mjs` for the pending record and `two-element-blast.mjs`): the pinned slug and hash, `combineConfigs` (the larger die and range of two ready configs), `splitTotal` (half and half, the odd-total choice) and `splitFormula` (a multi-instance `DamageRoll` formula, a zero part dropped), and `pendingInfusionRecord`. It cannot import `elemental-blast.mjs`, which imports `kinetic-state.mjs`. `two-element-blast.mjs` (imports `kinetic-state.mjs`, `combat-leaves.mjs`, `vocabulary-caps.mjs`, `module-roll-marker.mjs`, `elemental-blast.mjs` and `two-element-infusion.mjs`; imported by `dungeon-combat.mjs`, which gets only the import, one `...blastVocabulary(...)` spread and two dispatch lines) holds `blastVocabulary` (the single-element, infusion and pair-blast lists: while `pendingInfusion` is set only the pair blasts are offered), `computeInfusionEntries`, `pairBlastEntries` (capped at 8, fail-closed) and the two executors; the combined blast drives the system's `ElementalBlast` for the attack and one base damage roll and applies a two-instance roll through `elemental-blast.mjs`'s damage seam. `pendingInfusion` lives on the per-turn agent state beside `pendingSpellshape` (`agent-candidates.mjs`, `combat-leaves-2.mjs`).
 
-(reviewed table `data/npc-strike-save-abilities.json`, 9 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
+(reviewed table `data/npc-strike-save-abilities.json`, 10 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
 schema `data/schema/npc-strike-save-abilities.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) holds the validator, loader,
 matcher (`strikeSaveEntryFor`) and `earlierHitOk` (Stunning Strike's "already hit this foe this turn"). `parseStrikePlusAbility` in
 `npc-strike-shapes.mjs` consults it first and returns the `strikeThenSave` shape for the five actives; `npc-strike-save-execute.mjs` holds
@@ -940,6 +940,13 @@ Exquisite Pain) are `strikeSaveRider` rows in `npc-reactions.mjs`; `collectOwnEv
 `executeStrikeSaveRider` in `npc-trigger-abilities.mjs` runs the save. `npc-two-strike-save.mjs` (imported by `npc-two-strike.mjs`) holds the
 save half of Stunning Flurry and Aging Strikes (`saveGateHolds`, `agingStep`, `runTwoStrikeSave`); the post-hit save of the charges
 (Ramming Speed, Thundering Charge) generalised `post-hit-save` in `npc-move-parse.mjs` and `applyPostHitSave` in `npc-move-trailing.mjs`.
+
+#2758 adds Isolating Lash (Soul Skelm, Transformed Bremix) to the strike-save table with three optional `strike`-entry fields the executor reads:
+`selfConditions` (a condition on the user before the Strike, hit or miss: Off-Guard until the start of its next turn), `extraDamageDie` (one more die of
+the Strike's own size and type on a hit, `extraDieFor`) and `isolate` (on a failed Will save, `core.isolate`). `isolating-lash.mjs` (a leaf: no
+imports; imported by `dungeon-combat.mjs` for the `strikeSaveCore` bag and by `module.mjs` for the hooks) writes the target and its allies as
+`unnoticed` to each other, both ways, into the stealth detection matrix for 24 seconds and records the pairs in the combat flag `isolation`
+(`isolate`, `releaseIsolation`, `sweepIsolations`, `alliesOf`); `registerIsolationHooks` sweeps on `updateWorldTime` and on a defeat.
 
 #2380 adds the move-through-save abilities (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach,
 Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) in two files that never import `dungeon-combat.mjs` (#2388).

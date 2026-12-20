@@ -5,11 +5,22 @@
  *
  * `core`: { npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
  * rollSave, applyDegree, getImmunityUntil, worldTime, doubleOnCrit, DamageRoll, applyDefeat, flyAfter,
- * creatureLog }.
+ * creatureLog, alliesOf, isolate }.
  */
 import { earlierHitOk } from "./npc-strike-save.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * #2758: Isolating Lash's "increases the number of damage dice by one": one more die of the Strike's own die size and type, read from
+ * the Strike item's first damage roll (`{ [id]: { damage: "2d8+12", damageType } }`). Null when the item has no such roll.
+ */
+export function extraDieFor(strikeItem) {
+  const roll = Object.values(strikeItem?.system?.damageRolls ?? {}).find((r) => /\d+d\d+/.test(String(r?.damage ?? "")));
+  const sides = /\d+d(\d+)/.exec(String(roll?.damage ?? ""))?.[1];
+  const type = roll?.damageType;
+  return sides && type ? { formula: `1d${sides}`, type } : null;
+}
 
 /** The foes (`live`: alive combatants with a token) the entry's Strike can reach now; with `requiresEarlierHit`, only those the
  * creature already hit with a Strike this turn. */
@@ -38,22 +49,35 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
   const [action] = core.npcStrikeActions(combatant.actor, entry.limb ?? null, gridDistanceFt);
   if (!action) return { aborted: true, reason: "no such Strike" };
   const { mapIncrement } = core.getAgentTurnState(combat, combatant.id);
+  const gmLines = [];
+  const text = [];
+  if (entry.selfConditions) {
+    // #2758: a condition the user puts on itself with the Strike (Isolating Lash's Off-Guard), whether or not the Strike hits.
+    try {
+      const applied = await core.applyDegree(combat, combatant, item, combatant, { conditions: entry.selfConditions });
+      if (applied && applied !== "no effect") text.push(`${combatant.name ?? combatant.id}: ${applied}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2758: ${item.name}'s self condition failed:`, err?.message ?? err);
+      gmLines.push(`${item.name}: ${entry.selfConditions.map((c) => c.slug).join(", ")} on the user failed -- apply it by hand`);
+    }
+  }
   const outcomes = await core.npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement]);
   const hit = outcomes.length === 1 && core.isHitOutcome(outcomes[0]);
-  const gmLines = [];
-  const text = [core.strikeResultText(outcomes)];
+  text.push(core.strikeResultText(outcomes));
+  const bonus = entry.bonusDamage ?? (entry.extraDamageDie ? extraDieFor(action.action?.item ?? action.item) : null);
+  if (entry.extraDamageDie && !bonus && hit) gmLines.push(`${item.name}: the Strike's damage die was not readable -- add one damage die by hand`);
   if (hit && !target.isDefeated) {
-    if (entry.bonusDamage) {
+    if (bonus) {
       try {
-        const roll = new core.DamageRoll(`${entry.bonusDamage.formula}[${entry.bonusDamage.type}]`);
+        const roll = new core.DamageRoll(`${bonus.formula}[${bonus.type}]`);
         await roll.evaluate();
         const dealt = await core.doubleOnCrit(roll, outcomes[0], target.actor);
         await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" });
         await core.applyDefeat(target);
-        text.push(`+${dealt.total ?? entry.bonusDamage.formula} ${entry.bonusDamage.type} damage`);
+        text.push(`+${dealt.total ?? bonus.formula} ${bonus.type} damage`);
       } catch (err) {
         console.error(`${MODULE_ID} | #2379: ${item.name}'s extra damage failed:`, err?.message ?? err);
-        gmLines.push(`${item.name}: the extra ${entry.bonusDamage.formula} ${entry.bonusDamage.type} damage failed -- apply it by hand`);
+        gmLines.push(`${item.name}: the extra ${bonus.formula} ${bonus.type} damage failed -- apply it by hand`);
       }
     }
     try {
@@ -73,6 +97,12 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
         } else {
           const applied = await core.applyDegree(combat, combatant, item, target, entry.degrees[outcome]); // records any immuneSeconds itself
           text.push(`${entry.save.type} DC ${entry.save.dc}: ${outcome}${applied && applied !== "no effect" ? ` (${applied})` : ""}`);
+          if (entry.isolate && (outcome === "failure" || outcome === "criticalFailure")) {
+            // #2758: imperceptible to its allies, and they to it, for the window.
+            const result = await core.isolate(combat, target, core.alliesOf(combat, target), entry.isolate.seconds);
+            if (result?.error) gmLines.push(`${item.name}: ${target.name ?? target.id} is Invisible but the isolation from its allies failed -- rule it by hand`);
+            else if (result?.pairs) text.push(`cut off from its allies for ${entry.isolate.seconds} seconds`);
+          }
         }
       }
     } catch (err) {

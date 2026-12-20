@@ -49,6 +49,27 @@
           "additionalProperties": false,
           "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+$" }, "type": { "type": "string", "minLength": 1 } }
         },
+        "extraDamageDie": { "const": true },
+        "selfConditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["slug", "durationSeconds"],
+            "additionalProperties": false,
+            "properties": {
+              "slug": { "type": "string", "pattern": "^[a-z-]+$" },
+              "value": { "type": "integer", "minimum": 1 },
+              "durationSeconds": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "enum": ["actorNextTurnStart", "actorNextTurnEnd"] }] }
+            }
+          }
+        },
+        "isolate": {
+          "type": "object",
+          "required": ["seconds"],
+          "additionalProperties": false,
+          "properties": { "seconds": { "type": "integer", "minimum": 1 } }
+        },
         "trailingFly": {
           "type": "object",
           "required": ["fraction"],

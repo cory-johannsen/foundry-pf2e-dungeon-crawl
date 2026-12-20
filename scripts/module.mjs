@@ -258,6 +258,7 @@ import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./d
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
+import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
 import { installCursedHealingWrapper } from "./cursed-healing.mjs"; // #2763
 import { registerOpkherabGrab } from "./opkherab-grab.mjs"; // #2763
@@ -1343,6 +1344,7 @@ async function onCombatAutoResolved(result) {
 
 safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // #2175: before the updateActor handlers below, so a duel revert lands before the defeat
 safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks)); // #2367: Drained until healed ends on any HP rise (no socket, so top level like the duel pair)
+safeRegister("registerIsolationHooks", () => registerIsolationHooks(Hooks)); // #2758: Isolating Lash's detection pairs end with the window or the target's defeat
 safeRegister("registerDrainDecayHooks", () => registerDrainDecayHooks(Hooks)); // #2746: the Strangleroot's Drained decreases by 1 per hour (updateWorldTime, active GM only)
 // #2763: the Death Grip / wasting curse endings and the rest save (pf2e.restForTheNight), active GM only; the halving wrapper runs on every client (a player's own Heal click).
 safeRegister("registerCurseHooks", () => registerCurseHooks(Hooks, { isActiveGm: isActiveGmClient, whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "fortitude", dc); return r ? { outcome: r.degree } : null; } }));
