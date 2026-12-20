@@ -3931,7 +3931,7 @@ export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
     let outcome;
     if (deps.rollSkill) outcome = await deps.rollSkill(ally, best.slug, dc);
     else {
-      await best.stat.roll({ dc: { value: dc }, createMessage: true });
+      await best.stat.roll({ dc: { value: dc }, createMessage: true, skipDialog: true }); // #3196: no check dialog
       outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
     }
     if (outcome === "success" || outcome === "criticalSuccess") {
