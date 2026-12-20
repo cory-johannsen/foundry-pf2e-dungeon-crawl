@@ -105,6 +105,9 @@ describe("highestLabel (#3139)", () => {
     expect(highestLabel(["bug"])).toBeNull();
     expect(highestLabel([])).toBeNull();
     expect(highestLabel(undefined)).toBeNull();
+  });
+});
+
 // #3149: the manifest URL points at the latest release asset; the release commit rewrites only `version` and `download`.
 describe("applyVersion leaves the manifest line alone (#3149)", () => {
   const MANIFEST = "https://github.com/o/r/releases/latest/download/module.json";
