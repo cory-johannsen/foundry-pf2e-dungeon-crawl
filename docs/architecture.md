@@ -659,6 +659,8 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 #3040 adds `start-combat-entry.mjs` (imports `dungeon-combat.mjs`'s `startCombat`), the target of `module.api.startCombat`: a test/verification pass-through that accepts a Scene or scene id and returns the new Combat's id, so a live check can start a combat through the REST relay. It creates a real Combat: scratch scenes only.
 #3076 adds `scratch-rewards.mjs` (imports `combat-rewards.mjs`, `encounter-loot.mjs` and `treasure.mjs`; imported by `dungeon-combat.mjs` and `start-combat-entry.mjs`): a scene flagged `noRewards` is scratch, and `resolveCombatInner`'s victory condition calls `skipScratchRewards` so a victory there skips `grantPartyXp` (XP, `readyToLevelUp`, its chat) and `moveLootToParty` (items, coins, loot card) and posts one 'rewards skipped' note with the would-be totals. `markNoRewards` (used by `module.api.startCombat`'s `opts.noRewards`) throws on a real-play scene (an `encounterScene` flag, a `dungeonRuns` setting entry, a `dungeonRoomBuilt` tile or a `dungeonSlot` token) before any combat is created.
 
+#3082 adds `scratch-hold-ai.mjs` (imports `scratch-rewards.mjs` for `isRealPlayScene` only; imported by `dungeon-combat.mjs`, `module.mjs` and `start-combat-entry.mjs`): a scene flagged `holdAi` holds AI-controlled turns. `armAgentTimeout` and `runAgentDecisionLoop` each carry a one-line gate (`aiTurnsHeld`, `holdAgentTurn`), which covers every re-arm site because they all call those two functions; a held turn records the agent phase `held` and whispers the GM once per combat. `module.mjs` registers an `updateScene` hook (`handleHoldCleared`) that, when the flag clears, restarts the current AI turn through the same calls the turn start makes. `markHoldAi` (`module.api.startCombat`'s `opts.holdAi`, independent of `noRewards`) throws on a real-play scene before any combat is created.
+
 #2449 adds `npc-degree-effect-item.mjs` (imports `combat-leaves.mjs`'s `recordNpcAbilityExpiry`): a reviewed save-override degree may name a pack effect item (`effectItem`, a compendium UUID); `applyNpcAbilityDegree` hands it to `grantDegreeEffectItem`, which creates the pack item as is on the target (flagged module-owned and `endsWithCombat`) and tracks it while the degree's first condition lasts; `removeTrackedCondition` deletes it when that condition ends. Funereal Dirge is the first row.
 
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
@@ -1833,6 +1835,7 @@ graph LR
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
@@ -2663,6 +2666,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_rewards_mjs
   scripts_dungeon_combat_mjs --> scripts_scratch_rewards_mjs
+  scripts_dungeon_combat_mjs --> scripts_scratch_hold_ai_mjs
   scripts_dungeon_combat_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_dealt_mjs
@@ -3432,6 +3436,7 @@ graph LR
   scripts_module_mjs --> scripts_flat_check_probe_mjs
   scripts_module_mjs --> scripts_start_combat_entry_mjs
   scripts_module_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_module_mjs --> scripts_scratch_hold_ai_mjs
   scripts_monster_hunter_mjs --> scripts_npc_prose_table_mjs
   scripts_monster_hunter_mjs --> scripts_combat_leaves_mjs
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs
@@ -3793,6 +3798,7 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs
@@ -3841,6 +3847,7 @@ graph LR
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
   scripts_start_combat_entry_mjs --> scripts_dungeon_combat_mjs
   scripts_start_combat_entry_mjs --> scripts_scratch_rewards_mjs
+  scripts_start_combat_entry_mjs --> scripts_scratch_hold_ai_mjs
   scripts_stat_block_firearm_mjs --> scripts_firearm_state_mjs
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs
