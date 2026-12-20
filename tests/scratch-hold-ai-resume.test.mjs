@@ -90,6 +90,11 @@ describe("handleHoldCleared", () => {
 
 describe("module.mjs wiring", () => {
   const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+  it("imports what the hook uses, each name once", () => {
+    expect(src).toMatch(/import \{ handleHoldCleared \} from "\.\/scratch-hold-ai\.mjs"/);
+    const block = src.match(/import \{([^}]*)\} from "\.\/dungeon-combat\.mjs";/)[1];
+    for (const n of ["noteAgentPhase", "armAgentTimeout", "runAgentDecisionLoop"]) expect(block.match(new RegExp(`\\b${n}\\b`, "g"))?.length).toBe(1);
+  });
   it("registers one updateScene hook that restarts the turn through the turn-start calls", () => {
     expect(src.match(/Hooks\.on\("updateScene"/g)?.length).toBe(1);
     expect(src).toMatch(/handleHoldCleared\(scene, changes, \{ resume: restartAgentTurn \}\)/);
