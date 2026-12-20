@@ -352,6 +352,7 @@ import {
 } from "./dungeon-critical-deck.mjs";
 import { fetchCombatDecision, fetchCombatCandidates } from "./agent-service-client.mjs";
 import { withDialogsSuppressed, setTrapSaveCover } from "./trap-combat.mjs";
+import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { eligibilityModifiers, ridersFor, maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { SELF_EFFECT_DENYLIST } from "./self-effect-denylist.mjs";
 import { describeAgentAction, renderAgentTurnCardHtml } from "./agent-action-display.mjs";
@@ -2872,14 +2873,13 @@ export async function emitDamagedAtopTerrain(combat, target, { hpBefore, hpAfter
  */
 export async function handleCrumbleActorUpdate(actor, changes, options) {
   try {
-    if (typeof changes?.system?.attributes?.hp?.value !== "number") return { emitted: false, reason: "no-hp-change" };
+    if (!hasDamageSignal(changes, options)) return { emitted: false, reason: "no-hp-change" }; // #2020
     const located = locateCombatantForActor(actor);
     if (!located) return { emitted: false, reason: "no-combatant" };
     const hpAfter = actor.system?.attributes?.hp?.value;
-    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
-    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
-      hpBefore = hpAfter + options.damageTaken;
-    }
+    const taken = damageTakenIn({ changes, options, before: options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor)), after: hpAfter });
+    // A temp-only hit leaves hpAfter unchanged: hand the seam an hpBefore that reads as the damage it was (#2020).
+    const hpBefore = taken > 0 && Number.isFinite(hpAfter) ? hpAfter + taken : (options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor)));
     return await emitDamagedAtopTerrain(located.combat, located.combatant, { hpBefore, hpAfter });
   } catch (err) {
     console.error(`${MODULE_ID} | #1422: Crumble updateActor fallback failed:`, err?.message ?? err);
@@ -2900,14 +2900,11 @@ export async function handleCrumbleActorUpdate(actor, changes, options) {
  */
 export async function handleReactorDamagedActorUpdate(actor, changes, options, deps = {}) {
   try {
-    if (!actor || typeof changes?.system?.attributes?.hp?.value !== "number") return { emitted: false, reason: "no-hp-change" };
+    if (!actor || !hasDamageSignal(changes, options)) return { emitted: false, reason: "no-hp-change" }; // #2020
     if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return { emitted: false, reason: "not-active-gm" };
     const hpAfter = actor.system?.attributes?.hp?.value;
-    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
-    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
-      hpBefore = hpAfter + options.damageTaken;
-    }
-    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return { emitted: false, reason: "no-damage" };
+    const taken = damageTakenIn({ changes, options, before: options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor)), after: hpAfter });
+    if (!(taken > 0 && Number.isFinite(hpAfter))) return { emitted: false, reason: "no-damage" };
     if (!(hpAfter > 0)) return { emitted: false, reason: "not-standing" };
     const located = locateCombatantForActor(actor);
     if (!located) return { emitted: false, reason: "no-combatant" };

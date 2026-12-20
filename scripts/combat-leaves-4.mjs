@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
+import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
 import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
@@ -3111,14 +3112,11 @@ export async function executeSwallowEscape(combat, combatant, deps = {}) { // de
 export async function handleSwallowRuptureActorUpdate(actor, changes, options, deps = {}) {
   const none = { freed: [] };
   try {
-    if (!actor || typeof changes?.system?.attributes?.hp?.value !== "number") return none;
+    if (!actor || !hasDamageSignal(changes, options)) return none; // #2020: damage absorbed by temp HP counts
     if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return none;
     const hpAfter = actor.system?.attributes?.hp?.value;
-    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
-    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
-      hpBefore = hpAfter + options.damageTaken;
-    }
-    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return none;
+    const hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
+    if (!(damageTakenIn({ changes, options, before: hpBefore, after: hpAfter }) > 0)) return none;
     const located = locateCombatantForActor(actor);
     if (!located) return none;
     const { combat, combatant } = located;

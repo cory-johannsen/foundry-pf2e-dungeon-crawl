@@ -221,6 +221,15 @@ describe("one HP drop emits once (damage seam + updateActor fallback)", () => {
     expect(combat.flags.reactionUsed).toEqual({ c: 2 });
   });
 
+  it("#2020: the fallback burrows a creature whose damage was absorbed by temp HP (hp.value unchanged, damageTaken > 0)", async () => {
+    const { c } = setup();
+    const temp = { system: { attributes: { hp: { temp: 2 } } } };
+    expect((await handleCrumbleActorUpdate(c.actor, temp, {})).emitted).toBe(false); // a temp edit with no damageTaken is not damage
+    const out = await handleCrumbleActorUpdate(c.actor, temp, { damageTaken: 6 });
+    expect(out.emitted).toBe(true);
+    expect(burrowed(c)).toBe(true);
+  });
+
   it("the fallback ignores HP going up, and non-combatant actors", async () => {
     const { c } = setup();
     c.actor.system.attributes.hp.value = 5;

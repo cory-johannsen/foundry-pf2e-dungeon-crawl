@@ -100,6 +100,16 @@ describe("the updateActor seam", () => {
     expect(await handleSleepActorUpdate(actor, { system: { attributes: { hp: { value: 7 } } } }, { damageTaken: 3 }, deps())).toBe(true);
   });
 
+  // #2020: a hit absorbed entirely by temp HP leaves hp.value alone; the diff holds only hp.temp and options.damageTaken is positive.
+  it("wakes the sleeper on a temp-HP-only hit signalled by damageTaken, and not on a temp edit, healing or a negative damageTaken", async () => {
+    const actor = actorWith([sleep()]);
+    expect(await handleSleepActorUpdate(actor, { system: { attributes: { hp: { temp: 2 } } } }, {}, deps())).toBe(false);
+    expect(await handleSleepActorUpdate(actor, { system: { attributes: { hp: { temp: 2 } } } }, { damageTaken: -4 }, deps())).toBe(false);
+    expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(await handleSleepActorUpdate(actor, { system: { attributes: { hp: { temp: 2 } } } }, { damageTaken: 4 }, deps())).toBe(true);
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["s1"]);
+  });
+
   it("healing (hp rose) and non-HP updates do nothing", async () => {
     const actor = actorWith([sleep()]);
     rememberHpBeforeSleepUpdate(actor, { system: { attributes: { hp: { value: 12 } } } });

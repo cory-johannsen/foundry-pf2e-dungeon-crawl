@@ -16,6 +16,7 @@
  */
 import { hashText } from "./text-hash.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
+import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
@@ -674,12 +675,11 @@ export function rememberHpBeforeSleepUpdate(actor, changes) {
  * since the preUpdate baseline, else `options.damageTaken`. Resolves true when it woke. */
 export async function handleSleepActorUpdate(actor, changes, options = {}, deps = {}) {
   try {
-    if (typeof hpChange(changes) !== "number") return false;
+    if (!hasDamageSignal(changes, options)) return false; // #2020: damage absorbed by temp HP counts
     const key = hpKey(actor);
     const before = key ? sleeperHpBefore.get(key) : undefined;
     if (key) sleeperHpBefore.delete(key);
-    let damage = Number.isFinite(before) && Number.isFinite(hpOf(actor)) ? before - hpOf(actor) : Number(options?.damageTaken);
-    if (!(damage > 0) && Number(options?.damageTaken) > 0 && !Number.isFinite(before)) damage = Number(options.damageTaken);
+    const damage = damageTakenIn({ changes, options, before, after: hpOf(actor) });
     return await wakeSleeperOnDamage({ actor, damage }, deps);
   } catch (err) {
     console.error(`${MODULE_ID} | #1105: Sleep damage seam failed:`, err?.message);

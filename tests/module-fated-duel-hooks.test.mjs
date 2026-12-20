@@ -55,7 +55,7 @@ describe("module.mjs registers the Fated Duel hooks (#2175)", () => {
     aa.system.attributes.hp.value = 30;
     noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: [], kind: "save" });
     for (const fn of hooks.on.updateActor) { try { await fn(aa, changes, options); } catch { /* ditto */ } }
-    expect(aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50 }, expect.any(Object));
+    expect(aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 0 }, expect.any(Object));
   }, 60_000);
 
   it("runs the doom clock from a registered updateWorldTime handler", async () => {

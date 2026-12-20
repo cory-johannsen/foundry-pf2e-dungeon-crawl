@@ -165,6 +165,16 @@ describe("#1402 Retaliating Strike (carnivorous blob): reactorDamaged -> pseudop
     expect(combat.flags.reactionUsed).toEqual({ blob: 1 });
   });
 
+  it("#2020: a hit absorbed entirely by temp HP (hp.value unchanged, damageTaken > 0) triggers the reaction; a temp edit without damageTaken does not", async () => {
+    const { pseudopod, blob, damager } = blobSetup({});
+    damageMessage(damager, blob);
+    const temp = { system: { attributes: { hp: { temp: 2 } } } };
+    expect((await handleReactorDamagedActorUpdate(blob.actor, temp, {})).emitted).toBe(false);
+    const out = await handleReactorDamagedActorUpdate(blob.actor, temp, { damageTaken: 10 });
+    expect(out.emitted).toBe(true);
+    expect(pseudopod.rollCalls).toHaveLength(1);
+  });
+
   it("a far damager with another creature adjacent targets the adjacent one", async () => {
     const other = npc({ id: "other", gx: 0, gy: 1, disposition: -1 });
     const { pseudopod, blob, damager } = blobSetup({ damagerAt: 6, others: [other] });
