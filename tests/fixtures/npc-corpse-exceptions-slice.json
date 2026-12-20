@@ -268,7 +268,7 @@
   },
   {
    "name": "Consume Flesh",
-   "role": "leftOut",
+   "role": "accepted",
    "descriptionHash": "0ee31894bf3e53",
    "actors": [
     "Yurgak"
@@ -326,7 +326,7 @@
   },
   {
    "name": "Consume Flesh",
-   "role": "leftOut",
+   "role": "accepted",
    "descriptionHash": "0d02f444ac0f14",
    "actors": [
     "Kanker"
@@ -355,7 +355,7 @@
   },
   {
    "name": "Consume Flesh",
-   "role": "leftOut",
+   "role": "accepted",
    "descriptionHash": "0e8bbffdacc871",
    "actors": [
     "Ghast Cultist"
@@ -384,7 +384,7 @@
   },
   {
    "name": "Consume Flesh",
-   "role": "leftOut",
+   "role": "accepted",
    "descriptionHash": "074fe3b4100637",
    "actors": [
     "Skaveling"

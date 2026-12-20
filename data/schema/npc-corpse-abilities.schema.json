@@ -55,6 +55,15 @@
           }
         },
         {
+          "type": "object", "required": ["kind", "formula", "effectUuid"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "healAndEffect" },
+            "formula": { "type": "string", "pattern": "^[1-9]\\d?d[1-9]\\d?([+-]\\d+)?$" },
+            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+            "cardNote": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
           "type": "object", "required": ["kind", "effectUuid"], "additionalProperties": false,
           "properties": {
             "kind": { "const": "selfEffect" },

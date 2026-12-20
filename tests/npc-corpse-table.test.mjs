@@ -15,12 +15,13 @@ const sliceItem = (actor) => slice.entries.find((e) => e.actors.includes(actor))
 const asItem = (f, desc = f.item.system.description.value) => ({ type: "action", name: f.name, system: { ...f.item.system, description: { value: desc } } });
 
 describe("the shipped table", () => {
-  it("validates with no problems and holds the seven accepted entries and the two Blood Soak entries (#2088)", () => {
+  it("validates with no problems and holds the seven accepted entries, the two Blood Soak entries (#2088) and the four Consume Flesh texts of #3041", () => {
     expect(problems).toEqual([]);
     expect(entries.map((e) => e.key).sort()).toEqual([
       "augrael-consume-flesh", "consume-living-metal", "consume-organ", "extract-bones", "ghoul-stalker-bb-consume-flesh", "leshy-ghoul-consume-flesh", "zeal-damned-consume-flesh",
       "blood-soak-its", "blood-soak-their", // #2088
       "claim-corpse", // #2301
+      "skaveling-consume-flesh", "kanker-consume-flesh", "ghast-cultist-consume-flesh", "yurgak-consume-flesh", // #3041
     ].sort());
   });
   it("conforms to its JSON schema", () => {
@@ -57,7 +58,8 @@ describe("validateCorpseTable", () => {
 describe("matching real items", () => {
   const accepted = [["Umasi", "consume-organ"], ["Valmar", "consume-organ"], ["Ore Louse", "consume-living-metal"], ["Augrael", "augrael-consume-flesh"],
     ["Leshy Ghoul", "leshy-ghoul-consume-flesh"], ["Dread Leshy Ghoul", "leshy-ghoul-consume-flesh"], ["Ghoul Stalker (BB)", "ghoul-stalker-bb-consume-flesh"],
-    ["Zeal-damned Ghoul", "zeal-damned-consume-flesh"], ["Klacktel", "extract-bones"]];
+    ["Zeal-damned Ghoul", "zeal-damned-consume-flesh"], ["Klacktel", "extract-bones"],
+    ["Skaveling", "skaveling-consume-flesh"], ["Kanker", "kanker-consume-flesh"], ["Ghast Cultist", "ghast-cultist-consume-flesh"], ["Yurgak", "yurgak-consume-flesh"]]; // #3041
   it.each(accepted)("%s matches exactly its entry, a one-word change does not", (actor, key) => {
     const f = sliceItem(actor);
     expect(corpseEntryFor(asItem(f), entries)?.key).toBe(key);
@@ -67,11 +69,11 @@ describe("matching real items", () => {
     const f = sliceItem("Augrael");
     expect(corpseEntryFor({ ...asItem(f), name: "Devour" }, entries)).toBeNull();
   });
-  it("the five left-out items and Soul Feeding have no entry", () => {
+  it("the two left-out items and Soul Feeding have no entry", () => {
     for (const f of slice.entries.filter((x) => x.role === "leftOut" || x.role === "soulFeeding")) expect(corpseEntryFor(asItem(f), entries), f.actors.join()).toBeNull();
   });
-  it("lists the five left-out abilities with reasons, matching real slice items", () => {
-    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => x.name).sort()).toEqual(["Absorb Memories", "Consume Flesh", "Consume Flesh", "Consume Flesh", "Consume Flesh"]);
+  it("lists the two left-out abilities (Leng Ghoul, Canker Cultist) with reasons, matching real slice items (#3041: the other three are modeled)", () => {
+    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => `${x.name}|${x.actor}`).sort()).toEqual(["Absorb Memories|Leng Ghoul", "Consume Flesh|Canker Cultist"]);
     for (const x of LEFT_OUT_CORPSE_ABILITIES) {
       expect(x.reason.length).toBeGreaterThan(10);
       expect(slice.entries.some((f) => f.role === "leftOut" && f.descriptionHash === x.descriptionHash && f.name === x.name), x.actor).toBe(true);
@@ -85,6 +87,12 @@ describe("matching real items", () => {
     expect(byKey("ghoul-stalker-bb-consume-flesh").effect.formula).toBe(heal("Ghoul Stalker (BB)"));
     expect(byKey("zeal-damned-consume-flesh").effect.formula).toBe(heal("Zeal-damned Ghoul"));
     expect(byKey("consume-living-metal").effect.formula).toBe(heal("Ore Louse"));
+    // #3041: the heal of each new entry is the item's own number
+    expect(byKey("kanker-consume-flesh").effect.formula).toBe(heal("Kanker"));
+    expect(byKey("ghast-cultist-consume-flesh").effect.formula).toBe(heal("Ghast Cultist"));
+    expect(byKey("yurgak-consume-flesh").effect.formula).toBe(heal("Yurgak"));
+    // Skaveling: "1d6 plus 1d6 for every 2 levels" at the level-5 Skaveling (the only carrier) is 1 + floor(5 / 2) d6
+    expect(byKey("skaveling-consume-flesh").effect.formula).toBe(`${1 + Math.floor(5 / 2)}d6`);
     expect(byKey("consume-organ").effect.amount).toBe(Number(/\[\[\/r (\d+) /.exec(sliceItem("Umasi").item.system.description.value)[1]));
     expect(byKey("extract-bones").effect.tempHp).toBe(Number(/gaining (\d+) temporary HP/.exec(sliceItem("Klacktel").item.system.description.value)[1]));
   });

@@ -11,7 +11,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
-const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect", "claim"]);
+const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect", "claim", "healAndEffect"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStrList = (v) => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t === "string" && t);
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -21,11 +21,11 @@ const posInt = (v) => Number.isInteger(v) && v > 0;
  * the whole text out. Pinned by hash so the audit test notices a change. */
 export const LEFT_OUT_CORPSE_ABILITIES = Object.freeze([
   { name: "Absorb Memories", actor: "Leng Ghoul", descriptionHash: "190813e91a67c7", reason: "grants an Occultism check to learn a memory the GM chooses; the module cannot apply it" },
-  { name: "Consume Flesh", actor: "Yurgak", descriptionHash: "0ee31894bf3e53", reason: "also reveals secrets held by the flesh at the GM's discretion" },
-  { name: "Consume Flesh", actor: "Canker Cultist", descriptionHash: "0ac47cefd7f718", reason: "offers an alternative: a specially prepared lump of decaying flesh with a different amount" },
-  { name: "Consume Flesh", actor: "Kanker", descriptionHash: "0d02f444ac0f14", reason: "has a location-specific sentence (a trough of gore in area J12)" },
-  { name: "Consume Flesh", actor: "Ghast Cultist", descriptionHash: "0e8bbffdacc871", reason: "has a location-specific sentence (a bowl of maggots in area J1)" },
+  { name: "Consume Flesh", actor: "Canker Cultist", descriptionHash: "0ac47cefd7f718", reason: "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount" },
 ]);
+
+/** INERT STUB (#3041, tests first): the real list lands in Task 4. */
+export const NEVER_OFFERED_REQUIREMENT_ABILITIES = Object.freeze([]);
 
 function corpseProblems(c) {
   const p = [];
@@ -54,6 +54,13 @@ function effectProblems(e) {
     const p = [];
     if (!/^[1-9]\d?d[1-9]\d?([+-]\d+)?$/.test(String(e.heal))) p.push("effect.heal must be a dice formula");
     for (const k of ["fleshyUuid", "skeletalUuid"]) if (!/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e[k]))) p.push(`effect.${k} must be a bestiary-effects uuid`);
+    return p;
+  }
+  if (e.kind === "healAndEffect") { // #3041: a dice heal and a linked timed effect (Yurgak's Consume Flesh)
+    const p = [];
+    if (!/^[1-9]\d?d[1-9]\d?([+-]\d+)?$/.test(String(e.formula))) p.push("effect.formula must be a dice formula");
+    if (!/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
+    if (e.cardNote !== undefined && !(typeof e.cardNote === "string" && e.cardNote)) p.push("effect.cardNote must be a non-empty string");
     return p;
   }
   if (e.kind === "selfEffect") { // #2088: the linked effect only (Blood Soak)
@@ -169,6 +176,9 @@ export function descriptorFromCorpseEntry(entry) {
   } else if (e.kind === "claim") {
     family = "corpseClaim"; // #2301
     params = { formula: e.heal, fleshyUuid: e.fleshyUuid, skeletalUuid: e.skeletalUuid };
+  } else if (e.kind === "healAndEffect") {
+    family = "corpseHealEffect"; // #3041
+    params = { formula: e.formula, effectUuid: e.effectUuid, cardNote: e.cardNote ?? null };
   } else if (e.kind === "selfEffect") {
     family = "corpseSelfEffect"; // #2088
     params = { effectUuid: e.effectUuid };

@@ -205,6 +205,72 @@
       },
       "destroysCorpse": false,
       "reviewer": "#2301 (Corpselight, pf2e 8.7.2): in wisp form and adjacent to a Small or Medium corpse that no corpselight claimed in the past 24 hours (any age, any corpselight; an undead corpse such as a skeleton counts, a construct, elemental, incorporeal or spirit leaves none: the claim time is stamped on the corpse record, not the per-eater consumed list); merges with it (the corpselight takes its cell, the corpse token is hidden, not deleted), regains 3d6 and gains Effect: Claim Corpse - Fleshy (Weakness 5 slashing) or - Skeletal (Weakness 5 bludgeoning) by the corpse's skeleton trait or name. The spec's Fleshy-or-Skeletal rule is the owner-review point. The sunlight prerequisite (Sunlight Powerlessness) is read from the scene's global light only."
+    },
+    {
+      "key": "skaveling-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "074fe3b4100637",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "3d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#3041 (Skaveling, Monster Core 2): adjacent to a creature that died within the last hour; \"1d6 plus 1d6 for every 2 levels\" is 1 + floor(level / 2) d6, 3d6 at its level 5 (the only carrier of this text), fixed here (a level-adjusted copy still heals 3d6, a named limit); once per corpse."
+    },
+    {
+      "key": "kanker-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "0d02f444ac0f14",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "7d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#3041 (Kanker): adjacent to a creature that died within the last hour; 7d6; once per corpse. The adventure-specific sentence (a trough of gore in area J12 to feed on) is a second feeding spot the module cannot represent and never changes the modeled part; recorded as not modeled."
+    },
+    {
+      "key": "ghast-cultist-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "0e8bbffdacc871",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "5d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#3041 (Ghast Cultist): adjacent to a creature that died within the last hour; 5d6; once per corpse. The adventure-specific sentence (a bowl of maggots in area J1) is a second feeding spot the module cannot represent and never changes the modeled part; recorded as not modeled."
+    },
+    {
+      "key": "yurgak-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "0ee31894bf3e53",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "healAndEffect",
+        "formula": "7d6",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.ZZdkqqERUoCHrapf",
+        "cardNote": "She absorbs a portion of the memories the creature held; any secrets the flesh reveals are at the GM's discretion."
+      },
+      "destroysCorpse": false,
+      "reviewer": "#3041 (Yurgak, Blood Lords): adjacent to a creature that died within the last hour; 7d6; once per corpse; and the +1 status bonus to all skill checks for 1 minute is the real bestiary-effects item Effect: Consume Flesh (world time). The memories she absorbs are revealed at the GM's discretion, so they go on the chat card and to the GM as narrative."
     }
   ]
 }
