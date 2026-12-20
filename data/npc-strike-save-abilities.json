@@ -407,6 +407,66 @@
         "cost": 1,
         "descriptionHash": "0d64d0aa03b62d"
       }
+    },
+    {
+      "key": "strike-save|isolating-lash-09fc30",
+      "name": "Isolating Lash",
+      "descriptionHash": "09fc30201c5eb7",
+      "family": "strike",
+      "selfConditions": [
+        {
+          "slug": "off-guard",
+          "durationSeconds": "actorNextTurnStart"
+        }
+      ],
+      "extraDamageDie": true,
+      "save": {
+        "type": "will",
+        "dc": 29,
+        "traits": [
+          "illusion",
+          "occult"
+        ]
+      },
+      "isolate": {
+        "seconds": 24
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "invisible",
+              "durationSeconds": 24
+            }
+          ],
+          "immuneSeconds": 86400
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "invisible",
+              "durationSeconds": 24
+            }
+          ],
+          "immuneSeconds": 86400
+        }
+      },
+      "reviewer": "#2758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/isolating-lash-item.json): a melee Strike with the user Off-Guard until the start of its next turn (hit or miss); on a hit one more damage die of the Strike's own size and type (doubled on a critical hit) and a Will DC 29 save; on a failure Invisible for 4 rounds (24 seconds) and imperceptible to its allies and they to it (the detection matrix, scripts/isolating-lash.mjs); the creature is immune to Isolating Lash for 24 hours whatever the outcome. Carried by: Soul Skelm, Transformed Bremix.",
+      "fixture": {
+        "name": "Isolating Lash",
+        "cost": 2,
+        "descriptionHash": "09fc30201c5eb7"
+      }
     }
   ]
 }
