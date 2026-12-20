@@ -1,8 +1,8 @@
 {
-  "offeredCount": 224,
-  "notOfferedCount": 487,
+  "offeredCount": 228,
+  "notOfferedCount": 483,
   "familyCounts": {
-    "allyEffectArea": 20,
+    "allyEffectArea": 24,
     "allyEffectSingle": 21,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 70
+    "unmodeledTarget": 66
   },
   "remainder": {
     "ranked": [
@@ -176,13 +176,6 @@
         "creatureCount": 3,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "Prepare Fangs",
-        "creatureCount": 3,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Profane Gift",
@@ -784,7 +777,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
+        "ticket": 3094
       },
       {
         "ability": "Cloak of Subversion",
@@ -2007,13 +2000,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Stay in the Fight!",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
-      },
-      {
         "ability": "Stolen Scream",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2286,7 +2272,7 @@
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
     "Cite Precedent": 1761,
-    "Cleansing Earth": 1758,
+    "Cleansing Earth": 3094,
     "Close Ranks": 1747,
     "Commanding Draw": {
       "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
@@ -2399,7 +2385,6 @@
     },
     "Pilgrim's Ward": 1759,
     "Pinpoint Weakness": 1760,
-    "Prepare Fangs": 1758,
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
     },
@@ -2463,7 +2448,6 @@
     },
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
-    "Stay in the Fight!": 1758,
     "Subsume": 1685,
     "Suck Blood": 2799,
     "Suck Innards": 1684,
@@ -6413,10 +6397,8 @@
     {
       "creature": "Standard Bearer",
       "ability": "Stay in the Fight!",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies on the scene (earshot not measured) (): effect"
     },
     {
       "creature": "Subaquatic Marauder",
@@ -6651,26 +6633,20 @@
     {
       "creature": "Aspis Enforcer",
       "ability": "Prepare Fangs",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Aspis Oppressor",
       "ability": "Prepare Fangs",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Aspis Usurper",
       "ability": "Prepare Fangs",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Debased Relic",

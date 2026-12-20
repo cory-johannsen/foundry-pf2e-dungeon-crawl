@@ -72,10 +72,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Bark Orders",
     "Song of the Skies",
     "Recount Epic",
-    "Stay in the Fight!",
-    "Cleansing Earth",
     "Living Shields",
-    "Prepare Fangs",
     "Body Shield",
   ]) }),
   B: Object.freeze({ owner: 1759, abilities: Object.freeze([
@@ -139,6 +136,9 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     // #2270: Commanding Shout is modeled (the ally-area table: scene range, notDeafened filter); its abilityTickets echo goes with the golden.
     "Chant of Dominance",
   ]) }),
+  // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
+  // Cleansing Earth is left out (its terrain half needs #2740's zones) and owned by its own ticket.
+  K: Object.freeze({ owner: 3094, abilities: Object.freeze(["Cleansing Earth"]) }),
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
