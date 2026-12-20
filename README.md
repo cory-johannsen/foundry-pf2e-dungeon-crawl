@@ -9,7 +9,7 @@ GM-less-capable combat AI, driven by a swappable generator interface.
 Install by manifest URL in Foundry:
 
 ```
-https://raw.githubusercontent.com/cory-johannsen/foundry-pf2e-dungeon-crawl/main/module.json
+https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/releases/latest/download/module.json
 ```
 
 Requires the `pf2e` system (minimum v6.0.0), Foundry v14, and the

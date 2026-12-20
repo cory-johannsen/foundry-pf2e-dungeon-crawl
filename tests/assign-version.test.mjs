@@ -107,3 +107,16 @@ describe("highestLabel (#3139)", () => {
     expect(highestLabel(undefined)).toBeNull();
   });
 });
+
+// #3149: the manifest URL points at the latest release asset; the release commit rewrites only `version` and `download`.
+describe("applyVersion leaves the manifest line alone (#3149)", () => {
+  const MANIFEST = "https://github.com/o/r/releases/latest/download/module.json";
+  const text = `{\n  "id": "m",\n  "version": "0.1.0",\n  "manifest": "${MANIFEST}",\n  "download": "https://github.com/o/r/releases/download/v0.1.0/module.zip"\n}\n`;
+  it("rewrites version and download only", () => {
+    const out = applyVersion(text, "0.1.1", "v");
+    expect(out).toContain(`  "manifest": "${MANIFEST}",\n`);
+    expect(out).toContain('"version": "0.1.1"');
+    expect(out).toContain("releases/download/v0.1.1/module.zip");
+    expect(out.split("\n").filter((l, i) => l !== text.split("\n")[i])).toHaveLength(2);
+  });
+});

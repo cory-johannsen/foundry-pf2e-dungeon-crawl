@@ -37,7 +37,7 @@ describe("module manifests (#1992)", () => {
   it("each download is the version-specific release asset, never latest", () => {
     expect(code.download).toBe(`${REPO}/releases/download/v${code.version}/module.zip`);
     expect(art.download).toBe(`${REPO}/releases/download/art-v${art.version}/module.zip`);
-    expect(code.manifest).toBe(`${RAW}/module.json`);
+    expect(code.manifest).toBe(`${REPO}/releases/latest/download/module.json`); // #3149: moves only when a release is published
     expect(code.download).not.toContain("latest");
     expect(art.download).not.toContain("latest");
   });

@@ -107,13 +107,17 @@ jobs:
           ART_VERSION: ${{ steps.check.outputs.version }}
         run: |
           gh release create "art-v${ART_VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
-            --target "$HEAD_SHA" --title "Creature art ${ART_VERSION}" \
+            --latest=false --target "$HEAD_SHA" --title "Creature art ${ART_VERSION}" \
             --notes "Art module release. Install alongside the code module."
 
   code:
     needs: [assign-version, art]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    # #3149: a job-level block replaces the workflow-level one, so contents: write is repeated for the release itself.
+    permissions:
+      contents: write
+      statuses: write
     env:
       HEAD_SHA: ${{ needs.assign-version.outputs.head }}
     steps:
@@ -140,6 +144,56 @@ jobs:
         env:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
-            --target "$HEAD_SHA" --title "v${VERSION}" \
+          # #3149: module.json (the file at the zip root) is a second asset, and this is the latest release, so
+          # the latest-release module.json asset (the manifest URL) moves only when a release is published.
+          gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" "module.json#module.json" \
+            --latest --target "$HEAD_SHA" --title "v${VERSION}" \
             --notes "Code module release. Requires the pf2e-dungeon-crawl-art module."
+      # #3149: the completion signal a verifier reads (commit status `release` on the chore(release) commit). It runs whether the
+      # release was created now or already existed.
+      - name: Post the release status (success)
+        if: success()
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=success -f context=release -f description="v${VERSION} published"
+      - name: Post the release status (failure)
+        if: failure()
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=failure -f context=release -f description="the release failed: see the run" || true
+
+  # #3149: workflow_dispatch only. Proves the code release's commands with a DRAFT: both assets upload, releases/latest does not move,
+  # and the draft and its tag are deleted. Publishes nothing, never touches main and uses no repository secret.
+  manifest-dry-run:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_TAG: dry-run-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Package the code module
+        run: node tools/package-module.mjs code "$RUNNER_TEMP/module.zip"
+      - name: Create a draft release with both assets
+        run: |
+          BEFORE=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "latest before: $BEFORE"
+          echo "BEFORE=$BEFORE" >> "$GITHUB_ENV"
+          gh release create "$DRY_TAG" "$RUNNER_TEMP/module.zip#module.zip" "module.json#module.json" \
+            --draft --latest=false --target "$GITHUB_SHA" --title "$DRY_TAG" --notes "Manifest dry run: deleted by the same run."
+      - name: Prove the latest pointer did not move and both assets are there
+        run: |
+          AFTER=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "latest after: $AFTER"
+          test "$AFTER" = "$BEFORE"
+          ASSETS=$(gh release view "$DRY_TAG" --json assets --jq '[.assets[].name] | sort | join(",")')
+          echo "draft assets: $ASSETS"
+          test "$ASSETS" = "module.json,module.zip"
+      - name: Delete the draft and its tag
+        if: always()
+        run: gh release delete "dry-run-${{ github.run_id }}" --yes --cleanup-tag || true
