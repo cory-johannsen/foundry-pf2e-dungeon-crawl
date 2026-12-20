@@ -6,6 +6,8 @@
  * not unarmed, as in the system) -- the one with the highest `totalModifier`. A strike is `{ type: "strike", totalModifier, modifiers[],
  * weaponTraits[{ name }], item, variants[] }`. Imports nothing, so area-move.mjs can use it.
  */
+import { withDialogsSuppressed } from "./trap-combat.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
@@ -59,7 +61,9 @@ export async function rollUnarmedEscape(combatant, dc, modifiers = []) {
     const best = bestUnarmedStrike(combatant?.actor);
     const variant = best?.action?.variants?.[0];
     if (typeof variant?.roll !== "function") return null;
-    const roll = await variant.roll({ createMessage: true, ...(modifiers.length ? { modifiers } : {}) });
+    // #3198: a strike variant's roll() does not reliably forward skipDialog (ITEM-8), so the user's dialog flags are also switched off for the roll.
+    const rollIt = () => variant.roll({ createMessage: true, skipDialog: true, ...(modifiers.length ? { modifiers } : {}) });
+    const roll = typeof globalThis.game?.user?.update === "function" ? await withDialogsSuppressed(rollIt) : await rollIt();
     return degreeOf(roll, dc);
   } catch (err) {
     console.error(`${MODULE_ID} | #2968: the unarmed Escape roll failed:`, err?.message ?? err);

@@ -184,7 +184,7 @@ describe.each([["npc"], ["character"]])("a %s with an unarmed Strike rolls it fo
     actor.system.actions = [claw];
     await choose(s, 3);
     expect(variantRoll, "the unarmed Strike is rolled").toHaveBeenCalledTimes(1);
-    expect(variantRoll.mock.calls[0][0]).toEqual({ createMessage: true });
+    expect(variantRoll.mock.calls[0][0]).toEqual({ createMessage: true, skipDialog: true });
     expect(actor.skills.athletics.roll).not.toHaveBeenCalled();
     expect([...actor.conditions], "30 vs DC 22 frees it").toEqual([]);
   });
