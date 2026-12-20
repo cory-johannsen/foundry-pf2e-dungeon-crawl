@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "key": "natural-invisibility|poltergeist-183696",
+      "name": "Natural Invisibility",
+      "descriptionHash": "18369608a8a039",
+      "frightenHashes": [
+        "00beca5b0e1072",
+        "04ef373f2f8b4e",
+        "10390c5045d674",
+        "17afd51d7381ae"
+      ],
+      "heldBy": [
+        "Pathfinder Sentinel",
+        "Saggorak Poltergeist",
+        "Erissa",
+        "Poltergeist",
+        "Poltergeist (Holy Hand)",
+        "Watchtower Poltergeist"
+      ],
+      "reviewer": "#2874 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/natural-invisibility-items.json): \"A poltergeist is naturally Invisible. It becomes visible only when it uses Frighten.\" The module adds the native Invisible condition when a carrier joins a combat and removes it when one of the four reviewed Frighten texts is used; Frighten's own text returns it at the start of the poltergeist's next turn. Other creatures' Natural Invisibility texts hash differently and are not matched.",
+      "fixture": {
+        "name": "Natural Invisibility",
+        "descriptionHash": "18369608a8a039"
+      }
+    }
+  ]
+}
