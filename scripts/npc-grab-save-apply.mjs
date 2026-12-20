@@ -13,6 +13,9 @@ import { GNAW_ABILITY } from "./npc-gnaw.mjs"; // #2730
 import { applyGnaw } from "./npc-gnaw-apply.mjs"; // #2730
 import { HELD_HEAL_ABILITY } from "./npc-held-heal.mjs"; // #3041
 import { applyHeldHeal } from "./npc-held-heal-apply.mjs"; // #3041
+import { DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY } from "./curse-abilities.mjs"; // #2763
+import { applyDeathGripCurse } from "./death-curse.mjs"; // #2763
+import { applyDevourLife } from "./wasting-curse.mjs"; // #2763
 import { FOLLOWUP_ABILITY, applyLastStrikeFollowup } from "./last-strike-followups.mjs"; // #2792, #2794, #2795
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -42,6 +45,8 @@ export async function applyGrabSave(ctx, deps) {
   if (ctx.entry?.ability === REFLECTION_ABILITY) return applyMortalReflection(ctx, deps); // #2372
   if (ctx.entry?.ability === GNAW_ABILITY) return applyGnaw(ctx, deps); // #2730
   if (ctx.entry?.ability === HELD_HEAL_ABILITY) return applyHeldHeal(ctx, deps); // #3041
+  if (ctx.entry?.ability === DEATH_GRIP_ABILITY) return applyDeathGripCurse(ctx, deps); // #2763
+  if (ctx.entry?.ability === DEVOUR_LIFE_ABILITY) return applyDevourLife(ctx, deps); // #2763
   if (ctx.entry?.ability === FOLLOWUP_ABILITY) return applyLastStrikeFollowup(ctx, deps); // #2792, #2794, #2795
   const { combatant, item, entry, target } = ctx;
   const victim = nameOf(target);

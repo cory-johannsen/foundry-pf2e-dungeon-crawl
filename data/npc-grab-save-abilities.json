@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR. #2738 adds the eight attached drains (requires attachedTo: Blood Drain, Drain Water, Drain Fat). #3041 adds the Demom's There, There (heldHeal).",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection, #2382 the Omox's Smother), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR. #2738 adds the eight attached drains (requires attachedTo: Blood Drain, Drain Water, Drain Fat). #3041 adds the Demom's There, There (heldHeal). #2763 adds the Unrisen family's Death Grip and the Baykok's Devour Life (deathGrip, devourLife).",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -1325,6 +1325,107 @@
       "fixture": {
         "name": "Mend Soul",
         "descriptionHash": "1aabff68a0b83b"
+      }
+    },
+    {
+      "key": "grab-save|death-grip-1662627e",
+      "ability": "deathGrip",
+      "name": "Death Grip",
+      "descriptionHash": "1662627e78da5c",
+      "requires": "livingHeldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 30,
+      "doomed": 1,
+      "halves": [
+        "healing",
+        "vitality"
+      ],
+      "limitations": [
+        "Offered only against a living creature the user holds Grabbed or Restrained (the live grab record); a creature immune to curses, or whose immunities cannot be read, is not offered it (#2763).",
+        "No degree split in the text: a failure and a critical failure both apply Doomed 1 and the curse; a success and a critical success nothing. Doomed does not stack: a creature already Doomed 2 stays Doomed 2 and is still cursed; one that cannot take Doomed is not cursed.",
+        "The healing halving lives in cursed-healing.mjs (an applyDamage wrapper reading the card's item traits); a heal whose traits cannot be read (the module's own heals pass no item) is NOT halved and the GM is told. Raising the dead as an unrisen is a GM note, not modelled."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 item (tests/fixtures/curse-abilities-slice.json): 1 action, curse and occult, \"Requirements The unrisen has a living creature Grabbed or Restrained\"; Fortitude DC 30 or Doomed 1; \"regains only half as many HP from effects with both the healing and vitality traits\"; ends when doomed is 0. Carried by: Unrisen (Monster Core 2).",
+      "fixture": {
+        "name": "Death Grip",
+        "descriptionHash": "1662627e78da5c"
+      }
+    },
+    {
+      "key": "grab-save|death-grip-1fd2ab59",
+      "ability": "deathGrip",
+      "name": "Death Grip",
+      "descriptionHash": "1fd2ab59393cae",
+      "requires": "livingHeldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 32,
+      "doomed": 1,
+      "halves": [
+        "healing",
+        "vitality"
+      ],
+      "limitations": [
+        "Offered only against a living creature the user holds Grabbed or Restrained (the live grab record); a creature immune to curses, or whose immunities cannot be read, is not offered it (#2763).",
+        "No degree split in the text: a failure and a critical failure both apply Doomed 1 and the curse; a success and a critical success nothing. Doomed does not stack: a creature already Doomed 2 stays Doomed 2 and is still cursed; one that cannot take Doomed is not cursed.",
+        "The healing halving lives in cursed-healing.mjs (an applyDamage wrapper reading the card's item traits); a heal whose traits cannot be read (the module's own heals pass no item) is NOT halved and the GM is told. Raising the dead as an unrisen is a GM note, not modelled."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 item: the Unrisen's text at Fortitude DC 32. Carried by: The Mistake (Bastion of Blasphemies).",
+      "fixture": {
+        "name": "Death Grip",
+        "descriptionHash": "1fd2ab59393cae"
+      }
+    },
+    {
+      "key": "grab-save|death-grip-02e270c4",
+      "ability": "deathGrip",
+      "name": "Death Grip",
+      "descriptionHash": "02e270c40eaf87",
+      "requires": "livingHeldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 40,
+      "doomed": 1,
+      "halves": [
+        "vitality"
+      ],
+      "limitations": [
+        "Offered only against a living creature the user holds Grabbed or Restrained (the live grab record); a creature immune to curses, or whose immunities cannot be read, is not offered it (#2763).",
+        "No degree split in the text: a failure and a critical failure both apply Doomed 1 and the curse; a success and a critical success nothing. Doomed does not stack: a creature already Doomed 2 stays Doomed 2 and is still cursed; one that cannot take Doomed is not cursed.",
+        "The healing halving lives in cursed-healing.mjs (an applyDamage wrapper reading the card's item traits); a heal whose traits cannot be read (the module's own heals pass no item) is NOT halved and the GM is told. Raising the dead as an unrisen is a GM note, not modelled."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 item: Fortitude DC 40 or Doomed 1; \"regains only half as many HP from vitality healing effects\" (read as: a heal carrying the vitality trait; the plan's reading). Carried by: Unrisen Slithermaw (Spore War).",
+      "fixture": {
+        "name": "Death Grip",
+        "descriptionHash": "02e270c40eaf87"
+      }
+    },
+    {
+      "key": "grab-save|devour-life-00e9d439",
+      "ability": "devourLife",
+      "name": "Devour Life",
+      "descriptionHash": "00e9d439e2dded",
+      "requires": "helplessHumanoidAdjacent",
+      "save": "fortitude",
+      "dc": 26,
+      "drained": 1,
+      "userTempHp": {
+        "amount": 20,
+        "seconds": 3600
+      },
+      "wasting": {
+        "name": "Wasting Curse",
+        "passiveHash": "1e29151aa537cc",
+        "dc": 26,
+        "killAt": 5
+      },
+      "limitations": [
+        "Offered only against an adjacent living humanoid that is Paralyzed, Restrained or Unconscious, by a baykok that carries the pinned Wasting Curse text (#2763); a creature immune to curses, or whose immunities cannot be read, is not offered it.",
+        "\"It becomes Drained 1\": Drained does not stack, so a creature already Drained 2 stays Drained 2; only the full-night's-rest saves (curse-hooks.mjs) raise it. 20 temporary HP only if the target was not already under this baykok's curse, the larger of the existing and 20, ending after 1 hour of world time.",
+        "The rest save runs only from pf2e's own restForTheNight hook on the active GM's client (the system fires it for characters only); an AI character rolls, a player character's save is a GM whisper with the numbers."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 items: Devour Life (1 action, curse and occult, DC 26, 20 temporary Hit Points for 1 hour) and Wasting Curse (passiveHash 1e29151aa537cc: Drained 1, a full night's rest Fortitude DC 26 or Drained increases, dies at drained 5). Carried by: Baykok (Bestiary 3).",
+      "fixture": {
+        "name": "Devour Life",
+        "descriptionHash": "00e9d439e2dded"
       }
     }
   ]

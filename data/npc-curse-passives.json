@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "note": "#2763: reviewed passive texts of the curse abilities, pinned to each item's text by descriptionHash (a changed text drops its entry): Opkherab's Death Grip (fired from the grab record) and the Baykok's Wasting Curse (the text Devour Life's grab-save entry also pins by wasting.passiveHash). Edit by hand only through a reviewed PR.",
+  "entries": [
+    {
+      "key": "curse-passive|opkherab-death-grip",
+      "kind": "opkherabGrab",
+      "name": "Death Grip",
+      "descriptionHash": "0e77c524ccf4f0",
+      "dc": 17,
+      "tempHp": 3,
+      "drained": { "start": 1, "max": 4 },
+      "traits": ["death", "occult"],
+      "limitations": [
+        "Fires from the grab record (every Grab, a re-grab included) on the active GM's client; the 3 temporary Hit Points are the larger of the existing and 3.",
+        "A creature that is not living starts nothing; a creature immune to death effects (read by type, as pf2e reads it) takes no Drained but Opkherab still gains the temporary Hit Points."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 item (tests/fixtures/curse-abilities-slice.json): passive, death and occult; \"When Opkherab Grabs a living creature, including a Grab to extend the effect on a grabbed creature, he gains 3 temporary Hit Points, and the creature must succeed at a Fortitude DC 17 save or become Drained 1. This increases the value of the creature's drained condition by 1, to a maximum of drained 4.\" Carried by: Opkherab (Blood Lords).",
+      "fixture": { "name": "Death Grip", "descriptionHash": "0e77c524ccf4f0" }
+    },
+    {
+      "key": "curse-passive|baykok-wasting-curse",
+      "kind": "wastingCurse",
+      "name": "Wasting Curse",
+      "descriptionHash": "1e29151aa537cc",
+      "dc": 26,
+      "killAt": 5,
+      "limitations": [
+        "Run by curse-hooks.mjs on pf2e's restForTheNight hook (characters only, on the active GM's client): an AI character rolls, a player character's save is a GM whisper."
+      ],
+      "reviewer": "#2763, read against the real pf2e 8.7.2 item: passive, curse and occult; \"If a target fails its save against Devour Life, it becomes Drained 1. Each time the target gets a full night's rest, it must succeed at a Fortitude save (DC 26) or its drained value increases rather than decreasing. The curse ends if the creature recovers from the drained condition, but if the creature would reach drained 5 from this effect, it dies.\" Carried by: Baykok (Bestiary 3). Devour Life's entry pins the same text by wasting.passiveHash.",
+      "fixture": { "name": "Wasting Curse", "descriptionHash": "1e29151aa537cc" }
+    }
+  ]
+}

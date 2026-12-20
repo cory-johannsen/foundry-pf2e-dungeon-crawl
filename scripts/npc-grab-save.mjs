@@ -13,10 +13,11 @@ import { HELD_HEAL_ABILITY, heldHealProblems, heldHealMatches, heldHealTargets, 
 import { hasQuickenedBy } from "./quickened-minute.mjs"; // #2739
 import { FOLLOWUP_ABILITY, followupProblems, followupMatches, followupTargets, describeFollowupOffer } from "./last-strike-followups.mjs"; // #2792, #2794, #2795
 import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTargets, describeReflectionOffer } from "./mortal-reflection.mjs"; // #2372
+import { DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY, CURSE_ABILITIES, curseProblems, curseMatches, curseTargets, describeCurseOffer } from "./curse-abilities.mjs"; // #2763
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY, DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY]);
 export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
@@ -42,6 +43,7 @@ function entryProblems(e) {
   if (e.ability === GRASP_ABILITY) return graspProblems(e); // #2371
   if (e.ability === GNAW_ABILITY) return gnawProblems(e); // #2730
   if (e.ability === HELD_HEAL_ABILITY) return heldHealProblems(e); // #3041
+  if (CURSE_ABILITIES.includes(e.ability)) return curseProblems(e); // #2763
   if (e.ability === FOLLOWUP_ABILITY) return followupProblems(e); // #2792, #2794, #2795
   if (e.ability === REFLECTION_ABILITY) return reflectionProblems(e); // #2372
   if (VARIANT_ABILITIES.includes(e.ability)) return variantProblems(e); // #2369
@@ -250,6 +252,7 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (entry.ability === GRASP_ABILITY) return graspMatches(item, entry) ? entry : null; // #2371
   if (entry.ability === GNAW_ABILITY) return gnawMatches(item, entry) ? entry : null; // #2730
   if (entry.ability === HELD_HEAL_ABILITY) return heldHealMatches(item, entry) ? entry : null; // #3041
+  if (CURSE_ABILITIES.includes(entry.ability)) return curseMatches(item, entry) ? entry : null; // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return followupMatches(item, entry) ? entry : null; // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionMatches(item, entry) ? entry : null; // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantMatches(item, entry) ? entry : null; // #2369
@@ -287,6 +290,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (entry.ability === GRASP_ABILITY) return graspTargets({ combatant, entry, pool, deps }); // #2371
   if (entry.ability === GNAW_ABILITY) return gnawTargets({ combatant, entry, pool, deps }); // #2730
   if (entry.ability === HELD_HEAL_ABILITY) return heldHealTargets({ combatant, entry, pool, deps }); // #3041
+  if (CURSE_ABILITIES.includes(entry.ability)) return curseTargets({ combatant, entry, pool, deps }); // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return followupTargets({ combatant, entry, pool, deps }); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionTargets({ combatant, entry, pool, deps }); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantTargets({ combatant, entry, pool, deps }); // #2369
@@ -348,6 +352,7 @@ export function describeGrabSaveOffer(entry, targetName) {
   if (entry.ability === GRASP_ABILITY) return describeGraspOffer(entry, targetName); // #2371
   if (entry.ability === GNAW_ABILITY) return describeGnawOffer(entry, targetName); // #2730
   if (entry.ability === HELD_HEAL_ABILITY) return describeHeldHealOffer(entry, targetName); // #3041
+  if (CURSE_ABILITIES.includes(entry.ability)) return describeCurseOffer(entry, targetName); // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return describeFollowupOffer(entry, targetName); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return describeReflectionOffer(entry, targetName); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return describeVariantOffer(entry, targetName); // #2369
