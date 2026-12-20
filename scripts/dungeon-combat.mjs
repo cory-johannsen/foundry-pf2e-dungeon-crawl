@@ -126,6 +126,7 @@ import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
 import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
+import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -10352,7 +10353,7 @@ function strikeSaveCore() {
     worldTime: globalThis.game?.time?.worldTime ?? 0, doubleOnCrit,
     DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0], applyDefeat: applyDefeatIfReducedToZero,
     flyAfter: npcFlyAfterStrike, creatureLog: (c, who) => getCreatureLog(c, who.id),
-    alliesOf: (c, who) => isolationAlliesOf(c, who, sameSideAs), isolate: isolateFromAllies, // #2758
+    alliesOf: (c, who) => isolationAlliesOf(c, who, sameSideAs), isolate: isolateFromAllies, teleportAdjacent: teleportAdjacentLive, // #2758
   };
 }
 

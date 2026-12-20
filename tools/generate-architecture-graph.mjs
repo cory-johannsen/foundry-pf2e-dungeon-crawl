@@ -262,6 +262,8 @@ const GROUPS = [
         "scripts/npc-strike-save.mjs", // #2379
         "scripts/npc-strike-save-execute.mjs", // #2379
         "scripts/isolating-lash.mjs", // #2758
+        "scripts/shadow-chain.mjs", // #2758
+        "scripts/shadow-chain-runtime.mjs", // #2758
         "scripts/npc-move-save.mjs", // #2380
         "scripts/npc-move-save-execute.mjs", // #2380
         "scripts/npc-optional-end-strike.mjs", // #2809

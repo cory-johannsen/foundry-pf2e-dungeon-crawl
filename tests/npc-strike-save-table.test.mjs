@@ -39,14 +39,14 @@ describe("the slice of real pf2e 8.7.2 items", () => {
 });
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator, and holds the ten entries", () => {
+  it("validates against its JSON schema and the runtime validator, and holds the twelve entries", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(10);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(10);
+    expect(entries).toHaveLength(12);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(12);
     // #2758: Isolating Lash's carriers are not in this slice; tests/npc-isolating-lash.test.mjs pins it against its own real item text.
-    const ELSEWHERE = ["09fc30201c5eb7"];
+    const ELSEWHERE = ["09fc30201c5eb7", "01b7d160c39afe", "1e3e6fd7406f55"];
     expect(entries.map((e) => e.descriptionHash).filter((h) => !ELSEWHERE.includes(h)).sort()).toEqual(Object.keys(EXPECT).sort());
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, cost: expect.any(Number), descriptionHash: e.descriptionHash });
   });
@@ -174,17 +174,17 @@ describe("loadStrikeSaveTable", () => {
   it("fetches the shipped file once, validates it and caches the entries", async () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => raw }));
     expect(getStrikeSaveTable()).toEqual([]);
-    expect(await loadStrikeSaveTable()).toHaveLength(10);
-    expect(await loadStrikeSaveTable()).toHaveLength(10);
+    expect(await loadStrikeSaveTable()).toHaveLength(12);
+    expect(await loadStrikeSaveTable()).toHaveLength(12);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/npc-strike-save-abilities.json");
-    expect(getStrikeSaveTable()).toHaveLength(10);
+    expect(getStrikeSaveTable()).toHaveLength(12);
   });
   it("a failed fetch logs, yields no entries and is not cached", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     expect(await loadStrikeSaveTable()).toEqual([]);
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => raw }));
-    expect(await loadStrikeSaveTable()).toHaveLength(10);
+    expect(await loadStrikeSaveTable()).toHaveLength(12);
   });
 });
