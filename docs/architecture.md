@@ -1752,6 +1752,7 @@ graph LR
     scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
+    scripts_false_foe_mjs["false-foe.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
     scripts_fated_duel_guards_mjs["fated-duel-guards.mjs"]
     scripts_fated_duel_hooks_mjs["fated-duel-hooks.mjs"]
@@ -2001,6 +2002,7 @@ graph LR
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
     scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
+    scripts_sound_mimicry_mjs["sound-mimicry.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
     scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
@@ -2420,6 +2422,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_combat_leaves_3_mjs --> scripts_sound_mimicry_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ended_by_mjs
   scripts_combat_leaves_3_mjs --> scripts_suspend_soul_mjs
   scripts_combat_leaves_3_mjs --> scripts_light_of_avarice_mjs
@@ -3165,6 +3168,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
   scripts_dungeon_combat_mjs --> scripts_ally_reaction_grants_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_dungeon_combat_mjs --> scripts_sound_mimicry_mjs
+  scripts_dungeon_combat_mjs --> scripts_false_foe_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_ended_by_gm_card_mjs
@@ -3346,6 +3351,8 @@ graph LR
   scripts_exit_stage_core_mjs --> scripts_change_characters_mjs
   scripts_exit_stage_mjs --> scripts_npc_prose_table_mjs
   scripts_exit_stage_mjs --> scripts_change_characters_logic_mjs
+  scripts_false_foe_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_false_foe_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_fated_duel_feat_mjs --> scripts_fated_duel_mjs
   scripts_fated_duel_feat_mjs --> scripts_mythic_points_mjs
   scripts_fated_duel_feat_mjs --> scripts_combat_primitives_mjs
@@ -3761,6 +3768,7 @@ graph LR
   scripts_npc_ability_gates_mjs --> scripts_npc_powerful_dive_mjs
   scripts_npc_ability_gates_mjs --> scripts_blindheim_light_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_npc_ability_gates_mjs --> scripts_sound_mimicry_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_ended_by_mjs
   scripts_npc_ability_gates_mjs --> scripts_light_of_avarice_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_prose_table_mjs
@@ -4145,6 +4153,9 @@ graph LR
   scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs
   scripts_smothering_grasp_mjs --> scripts_npc_drain_variants_mjs
   scripts_smothering_grasp_mjs --> scripts_condition_uuid_mjs
+  scripts_sound_mimicry_mjs --> scripts_npc_prose_table_mjs
+  scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
+  scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
