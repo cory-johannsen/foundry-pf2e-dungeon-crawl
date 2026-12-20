@@ -1874,6 +1874,7 @@ graph LR
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
     scripts_mundane_item_restore_mjs["mundane-item-restore.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
+    scripts_natural_invisibility_mjs["natural-invisibility.mjs"]
     scripts_no_cause_for_alarm_mjs["no-cause-for-alarm.mjs"]
     scripts_npc_ability_gates_mjs["npc-ability-gates.mjs"]
     scripts_npc_ability_immunity_record_mjs["npc-ability-immunity-record.mjs"]
@@ -2985,6 +2986,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_shadow_chain_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_hat_toss_mjs
+  scripts_dungeon_combat_mjs --> scripts_natural_invisibility_mjs
   scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_turn_mjs
@@ -3703,6 +3705,7 @@ graph LR
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
+  scripts_module_mjs --> scripts_natural_invisibility_mjs
   scripts_module_mjs --> scripts_isolating_lash_mjs
   scripts_module_mjs --> scripts_controlled_creature_mjs
   scripts_module_mjs --> scripts_suspend_soul_mjs
@@ -3803,6 +3806,7 @@ graph LR
   scripts_mount_mjs --> scripts_npc_summon_mjs
   scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
   scripts_mundane_item_restore_mjs --> scripts_arcane_consumption_item_mjs
+  scripts_natural_invisibility_mjs --> scripts_npc_prose_table_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_npc_prose_table_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_npc_reactions_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_combat_leaves_mjs
