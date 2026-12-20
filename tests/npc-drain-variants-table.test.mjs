@@ -109,6 +109,8 @@ describe("the five entries match their real pf2e 8.7.2 items through the real ma
   });
 });
 
+const ANOPHILEX_DRAIN_BLOOD_HASH = "051f09d7bd1bcf";
+
 describe("one owner per ability: no hash is in two tables", () => {
   it("none of the five is in BLOOD_DRAIN_LEFT_OUT, in the drain table's LEFT_OUT row or in any other data table", () => {
     const hashes = Object.values(HASHES);
@@ -116,7 +118,11 @@ describe("one owner per ability: no hash is in two tables", () => {
     for (const f of readdirSync(new URL("../data/", import.meta.url))) {
       if (!f.endsWith(".json") || f === "npc-grab-save-abilities.json") continue;
       const text = readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8");
-      for (const h of hashes) expect(text.includes(h), `${f} also carries ${h}`).toBe(false);
+      for (const h of hashes) {
+        // #2790: strike-target-riders.json pins ONLY the Anophilex's Drain Blood hash, to tell the AI a bleeding target is worth the jaws Strike; it executes nothing (the one executor stays this table's entry). Every other hash is still checked against it.
+        if (f === "strike-target-riders.json" && h === ANOPHILEX_DRAIN_BLOOD_HASH) continue;
+        expect(text.includes(h), `${f} also carries ${h}`).toBe(false);
+      }
     }
     for (const h of hashes) expect(raw.entries.filter((e) => e.descriptionHash === h).length, h).toBe(1);
   });

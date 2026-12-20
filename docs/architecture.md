@@ -475,6 +475,11 @@ module, and `hear-and-understand.mjs`'s `restrictedQuickenedSource`, #2370) runs
 `drain-blood-rider.mjs` (imports `npc-grab-save.mjs`, `npc-drain-variants.mjs` and `hear-and-understand.mjs`) runs after its jaws
 Strike hits a bleeding creature, from the two rider call sites in `dungeon-combat.mjs`, and `dungeon-strike-riders.mjs` no longer posts
 the GM reminder for it.
+#2790 adds `strike-target-riders.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`; never imports `dungeon-combat.mjs`) and the reviewed table
+`data/strike-target-riders.json`: a jaws (Anophilex Drain Blood) or fangs (Ileosa's Shell Blood Feast) Strike against a creature taking persistent bleed
+damage gets the row's note in its summary and `preferred: true`. `agent-candidates.mjs` imports `riderMatches` and `riderNote` (`buildStrikeCandidates`
+takes `riders`, `buildCandidateList` passes them through); `dungeon-combat.mjs` loads the table, adds `conditionFacts` (`conditionFactsOf`) to each
+opponent view and passes `riderFor(combatant.actor)`. The decision providers see only each candidate's `summary`, so the note is what the model reads.
 #2371 adds the Omox Slime Pool's Smothering Grasp to the same table (`ability: "smotheringGrasp"`, `blinded` and `holdBreath` objects):
 `smothering-grasp.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher and `condition-uuid.mjs`) holds its validator, matcher, offer rule,
 offer text, the Blinded effect source and `applySmotheringGrasp`, and `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it in one
@@ -1844,6 +1849,7 @@ graph LR
     scripts_strategic_assessment_mjs["strategic-assessment.mjs"]
     scripts_strike_damage_mjs["strike-damage.mjs"]
     scripts_strike_equipment_riders_mjs["strike-equipment-riders.mjs"]
+    scripts_strike_target_riders_mjs["strike-target-riders.mjs"]
     scripts_stunning_blows_mjs["stunning-blows.mjs"]
     scripts_submerged_regions_mjs["submerged-regions.mjs"]
     scripts_summon_derive_mjs["summon-derive.mjs"]
@@ -2011,6 +2017,7 @@ graph LR
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
+  scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
@@ -2688,6 +2695,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
@@ -3816,6 +3824,7 @@ graph LR
   scripts_strike_equipment_riders_mjs --> scripts_combat_primitives_mjs
   scripts_strike_equipment_riders_mjs --> scripts_rust_ability_mjs
   scripts_strike_equipment_riders_mjs --> scripts_iwr_adjustments_mjs
+  scripts_strike_target_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_stunning_blows_mjs --> scripts_feat_action_sequences_mjs
   scripts_submerged_regions_mjs --> scripts_terrain_mjs
   scripts_submerged_regions_mjs --> scripts_save_outcome_effects_mjs
