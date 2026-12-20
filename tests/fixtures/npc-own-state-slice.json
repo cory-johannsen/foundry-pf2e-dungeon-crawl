@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (~/pf2e-data, tag pf2e-8.7.2): every NPC action named Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul and the left-out abilities, grouped by (name, description). Links are rendered as the module loads them (ids as in tests/fixtures/npc-self-ability-slice.json; texts equal the 8.7.2 source apart from link labels, same descriptionHash). actors lists the creatures holding that exact text. entries are the built ones; unaffected are same-name texts with no entry (Aldori Parry without a Requirement line, the passive No Retreat); leftOut are never offered (scripts/npc-own-state.mjs LEFT_OUT). effects are the linked pf2e effect items (id, pack, duration, rules).",
+ "source": "pf2e 8.7.2 packs (~/pf2e-data, tag pf2e-8.7.2): every NPC action named Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul, Close Ranks (#3047) and the left-out abilities, grouped by (name, description). Links are rendered as the module loads them (ids as in tests/fixtures/npc-self-ability-slice.json; texts equal the 8.7.2 source apart from link labels, same descriptionHash). actors lists the creatures holding that exact text. entries are the built ones; unaffected are same-name texts with no entry (Aldori Parry without a Requirement line, the passive No Retreat); leftOut are never offered (scripts/npc-own-state.mjs LEFT_OUT). effects are the linked pf2e effect items (id, pack, duration, rules).",
  "entries": [
   {
    "pack": "age-of-ashes-bestiary",
@@ -265,6 +265,37 @@
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirements</strong> The Prince is wielding two melee weapons, each in a different hand</p>\n<hr />\n<p><strong>Effect</strong> The Prince gains a +1 circumstance bonus to AC until the start of his next turn, as long as he continues to meet this ability's requirement.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn]{Effect: Twin Parry}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Close Ranks",
+   "descriptionHash": "02d06bb7c4fb36",
+   "actors": [
+    "Oprak Firestorm Battalion"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Close Ranks",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Close Ranks",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.aYd6QDPx7qdo1Zju"
+     },
+     "description": {
+      "value": "<p>The battalion raises a perfect guard against explosions and enemy attacks. It gains a +2 circumstance bonus to AC and Reflex saves until the start of its next turn.</p>"
      }
     }
    }
@@ -946,6 +977,41 @@
      }
     }
    }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Chant of Dominance",
+   "descriptionHash": "134dd25c06ced7",
+   "actors": [
+    "Orc Skullcrushers"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Chant of Dominance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "holy",
+       "spirit"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Chant of Dominance",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.yZTpWRNrg2jZMZpM"
+     },
+     "description": {
+      "value": "<p><strong>Effect</strong> Orc war drummers lead the other skullcrushers in a holy chant extolling their superiority in battle. Any creature damaged by the skullcrushers this turn also takes 1d6 persistent spirit damage.</p>"
+     }
+    }
+   }
   }
  ],
  "effects": {
@@ -1063,6 +1129,27 @@
     {
      "key": "FlatModifier",
      "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  },
+  "aYd6QDPx7qdo1Zju": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Close Ranks",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "ac",
+      "reflex"
+     ],
      "type": "circumstance",
      "value": 2
     }

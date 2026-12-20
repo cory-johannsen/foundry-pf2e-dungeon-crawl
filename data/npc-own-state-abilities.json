@@ -300,6 +300,23 @@
         "cost": 1,
         "descriptionHash": "0e99237bb65c5c"
       }
+    },
+    {
+      "key": "own-state|close-ranks",
+      "name": "Close Ranks",
+      "descriptionHash": "02d06bb7c4fb36",
+      "cost": 1,
+      "requirements": [
+        { "type": "always" }
+      ],
+      "effect": { "kind": "linkedEffect", "uuid": "Compendium.pf2e.bestiary-effects.Item.aYd6QDPx7qdo1Zju" },
+      "parryTracked": false,
+      "reviewer": "#3047 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Oprak Firestorm Battalion (the only text); 1 action, no requirement (plain predicate always), no frequency; +2 circumstance bonus to AC and Reflex saves until the start of its next turn. The troop is one actor and the effect is created on it, so the subject is the creature itself (the audit's unmodeledTarget class was wording only). The linked Effect: Close Ranks is one FlatModifier +2 circumstance on [ac, reflex], 1 round, expiry turn-start, which is the text's 'until the start of its next turn'; it is not offered again while that effect is live.",
+      "fixture": {
+        "name": "Close Ranks",
+        "cost": 1,
+        "descriptionHash": "02d06bb7c4fb36"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
-  "offeredCount": 236,
-  "notOfferedCount": 508,
+  "offeredCount": 237,
+  "notOfferedCount": 507,
   "familyCounts": {
     "allyEffectArea": 27,
     "allyEffectSingle": 25,
@@ -15,7 +15,7 @@
     "corpseTempHp": 1,
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
-    "ownState": 11,
+    "ownState": 12,
     "rage": 29,
     "selfEffectAction": 27,
     "selfHeal": 67,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 66
+    "unmodeledTarget": 65
   },
   "remainder": {
     "ranked": [
@@ -762,7 +762,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
+        "neverOffered": "#3047: 'any creature damaged by the skullcrushers this turn' takes 1d6 persistent spirit, but the Orc Skullcrushers (a troop) have no Strike and deal their damage through the area actions Crush Skulls and Sacred Salvo, which the module does not execute and whose damage no damage-roll rule element reaches; the linked effect's own rule (selector inline-damage) is inert and a Strike-damage rule would never fire"
       },
       {
         "ability": "Chemical Fertilizer",
@@ -797,13 +797,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Close Ranks",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
       },
       {
         "ability": "Commanding Draw",
@@ -2392,7 +2385,9 @@
     "Challenge Foe": 1760,
     "Change Characters": 1743,
     "Change Shape": 1743,
-    "Chant of Dominance": 1747,
+    "Chant of Dominance": {
+      "neverOffered": "#3047: 'any creature damaged by the skullcrushers this turn' takes 1d6 persistent spirit, but the Orc Skullcrushers (a troop) have no Strike and deal their damage through the area actions Crush Skulls and Sacred Salvo, which the module does not execute and whose damage no damage-roll rule element reaches; the linked effect's own rule (selector inline-damage) is inert and a Strike-damage rule would never fire"
+    },
     "Chemical Fertilizer": {
       "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
     },
@@ -2403,7 +2398,6 @@
       "neverOffered": "the -2 penalty lands on the opponent's next Diplomacy check in a legal argument and lapses until a new topic is argued, and the module has no legal-argument or topic model"
     },
     "Cleansing Earth": 3094,
-    "Close Ranks": 1747,
     "Commanding Draw": {
       "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
     },
@@ -4900,10 +4894,8 @@
     {
       "creature": "Oprak Firestorm Battalion",
       "ability": "Close Ranks",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Pearl Dragonet",

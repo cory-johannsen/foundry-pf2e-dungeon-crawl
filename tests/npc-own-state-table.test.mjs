@@ -25,12 +25,12 @@ const bonuses = (id) => slice.effects[id].rules.filter((r) => r.key === "FlatMod
 afterEach(() => setOwnStateTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 9 built texts, the same-name texts left alone and the 14 left-out texts", () => {
-    expect(slice.entries).toHaveLength(9);
+  it("holds the 10 built texts, the same-name texts left alone and the 15 left-out texts", () => {
+    expect(slice.entries).toHaveLength(10);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Dueling Dance": 1, "Aldori Parry": 1, "Twin Parry": 4, Chug: 1, "No Retreat": 1, "Overtake Soul": 1 });
-    expect(slice.leftOut).toHaveLength(14);
+    expect(counts).toEqual({ "Dueling Dance": 1, "Aldori Parry": 1, "Twin Parry": 4, Chug: 1, "No Retreat": 1, "Overtake Soul": 1, "Close Ranks": 1 });
+    expect(slice.leftOut).toHaveLength(15);
     expect(slice.leftOut.filter((f) => f.name === "Devour Soul")).toHaveLength(9);
     for (const f of [...slice.entries, ...slice.unaffected, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
@@ -81,6 +81,7 @@ describe("the shipped table", () => {
       "Crooked Coffin Brewer": [1, [{ type: "wielding", name: "flagon" }]],
       "Dark Talon Kobold": [1, [{ type: "hpBelow", value: 12, enemyAdjacent: true }]],
       "Agent of the Gray Queen": [1, [{ type: "noAttackActionThisTurn" }]],
+      "Oprak Firestorm Battalion": [1, [{ type: "always" }]], // #3047: Close Ranks has no requirement
     };
     for (const [actor, [cost, req]] of Object.entries(want)) {
       const e = entryOf(actor);
@@ -152,6 +153,15 @@ describe("numbers, DCs and UUIDs equal the item's own text and effect", () => {
     expect(textOf(f)).toMatch(/adjacent to at least one enemy, and the Dark Talon has fewer than 12 Hit Points/);
     for (const x of entries.filter((y) => y.name !== "No Retreat")) expect(x.frequency, x.key).toBeUndefined();
   });
+  it("Close Ranks (#3047) applies its linked effect: +2 circumstance to AC and Reflex saves, 1 round to the start of the next turn, no requirement", () => {
+    const f = byActor("Oprak Firestorm Battalion");
+    const e = entryOf("Oprak Firestorm Battalion");
+    expect(e.effect).toEqual({ kind: "linkedEffect", uuid: effectUuid("bestiary-effects", "aYd6QDPx7qdo1Zju") });
+    expect(e.parryTracked).toBe(false);
+    expect(textOf(f)).toMatch(/\+2 circumstance bonus to AC and Reflex saves until the start of its next turn/);
+    expect(slice.effects.aYd6QDPx7qdo1Zju.rules).toEqual([{ key: "FlatModifier", selector: ["ac", "reflex"], type: "circumstance", value: 2 }]);
+    expect(slice.effects.aYd6QDPx7qdo1Zju.duration).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-start" });
+  });
   it("Overtake Soul: Fortitude DC 39 (damaging-effect), dies on a failure, 10 temp HP and the linked effect, a grabbed living target", () => {
     const f = byActor("Agent of the Gray Queen");
     const e = entryOf("Agent of the Gray Queen");
@@ -163,7 +173,7 @@ describe("numbers, DCs and UUIDs equal the item's own text and effect", () => {
 });
 
 describe("the left-out items", () => {
-  const names = ["One for All", "Restore My Masterpiece", "Commanding Draw", "Black Cat Curse", "Devour Soul", "Consume Stone"];
+  const names = ["One for All", "Restore My Masterpiece", "Commanding Draw", "Black Cat Curse", "Devour Soul", "Consume Stone", "Chant of Dominance"];
   it("are listed with a reason and never have an entry", () => {
     expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names].sort());
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(20);
@@ -174,10 +184,16 @@ describe("the left-out items", () => {
     }
     expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(names));
   });
+  it("Chant of Dominance (#3047) is recorded as never offered: the Skullcrushers have no Strike and deal area damage", () => {
+    const l = LEFT_OUT.find((x) => x.name === "Chant of Dominance");
+    expect(l).toMatchObject({ neverOffered: true });
+    expect(l.reason).toMatch(/no Strike/);
+    expect(l.reason).toMatch(/area/);
+  });
   it("Devour Soul and Consume Stone are recorded as never offered", () => {
     expect(LEFT_OUT.find((l) => l.name === "Devour Soul")).toMatchObject({ neverOffered: true });
     expect(LEFT_OUT.find((l) => l.name === "Consume Stone")).toMatchObject({ neverOffered: true });
-    expect(LEFT_OUT.filter((l) => l.neverOffered).map((l) => l.name).sort()).toEqual(["Consume Stone", "Devour Soul"]);
+    expect(LEFT_OUT.filter((l) => l.neverOffered).map((l) => l.name).sort()).toEqual(["Chant of Dominance", "Consume Stone", "Devour Soul"]);
   });
   it("the audit: no built item is unreviewed, an unseen variant is", () => {
     const unreviewed = (list) => list.filter((f) => !entries.some((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f))));
@@ -192,6 +208,12 @@ describe("validateOwnStateTable", () => {
   const run = (...es) => validateOwnStateTable({ version: 1, entries: es });
   it("accepts every shipped entry", () => {
     expect(run(...raw.entries).problems).toEqual([]);
+  });
+  it("accepts the plain predicate always alone (#3047), and rejects extra fields on it", () => {
+    const base = raw.entries.find((e) => e.name === "Close Ranks");
+    expect(run(base).problems).toEqual([]);
+    expect(run({ ...base, requirements: [{ type: "always", name: "x" }] }).problems.join()).toMatch(/unknown field/);
+    expect(run({ ...base, requirements: [] }).problems.join()).toMatch(/non-empty/);
   });
   it("rejects an unknown effect kind and a malformed effect", () => {
     for (const effect of [

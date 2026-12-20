@@ -1044,6 +1044,8 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     }
     case "hpBelow":
       return hpBelow(actor, predicate.value) && (!predicate.enemyAdjacent || opponents.some((o) => o.distanceFeet <= 5));
+    case "always":
+      return true; // #3047: an own-state ability with nothing to check (Close Ranks)
     case "noAttackActionThisTurn":
       return !(ctx.turnState ?? (ctx.combat ? getAgentTurnState(ctx.combat, ctx.combatantId) : null))?.attackActionUsed;
     case "handFree": {

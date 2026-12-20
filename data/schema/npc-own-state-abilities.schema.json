@@ -15,7 +15,7 @@
     "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
     "predicate": {
       "oneOf": [
-        { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["wieldingTwoMelee", "oneHandedWeaponHandFree", "handFree", "noAttackActionThisTurn"] } } },
+        { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["wieldingTwoMelee", "oneHandedWeaponHandFree", "handFree", "noAttackActionThisTurn", "always"] } } },
         { "type": "object", "required": ["type", "name"], "additionalProperties": false, "properties": { "type": { "enum": ["onlyWielding", "wielding"] }, "name": { "type": "string", "minLength": 1 } } },
         { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "hpBelow" }, "value": { "type": "integer", "minimum": 1 }, "enemyAdjacent": { "type": "boolean" } } },
         { "type": "object", "required": ["type", "slug"], "additionalProperties": false, "properties": { "type": { "const": "inMarker" }, "slug": { "$ref": "#/definitions/slug" }, "adjacent": { "type": "boolean" } } }
