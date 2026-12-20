@@ -49,9 +49,9 @@ Task 1 Step 1 prints one live `game.actors.party.members` (ids and types) read-o
 **Interfaces:**
 - Produces: `participantsHtml({ members, selected = null, labels = {} }): string` (a fieldset `pf2edc-participants` with a checkbox `name="participant-<id>"` per member, checked unless `selected` is an array that omits it, and a hint line); `readParticipants(root, members): string[]` (checked ids in member order); `normalizeParticipants(raw, members): string[] | null` (null when `raw` is not an array, or every member is included; otherwise the ids present in `members`, deduplicated, order of `members`; an empty result is returned as `[]` so the caller can refuse it); `subsetMembers(members, participants): Actor[]` (all members when `participants` is null); `filterPartyTokens(tokens, partyIds, participants): tokens` (drops tokens whose `actor.id` is a party id not in `participants`; identity when `participants` is null).
 
-- [ ] **Step 1 (read-only live gate):** print the live party members and paste on #3078.
-- [ ] **Step 2: Write the failing tests:** the HTML round-trips through `readParticipants` on a DOM-like root; `normalizeParticipants` returns null for undefined, a non-array and a full set, `[]` for an empty selection, drops unknown ids and duplicates; `subsetMembers` and `filterPartyTokens` keep monster tokens always and drop only unselected party tokens; a Collection-like `tokens` (with `filter`) and a plain array both work.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/encounter-participants.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3078): party-subset helpers for encounters`.
+- [x] **Step 1 (read-only live gate):** print the live party members and paste on #3078.
+- [x] **Step 2: Write the failing tests:** the HTML round-trips through `readParticipants` on a DOM-like root; `normalizeParticipants` returns null for undefined, a non-array and a full set, `[]` for an empty selection, drops unknown ids and duplicates; `subsetMembers` and `filterPartyTokens` keep monster tokens always and drop only unselected party tokens; a Collection-like `tokens` (with `filter`) and a plain array both work.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/encounter-participants.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3078): party-subset helpers for encounters`.
 
 ### Task 2: The dialogs and the generator use the subset
 
