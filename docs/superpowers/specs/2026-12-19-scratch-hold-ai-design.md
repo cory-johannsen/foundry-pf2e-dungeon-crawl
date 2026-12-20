@@ -1,0 +1,38 @@
+# Holding AI turns on scratch combats (#3082)
+
+Refs #3082, #3076, #3040, #1574. Builds on `docs/superpowers/specs/2026-12-19-scratch-scene-no-rewards-design.md` (the `noRewards` scene flag and `startCombat` setter), `armAgentTimeout` and `runAgentDecisionLoop` (`scripts/dungeon-combat.mjs`), `getPendingAgentTurn` and `applyAgentDecision` (on `module.api`), and `startCombatEntry` (`scripts/start-combat-entry.mjs`).
+
+## Problem
+
+Most AI-ability verification tickets (#2240, #2163, #2691, #3052, #2288, the #1887 rerun and others) need the AI to pick a specific candidate. The AI starts the instant a turn begins (`agentControlled` is set at combatant creation), so the ops-verifier cannot read the candidate list or force a choice, and runs are luck-dependent (an AI Magus never took Arcane Cascade in two combats).
+
+## Existing pieces
+
+- At an AI combatant's turn (`dungeon-combat.mjs`, the block that checks `agentControlled`) the module arms `armAgentTimeout` (the heuristic fallback) and starts `runAgentDecisionLoop` (the hosted service call), then returns.
+- Every applied decision re-arms `armAgentTimeout` at further sites (the soul-confirm path and the post-action paths), so a held turn would otherwise restart the heuristic after the verifier's first chosen action.
+- `module.api.getPendingAgentTurn` and `applyAgentDecision(combatId, combatantId, candidateId)` already read the candidate list and apply a chosen one.
+
+## Design
+
+1. **One scratch marker with a modifier.** A second scene flag `flags.pf2e-dungeon-crawl.holdAi: true`, set through the same `startCombat` opts (`{ noRewards: true, holdAi: true }`) by the same GM-only setter with the same refusal of real scenes (`encounterScene`, dungeon-run scenes). A scene flag rather than a combat flag: the combat is created from the scene, so the flag is set when the first turn starts.
+2. **It needs both flags.** The hold applies only when the combat's scene has `noRewards` and `holdAi`. A `holdAi` flag on a scene without `noRewards` is ignored, with a warning when the combat starts. Only an explicit scratch marker turns it on, from one source.
+3. **Two gate points, one helper.** `aiTurnsHeld(combat)` (reads the scene flags) is checked at the top of `armAgentTimeout` and of `runAgentDecisionLoop`; when true both return without acting. That covers the turn start, every re-arm after an applied decision and the resume path. A held turn stays at its current phase until the verifier calls `applyAgentDecision`, and `getPendingAgentTurn` returns the real candidate list.
+4. **Phase and note.** The turn's agent phase is recorded as `held`. On the first held AI turn of a combat, one GM whisper: "AI turns are held on this scratch scene: read the candidates with getPendingAgentTurn and choose one with applyAgentDecision." A held turn the verifier never advances stays held, because no timer exists.
+5. **What is held.** AI combatants' own turns only. AI reactions and the module's automatic rolls run as usual, because the turn loop does not decide them. An AI-controlled party character is held like an NPC.
+6. **Left out.** A way to release the hold mid-fight (the verifier ends the combat, or the GM clears the flag and nudges the turn by hand) and holding reactions.
+
+## Owner-review points
+
+With the hold on, nothing recovers a stuck turn: the verifier owns every step. A forgotten scratch combat stays held until it is ended. The verifier's flow (`startCombat` with both options, then step turns with the existing API) needs no new API.
+
+## Testing
+
+A held combat arms no timer and calls no decision loop at turn start, and the re-arm sites stay silent after an applied decision. An unflagged scene, a scene with only `holdAi` (which warns) and a scene with only `noRewards` behave as today. `getPendingAgentTurn` returns the real candidates on a held turn and `applyAgentDecision` applies the chosen one. The GM whisper is posted once per combat. The setter refuses an `encounterScene` or dungeon-run scene for `holdAi` as for `noRewards`. Fixtures carry the live shape of the scene flags and the combatants' `agentControlled` flag as well as plain objects.
+
+## Architecture impact
+
+None expected.
+
+## Deployment impact
+
+`scripts/` and `lang/` changes: a world reload after the update.
