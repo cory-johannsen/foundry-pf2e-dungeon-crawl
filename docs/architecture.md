@@ -4061,6 +4061,7 @@ graph LR
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
+  scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
   scripts_unleash_psyche_mjs --> scripts_combat_scoped_effect_mjs
   scripts_unsettling_movement_hooks_mjs --> scripts_unsettling_movement_mjs
