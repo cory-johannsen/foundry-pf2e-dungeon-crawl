@@ -1,0 +1,212 @@
+{
+  "source": "pf2e 8.7.2 packs (read from ~/pf2e-data), #1949: every distinct text of I Am the Law! (one creature) and the reaction-Step Bark Orders (two distinct texts: Laslunn, and the Kholo Sergeant); `notReactionGrants` are the other two creatures' Bark Orders, which are a status-bonus buff (a different text, never an entry here)",
+  "entries": [
+    {
+      "pack": "pathfinder-npc-core",
+      "name": "I Am the Law!",
+      "descriptionHash": "0d36ecd040b7a3",
+      "actors": [
+        "Grand Inquisitor"
+      ],
+      "item": {
+        "type": "action",
+        "name": "I Am the Law!",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "value": [
+              "auditory",
+              "linguistic"
+            ]
+          },
+          "frequency": null,
+          "rules": [],
+          "selfEffect": null,
+          "description": {
+            "value": "<p>The grand inquisitor vows to bring down all the fury of a nation down upon their foes. Up to three lower-level allies within @Template[emanation|distance:60]{60 feet} of the grand inquisitor can use their reaction to @UUID[Compendium.pf2e.actionspf2e.Item.Grapple], @UUID[Compendium.pf2e.actionspf2e.Item.Strike], or @UUID[Compendium.pf2e.actionspf2e.Item.Trip] with a +2 status bonus.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: I Am the Law!]</p>"
+          }
+        }
+      },
+      "level": 15
+    },
+    {
+      "pack": "age-of-ashes-bestiary",
+      "name": "Bark Orders",
+      "descriptionHash": "1477c74ff9c69a",
+      "actors": [
+        "Laslunn"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Bark Orders",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "traits": {
+            "value": [
+              "auditory",
+              "linguistic"
+            ]
+          },
+          "frequency": null,
+          "rules": [],
+          "selfEffect": null,
+          "description": {
+            "value": "<p>Laslunn issues a command to reposition her allies. Allies who hear and understand this order can use a reaction to Step.</p>"
+          }
+        }
+      },
+      "level": 13
+    },
+    {
+      "pack": "pathfinder-monster-core",
+      "name": "Bark Orders",
+      "descriptionHash": "171eadf1ecc6e6",
+      "actors": [
+        "Kholo Sergeant"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Bark Orders",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "traits": {
+            "value": [
+              "auditory",
+              "linguistic"
+            ]
+          },
+          "frequency": null,
+          "rules": [],
+          "selfEffect": null,
+          "description": {
+            "value": "<p>The kholo sergeant commands its allies to reposition. Any allies who hear and understand this order can use a reaction to Step.</p>"
+          }
+        }
+      },
+      "level": 4
+    }
+  ],
+  "notReactionGrants": [
+    {
+      "pack": "kingmaker-bestiary",
+      "name": "Bark Orders",
+      "descriptionHash": "1e2f748626ee49",
+      "actors": [
+        "Chief Sootscale"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Bark Orders",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "traits": {
+            "value": [
+              "auditory"
+            ]
+          },
+          "frequency": null,
+          "rules": [],
+          "selfEffect": null,
+          "description": {
+            "value": "<p>Chief Sootscale pushes other kobolds under his command to fight harder and more bravely. Until the start of his next turn, all kobold allies within @Template[emanation|distance:30]{30 feet} of him gain a +1 status bonus on attack rolls and saving throws against fear effects.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bark Orders]</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "triumph-of-the-tusk-bestiary",
+      "name": "Bark Orders",
+      "descriptionHash": "09a4633fae5bf2",
+      "actors": [
+        "Hold Sergeant"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Bark Orders",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "traits": {
+            "value": [
+              "auditory",
+              "concentrate",
+              "emotion",
+              "mental"
+            ]
+          },
+          "frequency": null,
+          "rules": [],
+          "selfEffect": null,
+          "description": {
+            "value": "<p>Bellowing mightily, the hold sergeant gives themself and all orc allies within 60 feet a +1 status bonus to attack and damage rolls until the start of the hold sergeant's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bark Orders (Hold Sergeant)]</p>"
+          }
+        }
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "y3D02GsvQHveTnuz",
+      "name": "Effect: I Am the Law!",
+      "system": {
+        "duration": {
+          "expiry": "turn-start",
+          "sustained": false,
+          "unit": "rounds",
+          "value": 1
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "removeAfterRoll": true,
+            "selector": "strike-attack-roll",
+            "type": "status",
+            "value": 2
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "action:grapple",
+                  "action:trip"
+                ]
+              }
+            ],
+            "removeAfterRoll": true,
+            "selector": "skill-check",
+            "type": "status",
+            "value": 2
+          }
+        ],
+        "description": {
+          "value": "<p>You can use your reaction to Grapple, Strike, or Trip with a +2 status bonus.</p>"
+        }
+      }
+    }
+  ]
+}

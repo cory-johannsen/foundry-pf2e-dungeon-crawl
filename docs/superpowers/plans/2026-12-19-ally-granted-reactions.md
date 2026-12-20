@@ -1,6 +1,6 @@
 # Abilities That Grant Allies Reactions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Artificer's Command buffs one lower-level construct through #1759's single-ally table; I Am the Law! and Bark Orders each have their granted reaction taken at once by the qualifying AI-controlled allies, through one new reaction-grant module.
 
@@ -49,8 +49,8 @@ Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside p
 **Files:**
 - Modify: `tests/fixtures/npc-ally-single-slice.json` (the real Artificer's Command item), create `tests/fixtures/npc-ally-reaction-grants-slice.json` (the real I Am the Law! and Bark Orders items, all distinct texts)
 
-- [ ] **Step 1 (read-only live gate):** print one live combat's `reactionUsed` flag and one AI ally's `agentControlled` flag read-only and paste them on #1949.
-- [ ] **Step 2:** From `~/pf2e-data/packs/pf2e/` read Artificer's Command (Ulistul), I Am the Law! (Grand Inquisitor), and Bark Orders (Laslunn and the three sergeants); record each distinct text's name, action count, `descriptionHash`, linked effect uuid and rules; add them to the fixtures. Bark Orders carried by four creatures: one entry per distinct hash.
+- [x] **Step 1 (read-only live gate):** print one live combat's `reactionUsed` flag and one AI ally's `agentControlled` flag read-only and paste them on #1949.
+- [x] **Step 2:** From `~/pf2e-data/packs/pf2e/` read Artificer's Command (Ulistul), I Am the Law! (Grand Inquisitor), and Bark Orders (Laslunn and the three sergeants); record each distinct text's name, action count, `descriptionHash`, linked effect uuid and rules; add them to the fixtures. Bark Orders carried by four creatures: one entry per distinct hash.
 - [ ] **Step 3: Commit** `test(#1949): the real Artificer's Command, I Am the Law! and Bark Orders texts`.
 
 ### Task 2: Artificer's Command in the single-ally table
