@@ -84,22 +84,19 @@ describe("one owner per ability: no hash is in two tables", () => {
   });
 });
 
-describe("the Mandragora Swarm stays out (Swarming Bites is not a breath-weapon candidate)", () => {
-  // GUARD (passes before the implementation): the Swarm's Blood Drain follows its own Swarming Bites, which the breath branch never sees,
-  // so no entry may claim it and BLOOD_DRAIN_LEFT_OUT keeps it with its reason. Task 2 of the plan stops here (dispatcher ruling).
+describe("the Mandragora Swarm's Blood Drain is its own trigger entry (#2799), not a breath-weapon candidate", () => {
+  // The Swarm's Blood Drain follows its own Swarming Bites, which the breath branch never sees (no @Template), so it was left out under #2370.
+  // #2799 models it as a `requires: "swarmingBites"` bloodDrain entry that swarming-bites.mjs fires; it is never a candidate on its own.
   it("the real Swarming Bites carries no @Template, so it is not parsed as a breath weapon", () => {
     const bites = JSON.parse(readFileSync(`${requirePf2eDataDir().packsDir}/kingmaker-bestiary/mandragora-swarm.json`, "utf8")).items.find((i) => i.name === "Swarming Bites");
     expect(descriptionHash(bites.system.description.value)).toBe("160ab60252af83");
     expect(parseBreathWeaponEffect(bites.system.description.value)).toBeNull();
     expect(isBreathWeaponInScope(bites)).toBe(false);
   });
-  it("the Swarm's Blood Drain is left out with the reason that Swarming Bites is not offered as a breath weapon, and matches no entry", () => {
-    const left = BLOOD_DRAIN_LEFT_OUT.find((x) => x.hash === SWARM);
-    expect(left.carriers).toEqual(["Mandragora Swarm"]);
-    expect(left.reason).toMatch(/#2370/);
-    expect(left.reason).toMatch(/Swarming Bites.*not offered|not offered.*Swarming Bites/);
-    expect(entries.some((e) => e.descriptionHash === SWARM)).toBe(false);
-    expect(grabSaveEntryFor(real(SWARM).item, entries)).toBeNull();
+  it("the Swarm's Blood Drain is no longer left out; it matches the swarmingBites entry and is never offered by grabSaveTargets", () => {
+    expect(BLOOD_DRAIN_LEFT_OUT.find((x) => x.hash === SWARM)).toBeUndefined();
+    const found = grabSaveEntryFor(real(SWARM).item, entries);
+    expect(found).toMatchObject({ descriptionHash: SWARM, requires: "swarmingBites" });
   });
 });
 

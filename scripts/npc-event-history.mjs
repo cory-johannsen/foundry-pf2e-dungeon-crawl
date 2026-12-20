@@ -25,11 +25,9 @@ export const LEFT_OUT = Object.freeze([
   { name: "Tooth Tug", reason: "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check" },
 ]);
 
-/** #1587: reviewed texts the table cannot offer yet, keyed by name AND hash because the same name is also an
- * offered text elsewhere (the Giant Flea's Suck Blood). Never offered; no entry may match them. */
-export const DEFERRED = Object.freeze([
-  { name: "Suck Blood", descriptionHash: "1b25ea24adb6a4", actor: "Flea Swarm", reason: "its Requirement is the swarm's last action being Swarming Bites that dealt damage, and Swarming Bites has no executor (it has no @Template, so it is neither a save ability nor a breath weapon), so that action can never be in the event log; tracked in #2799 with the Mandragora Swarm's Blood Drain. The design that ships it (heal.perDamaged without temporary HP, a rider that reaches every damaged victim) is kept in docs/superpowers/plans/2026-12-12-suck-blood-and-feed.md under 'deferred to #2799'" },
-]);
+/** #1587: reviewed texts the table cannot offer yet, keyed by name AND hash because the same name is also an offered text elsewhere. Never
+ * offered; no entry may match them. Empty since #2799 shipped the Flea Swarm's Suck Blood (its Swarming Bites executor is scripts/swarming-bites.mjs). */
+export const DEFERRED = Object.freeze([]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -80,7 +78,8 @@ function riderProblems(r) {
   if (!isObj(r)) return ["rider must be an object"];
   switch (r.kind) {
     case "condition":
-      noExtra(r, ["kind", "slug", "value", "endsOnHealing"], "rider condition", p);
+      noExtra(r, ["kind", "slug", "value", "endsOnHealing", "targets"], "rider condition", p);
+      if (r.targets !== undefined && r.targets !== "damaged") p.push('rider condition: targets must be "damaged" (every creature the last action damaged)'); // #2799
       if (!isStr(r.slug)) p.push("rider condition: slug required");
       if (!posInt(r.value)) p.push("rider condition: value must be a positive integer");
       if (r.endsOnHealing !== undefined && r.endsOnHealing !== true) p.push("rider condition: endsOnHealing must be true");
@@ -122,8 +121,11 @@ function healProblems(h) {
   } else if ("perDamaged" in h) {
     noExtra(h, ["perDamaged", "excessAsTempHp", "tempHpMinutes"], "heal", p);
     if (!posInt(h.perDamaged)) p.push("heal.perDamaged must be a positive integer");
-    if (h.excessAsTempHp !== true) p.push("heal.excessAsTempHp must be true");
-    if (!posInt(h.tempHpMinutes)) p.push("heal.tempHpMinutes must be a positive integer");
+    // #2799: the temporary-HP fields come together (Soulfire Inhalation) or not at all (the Flea Swarm's Suck Blood has none).
+    if (h.excessAsTempHp !== undefined || h.tempHpMinutes !== undefined) {
+      if (h.excessAsTempHp !== true) p.push("heal.excessAsTempHp must be true");
+      if (!posInt(h.tempHpMinutes)) p.push("heal.tempHpMinutes must be a positive integer");
+    }
   } else p.push("heal needs a formula or perDamaged");
   return p;
 }

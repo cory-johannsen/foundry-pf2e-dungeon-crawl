@@ -200,7 +200,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(17); // #3225: +3 (Lasting Debilitating Strike, Triumphant Roar, Decreed Strikes: new in pf2e 8.7.2); #2845: Unleash Psyche (Tisbah, both texts) moved to handledElsewhere (trigger table); #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(16); // #2799: Suck Blood (the Flea Swarm's text, the last one) moved to handledElsewhere (event-history table); #3225: +3 (Lasting Debilitating Strike, Triumphant Roar, Decreed Strikes: new in pf2e 8.7.2); #2845: Unleash Psyche (Tisbah, both texts) moved to handledElsewhere (trigger table); #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
@@ -209,7 +209,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBeUndefined(); // #1759: modeled (single-ally table)
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
-    expect(t['Suck Blood']).toBe(2799); // #1587: the Giant Flea is modeled; the Flea Swarm's waits for #2799's Swarming Bites executor
+    expect(t['Suck Blood']).toBe(2799); // #1587: the Giant Flea is modeled; #2799 models the Flea Swarm's (the audit's abilityTickets keep the ticket as its own record)
     expect(t['Volcanic Purge']).toBeUndefined(); // #1700: handled by the weapon rider table
     // #1702: the Busoborn Akata and Shrewd Busoborn Akata texts are built (prose table); Mu Spore's different text and
     // the Suhko familiar abilities are reviewed and left out; Fungal Possession is modeled.

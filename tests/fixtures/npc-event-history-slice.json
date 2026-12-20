@@ -501,6 +501,34 @@
      }
     }
    }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Suck Blood",
+   "descriptionHash": "1b25ea24adb6a4",
+   "actors": [
+    "Flea Swarm"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Suck Blood",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The flea swarm's last action was Swarming Bites, and it dealt damage to at least one enemy</p><hr /><p><strong>Effect</strong> The flea swarm drinks the creatures' blood. Each victim becomes @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1} and the swarm regains @Damage[3[healing]] HP for each victim drained.</p>"
+     }
+    }
+   }
   }
  ],
  "leftOut": [
@@ -717,36 +745,6 @@
      },
      "description": {
       "value": "<p><strong>Requirements</strong> The zhuraita hits a creature with its thesis</p><hr /><p><strong>Effect</strong> The zhuraita's thesis opens, with the pages futtering at an unnatural speed. It then slams shut, with the cover now showing the image of the creature it hit. The zhuraita's Strikes against that creature deal an additional 2d6 precision damage. The zhuraita can only have one creature as the focus of its Revealing Hypothesis, which lasts until they target someone else.</p>"
-     }
-    }
-   }
-  }
- ],
- "deferred": [
-  {
-   "pack": "extinction-curse-bestiary",
-   "name": "Suck Blood",
-   "descriptionHash": "1b25ea24adb6a4",
-   "actors": [
-    "Flea Swarm"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Suck Blood",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": []
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p><strong>Requirements</strong> The flea swarm's last action was Swarming Bites, and it dealt damage to at least one enemy</p><hr /><p><strong>Effect</strong> The flea swarm drinks the creatures' blood. Each victim becomes @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1} and the swarm regains @Damage[3[healing]] HP for each victim drained.</p>"
      }
     }
    }

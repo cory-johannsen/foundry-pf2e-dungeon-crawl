@@ -17,6 +17,7 @@ export const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const UNIT_LABEL = { 6: "rounds", 60: "minutes", 3600: "hours", 86400: "days" };
 const isPosNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
 
 function validateDefinition(def) {
@@ -29,6 +30,12 @@ function validateDefinition(def) {
   for (const [i, stage] of def.stages.entries()) {
     if (!isObj(stage) || !Array.isArray(stage.conditions) || typeof stage.text !== "string" || !stage.text) return `stage ${i + 1} needs conditions and text`;
     if (stage.duration != null && !isPosNum(stage.duration)) return `stage ${i + 1} duration must be positive seconds`;
+    // #2799: a dice duration ("1d4 hours", Flea Fever stage 1) is rolled once when the stage is entered; it replaces the fixed one.
+    if (stage.durationDice != null) {
+      const dd = stage.durationDice;
+      if (stage.duration != null) return `stage ${i + 1} has both duration and durationDice`;
+      if (!isObj(dd) || !/^\d+d\d+$/.test(dd.formula ?? "") || !isPosNum(dd.unitSeconds)) return `stage ${i + 1} durationDice needs { formula: NdM, unitSeconds }`;
+    }
     for (const d of stage.damage ?? []) if (!isObj(d) || !/^\d+d\d+(?:[+-]\d+)?$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
     // #1666: a lock names one of the stage's own conditions; a death stage applies nothing else.
     if (stage.lockedCondition != null && !stage.conditions.some((c) => c?.slug === stage.lockedCondition)) return `stage ${i + 1} lockedCondition must be one of its conditions`;
@@ -121,7 +128,7 @@ export function hasExpired(record, def, worldTime) {
  * stage with no duration. */
 export function nextSaveDue(record, def, worldTime) {
   if (!record || record.pending || !(record.stage >= 1)) return false;
-  const duration = def?.stages?.[record.stage - 1]?.duration;
+  const duration = record.stageDuration ?? def?.stages?.[record.stage - 1]?.duration; // #2799: a rolled dice duration is on the record
   if (!isPosNum(duration)) return false;
   return worldTime >= (record.lastSaveAt ?? 0) + duration;
 }
@@ -259,6 +266,20 @@ export async function enterStage(target, marker, stage, deps) {
   record.lastSaveAt = now;
   record.afflictedAt ??= now;
   record.appliedConditions = applied;
+  // #2799: a dice duration is rolled now, once, and kept on the record (hours as seconds); a fixed-duration stage carries none. A roll that cannot be
+  // read leaves no duration, so no recurring save falls due: the GM is told to roll the save by hand when the time passes.
+  delete record.stageDuration;
+  if (stageDef.durationDice) {
+    const { formula, unitSeconds } = stageDef.durationDice;
+    let total = NaN;
+    try {
+      total = Number(await deps.rollDice?.(formula));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2799: rolling ${formula} for ${def.name} failed:`, err?.message);
+    }
+    if (isPosNum(total)) record.stageDuration = total * unitSeconds;
+    else await deps.whisper?.(`<p>${esc(def.name)}: stage ${stage} lasts ${esc(formula)} ${UNIT_LABEL[unitSeconds] ?? `x ${unitSeconds} seconds`} for ${esc(target.name)}; the roll could not be made, so no save is scheduled. Roll the duration and the recurring save by hand.</p>`);
+  }
   // #1666: a stage that locks one of its conditions ("can't recover from the fatigued condition
   // until the disease is cured") records it, so #1663's lock (unveil-secret.mjs) reads it from the
   // marker; any other stage, and a pending marker, carries none.

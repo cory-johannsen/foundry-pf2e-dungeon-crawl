@@ -22,8 +22,8 @@
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "conditionalRider": 19,
-    "handledElsewhere": 222,
+    "conditionalRider": 18,
+    "handledElsewhere": 223,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 51,
@@ -454,8 +454,8 @@
       {
         "ability": "Suck Blood",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 2799
       },
       {
@@ -3829,8 +3829,11 @@
       "ability": "Suck Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Giant Flea",

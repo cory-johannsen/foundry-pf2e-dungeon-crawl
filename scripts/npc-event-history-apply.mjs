@@ -24,7 +24,7 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
  * Returns `{ performed, healed?, text, tone, target?, gmNote? }`; `performed: false` means nothing was spent.
  */
 export async function applyEventHistory(ctx, deps) {
-  const { combatant, item, entry, target, damagedIds = [] } = ctx;
+  const { combatant, item, entry, target, damagedIds = [], victims = null } = ctx; // #2799: `victims` are the combatants a `targets: "damaged"` rider reaches (the damaged ones still standing)
   const parts = [];
   const notes = [];
   let healed = null;
@@ -52,7 +52,7 @@ export async function applyEventHistory(ctx, deps) {
   }
 
   if (entry.heal) {
-    const formula = entry.heal.perDamaged ? String(entry.heal.perDamaged * damagedIds.length) : entry.heal.formula;
+    const formula = entry.heal.perDamaged ? String(entry.heal.perDamaged * (victims ? victims.length : damagedIds.length)) : entry.heal.formula; // #2799: per victim drained when the rider names them
     const result = await deps.heal(formula);
     if (!result?.performed) return { performed: false };
     healed = result.healed ?? 0;
@@ -87,7 +87,23 @@ export async function applyEventHistory(ctx, deps) {
   }
 
   const rider = entry.rider;
-  if (rider?.kind === "condition") {
+  if (rider?.kind === "condition" && rider.targets === "damaged") {
+    // #2799: every damaged victim becomes the condition (Suck Blood: "Each victim becomes Drained 1"); one that already has it is reported, not an error.
+    const drained = [];
+    const already = [];
+    for (const victim of victims ?? []) {
+      try {
+        const { applied } = await deps.raiseCondition(victim.actor, rider.slug, rider.value, rider.endsOnHealing ? { endsOnHealing: true } : null);
+        (applied ? drained : already).push(nameOf(victim));
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2799: ${rider.slug} on ${nameOf(victim)} failed:`, err?.message ?? err);
+        notes.push(`${nameOf(victim)}: ${rider.slug} ${rider.value} could not be applied; add it by hand.`);
+      }
+    }
+    done = true;
+    if (drained.length) parts.push(`${drained.join(", ")} become${drained.length === 1 ? "s" : ""} ${rider.slug} ${rider.value}`);
+    if (already.length) parts.push(`${already.join(", ")} already ${rider.slug}`);
+  } else if (rider?.kind === "condition") {
     const { applied } = await deps.raiseCondition(target.actor, rider.slug, rider.value, rider.endsOnHealing ? { endsOnHealing: true } : null);
     done = true;
     parts.push(applied ? `${nameOf(target)} becomes ${rider.slug} ${rider.value}${rider.endsOnHealing ? " until healed" : ""}` : `${nameOf(target)} already ${rider.slug}`);

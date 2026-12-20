@@ -271,6 +271,7 @@ const GROUPS = [
         "scripts/npc-cost-scaled-area-save.mjs",
         "scripts/mandible-frenzy.mjs",
         "scripts/mandible-frenzy-record.mjs",
+        "scripts/swarming-bites.mjs", // #2799
         "scripts/npc-army-grab-table.mjs", // #2229
         "scripts/giant-ant-army.mjs",
         "scripts/smoke-cone.mjs", // #2418

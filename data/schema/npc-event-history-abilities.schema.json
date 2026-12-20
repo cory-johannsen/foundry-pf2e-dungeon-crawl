@@ -114,7 +114,8 @@
             "kind": { "const": "condition" },
             "slug": { "type": "string", "minLength": 1 },
             "value": { "$ref": "#/definitions/posInt" },
-            "endsOnHealing": { "const": true }
+            "endsOnHealing": { "const": true },
+            "targets": { "const": "damaged" }
           }
         },
         {
@@ -195,7 +196,8 @@
               "required": ["perDamaged", "excessAsTempHp", "tempHpMinutes"],
               "additionalProperties": false,
               "properties": { "perDamaged": { "$ref": "#/definitions/posInt" }, "excessAsTempHp": { "const": true }, "tempHpMinutes": { "$ref": "#/definitions/posInt" } }
-            }
+            },
+            { "type": "object", "required": ["perDamaged"], "additionalProperties": false, "properties": { "perDamaged": { "$ref": "#/definitions/posInt" } } }
           ]
         },
         "rider": { "$ref": "#/definitions/rider" },

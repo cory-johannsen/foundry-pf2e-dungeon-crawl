@@ -2063,16 +2063,18 @@ export function fungalPossessionEntry(item, { entry }) {
 }
 
 /** #1688: the vocabulary entry for an offered event-history ability (family `eventHistory`). */
-export function eventHistoryEntry(combat, combatant, item, { entry, targetId, damagedIds }) {
+export function eventHistoryEntry(combat, combatant, item, { entry, targetId, damagedIds, victimIds }) {
   const who = (id) => { const c = combatantById(combat, id); return c?.name ?? c?.actor?.name ?? id; };
   const parts = [];
   if (entry.effect) parts.push(entry.rider?.kind === "allyEffect" ? `gives ${who(targetId)} its effect` : "gains its effect");
   if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
-  if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
+  if (entry.heal?.perDamaged && victimIds) parts.push(`regains ${entry.heal.perDamaged * victimIds.length} HP (${entry.heal.perDamaged} per victim drained)`); // #2799
+  else if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
   else if (entry.heal) parts.push(`regains ${entry.heal.formula} HP`);
   if (entry.damage) parts.push(`deals ${who(targetId)} minimum Strike damage`);
   const r = entry.rider;
-  if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
+  if (r?.kind === "condition" && r.targets === "damaged") parts.push(`each damaged victim (${(victimIds ?? []).map(who).join(", ")}) becomes ${r.slug} ${r.value}`); // #2799
+  else if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
   if (r?.kind === "healConditions") parts.push(`removes ${r.remove.join(" and ")}${r.reduce ? ` and lowers ${r.reduce.slug} by ${r.reduce.by}` : ""}`);
   if (r?.kind === "saveOutcomes") {
     const fail = r.outcomes.failure;
@@ -2081,7 +2083,7 @@ export function eventHistoryEntry(combat, combatant, item, { entry, targetId, da
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "eventHistory", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(entry.frequency),
-    targetId, affectedIds: targetId ? [targetId] : [],
+    targetId, affectedIds: targetId ? [targetId] : (victimIds ?? []),
     summary: `${item.name}: ${parts.join("; ")}`,
   };
 }

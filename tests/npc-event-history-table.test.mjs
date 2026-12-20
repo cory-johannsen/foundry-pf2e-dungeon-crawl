@@ -22,16 +22,17 @@ const entryOfActor = (actor) => matchEventEntry(entries, itemOf(byActor(actor)))
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 16 built texts (16 creatures), the 7 left-out items and the deferred Flea Swarm", () => {
-    expect(slice.entries).toHaveLength(16); // #2833: + Bully's Rage
-    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(16);
+  it("holds the 17 built texts (17 creatures; #2799 moved the Flea Swarm's Suck Blood in) and the 7 left-out items", () => {
+    expect(slice.entries).toHaveLength(17); // #2833: + Bully's Rage; #2799: + the Flea Swarm's Suck Blood
+    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(17);
+    expect(slice.deferred).toBeUndefined();
     expect(slice.leftOut).toHaveLength(7);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f))).toBe(f.descriptionHash);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
     expect(counts).toEqual({
       "Paracountess's Parry": 1, "Rime Shield": 4, "Soulfire Inhalation": 2, "Feed on Blood": 1, "Feast on Illness": 1,
-      "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 1, "Feed": 1,
+      "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 2, "Feed": 1,
       "Bully's Rage": 1,
     });
   });
@@ -138,7 +139,7 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
     const heal = (name) => withText(name).map(({ e, text }) => [e.heal, [...text.matchAll(/@Damage\[(\d+d?\d*)\[healing\]\]/g)].map((m) => m[1])]);
     expect(heal("Feed on Blood")).toEqual([[{ formula: "4" }, ["4"]]]);
     expect(heal("Rampant Growth")).toEqual([[{ formula: "3d8" }, ["3d8"]]]);
-    expect(heal("Suck Blood")).toEqual([[{ formula: "5" }, ["5"]]]); // #1587: the Giant Flea
+    expect(heal("Suck Blood")).toEqual([[{ formula: "5" }, ["5"]], [{ perDamaged: 3 }, ["3"]]]); // #1587: the Giant Flea; #2799: the Flea Swarm
     expect(heal("Feed")).toEqual([[{ formula: "10" }, ["10"]]]); // #1587: the Vampire Rival Necromancer
     for (const [h, found] of heal("Soulfire Inhalation")) {
       expect(h).toEqual({ perDamaged: 10, excessAsTempHp: true, tempHpMinutes: 1 });
@@ -223,18 +224,46 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
   });
 });
 
-describe("the deferred Flea Swarm Suck Blood (#1587, blocked on #2799)", () => {
-  it("is listed with the hash of its real text, a reason naming #2799, and matches no entry", () => {
-    expect(DEFERRED).toHaveLength(1);
-    const [d] = DEFERRED;
-    const f = slice.deferred[0];
-    expect(d).toMatchObject({ name: "Suck Blood", descriptionHash: f.descriptionHash });
-    expect(descriptionHash(textOf(f))).toBe(d.descriptionHash);
-    expect(d.reason).toMatch(/Swarming Bites[^]*#2799/);
-    expect(textOf(f)).toMatch(/last action was Swarming Bites/);
-    expect(matchEventEntry(entries, itemOf(f))).toBeNull();
-    // the Giant Flea's Suck Blood is a different text and still matches its own entry
-    expect(entryOfActor("Giant Flea")).toBeTruthy();
+describe("the Flea Swarm's Suck Blood (#2799, was deferred from #1587)", () => {
+  const f = () => byActor("Flea Swarm");
+  const entry = () => matchEventEntry(entries, itemOf(f()));
+  it("nothing is deferred any more, and the real text matches exactly its own entry (the Giant Flea's different text keeps its own)", () => {
+    expect(DEFERRED).toEqual([]);
+    expect(descriptionHash(textOf(f()))).toBe("1b25ea24adb6a4");
+    expect(textOf(f())).toMatch(/last action was Swarming Bites/);
+    expect(entry()).toMatchObject({ key: "event-history|suck-blood-flea-swarm", cost: 1 });
+    expect(entryOfActor("Giant Flea").key).toBe("event-history|suck-blood-giant-flea");
+    expect(entry().fixture).toEqual({ name: "Suck Blood", cost: 1, descriptionHash: "1b25ea24adb6a4" });
+  });
+  it("requires a Swarming Bites that damaged someone, heals 3 per victim and drains every damaged victim by 1 (no temp HP, no until-healed)", () => {
+    expect(entry().requirements).toEqual([{ type: "lastActionWas", name: "Swarming Bites", damaged: true }]);
+    expect(entry().heal).toEqual({ perDamaged: 3 });
+    expect(entry().rider).toEqual({ kind: "condition", slug: "drained", value: 1, targets: "damaged" });
+    expect(entry().reviewer).toMatch(/already Drained/i);
+  });
+  it("the two schema extensions: perDamaged without the temp-HP fields validates, with only one does not; targets damaged validates, all does not", () => {
+    const base = () => structuredClone(raw.entries.find((e) => e.key === "event-history|suck-blood-flea-swarm"));
+    const ok = (e) => validateEventTable({ version: 1, entries: [e] });
+    expect(ok(base()).problems).toEqual([]);
+    const onlyTemp = base(); onlyTemp.heal = { perDamaged: 3, excessAsTempHp: true };
+    expect(ok(onlyTemp).entries).toEqual([]);
+    const onlyMinutes = base(); onlyMinutes.heal = { perDamaged: 3, tempHpMinutes: 1 };
+    expect(ok(onlyMinutes).entries).toEqual([]);
+    const both = base(); both.heal = { perDamaged: 3, excessAsTempHp: true, tempHpMinutes: 1 };
+    expect(ok(both).problems).toEqual([]);
+    const all = base(); all.rider.targets = "all";
+    expect(ok(all).entries).toEqual([]);
+    const noTargets = base(); delete noTargets.rider.targets;
+    expect(ok(noTargets).problems).toEqual([]);
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate({ ...raw, entries: [base()] }), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate({ ...raw, entries: [onlyTemp] })).toBe(false);
+    expect(validate({ ...raw, entries: [all] })).toBe(false);
+  });
+  it("Soulfire Inhalation still validates with both temp-HP fields (the existing shape)", () => {
+    const soul = raw.entries.find((e) => e.name === "Soulfire Inhalation");
+    expect(soul.heal.excessAsTempHp).toBe(true);
+    expect(validateEventTable({ version: 1, entries: [structuredClone(soul)] }).problems).toEqual([]);
   });
 });
 
@@ -309,7 +338,7 @@ describe("validateEventTable", () => {
       { ...good, cost: "1" },
       { ...good, tempHp: 0 },
       { ...good, heal: { formula: "lots" } },
-      { ...good, heal: { perDamaged: 10 } },
+      { ...good, heal: { perDamaged: 10, excessAsTempHp: true } }, // #2799: perDamaged alone is valid now, but only one of the temp-HP fields is not
       { ...good, damage: { kind: "maximumOfStrike" } },
       { ...good, damage: "minimumOfStrike" },
       { ...good, damage: { kind: "minimumOfStrike", extra: 1 } },
