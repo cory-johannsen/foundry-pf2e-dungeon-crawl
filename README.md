@@ -978,6 +978,24 @@ bludgeoning, piercing or slashing blast and never against an energy blast (fire,
 reaction is spent once even when it is chosen before the roll. Not run for a blast: Strike riders (a blast has no Strike), attack-triggered
 counter-Strikes (Tail Lash and similar), ally assists, Shield Block, cover and the concealed flat check.
 
+### AI kineticists: Two-Element Infusion (#2169)
+
+An AI-controlled kineticist (a `character` sheet) with Two-Element Infusion, the kinetic aura up and at least two kinetic elements
+with a ready blast each is offered the infusion as a free action. Using it spends no action; the next action it takes must be an
+Elemental Blast, so while the infusion is pending only the combined blasts are offered (any other action, or ending the turn, wastes
+it, as the feat's text says "if the next action you use is an Elemental Blast"). The combined blast follows the feat as written: it
+is a blast of two chosen elements with the highest range and damage die of the two (and the traits of both). The module makes one
+attack and one damage roll with the PF2e system's own blast, then splits that total in half between the two elements' damage types,
+one part each. With an odd total the chosen element's part is the higher; that choice is made when the blast is picked, and the
+module prefers the element whose damage type the target is weak to. The amounts are fixed before halving, doubling, resistances and
+weaknesses: a critical hit doubles each part after the split, and the target's resistances and weaknesses apply to each part by its
+own type (a target resistant to fire only takes the fire part reduced). A one-point blast is a single one-point part. Not offered
+with one element, with the aura down, for an NPC sheet, or if the feat's text differs from the reviewed pf2e 8.7.2 wording. At most
+8 combined blasts are offered per turn. The chat shows the system's own base damage card and then the module's combined roll
+with both typed parts. Not modelled: the elements' added effects (such as critical blast junction effects) are not applied (the
+single blast applies none either), and a reaction the kineticist takes on its own turn between the infusion and the blast does not
+waste the infusion.
+
 ### AI casters: Split Shot and Split Hex (#2162)
 
 An AI sorcerer with Split Shot or an AI witch with Split Hex sets the spellshape as its action, and its next spell is offered as a
