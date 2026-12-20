@@ -1,0 +1,31 @@
+# #2806: every 15 minutes, flags open PRs that have auto-merge armed but conflict with main (merge state DIRTY): the
+# `needs-rebase` label and a comment (tools/stuck-automerge.mjs). No secrets: the workflow token is enough.
+name: stuck-automerge
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+
+concurrency:
+  group: stuck-automerge
+  cancel-in-progress: false
+
+jobs:
+  flag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Flag auto-merge PRs stuck DIRTY
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node tools/stuck-automerge.mjs
