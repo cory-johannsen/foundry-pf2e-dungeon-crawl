@@ -158,3 +158,19 @@ describe("each enforceable stance's predicates encode its real Requirements", ()
     expect(verdict("mountain-stance", actor({ worn: armor("chain-mail") }), null)).toBe(false);
   });
 });
+
+describe("wiring (source text)", () => {
+  const moduleSrc = readFileSync(join(root, "scripts/module.mjs"), "utf8");
+  it("module.mjs imports the loader and loads the table at ready", () => {
+    expect(moduleSrc).toMatch(/import \{ loadStanceRequirementTable \} from "\.\/stance-requirements\.mjs"/);
+    expect(moduleSrc).toMatch(/Hooks\.once\("ready", \(\) => loadStanceRequirementTable\(\)\)/);
+  });
+  it("the guard never imports dungeon-combat.mjs and imports the evaluator", () => {
+    const guard = readFileSync(join(root, "scripts/stance-guard.mjs"), "utf8");
+    expect(guard).not.toMatch(/from "\.\/dungeon-combat\.mjs"/);
+    expect(guard).toMatch(/from "\.\/stance-requirements\.mjs"/);
+  });
+  it("the architecture GROUPS lists the new file", () => {
+    expect(readFileSync(join(root, "tools/generate-architecture-graph.mjs"), "utf8")).toContain('"scripts/stance-requirements.mjs"');
+  });
+});
