@@ -11,6 +11,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { featActionCost, footprintGapSquares, MELEE_REACH_SQUARES } from "./combat-primitives.mjs";
+import { isPositionChange } from "./placement.mjs";
 import { areHostile } from "./force-hostility.mjs";
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 
@@ -436,11 +437,14 @@ export async function onWardItemChange(item, _info = {}, deps = {}) {
   }
 }
 
+/** True when an updateToken payload moved or resized a token: top-level x/y, a v14 `_movement`-only payload (#87, #2586), elevation or size. */
+const movedOrResized = (changes) => isPositionChange(changes) || ["elevation", "width", "height"].some((k) => k in changes);
+
 /** updateToken (after the update, unlike moveToken, which fires before the document holds the new position). */
 export async function onWardTokenUpdated(tokenDoc, changes, deps = {}) {
   const d = hookDeps(deps);
   try {
-    if (!d.isGm() || !changes || !["x", "y", "width", "height"].some((k) => k in changes)) return;
+    if (!d.isGm() || !changes || !movedOrResized(changes)) return;
     if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
   } catch (err) {
     console.error(`${TAG} the Devoted Guardian token hook failed:`, err?.message ?? err);

@@ -173,6 +173,21 @@ describe("hook handlers (active GM client only)", () => {
     await onWardTokenUpdated(tokenDoc, { name: "x" }, d);
     expect(d.recheck).toHaveBeenCalledTimes(2);
   });
+  // #2586 live miss: a v14 move may carry only `_movement` (no top-level x/y; see placement.mjs isPositionChange, #87) or only elevation.
+  it("a v14 move whose payload carries only `_movement`, or only elevation, rechecks its scene (#2586)", async () => {
+    const d = deps();
+    const tokenDoc = { parent: { id: "s1" } };
+    await onWardTokenUpdated(tokenDoc, { _movement: { u1: { origin: { x: 700, y: 500 }, destination: { x: 800, y: 400 }, waypoints: [], method: "dragging" } } }, d);
+    await onWardTokenUpdated(tokenDoc, { elevation: 5 }, d);
+    await onWardTokenUpdated(tokenDoc, { width: 2 }, d);
+    await onWardTokenUpdated(tokenDoc, { height: 2 }, d);
+    expect(d.recheck).toHaveBeenCalledTimes(4);
+  });
+  it("a changes object with no position key at all (a rename, a `_movementHistory`-free flag write) does not recheck", async () => {
+    const d = deps();
+    await onWardTokenUpdated({ parent: { id: "s1" } }, { flags: { x: 1 }, name: "n" }, d);
+    expect(d.recheck).not.toHaveBeenCalled();
+  });
   it("a deleted token, a deleted combatant and a deleted combat recheck with what has gone", async () => {
     const d = deps();
     await onWardTokenDeleted({ parent: { id: "s1" } }, d);
