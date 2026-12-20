@@ -365,7 +365,7 @@ export function escapeChatHtml(value) {
 // ("setup" | "candidates" | "decision"), kept beside the fallback reasons
 // (same turn key, bounded, consumed when the timer fires). A turn resumed
 // after a reload has none, and the fallback then reads as it always did.
-export const AGENT_PHASES = new Set(["setup", "candidates", "decision"]);
+export const AGENT_PHASES = new Set(["setup", "candidates", "decision", "held"]);
 
 export const AGENT_PHASE_MAX = 200;
 
