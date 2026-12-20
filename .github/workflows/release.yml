@@ -145,7 +145,7 @@ jobs:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           # #3149: module.json (the file at the zip root) is a second asset, and this is the latest release, so
-          # releases/latest/download/module.json -- the manifest URL -- moves only when a release is published.
+          # the latest-release module.json asset (the manifest URL) moves only when a release is published.
           gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" "module.json#module.json" \
             --latest --target "$HEAD_SHA" --title "v${VERSION}" \
             --notes "Code module release. Requires the pf2e-dungeon-crawl-art module."
