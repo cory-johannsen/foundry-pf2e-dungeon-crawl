@@ -79,8 +79,8 @@ Each predicate has a live-shaped fixture and a compendium-shaped one.
 
 ### Task 4: Docs and gate
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirements.mjs`, imported by `stance-guard.mjs`).
-- [ ] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3124, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3124 to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a character in armor entering Crane Stance is refused with the whisper; unarmored it enters.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/stance-requirements.mjs`, imported by `stance-guard.mjs`).
+- [x] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3124, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3124 to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a character in armor entering Crane Stance is refused with the whisper; unarmored it enters.
 
 ## Self-review
 
