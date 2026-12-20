@@ -46,10 +46,10 @@ Fixtures in Task 1 write both declaration files with this shape into a temp tree
 **Interfaces:**
 - Produces: `locate(packsDir, packName)` additionally tries `<packsDir>/../../system.pf2e.json`: when it declares `packName` with a `path`, the candidate is `join(packsDir, basename(decl.path))`, taken when it exists. Order: live `../system.json` first, then the checkout declaration, then the directory named `packName`. `hasPack` and `readPackDocs` inherit it (no signature changes).
 
-- [ ] **Step 1: Write the failing tests** in a temp tree: (a) a checkout layout (`root/system.pf2e.json` declaring `fall-of-plaguestone-bestiary` at `packs/fall-of-plaguestone`, JSON docs under `root/packs/pf2e/fall-of-plaguestone`): `hasPack` is true and `readPackDocs` returns the documents; (b) a live layout (`../system.json`) still resolves; (c) a pack whose directory name equals its pack name still resolves; (d) a name declared nowhere and with no directory is `hasPack` false and `readPackDocs` throws `pack ... not found`; (e) a malformed `system.pf2e.json` falls through to the direct directory. Test (a) must fail first.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-pack-docs.test.mjs`.
-- [ ] **Step 3: Implement** in `declaredPath`/`locate`. **Step 4: Run** the file plus `tests/pf2e-data-dir.test.mjs tests/pf2e-data-dir-tools.test.mjs tests/build-creature-art-pack.test.mjs tests/check-creature-art-pack.test.mjs`, PASS.
-- [ ] **Step 5: Commit** `fix(#2676): resolve declared packs through the checkout's system.pf2e.json`.
+- [x] **Step 1: Write the failing tests** in a temp tree: (a) a checkout layout (`root/system.pf2e.json` declaring `fall-of-plaguestone-bestiary` at `packs/fall-of-plaguestone`, JSON docs under `root/packs/pf2e/fall-of-plaguestone`): `hasPack` is true and `readPackDocs` returns the documents; (b) a live layout (`../system.json`) still resolves; (c) a pack whose directory name equals its pack name still resolves; (d) a name declared nowhere and with no directory is `hasPack` false and `readPackDocs` throws `pack ... not found`; (e) a malformed `system.pf2e.json` falls through to the direct directory. Test (a) must fail first.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-pack-docs.test.mjs`.
+- [x] **Step 3: Implement** in `declaredPath`/`locate`. **Step 4: Run** the file plus `tests/pf2e-data-dir.test.mjs tests/pf2e-data-dir-tools.test.mjs tests/build-creature-art-pack.test.mjs tests/check-creature-art-pack.test.mjs`, PASS.
+- [x] **Step 5: Commit** `fix(#2676): resolve declared packs through the checkout's system.pf2e.json`.
 
 ### Task 2: Re-point the 40 entries
 
@@ -57,7 +57,7 @@ Fixtures in Task 1 write both declaration files with this shape into a temp tree
 - Modify: `data/creature-art.json`
 - Test: `tests/creature-art.test.mjs`, `tests/creature-art-layout.test.mjs`, `tests/creature-art-assets.test.mjs` (existing; must still pass)
 
-- [ ] **Step 1:** With a throwaway script in the scratchpad (not committed): for each entry whose `docId` is absent from its named pack under `~/pf2e-data/packs/pf2e`, find the same `docId` in the other packs and print `id | old pack | new pack`; for a docId found nowhere (expected: Erinys `ETNlci6VnSthx5V6`), find the creature by exact `name` in all packs and print it. Expected: 39 moved (most to `feybound-bestiary`, some to `lost-omens-bestiary`) and one missing. Paste the table on #2676.
+- [x] **Step 1:** With a throwaway script in the scratchpad (not committed): for each entry whose `docId` is absent from its named pack under `~/pf2e-data/packs/pf2e`, find the same `docId` in the other packs and print `id | old pack | new pack`; for a docId found nowhere (expected: Erinys `ETNlci6VnSthx5V6`), find the creature by exact `name` in all packs and print it. Expected: 39 moved (most to `feybound-bestiary`, some to `lost-omens-bestiary`) and one missing. Paste the table on #2676.
 - [ ] **Step 2:** Apply it: set each moved entry's `pack` to `pf2e.<new pack>`; Erinys gets `pack: "pf2e.lost-omens-bestiary"` and `docId: "KrxJlsL2iG1cuaYq"` after confirming the 8.7.2 document's name is `Erinys` and its level matches the entry's. Anything the table cannot place (name found in several packs, or none) stops the task and goes to the dispatcher; do not guess. Keep the file's formatting (diff touches only those lines).
 - [ ] **Step 3:** Run `git diff --stat data/creature-art.json` (expected 40 entries changed, about 41 changed lines for the docId), then the three existing creature-art tests and `node tools/check-creature-art-pack.mjs` (expected: reports the pack lagging, 40 stale entries; exit 0 without `--strict`).
 - [ ] **Step 4: Commit** `fix(#2676): re-point 40 creature-art entries to their 8.7.2 packs`.
