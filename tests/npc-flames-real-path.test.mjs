@@ -158,6 +158,15 @@ describe("the printout row of Manipulate Flames (#2346)", () => {
     expect(row.reasons[0]).toContain(`does not match this item's text, which hashes to ${row.prose.itemHash}`);
     expect(row.reasons[0]).toContain("1ab8752a6e971f");
   });
+  it("offered is per item: a second item of the same name with a changed text is not offered while the first is", async () => {
+    const b = board({ tag: VERIFIER_TAG, mutateItems: (items) => {
+      const real = items.find((i) => i.name === "Manipulate Flames");
+      items.push({ ...structuredClone(real), id: "dup", system: { ...structuredClone(real.system), description: { value: `${real.system.description.value}<p>edited</p>` } } });
+    } });
+    const rows = (await explainCombatantAbilityGates(b.combat, b.me)).filter((r) => r.ability === "Manipulate Flames");
+    expect(rows.map((r) => [r.itemId === "dup", r.offered])).toEqual(expect.arrayContaining([[false, true], [true, false]]));
+    expect(rows.find((r) => r.itemId === "dup").reasons[0]).toMatch(/^table-miss/);
+  });
   it("no fire on the scene", async () => {
     const row = await explainFlames(board({ tag: null }));
     expect(row.offered).toBe(false);
