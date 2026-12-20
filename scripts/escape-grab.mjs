@@ -13,7 +13,7 @@
 import { currentGrabTargets, endHold } from "./dungeon-strike-riders.mjs";
 import { grabEscapeDc, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { executeEscapeMist } from "./area-move.mjs";
-import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
+import { escapeMapModifiers } from "./escape-map.mjs"; // #3161: the MAP of an Escape, shared with the older Escapes
 import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968: the bar covers every Escape
 
@@ -59,18 +59,6 @@ export function escapeGrabCandidates(combatant, { combat } = {}) {
   }
 }
 
-/** Escape has the attack trait: the multiple attack penalty of the creature's next attack, as a pf2e Modifier list ([] at the first). */
-function mapModifiers(mapIncrement) {
-  const value = maneuverMapPenalty({ attackNumber: (Number(mapIncrement) || 0) + 1, weaponIsAgile: false });
-  if (!value) return [];
-  const Modifier = globalThis.game?.pf2e?.Modifier;
-  if (typeof Modifier !== "function") {
-    console.warn(`${MODULE_ID} | #2968: game.pf2e.Modifier unavailable -- Escape rolled without the multiple attack penalty`);
-    return [];
-  }
-  return [new Modifier({ slug: "multiple-attack-penalty", label: "PF2E.MultipleAttackPenalty", modifier: value, type: "untyped" })];
-}
-
 const rollLive = async (combatant, slug, dc, modifiers) => slug === "unarmed" ? rollUnarmedEscape(combatant, dc, modifiers) : (await rollSkillAgainstDc(combatant.actor, slug, dc, { modifiers }))?.degree ?? null;
 
 async function sayLive(text) {
@@ -96,7 +84,7 @@ export async function executeEscapeGrab(combat, combatant, candidate, { mapIncre
     const { grabber, record } = hold;
     const dc = grabEscapeDc(grabber, dcRecord(record));
     if (!Number.isFinite(dc)) return { performed: false };
-    const modifiers = mapModifiers(mapIncrement);
+    const modifiers = escapeMapModifiers(mapIncrement);
     let slug = null;
     let degree = null;
     const result = await executeEscapeMist(

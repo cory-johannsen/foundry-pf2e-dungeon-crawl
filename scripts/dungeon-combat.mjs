@@ -16626,8 +16626,9 @@ export async function applyAgentDecision(
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "escapeMist") {
-    const result = await executeEscapeMist(combatant, mistDeps(combat));
+    const result = await executeEscapeMist(combatant, mistDeps(combat), { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement }); // #3161: Escape has the attack trait (MAP)
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "entanglingRune") {
     // #1611: the trapping rune's Region.
@@ -16635,23 +16636,27 @@ export async function applyAgentDecision(
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "escapeRune") {
-    const result = await executeEscapeRune(combatant, runeDeps(combat));
+    const result = await executeEscapeRune(combatant, runeDeps(combat), { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "escapeWeb") {
     // #1663: Escape from a Flash Web (Athletics or Acrobatics vs the marker's DC).
-    const result = await executeEscapeWeb(combatant, webDeps(combat));
+    const result = await executeEscapeWeb(combatant, webDeps(combat), { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "escapeSwallow") {
     // #1421: the swallowed creature's Escape roll.
-    const result = await executeSwallowEscape(combat, combatant);
+    const result = await executeSwallowEscape(combat, combatant, { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "escapeAttach") {
     // #2738: the attached host's Escape (an AI host; a player's card is read by handleAttachEscape).
-    const result = await executeAttachEscape(combat, combatant, candidate);
+    const result = await executeAttachEscape(combat, combatant, candidate, undefined, { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
   } else if (candidate.type === "escapeGrab") {
     // #2968: a held creature's Escape from one recorded grabber (attack trait: MAP, and it counts as an attack).

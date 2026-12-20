@@ -522,10 +522,11 @@ the two Strike seams, the defeat path and the escape dispatch, `combat-leaves-3.
 `combat-leaves-4.mjs` the held-escape entry and the `pushTokenAway` hook, and `dungeon-strike-riders.mjs` skips the GM reminder for a reviewed
 Attach through `attachRiderHandled`.
 #2968 adds the generic Escape for a creature held by a recorded grab: `escape-grab.mjs` (imports `dungeon-strike-riders.mjs` for `currentGrabTargets` and `endHold`,
-`combat-primitives.mjs`, `area-move.mjs` for `executeEscapeMist` and `maneuver-feat-modifiers.mjs`; never `dungeon-combat.mjs`) builds one `escapeGrab`
+`combat-primitives.mjs`, `area-move.mjs` for `executeEscapeMist` and `escape-map.mjs` (#3161); never `dungeon-combat.mjs`) builds one `escapeGrab`
 candidate per holder (an AI creature only, DC from the hold's own `escapeDc` or the grabber's Athletics DC), executes it with the multiple attack
 penalty and releases that one holder through `endHold`, and keeps a per-round critical-failure block in the Combat flag `escapeGrabBlocked`.
 `combat-leaves-4.mjs` gets the held-escape entry, `dungeon-combat.mjs` one dispatch branch and `agent-candidates.mjs` the one-attack turn-state line.
+#3161: the five older Escapes take the multiple attack penalty too: `escape-map.mjs` (imports `maneuver-feat-modifiers.mjs`; never `dungeon-combat.mjs`) turns a `mapIncrement` into the pf2e Modifier list, `escape-grab.mjs` and `area-move.mjs`'s `executeEscapeMist` (so the mist, rune, web, swallow and attach Escapes) import it, `executeEscapeMist` passes it as the fourth argument of `deps.rollSkill` and returns `attacks: 1`, and `agent-candidates.mjs` adds one to `mapIncrement` for every type in `ESCAPE_CANDIDATE_TYPES`; `dungeon-combat.mjs`'s five dispatch branches pass the turn's `mapIncrement`.
 #3111: Escape has the attack trait, so `escape-block.mjs` also exports `ESCAPE_CANDIDATE_TYPES` (the six `escape*` candidate types, not `endedByInteract`) and `isEscapeCandidate`; `agent-candidates.mjs` imports it, so `isAttackCandidate` is true for every Escape and the finisher filter and the attack-used check follow.
 A critical failure of any Escape bars every Escape until the creature's next turn: `escape-block.mjs` (imports nothing) holds the Combat flag and its two helpers; `executeEscapeMist` calls the `deps.blockEscape` hook that `mistDeps`, `runeDeps`, `webDeps`, the swallow and attach executors and the grab Escape each supply, and `computeHeldEscapeEntries` offers no `escape*` entry to a barred creature.
 Escape rolls the best of the creature's unarmed Strike, Acrobatics and Athletics: `unarmed-escape.mjs` (imports nothing) picks the unarmed Strike the way pf2e's own Escape does and rolls it, `area-move.mjs`'s `executeEscapeMist` imports it for the pick, and `combat-leaves-2.mjs` (`mistDeps`), `attach-rider.mjs` and `escape-grab.mjs` call its roll for the slug `unarmed`.
@@ -1638,6 +1639,7 @@ graph LR
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_escape_block_mjs["escape-block.mjs"]
     scripts_escape_grab_mjs["escape-grab.mjs"]
+    scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
@@ -2102,6 +2104,7 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
   scripts_area_move_mjs --> scripts_unarmed_escape_mjs
+  scripts_area_move_mjs --> scripts_escape_map_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
@@ -3141,9 +3144,10 @@ graph LR
   scripts_escape_grab_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_escape_grab_mjs --> scripts_combat_primitives_mjs
   scripts_escape_grab_mjs --> scripts_area_move_mjs
-  scripts_escape_grab_mjs --> scripts_maneuver_feat_modifiers_mjs
+  scripts_escape_grab_mjs --> scripts_escape_map_mjs
   scripts_escape_grab_mjs --> scripts_unarmed_escape_mjs
   scripts_escape_grab_mjs --> scripts_escape_block_mjs
+  scripts_escape_map_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_leaves_mjs

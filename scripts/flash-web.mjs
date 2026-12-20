@@ -94,9 +94,9 @@ export function escapeWebCandidates(combatant, deps) {
 }
 
 /** Escape from the web: the mist's Escape roll, reported as the web (or, #2382, as the ended-by effect that holds the creature). */
-export async function executeEscapeWeb(combatant, deps) {
+export async function executeEscapeWeb(combatant, deps, { mapIncrement = 0 } = {}) {
   const label = deps.markerOf(combatant)?.label ?? null;
-  const result = await executeEscapeMist(combatant, deps, { subject: label ?? "the web" });
+  const result = await executeEscapeMist(combatant, deps, { subject: label ?? "the web", mapIncrement });
   // a held creature that is not Immobilized (Hair Snare's speed penalty) must not be told it still is
   return label && typeof result?.text === "string" ? { ...result, text: result.text.replace("; still Immobilized.", "; still held.") } : result;
 }
