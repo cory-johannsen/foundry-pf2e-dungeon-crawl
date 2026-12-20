@@ -499,6 +499,7 @@ import {
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { runStrideStrikeReaction, seedMapCarry, consumeMapCarry, writeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
+import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3135
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
 import {
@@ -6422,7 +6423,7 @@ export async function handleSaveRollForReactions(message) {
     if (message.flags?.[MODULE_ID]?.saveRerollReaction || message.flags?.[MODULE_ID]?.unveilSecretReveal) return;
     // #1392: the interception layer already corrected this card before it existed.
     if (message.flags?.[MODULE_ID]?.saveReactionIntercept) return;
-    const found = findCombatantByTokenId(message.speaker?.token);
+    const found = findCombatantForSpeaker(message.speaker) // #3135: no speaker.token on an unlinked actor's save;
     if (!found || !isModuleCombat(found.combat)) return;
     const { combat, combatant: saver } = found;
     if (saver.isDefeated) return;
