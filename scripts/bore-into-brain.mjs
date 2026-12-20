@@ -113,7 +113,7 @@ export function boreTargets({ combatant, entry, pool, deps }) {
     if (!traits.every((t) => safe(deps.targetHasTrait, target.actor, t) === true)) return false;
     const stateOk = states.some((s) => (s === "unconscious" ? safe(deps.hasCondition, target.actor, "unconscious") === true : fascinatedBySprayPollen(target.actor)));
     if (!stateOk) return false;
-    if (stupefiedOf(target.actor) >= entry.boreFail.thrallAt) return false; // already a thrall (the GM replaced it, or will)
+    if (stupefiedOf(target.actor) >= entry.boreFail.thrallAt) return false; // already a thrall (the GM replaced it, or will). AI tuning, dispatcher to accept: not offered at the thrall value (fail-closed)
     if (immuneToEffectTraits(target.actor, Array.isArray(deps.effectTraits) ? deps.effectTraits : EFFECT_IMMUNITY_TRAITS)) return false; // #3122
     return safe(deps.inReach, combatant, target) === true;
   });
@@ -171,6 +171,7 @@ export async function applyBoreIntoBrain(ctx, deps) {
   const sizes = entry.boreTarget.sizes;
   const stateOk = (typeof target.actor.getCondition === "function" && target.actor.getCondition("unconscious")) || fascinatedBySprayPollen(target.actor);
   if (!sizes.includes(sizeOf(target.actor)) || !stateOk) return { performed: false };
+  // AI tuning, dispatcher to accept: a mental-immune target is refused (fail-closed), the ability's own mental trait applied per #3122
   if (immuneToEffectTraits(target.actor, effectTraitsToCheck(item))) return { performed: false, gmNote: `${victim} is immune to ${item.name}'s mental trait: nothing was rolled.` };
   const saved = await deps.rollSave(entry.dc);
   if (!saved) return { performed: false };

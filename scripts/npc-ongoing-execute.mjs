@@ -193,7 +193,7 @@ async function shapePlacements(combat, combatant, shape, core) {
   return linePlacements(combatant, foes, allies, shape.rangeFeet, gridSize, gridFeet);
 }
 
-/** The area that catches the most legal foes (an ally in it rules a placement out): `{ shape, p, hit }` or null. `aimId` restricts the aim
+/** AI tuning, dispatcher to accept: the area that catches the most legal foes (an ally in it rules a placement out): `{ shape, p, hit }` or null. `aimId` restricts the aim
  * (execution); the first listed shape wins a tie. */
 async function bestArea(combat, combatant, item, entry, core, now, aimId = null) {
   const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
