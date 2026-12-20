@@ -536,6 +536,15 @@ describe("Headshot: the memory the funnel writes (#1879)", () => {
     expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { [s.entry.weaponSlug]: 1000 } });
     expect(s.entries().map((e) => e.gunslingerKind).sort()).toEqual(["headshot", "snipersAim"]); // now it is offered
   });
+  it("#3058: a hit fully absorbed by resistance deals no damage, so nothing is remembered and Headshot is not offered", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "snipers-aim", extraFeats: [shotItem("headshot")], weapon: liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 2 }), outcome: "success" });
+    for (const c of s.combat.turns ?? []) if (c.id === "orc") c.actor.applyDamage = vi.fn(async () => {}); // resistance takes all of it
+    await applyAgentDecision(s.combat, "gs", `feat:${s.entry.itemId}:${s.entry.targetId}:${s.entry.slug}`);
+    expect(s.rolled).toHaveLength(1);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({});
+    expect(s.entries().map((e) => e.gunslingerKind)).toEqual(["snipersAim"]);
+  });
 });
 
 const pistols = (extra = {}) => [
