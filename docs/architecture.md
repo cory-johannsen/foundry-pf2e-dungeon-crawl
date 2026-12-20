@@ -1764,6 +1764,7 @@ graph LR
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
     scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
+    scripts_isolating_lash_mjs["isolating-lash.mjs"]
     scripts_item_destruction_dialog_mjs["item-destruction-dialog.mjs"]
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
     scripts_kinetic_aura_unlock_mjs["kinetic-aura-unlock.mjs"]
@@ -2883,6 +2884,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_exit_stage_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_corpse_heal_effect_mjs
@@ -3582,6 +3584,7 @@ graph LR
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
+  scripts_module_mjs --> scripts_isolating_lash_mjs
   scripts_module_mjs --> scripts_curse_hooks_mjs
   scripts_module_mjs --> scripts_cursed_healing_mjs
   scripts_module_mjs --> scripts_opkherab_grab_mjs
