@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Table rules (#1759/#2831): entries pinned by `descriptionHash` (`scripts/npc-prose-table.mjs`, 14 hex) and name; a changed text or name drops the entry; `fixture` equals `{ name, cost, descriptionHash }`; `reviewer` states what was read; the completeness rule holds, so Grapple and Trip for I Am the Law! are listed in the audit as the missing part, not silently dropped.
-- Artificer's Command (Ulistul, free action, once per round): one construct within 60 feet that can perceive her and has a level lower than hers; linked effect gives +1 status to attack rolls, damage rolls and saving throws, `turn-start` expiry. Entry fields: `cost: 0`, `rangeFeet: 60`, `targetFilter: "construct"`, `oncePerRound: true`, the two new filters `{ type: "lowerLevelThanSelf" }` and `{ type: "perceivesUser" }` (the ally has line of effect to the user and is not Blinded; unreadable data excludes it).
+- Artificer's Command (Ulistul, free action, once per round): one construct within 60 feet that can perceive her and has a level lower than hers; linked effect gives +1 status to attack rolls, damage rolls and saving throws, `turn-start` expiry. Entry fields: `cost: 0`, `rangeFeet: 60`, `targetFilter: "construct"`, `oncePerRound: true`, the two new filters `{ type: "lowerLevelThanSelf" }` and `{ type: "perceivesUser" }`. "Perceive" is detecting with ANY sense (PF2e: a precise or imprecise sense, so a hearing-only ally with no line of sight perceives, and a Deafened ally still sees her). `perceivesUser` therefore does not require line of effect and does not test Blinded alone: it uses the module's existing detection state of the user for that ally (`stateFor(matrix, userId, allyId)` from `scripts/stealth-detection.mjs`, the same matrix `detectableOpponents` reads) and passes unless that state is `unnoticed` or `undetected` (an `observed` or `hidden` creature is perceived: a hidden one is located by an imprecise sense), and also fails for an ally that is both Blinded and Deafened (it has no sense left that the module models). Unreadable data excludes the ally.
 - I Am the Law! (Grand Inquisitor, 2 actions, auditory and linguistic): up to three lower-level allies within 60 feet. Each chosen ally takes a **Strike** at once with its best Strike at a foe in its reach, with a +2 status bonus on that attack roll (removed after the roll); Grapple and Trip are not offered. Bark Orders (Laslunn and three sergeants, 1 action, auditory and linguistic): allies that `hearsAndUnderstands` (#1772) each take a 5-foot Step toward the nearest foe when none is in reach; an ally with a foe already in reach, or no room to Step, declines and keeps its reaction.
 - Who: AI-controlled allies only (`getFlag(MODULE_ID, "agentControlled")`), same force, not defeated, not Dying or Unconscious, reaction not spent this round (`getReactionUsed(combat, id, combat.round)`); a player-controlled ally is not offered and the card says so. Ranking for the three of I Am the Law!: best Strike modifier first, then distance to the user, then name. Each used reaction is recorded with `markReactionUsed`; a decline records nothing.
 - Timing: at once, during the user's action; the ally's own actions are untouched; the Strike is at the ally's own multiple attack penalty rule as for Word of Advice (variant 0: it is not the ally's turn) and never touches the ally's turn-state counter.
@@ -29,6 +29,8 @@
 | hears and understands | `hearsAndUnderstands(...)` from #1772 (grep `scripts/`) | n/a | #1772 |
 | item name and hash | `descriptionHash(item.system.description.value)` of the live item | pack JSON | Task 1 Step 2 computes from `~/pf2e-data` and a live item |
 | level, traits | `actor.system.details.level.value`, `actor.system.traits.value` (Array on npc) | same | filters in `allyMatchesBuffFilter` |
+| detection state | `combat.getFlag(MODULE_ID, "detection")`: `{ [sneakerId]: { [hostileId]: "observed" \| "hidden" \| "unnoticed" \| "undetected" } }`; `stateFor(matrix, sneakerId, hostileId)` is `observed` when the pair is absent (an NPC user and NPC ally are normally absent) | same | `scripts/stealth-detection.mjs` `stateFor`, `canTargetState`; Task 1 Step 1 also prints the live flag |
+| conditions | `actor.conditions` / `actorHasCondition(actor, "blinded" \| "deafened")` | same | `allyMatchesBuffFilter`'s `notDeafened` case |
 
 Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside plain objects.
 
@@ -37,7 +39,7 @@ Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside p
 - A player-controlled, defeated, Unconscious or reaction-spent ally is never granted a reaction. Task 3.
 - Bark Orders: an ally with a foe already in reach declines, keeps its reaction and nothing is recorded. Task 3.
 - I Am the Law! grants at most three allies, deterministic order, and the +2 is gone after the roll. Task 3.
-- A higher-level or equal-level construct, a non-construct, a Blinded or out-of-line one is not a legal Artificer's Command target. Task 2.
+- A higher-level or equal-level construct, a non-construct, or one that cannot perceive her (undetected, or Blinded and Deafened) is not a legal Artificer's Command target; one that merely lacks line of sight, or is only Deafened, or only Blinded, still is. Task 2.
 - A changed description drops each entry. Tasks 1 and 4.
 
 ---
@@ -60,7 +62,7 @@ Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside p
 **Interfaces:**
 - Produces: filters `{ type: "lowerLevelThanSelf" }` (ally level < user level, strict) and `{ type: "perceivesUser" }`; `allyMatchesBuffFilter(filter, allyActor, actor, ctx)` evaluates both and returns false on unreadable data.
 
-- [ ] **Step 1: Write the failing tests:** a lower-level construct within 60 feet with line of effect passes; an equal-level construct, a higher-level one, a non-construct (via `targetFilter`), a Blinded one and one with no readable level fail; validation accepts the two new filters (no extra keys) and still rejects any other; the entry validates and is offered once per round (the `oncePerRound` path), not a second time in the round; a changed text drops it.
+- [ ] **Step 1: Write the failing tests:** a lower-level construct within 60 feet with line of effect passes; an equal-level construct, a higher-level one, a non-construct (via `targetFilter`), an ally whose detection state of her is `unnoticed` or `undetected` and an ally that is both Blinded and Deafened fail; a Deafened-only ally, a Blinded-only ally, an ally with no line of sight (a wall between) and a `hidden`-state ally still pass (they perceive her by another sense); one with no readable level fails; validation accepts the two new filters (no extra keys) and still rejects any other; the entry validates and is offered once per round (the `oncePerRound` path), not a second time in the round; a changed text drops it.
 - [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-single-table.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#1949): Artificer's Command in the single-ally table`.
 
 ### Task 3: The reaction-grant module
@@ -95,7 +97,7 @@ Spec design 1 Task 2; 2 Task 3 and 4; 3 Global Constraints and Task 4 Step 2; 4 
 
 ## Review notes
 
-- "Can perceive her" is not defined by the text beyond the word; this plan reads it as line of effect and not Blinded (a Blinded construct cannot see her; hearing is not part of the text). If the owner reads it more broadly, only `perceivesUser` changes.
+- "Can perceive her" follows the PF2e rule (any sense, precise or imprecise), amended after the dispatcher's review: no line-of-effect test and no Blinded-only test. The module has no model of imprecise-sense range, so the 60-foot range is the only distance bound and the stealth detection matrix the only way a creature stops perceiving her; `pf2e` exposes no public "can this creature perceive that one" call the module already uses (the module's own detection pipeline is its adaptation of the rule), so the filter reads that pipeline rather than a hand-rolled LoE test. If a live `game.pf2e` call is later wanted, only `perceivesUser` changes.
 - The ally's Strike here is at variant 0 as Word of Advice's (not the ally's turn); the spec says "the ally's own multiple attack penalty", which on the user's turn is none.
 - Granted reactions run at once during the user's action (the written reading; the texts have no trigger), as the spec's owner-review point says.
 - Bark Orders' text says allies "can" Step; the module takes it for every hearing AI ally that has no foe in reach, since a free 5-foot Step toward the foe is never harmful.
