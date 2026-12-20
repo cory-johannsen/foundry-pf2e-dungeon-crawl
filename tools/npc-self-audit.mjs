@@ -71,14 +71,10 @@ export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "stateful
 const CORPSE_NEVER_OFFERED_ABILITIES = Object.freeze(["Feast", "Subsume", "Soul Gorge", "Soul Lock", "Soak Cap"]);
 
 export const UNMODELED_TARGET_GROUPS = Object.freeze({
+  // #3044: No Quarter! and Reminder of Doom are modeled (the ally-area table, expiry turn-end); Call to Action, Recount Epic, Song of the Skies and
+  // Living Shields are reviewed and never offered (SCREEN_ABILITY_TICKETS below, the ally-area table's LEFT_OUT reasons). What is left is Bark Orders (#1949).
   A: Object.freeze({ owner: 1758, abilities: Object.freeze([
-    "No Quarter!",
-    "Reminder of Doom",
-    "Call to Action",
     "Bark Orders",
-    "Song of the Skies",
-    "Recount Epic",
-    "Living Shields",
     "Flight Commander of Dis", // #3225: new in pf2e 8.7.2 (Munagola): fly Speed bonus for itself and unholy allies within 30 feet, an ally-area effect
   ]) }),
   // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
@@ -258,6 +254,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Consume Flesh": Object.freeze({ neverOffered: LEFT_OUT_CORPSE_ABILITIES.find((x) => x.actor === "Canker Cultist").reason }),
   // #3142: Body Shield (Favored Thrall) is reviewed and never offered; the reason is the ally-area table's LEFT_OUT row (one source of truth).
   "Body Shield": Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === "Body Shield").reason }),
+  // #3044: reviewed and never offered, each reason is the ally-area table's LEFT_OUT row (one source of truth).
+  ...Object.fromEntries(["Call to Action", "Recount Epic", "Song of the Skies", "Living Shields"].map((name) => [name, Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === name).reason })])),
   // #3045: group E1's never-offered abilities (Carrion Eater is modeled): one reason per ability, a text's own reasons joined (Feast has four: the three zombie horses and the Enduring Zombie Hulk, whose row is notSelfBuff).
   ...Object.fromEntries(CORPSE_NEVER_OFFERED_ABILITIES.map((name) => [name, Object.freeze({ neverOffered: [...new Set(LEFT_OUT_CORPSE_ABILITIES.filter((x) => x.name === name).map((x) => x.reason))].join("; ") })])),
   // #3225: the abilities that are new in pf2e 8.7.2 and not offered, each read against its real text. An owner is given where a capability

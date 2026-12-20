@@ -283,7 +283,12 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([8, 1, 12, 6, 2, 1, 1]); // #1949: group B is Bodyguard's Defense alone; // #3225: +1 in groups A and D, +0 in C (Stalk Prey in, Challenge Foe out), and the new group L (Change Shape); #3042: group B is Bodyguard's Defense and I Am the Law!; #3045: group E1 is gone; #3142: Body Shield is never offered, so group L is gone; // #1946: group A loses Stay in the Fight!, Prepare Fangs and Cleansing Earth (modeled, modeled, now group K / #3094); // #2340: group F (Technology Control) is gone; #2369: group E2 (Drain Blood) is gone; #2271: group B loses Spotlight; #2270: group G loses Commanding Shout; #2272: group G loses Asp Stance; #1965: group F loses Sanguine Rain; #1967: group F loses Chaotic Spawning; #1966: group F loses Catchy Slogan; #1956: group D loses Arcane Consumption and Inhale Light; #2088: group H is Icy Protection alone; #2149: group H is gone (Icy Protection is modeled)
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
-    expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket
+    expect(t['No Quarter!']).toBeUndefined(); // #3044: modeled (the ally-area table, expiry turn-end; the other two texts are the regex parser's)
+    expect(t['Reminder of Doom']).toBeUndefined(); // #3044: modeled
+    for (const name of ['Call to Action', 'Recount Epic', 'Song of the Skies', 'Living Shields']) { // #3044: reviewed, never offered, the reason is the ally-area table's LEFT_OUT row
+      expect(t[name], name).toEqual({ neverOffered: ALLY_AREA_LEFT_OUT.find((x) => x.name === name).reason });
+      expect(SCREEN_ABILITY_TICKETS[name], name).toEqual(t[name]);
+    }
     expect(typeof t['Word of Vigor'].neverOffered).toBe('string'); // #3042: reviewed and recorded never offered (was owned by #1759); Word of Heroism, Word of Caution and the rest of the accepted entries are modeled
     expect(t['Word of Heroism']).toBeUndefined();
     expect(t['Hunt Prey']).toBe(1760);
