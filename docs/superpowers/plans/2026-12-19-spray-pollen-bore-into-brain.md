@@ -63,10 +63,10 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Files:** Modify `scripts/npc-ongoing-effects.mjs` (`shape.type` accepts `line`), `scripts/npc-ongoing-execute.mjs` (line targeting; the AI picks line or cone by enemies caught), `data/npc-ongoing-effects.json` (one entry; since `shape` is one value, the entry carries `shapes: [{ type: "line", rangeFeet: 30 }, { type: "cone", rangeFeet: 15 }]` and the offer chooses), `scripts/dungeon-combat.mjs` (deps lines only). Test: `tests/creeper-spray-pollen.test.mjs`; regression `tests/npc-ongoing*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the creeper's Spray Pollen hash (expect `13f7f18b004054`) and how Beckoning Call's offer and record look on a live rusalka; paste on #2764.
-- [ ] **Step 2: Write the failing tests:** line or cone chosen by catch count; a success (any save) grants 24-hour immunity; failure and critical failure Fascinated and compelled toward the creeper, adjacent creature takes no action; a hostile action ends a failure but not a critical failure; the end-of-turn save ends it on a success and grants immunity; changed text drops the entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/creeper-spray-pollen.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Yellow Musk Creeper Spray Pollen`).
+- [x] **Step 1 (live gate, read-only):** print the creeper's Spray Pollen hash (expect `13f7f18b004054`) and how Beckoning Call's offer and record look on a live rusalka; paste on #2764.
+- [x] **Step 2: Write the failing tests:** line or cone chosen by catch count; a success (any save) grants 24-hour immunity; failure and critical failure Fascinated and compelled toward the creeper, adjacent creature takes no action; a hostile action ends a failure but not a critical failure; the end-of-turn save ends it on a success and grants immunity; changed text drops the entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/creeper-spray-pollen.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Yellow Musk Creeper Spray Pollen`).
 
 ### Task 3: Bore into Brain
 

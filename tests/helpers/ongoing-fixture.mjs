@@ -34,6 +34,7 @@ export const SOURCES = {
   trill: ["pathfinder-bestiary-2/frost-worm.json", "Worm Trill", "0ad042f0011163"],
   fiddle: ["pathfinder-bestiary/grig.json", "Fiddle", "1762ca119d2fe7"],
   "fiddle-elite": ["pfs-season-5-bestiary/quests/elite-grig-pfs-q18.json", "Fiddle", "1c5e908334db63"],
+  "creeper-spray": ["pathfinder-bestiary-2/yellow-musk-creeper.json", "Spray Pollen", "13f7f18b004054"], // #2764
   ravener: ["pathfinder-monster-core-2/ravener.json", "All Becomes Flame", "10edc07c406c0d"],
 };
 

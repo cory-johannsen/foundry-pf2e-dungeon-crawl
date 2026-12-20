@@ -31,7 +31,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 
-const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "shapes", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
 const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
 
 function degreeProblems(d, where, p) {
@@ -68,7 +68,10 @@ function entryProblems(e) {
   if (!["A", "B", "C"].includes(e.group)) p.push("group must be A, B or C");
   if (![1, 2, 3].includes(e.cost)) p.push("cost must be 1, 2 or 3 actions");
   if (!isObj(e.save) || e.save.stat !== "will" || !posInt(e.save.dc)) p.push("save must be { stat: will, dc }");
-  if (!isObj(e.shape) || !["single", "cone", "emanation"].includes(e.shape.type) || !(Number.isInteger(e.shape.rangeFeet) && e.shape.rangeFeet >= 5)) p.push("shape must be { type: single|cone|emanation, rangeFeet }");
+  const shapeOk = (s) => isObj(s) && ["single", "cone", "emanation", "line"].includes(s.type) && Number.isInteger(s.rangeFeet) && s.rangeFeet >= 5;
+  if (!shapeOk(e.shape)) p.push("shape must be { type: single|cone|emanation|line, rangeFeet }");
+  // #2764: a text that gives a choice of areas (Spray Pollen: "either a 30-foot line or a 15-foot cone") lists them; the AI uses whichever catches more.
+  if (e.shapes !== undefined && !(Array.isArray(e.shapes) && e.shapes.length >= 2 && e.shapes.every((s) => shapeOk(s) && ["cone", "line"].includes(s.type)) && shapeOk(e.shape) && e.shapes.some((s) => s.type === e.shape.type && s.rangeFeet === e.shape.rangeFeet))) p.push("shapes must be a list of two or more { type: cone|line, rangeFeet } that includes the entry's own shape");
   if (e.frequency !== null && !(isObj(e.frequency) && posInt(e.frequency.max) && ["round", "day"].includes(e.frequency.per))) p.push("frequency must be null or { max, per: round|day }");
   if (e.rechargeFormula !== null && !/^[1-9]\d?d[1-9]\d?$/.test(String(e.rechargeFormula))) p.push("rechargeFormula must be null or dice like 1d4");
   if (!Array.isArray(e.excludeTraits) || !e.excludeTraits.every(isStr)) p.push("excludeTraits must be a list of traits");
@@ -78,12 +81,14 @@ function entryProblems(e) {
     noExtra(e.degrees, DEGREES, "degrees", p);
     for (const d of DEGREES) degreeProblems(e.degrees[d], `degrees.${d}`, p);
   }
-  if (e.repeat !== null && !(isObj(e.repeat) && posInt(e.repeat.everySeconds))) p.push("repeat must be null or { everySeconds }");
+  // #2764: or { atTurnEnd: true }, a new save at the end of each of the carrier's own turns (Spray Pollen)
+  if (e.repeat !== null && !(isObj(e.repeat) && ((Object.keys(e.repeat).length === 1 && posInt(e.repeat.everySeconds)) || (Object.keys(e.repeat).length === 1 && e.repeat.atTurnEnd === true)))) p.push("repeat must be null, { everySeconds } or { atTurnEnd: true }");
   if (e.stack !== null && !(isObj(e.stack) && posInt(e.stack.onFailure) && posInt(e.stack.onCriticalFailure) && posInt(e.stack.max) && posInt(e.stack.decayEverySeconds))) p.push("stack must be null or { onFailure, onCriticalFailure, max, decayEverySeconds }");
   if (e.dyingRaise !== null && !(isObj(e.dyingRaise) && isStr(e.dyingRaise.slug) && posInt(e.dyingRaise.max))) p.push("dyingRaise must be null or { slug, max }");
   if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds) && typeof e.extend.resave === "boolean")) p.push("extend must be null or { rounds, resave }");
   if (e.compulsion !== null && !(isObj(e.compulsion) && e.compulsion.kind === "moveToward")) p.push("compulsion must be null or { kind: moveToward }");
-  if (e.attacked !== null && !(isObj(e.attacked) && ["free", "freeAtEndOfSourceTurn"].includes(e.attacked.failure) && ["keep", "saveNextTurn"].includes(e.attacked.criticalFailure))) p.push("attacked must be null or { failure: free|freeAtEndOfSourceTurn, criticalFailure: keep|saveNextTurn }");
+  // #2764: `by: "anyone"` -- a hostile action by anyone against the carrier or its allies (an attack roll, the only hostile action the module sees); the default is the source's own attack
+  if (e.attacked !== null && !(isObj(e.attacked) && ["free", "freeAtEndOfSourceTurn"].includes(e.attacked.failure) && ["keep", "saveNextTurn"].includes(e.attacked.criticalFailure) && (e.attacked.by === undefined || e.attacked.by === "anyone") && Object.keys(e.attacked).every((k) => ["failure", "criticalFailure", "by"].includes(k)))) p.push("attacked must be null or { failure: free|freeAtEndOfSourceTurn, criticalFailure: keep|saveNextTurn, by?: anyone }");
   if (e.curse !== null && !(isObj(e.curse) && typeof e.curse.suppressible === "boolean")) p.push("curse must be null or { suppressible }");
   if (e.effectUuid !== null && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effectUuid must be null or a bestiary-effects item link by id");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");

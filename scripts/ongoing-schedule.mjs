@@ -14,9 +14,14 @@
  *    carrier's next turn (`attackSave`, rolled by `runTurnStartSaves`; Beckoning Call, a critical failure) or changes nothing (Worm Trill, a
  *    critical failure).
  *
+ *  - #2764 (Spray Pollen): `by: "anyone"` -- an attack roll by anyone against the carrier or one of its allies (`onAttackedByAnyone`) ends a
+ *    failure now and leaves a critical failure alone; `repeat: { atTurnEnd: true }` -- a new save at the end of the carrier's own turn
+ *    (`runTurnEnd`): a success ends the effect and grants the immunity the text gives ("succeeds at any save"), a failure changes nothing, a
+ *    player character is only whispered about. The module sees attack rolls only: any other hostile action is the GM's call.
+ *
  * Each decay, rise or end is posted as one line. The time base is world time, an owner-review point of the spec. This file never imports
  * dungeon-combat.mjs (#2388): `deps` is { entryByKey(key), isAgentControlled(combatant), rollSave(combatant, { save, dc, traits }) -> degree |
- * null, post(html), whisper(html), actors() -> actor[], worldTime() }.
+ * null, post(html), whisper(html), actors() -> actor[], worldTime(), setImmunity(combat, itemId, targetId, worldSeconds) (#2764), alliesOf(combatant) -> combatant[] (#2764) }.
  */
 import { ongoingOf, saveDue, decayStep, loadOngoingTable, getOngoingTable } from "./npc-ongoing-effects.mjs";
 import { curseOf, removeCurse } from "./curse.mjs";
@@ -179,6 +184,7 @@ export async function scheduleDeps(core) {
     entryByKey: (key) => list(core.table()).find((e) => e.key === key) ?? null,
     isAgentControlled: (combatant) => combatant?.getFlag?.(MODULE_ID, "agentControlled") === true,
     rollSave: core.rollSave,
+    setImmunity: core.setImmunity, // #2764: a succeeded end-of-turn save grants the text's immunity
     post: core.post,
     whisper: core.whisper,
     worldTime: () => globalThis.game?.time?.worldTime ?? 0,
@@ -211,7 +217,7 @@ export async function onAttacked(combat, victim, attackerId, deps) {
   for (const { effect, record } of recordsOf(actor)) {
     if (record.sourceCombatantId !== attackerId) continue;
     const rule = deps.entryByKey?.(record.key)?.attacked;
-    if (!rule) continue;
+    if (!rule || rule.by === "anyone") continue; // #2764: an "anyone" rule is read by onAttackedByAnyone
     try {
       const mode = record.outcome === "criticalFailure" ? rule.criticalFailure : rule.failure;
       if (mode === "free") {
@@ -225,9 +231,61 @@ export async function onAttacked(combat, victim, attackerId, deps) {
   }
 }
 
-/** The end of combatant `endedId`'s turn: every record marked to end then (`freeAtEndOf`) is ended. */
+/**
+ * #2764: an attack by `attackerId` on `victim` ends the records whose entry's `attacked.by` is "anyone" (Spray Pollen: "if anyone takes a
+ * hostile action against the creature or its allies") on every carrier that is the victim or has the victim as an ally: a failure is freed
+ * ("free"), a critical failure is kept. deps: { entryByKey, post, worldTime, alliesOf(combatant) -> combatant[] }.
+ */
+export async function onAttackedByAnyone(combat, victim, attackerId, deps) {
+  if (!victim || attackerId == null) return;
+  for (const carrier of list(combat?.combatants)) {
+    if (!carrier?.actor || carrier.id === attackerId) continue; // a creature never hostile-acts on itself
+    const mine = recordsOf(carrier.actor).filter(({ record }) => deps.entryByKey?.(record.key)?.attacked?.by === "anyone");
+    if (!mine.length) continue;
+    const involved = carrier.id === victim.id || list(deps.alliesOf?.(carrier)).some((c) => c?.id === victim.id);
+    if (!involved) continue;
+    for (const { effect, record } of mine) {
+      try {
+        const rule = deps.entryByKey(record.key).attacked;
+        const mode = record.outcome === "criticalFailure" ? rule.criticalFailure : rule.failure;
+        if (mode !== "free") continue;
+        await dropExpiry(combat, carrier.id, record.sourceAbility);
+        await endOngoing(carrier.actor, effect, record, carrier.id === victim.id ? "the creature was attacked" : "its ally was attacked", deps);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2764: ${record.sourceAbility}'s hostile-action rule for ${nameOf(carrier.actor)} failed:`, err?.message ?? err);
+      }
+    }
+  }
+}
+
+/** The new save a `turnEndSave` record allows at the end of its carrier's own turn (#2764); a success ends it and grants the immunity. */
+async function resolveTurnEndSave(combat, carrier, { effect, record }, deps) {
+  const name = nameOf(carrier.actor);
+  if (!deps.isAgentControlled(carrier)) {
+    await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (at the end of each of its turns).</p>`);
+    return;
+  }
+  const outcome = await deps.rollSave(carrier, { save: record.save.stat, dc: record.save.dc, traits: record.traits ?? [] });
+  if (outcome === "success" || outcome === "criticalSuccess") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalSuccess" ? "critically succeeds" : "succeeds"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} ends.</p>`);
+    if (record.successImmuneSeconds && record.sourceItemId) await deps.setImmunity?.(combat, record.sourceItemId, carrier.id, deps.worldTime() + record.successImmuneSeconds);
+    await endOngoing(carrier.actor, effect, record, "a new save passed", deps);
+  } else if (outcome === "failure" || outcome === "criticalFailure") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} stays.</p>`);
+  }
+}
+
+/** The end of combatant `endedId`'s turn: every record marked to end then (`freeAtEndOf`) is ended, and its own turn-end saves are rolled. */
 export async function runTurnEnd(combat, endedId, deps) {
   if (endedId == null) return;
+  const carrier = list(combat?.combatants).find((c) => c?.id === endedId);
+  for (const due of recordsOf(carrier?.actor).filter(({ record }) => record.turnEndSave === true)) {
+    try {
+      await resolveTurnEndSave(combat, carrier, due, deps);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2764: ${due.record.sourceAbility}'s end-of-turn save for ${nameOf(carrier.actor)} failed:`, err?.message ?? err);
+    }
+  }
   for (const victim of list(combat?.combatants)) {
     for (const { effect, record } of recordsOf(victim?.actor)) {
       if (record.freeAtEndOf !== endedId) continue;
@@ -242,14 +300,17 @@ export async function runTurnEnd(combat, endedId, deps) {
 }
 
 /** The attack-roll chat message's entry point (combat-leaves-4.mjs handleAttackEndsCompulsion): loads the table and applies `onAttacked`. Never throws. */
-export async function handleOngoingAttack(combat, victim, attackerId) {
+export async function handleOngoingAttack(combat, victim, attackerId, { alliesOf } = {}) {
   try {
     await loadOngoingTable();
-    await onAttacked(combat, victim, attackerId, {
+    const deps = {
       entryByKey: (key) => list(getOngoingTable()).find((e) => e.key === key) ?? null,
       post: (html) => globalThis.ChatMessage?.create?.({ content: html }),
       worldTime: () => globalThis.game?.time?.worldTime ?? 0,
-    });
+      alliesOf,
+    };
+    await onAttacked(combat, victim, attackerId, deps);
+    await onAttackedByAnyone(combat, victim, attackerId, deps); // #2764
   } catch (err) {
     console.error(`${MODULE_ID} | #2381: the attacked rule failed:`, err?.message ?? err);
   }
