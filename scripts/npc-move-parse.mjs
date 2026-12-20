@@ -199,7 +199,7 @@ function strikeLimbOf(text) {
 /**
  * #1408: a sentence that opens the ability with the movement AND the
  * Strikes -> `{ move, strideStrikes, distinct }` or null. `distinct`: the
- * sentence itself says each Strike is against a different target.
+ * sentence itself says each Strike is against a different target (not so for the named Darting Flurry, #3056).
  */
 function parseMoveStrikesOpening(sentence, reviewed = null) {
   const semi = reviewed?.id === "heads-will-roll" ? MOVE_STRIKES_SEMI_OPENING.exec(sentence) : null;
@@ -220,7 +220,9 @@ function parseMoveStrikesOpening(sentence, reviewed = null) {
       perStride: false,
       endsOnCritFailure: false,
     },
-    distinct: !!semi || !!unnamed || !!named || !!(g.diffA || g.diffB),
+    // #3056: the Darting Flurry text names two Strikes but never requires different creatures, so it is not `distinct`
+    // (the plan then allows a repeat target: both named Strikes may hit the one creature in reach).
+    distinct: !!semi || !!unnamed || !!(g.diffA || g.diffB),
   };
 }
 

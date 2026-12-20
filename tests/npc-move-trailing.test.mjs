@@ -700,6 +700,35 @@ describe('runMoveStrikes with named Strikes (#1898)', () => {
   });
 });
 
+// #3056: a repeat-target plan (Darting Flurry, Aerial Attack) Strikes a creature not struck yet first, wherever along
+// the route it is, and only then a creature already struck: the one creature in reach takes every Strike.
+describe('runMoveStrikes with allowRepeat (#3056)', () => {
+  const opp = (id) => ({ id, isDefeated: false });
+  const cells = [{ gx: 0, gy: 0 }, { gx: 1, gy: 0 }, { gx: 2, gy: 0 }];
+  const go = (reach, opponents, allowRepeat) => runMoveStrikes(
+    { steps: cells.slice(1), start: cells[0], opponents, maxStrikes: 2, allowRepeat },
+    {
+      canStrikeFrom: (cell, opponent) => (reach[opponent.id].includes(cell.gx) ? { slug: 's' } : null),
+      walk: async (_from, steps) => ({ disrupted: false, cell: steps.at(-1) }),
+      strike: async () => 'success',
+      isDown: () => false,
+    },
+  );
+  it('one creature in reach: both Strikes at it with allowRepeat, one without', async () => {
+    expect((await go({ a: [0, 1, 2] }, [opp('a')], true)).strikeRecords.map((r) => r.targetId)).toEqual(['a', 'a']);
+    expect((await go({ a: [0, 1, 2] }, [opp('a')], false)).strikeRecords.map((r) => r.targetId)).toEqual(['a']);
+  });
+  it('a second creature reachable later on the route is struck instead of a repeat', async () => {
+    expect((await go({ a: [0, 1, 2], b: [2] }, [opp('a'), opp('b')], true)).strikeRecords.map((r) => r.targetId)).toEqual(['a', 'b']);
+  });
+  it('two creatures in reach together: one Strike each', async () => {
+    expect((await go({ a: [0], b: [0] }, [opp('a'), opp('b')], true)).strikeRecords.map((r) => r.targetId)).toEqual(['a', 'b']);
+  });
+  it('the repeat Strike waits for a point where the struck creature is in reach', async () => {
+    expect((await go({ a: [1] }, [opp('a')], true)).strikeRecords.map((r) => r.targetId)).toEqual(['a', 'a']);
+  });
+});
+
 describe('requireAllNamedStrikes (#1898)', () => {
   const blade = { slug: 'blade' };
   const card = { slug: 'card' };
