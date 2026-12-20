@@ -2628,6 +2628,7 @@ graph LR
   scripts_defensive_advance_mjs --> scripts_strike_damage_mjs
   scripts_devoted_guardian_mjs --> scripts_npc_prose_table_mjs
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
+  scripts_devoted_guardian_mjs --> scripts_placement_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
   scripts_diabolic_impalement_mjs --> scripts_npc_carry_mjs
