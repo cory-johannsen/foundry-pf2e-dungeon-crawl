@@ -1861,6 +1861,7 @@ graph LR
     scripts_npc_nearby_creature_mjs["npc-nearby-creature.mjs"]
     scripts_npc_ongoing_effects_mjs["npc-ongoing-effects.mjs"]
     scripts_npc_ongoing_execute_mjs["npc-ongoing-execute.mjs"]
+    scripts_npc_optional_end_strike_mjs["npc-optional-end-strike.mjs"]
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
     scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
     scripts_npc_own_state_mjs["npc-own-state.mjs"]
@@ -2505,6 +2506,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_creature_events_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_save_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_combat_leaves_4_mjs --> scripts_spells_in_play_turn_mjs
   scripts_combat_leaves_4_mjs --> scripts_technology_control_mjs
   scripts_combat_leaves_4_mjs --> scripts_linked_effect_mjs
@@ -2864,6 +2866,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_mjs
   scripts_dungeon_combat_mjs --> scripts_spells_in_play_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_takeoff_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_execute_mjs
@@ -3678,6 +3681,7 @@ graph LR
   scripts_npc_ability_gates_mjs --> scripts_sustained_effects_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_move_parse_mjs
   scripts_npc_ability_gates_mjs --> scripts_reposition_bonus_strides_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_powerful_dive_mjs
   scripts_npc_ability_gates_mjs --> scripts_blindheim_light_mjs
