@@ -298,6 +298,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const stale = Object.keys(t).filter((a) => flat(t[a]).includes(1590));
     expect(stale).toEqual([]);
     expect(t['Call Dancers']).toBe(1758);
+    expect(t['Cleansing Earth']).toBe(3094); // #1946: left out of the ally-area table (terrain half, blocked on #2740)
+    expect(SCREEN_ABILITY_TICKETS['Cleansing Earth']).toBe(3094);
     expect(t["Artificer's Command"]).toBe(1759);
     expect(t['Words of Encouragement']).toBeUndefined(); // #1759: modeled (single-ally table)
     expect(t["Hunter's Onslaught"]).toEqual({ neverOffered: expect.stringMatching(/favored game/) }); // #3041: reviewed and correctly never offered

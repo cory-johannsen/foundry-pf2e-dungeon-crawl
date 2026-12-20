@@ -452,6 +452,9 @@ describe("hasAuraEffect filter validation and schema (#1946)", () => {
     expect(validate(withFilter({ type: "hasAuraEffect", slug: "inspiring-aura" })), JSON.stringify(validate.errors)).toBe(true);
     for (const f of [{ type: "hasAuraEffect" }, { type: "hasAuraEffect", slug: "" }, { type: "hasAuraEffect", slug: "x", origin: "y" }]) expect(validate(withFilter(f)), JSON.stringify(f)).toBe(false);
   });
+  it("the unknown-type message lists hasAuraEffect", () => {
+    expect(run({ ...good, filters: [{ type: "bogusType" }] }).problems.join()).toContain("notDeafened/hasAuraEffect");
+  });
   it("the schema lists exactly the filter types the validator accepts", () => {
     const schemaTypes = schema.definitions.filter.oneOf.map((v) => v.properties.type.const).sort();
     const accepted = [];
