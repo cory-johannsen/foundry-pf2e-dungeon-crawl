@@ -53,10 +53,10 @@ Task 2 Step 1 prints a live combat's `forces` flag and one combatant's `forceIdO
 - Produces: `lootSectionHtml({ loot, labels, prefix = "" })` renders input names `<prefix>lootPp` ... `<prefix>lootQty<i>`, `<prefix>lootIncludeGear` and the fieldset `data-loot-prefix="<prefix>"`; `readLootFromForm(root, items = [], prefix = "")` reads the same names.
 - Produces: `forceLootOf(forces, forceId): Loot` (normalized, empty when absent); `withForceLoot(forces, forceId, loot): forces` (a clone with `forces[forceId].loot` set, or the key deleted when the list is empty; a missing force entry is returned unchanged).
 
-- [ ] **Step 1: Write the failing tests:** default-prefix output is byte-identical to today's (snapshot the current HTML first); with `prefix: "f1-"` names are prefixed and `readLootFromForm(root, items, "f1-")` round-trips items, coins and the checkbox while a second prefix on the same root reads independently; `forceLootOf` returns empty for a missing force, junk and `null`; `withForceLoot` sets, replaces, and deletes on empty, never mutates its input.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/encounter-loot.test.mjs tests/force-loot-model.test.mjs`.
-- [ ] **Step 3: Implement.** **Step 4: Run** the two files plus `tests/encounter-loot-dropzone.test.mjs`, PASS.
-- [ ] **Step 5: Commit** `feat(#2208): loot sections take a field prefix; per-force accessors`.
+- [x] **Step 1: Write the failing tests:** default-prefix output is byte-identical to today's (snapshot the current HTML first); with `prefix: "f1-"` names are prefixed and `readLootFromForm(root, items, "f1-")` round-trips items, coins and the checkbox while a second prefix on the same root reads independently; `forceLootOf` returns empty for a missing force, junk and `null`; `withForceLoot` sets, replaces, and deletes on empty, never mutates its input.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/encounter-loot.test.mjs tests/force-loot-model.test.mjs`.
+- [x] **Step 3: Implement.** **Step 4: Run** the two files plus `tests/encounter-loot-dropzone.test.mjs`, PASS.
+- [x] **Step 5: Commit** `feat(#2208): loot sections take a field prefix; per-force accessors`.
 
 ### Task 2: The payout planner and the victory call site
 

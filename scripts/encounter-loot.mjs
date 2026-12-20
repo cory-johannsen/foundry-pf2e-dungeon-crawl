@@ -74,25 +74,25 @@ export async function lootRowFromDrop(data, resolve) {
  * The Loot fieldset: drop zone, one row per item (quantity input, remove button), four coin inputs and the
  * "also pay NPC gear" checkbox. `labels`: title, dropHint, quantity, remove, coins { pp, gp, sp, cp }, includeGear.
  */
-export function lootSectionHtml({ loot, labels = {} } = {}) {
+export function lootSectionHtml({ loot, labels = {}, prefix = "" } = {}) {
   const l = normalizeLoot(loot);
   const { title = "Loot", dropHint = "Drop items here", quantity = "Quantity", remove = "Remove", coins = {}, includeGear = "Also pay the NPCs' own gear" } = labels;
   const rows = l.items
     .map(
       (r, i) =>
         `<li data-loot-index="${i}"><span class="pf2edc-loot-name">${esc(r.source.name)}</span>` +
-        `<input type="number" min="1" step="1" name="lootQty${i}" value="${r.quantity}" aria-label="${esc(quantity)}" />` +
+        `<input type="number" min="1" step="1" name="${esc(prefix)}lootQty${i}" value="${r.quantity}" aria-label="${esc(quantity)}" />` +
         `<button type="button" class="pf2edc-loot-remove" data-loot-index="${i}">${esc(remove)}</button></li>`,
     )
     .join("");
   const coinInputs = COIN_KEYS.map(
-    (k) => `<label>${esc(coins[k] ?? k)} <input type="number" min="0" step="1" name="loot${k[0].toUpperCase()}${k.slice(1)}" value="${l.coins[k]}" /></label>`,
+    (k) => `<label>${esc(coins[k] ?? k)} <input type="number" min="0" step="1" name="${esc(prefix)}loot${k[0].toUpperCase()}${k.slice(1)}" value="${l.coins[k]}" /></label>`,
   ).join("");
   return (
-    `<fieldset class="pf2edc-loot"><legend>${esc(title)}</legend>` +
+    `<fieldset class="pf2edc-loot"${prefix ? ` data-loot-prefix="${esc(prefix)}"` : ""}><legend>${esc(title)}</legend>` +
     `<div class="pf2edc-loot-drop">${esc(dropHint)}</div><ul class="pf2edc-loot-items">${rows}</ul>` +
     `<div class="pf2edc-loot-coins">${coinInputs}</div>` +
-    `<label><input type="checkbox" name="lootIncludeGear"${l.includeNpcGear ? " checked" : ""} /> ${esc(includeGear)}</label></fieldset>`
+    `<label><input type="checkbox" name="${esc(prefix)}lootIncludeGear"${l.includeNpcGear ? " checked" : ""} /> ${esc(includeGear)}</label></fieldset>`
   );
 }
 
@@ -135,19 +135,20 @@ export function wireLootDropZone(zone, onDrop) {
 }
 
 /** The loot record from the dialog's form: coin inputs and the checkbox from `root`, item rows from `items`
- * (the dialog's in-memory rows, whose quantities are read from their inputs when present). */
-export function readLootFromForm(root, items = []) {
+ * (the dialog's in-memory rows, whose quantities are read from their inputs when present). #2208: `prefix` selects one
+ * of several Loot sections sharing a form (default "": the names are unchanged). */
+export function readLootFromForm(root, items = [], prefix = "") {
   const coins = Object.fromEntries(
-    COIN_KEYS.map((k) => [k, root?.querySelector?.(`[name="loot${k[0].toUpperCase()}${k.slice(1)}"]`)?.value]),
+    COIN_KEYS.map((k) => [k, root?.querySelector?.(`[name="${prefix}loot${k[0].toUpperCase()}${k.slice(1)}"]`)?.value]),
   );
   const rows = (Array.isArray(items) ? items : []).map((r, i) => {
-    const q = root?.querySelector?.(`[name="lootQty${i}"]`)?.value;
+    const q = root?.querySelector?.(`[name="${prefix}lootQty${i}"]`)?.value;
     return { ...r, quantity: q === undefined ? r.quantity : q };
   });
   return normalizeLoot({
     items: rows,
     coins,
-    includeNpcGear: root?.querySelector?.('[name="lootIncludeGear"]')?.checked === true,
+    includeNpcGear: root?.querySelector?.(`[name="${prefix}lootIncludeGear"]`)?.checked === true,
   });
 }
 
@@ -163,4 +164,26 @@ export function payoutFromLoot(loot) {
     });
   const totals = Object.fromEntries(COIN_KEYS.filter((k) => l.coins[k] > 0).map((k) => [k, l.coins[k]]));
   return { itemDataList, totals };
+}
+
+const isPlain = (t) => !!t && typeof t === "object" && !Array.isArray(t);
+
+/** #2208: the normalized list stored at `forces.<forceId>.loot` (empty when absent or junk). */
+export function forceLootOf(forces, forceId) {
+  if (!isPlain(forces) || !Object.hasOwn(forces, forceId)) return normalizeLoot(undefined);
+  const entry = forces[forceId];
+  return normalizeLoot(isPlain(entry) ? entry.loot : undefined);
+}
+
+/**
+ * #2208: a clone of `forces` with `forceId`'s list set, or its `loot` key deleted when the list is empty. A missing force
+ * entry, `party` and a malformed table come back as the same object (nothing to write). Never mutates its input.
+ */
+export function withForceLoot(forces, forceId, loot) {
+  if (!isPlain(forces) || forceId === "party" || !Object.hasOwn(forces, forceId) || !isPlain(forces[forceId])) return forces;
+  const next = structuredClone(forces);
+  const l = normalizeLoot(loot);
+  if (isEmptyLoot(l)) delete next[forceId].loot;
+  else next[forceId].loot = l;
+  return next;
 }
