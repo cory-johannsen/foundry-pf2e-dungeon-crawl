@@ -21,6 +21,10 @@
 - This change is tooling (`tools/`, tests, CLAUDE.md) so it is NOT docs-only: it gets a version from the release job. It must itself NOT carry the `major` or `minor` label.
 - Deployment impact: `tools/` and `.github/` only (CI): no world reload.
 
+## Coordination with #3139
+
+The plan `2026-12-19-assign-version-label-scope.md` (#3139) changes the same label loop in `planOnce`: it reads each commit's own changed paths, counts a label only when `requiredManifests(paths)` includes the module's manifest, and replaces the boolean `minorLabelSeen` with `highestLabel(labels)` (`major` over `minor` over none). Work #3139 FIRST. Then Task 1 below becomes: extend `nextVersion`/`decideModule` with `major` and feed `highest === "major"` into `majorLabelSeen` for the CODE manifest only (a PR touching both modules still must not make art 2.0.0, so `major` is never passed for the art manifest even though `highestLabel` could return it). If #3139 has not merged, do #3139's work first as its own PR; do not duplicate the loop change here.
+
 ## Live data shape (per field)
 
 | Field | Shape | How checked |
