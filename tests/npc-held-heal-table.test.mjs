@@ -87,8 +87,9 @@ describe("the There, There entry", () => {
 
 describe("the offer rule (the pure targets): the creatures this demom holds Grabbed", () => {
   const entry = heal[0];
-  const mk = (id, extra = {}) => ({ id, actor: { id: `a${id}` }, isDefeated: false, ...extra });
-  const deps = (held, extra = {}) => ({ heldIds: () => held, hasCondition: (_a, s) => s === "grabbed", inReach: () => true, ...extra });
+  // #3122: a held creature is hurt (HP missing) and has a readable, empty immunity list unless a test says otherwise (the live shape of an actor).
+  const mk = (id, extra = {}) => ({ id, actor: { id: `a${id}`, attributes: { immunities: [] }, system: { attributes: { hp: { value: 5, max: 20 } } } }, isDefeated: false, ...extra });
+  const deps = (held, extra = {}) => ({ heldIds: () => held, hasCondition: (_a, s) => s === "grabbed", inReach: () => true, effectTraits: ["emotion", "mental"], ...extra });
   const targets = (held, pool = [mk("v1")], d = {}, user = mk("c1")) => grabSaveTargets({ combatant: user, entry, pool, deps: { ...deps(held), ...d } }).map((t) => t.id);
   it("offered for a creature this user holds that is still Grabbed", () => expect(targets(["v1"])).toEqual(["v1"]));
   it("every held creature is a target, an unheld one is not", () => expect(targets(["v1", "v2"], [mk("v1"), mk("v2"), mk("v3")])).toEqual(["v1", "v2"]));
@@ -113,5 +114,35 @@ describe("the offer rule (the pure targets): the creatures this demom holds Grab
     expect(heldHealTargets({ combatant: mk("c1"), entry, pool: [mk("v1")], deps: deps(["v1"]) }).map((t) => t.id)).toEqual(["v1"]);
     expect(heldHealTargets({ combatant: mk("c1"), entry, pool: null, deps: deps(["v1"]) })).toEqual([]);
     expect(heldHealTargets({ combatant: mk("c1"), entry: null, pool: [mk("v1")], deps: deps(["v1"]) })).toEqual([]);
+  });
+  // #3122: the target's immunity and HP.
+  const withImm = (id, immunities, hp = { value: 5, max: 20 }) => mk(id, { actor: { id: `a${id}`, attributes: { immunities }, system: { attributes: { hp } } } });
+  it("a held creature immune to mental or emotion is dropped (plain row and live Immunity), a hurt one stays", () => {
+    const live = (type) => ({ type, exceptions: [], test: (o) => o.has("item:type:effect") && o.has(`item:trait:${type}`) });
+    const pool = [withImm("m", [{ type: "mental", exceptions: [] }]), withImm("e", [live("emotion")]), withImm("ok", [{ type: "fire", exceptions: [] }])];
+    expect(targets(["m", "e", "ok"], pool)).toEqual(["ok"]);
+  });
+  it("an exception that covers the ability's traits does not block", () => {
+    expect(targets(["v1"], [withImm("v1", [{ type: "mental", exceptions: ["mental"] }])])).toEqual(["v1"]);
+  });
+  it("only the traits the ability carries count: emotion-immune vs a mental-only ability is offered", () => {
+    expect(targets(["v1"], [withImm("v1", [{ type: "emotion", exceptions: [] }])], { effectTraits: ["mental"] })).toEqual(["v1"]);
+  });
+  it("an unreadable immunity list, or no ability traits given, fails closed to both traits", () => {
+    expect(targets(["v1"], [withImm("v1", undefined)])).toEqual([]);
+    expect(targets(["v1"], [withImm("v1", [{ type: "mental", exceptions: [] }])], { effectTraits: undefined })).toEqual([]);
+    expect(targets(["v1"], [withImm("v1", [])], { effectTraits: undefined })).toEqual(["v1"]);
+  });
+  it("a held creature at full HP is dropped (temp HP does not change it), one point short stays, an unreadable HP is dropped", () => {
+    expect(targets(["v1"], [withImm("v1", [], { value: 20, max: 20 })])).toEqual([]);
+    expect(targets(["v1"], [withImm("v1", [], { value: 20, max: 20, temp: 5 })])).toEqual([]);
+    expect(targets(["v1"], [withImm("v1", [], { value: 19, max: 20, temp: 5 })])).toEqual(["v1"]);
+    expect(targets(["v1"], [withImm("v1", [], null)])).toEqual([]);
+  });
+  it("a throwing actor getter (unreadable HP or immunities) is not offered rather than crashing", () => {
+    const throwsHp = { id: "v1", isDefeated: false, actor: { id: "av1", attributes: { immunities: [] }, get system() { throw new Error("no"); } } };
+    const throwsImm = { id: "v1", isDefeated: false, actor: { id: "av1", get attributes() { throw new Error("no"); }, system: { attributes: { hp: { value: 5, max: 20 } } } } };
+    expect(targets(["v1"], [throwsHp])).toEqual([]);
+    expect(targets(["v1"], [throwsImm])).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { setCorpseTable } from "../scripts/npc-corpse-table.mjs";
 import { setGrabSaveTable } from "../scripts/npc-grab-save.mjs";
-import { installNine, corpseWorld, holdWorld, corpseToken, record, CORPSE_SLICE, MODULE_ID } from "./helpers/requirement-nine-fixture.mjs";
+import { installNine, corpseWorld, holdWorld, immunityRows, corpseToken, record, CORPSE_SLICE, MODULE_ID } from "./helpers/requirement-nine-fixture.mjs";
 
 let api;
 beforeAll(async () => { api = await import("../scripts/dungeon-combat.mjs"); });
@@ -127,5 +127,67 @@ describe.each([[false], [true]])("There, There through the real turn (live shape
     const w = holdWorld({ live, held: [{ id: "h1", gx: 2, gy: 1 }] });
     w.item.system.description.value = w.item.system.description.value.replace("10[healing]", "11[healing]");
     expect(await offers(w, "There, There")).toEqual([]);
+  });
+});
+
+// #3122: There, There (traits emotion, healing, mental) honours the held creature's immunity and skips a full-HP one, at offer and again at execution.
+describe.each([[false], [true]])("There, There honours immunity and full HP through the real turn (live shape %s)", (live) => {
+  const held = (extra = {}, id = "h1") => ({ id, gx: 2, gy: 1, hp: { value: 15, max: 40 }, ...extra });
+  const offeredIds = async (w) => (await offers(w, "There, There")).map((e) => e.targetId);
+  it.each([["mental"], ["emotion"]])("a held creature immune to %s is not offered, a hurt non-immune one still is", async (type) => {
+    const w = holdWorld({ live, held: [held({ immunities: [[type]] }, "imm"), held({ gy: 2 }, "ok")] });
+    expect(await offeredIds(w)).toEqual(["ok"]);
+  });
+  it("an immunity unrelated to the ability's traits (fire, poison) does not block", async () => {
+    expect(await offeredIds(holdWorld({ live, held: [held({ immunities: [["fire"], ["poison"]] })] }))).toEqual(["h1"]);
+  });
+  it("an immunity whose exceptions cover the ability's traits does not block", async () => {
+    expect(await offeredIds(holdWorld({ live, held: [held({ immunities: [["mental", ["mental"]]] })] }))).toEqual(["h1"]);
+    expect(await offeredIds(holdWorld({ live, held: [held({ immunities: [["emotion", ["emotion"]]] })] }))).toEqual(["h1"]);
+  });
+  it("a held creature at full HP is not offered, with or without temporary HP; one point short still is", async () => {
+    expect(await offeredIds(holdWorld({ live, held: [held({ hp: { value: 40, max: 40 } })] }))).toEqual([]);
+    expect(await offeredIds(holdWorld({ live, held: [held({ hp: { value: 40, max: 40, temp: 6 } })] }))).toEqual([]);
+    expect(await offeredIds(holdWorld({ live, held: [held({ hp: { value: 39, max: 40, temp: 6 } })] }))).toEqual(["h1"]);
+  });
+  it("with every held creature immune or full, the ability is not offered at all", async () => {
+    const w = holdWorld({ live, held: [held({ immunities: [["mental"]] }, "a"), held({ hp: { value: 40, max: 40 }, gy: 2 }, "b")] });
+    expect(await offers(w, "There, There")).toEqual([]);
+  });
+  it("a creature whose immunity list cannot be read is not offered (fail closed)", async () => {
+    const w = holdWorld({ live, held: [held()] });
+    w.held[0].actor.attributes.immunities = undefined;
+    expect(await offers(w, "There, There")).toEqual([]);
+  });
+  it("a stale offer cannot heal a creature that turned immune after it was offered", async () => {
+    Roll.total = 10;
+    const w = holdWorld({ live, held: [held()] });
+    expect(await offeredIds(w)).toEqual(["h1"]);
+    w.held[0].actor.attributes.immunities = immunityRows([["mental"]], live);
+    await decide(w, "h1");
+    expect(w.held[0].actor.system.attributes.hp.value).toBe(15);
+    expect(w.item.toMessage).not.toHaveBeenCalled();
+  });
+  it("a stale offer cannot heal a creature that reached full HP after it was offered, and spends no action", async () => {
+    Roll.total = 10;
+    const w = holdWorld({ live, held: [held()] });
+    expect(await offeredIds(w)).toEqual(["h1"]);
+    w.held[0].actor.system.attributes.hp.value = 40;
+    await decide(w, "h1");
+    expect(w.held[0].actor.system.attributes.hp.value).toBe(40);
+    expect(w.item.toMessage).not.toHaveBeenCalled();
+    expect(w.combat.getFlag(MODULE_ID, "agentTurnState").actionsRemaining).toBe(3);
+  });
+  it("the offer reads the item's own traits: an item that carries only mental is not blocked by an emotion immunity", async () => {
+    const w = holdWorld({ live, held: [held({ immunities: [["emotion"]] })] });
+    expect(await offeredIds(w)).toEqual([]);
+    w.item.system.traits.value = ["healing", "mental"];
+    expect(await offeredIds(w)).toEqual(["h1"]);
+  });
+  it("a hurt, non-immune creature is still healed 10 (immunities listed but unrelated)", async () => {
+    Roll.total = 10;
+    const w = holdWorld({ live, held: [held({ immunities: [["fire"]] })] });
+    await decide(w, "h1");
+    expect(w.held[0].actor.system.attributes.hp.value).toBe(25);
   });
 });

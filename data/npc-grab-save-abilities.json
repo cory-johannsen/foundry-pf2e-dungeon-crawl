@@ -1293,7 +1293,8 @@
         "amount": 10
       },
       "limitations": [
-        "The action's emotion and mental traits are not applied: a held creature immune to them is still healed.",
+        "The action's emotion and mental traits are applied (#3122): a held creature immune to either is unaffected and is not offered it.",
+        "A heal needs Hit Points missing (#3122): a held creature at full HP is not offered it.",
         "Offered only while the demom holds the creature Grabbed and within its reach."
       ],
       "reviewer": "#3041, read against the real pf2e 8.7.2 item (tests/fixtures/npc-grab-save-slice.json): \"Requirements The demom has a creature Grabbed. Effect ... restoring 10 Hit Points to the creature.\" 1 action, no save, no condition: the creature the demom holds Grabbed regains 10 HP. Carried by: Demom (blog bestiary).",

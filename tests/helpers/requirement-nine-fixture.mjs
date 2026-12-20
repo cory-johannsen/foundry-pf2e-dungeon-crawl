@@ -101,6 +101,15 @@ export function corpseWorld({ actorName, abilityName = "Consume Flesh", corpses,
   return w;
 }
 
+/** A stand-in live pf2e `Immunity` (#3122): the predicate pf2e 8.7.2's IWR#describe builds for emotion / mental, answered through `test(rollOptionSet)`. */
+export const liveImmunity = (type, exceptions = []) => {
+  const clause = (t, o) => (t === "emotion" ? o.has("item:type:effect") && o.has("item:trait:emotion")
+    : t === "mental" ? o.has("damage:type:mental") || (o.has("item:type:effect") && o.has("item:trait:mental")) : false);
+  return { type, exceptions, test: (o) => clause(type, o) && !exceptions.some((e) => clause(e, o)) };
+};
+/** The immunity rows of an actor: live `Immunity` objects, or the compendium's plain { type, exceptions }. */
+export const immunityRows = (specs, live) => specs.map(([type, exceptions = []]) => (live ? liveImmunity(type, exceptions) : { type, exceptions }));
+
 /** A There, There world: a Demom holding the creatures `held` (each `{ id, gx, gy, hp, conds }`), by the live grab store shape. */
 export function holdWorld({ held = [], others = [], hp = { value: 20, max: 40 }, live = false }) {
   const src = realItemSource("Demom", "There, There");
@@ -110,6 +119,7 @@ export function holdWorld({ held = [], others = [], hp = { value: 20, max: 40 },
     withConditions(c, h.conds ?? ["grabbed"]);
     hpMoves(c.actor, h.hp ?? { value: 15, max: 40 });
     c.actor.uuid = `Actor.${h.id}`;
+    c.actor.attributes.immunities = immunityRows(h.immunities ?? [], live); // #3122: [[type, exceptions?]]
     if (live) { c.actor.traits = new Set(["human", "humanoid"]); c.actor.system.traits = { value: ["human", "humanoid"] }; }
     return c;
   };
