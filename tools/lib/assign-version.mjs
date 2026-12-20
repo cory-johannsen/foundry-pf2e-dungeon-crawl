@@ -16,6 +16,12 @@ export function latestTagVersion(tagNames, prefix) {
   return best;
 }
 
+/** #3139: the highest release label among `labels`: "major" over "minor" over null (other labels are ignored). */
+export function highestLabel(labels) {
+  const seen = new Set(labels ?? []);
+  return seen.has("major") ? "major" : seen.has("minor") ? "minor" : null;
+}
+
 /** The version to assign: the patch above max(manifest, latest tag), or `x.Y+1.0` above that max when `minor`. */
 export function nextVersion({ manifestVersion, latestTag = null, minor = false }) {
   const candidates = [manifestVersion, latestTag].filter((v) => parseVersion(v));
