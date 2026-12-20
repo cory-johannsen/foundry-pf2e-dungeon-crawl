@@ -101,11 +101,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #2340: group F (Technology Control) is gone: it is a reviewed prose entry now (the chooseControlTarget op); its abilityTickets echo stays in the golden.
   // #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled (timedSelfState).
   // #2272: Asp Stance (Irabel) is modeled (the gated self table: stance true); its abilityTickets echo stays in the golden.
-  G: Object.freeze({ owner: 1747, abilities: Object.freeze([
-    "Close Ranks",
-    // #2270: Commanding Shout is modeled (the ally-area table: scene range, notDeafened filter); its abilityTickets echo goes with the golden.
-    "Chant of Dominance",
-  ]) }),
+  // #3047: group G is gone: Close Ranks is modeled (the own-state table, plain predicate always; its abilityTickets echo stays in the golden) and Chant of Dominance
+  // is reviewed and never offered (the own-state LEFT_OUT row, an explicit neverOffered entry in SCREEN_ABILITY_TICKETS below). #2270: Commanding Shout is modeled.
   // #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table: hasAuraEffect filter, badge); their abilityTickets echo stays in the golden.
   // Cleansing Earth is left out (its terrain half needs #2740's zones) and owned by its own ticket.
   K: Object.freeze({ owner: 3094, abilities: Object.freeze(["Cleansing Earth"]) }),
