@@ -43,6 +43,7 @@ import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
+import { skipScratchRewards } from "./scratch-rewards.mjs"; // #3076
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
@@ -2179,7 +2180,7 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     ...new Set(coverTokens.map((t) => t.actor?.id).filter(Boolean)),
   ];
 
-  if (outcome === "victory") {
+  if (outcome === "victory" && !(await skipScratchRewards(combat, defeatedHostileCombatants, api))) {
     // #172 review: XP is for hostiles actually defeated, not every hostile
     // in the fight — a monster the party fled from without killing
     // shouldn't pay full XP. Reuses defeatedHostileCombatants (built above

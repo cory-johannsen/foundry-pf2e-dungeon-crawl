@@ -13,6 +13,7 @@ const ALLOWED = {
   "dungeon-scene.mjs": 1, // levelAdjustedPartyLevel
   "encounter-generator.mjs": 1, // partyLevelOverride ?? live fallback
   "dungeon-combat.mjs": 1, // combat XP, real party level
+  "scratch-rewards.mjs": 1, // #3076: the would-be combat XP in the rewards-skipped note, real party level
   "ui/dungeon-app.mjs": 2, // trap XP (real party level) + startDungeonRun capturing levels.partyLevel
 };
 
