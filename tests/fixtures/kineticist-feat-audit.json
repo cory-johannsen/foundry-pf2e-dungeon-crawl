@@ -3,10 +3,10 @@
  "group": "kineticist",
  "counts": {
   "override": 2,
-  "parses-with-state": 4,
+  "parses-with-state": 5,
   "unsupported": 77,
   "noMechanicalOutcome": 5,
-  "impulse-state": 8
+  "impulse-state": 7
  },
  "entries": [
   {
@@ -44,6 +44,29 @@
    "outcome": "override",
    "reason": null,
    "shape": "turnStart:imperious-aura"
+  },
+  {
+   "name": "Two-Element Infusion",
+   "slug": "two-element-infusion",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "infusion",
+    "kineticist"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Slamming one element into another, you combine their strengths. If the next action you use is an @UUID[Compendium.pf2e.actionspf2e.Item]{Elemental Blast}, choose two of your kinetic elements instead of one. The blast gains the traits of both elements and uses the highest range and damage die among the two elements. Half the blast's damage is the damage type of one element, and the other half is the damage type of the other element. If the total damage is an odd number, you choose which element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances, weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage type to use. You gain any added effects of both elements, such as their critical blast junction effects.</p>",
+   "outcome": "parses-with-state",
+   "reason": null,
+   "requires": [
+    {
+     "type": "auraActive"
+    }
+   ],
+   "shape": "infusion"
   },
   {
    "name": "Elemental Transformation",
@@ -1838,23 +1861,6 @@
    "description": "<p>Your familiar trades places with an elemental from its elemental plane. Summon a common creature that has the elemental trait and a level no greater than your level - 4. This creature appears in the same space as your familiar, which disappears for the duration of this impulse. The elemental can appear in a space it can't normally reach. A creature you summon with the Fearsome Familiar feat gains the summoned trait. You can Sustain this impulse up to 1 minute. When the impulse ends, the familiar appears in the space the summoned elemental occupied. A familiar can endure this process only so often-if you use this impulse on your familiar more than once per day, it dies as soon as it returns the second time.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
-  },
-  {
-   "name": "Two-Element Infusion",
-   "slug": "two-element-infusion",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "free",
-   "actions": null,
-   "traits": [
-    "infusion",
-    "kineticist"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Slamming one element into another, you combine their strengths. If the next action you use is an @UUID[Compendium.pf2e.actionspf2e.Item]{Elemental Blast}, choose two of your kinetic elements instead of one. The blast gains the traits of both elements and uses the highest range and damage die among the two elements. Half the blast's damage is the damage type of one element, and the other half is the damage type of the other element. If the total damage is an odd number, you choose which element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances, weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage type to use. You gain any added effects of both elements, such as their critical blast junction effects.</p>",
-   "outcome": "impulse-state",
-   "reason": "an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169)"
   },
   {
    "name": "Eternal Torch",

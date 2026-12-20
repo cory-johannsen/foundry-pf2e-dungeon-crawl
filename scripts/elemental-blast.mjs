@@ -73,18 +73,18 @@ export function rankBlasts(blasts, { adjacent = false, actionsRemaining = 3 } = 
     .map((p) => p.x);
 }
 
-const dtValue = (d) => (typeof d === "string" ? d : d?.value);
-const rangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
+export const dtValue = (d) => (typeof d === "string" ? d : d?.value);
+export const rangeMax = (r) => (Number.isFinite(r) ? r : Number.isFinite(r?.max) ? r.max : null);
 const finite = (n) => (Number.isFinite(n) ? n : null);
 
 /** `new game.pf2e.ElementalBlast(actor)` (the handle is verified live as a function); null when there is none. */
-function defaultMakeBlast(actor) {
+export function defaultMakeBlast(actor) {
   const C = globalThis.game?.pf2e?.ElementalBlast;
   return typeof C === "function" ? new C(actor) : null;
 }
 
 /** The ready configs of `blast` (an Array of `{ element, ready, dieFaces, range, damageTypes }`), or []. */
-function readyConfigs(blast) {
+export function readyConfigs(blast) {
   return (Array.isArray(blast?.configs) ? blast.configs : []).filter((c) => c && c.ready === true && typeof c.element === "string");
 }
 
@@ -138,7 +138,7 @@ export function blastEntries(actor, opponents, turnState, gridDistanceFt, deps =
   }
 }
 
-const combatantById = (combat, id) => {
+export const combatantById = (combat, id) => {
   const list = combat?.combatants;
   return list?.get?.(id) ?? [...(list ?? [])].find((c) => c?.id === id) ?? null;
 };
@@ -173,7 +173,7 @@ async function applyBlastDamage({ combat, combatant, target, roll, outcome, mele
   });
 }
 
-function liveDeps(extra) {
+export function liveDeps(extra) {
   return {
     makeBlast: defaultMakeBlast,
     mapIncrement: (combat, combatant) => getAgentTurnState(combat, combatant.id).mapIncrement,
@@ -187,7 +187,7 @@ function liveDeps(extra) {
   };
 }
 
-const OUTCOME_TEXT = { criticalSuccess: "a critical hit", success: "a hit", failure: "a miss", criticalFailure: "a critical miss" };
+export const OUTCOME_TEXT = { criticalSuccess: "a critical hit", success: "a hit", failure: "a miss", criticalFailure: "a critical miss" };
 
 /**
  * Rolls the candidate blast through the system's class and applies the damage. Everything is re-derived from the live actor.

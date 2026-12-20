@@ -449,7 +449,8 @@ import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { selfSustainDeps } from "./impulse-sustain-deps.mjs"; // #2490
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
-import { blastEntries, executeElementalBlast } from "./elemental-blast.mjs"; // #2494
+import { executeElementalBlast } from "./elemental-blast.mjs"; // #2494
+import { blastVocabulary, executeTwoElementInfusion, executeTwoElementBlast } from "./two-element-blast.mjs"; // #2169
 import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
   REACTION_DECISION_TIMEOUT_MS,
@@ -7411,7 +7412,7 @@ async function buildPendingAgentTurn(combat, timer) {
     elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
     clearAsAirEntries: computeClearAsAirEntries(combatant.actor, turnState), // #2167: Clear as Air (invisible until the end of the next turn)
     wallOfFireEntries: wallOfFireEntries(combat, combatant, featTargetOpponents, rawAllies, turnState, WALL_OF_FIRE_CORE), // #1991: the AI's Wall of Fire
-    elementalBlastEntries: blastEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt), // #2494: Elemental Blast (fail-closed, never throws)
+    ...blastVocabulary(combatant.actor, featTargetOpponents, turnState, gridDistanceFt), // #2169, #2494: Elemental Blast, Two-Element Infusion and the combined blast (fail-closed, never throws)
     freshProduceEntries: computeFreshProduceEntries(combat, combatant, turnState), // #2170: Fresh Produce (grow a healing piece for a creature in the aura)
     eatProduceEntries: computeEatProduceEntries(combatant.actor, turnState), // #2170: eat the Fresh Produce this creature holds
     conflagrationEntries: computeConflagrationEntries(combat, combatant, turnState), // #2168: Walk Through the Conflagration (a teleport beside an open flame, a fire whorl before or after)
@@ -15433,6 +15434,8 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "clearAsAir") return executeClearAsAirFeat(combat, combatant, candidate); // #2167
   if (candidate.kind === "wallOfFire") return executeWallOfFire(combat, combatant, candidate, WALL_OF_FIRE_CORE); // #1991
   if (candidate.kind === "elementalBlast") return executeElementalBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2494
+  if (candidate.kind === "twoElementInfusion") return executeTwoElementInfusion(combat, combatant, candidate); // #2169
+  if (candidate.kind === "twoElementBlast") return executeTwoElementBlast(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero, finish: finishDamageBy }); // #2169
   if (candidate.kind === "freshProduce") return executeFreshProduceFeat(combat, combatant, candidate); // #2170
   if (candidate.kind === "eatProduce") return executeEatProduce(combat, combatant, candidate, { defeat: applyDefeatIfReducedToZero }); // #2170 (the defeat seam, for vitality damage to an undead eater)
   if (candidate.kind === "conflagration") return executeConflagrationFeat(combat, combatant, candidate, { rollNpcAbilitySave, applyBasicSaveDamage }); // #2168

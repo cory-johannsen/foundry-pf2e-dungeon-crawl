@@ -10,6 +10,7 @@
 
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
+import { pendingInfusionRecord } from './two-element-infusion.mjs'; // #2169
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
@@ -45,6 +46,8 @@ export function initAgentTurnState() {
   // #1120: pendingSpellshape ({ slug, modification, setAtAction } | null) -- a spellshape
   // feat's modification waiting for the next spell cast this turn; cleared when that
   // spell is cast or the turn ends unused.
+  // #2169: pendingInfusion ({ slug, setAtAction } | null) -- Two-Element Infusion waiting for the next action; the next
+  // action is the combined blast or the record is dropped ("if the next action you use is an Elemental Blast").
   // #1097: usedOnTargets ({ [abilityName]: targetId[] }) -- the once-per-turn
   // per-target limit of Focus Beauty; fresh (empty) every turn.
   // #1686: attackActionUsed -- an action with the attack trait has been taken this turn
@@ -52,7 +55,7 @@ export function initAgentTurnState() {
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {}, attackActionUsed: false };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, pendingInfusion: null, usedOnTargets: {}, attackActionUsed: false };
 }
 
 /**
@@ -1439,7 +1442,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], elementalBlastEntries = [], freshProduceEntries = [], eatProduceEntries = [], conflagrationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], wallOfFireEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], clearAsAirEntries = [], elementalBlastEntries = [], twoElementInfusionEntries = [], twoElementBlastEntries = [], freshProduceEntries = [], eatProduceEntries = [], conflagrationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], wallOfFireEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1539,6 +1542,25 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
       targetId: entry.targetId, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
       element: entry.element, damageType: entry.damageType, melee: entry.melee, rangeFeet: entry.rangeFeet, preferred: entry.preferred === true,
+    });
+  }
+  // #2169: Two-Element Infusion -- the free action (cost 0, no target), then the combined blasts it unlocks: one per enemy x element pair
+  // x damage type of each x melee/ranged x cost x odd-total choice; the slug names the variant (a pick matches on slug + target).
+  for (const entry of twoElementInfusionEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'twoElementInfusion',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  for (const entry of twoElementBlastEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'twoElementBlast',
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: entry.targetId, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+      elements: entry.elements, damageTypes: entry.damageTypes, oddHigher: entry.oddHigher, melee: entry.melee, rangeFeet: entry.rangeFeet, preferred: entry.preferred === true,
     });
   }
   // #2170: Fresh Produce -- one entry per creature in the kinetic aura (the entry names it: the pick's targetId is that creature, an ally or the
@@ -1710,7 +1732,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.mythicSpend) id = `${id}:spend${match.mythicSpend}`;
     // #1389: one candidate per pick slug (weapon x spell x feat).
     if (SPELLSTRIKE_KINDS.has(match.kind) || match.kind === 'gunslinger') id = `${id}:${match.slug}`; // #1390: per weapon too
-    if (match.kind === 'elementalBlast') id = `${id}:${match.slug}`; // #2494: one candidate per blast variant
+    if (match.kind === 'elementalBlast' || match.kind === 'twoElementBlast') id = `${id}:${match.slug}`; // #2494, #2169: one candidate per blast variant
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1741,6 +1763,9 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     if (match.kind === 'elementalBlast') { // #2494
       candidate.element = match.element; candidate.damageType = match.damageType; candidate.melee = match.melee; candidate.rangeFeet = match.rangeFeet; candidate.preferred = match.preferred;
+    }
+    if (match.kind === 'twoElementBlast') { // #2169
+      candidate.elements = match.elements; candidate.damageTypes = match.damageTypes; candidate.oddHigher = match.oddHigher; candidate.melee = match.melee; candidate.rangeFeet = match.rangeFeet; candidate.preferred = match.preferred;
     }
     if (match.kind === 'wallOfFire') { candidate.spellId = match.spellId; candidate.entryId = match.entryId; candidate.start = match.start; candidate.dir = match.dir; candidate.castKey = match.castKey; } // #1991
     if (match.kind === 'devotedGuardian') candidate.wardId = match.wardId; // #2586
@@ -2272,7 +2297,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
 /** New turn state after applying `candidate` — a pure transition, no side effects. */
 export function applyCandidateToTurnState(turnState, candidate) {
   // #1120: an unused spellshape is lost with the turn.
-  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}) };
+  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}), ...(turnState.pendingInfusion ? { pendingInfusion: null } : {}) };
   // #909: spread turnState so per-turn data beyond the action budget (the
   // once-per-turn maneuverPicks) survives every transition.
   let mapIncrement = turnState.mapIncrement;
@@ -2307,6 +2332,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
   // (the Spellshape trait: "any action (including free actions and reactions) other than casting a spell").
   if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
   else if (turnState.pendingSpellshape) next.pendingSpellshape = null;
+  // #2169: the free action sets the record; any other action (the combined blast included, which consumes it) drops it.
+  if (candidate.type === 'feat' && candidate.kind === 'twoElementInfusion') next.pendingInfusion = pendingInfusionRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
+  else if (turnState.pendingInfusion) next.pendingInfusion = null;
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {

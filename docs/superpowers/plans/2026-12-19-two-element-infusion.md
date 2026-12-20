@@ -54,11 +54,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Produces: `splitTotal(total: number, higherIndex: 0 | 1): [number, number]` (parts sum to `total`; an even total splits equally; an odd total gives `ceil(total/2)` to `higherIndex`).
 - Produces: `splitFormula(parts: [number, number], types: [string, string]): string`, `"(a)[t1],(b)[t2]"`, a part of 0 omitted (a single instance `"(a)[t1]"`).
 
-- [ ] **Step 1: Write the failing tests:** `isReviewedTwoElementInfusion` true for the audit fixture's description, false for an edited one and for non-strings; `splitTotal(10,0)` is `[5,5]`; `splitTotal(9,0)` is `[5,4]`, `splitTotal(9,1)` is `[4,5]`; `splitTotal(1,0)` is `[1,0]`; `splitFormula([5,4],["fire","cold"])` is `"(5)[fire],(4)[cold]"`; `splitFormula([1,0],["fire","cold"])` is `"(1)[fire]"`; `combineConfigs` with d6 range 60 and d8 range 30 gives die 8, range 60, damageConfig the d8 one; null range when one is missing; equal dice pick the first.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-rules.test.mjs`, expect FAIL (module missing).
-- [ ] **Step 3: Implement** the four functions and constants in `scripts/two-element-infusion.mjs` (pure, no Foundry globals; import `descriptionHash` from `./npc-prose-table.mjs`); add the `export` keywords in `scripts/elemental-blast.mjs`.
-- [ ] **Step 4: Run** the new file and `npx vitest run tests/elemental-blast-entries.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): Two-Element Infusion rules`.
+- [x] **Step 1: Write the failing tests:** `isReviewedTwoElementInfusion` true for the audit fixture's description, false for an edited one and for non-strings; `splitTotal(10,0)` is `[5,5]`; `splitTotal(9,0)` is `[5,4]`, `splitTotal(9,1)` is `[4,5]`; `splitTotal(1,0)` is `[1,0]`; `splitFormula([5,4],["fire","cold"])` is `"(5)[fire],(4)[cold]"`; `splitFormula([1,0],["fire","cold"])` is `"(1)[fire]"`; `combineConfigs` with d6 range 60 and d8 range 30 gives die 8, range 60, damageConfig the d8 one; null range when one is missing; equal dice pick the first.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-rules.test.mjs`, expect FAIL (module missing).
+- [x] **Step 3: Implement** the four functions and constants in `scripts/two-element-infusion.mjs` (pure, no Foundry globals; import `descriptionHash` from `./npc-prose-table.mjs`); add the `export` keywords in `scripts/elemental-blast.mjs`.
+- [x] **Step 4: Run** the new file and `npx vitest run tests/elemental-blast-entries.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): Two-Element Infusion rules`.
 
 ### Task 2: Audit row and fixture
 
@@ -71,11 +71,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Consumes: `TWO_ELEMENT_INFUSION_SLUG`, `isReviewedTwoElementInfusion`.
 - Produces: the audit row `{ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] }`.
 
-- [ ] **Step 1: Update the tests first** (red): the audited-slug list adds `"two-element-infusion"` to the modelled slugs (still 12 keys in the reasons table); the remaining `impulse-state` rows number 7 and `ticket` loses `two-element-infusion`; a new test `#2169: Two-Element Infusion moved out: parses-with-state, infusion, aura up`; the counts become `"impulse-state": 7, "parses-with-state": 5`; a drifted description falls back to `impulse-state` with the drift reason containing `#2169`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/audit-kinetic-spellshape.test.mjs`.
-- [ ] **Step 3: Implement** a branch in `classifyImpulseState` after the Clear as Air one, same pattern; change the reason to `"its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2169)"`; update the fixture entry and counts the way the Clear as Air entry shows (find the generator with `grep -rn kineticist-feat-audit tools tests`; regenerate with it if there is one, else edit by hand to the same fields).
-- [ ] **Step 4: Run** the audit test and every other test that reads the fixture (`grep -rln kineticist-feat-audit tests`), expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): audit Two-Element Infusion as modelled`.
+- [x] **Step 1: Update the tests first** (red): the audited-slug list adds `"two-element-infusion"` to the modelled slugs (still 12 keys in the reasons table); the remaining `impulse-state` rows number 7 and `ticket` loses `two-element-infusion`; a new test `#2169: Two-Element Infusion moved out: parses-with-state, infusion, aura up`; the counts become `"impulse-state": 7, "parses-with-state": 5`; a drifted description falls back to `impulse-state` with the drift reason containing `#2169`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/audit-kinetic-spellshape.test.mjs`.
+- [x] **Step 3: Implement** a branch in `classifyImpulseState` after the Clear as Air one, same pattern; change the reason to `"its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#2169)"`; update the fixture entry and counts the way the Clear as Air entry shows (find the generator with `grep -rn kineticist-feat-audit tools tests`; regenerate with it if there is one, else edit by hand to the same fields).
+- [x] **Step 4: Run** the audit test and every other test that reads the fixture (`grep -rln kineticist-feat-audit tests`), expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): audit Two-Element Infusion as modelled`.
 
 ### Task 3: The pending-infusion turn state
 
@@ -87,11 +87,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 **Interfaces:**
 - Produces: `turnState.pendingInfusion: { slug: string, setAtAction: number } | null`, default null, stored state without the field reads null.
 
-- [ ] **Step 1: Write failing tests:** `initAgentTurnState()` has `pendingInfusion: null`; applying a candidate `{ type: "feat", kind: "twoElementInfusion", cost: 0, slug }` sets the record and leaves `actionsRemaining` unchanged (free action) and MAP unchanged; applying any other candidate (a Stride, a Strike, a spell cast, `endTurn`) clears it; applying a `twoElementBlast` candidate clears it; `pendingSpellshape` behaviour is unchanged; get/set round-trips the field through a stubbed combat flag, and a stored state lacking the field reads `null`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-turnstate.test.mjs`.
-- [ ] **Step 3: Implement** beside the `pendingSpellshape` lines (same comment style, `#2169`): the record comes from a small `pendingInfusionRecord(candidate, turnState)` in `scripts/two-element-infusion.mjs`. Check that a cost-0 candidate is accepted wherever candidates are validated against `actionsRemaining`; add a test for any guard that rejects it.
-- [ ] **Step 4: Run** the new file plus `tests/agent-candidates-blast.test.mjs tests/agent-candidates-kinetic-coexist.test.mjs`, and the spellshape turn-state tests (`grep -rln pendingSpellshape tests`), expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): pending infusion on the agent turn state`.
+- [x] **Step 1: Write failing tests:** `initAgentTurnState()` has `pendingInfusion: null`; applying a candidate `{ type: "feat", kind: "twoElementInfusion", cost: 0, slug }` sets the record and leaves `actionsRemaining` unchanged (free action) and MAP unchanged; applying any other candidate (a Stride, a Strike, a spell cast, `endTurn`) clears it; applying a `twoElementBlast` candidate clears it; `pendingSpellshape` behaviour is unchanged; get/set round-trips the field through a stubbed combat flag, and a stored state lacking the field reads `null`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-turnstate.test.mjs`.
+- [x] **Step 3: Implement** beside the `pendingSpellshape` lines (same comment style, `#2169`): the record comes from a small `pendingInfusionRecord(candidate, turnState)` in `scripts/two-element-infusion.mjs`. Check that a cost-0 candidate is accepted wherever candidates are validated against `actionsRemaining`; add a test for any guard that rejects it.
+- [x] **Step 4: Run** the new file plus `tests/agent-candidates-blast.test.mjs tests/agent-candidates-kinetic-coexist.test.mjs`, and the spellshape turn-state tests (`grep -rln pendingSpellshape tests`), expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): pending infusion on the agent turn state`.
 
 ### Task 4: Vocabulary entries
 
@@ -105,11 +105,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Produces: `pairBlastEntries(actor, opponents, turnState, gridDistanceFt, deps = {}): Entry[]`, entries `{ itemId, slug, baseSlug: "two-element-blast", name, cost, targetId, traits, elements: [a, b], damageTypes: [ta, tb], oddHigher: 0 | 1, melee, rangeFeet, dieFaces, preferred, effectSummary }`, one per enemy, element pair, damage type of each element, melee or ranged, affordable cost (1, and 2 with two actions left) and `oddHigher`; range from `combineConfigs`; ranked and capped at `TWO_ELEMENT_BLAST_CAP`; `oddHigher` ranks first for the element whose type the target is weaker to (then neutral, resisted, immune), else 0.
 - Produces: `blastVocabulary(actor, opponents, turnState, gridDistanceFt, deps = {}): { elementalBlastEntries, twoElementBlastEntries, twoElementInfusionEntries }`: with `turnState.pendingInfusion` the single-element list is empty and the pair list is filled; otherwise the pair list is empty and the infusion entry appears when offered. Never throws; fail-closed to empty lists.
 
-- [ ] **Step 1: Write failing tests:** no infusion entry without the feat, with one element, aura down, a changed text (hash mismatch), an already pending record, or no enemy in range; with two elements and an enemy the entry exists with `cost: 0`; with a pending record only pair entries come back and `elementalBlastEntries` is empty; pair entries carry both elements, the larger die and larger range, and the cap; a target weak to one element's type orders that type's higher part first; both live-shaped (`range: { max }`, `damageTypes: [{ value }]`) and plain config fixtures; a throwing `makeBlast` gives empty lists.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** the three functions. Reuse `blastEntries`' gating and range logic by factoring nothing new into `elemental-blast.mjs` beyond Task 1's exports.
-- [ ] **Step 4: Run** the new file and `tests/elemental-blast-entries.test.mjs tests/elemental-blast-rank.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): Two-Element Infusion and pair-blast vocabulary entries`.
+- [x] **Step 1: Write failing tests:** no infusion entry without the feat, with one element, aura down, a changed text (hash mismatch), an already pending record, or no enemy in range; with two elements and an enemy the entry exists with `cost: 0`; with a pending record only pair entries come back and `elementalBlastEntries` is empty; pair entries carry both elements, the larger die and larger range, and the cap; a target weak to one element's type orders that type's higher part first; both live-shaped (`range: { max }`, `damageTypes: [{ value }]`) and plain config fixtures; a throwing `makeBlast` gives empty lists.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** the three functions. Reuse `blastEntries`' gating and range logic by factoring nothing new into `elemental-blast.mjs` beyond Task 1's exports.
+- [x] **Step 4: Run** the new file and `tests/elemental-blast-entries.test.mjs tests/elemental-blast-rank.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): Two-Element Infusion and pair-blast vocabulary entries`.
 
 ### Task 5: Executors
 
@@ -121,11 +121,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Produces: `executeTwoElementInfusion(combat, combatant, candidate, deps = {}): Promise<{ performed: boolean, attacks: 0, text?: string }>` (the pending record itself is set by Task 3's transition; this posts the module's usual action line and verifies the feat is still the reviewed one and the actor still has two elements, else `performed: false`).
 - Produces: `executeTwoElementBlast(combat, combatant, candidate, deps = {}): Promise<{ performed, attacks, text, tone }>` with the same `deps` as `executeElementalBlast` plus `makeRoll(formula) -> evaluated roll` (default: the `DamageRoll` class found by name in `CONFIG.Dice.rolls`). Steps: re-derive both configs from the live blast, check range with `combineConfigs`; `attack` with the damage config's element and the first damage type; on a hit call `damage` with outcome `success` (the base amount); `splitTotal(total, candidate.oddHigher)`; on a critical success double each part; build `splitFormula` with the two chosen types in element order; apply through the same `applyDamage` seam; the action line names both elements, both types and both parts. Everything fails closed (`performed: false`, nothing thrown); a miss deals nothing but still spends the action (it rolled).
 
-- [ ] **Step 1: Write failing tests:** hit with total 10 gives formula `(5)[fire],(5)[cold]`; total 9 with `oddHigher: 1` gives `(4)[fire],(5)[cold]`; critical success with total 9, `oddHigher: 0` gives `(10)[fire],(8)[cold]`; total 1 gives one instance; the `damage` call receives outcome `success` even on a critical hit; the attack uses the damage config's element; range uses the larger range; a miss applies nothing and returns `performed: true`; a config no longer ready, a missing target or a throwing `attack` gives `performed: false`; the user's target is restored; resistance per instance is exercised through the real `applyDamage` fake that receives the two-instance roll. `executeTwoElementInfusion` returns `performed: false` when the text hash changed.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** both, modelled on `executeElementalBlast` (same `withModuleRoll`, target restore, dialog suppression, `TAG` `#2169`).
-- [ ] **Step 4: Run** the new file and `tests/elemental-blast-execute.test.mjs tests/strike-damage-guard.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): execute the Two-Element Infusion and the pair blast`.
+- [x] **Step 1: Write failing tests:** hit with total 10 gives formula `(5)[fire],(5)[cold]`; total 9 with `oddHigher: 1` gives `(4)[fire],(5)[cold]`; critical success with total 9, `oddHigher: 0` gives `(10)[fire],(8)[cold]`; total 1 gives one instance; the `damage` call receives outcome `success` even on a critical hit; the attack uses the damage config's element; range uses the larger range; a miss applies nothing and returns `performed: true`; a config no longer ready, a missing target or a throwing `attack` gives `performed: false`; the user's target is restored; resistance per instance is exercised through the real `applyDamage` fake that receives the two-instance roll. `executeTwoElementInfusion` returns `performed: false` when the text hash changed.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** both, modelled on `executeElementalBlast` (same `withModuleRoll`, target restore, dialog suppression, `TAG` `#2169`).
+- [x] **Step 4: Run** the new file and `tests/elemental-blast-execute.test.mjs tests/strike-damage-guard.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): execute the Two-Element Infusion and the pair blast`.
 
 ### Task 6: Wire into the candidate pipeline
 
@@ -139,11 +139,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Consumes: `blastVocabulary`, `executeTwoElementInfusion`, `executeTwoElementBlast`.
 - Produces: candidates `kind: "twoElementInfusion"` (cost 0) and `kind: "twoElementBlast"` carrying `elements`, `damageTypes`, `oddHigher`, `melee`, `rangeFeet`, `preferred`, one id per pair-blast variant.
 
-- [ ] **Step 1: Write failing tests:** `buildFeatVocabulary` with the new entry lists yields the two kinds with their fields; `buildFeatCandidates` gives distinct ids per variant and none without a matching opponent; a source-scan test that `dungeon-combat.mjs` calls `blastVocabulary` and dispatches both kinds (the wiring tests in `tests/elemental-blast-wiring.test.mjs` show the pattern); the form-state map has both kinds.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** the wiring, one line per call site, delegating to the new module.
-- [ ] **Step 4: Run** the new file, `tests/elemental-blast-wiring.test.mjs`, `tests/agent-candidates-blast.test.mjs` and the `dungeon-combat` export-pin and cycle guards named in `.claude/skills/extract-combat-cluster`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): offer and run Two-Element Infusion`.
+- [x] **Step 1: Write failing tests:** `buildFeatVocabulary` with the new entry lists yields the two kinds with their fields; `buildFeatCandidates` gives distinct ids per variant and none without a matching opponent; a source-scan test that `dungeon-combat.mjs` calls `blastVocabulary` and dispatches both kinds (the wiring tests in `tests/elemental-blast-wiring.test.mjs` show the pattern); the form-state map has both kinds.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** the wiring, one line per call site, delegating to the new module.
+- [x] **Step 4: Run** the new file, `tests/elemental-blast-wiring.test.mjs`, `tests/agent-candidates-blast.test.mjs` and the `dungeon-combat` export-pin and cycle guards named in `.claude/skills/extract-combat-cluster`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): offer and run Two-Element Infusion`.
 
 ### Task 7: Live-shape test, docs and PR
 
@@ -151,9 +151,9 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 - Test: `tests/two-element-infusion-live-shape.test.mjs` (create)
 - Modify: `docs/architecture.md` (via the `update-architecture-docs` skill: a new module and its imports)
 
-- [ ] **Step 1:** End-to-end test from vocabulary to damage with live-shaped fixtures (the `Weakness`/`Resistance` class-instance Arrays, `range: { max }`, `damageTypes: [{ value }]`): a kineticist with fire and water, a target resistant to fire only, the free action then the pair blast, two instances applied, the fire part reduced by the resistance and the water-element part (typed per the chosen type) not.
-- [ ] **Step 2:** Run `update-architecture-docs`; commit the refreshed `docs/architecture.md` in the same PR.
-- [ ] **Step 3:** Run the targeted files from Tasks 1 to 7 plus `tests/elemental-blast-*.test.mjs tests/audit-kinetic-spellshape.test.mjs`, the whole-`scripts/` scan guards and the module manifest test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`, expect all green.
+- [x] **Step 1:** End-to-end test from vocabulary to damage with live-shaped fixtures (the `Weakness`/`Resistance` class-instance Arrays, `range: { max }`, `damageTypes: [{ value }]`): a kineticist with fire and water, a target resistant to fire only, the free action then the pair blast, two instances applied, the fire part reduced by the resistance and the water-element part (typed per the chosen type) not.
+- [x] **Step 2:** Run `update-architecture-docs`; commit the refreshed `docs/architecture.md` in the same PR.
+- [x] **Step 3:** Run the targeted files from Tasks 1 to 7 plus `tests/elemental-blast-*.test.mjs tests/audit-kinetic-spellshape.test.mjs`, the whole-`scripts/` scan guards and the module manifest test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`, expect all green.
 - [ ] **Step 4:** Open the PR, `Refs #2169, stays open` (no closing keyword), automerge with explicit `--subject/--body`, ticket to `in review` then `verification`. Deployment impact: `scripts/` change, a world reload; the ops-verifier runs the live check under the zz scratch scope: a two-element kineticist runs the free action and the pair blast once, confirming two typed instances on the chat card. The first live run also confirms the multi-instance `DamageRoll` accepts numeric parts.
 
 ## Self-review

@@ -120,12 +120,12 @@ describe("kineticist impulse-state reasons (#1857)", () => {
   const rows = KINETICIST.entries.filter((e) => e.outcome === "impulse-state");
 
   it("the 12 audited slugs are exactly the reasons table's keys (#2166 moved Imperious Aura and Effortless Impulse out)", () => {
-    const slugs = [...rows.map((r) => r.slug), "elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration"].sort(); // the modelled entries keep a drift reason
+    const slugs = [...rows.map((r) => r.slug), "elemental-transformation", "clear-as-air", "fresh-produce", "walk-through-the-conflagration", "two-element-infusion"].sort(); // the modelled entries keep a drift reason
     expect(slugs).toEqual(Object.keys(IMPULSE_STATE_REASONS).sort());
     expect(slugs).toHaveLength(12);
   });
   it("every remaining impulse-state row has a non-empty, row-specific reason that is not a generic string", () => {
-    expect(rows).toHaveLength(8); // #2167: Clear as Air, #2168: Walk Through the Conflagration, #2170: Fresh Produce moved out
+    expect(rows).toHaveLength(7); // #2167: Clear as Air, #2168: Walk Through the Conflagration, #2170: Fresh Produce, #2169: Two-Element Infusion moved out
     for (const r of rows) {
       expect(r.reason, r.slug).toBe(IMPULSE_STATE_REASONS[r.slug]);
       expect(r.reason.length, r.slug).toBeGreaterThan(20);
@@ -134,8 +134,7 @@ describe("kineticist impulse-state reasons (#1857)", () => {
     expect(new Set(rows.map((r) => r.reason)).size).toBe(rows.length);
   });
   it("names the follow-up ticket where one exists (verified titles on GitHub)", () => {
-    const ticket = { "two-element-infusion": "#2169" };
-    for (const [slug, n] of Object.entries(ticket)) expect(row(KINETICIST, slug).reason, slug).toContain(n);
+    expect(IMPULSE_STATE_REASONS["two-element-infusion"]).toContain("#2169"); // #2169: modelled now, so the reason is the drift reason only
     for (const slug of ["crawling-fire", "igneogenesis", "rattle-the-earth", "drowning-mist", "eternal-torch", "omnikinesis", "extract-element"]) {
       expect(row(KINETICIST, slug).reason, slug).not.toMatch(/#\d{4}/);
     }
@@ -143,6 +142,20 @@ describe("kineticist impulse-state reasons (#1857)", () => {
   it("#2167: Clear as Air moved out: parses-with-state, conditionSelf, aura up and the air element", () => {
     expect(row(KINETICIST, "clear-as-air")).toMatchObject({ outcome: "parses-with-state", shape: "conditionSelf", requires: [{ type: "auraActive" }, { type: "elementIs", element: "air" }] });
     expect(IMPULSE_STATE_REASONS["clear-as-air"]).toContain("#2167");
+  });
+  it("#2169: Two-Element Infusion moved out: parses-with-state, infusion, aura up", () => {
+    expect(row(KINETICIST, "two-element-infusion")).toMatchObject({ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] });
+    expect(IMPULSE_STATE_REASONS["two-element-infusion"]).toContain("#2169");
+  });
+  it("#2169: the classifier itself (not only the stored row) reduces the reviewed text to the infusion shape", () => {
+    const r = row(KINETICIST, "two-element-infusion");
+    expect(classifyEntry({ ...r, outcome: undefined }, "kineticist")).toMatchObject({ outcome: "parses-with-state", shape: "infusion", requires: [{ type: "auraActive" }] });
+  });
+  it("#2169: a drifted Two-Element Infusion text falls back to impulse-state with the drift reason", () => {
+    const r = row(KINETICIST, "two-element-infusion");
+    const drifted = { ...r, outcome: undefined, description: r.description.replace("two of your", "three of your") };
+    expect(classifyEntry(drifted, "kineticist")).toMatchObject({ outcome: "impulse-state", reason: IMPULSE_STATE_REASONS["two-element-infusion"] });
+    expect(IMPULSE_STATE_REASONS["two-element-infusion"]).toMatch(/no longer matches the reviewed pf2e 8\.7\.2 wording/);
   });
   it("#2170: Fresh Produce moved out: parses-with-state, producePlant, aura up and the wood element", () => {
     expect(row(KINETICIST, "fresh-produce")).toMatchObject({ outcome: "parses-with-state", shape: "producePlant", requires: [{ type: "auraActive" }, { type: "elementIs", element: "wood" }] });
@@ -168,7 +181,7 @@ describe("kineticist impulse-state reasons (#1857)", () => {
     expect(classifyEntry(drifted, "kineticist").outcome).toBe("impulse-state");
   });
   it("the fixture counts add up", () => {
-    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 8, "parses-with-state": 4, override: 2 });
+    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 7, "parses-with-state": 5, override: 2 });
     expect(Object.values(KINETICIST.counts).reduce((a, b) => a + b, 0)).toBe(KINETICIST.entries.length);
   });
 });
