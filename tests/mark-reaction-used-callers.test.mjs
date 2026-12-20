@@ -50,6 +50,7 @@ CALLERS.push(
   { file: "gunslinger-ally-reactions.mjs", fn: "executeFakeOut", sound: "none" }, // #2288 Fake Out
   { file: "gunslinger-ally-reactions.mjs", fn: "executeRedirectingShot", sound: "none" }, // #2288 Redirecting Shot
   { file: "spell-intercept.mjs", fn: "executeSpellCastReaction", sound: "none", count: 2 }, // via deps.markReactionUsed
+  { file: "ally-reaction-grants.mjs", fn: "spend", sound: "none" }, // #1949 I Am the Law! / Bark Orders: via core.markReactionUsed, the generic slot
 );
 /** Deliberate non-callers: npc-ambush.mjs bypasses markReactionUsed (its header says so) and stays silent. */
 const NON_CALLERS = ["npc-ambush.mjs"];

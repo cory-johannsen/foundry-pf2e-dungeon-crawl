@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "note": "#1949: reviewed texts of abilities that let allies use a reaction at once (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it. kind 'strike': up to maxAllies lower-level AI allies within rangeFeet each Strike with a statusBonus; kind 'step': every AI ally that hears and understands and has no foe in reach takes a 5-foot Step toward the nearest foe (rangeFeet null: the text names no distance). hears: the item is auditory and linguistic, so an ally must hear and understand. Read by scripts/ally-reaction-grants.mjs.",
+  "entries": [
+    {
+      "key": "ally-reaction|i-am-the-law",
+      "name": "I Am the Law!",
+      "descriptionHash": "0d36ecd040b7a3",
+      "cost": 2,
+      "kind": "strike",
+      "maxAllies": 3,
+      "rangeFeet": 60,
+      "hears": true,
+      "statusBonus": 2,
+      "reviewer": "#1949 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-reaction-grants-slice.json; Grand Inquisitor, level 15): 2 actions, traits auditory and linguistic. 'Up to three lower-level allies within 60 feet of the grand inquisitor can use their reaction to Grapple, Strike, or Trip with a +2 status bonus.' Effect: I Am the Law! (y3D02GsvQHveTnuz) is FlatModifier status +2 on strike-attack-roll (and on grapple/trip skill checks), removeAfterRoll. Modelled: AI-controlled allies of strictly lower level within 60 feet that hear and understand (the two traits: Deafened is immune to an auditory effect and a linguistic one needs a shared language) take a Strike at once, with that +2 status bonus on that one attack roll as a status Modifier on the roll itself (nothing to remove afterwards); ranked best Strike modifier, then distance to the user, then name; at most three. NOT modelled (the listed missing part): Grapple and Trip are never offered, ranged Strikes are not offered (the Strike is a melee Strike at a foe in the ally's reach), and a player-controlled ally is never granted a reaction (the module cannot act for a player).",
+      "fixture": {
+        "name": "I Am the Law!",
+        "cost": 2,
+        "descriptionHash": "0d36ecd040b7a3"
+      }
+    },
+    {
+      "key": "ally-reaction|bark-orders-laslunn",
+      "name": "Bark Orders",
+      "descriptionHash": "1477c74ff9c69a",
+      "cost": 1,
+      "kind": "step",
+      "rangeFeet": null,
+      "hears": true,
+      "statusBonus": null,
+      "reviewer": "#1949 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-reaction-grants-slice.json; Laslunn, level 13): 1 action, traits auditory and linguistic. 'Allies who hear and understand this order can use a reaction to Step.' No bonus, no trigger, no distance in the text. Modelled: each AI-controlled ally that hears and understands (no distance is measured: the text names none) and has no foe in its reach takes a 5-foot Step toward the nearest foe at once (Step: Speed at least 10 feet, land Speed only, no difficult terrain, triggers no reactions); an ally with a foe already in reach, no room to Step or a Speed under 10 feet declines and keeps its reaction. A player-controlled ally is never granted a reaction. The other two Bark Orders texts (Chief Sootscale, Hold Sergeant) are status-bonus buffs, different texts, not entries here.",
+      "fixture": {
+        "name": "Bark Orders",
+        "cost": 1,
+        "descriptionHash": "1477c74ff9c69a"
+      }
+    },
+    {
+      "key": "ally-reaction|bark-orders-kholo-sergeant",
+      "name": "Bark Orders",
+      "descriptionHash": "171eadf1ecc6e6",
+      "cost": 1,
+      "kind": "step",
+      "rangeFeet": null,
+      "hears": true,
+      "statusBonus": null,
+      "reviewer": "#1949 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-reaction-grants-slice.json; Kholo Sergeant, level 4): 1 action, traits auditory and linguistic. 'Allies who hear and understand this order can use a reaction to Step.' No bonus, no trigger, no distance in the text. Modelled: each AI-controlled ally that hears and understands (no distance is measured: the text names none) and has no foe in its reach takes a 5-foot Step toward the nearest foe at once (Step: Speed at least 10 feet, land Speed only, no difficult terrain, triggers no reactions); an ally with a foe already in reach, no room to Step or a Speed under 10 feet declines and keeps its reaction. A player-controlled ally is never granted a reaction. The other two Bark Orders texts (Chief Sootscale, Hold Sergeant) are status-bonus buffs, different texts, not entries here.",
+      "fixture": {
+        "name": "Bark Orders",
+        "cost": 1,
+        "descriptionHash": "171eadf1ecc6e6"
+      }
+    }
+  ]
+}
