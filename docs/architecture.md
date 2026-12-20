@@ -1723,6 +1723,8 @@ graph LR
     scripts_conflagration_walk_feat_mjs["conflagration-walk-feat.mjs"]
     scripts_conflagration_walk_mjs["conflagration-walk.mjs"]
     scripts_consume_soul_mjs["consume-soul.mjs"]
+    scripts_controlled_creature_turn_mjs["controlled-creature-turn.mjs"]
+    scripts_controlled_creature_mjs["controlled-creature.mjs"]
     scripts_corpse_cleanup_mjs["corpse-cleanup.mjs"]
     scripts_corpselight_hooks_mjs["corpselight-hooks.mjs"]
     scripts_corpselight_mjs["corpselight.mjs"]
@@ -2653,6 +2655,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_mjs --> scripts_hazard_turn_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
+  scripts_combat_leaves_mjs --> scripts_controlled_creature_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_mjs --> scripts_ai_history_journals_mjs
   scripts_combat_leaves_mjs --> scripts_ai_history_pages_mjs
@@ -2747,6 +2750,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
   scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
+  scripts_combat_primitives_mjs --> scripts_controlled_creature_mjs
   scripts_combat_primitives_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_primitives_mjs --> scripts_agent_candidates_mjs
   scripts_combat_primitives_mjs --> scripts_aura_linked_save_mjs
@@ -2815,6 +2819,11 @@ graph LR
   scripts_conflagration_walk_mjs --> scripts_npc_prose_table_mjs
   scripts_consume_soul_mjs --> scripts_npc_prose_table_mjs
   scripts_consume_soul_mjs --> scripts_combat_scoped_effect_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_controlled_creature_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_4_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_combat_primitives_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_terrain_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
@@ -2951,6 +2960,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_shadow_chain_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
+  scripts_dungeon_combat_mjs --> scripts_controlled_creature_mjs
+  scripts_dungeon_combat_mjs --> scripts_controlled_creature_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_corpse_heal_effect_mjs
@@ -3429,6 +3440,7 @@ graph LR
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
   scripts_force_hostility_mjs --> scripts_flag_write_mjs
+  scripts_force_hostility_mjs --> scripts_controlled_creature_mjs
   scripts_force_loot_mjs --> scripts_encounter_loot_mjs
   scripts_force_loot_mjs --> scripts_force_hostility_mjs
   scripts_force_loot_mjs --> scripts_combat_primitives_mjs
@@ -3664,6 +3676,7 @@ graph LR
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
   scripts_module_mjs --> scripts_isolating_lash_mjs
+  scripts_module_mjs --> scripts_controlled_creature_mjs
   scripts_module_mjs --> scripts_suspend_soul_mjs
   scripts_module_mjs --> scripts_brand_of_impenitent_mjs
   scripts_module_mjs --> scripts_curse_hooks_mjs
@@ -4030,6 +4043,8 @@ graph LR
   scripts_npc_spell_weapon_riders_mjs --> scripts_creature_events_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_prng_mjs
   scripts_npc_strike_save_execute_mjs --> scripts_npc_strike_save_mjs
+  scripts_npc_strike_save_execute_mjs --> scripts_npc_own_state_apply_mjs
+  scripts_npc_strike_save_execute_mjs --> scripts_controlled_creature_mjs
   scripts_npc_strike_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_strike_save_mjs --> scripts_creature_events_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
