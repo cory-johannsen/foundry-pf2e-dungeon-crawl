@@ -467,6 +467,86 @@
         "cost": 2,
         "descriptionHash": "09fc30201c5eb7"
       }
+    },
+    {
+      "key": "strike-save|shadow-chain-01b7d1",
+      "name": "Shadow Chain",
+      "descriptionHash": "01b7d160c39afe",
+      "family": "strike",
+      "limb": "spiked-chain",
+      "reachFeet": 60,
+      "teleportAdjacent": true,
+      "save": {
+        "type": "will",
+        "dc": 33,
+        "traits": [
+          "divine",
+          "shadow",
+          "teleportation"
+        ]
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": []
+        },
+        "criticalFailure": {
+          "conditions": []
+        }
+      },
+      "reviewer": "#2758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/shadow-chain-items.json): a spiked chain Strike with its reach increased to 60 feet for that Strike only; on a hit a Will DC 33 save or the target is teleported to an empty space within the giant's normal reach (a failure and a critical failure alike: the text has no degree split and no incapacitation trait). Carried by: Shadow Giant.",
+      "fixture": {
+        "name": "Shadow Chain",
+        "cost": 2,
+        "descriptionHash": "01b7d160c39afe"
+      }
+    },
+    {
+      "key": "strike-save|shadow-chain-1e3e6f",
+      "name": "Shadow Chain",
+      "descriptionHash": "1e3e6fd7406f55",
+      "family": "strike",
+      "limb": "spiked-chain",
+      "reachFeet": 60,
+      "teleportAdjacent": true,
+      "save": {
+        "type": "will",
+        "dc": 30,
+        "traits": [
+          "divine",
+          "shadow",
+          "teleportation"
+        ]
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": []
+        },
+        "criticalFailure": {
+          "conditions": []
+        }
+      },
+      "reviewer": "#2758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/shadow-chain-items.json): a spiked chain Strike with its reach increased to 60 feet for that Strike only; on a hit a Will DC 30 save or the target is teleported to an empty space within the giant's normal reach (a failure and a critical failure alike: the text has no degree split and no incapacitation trait). Carried by: Gruasha.",
+      "fixture": {
+        "name": "Shadow Chain",
+        "cost": 2,
+        "descriptionHash": "1e3e6fd7406f55"
+      }
     }
   ]
 }

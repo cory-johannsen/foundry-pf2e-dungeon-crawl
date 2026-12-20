@@ -46,7 +46,7 @@ function degreeProblems(d, where) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "meleeOnly", "requiresEarlierHit", "bonusDamage", "extraDamageDie", "selfConditions", "isolate", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "meleeOnly", "requiresEarlierHit", "bonusDamage", "extraDamageDie", "selfConditions", "isolate", "reachFeet", "teleportAdjacent", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
   if (!/^strike-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be strike-save|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -88,6 +88,15 @@ function entryProblems(e) {
     else noExtra(i, ["seconds"], "isolate", p);
     if (e.family !== "strike") p.push("isolate is only for a strike entry");
     if (isObj(e.save) && e.save.type !== "will") p.push("isolate needs a Will save");
+  }
+  if (e.reachFeet !== undefined) {
+    if (!posInt(e.reachFeet)) p.push("reachFeet must be a positive integer");
+    if (e.family !== "strike") p.push("reachFeet is only for a strike entry");
+  }
+  if (e.teleportAdjacent !== undefined) {
+    if (e.teleportAdjacent !== true) p.push("teleportAdjacent must be true when present");
+    if (e.family !== "strike") p.push("teleportAdjacent is only for a strike entry");
+    if (e.reachFeet === undefined) p.push("teleportAdjacent needs reachFeet");
   }
   if (e.trailingFly !== undefined) {
     const f = e.trailingFly;
@@ -197,7 +206,8 @@ export function describeStrikeSave(entry, targetName) {
   const crit = (entry.degrees.criticalFailure.conditions ?? []).map(phrase).join(", ");
   const worse = crit && crit !== fail ? ` (${crit} on a critical failure)` : "";
   const bonus = entry.bonusDamage ? ` and takes ${entry.bonusDamage.formula} ${entry.bonusDamage.type} damage extra` : "";
+  const pull = entry.teleportAdjacent ? ", teleported beside it" : "";
   const die = entry.extraDamageDie ? " and one more damage die" : "";
   const first = entry.requiresEarlierHit ? " (needs a hit on it earlier this turn)" : "";
-  return `${targetName}${first}: on a hit${bonus}${die}, a ${save} save or ${fail}${worse}${entry.isolate ? " (cut off from its allies)" : ""}`;
+  return `${targetName}${first}: on a hit${bonus}${die}, a ${save} save or ${fail}${worse}${entry.isolate ? " (cut off from its allies)" : ""}${pull}`;
 }

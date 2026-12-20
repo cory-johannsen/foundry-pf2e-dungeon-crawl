@@ -64,6 +64,8 @@
             }
           }
         },
+        "reachFeet": { "type": "integer", "minimum": 1 },
+        "teleportAdjacent": { "const": true },
         "isolate": {
           "type": "object",
           "required": ["seconds"],

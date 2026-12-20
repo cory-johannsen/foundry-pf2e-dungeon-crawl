@@ -1,0 +1,43 @@
+{
+ "source": "pf2e 8.7.2",
+ "items": {
+  "Shadow Giant": {
+   "name": "Shadow Chain",
+   "type": "action",
+   "system": {
+    "actions": {
+     "value": 2
+    },
+    "traits": {
+     "value": [
+      "divine",
+      "shadow",
+      "teleportation"
+     ]
+    },
+    "description": {
+     "value": "<p>Shadows extend the giant's chain as they make a spiked chain Strike, increasing their reach to 60 feet for that Strike. If this hits, the target must succeed at a @Check[will|dc:33] save or be teleported to an empty space within the shadow giant's normal reach.</p>"
+    }
+   }
+  },
+  "Gruasha": {
+   "name": "Shadow Chain",
+   "type": "action",
+   "system": {
+    "actions": {
+     "value": 2
+    },
+    "traits": {
+     "value": [
+      "divine",
+      "shadow",
+      "teleportation"
+     ]
+    },
+    "description": {
+     "value": "<p>Shadows extend the giant's chain as they make a spiked chain Strike, increasing their reach to 60 feet for that Strike. If this hits, the target must succeed at a @Check[will|dc:30] save or be teleported to an empty space within the shadow giant's normal reach.</p>"
+    }
+   }
+  }
+ }
+}

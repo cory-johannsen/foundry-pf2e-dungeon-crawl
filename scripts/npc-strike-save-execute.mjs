@@ -5,7 +5,7 @@
  *
  * `core`: { npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
  * rollSave, applyDegree, getImmunityUntil, worldTime, doubleOnCrit, DamageRoll, applyDefeat, flyAfter,
- * creatureLog, alliesOf, isolate }.
+ * creatureLog, alliesOf, isolate, teleportAdjacent }.
  */
 import { earlierHitOk } from "./npc-strike-save.mjs";
 
@@ -31,7 +31,8 @@ export function strikeThenSaveTargets(combat, combatant, entry, live, core) {
   if (!action) return [];
   const log = entry.requiresEarlierHit ? core.creatureLog(combat, combatant) : null;
   return live
-    .filter((t) => core.inStrikeReach(combat, combatant, t, action.reachSquares, gridSize))
+    // #2758: a reviewed reach (Shadow Chain's 60 feet) replaces the Strike's own for this Strike only; nothing is stored on the actor.
+    .filter((t) => core.inStrikeReach(combat, combatant, t, entry.reachFeet ? entry.reachFeet / gridDistanceFt : action.reachSquares, gridSize))
     .filter((t) => !entry.requiresEarlierHit || earlierHitOk(log, t.id))
     .map((t) => ({ targetIds: [t.id] }));
 }
@@ -97,6 +98,12 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
         } else {
           const applied = await core.applyDegree(combat, combatant, item, target, entry.degrees[outcome]); // records any immuneSeconds itself
           text.push(`${entry.save.type} DC ${entry.save.dc}: ${outcome}${applied && applied !== "no effect" ? ` (${applied})` : ""}`);
+          if (entry.teleportAdjacent && (outcome === "failure" || outcome === "criticalFailure")) {
+            // #2758: Shadow Chain: "teleported to an empty space within the shadow giant's normal reach" (the text has no degree split).
+            const moved = await core.teleportAdjacent(combat, combatant, target);
+            if (moved?.moved) text.push(moved.note);
+            else gmLines.push(`${item.name}: ${moved?.note ?? "the teleport did not happen"}`);
+          }
           if (entry.isolate && (outcome === "failure" || outcome === "criticalFailure")) {
             // #2758: imperceptible to its allies, and they to it, for the window.
             const result = await core.isolate(combat, target, core.alliesOf(combat, target), entry.isolate.seconds);
