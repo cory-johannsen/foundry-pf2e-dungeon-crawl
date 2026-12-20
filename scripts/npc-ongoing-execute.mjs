@@ -57,14 +57,19 @@ export function durationWords(seconds) {
 /** When a repeat save comes: "once per day", "at the end of each of its turns". */
 const repeatWords = (repeat) => (repeat.atTurnEnd ? "at the end of each of its turns" : durationWords(repeat.everySeconds).replace(/^1 /, "once per "));
 
-/** The effect a degree puts on the target, in words: "Stupefied 2 (1 hour)", "-1 circumstance penalty to attack-roll (1 minute)". */
-export function describeDegree(degree) {
+
+// #2765: what a record with no condition of its own says (Compel Condemned grants none): the compulsion it carries.
+const COMPULSION_WORDS = { moveToward: "compelled to move toward the source", attackTarget: "believes a chosen creature is its mortal foe and attacks it" };
+
+/** The effect a degree puts on the target, in words: "Stupefied 2 (1 hour)", "-1 circumstance penalty to attack-roll (1 minute)". `entry` (optional) names
+ * the compulsion for a degree that grants nothing else. */
+export function describeDegree(degree, entry = null) {
   if (!degree || degree.none) return "no effect";
   const parts = [
     ...degree.conditions.map((c) => `${titleCase(c.slug)}${c.value != null ? ` ${c.value}` : ""} (${durationWords(c.durationSeconds)})`),
     ...degree.penalties.map((p) => `${p.value} ${p.type} penalty to ${p.selectors.join(", ")} (${durationWords(p.durationSeconds)})`),
   ];
-  if (!parts.length && degree.recordSeconds !== undefined) parts.push(`the curse (${durationWords(degree.recordSeconds)})`);
+  if (!parts.length && degree.recordSeconds !== undefined) parts.push(`${COMPULSION_WORDS[entry?.compulsion?.kind] ?? "the curse"} (${durationWords(degree.recordSeconds)})`);
   return parts.join(", ") || "no effect";
 }
 
@@ -210,7 +215,7 @@ async function bestArea(combat, combatant, item, entry, core, now, aimId = null)
 
 const effectWords = (entry) => {
   const worst = entry.degrees.criticalFailure.none ? entry.degrees.failure : entry.degrees.failure;
-  return describeDegree(worst);
+  return describeDegree(worst, entry);
 };
 
 function vocabularyEntry(item, entry, core, { targetId, affectedIds, summary }) {
@@ -224,7 +229,7 @@ function vocabularyEntry(item, entry, core, { targetId, affectedIds, summary }) 
  * first) for a single-target text, one at the best ally-free placement for a cone. Never throws. */
 export async function ongoingEntries(combat, combatant, item, entry, actionsRemaining, core) {
   try {
-    if (!OFFERED_GROUPS.includes(entry.group)) return [];
+    if (!OFFERED_GROUPS.includes(entry.group) || entry.check) return []; // #2765: a check-first text (False Foe) is false-foe.mjs's
     if (entry.cost > actionsRemaining || !usableNow(combat, combatant, item, entry, core)) return [];
     const what = `Will DC ${entry.save.dc}: failure ${effectWords(entry)}`;
     if (entry.shape.type === "single") {
@@ -257,7 +262,7 @@ export async function ongoingEntries(combat, combatant, item, entry, actionsRema
   }
 }
 
-function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds) {
+function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds, round = null) {
   const stackMax = entry.stack?.max ?? entry.dyingRaise?.max ?? null;
   return {
     key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
@@ -272,6 +277,8 @@ function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedId
     traits: [...list(item.system?.traits?.value)], outcome, grantedItemIds: grantedIds,
     // #2764: a new save at the end of the carrier's own turns (Spray Pollen); a success then grants the entry's immunity, kept on the source's item
     ...(entry.repeat?.atTurnEnd ? { turnEndSave: true, sourceItemId: item.id ?? null, successImmuneSeconds: entry.degrees.success.immuneSeconds ?? null } : {}),
+    // #2765: the round it was made in (an extension "on subsequent rounds") and the ability item (the immunity a freeing damage grants is keyed by it)
+    ...(entry.compulsion ? { round, itemId: item.id ?? null } : {}),
   };
 }
 
@@ -303,7 +310,7 @@ async function createRecordEffect(combatant, item, target, entry, degree, record
     curse.grantedItemIds = grantedIds;
     flags[MODULE_ID].curse = curse;
   }
-  const words = describeDegree(degree);
+  const words = describeDegree(degree, entry);
   return core.createEffect(combatant, item, target, [], degree.recordSeconds ?? null, {
     name: `${entry.name}${entry.curse ? " (cursed)" : ""}`,
     description: `<p>${entry.name}: ${words}.${entry.repeat ? ` A new Will DC ${dc} save is allowed ${repeatWords(entry.repeat)}.` : ""}</p>`,
@@ -318,6 +325,9 @@ async function writeRecord(effect, record) {
 }
 
 const worse = (a, b) => (a === "criticalFailure" || b === "criticalFailure" ? "criticalFailure" : "failure");
+
+/** Whether a reuse now may extend `record`: an entry that extends "on subsequent rounds" (laterRoundsOnly) leaves a record made in this round alone. */
+const mayExtend = (combat, entry, record) => !entry.extend.laterRoundsOnly || !Number.isFinite(record.round) || combat.round > record.round;
 
 /** Moves one effect's own duration out by `seconds` (a rounds, seconds or unlimited duration; longer units are left). */
 async function extendEffectDuration(effect, seconds) {
@@ -368,6 +378,7 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
   if (entry.extend) await dropStaleRecords(target, entry, combatant.id, live, now);
   // Fiddle: a creature still fiddled at gets no new save, only the extension.
   if (live && !entry.extend.resave) {
+    if (!mayExtend(combat, entry, live.record)) return { line: `${nameOf(target)}: still affected (not extended: it was affected this round)`, notes };
     await extendCarried(combat, item, entry, target, live, live.record.outcome);
     return { line: `${nameOf(target)}: still affected, no new save (extended by ${durationWords(entry.extend.rounds * ROUND_SECONDS)})`, notes };
   }
@@ -379,6 +390,7 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
 
   // Beckoning Call, Worm Trill: a creature already affected that fails again is extended, not hit again.
   if (live && (outcome === "failure" || outcome === "criticalFailure")) {
+    if (!mayExtend(combat, entry, live.record)) return { line: `${label} (still affected, not extended: it was affected this round)`, notes };
     await extendCarried(combat, item, entry, target, live, outcome);
     return { line: `${label} (extended by ${durationWords(entry.extend.rounds * ROUND_SECONDS)})`, notes };
   }
@@ -400,7 +412,7 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
     const grantedIds = conditionIds(target.actor, degree, before);
     const granted = await grantEffect(combatant, item, target, entry, core);
     if (granted) grantedIds.push(granted);
-    const record = buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds);
+    const record = buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedIds, combat.round ?? null);
     const effect = await createRecordEffect(combatant, item, target, entry, degree, record, dc, grantedIds, core);
     if (effect && entry.curse) {
       try {
@@ -412,14 +424,14 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
     if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
     if (entry.repeat) tail = `; a new save ${repeatWords(entry.repeat)}`;
   }
-  return { line: `${label} (${degree.none ? "no effect" : describeDegree(degree)}${degree.immuneSeconds ? `; immune for ${durationWords(degree.immuneSeconds)}` : ""}${tail}; ${applied})`, notes };
+  return { line: `${label} (${degree.none ? "no effect" : describeDegree(degree, entry)}${degree.immuneSeconds ? `; immune for ${durationWords(degree.immuneSeconds)}` : ""}${tail}; ${applied})`, notes };
 }
 
 /** Runs `item` against `candidate`'s target (a cone against every foe in it). Returns `{ performed, text?, gmNote?, tone? }`. */
 export async function executeOngoing(combat, combatant, item, candidate, core) {
   const noop = { performed: false };
   const entry = ongoingEntryFor(item);
-  if (!entry || !OFFERED_GROUPS.includes(entry.group) || entry.cost > (candidate?.cost ?? entry.cost)) return noop;
+  if (!entry || !OFFERED_GROUPS.includes(entry.group) || entry.check || entry.cost > (candidate?.cost ?? entry.cost)) return noop;
   if (!usableNow(combat, combatant, item, entry, core)) return noop;
   const now = worldNow(core);
   const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
@@ -466,6 +478,21 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
     } catch (err) {
       console.error(`${MODULE_ID} | #2381: ${item.name} against ${nameOf(target)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(target)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
+    }
+  }
+  // #2765: "extends the duration by 1 round for all affected creatures": a single-target use that extends also extends everyone else this source still affects.
+  if (entry.extend && entry.shape.type === "single") {
+    for (const other of list(combat.combatants)) {
+      if (!other?.actor || other.id === combatant.id || targets.includes(other)) continue;
+      try {
+        const live = liveCarrier(other, entry, combatant.id, now);
+        if (!live || !mayExtend(combat, entry, live.record)) continue;
+        await extendCarried(combat, item, entry, other, live, live.record.outcome);
+        lines.push(`${nameOf(other)}: extended by ${durationWords(entry.extend.rounds * ROUND_SECONDS)}`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2765: extending ${item.name} for ${nameOf(other)} failed:`, err?.message ?? err);
+        notes.push(`${nameOf(other)}: extending ${item.name} failed (${err?.message ?? err}); extend it by hand`);
+      }
     }
   }
   notes.push(...entry.gmNotes);

@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-sound-mimicry.json (#2765)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "kind",
+        "cost",
+        "listenerBonusToggle",
+        "followUp",
+        "rangeFeet",
+        "save",
+        "immuneSeconds",
+        "recordSeconds",
+        "nameDcBonus",
+        "gmNotes",
+        "reviewer",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^mimicry\\|[a-z0-9-]+\\|[a-z0-9-]+-[0-9a-f]{4}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "kind": {
+          "enum": [
+            "soundMimicry",
+            "luringCry"
+          ]
+        },
+        "cost": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "listenerBonusToggle": {
+          "type": "boolean"
+        },
+        "followUp": {
+          "enum": [
+            "Luring Cry",
+            null
+          ]
+        },
+        "rangeFeet": {
+          "type": "integer",
+          "minimum": 5
+        },
+        "save": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "stat",
+            "dc"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stat": {
+              "const": "will"
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "immuneSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "recordSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "nameDcBonus": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "gmNotes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer"
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

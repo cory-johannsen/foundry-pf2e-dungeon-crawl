@@ -31,7 +31,7 @@ const noExtra = (o, keys, where, problems) => {
   if (extra.length) problems.push(`${where}: unknown field ${extra.join(", ")}`);
 };
 
-const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "shapes", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "gmNotes", "reviewer", "fixture"];
+const ENTRY_KEYS = ["key", "name", "descriptionHash", "group", "cost", "save", "shape", "shapes", "frequency", "rechargeFormula", "excludeTraits", "excludeNames", "degrees", "repeat", "stack", "dyingRaise", "extend", "compulsion", "attacked", "curse", "effectUuid", "check", "gmNotes", "reviewer", "fixture"];
 const DEGREE_KEYS = ["none", "conditions", "penalties", "immuneSeconds", "recordSeconds"];
 
 function degreeProblems(d, where, p) {
@@ -85,10 +85,20 @@ function entryProblems(e) {
   if (e.repeat !== null && !(isObj(e.repeat) && ((Object.keys(e.repeat).length === 1 && posInt(e.repeat.everySeconds)) || (Object.keys(e.repeat).length === 1 && e.repeat.atTurnEnd === true)))) p.push("repeat must be null, { everySeconds } or { atTurnEnd: true }");
   if (e.stack !== null && !(isObj(e.stack) && posInt(e.stack.onFailure) && posInt(e.stack.onCriticalFailure) && posInt(e.stack.max) && posInt(e.stack.decayEverySeconds))) p.push("stack must be null or { onFailure, onCriticalFailure, max, decayEverySeconds }");
   if (e.dyingRaise !== null && !(isObj(e.dyingRaise) && isStr(e.dyingRaise.slug) && posInt(e.dyingRaise.max))) p.push("dyingRaise must be null or { slug, max }");
-  if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds) && typeof e.extend.resave === "boolean")) p.push("extend must be null or { rounds, resave }");
-  if (e.compulsion !== null && !(isObj(e.compulsion) && e.compulsion.kind === "moveToward")) p.push("compulsion must be null or { kind: moveToward }");
+  if (e.extend !== null && !(isObj(e.extend) && posInt(e.extend.rounds) && typeof e.extend.resave === "boolean" && (e.extend.laterRoundsOnly === undefined || typeof e.extend.laterRoundsOnly === "boolean") && Object.keys(e.extend).every((k) => ["rounds", "resave", "laterRoundsOnly"].includes(k)))) p.push("extend must be null or { rounds, resave } (laterRoundsOnly optional)");
+  if (e.compulsion !== null && !(isObj(e.compulsion) && ["moveToward", "attackTarget"].includes(e.compulsion.kind))) p.push("compulsion must be null or { kind: moveToward|attackTarget }");
+  // #2765: `check` (optional) is a Deception check against the target's Perception DC that decides the degree INSTEAD of the Will save (False Foe);
+  // the entry's `save` is then the later Will save. Such an entry is run by false-foe.mjs, never by the generic executor.
+  if (e.check !== undefined && !(isObj(e.check) && e.check.skill === "deception" && e.check.against === "perception")) p.push("check must be { skill: deception, against: perception }");
   // #2764: `by: "anyone"` -- a hostile action by anyone against the carrier or its allies (an attack roll, the only hostile action the module sees); the default is the source's own attack
-  if (e.attacked !== null && !(isObj(e.attacked) && ["free", "freeAtEndOfSourceTurn"].includes(e.attacked.failure) && ["keep", "saveNextTurn"].includes(e.attacked.criticalFailure) && (e.attacked.by === undefined || e.attacked.by === "anyone") && Object.keys(e.attacked).every((k) => ["failure", "criticalFailure", "by"].includes(k)))) p.push("attacked must be null or { failure: free|freeAtEndOfSourceTurn, criticalFailure: keep|saveNextTurn, by?: anyone }");
+  // #2765: `trigger` says what the rule reacts to (default "attack": the source attacks the carrier; "damage": the carrier takes any damage); `immuneOnFree`
+  // is the immunity (seconds) a failure that damage frees is given, so it needs `failure: "free"`.
+  if (e.attacked !== null && !(isObj(e.attacked) && ["free", "freeAtEndOfSourceTurn"].includes(e.attacked.failure) && ["keep", "saveNextTurn"].includes(e.attacked.criticalFailure) && (e.attacked.by === undefined || e.attacked.by === "anyone"))) p.push("attacked must be null or { failure: free|freeAtEndOfSourceTurn, criticalFailure: keep|saveNextTurn, by?: anyone }");
+  else if (e.attacked !== null) {
+    noExtra(e.attacked, ["failure", "criticalFailure", "by", "trigger", "immuneOnFree"], "attacked", p);
+    if (e.attacked.trigger !== undefined && !["attack", "damage"].includes(e.attacked.trigger)) p.push("attacked.trigger must be attack or damage");
+    if (e.attacked.immuneOnFree !== undefined && !(posInt(e.attacked.immuneOnFree) && e.attacked.failure === "free")) p.push("attacked.immuneOnFree must be seconds and needs attacked.failure free");
+  }
   if (e.curse !== null && !(isObj(e.curse) && typeof e.curse.suppressible === "boolean")) p.push("curse must be null or { suppressible }");
   if (e.effectUuid !== null && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effectUuid must be null or a bestiary-effects item link by id");
   if (!Array.isArray(e.gmNotes) || !e.gmNotes.every(isStr)) p.push("gmNotes must be a list of notes");
@@ -230,11 +240,20 @@ export function ongoingCompulsionOf(combat, combatantId, table = getOngoingTable
   for (const effect of list(me?.actor?.itemTypes?.effect)) {
     const record = ongoingOf(effect);
     const entry = record && list(table).find((e) => e.key === record.key);
-    if (!entry?.compulsion) continue;
+    // #2765: a record may carry its own compulsion (Luring Cry's row is not in this table)
+    const compulsion = entry?.compulsion ?? record?.compulsion;
+    if (!compulsion) continue;
     if (typeof record.expiresAt === "number" && now > record.expiresAt) continue;
+    // #2765: False Foe binds the carrier to attack a chosen creature (`chosenId`): it lasts while that creature is in the fight, whether or not its
+    // source is (no sustain); every other compulsion follows its source
+    if (compulsion.kind === "attackTarget") {
+      const chosen = combatants.find((c) => c?.id === record.chosenId);
+      if (!chosen || chosen.isDefeated) continue;
+      return { sourceCombatantId: record.sourceCombatantId, targetCombatantId: chosen.id, abilitySlug: String(record.key).split("|")[1], abilityName: record.sourceAbility, compulsion };
+    }
     const source = combatants.find((c) => c?.id === record.sourceCombatantId);
     if (!source || source.isDefeated) continue;
-    return { sourceCombatantId: source.id, abilitySlug: String(entry.key).split("|")[1], abilityName: record.sourceAbility, compulsion: entry.compulsion };
+    return { sourceCombatantId: source.id, abilitySlug: String(record.key).split("|")[1], abilityName: record.sourceAbility, compulsion };
   }
   return null;
 }

@@ -36,6 +36,9 @@ export const SOURCES = {
   "fiddle-elite": ["pfs-season-5-bestiary/quests/elite-grig-pfs-q18.json", "Fiddle", "1c5e908334db63"],
   "creeper-spray": ["pathfinder-bestiary-2/yellow-musk-creeper.json", "Spray Pollen", "13f7f18b004054"], // #2764
   ravener: ["pathfinder-monster-core-2/ravener.json", "All Becomes Flame", "10edc07c406c0d"],
+  "compel-catrina": ["pathfinder-monster-core-2/catrina.json", "Compel Condemned", "120c8d48220a4d"], // #2765
+  "compel-yianyin": ["malevolence-bestiary/yianyin.json", "Compel Condemned", "1a31bf9ec8fc4d"], // #2765
+  "false-foe": ["pathfinder-bestiary-3/japalisura.json", "False Foe", "1fe4c1b7c151ab"], // #2765
 };
 
 /** The two All Becomes Flame texts that are NOT rows: the existing #915 parser models them as an automatic damageTypeCurse (#2381 ruling). */
@@ -164,21 +167,22 @@ function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = fa
  * ability: a SOURCES key. targets: [{ id, gx, ...}]. degrees: { [targetId]: "failure" | ... } the scripted Will save result.
  * Returns { combat, src, item, core, calls, targets, effectsOn(id), setDegree(id, d), now }.
  */
-export function board({ ability, live = false, targets = [{ id: "t1", gx: 1 }], actions = 3, degrees = {}, now = 1000, freqValue = null } = {}) {
+export function board({ ability, live = false, targets = [{ id: "t1", gx: 1 }], actions = 3, degrees = {}, now = 1000, freqValue = null, makeItem = null, extraItems = [] } = {}) {
   installGlobals();
   globalThis.game.time.worldTime = now;
   globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /^\d+$/.test(this.f) ? Number(this.f) : 2; return this; } };
-  const item = ongoingItem(ability, { live });
+  const item = makeItem ? makeItem({ live }) : ongoingItem(ability, { live }); // #2765: makeItem builds an item that is not an ongoing-table row (Sound Mimicry, False Foe)
   if (freqValue != null) item.system.frequency = { ...(item.system.frequency ?? {}), value: freqValue };
   item.update = vi.fn(async (changes) => { if ("system.frequency.value" in changes) item.system.frequency.value = changes["system.frequency.value"]; });
   item.toMessage = vi.fn(async () => {});
-  const src = makeCombatant({ id: "src", gx: 0, gy: 1, disposition: -1, action: [item] });
+  for (const extra of extraItems) extra.toMessage = vi.fn(async () => {});
+  const src = makeCombatant({ id: "src", gx: 0, gy: 1, disposition: -1, action: [item, ...extraItems] });
   src.name = "Source";
   src.initiative = 20;
   src.actor.name = "Source";
   src.actor.level = 9;
   src.actor.system.details = { level: { value: 9 } };
-  src.actor.items = [item];
+  src.actor.items = [item, ...extraItems];
   const foes = targets.map((t) => makeTarget({ ...t, live }));
   const combat = makeCombat(src, foes, { picks: [], actionsRemaining: actions, width: 40 });
   const everyone = [src, ...foes];
@@ -261,23 +265,24 @@ const DEGREE_INDEX = { criticalFailure: 0, failure: 1, success: 2, criticalSucce
  * ability: a SOURCES key; foes: [{ id, gx, gy, traits, type }]; degrees: { [foeId]: degree name }; `actions` the NPC's actions left.
  * `live` switches to the live shapes (Collection combatants, slug + Set traits on the item, Set traits on actors, live condition shape).
  */
-export function wiredBoard({ ability, live = false, foes = [{ id: "foe", gx: 1 }], degrees = {}, actions = 3, now = 1000, freqValue = null, picks = [], itemOver = null } = {}) {
+export function wiredBoard({ ability, live = false, foes = [{ id: "foe", gx: 1 }], degrees = {}, actions = 3, now = 1000, freqValue = null, picks = [], itemOver = null, makeItem = null, extraItems = [] } = {}) {
   installGlobals();
   vi.spyOn(console, "error").mockImplementation(() => {});
   globalThis.game.settings = { get: (_m, key) => (key === "movementStepDelayMs" ? 0 : undefined) };
   globalThis.game.userId = "u1";
   globalThis.game.time.worldTime = now;
   globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /^\d+$/.test(this.f) ? Number(this.f) : 2; return this; } async toMessage() {} };
-  const item = ongoingItem(ability, { live });
+  const item = makeItem ? makeItem({ live }) : ongoingItem(ability, { live }); // #2765: an item that is not an ongoing-table row (Sound Mimicry)
   if (freqValue != null) item.system.frequency = { ...(item.system.frequency ?? {}), value: freqValue };
   item.update = vi.fn(async (changes) => { if ("system.frequency.value" in changes) item.system.frequency.value = changes["system.frequency.value"]; });
   item.toMessage = vi.fn(async () => {});
+  for (const extra of extraItems) { extra.toMessage = vi.fn(async () => {}); extra.update = vi.fn(async () => {}); }
   if (itemOver) itemOver(item);
-  const src = makeCombatant({ id: "src", gx: 0, gy: 1, disposition: -1, action: [item] });
+  const src = makeCombatant({ id: "src", gx: 0, gy: 1, disposition: -1, action: [item, ...extraItems] });
   src.name = "Source";
   src.initiative = 20;
   src.actor.name = "Source";
-  src.actor.items = [item];
+  src.actor.items = [item, ...extraItems];
   src.actor.system.details = { level: { value: 9 } };
   src.actor.level = 9;
   const outcomes = { ...degrees };

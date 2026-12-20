@@ -107,15 +107,19 @@
         },
         "extend": {
           "type": ["object", "null"], "required": ["rounds", "resave"], "additionalProperties": false,
-          "properties": { "rounds": { "type": "integer", "minimum": 1 }, "resave": { "type": "boolean" } }
+          "properties": { "rounds": { "type": "integer", "minimum": 1 }, "resave": { "type": "boolean" }, "laterRoundsOnly": { "type": "boolean" } }
         },
         "compulsion": {
           "type": ["object", "null"], "required": ["kind"], "additionalProperties": false,
-          "properties": { "kind": { "const": "moveToward" } }
+          "properties": { "kind": { "enum": ["moveToward", "attackTarget"] } }
         },
         "attacked": {
           "type": ["object", "null"], "required": ["failure", "criticalFailure"], "additionalProperties": false,
-          "properties": { "failure": { "enum": ["free", "freeAtEndOfSourceTurn"] }, "criticalFailure": { "enum": ["keep", "saveNextTurn"] }, "by": { "const": "anyone", "description": "#2764: a hostile attack roll by anyone against the carrier or its allies (default: the source's own attack)" } }
+          "properties": { "failure": { "enum": ["free", "freeAtEndOfSourceTurn"] }, "criticalFailure": { "enum": ["keep", "saveNextTurn"] }, "by": { "const": "anyone", "description": "#2764: a hostile attack roll by anyone against the carrier or its allies (default: the source's own attack)" }, "trigger": { "enum": ["attack", "damage"] }, "immuneOnFree": { "type": "integer", "minimum": 1 } }
+        },
+        "check": {
+          "type": "object", "required": ["skill", "against"], "additionalProperties": false,
+          "properties": { "skill": { "const": "deception" }, "against": { "const": "perception" } }
         },
         "curse": {
           "type": ["object", "null"], "required": ["suppressible"], "additionalProperties": false,

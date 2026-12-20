@@ -613,6 +613,8 @@ import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, execute
 import { loadSoulTable, soulEntryFor, getSoulTable, consumeSoulEntries, executeConsumeSoul, CONSUME_SOUL_FAMILY } from "./consume-soul.mjs"; // #2832
 import { loadGrantTable, grantEntryFor, getGrantTable, allyReactionGrantEntries, executeAllyReactionGrant, ALLY_REACTION_GRANT_FAMILY } from "./ally-reaction-grants.mjs"; // #1949
 import { loadOngoingTable, ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { loadSoundMimicryTable, soundMimicryEntries, luringCryEntries, executeSoundMimicry, executeLuringCry, SOUND_MIMICRY_FAMILY, LURING_CRY_FAMILY } from "./sound-mimicry.mjs"; // #2765
+import { falseFoeEntry, falseFoeEntries, executeFalseFoe, FALSE_FOE_FAMILY } from "./false-foe.mjs"; // #2765
 import { loadEndedByTable, endedByEntryFor, getEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { endedByEntries, executeEndedBy, executeInteract, ENDED_BY_FAMILY } from "./npc-ended-by-execute.mjs"; // #2382
 import { postInteractCard } from "./ended-by-gm-card.mjs"; // #2382
@@ -4985,6 +4987,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadGrantTable(); // #1949: I Am the Law! and Bark Orders
   await loadSoulTable(); // #2832: the Obcisidaemon's Consume Soul
   await loadOngoingTable(); // #2381: the reviewed ongoing-effect texts
+  await loadSoundMimicryTable(); // #2765: the Leucrotta's Sound Mimicry and Luring Cry
   await loadEndedByTable(); // #2382: the reviewed ended-by texts
   await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
@@ -5204,6 +5207,17 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2832: the Obcisidaemon's reviewed Consume Soul is offered as one mode and never falls through to the parser.
       if (soulEntryFor(item, getSoulTable())) {
         entries.push(...consumeSoulEntries(combat, combatant, item, soulEntryFor(item, getSoulTable()), actionsRemaining, CONSUME_SOUL_CORE));
+        continue;
+      }
+      // #2765: the Leucrotta's reviewed Sound Mimicry / Luring Cry (and Graul's Sound Mimicry) are offered by their own rules and never fall through.
+      const mimicOffers = (await soundMimicryEntries(combat, combatant, item, actionsRemaining, MIMICRY_CORE)) ?? (await luringCryEntries(combat, combatant, item, actionsRemaining, MIMICRY_CORE));
+      if (mimicOffers) {
+        entries.push(...mimicOffers);
+        continue;
+      }
+      // #2765: the Japalisura's reviewed False Foe (a check-first ongoing row) is offered per adjacent foe and never falls through.
+      if (falseFoeEntry(item, getOngoingTable())) {
+        entries.push(...((await falseFoeEntries(combat, combatant, item, falseFoeEntry(item, getOngoingTable()), actionsRemaining, FALSE_FOE_CORE)) ?? []));
         continue;
       }
       // #2381: a reviewed ongoing-effect text (a curse, a stack, a repeat save) is offered per legal target and never falls through to the parser.
@@ -7462,6 +7476,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // Curse, ...), the third category sent to the same once-per-turn call.
   await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
   await loadOngoingTable(); // #2381: ... and the reviewed ongoing-effect texts
+  await loadSoundMimicryTable(); // #2765: ... and the reviewed Luring Cry (not a report-only save)
   await loadEndedByTable(); // #2382: ... and the reviewed ended-by texts
   await loadSuspendBrandTable(); // #2766: ... and the reviewed Suspend Soul / Brand row (Suspend Soul is not a report-only save)
   const npcAbilityVocabulary = await timer.time("npcAbility", () =>
@@ -12924,6 +12939,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadSoulTable();
     return executeConsumeSoul(combat, combatant, item, candidate, CONSUME_SOUL_CORE);
   }
+  // #2765: Sound Mimicry, Luring Cry and False Foe (each re-resolved live inside its own module).
+  if (candidate.family === SOUND_MIMICRY_FAMILY || candidate.family === LURING_CRY_FAMILY) {
+    await loadSoundMimicryTable();
+    return (candidate.family === SOUND_MIMICRY_FAMILY ? executeSoundMimicry : executeLuringCry)(combat, combatant, item, candidate, MIMICRY_CORE);
+  }
+  if (candidate.family === FALSE_FOE_FAMILY) {
+    await loadOngoingTable();
+    return executeFalseFoe(combat, combatant, item, candidate, FALSE_FOE_CORE);
+  }
   // #2381: a reviewed ongoing-effect text (re-resolved live inside npc-ongoing-execute.mjs).
   if (candidate.family === ONGOING_FAMILY) {
     await loadOngoingTable();
@@ -14279,6 +14303,11 @@ export const WALL_OF_FIRE_CORE = Object.freeze({
   rollDamage: async (formula) => { const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll"); const roll = new DamageRollClass(formula); await roll.evaluate(); return roll; },
 });
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
+/** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
+const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
+/** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */
+const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSkillTotal, degreeVsDc });
+
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), setImmunity: setNpcAbilityImmunityUntil, post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent }); // #2764: setImmunity
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });

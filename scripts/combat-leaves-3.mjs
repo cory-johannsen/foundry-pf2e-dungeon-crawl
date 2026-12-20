@@ -13,6 +13,7 @@ import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
+import { soundMimicryEntryFor, getSoundMimicryTable } from "./sound-mimicry.mjs"; // #2765
 import { endedByEntryFor, getEndedByTable } from "./npc-ended-by.mjs"; // #2382
 import { suspendBrandEntryFor, getSuspendBrandTable } from "./suspend-soul.mjs"; // #2766
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs"; // #2353
@@ -188,6 +189,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   for (const item of actorActionItems(combatant.actor)) {
     if (blindheimEntryFor(item, getBlindheimTable())) continue; // #2271: the Blindheim's Spotlight is the reviewed light switch, not a report-only area save
     if (ongoingOffered(item, getOngoingTable())) continue; // #2381: a reviewed ongoing-effect text has its own offer, not a report-only save
+    if (soundMimicryEntryFor(item, getSoundMimicryTable())) continue; // #2765: Luring Cry is the reviewed offer (sound-mimicry.mjs), not a report-only save
     if (endedByEntryFor(item, getEndedByTable())) continue; // #2382: a reviewed ended-by text has its own offer, not a report-only save
     if (suspendBrandEntryFor(combatant.actor, item, getSuspendBrandTable())) continue; // #2766: Suspend Soul is the reviewed single-target offer (suspend-soul.mjs), not a report-only save
     if (isLightOfAvariceAction(item)) continue; // #2353: the Nalfeshnee's Light of Avarice is the reviewed prose entry, not a report-only save
@@ -2875,11 +2877,13 @@ export async function cleanupAgentSelfEffectsPass(combat) {
           !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])),
     );
     if (!toRemove.length) continue;
+    // #2765: a record that ends with the encounter (Luring Cry) took the conditions it granted with it (they carry no timer of their own)
+    const grantedByRecord = toRemove.flatMap((e) => (e.flags?.[MODULE_ID]?.ongoing?.endsWithCombat === true ? e.flags[MODULE_ID].ongoing.grantedItemIds ?? [] : [])).filter((id) => !actor.items?.get || actor.items.get(id));
     markModuleDeletion(toRemove.map((e) => e.id)); // #1095: not an air-effect expiry
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {
-      await actor.deleteEmbeddedDocuments("Item", toRemove.map((e) => e.id));
+      await actor.deleteEmbeddedDocuments("Item", [...toRemove.map((e) => e.id), ...grantedByRecord]);
     } catch (err) {
       console.error(`#914: failed to clean up agent self-effects on ${actor.name}:`, err.message);
       try {
