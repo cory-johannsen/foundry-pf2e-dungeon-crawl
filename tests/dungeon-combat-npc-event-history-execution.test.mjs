@@ -43,7 +43,7 @@ function actorOf(id, { hp = 20, max = 20, temp = 0, conds = {}, type = 'npc', tr
   }
   const actor = {
     id, uuid: `Actor.${id}`, type, flags: {}, items: [], itemTypes: { action: [], effect: [], condition: [] },
-    system: { attributes: { hp: { value: hp, max, temp } }, traits: { value: traits } },
+    system: { attributes: { hp: { value: hp, max, temp }, immunities: [] }, traits: { value: traits } },
     getCondition: (slug) => store.get(slug) ?? null,
     increaseCondition: vi.fn(async (slug, { value = 1 } = {}) => {
       const c = store.get(slug) ?? mkCond(slug, 0);

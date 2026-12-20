@@ -39,10 +39,10 @@ function npc({ items = [], hp = 10, maxHp = 20, effects = [], conditions = [], f
     type: 'npc', items, flags,
     itemTypes: { action: items, effect: effects },
     conditions,
-    system: { attributes: { hp: { value: hp, max: maxHp } }, traits: { value: [] } },
+    system: { attributes: { hp: { value: hp, max: maxHp }, immunities: [] }, traits: { value: [] } },
   };
 }
-const foe = (conditions = [], extra = {}) => ({ type: 'character', conditions, itemTypes: { effect: [] }, flags: {}, system: { traits: { value: [] } }, ...extra });
+const foe = (conditions = [], extra = {}) => ({ type: 'character', conditions, itemTypes: { effect: [] }, flags: {}, system: { attributes: { immunities: [] }, traits: { value: [] } }, ...extra });
 
 /** `log` is the combatant's creature log; `foes` and `allies` are { id, actor, square }. */
 function setup(actor, { log = null, foes = [], allies = [], flags = {}, round = 2 } = {}) {
@@ -262,7 +262,7 @@ describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
 describe('Keep Up With Me! (#1688)', () => {
   const strike = ev();
   const ally = (id, square, extra = {}) => ({ id, square, actor: { ...foe(), type: 'npc', ...extra } });
-  const troop = (id, square) => ally(id, square, { system: { traits: { value: ['troop'] } } });
+  const troop = (id, square) => ally(id, square, { system: { attributes: { immunities: [] }, traits: { value: ['troop'] } } });
   it('picks the nearest eligible ally within 30 ft', async () => {
     const item = realItem('Keep Up With Me!');
     const out = await offered(npc({ items: [item] }), { log: logOf(strike), foes: [FOE], allies: [ally('far', 5), ally('near', 2)] });
