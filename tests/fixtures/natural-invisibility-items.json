@@ -1,0 +1,38 @@
+{
+ "source": "pf2e 8.7.2 pathfinder-monster-core Poltergeist",
+ "naturalInvisibility": {
+  "name": "Natural Invisibility",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "rules": [],
+   "description": {
+    "value": "<p>A poltergeist is naturally @UUID[Compendium.pf2e.conditionitems.Item.Invisible]. It becomes visible only when it uses Frighten.</p>"
+   }
+  }
+ },
+ "frighten": {
+  "name": "Frighten",
+  "type": "action",
+  "system": {
+   "actions": {
+    "value": 1
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "emotion",
+     "fear",
+     "incapacitation",
+     "mental"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> The poltergeist must be @UUID[Compendium.pf2e.conditionitems.Item.Invisible]</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist becomes visible, appearing as a skeletal, ghostlike humanoid. Each creature within 30 feet must attempt a @Check[will|dc:21] save, becoming @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a failure. On a critical failure, it's also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for as long as it's frightened. On a success, the creature is temporarily immune for 1 minute.</p>\n<p>At the start of its next turn, the poltergeist becomes invisible again.</p>"
+   }
+  }
+ }
+}

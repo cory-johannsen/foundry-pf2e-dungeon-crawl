@@ -128,6 +128,7 @@ import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
 import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
+import { revealForFrighten } from "./natural-invisibility.mjs"; // #2874
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
 import { controlledTurnMode, announceControlledTurn, applyControlOutcome } from "./controlled-creature.mjs"; // #2965
 import { withThrallOrders } from "./controlled-creature-turn.mjs"; // #2965
@@ -16128,6 +16129,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   if (sustain && sustained.length) {
     await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
   }
+  if (descriptor.family === "override") { const appears = await revealForFrighten(combat, combatant, item); if (appears) gmLines.push(appears); } // #2874: Frighten reveals a poltergeist
   if (descriptor.riderText) gmLines.push(`Also applies (by hand): ${descriptor.riderText}`);
   if (descriptor.cardNote) gmLines.push(descriptor.cardNote);
   if (descriptor.mode === "auto" && descriptor.family === "sustained") gmLines.push("Outcome from the reviewed sustained-ability table");

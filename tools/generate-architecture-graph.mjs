@@ -203,6 +203,7 @@ const GROUPS = [
         "scripts/until-healed.mjs", // #2367
         "scripts/blood-engorged.mjs", // #2746
         "scripts/drain-decay.mjs", // #2746
+        "scripts/natural-invisibility.mjs", // #2874
         "scripts/drain-blood-riders.mjs", // #2746
         "scripts/suspend-soul.mjs", // #2766
         "scripts/brand-of-impenitent.mjs", // #2766
