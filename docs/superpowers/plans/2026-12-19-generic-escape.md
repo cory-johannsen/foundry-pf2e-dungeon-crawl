@@ -87,13 +87,13 @@ Task 1 Step 1 prints, from a live combat read-only, one held creature's grab sto
 
 - [x] **Step 1: Write the failing tests:** `computeHeldEscapeEntries` for a held npc and a held AI character each include an `escapeGrab` entry and keep the mist, web and swallow entries when those also apply; none with 0 actions remaining; `applyCandidateToTurnState` raises `mapIncrement` by 1 and spends 1 action for `escapeGrab`; `TYPE_RANK`, the vocabulary key and form-state map know the type (`tests/dungeon-combat.npc-summon-vocabulary.test.mjs` and `tests/form-state-restrictions.test.mjs` pass); a driven dispatch (the helper style of `tests/dungeon-combat-mist-escape.test.mjs`) with a stubbed roll frees the holder, spends the action and records MAP. Must fail before wiring.
 - [x] **Step 2: Run to verify failure.** **Step 3: Implement** the edits above. 
-- [ ] **Step 4: Run** the new files, `tests/escape-grab.test.mjs`, `tests/dungeon-combat-mist-escape.test.mjs tests/dungeon-combat-area-move-entries.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/attach-record-wiring.test.mjs tests/combat-module-cycles.test.mjs tests/dungeon-combat-reexports.test.mjs` and the whole-`scripts/` scan guards (`flock -w 3600 ~/.claude/locks/test-suite.lock`), expect PASS.
-- [ ] **Step 5: Commit** `feat(#2968): the AI offers a generic Escape`.
+- [x] **Step 4: Run** the new files, `tests/escape-grab.test.mjs`, `tests/dungeon-combat-mist-escape.test.mjs tests/dungeon-combat-area-move-entries.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/attach-record-wiring.test.mjs tests/combat-module-cycles.test.mjs tests/dungeon-combat-reexports.test.mjs` and the whole-`scripts/` scan guards (`flock -w 3600 ~/.claude/locks/test-suite.lock`), expect PASS.
+- [x] **Step 5: Commit** `feat(#2968): the AI offers a generic Escape`.
 
 ### Task 4: Gate and PR
 
-- [ ] **Step 1:** Run every touched and new test file through the lock, plus the ~31 whole-`scripts/` scan guards; all green.
-- [ ] **Step 2:** Open the PR with `Refs #2968, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `scripts/` change, a world reload after the update. The ops-verifier checks live in the zz scratch scope: a scratch creature grabbed by a scratch grabber (record present) takes its turn and is offered and executes Escape; a held AI character likewise; a player-owned held character is not offered it.
+- [x] **Step 1:** Run every touched and new test file through the lock, plus the ~31 whole-`scripts/` scan guards; all green.
+- [x] **Step 2:** Open the PR with `Refs #2968, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `scripts/` change, a world reload after the update. The ops-verifier checks live in the zz scratch scope: a scratch creature grabbed by a scratch grabber (record present) takes its turn and is offered and executes Escape; a held AI character likewise; a player-owned held character is not offered it. (skipped: no push or PR per the dispatcher; the PR and live gate are left to the dispatcher and the ops-verifier)
 
 ## Self-review
 
