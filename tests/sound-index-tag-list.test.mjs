@@ -54,6 +54,16 @@ describe("the header lists every slot key", () => {
   });
 });
 
+describe("the cast slots have a group meaning (#2974)", () => {
+  it("cast* keys are listed together under a named group, not 'Other slots'", () => {
+    const lines = groupLines(render());
+    const cast = lines.find((l) => l.includes("castWard"));
+    expect(cast).toContain("castGeneric");
+    expect(cast).not.toMatch(/^\*\*Other slots\*\*/);
+    expect(cast).not.toContain("heal");
+  });
+});
+
 describe("the list is header text for the parser", () => {
   it("no header line starts with a bullet except the worked example", () => {
     const bad = head(render()).split("\n").filter((l) => l.startsWith("- ") && !l.startsWith("- example-file-01.ogg"));

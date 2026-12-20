@@ -350,3 +350,51 @@ describe("Heal-like spell sound by target outcome (#2543)", () => {
     expect(playSound.mock.calls[0][0]).toBe(defaultFile("spellHitVitality"));
   });
 });
+
+describe("spell cast cards (#2974)", () => {
+  const OWN_ARCANE = `${OWN_DIR}/card-arcane.ogg`;
+  const castMsg = (item, { actorType = "character", options = [] } = {}) => ({
+    id: `m${++n}`,
+    flags: { pf2e: { origin: { actor: "Actor.a", uuid: "Actor.a.Item.s", type: "spell", rollOptions: options, castRank: 1 }, casting: {} } },
+    speaker: { scene: "scene1", token: "tok1" },
+    actor: { type: actorType },
+    item,
+    rolls: [],
+  });
+  const shield = { name: "Shield", slug: "shield", system: { slug: "shield", traits: { value: ["cantrip"] }, damage: {}, defense: null } };
+  const fireball = { name: "Fireball", slug: "fireball", system: { slug: "fireball", traits: { value: ["fire"] }, damage: { a: { formula: "6d6" } }, defense: { save: { statistic: "reflex" } } } };
+
+  it("a Shield cast plays the bundled arcane file (empty pool falls back to spellHit), once per message", async () => {
+    const m = castMsg(shield);
+    await handle(m);
+    await handle(m);
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(OWN_ARCANE);
+  });
+  it("a configured pool for the cast slot plays its file instead", async () => {
+    overrides = { castWard: [`${OWN_DIR}/made-up-ward.ogg`] };
+    await handle(castMsg(shield));
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN_DIR}/made-up-ward.ogg`);
+  });
+  it("an NPC's unmarked cast card (the module's own no-roll cast) plays too", async () => {
+    await handle(castMsg(shield, { actorType: "npc" }));
+    expect(playSound).toHaveBeenCalledTimes(1);
+  });
+  it("a cast card whose item is unresolved plays from the rollOptions", async () => {
+    await handle(castMsg(null, { options: ["origin:item:slug:shield"] }));
+    expect(playSound).toHaveBeenCalledTimes(1);
+  });
+  it("a cast card for a rolling spell, a module-marked card, a non-module combat and a non-GM client play nothing", async () => {
+    await handle(castMsg(fireball));
+    const marked = castMsg(shield);
+    marked.flags[MODULE_ID] = { moduleRolled: true };
+    await handle(marked);
+    combats = [{ scene: { id: "scene1" }, module: false }];
+    await handle(castMsg(shield));
+    combats = [{ scene: { id: "scene1" }, module: true }];
+    activeGm = false;
+    await handle(castMsg(shield));
+    expect(playSound).not.toHaveBeenCalled();
+  });
+});

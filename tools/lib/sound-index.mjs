@@ -119,6 +119,7 @@ const GROUP_MEANINGS = {
   door: "Doors",
   trap: "Traps",
   reaction: "Reactions",
+  cast: "Spell cast cards (a spell that rolls nothing, by category; an empty pool plays the spell-hit sound)",
   "condition.": "Conditions gained (one per condition)",
 };
 const OTHER_GROUP = "Other slots";

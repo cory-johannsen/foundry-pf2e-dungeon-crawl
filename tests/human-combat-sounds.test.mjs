@@ -262,3 +262,36 @@ describe("Heal-like spells by target outcome (#2543)", () => {
     expect(soundSlotForMessage(nonSpell, { targetActors: [undead] })).toBeNull();
   });
 });
+
+describe("spell cast cards with no roll context (#2974)", () => {
+  // Live shape: flags.pf2e.origin = {actor, uuid, type: "spell", rollOptions, castRank, variant}; no context.
+  const cast = (item, { options = [], context } = {}) => ({
+    flags: { pf2e: { origin: { actor: "Actor.a", uuid: "Actor.a.Item.s", type: "spell", rollOptions: options, castRank: 1 }, casting: {}, ...(context ? { context } : {}) } },
+    speaker: { scene: "s1", actor: "a1", token: "t1" },
+    actor: { type: "character" },
+    item,
+    rolls: [],
+  });
+  const shield = { name: "Shield", slug: "shield", traits: new Set(["cantrip", "force"]), system: { slug: "shield", traits: { value: ["cantrip", "force"] }, damage: {}, defense: null } };
+  it("a cast card for a spell that rolls nothing plays its cast slot", () => {
+    expect(soundSlotForMessage(cast(shield))).toBe("castWard");
+    expect(soundSlotForMessage(cast({ ...shield, slug: "guidance", name: "Guidance", system: { traits: { value: ["cantrip"] } } }))).toBe("castGeneric");
+  });
+  it("an unresolved item reads the slug and traits from origin.rollOptions", () => {
+    expect(soundSlotForMessage(cast(null, { options: ["origin:item:slug:detect-magic", "origin:item:trait:detection"] }))).toBe("castDetect");
+  });
+  it("a spell that has damage or a save does not play a cast sound", () => {
+    expect(soundSlotForMessage(cast({ name: "Fireball", slug: "fireball", system: { traits: { value: ["fire"] }, damage: { a: { formula: "6d6" } } } }))).toBe(null);
+  });
+  it("a message with a context keeps its old behaviour (a spell attack still plays the attack slot, a context with no type plays nothing)", () => {
+    const attack = cast(shield, { context: { type: "attack-roll", outcome: "success", options: ["item:type:spell", "item:damage:type:fire"] } });
+    expect(soundSlotForMessage(attack)).toBe(spellAttackSlotKey("success", { damageType: "fire" }));
+    expect(soundSlotForMessage(cast(shield, { context: {} }))).toBe(null);
+  });
+  it("a plain chat line, or a non-spell origin, plays nothing", () => {
+    expect(soundSlotForMessage({ flags: {}, content: "hi" })).toBe(null);
+    const feat = cast(shield);
+    feat.flags.pf2e.origin.type = "feat";
+    expect(soundSlotForMessage(feat)).toBe(null);
+  });
+});
