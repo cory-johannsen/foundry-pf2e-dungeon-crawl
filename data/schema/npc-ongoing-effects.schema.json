@@ -59,7 +59,14 @@
         },
         "shape": {
           "type": "object", "required": ["type", "rangeFeet"], "additionalProperties": false,
-          "properties": { "type": { "enum": ["single", "cone", "emanation"] }, "rangeFeet": { "type": "integer", "minimum": 5 } }
+          "properties": { "type": { "enum": ["single", "cone", "emanation", "line"] }, "rangeFeet": { "type": "integer", "minimum": 5 } }
+        },
+        "shapes": {
+          "type": "array", "minItems": 2, "description": "#2764: the areas a text offers a choice of (Spray Pollen: a 30-foot line or a 15-foot cone); includes the entry's own shape",
+          "items": {
+            "type": "object", "required": ["type", "rangeFeet"], "additionalProperties": false,
+            "properties": { "type": { "enum": ["cone", "line"] }, "rangeFeet": { "type": "integer", "minimum": 5 } }
+          }
         },
         "frequency": {
           "type": ["object", "null"], "required": ["max", "per"], "additionalProperties": false,
@@ -80,8 +87,12 @@
           }
         },
         "repeat": {
-          "type": ["object", "null"], "required": ["everySeconds"], "additionalProperties": false,
-          "properties": { "everySeconds": { "type": "integer", "minimum": 1 } }
+          "description": "everySeconds: world-time interval; #2764: atTurnEnd: a new save at the end of each of the carrier's own turns",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["everySeconds"], "additionalProperties": false, "properties": { "everySeconds": { "type": "integer", "minimum": 1 } } },
+            { "type": "object", "required": ["atTurnEnd"], "additionalProperties": false, "properties": { "atTurnEnd": { "const": true } } }
+          ]
         },
         "stack": {
           "type": ["object", "null"], "required": ["onFailure", "onCriticalFailure", "max", "decayEverySeconds"], "additionalProperties": false,
@@ -104,7 +115,7 @@
         },
         "attacked": {
           "type": ["object", "null"], "required": ["failure", "criticalFailure"], "additionalProperties": false,
-          "properties": { "failure": { "enum": ["free", "freeAtEndOfSourceTurn"] }, "criticalFailure": { "enum": ["keep", "saveNextTurn"] } }
+          "properties": { "failure": { "enum": ["free", "freeAtEndOfSourceTurn"] }, "criticalFailure": { "enum": ["keep", "saveNextTurn"] }, "by": { "const": "anyone", "description": "#2764: a hostile attack roll by anyone against the carrier or its allies (default: the source's own attack)" } }
         },
         "curse": {
           "type": ["object", "null"], "required": ["suppressible"], "additionalProperties": false,

@@ -54,19 +54,19 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Files:** Modify `data/npc-afflictions.json` (three entries), `data/npc-save-overrides.json` (three rows), `scripts/dungeon-combat.mjs` (deps lines only, if the cone offer needs any). Test: `tests/snapdrake-pollen.test.mjs`; regression `tests/afflictions*.test.mjs`, `tests/npc-save-overrides*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the hashes of all six texts (expect those above; a mismatch stops the task) and the Elite's Pollen stage formulas and Dazzled value, a live affliction marker, and how an existing exposure save-override row (the #1103 kind) is written; paste on #2764.
-- [ ] **Step 2: Write the failing tests:** rows validate and a changed text drops its own row; failure and critical failure expose (each family's own affliction DC 25/25/30), success and critical success do not; the affliction stages follow the text's damage, conditions and durations; the cone is chosen by `bestConeFacing`; the recharge of 1d6 rounds holds. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/snapdrake-pollen.test.mjs tests/afflictions*.test.mjs tests/npc-save-overrides*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Snapdrake Spray Pollen`).
+- [x] **Step 1 (live gate, read-only):** print the hashes of all six texts (expect those above; a mismatch stops the task) and the Elite's Pollen stage formulas and Dazzled value, a live affliction marker, and how an existing exposure save-override row (the #1103 kind) is written; paste on #2764.
+- [x] **Step 2: Write the failing tests:** rows validate and a changed text drops its own row; failure and critical failure expose (each family's own affliction DC 25/25/30), success and critical success do not; the affliction stages follow the text's damage, conditions and durations; the cone is chosen by `bestConeFacing`; the recharge of 1d6 rounds holds. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/snapdrake-pollen.test.mjs tests/afflictions*.test.mjs tests/npc-save-overrides*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Snapdrake Spray Pollen`).
 
 ### Task 2: Yellow Musk Creeper Spray Pollen
 
 **Files:** Modify `scripts/npc-ongoing-effects.mjs` (`shape.type` accepts `line`), `scripts/npc-ongoing-execute.mjs` (line targeting; the AI picks line or cone by enemies caught), `data/npc-ongoing-effects.json` (one entry; since `shape` is one value, the entry carries `shapes: [{ type: "line", rangeFeet: 30 }, { type: "cone", rangeFeet: 15 }]` and the offer chooses), `scripts/dungeon-combat.mjs` (deps lines only). Test: `tests/creeper-spray-pollen.test.mjs`; regression `tests/npc-ongoing*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the creeper's Spray Pollen hash (expect `13f7f18b004054`) and how Beckoning Call's offer and record look on a live rusalka; paste on #2764.
-- [ ] **Step 2: Write the failing tests:** line or cone chosen by catch count; a success (any save) grants 24-hour immunity; failure and critical failure Fascinated and compelled toward the creeper, adjacent creature takes no action; a hostile action ends a failure but not a critical failure; the end-of-turn save ends it on a success and grants immunity; changed text drops the entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/creeper-spray-pollen.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Yellow Musk Creeper Spray Pollen`).
+- [x] **Step 1 (live gate, read-only):** print the creeper's Spray Pollen hash (expect `13f7f18b004054`) and how Beckoning Call's offer and record look on a live rusalka; paste on #2764.
+- [x] **Step 2: Write the failing tests:** line or cone chosen by catch count; a success (any save) grants 24-hour immunity; failure and critical failure Fascinated and compelled toward the creeper, adjacent creature takes no action; a hostile action ends a failure but not a critical failure; the end-of-turn save ends it on a success and grants immunity; changed text drops the entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/creeper-spray-pollen.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Yellow Musk Creeper Spray Pollen`).
 
 ### Task 3: Bore into Brain
 
@@ -74,18 +74,18 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Interfaces:** `boreTargets(combat, combatant, entry, deps) -> targetId[]` (requirement and size/humanoid filter); `executeBoreIntoBrain(combat, combatant, candidate, deps) -> Promise<{ performed, text, tone, gmNote? }>`; never throws.
 
-- [ ] **Step 1 (live gate, read-only):** print the hash (expect `0aeac2e09c89dd`), a live humanoid's size and traits, and how "willing" can be read (no field: take it as an ally-controlled or player-set willing flag if one exists, else only Unconscious or Fascinated by the creeper's record); paste on #2764.
-- [ ] **Step 2: Write the failing tests:** requirement and size/humanoid filter; failure Stupefied 1, critical failure 2; a second failure raises the value; Stupefied 5 posts the thrall note and a GM whisper; fascination record untouched; success applies nothing; changed text drops the entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/bore-into-brain.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Bore into Brain`).
+- [x] **Step 1 (live gate, read-only):** print the hash (expect `0aeac2e09c89dd`), a live humanoid's size and traits, and how "willing" can be read (no field: take it as an ally-controlled or player-set willing flag if one exists, else only Unconscious or Fascinated by the creeper's record); paste on #2764.
+- [x] **Step 2: Write the failing tests:** requirement and size/humanoid filter; failure Stupefied 1, critical failure 2; a second failure raises the value; Stupefied 5 posts the thrall note and a GM whisper; fascination record untouched; success applies nothing; changed text drops the entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/bore-into-brain.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Bore into Brain`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/spray-pollen-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Snapdrake cones PCs (failed save: Snapdrake Pollen stage 1, recharge waits); a creeper sprays (compelled movement, immunity after a success) and Bores a Fascinated PC. Note results on the ticket. **Step 7: Commit** (`#2764: wire spray pollen and bore into brain`).
 
 ---

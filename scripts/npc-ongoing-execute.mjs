@@ -54,6 +54,9 @@ export function durationWords(seconds) {
   return `${seconds} seconds`;
 }
 
+/** When a repeat save comes: "once per day", "at the end of each of its turns". */
+const repeatWords = (repeat) => (repeat.atTurnEnd ? "at the end of each of its turns" : durationWords(repeat.everySeconds).replace(/^1 /, "once per "));
+
 /** The effect a degree puts on the target, in words: "Stupefied 2 (1 hour)", "-1 circumstance penalty to attack-roll (1 minute)". */
 export function describeDegree(degree) {
   if (!degree || degree.none) return "no effect";
@@ -144,10 +147,65 @@ function singleTargets(combat, combatant, item, entry, core) {
     .map(({ c }) => c);
 }
 
-async function conePlacements(combat, combatant, entry, core) {
+async function conePlacements(combat, combatant, shape, core) {
   const foes = list(core.detectableOpponents(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
   const allies = list(core.combatantAllies?.(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
-  return (await core.computeConePlacements(combat, combatant.token, foes, entry.shape.rangeFeet, allies)) ?? [];
+  return (await core.computeConePlacements(combat, combatant.token, foes, shape.rangeFeet, allies)) ?? [];
+}
+
+/**
+ * #2764: a line is 5 feet wide (PF2e's area rules) and runs `lengthFeet` from the source's token centre toward each foe in turn; a creature is
+ * caught when its token centre lies on it (the same centre test the cone's template shape uses). Pure geometry, no template is made.
+ * Returns the placements in the cone's shape: `{ centerType, centerId, affected: [{ id, name }], affectedAllies: [...] }`.
+ */
+export function linePlacements(source, foes, allies, lengthFeet, gridSize = 100, gridFeet = 5) {
+  const LINE_WIDTH_FEET = 5; // PF2e: a line is 5 feet wide
+  const perFoot = gridSize / gridFeet;
+  const centre = (t) => ({ x: t.x + ((t.width ?? 1) * gridSize) / 2, y: t.y + ((t.height ?? 1) * gridSize) / 2 });
+  const o = centre(source.token);
+  const lengthPx = lengthFeet * perFoot;
+  const halfWidthPx = (LINE_WIDTH_FEET / 2) * perFoot;
+  return list(foes).map((aim) => {
+    const a = centre(aim.token);
+    const len = Math.hypot(a.x - o.x, a.y - o.y) || 1;
+    const ux = (a.x - o.x) / len;
+    const uy = (a.y - o.y) / len;
+    const caught = (pool) => list(pool).filter((c) => {
+      const p = centre(c.token);
+      const dx = p.x - o.x;
+      const dy = p.y - o.y;
+      const along = dx * ux + dy * uy;
+      return along >= 0 && along <= lengthPx && Math.abs(dx * uy - dy * ux) <= halfWidthPx + 1e-6;
+    }).map((c) => ({ id: c.id, name: c.name }));
+    return { centerType: "opponent", centerId: aim.id, affected: caught(foes), affectedAllies: caught(allies) };
+  });
+}
+
+/** The areas an entry may use: its `shapes` list (a text that offers a choice), else its own shape when that is an area. */
+const areaShapes = (entry) => (entry.shapes ?? [entry.shape]).filter((s) => s.type === "cone" || s.type === "line");
+
+async function shapePlacements(combat, combatant, shape, core) {
+  if (shape.type === "cone") return conePlacements(combat, combatant, shape, core);
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const foes = list(core.detectableOpponents(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
+  const allies = list(core.combatantAllies?.(combat, combatant)).filter((c) => c?.token && !c.isDefeated);
+  return linePlacements(combatant, foes, allies, shape.rangeFeet, gridSize, gridFeet);
+}
+
+/** AI tuning, dispatcher to accept: the area that catches the most legal foes (an ally in it rules a placement out): `{ shape, p, hit }` or null. `aimId` restricts the aim
+ * (execution); the first listed shape wins a tie. */
+async function bestArea(combat, combatant, item, entry, core, now, aimId = null) {
+  const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
+  let best = null;
+  for (const shape of areaShapes(entry)) {
+    const placements = (await shapePlacements(combat, combatant, shape, core))
+      .filter((p) => aimId == null || p.centerId === aimId)
+      .map((p) => ({ shape, p, hit: (p.affected ?? []).map((o) => byId.get(o.id)).filter((c) => c && !illegalReason(combat, combatant, item, entry, c, core, now)) }))
+      .filter(({ p, hit }) => hit.length > 0 && !(p.affectedAllies?.length > 0));
+    for (const cand of placements) if (!best || cand.hit.length > best.hit.length) best = cand;
+  }
+  return best;
 }
 
 const effectWords = (entry) => {
@@ -176,17 +234,12 @@ export async function ongoingEntries(combat, combatant, item, entry, actionsRema
           summary: `${item.name} (${entry.cost} action${entry.cost === 1 ? "" : "s"}): ${nameOf(foe)}, ${what}${carrying(foe, entry, combatant) ? " (raises the value it already carries)" : ""}`,
         }));
     }
-    if (entry.shape.type === "cone") {
-      const now = worldNow(core);
-      const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
-      const placements = (await conePlacements(combat, combatant, entry, core))
-        .map((p) => ({ p, hit: (p.affected ?? []).map((o) => byId.get(o.id)).filter((c) => c && !illegalReason(combat, combatant, item, entry, c, core, now)) }))
-        .filter(({ p, hit }) => hit.length > 0 && !(p.affectedAllies?.length > 0));
-      const best = placements.reduce((a, b) => (!a || b.hit.length > a.hit.length ? b : a), null);
+    if (entry.shape.type === "cone" || entry.shape.type === "line") {
+      const best = await bestArea(combat, combatant, item, entry, core, worldNow(core));
       if (!best) return [];
       return [vocabularyEntry(item, entry, core, {
         targetId: best.p.centerId ?? null, affectedIds: best.hit.map((c) => c.id),
-        summary: `${item.name} (${entry.cost} actions): ${entry.shape.rangeFeet}-foot cone, ${what} (hits ${best.hit.map(nameOf).join(", ")})`,
+        summary: `${item.name} (${entry.cost} actions): ${best.shape.rangeFeet}-foot ${best.shape.type}, ${what} (hits ${best.hit.map(nameOf).join(", ")})`,
       })];
     }
     if (entry.shape.type === "emanation") {
@@ -211,12 +264,14 @@ function buildRecord(entry, combatant, item, outcome, degree, now, dc, grantedId
     save: { stat: entry.save.stat, dc },
     grants: degree.conditions.map((c) => ({ slug: c.slug, value: c.value ?? null })),
     expiresAt: typeof degree.recordSeconds === "number" ? now + degree.recordSeconds : null,
-    nextSaveAt: entry.repeat ? now + entry.repeat.everySeconds : null,
+    nextSaveAt: entry.repeat?.everySeconds ? now + entry.repeat.everySeconds : null,
     decay: entry.stack ? { everySeconds: entry.stack.decayEverySeconds, nextAt: now + entry.stack.decayEverySeconds } : null,
     maxValue: stackMax, extendRounds: 0,
     immuneUntil: degree.immuneSeconds ? now + degree.immuneSeconds : null,
     // what the schedule needs to roll and end it later: the save's traits, the outcome it was made at, the condition items this use created
     traits: [...list(item.system?.traits?.value)], outcome, grantedItemIds: grantedIds,
+    // #2764: a new save at the end of the carrier's own turns (Spray Pollen); a success then grants the entry's immunity, kept on the source's item
+    ...(entry.repeat?.atTurnEnd ? { turnEndSave: true, sourceItemId: item.id ?? null, successImmuneSeconds: entry.degrees.success.immuneSeconds ?? null } : {}),
   };
 }
 
@@ -251,7 +306,7 @@ async function createRecordEffect(combatant, item, target, entry, degree, record
   const words = describeDegree(degree);
   return core.createEffect(combatant, item, target, [], degree.recordSeconds ?? null, {
     name: `${entry.name}${entry.curse ? " (cursed)" : ""}`,
-    description: `<p>${entry.name}: ${words}.${entry.repeat ? ` A new Will DC ${dc} save is allowed ${durationWords(entry.repeat.everySeconds).replace(/^1 /, "once per ")}.` : ""}</p>`,
+    description: `<p>${entry.name}: ${words}.${entry.repeat ? ` A new Will DC ${dc} save is allowed ${repeatWords(entry.repeat)}.` : ""}</p>`,
     flags,
   });
 }
@@ -355,7 +410,7 @@ async function resolveTarget(combat, combatant, item, entry, target, core, now, 
       }
     }
     if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
-    if (entry.repeat) tail = `; a new save ${durationWords(entry.repeat.everySeconds).replace(/^1 /, "once per ")}`;
+    if (entry.repeat) tail = `; a new save ${repeatWords(entry.repeat)}`;
   }
   return { line: `${label} (${degree.none ? "no effect" : describeDegree(degree)}${degree.immuneSeconds ? `; immune for ${durationWords(degree.immuneSeconds)}` : ""}${tail}; ${applied})`, notes };
 }
@@ -369,10 +424,10 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
   const now = worldNow(core);
   const byId = new Map(list(combat.combatants).map((c) => [c.id, c]));
   let targets;
-  if (entry.shape.type === "cone") {
+  if (entry.shape.type === "cone" || entry.shape.type === "line") {
     const aim = byId.get(candidate?.targetId);
     if (!aim || aim.isDefeated) return noop;
-    const placement = (await conePlacements(combat, combatant, entry, core)).find((p) => p.centerId === aim.id);
+    const placement = (await bestArea(combat, combatant, item, entry, core, now, aim.id))?.p;
     targets = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
   } else if (entry.shape.type === "emanation") {
     const { hit, allies } = emanationReach(combat, combatant, item, entry, core, now);

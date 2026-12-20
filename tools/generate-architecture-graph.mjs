@@ -210,6 +210,7 @@ const GROUPS = [
         "scripts/npc-gnaw-apply.mjs", // #2730
         "scripts/npc-held-heal.mjs", // #3041
         "scripts/npc-held-heal-apply.mjs", // #3041
+        "scripts/bore-into-brain.mjs", // #2764
         "scripts/curse-common.mjs", // #2763
         "scripts/curse-abilities.mjs", // #2763
         "scripts/death-curse.mjs", // #2763

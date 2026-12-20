@@ -1495,6 +1495,98 @@
         "cost": 1,
         "descriptionHash": "1c5e908334db63"
       }
+    },
+    {
+      "key": "ongoing|spray-pollen|yellow-musk-creeper-13f7",
+      "name": "Spray Pollen",
+      "descriptionHash": "13f7f18b004054",
+      "group": "C",
+      "cost": 2,
+      "save": {
+        "stat": "will",
+        "dc": 20
+      },
+      "shape": {
+        "type": "line",
+        "rangeFeet": 30
+      },
+      "shapes": [
+        {
+          "type": "line",
+          "rangeFeet": 30
+        },
+        {
+          "type": "cone",
+          "rangeFeet": 15
+        }
+      ],
+      "frequency": null,
+      "rechargeFormula": null,
+      "excludeTraits": [],
+      "excludeNames": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "fascinated",
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": null
+        }
+      },
+      "repeat": {
+        "atTurnEnd": true
+      },
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "free",
+        "criticalFailure": "keep",
+        "by": "anyone"
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Spray Pollen: a failing creature is Fascinated and must spend each of its actions moving closer to the yellow musk creeper, avoiding obvious dangers, and stays still when adjacent; a hostile action by anyone against it or its allies ends a failure (not a critical failure; the module sees attack rolls only, so any other hostile action is the GM's call); at the end of each of its turns it makes a new Will save and a success ends it. Any succeeded save against Spray Pollen makes it immune for 24 hours (kept per creeper). Bore into Brain does not end it."
+      ],
+      "reviewer": "#2764 worker, read against the real pf2e 8.7.2 Yellow Musk Creeper item (pathfinder-bestiary-2): 2 actions, traits incapacitation, mental, poison; a 30-foot line or a 15-foot cone (the AI uses whichever catches more foes; no ally may be caught, the cone's own rule); Will DC 20. Success (and critical success) unaffected and temporarily immune for 24 hours: the text says \"succeeds at any save against Spray Pollen\", so the end-of-turn save grants the same immunity. Failure and critical failure: Fascinated for as long as it lasts (no timer), compelled to move toward the creeper (the compulsion seam, which also stops it when adjacent). A hostile action by anyone against the creature or its allies ends a failure; a critical failure keeps it. The text has no frequency or recharge. Plan #2976 design point 4 (the validator gains the line shape).",
+      "fixture": {
+        "name": "Spray Pollen",
+        "cost": 2,
+        "descriptionHash": "13f7f18b004054"
+      }
     }
   ]
 }

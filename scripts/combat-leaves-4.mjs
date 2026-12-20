@@ -5364,7 +5364,7 @@ export async function handleAttackEndsCompulsion(message) {
       await victim.actor?.decreaseCondition?.("fascinated", { forceRemove: true });
     }
     const attacker = findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null; // #3154: no speaker.token for an unlinked rusalka
-    if (attacker) await handleOngoingAttack(combat, victim, attacker.id); // #2381: Beckoning Call, Worm Trill
+    if (attacker) await handleOngoingAttack(combat, victim, attacker.id, { alliesOf: (c) => combatantAllies(combat, c) }); // #2381: Beckoning Call, Worm Trill; #2764: Spray Pollen
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);
   }

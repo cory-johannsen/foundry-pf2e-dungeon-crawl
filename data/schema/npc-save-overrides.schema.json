@@ -58,6 +58,22 @@
         "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
         "immuneSeconds": { "$ref": "#/definitions/seconds" },
         "gmNote": { "type": "string", "minLength": 1 },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "description": "#2764: only #1103's exposure (the affliction is defined in data/npc-afflictions.json); a degree that exposes is not none",
+          "items": {
+            "type": "object",
+            "required": ["kind", "affliction", "source", "saveOnExposure"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "const": "expose" },
+              "affliction": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+              "source": { "const": "table" },
+              "saveOnExposure": { "const": true }
+            }
+          }
+        },
         "effectItem": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z0-9-]+\\.Item\\.[A-Za-z0-9]{16}$" },
         "after": {
           "type": "object",
@@ -115,6 +131,7 @@
           "properties": { "kind": { "const": "rollOption" }, "option": { "type": "string", "minLength": 1 } }
         },
         "lineOfSightOnly": { "const": true },
+        "basicPassFail": { "const": true, "description": "#2764: a basic save whose text lists no damage, read as pass or fail" },
         "rechargeFormula": { "type": "string", "pattern": "^\\d+d\\d+$" }
       }
     },

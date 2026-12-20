@@ -17,7 +17,7 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const DEGREE_KEYS = ["criticalSuccess", "success", "failure", "criticalFailure"];
 const SAVES = ["fortitude", "reflex", "will"];
-const DESCRIPTOR_KEYS = ["degrees", "shape", "targetFilter", "immuneSeconds", "rechargeFormula", "requires", "lineOfSightOnly"];
+const DESCRIPTOR_KEYS = ["degrees", "shape", "targetFilter", "immuneSeconds", "rechargeFormula", "requires", "lineOfSightOnly", "basicPassFail"];
 const FILTER_KEYS = ["excludeTraits", "excludeNames", "livingOnly", "requiresSight"];
 const AREA_TYPES = ["burst", "cone", "emanation", "line"];
 const HASH_RE = /^[0-9a-f]{14}$/;
@@ -85,7 +85,19 @@ function degreeProblems(d, where) {
     if (typeof d.effectItem !== "string" || !EFFECT_ITEM_RE.test(d.effectItem)) p.push(`${where}.effectItem must be a compendium Item UUID like Compendium.pf2e.<pack>.Item.<16-character id>`);
     else if (d.none === true || !Array.isArray(d.conditions) || d.conditions.length === 0) p.push(`${where}.effectItem needs a degree with at least one condition to link to`);
   }
-  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote", "after", "effectItem"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
+  // #2764: the one outcome effect the JSON table carries is #1103's exposure (the reviewed affliction table defines the affliction); a
+  // degree that exposes is never `none`. Every other outcome kind stays in the in-file table (npc-ability-overrides.mjs).
+  if (d.effects !== undefined) {
+    if (!Array.isArray(d.effects) || !d.effects.length) p.push(`${where}.effects must be a non-empty array`);
+    else {
+      if (d.none === true) p.push(`${where}.effects needs a degree that is not none`);
+      d.effects.forEach((e, i) => {
+        const ok = isObj(e) && e.kind === "expose" && /^[a-z0-9][a-z0-9-]*$/.test(String(e.affliction)) && e.source === "table" && e.saveOnExposure === true && Object.keys(e).length === 4;
+        if (!ok) p.push(`${where}.effects[${i}] must be { kind: "expose", affliction: <affliction slug>, source: "table", saveOnExposure: true }`);
+      });
+    }
+  }
+  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote", "after", "effectItem", "effects"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
   return p;
 }
 
@@ -119,6 +131,8 @@ function descriptorProblems(desc) {
   // #2885: a single-target ability whose text states no range reaches any creature in line of sight (an owner ruling); never with a shape.
   if (desc.lineOfSightOnly !== undefined && desc.lineOfSightOnly !== true) p.push("lineOfSightOnly must be true when present");
   if (desc.lineOfSightOnly === true && desc.shape !== undefined) p.push("lineOfSightOnly cannot be combined with shape");
+  // #2764: a basic save whose text lists no damage, read as pass or fail (the owner-accepted design point 1); never with damage in the text.
+  if (desc.basicPassFail !== undefined && desc.basicPassFail !== true) p.push("basicPassFail must be true when present");
   if (desc.immuneSeconds !== undefined && !(Number.isInteger(desc.immuneSeconds) && desc.immuneSeconds > 0)) p.push("immuneSeconds must be a positive integer");
   if (desc.rechargeFormula !== undefined && !/^\d+d\d+$/.test(String(desc.rechargeFormula))) p.push("rechargeFormula must look like 1d4");
   return p;
