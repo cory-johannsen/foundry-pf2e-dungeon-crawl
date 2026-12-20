@@ -2081,9 +2081,11 @@ graph LR
     scripts_force_budget_mjs["force-budget.mjs"]
     scripts_force_hostility_dialog_mjs["force-hostility-dialog.mjs"]
     scripts_force_hostility_mjs["force-hostility.mjs"]
+    scripts_force_loot_mjs["force-loot.mjs"]
     scripts_force_presets_mjs["force-presets.mjs"]
     scripts_generator_registry_mjs["generator-registry.mjs"]
     scripts_scene_level_mjs["scene-level.mjs"]
+    scripts_set_loot_dialog_mjs["set-loot-dialog.mjs"]
     scripts_time_of_day_chip_mjs["time-of-day-chip.mjs"]
     scripts_time_of_day_mjs["time-of-day.mjs"]
     scripts_tracker_context_menu_mjs["tracker-context-menu.mjs"]
@@ -3006,7 +3008,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_combat_mjs --> scripts_area_move_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
-  scripts_dungeon_combat_mjs --> scripts_encounter_loot_mjs
+  scripts_dungeon_combat_mjs --> scripts_force_loot_mjs
   scripts_dungeon_combat_mjs --> scripts_encounter_scene_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_items_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_calc_mjs
@@ -3236,6 +3238,7 @@ graph LR
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
   scripts_encounter_force_model_mjs --> scripts_environments_mjs
   scripts_encounter_force_model_mjs --> scripts_encounter_pins_mjs
+  scripts_encounter_force_model_mjs --> scripts_encounter_loot_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_trait_picker_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_force_budget_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_roster_mjs
@@ -3355,6 +3358,9 @@ graph LR
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
   scripts_force_hostility_mjs --> scripts_flag_write_mjs
+  scripts_force_loot_mjs --> scripts_encounter_loot_mjs
+  scripts_force_loot_mjs --> scripts_force_hostility_mjs
+  scripts_force_loot_mjs --> scripts_combat_primitives_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
   scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
@@ -3549,6 +3555,7 @@ graph LR
   scripts_module_mjs --> scripts_agent_model_status_mjs
   scripts_module_mjs --> scripts_tracker_context_menu_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
+  scripts_module_mjs --> scripts_set_loot_dialog_mjs
   scripts_module_mjs --> scripts_force_allied_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
   scripts_module_mjs --> scripts_npc_dying_abilities_mjs
@@ -4057,6 +4064,10 @@ graph LR
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs
+  scripts_set_loot_dialog_mjs --> scripts_encounter_loot_mjs
+  scripts_set_loot_dialog_mjs --> scripts_force_hostility_mjs
+  scripts_set_loot_dialog_mjs --> scripts_force_loot_mjs
+  scripts_set_loot_dialog_mjs --> scripts_agent_seat_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
