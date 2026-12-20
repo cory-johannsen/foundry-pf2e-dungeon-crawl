@@ -656,6 +656,7 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 
 #2137 adds `flag-write.mjs`, a neutral leaf (no imports) exporting `withRemovalMarkers(prev, next)`: Foundry's `setFlag` and flag `update` merge objects, so a key left out of the sent object stays stored; the helper adds a `-=key: null` marker for every key present in `prev` and absent from `next` (recursing into nested objects, arrays replaced). `force-hostility.mjs`'s `forcesWriteValue` now calls it (behaviour unchanged), `inhabit-body.mjs` uses it for the husk write (a husked corpse drops `inhabitedBy`) and `afflictions.mjs` for `writeMarker` (a stage change drops a stale `onsetUntil`, `onsetStage` and `lockedCondition`).
 #3040 adds `start-combat-entry.mjs` (imports `dungeon-combat.mjs`'s `startCombat`), the target of `module.api.startCombat`: a test/verification pass-through that accepts a Scene or scene id and returns the new Combat's id, so a live check can start a combat through the REST relay. It creates a real Combat: scratch scenes only.
+#3076 adds `scratch-rewards.mjs` (imports `combat-rewards.mjs`, `encounter-loot.mjs` and `treasure.mjs`; imported by `dungeon-combat.mjs` and `start-combat-entry.mjs`): a scene flagged `noRewards` is scratch, and `resolveCombatInner`'s victory condition calls `skipScratchRewards` so a victory there skips `grantPartyXp` (XP, `readyToLevelUp`, its chat) and `moveLootToParty` (items, coins, loot card) and posts one 'rewards skipped' note with the would-be totals. `markNoRewards` (used by `module.api.startCombat`'s `opts.noRewards`) throws on a real-play scene (an `encounterScene` flag, a `dungeonRuns` setting entry, a `dungeonRoomBuilt` tile or a `dungeonSlot` token) before any combat is created.
 
 #2449 adds `npc-degree-effect-item.mjs` (imports `combat-leaves.mjs`'s `recordNpcAbilityExpiry`): a reviewed save-override degree may name a pack effect item (`effectItem`, a compendium UUID); `applyNpcAbilityDegree` hands it to `grantDegreeEffectItem`, which creates the pack item as is on the target (flagged module-owned and `endsWithCombat`) and tracks it while the degree's first condition lasts; `removeTrackedCondition` deletes it when that condition ends. Funereal Dirge is the first row.
 
@@ -1831,6 +1832,7 @@ graph LR
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
@@ -2659,6 +2661,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ai_history_pages_mjs
   scripts_dungeon_combat_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_rewards_mjs
+  scripts_dungeon_combat_mjs --> scripts_scratch_rewards_mjs
   scripts_dungeon_combat_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_dealt_mjs
@@ -3788,6 +3791,9 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
+  scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
+  scripts_scratch_rewards_mjs --> scripts_treasure_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
@@ -3832,6 +3838,7 @@ graph LR
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
   scripts_start_combat_entry_mjs --> scripts_dungeon_combat_mjs
+  scripts_start_combat_entry_mjs --> scripts_scratch_rewards_mjs
   scripts_stat_block_firearm_mjs --> scripts_firearm_state_mjs
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs

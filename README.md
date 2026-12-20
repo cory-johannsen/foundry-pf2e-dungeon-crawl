@@ -98,6 +98,12 @@ alliance, so its flank indicator may count creatures of another force as
 allies. The module's AI and targeting use the force hostility relation and
 are not affected.
 
+### Scratch scenes pay no rewards (#3076)
+
+A scene whose flag `pf2e-dungeon-crawl.noRewards` is `true` is a scratch scene: when a fight on it ends in victory the module awards no XP, no level-up flag, no loot and no coins, and the real Party actor is left untouched. It posts one chat line instead, `Rewards skipped (scratch scene "<name>"): N XP and M items would have been awarded.`, so the GM can see what an ordinary scene would have paid. The rest of the victory (corpse cleanup, returning from an encounter scene) runs as usual; fleeing or losing is unchanged.
+
+To start a scratch fight from a script or macro, pass `noRewards: true` in the options: `module.api.startCombat(scene, flagKey, flagValue, { noRewards: true })`. It flags the scene before the combat is created. On a real-play scene (an encounter scene or a scene holding a dungeon run) it throws an error and starts no combat, so a request for a scratch fight can never turn into one that pays the Party. Without the option nothing changes.
+
 ### Always-visible auras
 
 With the world setting "Always show auras" on (the default), every client
