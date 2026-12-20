@@ -1,6 +1,6 @@
 // #2700: the audit slug fallback follows pf2e's sluggify; the regeneration seam builds one group's fixture.
 import { describe, it, expect } from "vitest";
-import { normalizeDescriptionLinks, auditSlug, toEntry, buildGroupFixture, runAudit, inPopulation } from "../tools/audit-archetype-feats.mjs";
+import { stableRow, normalizeDescriptionLinks, auditSlug, toEntry, buildGroupFixture, runAudit, inPopulation } from "../tools/audit-archetype-feats.mjs";
 
 describe("auditSlug", () => {
   it.each([
@@ -75,5 +75,19 @@ describe("normalizeDescriptionLinks (#2700): checkout and live compiled shapes a
   it("toEntry normalises the description; missing is empty", () => {
     expect(toEntry({ name: "X", type: "feat", system: { description: { value: live } } }, "p").description).toBe(normalizeDescriptionLinks(live));
     expect(toEntry({ name: "X", type: "feat", system: {} }, "p").description).toBe("");
+  });
+});
+
+describe("stableRow (#2700)", () => {
+  it("puts the leading keys first and the rest alphabetically, whatever the insertion order", () => {
+    const a = stableRow({ spendsMythicPoints: true, shape: "s", reason: "r", outcome: "o", description: "d", name: "n", mythicCost: 2, slug: "x" });
+    const b = stableRow({ name: "n", slug: "x", description: "d", outcome: "o", shape: "s", reason: "r", mythicCost: 2, spendsMythicPoints: true });
+    expect(Object.keys(a)).toEqual(["name", "slug", "description", "outcome", "reason", "mythicCost", "shape", "spendsMythicPoints"]);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+  it("buildGroupFixture rows come out in stable order", () => {
+    const e = toEntry({ name: "Alpha Kinetic", type: "feat", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["kineticist"] } } }, "p");
+    const keys = Object.keys(buildGroupFixture([e], "kineticist").entries[0]);
+    expect(keys.slice(0, 12)).toEqual(["name", "slug", "pack", "type", "actionType", "actions", "traits", "frequency", "selfEffect", "description", "outcome", "reason"]);
   });
 });

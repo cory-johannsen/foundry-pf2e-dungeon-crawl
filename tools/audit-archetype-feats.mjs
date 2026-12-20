@@ -280,6 +280,14 @@ export async function loadAuditEntries(packsDir, scratchDir) {
   return entries;
 }
 
+const ROW_KEY_ORDER = ["name", "slug", "pack", "type", "actionType", "actions", "traits", "frequency", "selfEffect", "description", "outcome", "reason"];
+
+/** A row with its keys in a fixed order (the leading keys, then the rest alphabetically) so a hand-edited row never churns the file. */
+export function stableRow(row) {
+  const rest = Object.keys(row).filter((k) => !ROW_KEY_ORDER.includes(k)).sort();
+  return Object.fromEntries([...ROW_KEY_ORDER, ...rest].filter((k) => k in row).map((k) => [k, row[k]]));
+}
+
 /** One group's fixture, exactly as the tool writes it. */
 export function buildGroupFixture(entries, group) {
   const population = entries.filter((e) => inPopulation(e, group)).sort((a, b) => a.slug.localeCompare(b.slug));
@@ -293,7 +301,7 @@ export function buildGroupFixture(entries, group) {
         : `pf2e system compendia (feats, actions): action/free-action feats in the "${group}" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)`,
     ...(group === "archetype-mythic" ? {} : { group }),
     counts,
-    entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
+    entries: rows.map((r) => stableRow({ ...population.find((e) => e.slug === r.slug), ...r })),
   };
 }
 
