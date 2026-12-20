@@ -11,7 +11,7 @@
  * neither the stance trait nor an origin item. Effects the module itself created (they carry a module flag) end the previous stance in
  * their own path and are skipped. Never imports dungeon-combat.mjs.
  */
-import { MOUNTAIN_STANCE_EFFECT_SLUG, MOUNTAIN_STANCE_FEAT_SLUG, isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs";
+import { MOUNTAIN_STANCE_EFFECT_SLUG, MOUNTAIN_STANCE_FEAT_SLUG, companionsKeyedTo, isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const slugOf = (item) => item?.slug ?? item?.system?.slug ?? null;
@@ -36,6 +36,16 @@ export function isStanceEffect(effect, originOf = defaultOriginOf) {
 const sameStance = (a, b) => (slugOf(a) && slugOf(a) === slugOf(b)) || (originUuidOf(a) && originUuidOf(a) === originUuidOf(b));
 const isModuleCreated = (effect) => Object.keys(effect?.flags?.[MODULE_ID] ?? {}).length > 0;
 
+/** Deletes the companion effects (keyed by their flag to `stanceId`) that the GM's client already created for a stance just removed; best-effort. */
+async function removeCompanionsOf(actor, stanceId) {
+  try {
+    const ids = companionsKeyedTo(actor, [stanceId]).map((c) => c.id);
+    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2587: removing the companion of a refused stance failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * The createItem hook body. `userId` is the creating user: only that user's client acts, so it runs once. Returns "skipped" | "none" |
  * "replaced" | "duplicate" | "refused" | "failed"; never throws. `deps`: currentUserId, originOf(uuid), post(html).
@@ -57,6 +67,7 @@ export async function handleStanceEffectCreated(item, userId, deps = {}) {
         const req = mountainStanceRequirement(actor, tokenDocOf(actor));
         if (req.ok === false) {
           await actor.deleteEmbeddedDocuments("Item", [item.id]);
+          await removeCompanionsOf(actor, item.id);
           await post(`<p>Mountain Stance requires you to be unarmored and touching the ground (${mountainStanceNote(req)}), so the stance was not entered.</p>`);
           return "refused";
         }
@@ -64,6 +75,7 @@ export async function handleStanceEffectCreated(item, userId, deps = {}) {
     }
     if (others.some((e) => sameStance(e, item))) {
       await actor.deleteEmbeddedDocuments("Item", [item.id]);
+      await removeCompanionsOf(actor, item.id);
       await post(`<p>You can be in only one stance at a time (the stance trait), and you are already in ${item.name ?? "this stance"}, so it was not entered a second time.</p>`);
       return "duplicate";
     }

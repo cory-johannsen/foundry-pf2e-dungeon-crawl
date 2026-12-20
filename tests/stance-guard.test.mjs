@@ -210,3 +210,44 @@ describe("module wiring", () => {
     expect(src).toMatch(/Hooks\.on\("createItem",\s*\(item,\s*_options,\s*userId\)\s*=>\s*handleStanceEffectCreated\(item,\s*userId\)\)/);
   });
 });
+
+// #2587 follow-up (live v0.134.354): the guard deleted the refused / duplicate stance but its companion (keyed by flag to that stance's id) stayed.
+describe("(f) a deleted refused or duplicate stance takes its companion with it", () => {
+  const MOD = "pf2e-dungeon-crawl";
+  const companion = (id, stanceEffectId) => ({
+    id, type: "effect", slug: "effect-mountain-stance-forced-movement", system: { slug: "effect-mountain-stance-forced-movement", context: null },
+    flags: { pf2e: { rulesSelections: {}, itemGrants: {} }, [MOD]: { mountainStanceCompanion: { stanceEffectId } } },
+  });
+  it("armoured refusal deletes the companion keyed to the refused effect, not another", async () => {
+    const feats = [liveFeat("mountain-stance")];
+    const item = liveEffect("mountain-stance");
+    const mine = companion("cMine", item.id);
+    const other = companion("cOther", "someone-else");
+    const actor = actorWith({ worn: armor("heavy"), feats });
+    actor.itemTypes.effect.push(mine, other);
+    const { promise } = run(actor, item);
+    expect(await promise).toBe("refused");
+    expect(deletedIds(actor)).toContain("cMine");
+    expect(deletedIds(actor)).not.toContain("cOther");
+  });
+  it("duplicate entry deletes the duplicate's companion and keeps the first stance's", async () => {
+    const first = liveEffect("mountain-stance");
+    const dup = liveEffect("mountain-stance");
+    const actor = actorWith({ effects: [first, companion("c1", first.id), companion("c2", dup.id)], feats: [liveFeat("mountain-stance")] });
+    const { promise } = run(actor, dup);
+    expect(await promise).toBe("duplicate");
+    expect(deletedIds(actor)).toContain("c2");
+    expect(deletedIds(actor)).not.toContain("c1");
+  });
+  it("a failing companion delete never throws and the verdict stands", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const item = liveEffect("mountain-stance");
+    const actor = actorWith({ worn: armor("heavy"), feats: [liveFeat("mountain-stance")] });
+    actor.itemTypes.effect.push(companion("cMine", item.id));
+    let calls = 0;
+    const real = actor.deleteEmbeddedDocuments;
+    actor.deleteEmbeddedDocuments = vi.fn(async (...args) => { if (++calls > 1) throw new Error("nope"); return real(...args); });
+    const { promise } = run(actor, item);
+    expect(await promise).toBe("refused");
+  });
+});

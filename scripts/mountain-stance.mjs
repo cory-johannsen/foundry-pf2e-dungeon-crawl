@@ -81,21 +81,63 @@ export function companionEffectSource(stanceEffect) {
   };
 }
 
-/** Adds the companion while the stance effect is on and removes it when it is gone. Returns "added" | "removed" | "none" | "failed"; never throws. */
+/** The stance effect id a companion effect is keyed to (its live flag), or null when it carries none. */
+export const companionStanceId = (companion) => companion?.flags?.[MODULE_ID]?.mountainStanceCompanion?.stanceEffectId ?? null;
+
+/** The companion effects on `actor` keyed (by flag, never by name) to one of `stanceIds`. */
+export function companionsKeyedTo(actor, stanceIds) {
+  const ids = new Set(stanceIds);
+  return (actor?.itemTypes?.effect ?? []).filter((e) => slugOf(e) === COMPANION_SLUG && ids.has(companionStanceId(e)));
+}
+
+/**
+ * Reads the actor once: `doomed` = companions to delete (keyed to a stance effect no longer on the actor, a second one, or any when no stance
+ * is on), `stance` = the live stance that needs a companion (none when a keeper exists). A companion without a key cannot be told apart and
+ * counts as belonging to the live stance.
+ */
+function reconcilePlan(actor) {
+  const effects = actor?.itemTypes?.effect ?? [];
+  const stances = effects.filter((e) => slugOf(e) === MOUNTAIN_STANCE_EFFECT_SLUG);
+  const liveIds = new Set(stances.map((s) => s.id));
+  const doomed = [];
+  let keeper = null;
+  for (const c of effects.filter((e) => slugOf(e) === COMPANION_SLUG)) {
+    const k = companionStanceId(c);
+    if (!keeper && stances.length && (k === null || liveIds.has(k))) keeper = c;
+    else doomed.push(c.id);
+  }
+  return { doomed, stance: keeper ? null : stances[0] ?? null };
+}
+
+/**
+ * Brings the actor's companion in line with its stance effect: exactly one companion, keyed to a stance effect that is on the actor, and none
+ * without one. Returns "added" | "removed" | "none" | "failed"; never throws. The create is awaited and a player's guard may delete the stance
+ * meanwhile (a refused or duplicate entry), so the actor is read again afterwards: a companion keyed to a vanished stance is deleted and, if
+ * another stance appeared meanwhile, the next pass gives it its own (at most three passes).
+ */
 export async function syncCompanionEffect(actor) {
   try {
-    const effects = actor?.itemTypes?.effect ?? [];
-    const stance = effects.find((e) => slugOf(e) === MOUNTAIN_STANCE_EFFECT_SLUG);
-    const companion = effects.find((e) => slugOf(e) === COMPANION_SLUG);
-    if (stance && !companion) {
+    let result = "none";
+    for (let pass = 0; pass < 3; pass++) {
+      const { doomed, stance } = reconcilePlan(actor);
+      if (doomed.length) {
+        await actor.deleteEmbeddedDocuments("Item", doomed);
+        result = "removed";
+      }
+      if (!stance) return result;
       await actor.createEmbeddedDocuments("Item", [companionEffectSource(stance)]);
-      return "added";
+      if (result === "none") result = "added";
+      if ((actor.itemTypes?.effect ?? []).some((e) => e.id === stance.id)) {
+        const extra = reconcilePlan(actor).doomed;
+        if (extra.length) await actor.deleteEmbeddedDocuments("Item", extra);
+        return result;
+      }
+      // The stance went while the create was in flight: the companion just created is keyed to it, so the next pass deletes it.
+      result = "removed";
     }
-    if (!stance && companion) {
-      await actor.deleteEmbeddedDocuments("Item", [companion.id]);
-      return "removed";
-    }
-    return "none";
+    const { doomed } = reconcilePlan(actor);
+    if (doomed.length) await actor.deleteEmbeddedDocuments("Item", doomed);
+    return result;
   } catch (err) {
     console.error(`${MODULE_ID} | #2587: syncing the Mountain Stance companion effect failed:`, err?.message ?? err);
     return "failed";

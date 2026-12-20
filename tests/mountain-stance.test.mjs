@@ -149,3 +149,115 @@ describe("module wiring", () => {
     expect(src).toContain("handleMountainStanceCard(message");
   });
 });
+
+// #2587 follow-up (live v0.134.354): a refused stance left its companion behind. Sequence: the GM's createItem sync reads stance present /
+// no companion and awaits the create; the player's guard deletes the stance; the GM's deleteItem sync reads neither (create in flight) and
+// does nothing; the create lands keyed to the deleted stance id. Fixtures are the live shape: itemTypes.effect an ARRAY, slug also at
+// system.slug, the key at flags[module].mountainStanceCompanion.stanceEffectId.
+describe("companion orphan race (#2587 live)", () => {
+  const liveStance = (id) => ({ id, type: "effect", slug: MOUNTAIN_STANCE_EFFECT_SLUG, system: { slug: MOUNTAIN_STANCE_EFFECT_SLUG } });
+  const liveCompanion = (id, stanceEffectId) => ({
+    id, type: "effect", slug: COMPANION_SLUG, system: { slug: COMPANION_SLUG, context: null },
+    flags: { pf2e: { rulesSelections: {}, itemGrants: {} }, [MODULE]: { mountainStanceCompanion: { stanceEffectId } } },
+  });
+  function liveActor(effects, { gate = null } = {}) {
+    let n = 0;
+    const actor = {
+      id: "a1", itemTypes: { effect: [...effects] },
+      createEmbeddedDocuments: vi.fn(async (_t, sources) => {
+        if (gate) await gate;
+        const docs = sources.map((src) => ({ id: `new${++n}`, type: "effect", slug: src.system.slug, system: src.system, flags: src.flags }));
+        actor.itemTypes.effect.push(...docs);
+        return docs;
+      }),
+      deleteEmbeddedDocuments: vi.fn(async (_t, ids) => { actor.itemTypes.effect = actor.itemTypes.effect.filter((e) => !ids.includes(e.id)); return []; }),
+    };
+    return actor;
+  }
+  const companions = (a) => a.itemTypes.effect.filter((e) => e.slug === COMPANION_SLUG);
+  const key = (c) => c.flags[MODULE].mountainStanceCompanion.stanceEffectId;
+  const dropStance = (a, id) => { a.itemTypes.effect = a.itemTypes.effect.filter((e) => e.id !== id); };
+
+  it("a refused stance (deleted while the create is in flight) leaves no companion", async () => {
+    let release; const gate = new Promise((r) => { release = r; });
+    const a = liveActor([liveStance("S1")], { gate });
+    const createSync = syncCompanionEffect(a);          // GM createItem handler: stance present, no companion, create awaited
+    dropStance(a, "S1");                                 // the player's guard deletes the refused stance
+    expect(await syncCompanionEffect(a)).toBe("none");  // GM deleteItem handler: neither exists yet
+    release();
+    await createSync;
+    expect(companions(a)).toHaveLength(0);
+  });
+  it("an already-orphaned companion (key = a deleted effect, as printed live) is removed by the next sync", async () => {
+    const a = liveActor([liveCompanion("OQKV", "DZn7")]);
+    expect(await syncCompanionEffect(a)).toBe("removed");
+    expect(companions(a)).toHaveLength(0);
+  });
+  it("an orphan keyed to a deleted stance is replaced by one keyed to the live stance (re-entered meanwhile)", async () => {
+    const a = liveActor([liveCompanion("OQKV", "DZn7"), liveStance("S2")]);
+    await syncCompanionEffect(a);
+    expect(companions(a).map(key)).toEqual(["S2"]);
+  });
+  it("a stance deleted mid-create while a new stance appeared ends with exactly one companion keyed to the live stance", async () => {
+    let release; const gate = new Promise((r) => { release = r; });
+    const a = liveActor([liveStance("S1")], { gate });
+    const first = syncCompanionEffect(a);
+    dropStance(a, "S1"); a.itemTypes.effect.push(liveStance("S2"));
+    release();
+    await first;
+    expect(companions(a).map(key)).toEqual(["S2"]);
+  });
+  it("a duplicate entry (second stance deleted, first stays) leaves exactly one companion keyed to the surviving stance", async () => {
+    const a = liveActor([liveStance("S1"), liveCompanion("C1", "S1"), liveStance("S2"), liveCompanion("C2", "S2")]);
+    dropStance(a, "S2");
+    await syncCompanionEffect(a);
+    expect(companions(a).map(key)).toEqual(["S1"]);
+  });
+  it("two companions keyed to the same live stance are cut to one", async () => {
+    const a = liveActor([liveStance("S1"), liveCompanion("C1", "S1"), liveCompanion("C2", "S1")]);
+    expect(await syncCompanionEffect(a)).toBe("removed");
+    expect(companions(a).map((c) => c.id)).toEqual(["C1"]);
+  });
+  it("two syncs racing to create for the same stance end with one companion", async () => {
+    let release; const gate = new Promise((r) => { release = r; });
+    const a = liveActor([liveStance("S1")], { gate });
+    const both = Promise.all([syncCompanionEffect(a), syncCompanionEffect(a)]);
+    release();
+    await both;
+    expect(companions(a)).toHaveLength(1);
+  });
+  it("a stance that keeps changing during every create still leaves no companion keyed to a vanished stance", async () => {
+    const a = liveActor([liveStance("S1")]);
+    const real = a.createEmbeddedDocuments;
+    let n = 1;
+    a.createEmbeddedDocuments = vi.fn(async (...args) => {
+      const docs = await real(...args);
+      dropStance(a, `S${n}`); a.itemTypes.effect.push(liveStance(`S${++n}`));
+      return docs;
+    });
+    await syncCompanionEffect(a);
+    const live = new Set(a.itemTypes.effect.filter((e) => e.slug === MOUNTAIN_STANCE_EFFECT_SLUG).map((e) => e.id));
+    for (const c of companions(a)) expect(live.has(key(c))).toBe(true);
+  });
+  it("normal flow: one companion on entry, none again when the stance goes", async () => {
+    const a = liveActor([liveStance("S1")]);
+    expect(await syncCompanionEffect(a)).toBe("added");
+    expect(await syncCompanionEffect(a)).toBe("none");
+    expect(companions(a).map(key)).toEqual(["S1"]);
+    dropStance(a, "S1");
+    expect(await syncCompanionEffect(a)).toBe("removed");
+    expect(companions(a)).toHaveLength(0);
+  });
+  it("never throws when the delete fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const a = liveActor([liveCompanion("OQKV", "DZn7")]);
+    a.deleteEmbeddedDocuments.mockRejectedValueOnce(new Error("nope"));
+    expect(await syncCompanionEffect(a)).toBe("failed");
+  });
+  it("the GM handler does nothing on a non-GM client", async () => {
+    globalThis.game = { users: { activeGM: { isSelf: false } } };
+    const a = liveActor([liveStance("S1")]);
+    await handleMountainStanceEffectChange({ ...liveStance("S1"), parent: a });
+    expect(a.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
