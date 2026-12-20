@@ -25,6 +25,7 @@ import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-s
 import { validateChooseOneTable, LEFT_OUT as CHOOSE_ONE_LEFT_OUT } from '../scripts/npc-choose-one.mjs'; // #1701
 import { validateInitiativeActionsTable } from '../scripts/npc-initiative-actions.mjs'; // #2051
 import { validateWordTable } from '../scripts/word-of-advice.mjs'; // #2831
+import { validateGrantTable } from '../scripts/ally-reaction-grants.mjs'; // #1949
 import { validateSoulTable } from '../scripts/consume-soul.mjs'; // #2832
 import { validateOngoingTable } from '../scripts/npc-ongoing-effects.mjs'; // #2381
 import { SOURCES, HELD, packItem, heldItem } from './helpers/ongoing-fixture.mjs'; // #2381
@@ -110,13 +111,15 @@ const initiativeActionTable = validateInitiativeActionsTable(JSON.parse(readFile
 const areaDegreeTable = validateAreaDegreeTable(JSON.parse(readFileSync(new URL('../data/npc-area-degree-abilities.json', import.meta.url), 'utf8'))).entries;
 // #2831: the reviewed Word of Advice texts (the Vizier dragons) are part of what the parser offers.
 const wordTable = validateWordTable(JSON.parse(readFileSync(new URL('../data/npc-word-of-advice.json', import.meta.url), 'utf8'))).entries;
+// #1949: the reviewed I Am the Law! and Bark Orders texts are part of what the module offers.
+const grantTable = validateGrantTable(JSON.parse(readFileSync(new URL('../data/npc-ally-reaction-grants.json', import.meta.url), 'utf8'))).entries;
 // #2832: the reviewed Consume Soul text (the Obcisidaemon) is part of what the parser offers.
 const soulTable = validateSoulTable(JSON.parse(readFileSync(new URL('../data/npc-consume-soul.json', import.meta.url), 'utf8'))).entries;
 // #2381: the reviewed ongoing-effect table (18 texts) is part of what the module offers.
 const ongoingTable = validateOngoingTable(JSON.parse(readFileSync(new URL('../data/npc-ongoing-effects.json', import.meta.url), 'utf8'))).entries;
 // #2382: the reviewed ended-by table (10 rows) is part of what the module offers.
 const endedByTable = validateEndedByTable(JSON.parse(readFileSync(new URL('../data/npc-ended-by-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable));
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -252,7 +255,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
-    expect(abilities).toHaveLength(5); // #3142: Call Dancers is modeled (the ally-area table); #2266: All Are One is modeled (the gated table, stacks; its abilityTickets echo stays in the golden); #2301: Claim Corpse is modeled (corpse table); #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are modeled (own-state table); #1931: Change Shape (Greater Barghest), Fold Form and Metabolize Mutagen are modeled (prose table); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
+    expect(abilities).toHaveLength(4); // #1949: Artificer's Command is modeled (the single-ally table, two new filters); #3142: Call Dancers is modeled (the ally-area table); #2266: All Are One is modeled (the gated table, stacks; its abilityTickets echo stays in the golden); #2301: Claim Corpse is modeled (corpse table); #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are modeled (own-state table); #1931: Change Shape (Greater Barghest), Fold Form and Metabolize Mutagen are modeled (prose table); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBeUndefined(); // #1743: modeled (timedSelfState)
@@ -305,7 +308,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(SCREEN_ABILITY_TICKETS['Body Shield']).toEqual(t['Body Shield']);
     expect(t['Cleansing Earth']).toBe(3094); // #1946: left out of the ally-area table (terrain half, blocked on #2740)
     expect(SCREEN_ABILITY_TICKETS['Cleansing Earth']).toBe(3094);
-    expect(t["Artificer's Command"]).toBe(1759);
+    expect(t["Artificer's Command"]).toBeUndefined(); // #1949: modeled (single-ally table)
+    expect(golden.rows.filter((r) => r.ability === 'I Am the Law!').map((r) => [r.creature, r.shape, r.handlers])).toEqual([['Grand Inquisitor', 'handledElsewhere', ['allyReactionGrant']]]); // #1949: the reviewed reaction-grant table
     expect(t['Words of Encouragement']).toBeUndefined(); // #1759: modeled (single-ally table)
     expect(t["Hunter's Onslaught"]).toEqual({ neverOffered: expect.stringMatching(/favored game/) }); // #3041: reviewed and correctly never offered
   });

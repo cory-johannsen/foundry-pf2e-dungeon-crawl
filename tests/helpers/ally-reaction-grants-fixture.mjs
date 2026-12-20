@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { installGlobals, makeCombatant, makeCombat, turnState, MODULE_ID, G } from "./feat-execution-fixture.mjs";
 import { meleeStrike, Collection } from "./word-of-advice-fixture.mjs";
+import { attackRoll, damageRoll } from "./paired-shots-fixture.mjs";
 import { combatantAllies, actorHasCondition, actionItemSlug } from "../../scripts/combat-primitives.mjs";
 import { featGatingTraits, pf2eDistanceFeet, getReactionUsed, markReactionUsed, actorIsSilenced } from "../../scripts/combat-leaves.mjs";
 import { inStrikeReach } from "../../scripts/combat-leaves-2.mjs";
@@ -24,13 +25,17 @@ export const TEXTS = {
   laslunn: { name: "Bark Orders", hash: "1477c74ff9c69a", level: 13, actions: 1, actor: "Laslunn" },
   kholo: { name: "Bark Orders", hash: "171eadf1ecc6e6", level: 4, actions: 1, actor: "Kholo Sergeant" },
 };
-const fixtureOf = (which) => SLICE.entries.find((f) => f.descriptionHash === TEXTS[which].hash);
+/** #1949: Artificer's Command (Ulistul) is in the single-ally table; its real item is in that table's slice. */
+const SINGLE_SLICE = JSON.parse(readFileSync(new URL("../fixtures/npc-ally-single-slice.json", import.meta.url), "utf8"));
+export const ARTIFICER = { name: "Artificer's Command", hash: "063ef904640999", level: 11, actions: null, actor: "Ulistul" };
+const fixtureOf = (which) => (which === "artificer" ? SINGLE_SLICE : SLICE).entries.find((f) => f.descriptionHash === (which === "artificer" ? ARTIFICER : TEXTS[which]).hash);
+const TEXT_OF = (which) => (which === "artificer" ? ARTIFICER : TEXTS[which]);
 
 /** The real item as the module reads it: pack shape with an id, or the live (prepared) shape with a slug and a traits Set. */
 export function grantItem(which, { live = false, id = "g1" } = {}) {
   const item = { ...structuredClone(fixtureOf(which).item), id, uuid: `Actor.user.Item.${id}`, slug: null };
   if (live) {
-    item.slug = TEXTS[which].name === "Bark Orders" ? "bark-orders" : "i-am-the-law";
+    item.slug = { "Bark Orders": "bark-orders", "I Am the Law!": "i-am-the-law", "Artificer's Command": "artificers-command" }[TEXT_OF(which).name];
     item.traits = new Set(item.system.traits.value);
   }
   return item;
@@ -45,25 +50,38 @@ export function grantItem(which, { live = false, id = "g1" } = {}) {
  */
 export function grantSetup({
   which = "law", live = false, actions = 3, allies = [{ id: "ally", gx: 3 }], foes = [{ id: "foe", gx: 4 }], spent = [], userLanguages = ["common"], userConditions = [],
-  picks = [], detection = undefined,
+  picks = [], detection = undefined, outcomes = ["success"],
 } = {}) {
   installGlobals();
   vi.spyOn(console, "error").mockImplementation(() => {});
   globalThis.game.settings = { get: (_m, key) => (key === "movementStepDelayMs" ? 0 : undefined) };
   const item = grantItem(which, { live });
   const user = makeCombatant({ id: "user", gx: 0, gy: 1, disposition: -1, action: [item] });
-  user.name = TEXTS[which].actor;
+  user.name = TEXT_OF(which).actor;
   user.initiative = 20;
-  user.actor.name = TEXTS[which].actor;
+  user.actor.name = TEXT_OF(which).actor;
   user.actor.items = [item];
-  user.actor.system.details = { level: { value: TEXTS[which].level }, languages: { value: userLanguages } };
+  user.actor.system.details = { level: { value: TEXT_OF(which).level }, languages: { value: userLanguages } };
   user.actor.conditions = userConditions.map((slug) => ({ slug }));
 
   const strikesBySlug = {};
+  const rolled = [];
+  // the system's Modifier class, as the module builds a status modifier with it
+  globalThis.game.pf2e = { Modifier: class { constructor(o) { Object.assign(this, o); } } };
   const mkAlly = (a) => {
     const strikes = (a.strikes ?? ["longsword"]).map((slug) => {
       const st = meleeStrike(slug, { reach: a.reach ?? null });
       st.totalModifier = a.mod ?? 10;
+      // the REAL Strike path (rollAndApplyStrikeAtVariant) calls variant.roll and reads the outcome from the chat message it creates
+      st.variants.forEach((variant, v) => {
+        variant.roll = vi.fn(async (args) => {
+          const n = rolled.length;
+          rolled.push({ allyId: a.id, slug, variant: v, args });
+          globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: outcomes[Math.min(n, outcomes.length - 1)] } } }, rolls: [attackRoll()] });
+        });
+      });
+      st.damage = vi.fn(async () => damageRoll([{ type: "slashing", total: 8 }], { live: true }));
+      st.critical = vi.fn(async () => damageRoll([{ type: "slashing", total: 16 }], { live: true }));
       if (a.rangedOnly) st.item.system.range = { increment: 30 };
       (strikesBySlug[a.id] ??= []).push(st);
       return st;
@@ -73,6 +91,9 @@ export function grantSetup({
     c.initiative = 10;
     c.actor.name = c.name;
     c.actor.system.details = { level: { value: a.level ?? 5 }, languages: { value: a.languages ?? ["common"] } };
+    c.actor.system.traits = { ...c.actor.system.traits, value: a.traits ?? ["humanoid"] };
+    c.actor.traits = new Set(a.traits ?? ["humanoid"]);
+    c.actor.itemTypes.effect = c.actor.itemTypes.effect ?? [];
     c.actor.system.attributes.hp = { value: 30, max: 30, temp: 0 };
     const flags = { agentControlled: a.agent !== false };
     c.getFlag = (_m, key) => flags[key];
@@ -92,6 +113,13 @@ export function grantSetup({
     c.actor.name = f.id;
     c.actor.system.attributes.hp = { value: f.hp ?? 100, max: f.hp ?? 100, temp: 0 };
     c.toggleDefeated = vi.fn(async function () { this.isDefeated = true; });
+    c.actor.attributes = { hp: { value: f.hp ?? 100, temp: 0 }, resistances: [], immunities: [] };
+    c.actor.applied = [];
+    c.actor.applyDamage = vi.fn(async (args) => {
+      const instances = (args.damage.instances ?? []).map((i) => ({ type: i.type, total: i.total }));
+      c.actor.applied.push({ instances, outcome: args.outcome ?? null });
+      c.actor.system.attributes.hp.value -= instances.reduce((sum, i) => sum + i.total, 0);
+    });
     return c;
   });
   const combat = makeCombat(user, [...allyCombatants, ...foeCombatants], { picks, actionsRemaining: actions, width: 30 });
@@ -107,7 +135,7 @@ export function grantSetup({
   const everyone = [user, ...allyCombatants, ...foeCombatants];
   combat.turns = everyone;
   combat.combatants = live ? new Collection(everyone) : everyone;
-  return { combat, user, item, allies: allyCombatants, foes: foeCombatants, strikes: strikesBySlug, flagWrites, reactionUsed: () => combat.getFlag(MODULE_ID, "reactionUsed") };
+  return { combat, user, item, allies: allyCombatants, foes: foeCombatants, strikes: strikesBySlug, rolled, flagWrites, reactionUsed: () => combat.getFlag(MODULE_ID, "reactionUsed") };
 }
 
 /** The injected collaborators: the REAL leaf readers; the Step and the Strike series are scripted fakes unless overridden. */

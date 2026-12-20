@@ -30,6 +30,7 @@ import { matchChooseOneEntry } from "../scripts/npc-choose-one.mjs"; // #1701
 import { initiativeActionFor } from "../scripts/npc-initiative-actions.mjs"; // #2051
 import { wordEntryFor } from "../scripts/word-of-advice.mjs"; // #2831
 import { soulEntryFor } from "../scripts/consume-soul.mjs"; // #2832
+import { grantEntryFor } from "../scripts/ally-reaction-grants.mjs"; // #1949
 import { ongoingEntryFor } from "../scripts/npc-ongoing-effects.mjs"; // #2381
 import { endedByEntryFor } from "../scripts/npc-ended-by.mjs"; // #2382
 import { areaDegreeEntryFor } from "../scripts/npc-area-degree.mjs"; // #2846
@@ -82,10 +83,9 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   ]) }),
   // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
   // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group). What is left is Bodyguard's Defense (the Ninth Army
-  // Bodyguard's different text, awaiting the owner) and I Am the Law! (#1949).
+  // Bodyguard's different text, awaiting the owner); I Am the Law! is modeled (#1949: the reviewed reaction-grant table, handledElsewhere).
   B: Object.freeze({ owner: 1759, abilities: Object.freeze([
     "Bodyguard's Defense",
-    "I Am the Law!",
   ]) }),
   C: Object.freeze({ owner: 1760, abilities: Object.freeze([
     "Hunt Prey",
@@ -240,7 +240,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are served by the own-state table (scene marker Regions, a lockout, a counter).
   "Silver Sustenance": 1744,
   "Water Healing": 1744,
-  "Artificer's Command": 1759,
   "Claim Corpse": [1674, 1685],
   "Bully the Departed": [1671, 1700],
   "Shadow Rapier": 1700,
@@ -281,7 +280,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -415,6 +414,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   } catch {
     // not matched
   }
+  // #1949: the reviewed ally reaction-grant table (scripts/ally-reaction-grants.mjs) offers I Am the Law! and Bark Orders as one entry naming the allies.
+  try {
+    if (grantEntryFor(item, grantTable ?? [])) handlers.push("allyReactionGrant");
+  } catch {
+    // not matched
+  }
   // #2846: the reviewed area-degree table (scripts/npc-area-degree.mjs) offers Zogototaru's Thrash at the best ally-free cone.
   try {
     if (areaDegreeEntryFor(item, areaDegreeTable ?? [])) handlers.push("areaDegree");
@@ -494,8 +499,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -514,7 +519,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -524,7 +529,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable, grantTable);
   // #3041, #3045: a row whose text is the reviewed never-offered one says why instead of the generic blocker (a changed text drops the mark).
   const never = shape === "requirementPredicate" || shape === "unmodeledTarget" || shape === "notSelfBuff" ? neverOfferedRecord(entry.actor, entry.name, descriptionHash(entry.item?.system?.description?.value)) : null;
   if (never) return { ...base, family: null, summary: null, shape, blockedBy: never.reason, correctlyNeverOffered: true };
