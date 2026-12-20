@@ -3079,7 +3079,7 @@ export async function handleSwallowerTokenDeleted(tokenDoc) {
  * still grab; a failure changes nothing. `deps.rollSkill(combatant, slug, dc)`
  * -> outcome (defaults to a real skill roll).
  */
-export async function executeSwallowEscape(combat, combatant, deps = {}) {
+export async function executeSwallowEscape(combat, combatant, deps = {}) { // deps.mapIncrement (#3161): Escape has the attack trait
   const record = swallowRecordOf(combat, combatant?.id);
   if (!record) return { performed: false };
   const rollSkill = deps.rollSkill ?? mistDeps(combat).rollSkill;
@@ -3095,7 +3095,7 @@ export async function executeSwallowEscape(combat, combatant, deps = {}) {
         if (swallower && grabRecordOf(combat, swallower.id)) await releaseGrab(combat, swallower);
       },
     },
-    { subject: "the swallower" },
+    { subject: "the swallower", mapIncrement: deps.mapIncrement ?? 0 },
   );
   return result;
 }

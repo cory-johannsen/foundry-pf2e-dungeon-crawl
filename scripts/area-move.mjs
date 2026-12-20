@@ -15,6 +15,7 @@
  * (unknown size/traits) are skipped with a note, never guessed at.
  */
 import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
+import { escapeMapModifiers } from "./escape-map.mjs"; // #3161
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 const SIZE_ALIASES = Object.freeze({
@@ -733,7 +734,7 @@ export function escapeMistCandidates(combatant, deps) {
 /** Escape: the better of Athletics and Acrobatics against the marker's DC
  * (PF2e Escape allows unarmed attack, Acrobatics or Athletics; unarmed is not
  * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker), blockEscape(combatant)? (#2968, called on a critical failure). */
-export async function executeEscapeMist(combatant, deps, { subject = "the mist" } = {}) {
+export async function executeEscapeMist(combatant, deps, { subject = "the mist", mapIncrement = 0 } = {}) {
   const marker = deps.markerOf(combatant);
   if (!marker) return { performed: false };
   const mod = (s) => Number(s?.mod ?? s?.check?.mod ?? 0);
@@ -743,22 +744,23 @@ export async function executeEscapeMist(combatant, deps, { subject = "the mist" 
   if (unarmed) skills.push({ slug: "unarmed", stat: { mod: unarmed.modifier } });
   skills.sort((a, b) => mod(b.stat) - mod(a.stat));
   const best = skills[0];
-  if (!best) return { performed: true, freed: false, text: `${combatant.name} has no Athletics or Acrobatics to Escape with; still Immobilized.` };
+  if (!best) return { performed: true, freed: false, attacks: 1, text: `${combatant.name} has no Athletics or Acrobatics to Escape with; still Immobilized.` };
   let outcome = null;
   try {
-    outcome = await deps.rollSkill(combatant, best.slug, marker.escapeDC);
+    const map = escapeMapModifiers(mapIncrement); // #3161: Escape has the attack trait; no 4th argument at the first attack
+    outcome = await (map.length ? deps.rollSkill(combatant, best.slug, marker.escapeDC, map) : deps.rollSkill(combatant, best.slug, marker.escapeDC));
   } catch (err) {
     console.error(`${MODULE_ID} | #1104: the Escape roll failed:`, err?.message ?? err);
   }
   if (outcome === "success" || outcome === "criticalSuccess") {
     await deps.free(combatant, marker);
-    return { performed: true, freed: true, text: `Escapes ${subject} (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
+    return { performed: true, freed: true, attacks: 1, text: `Escapes ${subject} (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
   }
   // #2968: "Critical Failure: ... you can't attempt to Escape again until your next turn" -- the caller's deps records the bar.
   if (outcome === "criticalFailure") {
     try { await deps.blockEscape?.(combatant); } catch (err) { console.error(`${MODULE_ID} | #2968: recording the Escape bar failed:`, err?.message ?? err); }
   }
-  return { performed: true, freed: false, text: `Fails to Escape (${best.slug} vs DC ${marker.escapeDC}, ${outcome ?? "no result"}); still Immobilized.` };
+  return { performed: true, freed: false, attacks: 1, text: `Fails to Escape (${best.slug} vs DC ${marker.escapeDC}, ${outcome ?? "no result"}); still Immobilized.` };
 }
 
 /** #1611: the Escape candidate for a creature held by an Entangling Rune
@@ -770,7 +772,7 @@ export function escapeRuneCandidates(combatant, deps) {
 }
 
 /** #1611: Escape from a rune: the mist's Escape roll, reported as the rune. */
-export const executeEscapeRune = (combatant, deps) => executeEscapeMist(combatant, deps, { subject: "the rune" });
+export const executeEscapeRune = (combatant, deps, opts = {}) => executeEscapeMist(combatant, deps, { ...opts, subject: "the rune" });
 
 /**
  * GM-client hooks that end the mist's hold (#1104): a held token that moves out

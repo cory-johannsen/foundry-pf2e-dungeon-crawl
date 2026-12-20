@@ -108,9 +108,9 @@ export function liveAttachDeps(combat, overrides = {}) {
     whisper: whisperGmContent,
     findSpot: (host, attacker, position) => liveAttachSpot(combat, host, attacker, position),
     moveToken: (attacker, spot) => attacker.token.update({ x: pixel(spot, combat.scene?.grid?.size ?? 100).x, y: pixel(spot, combat.scene?.grid?.size ?? 100).y }, { teleport: true }),
-    rollSkill: async (c, slug, dc) => {
-      if (slug === "unarmed") return rollUnarmedEscape(c, dc); // #2968
-      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
+    rollSkill: async (c, slug, dc, modifiers = []) => {
+      if (slug === "unarmed") return rollUnarmedEscape(c, dc, modifiers); // #2968 (#3161: with the MAP)
+      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, ...(modifiers.length ? { modifiers } : {}) });
       return globalThis.game?.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },
     ...overrides,
@@ -303,7 +303,7 @@ export function escapeAttachCandidates(combatant, { combat }) {
 }
 
 /** An AI host's Escape from `candidate.attackerId`: the better of Athletics and Acrobatics against the DC; a success ends the attach, no bleed. */
-export async function executeAttachEscape(combat, combatant, candidate, deps = liveAttachDeps(combat)) {
+export async function executeAttachEscape(combat, combatant, candidate, deps = liveAttachDeps(combat), { mapIncrement = 0 } = {}) {
   const entry = attachOf(combat, candidate?.attackerId);
   if (!entry || entry.hostId !== combatant?.id) return { performed: false };
   const attacker = combatantById(combat, entry.attackerId);
@@ -311,7 +311,7 @@ export async function executeAttachEscape(combat, combatant, candidate, deps = l
   return executeEscapeMist(
     combatant,
     { markerOf: () => ({ escapeDC: dc }), rollSkill: deps.rollSkill, free: () => endAttach(combat, entry.attackerId, "escaped", deps), blockEscape: (c) => blockEscape(combat, c.id) /* #2968 */ },
-    { subject: `${nameOf(attacker)}'s attach` },
+    { subject: `${nameOf(attacker)}'s attach`, mapIncrement }, // #3161: Escape has the attack trait
   );
 }
 
