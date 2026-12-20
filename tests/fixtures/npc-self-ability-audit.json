@@ -436,7 +436,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1760
+        "neverOffered": "the linked Effect: Stalk Prey carries a TokenMark and the +2 Seek/Track modifiers, but the two texts differ in what the effect cannot express: the Strix Hunter (concentrate; a creature it sees and hears, or one it is Tracking) adds 1d8 precision damage on the first hit per round, which hangs on no roll option the module flips, and the Hungersome Wolf designates only a SAPIENT creature it can smell and hear and gains an extra reaction each round usable only for Run If You Can against the prey; each text also ends the old prey when it is used again (#3268)"
       },
       {
         "ability": "Steadfast Formation",
@@ -2665,7 +2665,9 @@
     "Soul Lock": {
       "neverOffered": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model"
     },
-    "Stalk Prey": 1760,
+    "Stalk Prey": {
+      "neverOffered": "the linked Effect: Stalk Prey carries a TokenMark and the +2 Seek/Track modifiers, but the two texts differ in what the effect cannot express: the Strix Hunter (concentrate; a creature it sees and hears, or one it is Tracking) adds 1d8 precision damage on the first hit per round, which hangs on no roll option the module flips, and the Hungersome Wolf designates only a SAPIENT creature it can smell and hear and gains an extra reaction each round usable only for Run If You Can against the prey; each text also ends the old prey when it is used again (#3268)"
+    },
     "Steadfast Formation": {
       "neverOffered": "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)"
     },

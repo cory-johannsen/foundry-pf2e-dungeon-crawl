@@ -85,12 +85,10 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   B: Object.freeze({ owner: 1759, abilities: Object.freeze([
     "Bodyguard's Defense",
   ]) }),
-  C: Object.freeze({ owner: 1760, abilities: Object.freeze([
     // #3225: Challenge Foe is gone from this group: the marked-target table pins the 8.7.2 text ([[/act demoralize]]), which the regenerated slice now carries, so every Challenge Foe row is handledElsewhere.
     // #3043: the other eleven (Hunt Prey, Hunt Will, Lawbringer, Engaging Duel, Sight Prey, Evoke Fault, Pinpoint Weakness, Conduct the Experiment, Medical Malpractice, Sage's Analysis, Accelerating Inquest)
     // are reviewed against their 8.7.2 text and never offered (NEVER_OFFERED_MARKED_TARGET below: one explicit `neverOffered` reason each, in no group).
-    "Stalk Prey", // #3225: new in pf2e 8.7.2 (Hungersome Wolf, Strix Hunter): designates a prey creature, like Hunt Prey
-  ]) }),
+    // #3043: Stalk Prey (Hungersome Wolf, Strix Hunter) joins them (two texts, LEFT_OUT in scripts/npc-marked-target.mjs), so group C is gone.
   D: Object.freeze({ owner: 1761, abilities: Object.freeze([
     // #3046: Hunted Fear, Cite Precedent, Fickle Prophecy, Kharnas's Blessing and Hypnotic Stare are reviewed and never offered (SCREEN_ABILITY_TICKETS below), so they left this group.
     "Witty Repartee", // #3225: new in pf2e 8.7.2 (Kaztili): a Performance check against Will, then a +1 bonus or -1 penalty to the target
@@ -131,7 +129,7 @@ export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
  * fills it from the target's identificationDCs; what is missing is a Recall Knowledge check in the checkVsDc family. */
 export const NEVER_OFFERED_MARKED_TARGET = Object.freeze({
   "Hunt Prey": MARKED_LEFT_OUT, "Hunt Will": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
-  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT,
+  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT,
   "Conduct the Experiment": CHECK_LEFT_OUT, "Medical Malpractice": CHECK_LEFT_OUT, "Accelerating Inquest": CHECK_LEFT_OUT,
 });
 const SAGES_ANALYSIS_REASON = "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs";
