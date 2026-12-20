@@ -16,6 +16,7 @@ const CLASSES = {
   'npc-summon.mjs': [['init', 2, 'summoned actor HP init / adjustment top-up']],
   'foundry-api.mjs': [['heal', 1, 'healAndClearConditions']],
   'share-life.mjs': [['put-back+damage', 1, 'host put back to its half (records its share)'], ['deals-damage', 1, "the guardian's share of the damage (records it)"]],
+  'curse-hooks.mjs': [['death', 1, 'killActor (#2763): a failed wasting-curse rest save at Drained 5 kills the creature']],
   'dungeon-combat.mjs': [['death', 1, 'Pull Apart critical failure: the creature dies'], ['death', 1, 'killCombatant (Drain Soul / Trap Soul)'], ['death', 1, 'Black Apoxia stage 4 killTarget']],
 };
 const WRITE = /"system\.attributes\.hp\.value"\s*:/g;

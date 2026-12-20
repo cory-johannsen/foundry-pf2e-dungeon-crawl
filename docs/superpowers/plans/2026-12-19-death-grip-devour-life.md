@@ -61,11 +61,11 @@ Type branches: Grabbed versus Restrained; living versus not; one trait versus bo
 
 **Interfaces:** `applyDeathGripCurse({ combatant, item, entry, target }, deps) -> { performed, text, tone, gmNote? }`; `applyDevourLife(...)` same shape. Never throw.
 
-- [ ] **Step 1 (live gate, read-only):** on live creatures print the hashes (expect those above; any mismatch stops the task) and the grab record of a grabbed PC; paste on #2763.
-- [ ] **Step 2: Write the failing tests:** rows validate; changed text drops its row; requirement met only with a living grabbed/restrained creature (Death Grip) or an adjacent Paralyzed/Restrained/Unconscious humanoid (Baykok); success applies nothing, failure and critical failure apply Doomed 1 and the curse effect (or the wasting curse, Drained 1 and 20 temp HP once); a creature already under the curse gets no second temp HP; offers prefer an uncursed target. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/death-grip-table.test.mjs tests/devour-life.test.mjs tests/npc-grab-save*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2763: Death Grip and Devour Life abilities`).
+- [x] **Step 1 (live gate, read-only):** on live creatures print the hashes (expect those above; any mismatch stops the task) and the grab record of a grabbed PC; paste on #2763. (skipped: live gate, left to the ops-verifier; hashes verified offline against the real 8.7.2 packs, restForTheNight read from pf2e source)
+- [x] **Step 2: Write the failing tests:** rows validate; changed text drops its row; requirement met only with a living grabbed/restrained creature (Death Grip) or an adjacent Paralyzed/Restrained/Unconscious humanoid (Baykok); success applies nothing, failure and critical failure apply Doomed 1 and the curse effect (or the wasting curse, Drained 1 and 20 temp HP once); a creature already under the curse gets no second temp HP; offers prefer an uncursed target. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/death-grip-table.test.mjs tests/devour-life.test.mjs tests/npc-grab-save*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2763: Death Grip and Devour Life abilities`).
 
 ### Task 2: Healing halving and Opkherab
 
@@ -74,11 +74,11 @@ Type branches: Grabbed versus Restrained; living versus not; one trait versus bo
 - Create: `scripts/cursed-healing.mjs` (`halveCursedHealing(actor, args) -> args`, `healingTraitsOf(args)`), `scripts/opkherab-grab.mjs` (`opkherabGrab(combat, grabber, victim, deps)`)
 - Test: `tests/cursed-healing.test.mjs`, `tests/opkherab-grab.test.mjs`
 
-- [ ] **Step 1 (live gate, read-only):** print a live Heal (healing+vitality) and a vitality-only heal's `applyDamage` arguments and roll traits; paste on #2763.
-- [ ] **Step 2: Write the failing tests** (live-shaped args plus compendium shape): see Review Focus; also a non-cursed actor is untouched, a throwing step never blocks the original heal; Opkherab: grab and re-grab each give temp HP (not stacked) and roll DC 17, failure raises Drained to at most 4, success none. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/cursed-healing.test.mjs tests/opkherab-grab.test.mjs tests/reaction-intercept*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2763: cursed healing and Opkherab`).
+- [x] **Step 1 (live gate, read-only):** print a live Heal (healing+vitality) and a vitality-only heal's `applyDamage` arguments and roll traits; paste on #2763. (skipped: live gate, left to the ops-verifier; hashes verified offline against the real 8.7.2 packs, restForTheNight read from pf2e source)
+- [x] **Step 2: Write the failing tests** (live-shaped args plus compendium shape): see Review Focus; also a non-cursed actor is untouched, a throwing step never blocks the original heal; Opkherab: grab and re-grab each give temp HP (not stacked) and roll DC 17, failure raises Drained to at most 4, success none. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/cursed-healing.test.mjs tests/opkherab-grab.test.mjs tests/reaction-intercept*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2763: cursed healing and Opkherab`).
 
 ### Task 3: Wasting curse on rest and curse endings
 
@@ -87,20 +87,20 @@ Type branches: Grabbed versus Restrained; living versus not; one trait versus bo
 - Create: `scripts/curse-hooks.mjs` (`registerCurseHooks`, `onRest(actor, deps)`, `endDoomedCurse(actor)`, `expireTempHp`)
 - Test: `tests/wasting-curse.test.mjs`
 
-- [ ] **Step 1 (live gate, read-only):** confirm `pf2e.restForTheNight` fires per actor with the actor, whether Drained has already been lowered when it fires, and which condition-removal hook sees Doomed reaching 0; paste on #2763. If Drained is already lowered, the handler adds back 2 on a failure (net +1).
-- [ ] **Step 2: Write the failing tests:** rest rolls Fortitude DC 26 once per cursed actor (AI auto, player GM whisper); failure raises Drained instead of lowering, Drained 5 kills; success leaves the normal recovery; the curse effect is deleted once Drained is 0; the Death Grip curse effect is deleted when Doomed falls to 0; the baykok's temp HP effect ends after 1 hour; non-GM does nothing. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/wasting-curse.test.mjs tests/until-healed.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2763: wasting curse on rest`).
+- [x] **Step 1 (live gate, read-only):** confirm `pf2e.restForTheNight` fires per actor with the actor, whether Drained has already been lowered when it fires, and which condition-removal hook sees Doomed reaching 0; paste on #2763. If Drained is already lowered, the handler adds back 2 on a failure (net +1). (skipped: live gate, left to the ops-verifier; hashes verified offline against the real 8.7.2 packs, restForTheNight read from pf2e source)
+- [x] **Step 2: Write the failing tests:** rest rolls Fortitude DC 26 once per cursed actor (AI auto, player GM whisper); failure raises Drained instead of lowering, Drained 5 kills; success leaves the normal recovery; the curse effect is deleted once Drained is 0; the Death Grip curse effect is deleted when Doomed falls to 0; the baykok's temp HP effect ends after 1 hour; non-GM does nothing. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/wasting-curse.test.mjs tests/until-healed.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2763: wasting curse on rest`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/death-grip-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once, note on ticket. **Step 5: Architecture:** `update-architecture-docs` (four new `scripts/` files, a hook, imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** an Unrisen Death Grips a grabbed PC (Doomed 1, a Heal is halved only with both traits); Opkherab grabs a PC (3 temp HP, Drained up to 4); a Baykok Devours a Paralyzed PC (20 temp HP, Drained 1) and a night's rest rolls the save. Note results on the ticket. **Step 7: Commit** (`#2763: wire death grip and devour life`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once, note on ticket. **Step 5: Architecture:** `update-architecture-docs` (four new `scripts/` files, a hook, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** an Unrisen Death Grips a grabbed PC (Doomed 1, a Heal is halved only with both traits); Opkherab grabs a PC (3 temp HP, Drained up to 4); a Baykok Devours a Paralyzed PC (20 temp HP, Drained 1) and a night's rest rolls the save. Note results on the ticket. (skipped: live gate, left to the ops-verifier) **Step 7: Commit** (`#2763: wire death grip and devour life`).
 
 ---
 

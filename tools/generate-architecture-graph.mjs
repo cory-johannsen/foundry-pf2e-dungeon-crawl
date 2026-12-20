@@ -202,6 +202,14 @@ const GROUPS = [
         "scripts/npc-gnaw-apply.mjs", // #2730
         "scripts/npc-held-heal.mjs", // #3041
         "scripts/npc-held-heal-apply.mjs", // #3041
+        "scripts/curse-common.mjs", // #2763
+        "scripts/curse-abilities.mjs", // #2763
+        "scripts/death-curse.mjs", // #2763
+        "scripts/wasting-curse.mjs", // #2763
+        "scripts/cursed-healing.mjs", // #2763
+        "scripts/curse-passives.mjs", // #2763
+        "scripts/opkherab-grab.mjs", // #2763
+        "scripts/curse-hooks.mjs", // #2763
         "scripts/hp-tier-effect.mjs", // #2730
         "scripts/attach-record.mjs", // #2738
         "scripts/npc-attach.mjs", // #2738

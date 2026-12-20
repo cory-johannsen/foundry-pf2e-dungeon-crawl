@@ -42,6 +42,22 @@
       "dependencies": { "save": ["dc"], "dc": ["save"] },
       "allOf": [
         {
+          "if": { "properties": { "ability": { "enum": ["deathGrip", "devourLife"] } }, "required": ["ability"] },
+          "then": {
+            "required": ["save", "dc", "requires"],
+            "allOf": [
+              {
+                "if": { "properties": { "ability": { "const": "deathGrip" } } },
+                "then": { "required": ["doomed", "halves"], "properties": { "requires": { "const": "livingHeldGrabbedOrRestrained" } }, "not": { "anyOf": [{ "required": ["drained"] }, { "required": ["userTempHp"] }, { "required": ["wasting"] }] } },
+                "else": { "required": ["drained", "userTempHp", "wasting"], "properties": { "requires": { "const": "helplessHumanoidAdjacent" } }, "not": { "anyOf": [{ "required": ["doomed"] }, { "required": ["halves"] }] } }
+              }
+            ],
+            "not": { "anyOf": [{ "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["quickenedMinute"] }, { "required": ["variant"] }, { "required": ["lastStrike"] }, { "required": ["bloodTarget"] }, { "required": ["limb"] }, { "required": ["heal"] }, { "required": ["followup"] }] }
+          },
+          "else": {
+            "not": { "anyOf": [{ "required": ["doomed"] }, { "required": ["halves"] }, { "required": ["drained"] }, { "required": ["userTempHp"] }, { "required": ["wasting"] }] },
+            "allOf": [
+        {
           "if": { "properties": { "ability": { "const": "lastStrikeFollowup" } } },
           "then": {
             "required": ["lastStrike", "followup"],
@@ -103,6 +119,9 @@
         } ] }
         }
         }
+        }
+            ]
+          }
         },
         {
           "if": { "properties": { "ability": { "const": "heldHeal" } }, "required": ["ability"] },
@@ -116,10 +135,10 @@
       ],
       "properties": {
         "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
-        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp", "mortalReflection", "gnaw", "lastStrikeFollowup", "heldHeal"] },
+        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp", "mortalReflection", "gnaw", "lastStrikeFollowup", "heldHeal", "deathGrip", "devourLife"] },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious", "heldGrabbedByLimb", "attachedTo"] },
+        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious", "heldGrabbedByLimb", "attachedTo", "livingHeldGrabbedOrRestrained", "helplessHumanoidAdjacent"] },
         "save": { "const": "fortitude" },
         "dc": { "$ref": "#/definitions/posInt" },
         "damage": { "oneOf": [{ "$ref": "#/definitions/damage" }, { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/damage" } }] },
@@ -167,6 +186,11 @@
           ]
         },
         "bloodTarget": { "const": true },
+        "doomed": { "const": 1 },
+        "halves": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["healing", "vitality"] } },
+        "drained": { "const": 1 },
+        "userTempHp": { "type": "object", "required": ["amount", "seconds"], "additionalProperties": false, "properties": { "amount": { "$ref": "#/definitions/posInt" }, "seconds": { "$ref": "#/definitions/posInt" } } },
+        "wasting": { "type": "object", "required": ["name", "passiveHash", "dc", "killAt"], "additionalProperties": false, "properties": { "name": { "const": "Wasting Curse" }, "passiveHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }, "dc": { "$ref": "#/definitions/posInt" }, "killAt": { "const": 5 } } },
         "heal": { "type": "object", "required": ["amount"], "additionalProperties": false, "properties": { "amount": { "$ref": "#/definitions/posInt" } } },
         "selfHeal": { "type": "object", "required": ["amount"], "additionalProperties": false, "properties": { "amount": { "$ref": "#/definitions/posInt" } } },
         "condition": { "type": "object", "required": ["slug", "value"], "additionalProperties": false, "properties": { "slug": { "const": "drained" }, "value": { "enum": [1, 2] } } },

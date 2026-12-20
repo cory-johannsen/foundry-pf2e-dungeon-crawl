@@ -517,6 +517,21 @@ is a `healAndEffect` entry of the corpse table (`npc-corpse-table.mjs`, family `
 the heal, then the linked bestiary-effects item (+1 status to skill checks, 1 minute of world time) and the memory sentence as narrative; the executor
 dispatch in `dungeon-combat.mjs` is one call-through line. `npc-corpse-table.mjs` also lists the reviewed never-offered requirement abilities that
 `tools/npc-self-audit.mjs` marks `correctlyNeverOffered` in the golden.
+#2763 adds the Unrisen family's Death Grip and the Baykok's Devour Life as `deathGrip` / `devourLife` entries of the same table: `curse-abilities.mjs`
+(pure; imports `npc-prose-table.mjs`, `until-healed.mjs`'s `untilHealedSource`, `curse-common.mjs`, `death-curse.mjs` and `wasting-curse.mjs`) holds their
+validator, matcher, offer rule (a living creature the user holds Grabbed or Restrained; an adjacent living humanoid that is Paralyzed, Restrained or
+Unconscious, for a baykok that carries the pinned Wasting Curse text; uncursed targets first; a curse-immune creature never) and offer text;
+`death-curse.mjs` and `wasting-curse.mjs` (each imports `curse-common.mjs` only) are the executors and the two flagged module effects (the Doomed 1 curse, the
+wasting curse and the baykok's 1-hour temporary-HP effect); `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to them in one line each, and
+`dungeon-combat.mjs` is untouched (the executor's `deps` already carry every step). `curse-common.mjs` (imports nothing) reads effects off an actor and
+an actor's curse / death-effects immunity by type, as the system does. `cursed-healing.mjs` (imports `curse-common.mjs` and `death-curse.mjs`) is its own
+`applyDamage` wrapper, installed on every client from `module.mjs` (the GM-only one in `reaction-intercept.mjs` never sees a player's own Heal click),
+which halves a heal on a cursed creature when the card's item traits (or `item:trait:` roll options) show the curse's traits. `curse-passives.mjs` (imports
+`npc-prose-table.mjs`) is the pinned table `data/npc-curse-passives.json` (Opkherab's Death Grip, the Wasting Curse); `opkherab-grab.mjs` (imports
+`dungeon-strike-riders.mjs`'s `onGrabRecorded`, `curse-passives.mjs` and `curse-common.mjs`) fires Opkherab's passive from every `recordGrab`, its deps built in
+`module.mjs` from `rollSaveWithReactions` and `applyConditionWithReactions`. `curse-hooks.mjs` (imports the three curse modules) registers `deleteItem` (Doomed
+gone ends the Death Grip curse; the baykok's temporary HP end with their effect), `createItem` (the unrisen GM note) and `pf2e.restForTheNight` (the
+wasting-curse save, which pf2e fires after it has already lowered Drained) through `safeRegister` beside the until-healed pair.
 #2738 adds Attach and the eight attached drains (Blood Drain x6, Drain Water, Drain Fat; `requires: "attachedTo"`, added to `REQUIRES` and
 `BLOOD_DRAIN_REQUIRES`): `attach-record.mjs` (imports `force-hostility.mjs` and `area-move.mjs`) is the record, a Combat flag `attachRecord`
 keyed by the attacher's combatant id (not an entry of the grab record, whose readers all take a Grabbed or Restrained host), with

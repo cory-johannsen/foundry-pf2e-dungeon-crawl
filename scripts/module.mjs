@@ -235,6 +235,8 @@ import {
   registerChampionGrabReactions,
   registerCarryFallApplier,
   registerNpcGrabReactions,
+  rollSaveWithReactions, // #2763
+  applyConditionWithReactions, // #2763
   recordMythicEvent,
   gmSustainedDeps, // #1624 #1625
   rememberTokenPosition, // #1626
@@ -254,6 +256,11 @@ import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
+import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
+import { installCursedHealingWrapper } from "./cursed-healing.mjs"; // #2763
+import { registerOpkherabGrab } from "./opkherab-grab.mjs"; // #2763
+import { loadCursePassives, getCursePassives } from "./curse-passives.mjs"; // #2763
+import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2763
 import { registerAttachHooks } from "./attach-rider.mjs"; // #2738
 import { registerHpTierHooks } from "./hp-tier-effect.mjs"; // #2730
 import { registerWhileGrabbedHooks } from "./while-grabbed.mjs"; // #2371
@@ -341,7 +348,7 @@ import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
 import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
-import { isActiveGmClient } from "./combat-primitives.mjs"; // #2845
+import { isActiveGmClient, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc } from "./combat-primitives.mjs"; // #2845, #2763
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
@@ -1333,6 +1340,22 @@ async function onCombatAutoResolved(result) {
 
 safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // #2175: before the updateActor handlers below, so a duel revert lands before the defeat
 safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks)); // #2367: Drained until healed ends on any HP rise (no socket, so top level like the duel pair)
+// #2763: the Death Grip / wasting curse endings and the rest save (pf2e.restForTheNight), active GM only; the halving wrapper runs on every client (a player's own Heal click).
+safeRegister("registerCurseHooks", () => registerCurseHooks(Hooks, { isActiveGm: isActiveGmClient, whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "fortitude", dc); return r ? { outcome: r.degree } : null; } }));
+Hooks.once("ready", () => safeRegister("installCursedHealingWrapper", () => installCursedHealingWrapper({ whisper: whisperGmContent })));
+Hooks.once("ready", async () => {
+  await loadCursePassives();
+  safeRegister("registerOpkherabGrab", () => registerOpkherabGrab({
+    table: getCursePassives,
+    isActiveGm: isActiveGmClient,
+    isLiving: isLivingActor,
+    rollSaveFor: async (victim, dc, { combat, grabber }) => { const outcome = await rollSaveWithReactions(combat, grabber, victim, "fortitude", dc); return outcome ? { outcome } : null; },
+    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    applyCondition: (victim, slug, value, { combat, grabber }) => applyConditionWithReactions(combat, victim, { slug, value }, { source: grabber }),
+    grantTempHp: writeLargerTempHp,
+    post: (html) => ChatMessage.create({ content: html }),
+  }));
+});
 safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
 safeRegister("registerHpTierHooks", () => registerHpTierHooks(Hooks)); // #2730: Shadow's Displeasure tiers follow the HP value (no socket)
 safeRegister("registerWhileGrabbedHooks", () => registerWhileGrabbedHooks(Hooks)); // #2371: whileGrabbed effects (Smothering Grasp, held-breath air) end when the last Grabbed or Restrained goes
