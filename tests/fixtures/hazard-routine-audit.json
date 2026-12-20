@@ -1,0 +1,101 @@
+{
+ "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against triggerTrap's modelled actions (a strike or a basic save plus damage). decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. Remaining routines: #3028.",
+ "hazards": [
+  {
+   "name": "Banshee's Symphony",
+   "descriptionHash": "10f1d537ea92f3",
+   "decision": "gmCard",
+   "reason": "forces one random creature that failed last turn's save to cast wail of the banshee: needs last-turn save memory and a spell cast by a creature; not a hazard action"
+  },
+  {
+   "name": "Confounding Betrayal",
+   "descriptionHash": "16a02764351735",
+   "decision": "gmCard",
+   "reason": "its Will save is a haunt effect with degrees (confused 1 round / 1 minute, temporary immunity), not a basic save; triggerTrap models only a strike or a basic save plus damage"
+  },
+  {
+   "name": "Dance Of Death",
+   "descriptionHash": "1833c0a26b2bc1",
+   "decision": "gmCard",
+   "reason": "a per-round dancing-action budget across creatures plus 10d6 damage when the budget exceeds a turn; no model for forced actions"
+  },
+  {
+   "name": "Drowning Pit",
+   "descriptionHash": "08215cfa9181f5",
+   "decision": "gmCard",
+   "reason": "water depth and drowning state of the room, with actions lost per disabled spout; no model for room depth"
+  },
+  {
+   "name": "Eternal Flame",
+   "descriptionHash": "0f9e05a8df37e8",
+   "decision": "gmCard",
+   "reason": "the routine's 4d6 basic Will fire damage is not the hazard's modelled action (its action item is the Sickened Will reaction), and the undead fire infusion has no model"
+  },
+  {
+   "name": "Flensing Blades",
+   "descriptionHash": "19c1ea7e41e4dd",
+   "decision": "gmCard",
+   "reason": "a 3-action move of 30 feet per action along a path, damage to creatures in the path, speed reduced per disable success; no movement model for a hazard"
+  },
+  {
+   "name": "Gravehall Trap",
+   "descriptionHash": "0262eec6791855",
+   "decision": "gmCard",
+   "reason": "the routine's Reflex save is not basic (Speed reduction / Immobilized) and its action item is the Will fear reaction; not a basic save plus damage"
+  },
+  {
+   "name": "Lava Flume Tube",
+   "descriptionHash": "014534e36af37d",
+   "decision": "gmCard",
+   "reason": "lava depth, per-channel action loss and hardening lava across rounds; no room-state model"
+  },
+  {
+   "name": "Malevolent Mannequins",
+   "descriptionHash": "13b6735aeb99ef",
+   "decision": "gmCard",
+   "reason": "nine actions split across mannequins that Stride 50 feet and Strike; no multi-creature hazard actors"
+  },
+  {
+   "name": "Perilous Flash Flood",
+   "descriptionHash": "098b02807d4c60",
+   "decision": "gmCard",
+   "reason": "flood variant chosen per placement, forced movement along the water and Swim checks each round; no model"
+  },
+  {
+   "name": "Poisoned Dart Gallery",
+   "descriptionHash": "0da78b5cee914e",
+   "decision": "gmCard",
+   "reason": "a dart Strike at every creature in the gallery: the gallery's extent is room geometry the module does not model, so 'every creature' cannot be selected without striking creatures outside it"
+  },
+  {
+   "name": "Quicksand",
+   "descriptionHash": "1e7d0cb172ba04",
+   "decision": "gmCard",
+   "reason": "graded submersion steps and Swim checks; no submersion model"
+  },
+  {
+   "name": "Spinning Blade Pillar",
+   "descriptionHash": "0bb4f722b9e907",
+   "decision": "gmCard",
+   "reason": "the pillar moves in a random direction between two adjacent-creature Strike rounds; the second round's adjacency depends on that move, which is not modelled"
+  },
+  {
+   "name": "Summoning Rune",
+   "descriptionHash": "0bdcb81aee8d83",
+   "decision": "gmCard",
+   "reason": "the pack's routine text is empty"
+  },
+  {
+   "name": "Telekinetic Swarm Trap",
+   "descriptionHash": "032a86226f4174",
+   "decision": "gmCard",
+   "reason": "nine actions across decorations with growing cloud damage and movement of 200 feet; no model"
+  },
+  {
+   "name": "Wheel Of Misery",
+   "descriptionHash": "0ed8c9c67e97cc",
+   "decision": "gmCard",
+   "reason": "a d6 table of arcane spells cast at the nearest creature in the area; no hazard spell-casting model"
+  }
+ ]
+}
