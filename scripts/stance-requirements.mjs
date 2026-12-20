@@ -277,7 +277,7 @@ export const MOUNTAIN_STANCE_ENTRY = Object.freeze({
   key: "mountain-stance", name: "Mountain Stance", featSlug: MOUNTAIN_STANCE_FEAT_SLUG, descriptionHash: MOUNTAIN_STANCE_HASH,
   requirement: "unarmored and touching the ground",
   requires: Object.freeze([Object.freeze({ predicate: "unarmored" }), Object.freeze({ predicate: "touchingGround" })]),
-  reviewer: "#2587 / #3124: You are unarmored and touching the ground",
+  reviewer: "#3124: \"You are unarmored and touching the ground\"",
 });
 
 let TABLE_CACHE = null;

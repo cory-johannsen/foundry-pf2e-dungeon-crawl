@@ -1,0 +1,591 @@
+{
+  "version": 1,
+  "note": "#3124: reviewed Requirements of the stances a player enters (pf2e 8.7.2 feat text in tests/fixtures/stance-requirements-feats.json). An entry applies only while featSlug and descriptionHash still match the actor's feat; a changed text turns it off (the stance is allowed, unchecked). The vocabulary is closed (scripts/stance-requirements.mjs STANCE_PREDICATE_FIELDS). The stances whose Requirements cannot be read from the actor are not here: NOT_ENFORCEABLE_STANCES in that file lists them with reasons. Mountain Stance's row equals MOUNTAIN_STANCE_ENTRY.",
+  "entries": [
+    {
+      "key": "buckler-dance",
+      "name": "Buckler Dance",
+      "featSlug": "buckler-dance",
+      "descriptionHash": "16595aba23424e",
+      "requirement": "wielding a buckler",
+      "requires": [
+        {
+          "predicate": "wieldingShield",
+          "baseItem": "buckler"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a Buckler.\""
+    },
+    {
+      "key": "bullet-dancer-stance",
+      "name": "Bullet Dancer Stance",
+      "featSlug": "bullet-dancer-stance",
+      "descriptionHash": "1723ed6d2d9772",
+      "requirement": "unarmored and wielding a simple firearm or simple combination weapon",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        },
+        {
+          "predicate": "wieldingWeapon",
+          "category": "simple",
+          "alternatives": [
+            {
+              "group": "firearm"
+            },
+            {
+              "traits": [
+                "combination"
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored and wielding a simple firearm or simple combination weapon\""
+    },
+    {
+      "key": "cenotaph-stance",
+      "name": "Cenotaph Stance",
+      "featSlug": "cenotaph-stance",
+      "descriptionHash": "1a9ba2884f0abb",
+      "requirement": "wielding a shield",
+      "requires": [
+        {
+          "predicate": "wieldingShield"
+        }
+      ],
+      "reviewer": "#3124: \"You're wielding a shield.\""
+    },
+    {
+      "key": "crane-stance",
+      "name": "Crane Stance",
+      "featSlug": "crane-stance",
+      "descriptionHash": "016ec6e4689f93",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    },
+    {
+      "key": "defy-hell",
+      "name": "Defy Hell",
+      "featSlug": "defy-hell",
+      "descriptionHash": "19b0c6bc1c5f6a",
+      "requirement": "not unholy",
+      "requires": [
+        {
+          "predicate": "notTrait",
+          "trait": "unholy"
+        }
+      ],
+      "reviewer": "#3124: \"You aren't unholy.\""
+    },
+    {
+      "key": "disarming-stance",
+      "name": "Disarming Stance",
+      "featSlug": "disarming-stance",
+      "descriptionHash": "0fd6d9f08bd6d5",
+      "requirement": "wielding a single one-handed melee weapon and holding nothing else in your hands",
+      "requires": [
+        {
+          "predicate": "onlyWielding",
+          "kind": "melee",
+          "hands": 1
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a single one-handed melee weapon and hold nothing else in your hands.\""
+    },
+    {
+      "key": "dragon-stance",
+      "name": "Dragon Stance",
+      "featSlug": "dragon-stance",
+      "descriptionHash": "0eac52a47a1ac5",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    },
+    {
+      "key": "dueling-dance-fighter",
+      "name": "Dueling Dance (Fighter)",
+      "featSlug": "dueling-dance-fighter",
+      "descriptionHash": "19845dcb04b6f2",
+      "requirement": "wielding a single one-handed melee weapon and holding nothing else in your hands",
+      "requires": [
+        {
+          "predicate": "onlyWielding",
+          "kind": "melee",
+          "hands": 1
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a single one-handed melee weapon and hold nothing else in your hands.\""
+    },
+    {
+      "key": "dueling-dance-swashbuckler",
+      "name": "Dueling Dance (Swashbuckler)",
+      "featSlug": "dueling-dance-swashbuckler",
+      "descriptionHash": "11b7dcb25d1928",
+      "requirement": "wielding only a single one-handed melee weapon, with your other hand or hands free",
+      "requires": [
+        {
+          "predicate": "onlyWielding",
+          "kind": "melee",
+          "hands": 1
+        },
+        {
+          "predicate": "handsFree",
+          "min": 1
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding only a single one-handed melee weapon and have your other hand or hands free.\""
+    },
+    {
+      "key": "duelists-form",
+      "name": "Duelist's Form",
+      "featSlug": "duelists-form",
+      "descriptionHash": "19ba50880353c3",
+      "requirement": "wielding only an Aldori dueling sword, with your other hand or hands free, and not fatigued",
+      "requires": [
+        {
+          "predicate": "onlyWielding",
+          "baseItems": [
+            "aldori-dueling-sword"
+          ]
+        },
+        {
+          "predicate": "handsFree",
+          "min": 1
+        },
+        {
+          "predicate": "notCondition",
+          "condition": "fatigued"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding only an Aldori Dueling Sword and have your other hand or hands free; you are not Fatigued.\""
+    },
+    {
+      "key": "everstand-stance",
+      "name": "Everstand Stance",
+      "featSlug": "everstand-stance",
+      "descriptionHash": "03f42aac013a43",
+      "requirement": "wielding a shield",
+      "requires": [
+        {
+          "predicate": "wieldingShield"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a shield.\""
+    },
+    {
+      "key": "haft-striker-stance",
+      "name": "Haft Striker Stance",
+      "featSlug": "haft-striker-stance",
+      "descriptionHash": "0277bdde63713f",
+      "requirement": "wielding a two-handed hammer, spear, or polearm",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "hands": 2,
+          "alternatives": [
+            {
+              "group": "hammer"
+            },
+            {
+              "group": "spear"
+            },
+            {
+              "group": "polearm"
+            }
+          ]
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a two-handed hammer, spear, or polearm.\""
+    },
+    {
+      "key": "ironblood-stance",
+      "name": "Ironblood Stance",
+      "featSlug": "ironblood-stance",
+      "descriptionHash": "0e72cdb1feec48",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    },
+    {
+      "key": "jellyfish-stance",
+      "name": "Jellyfish Stance",
+      "featSlug": "jellyfish-stance",
+      "descriptionHash": "0e185621c5ea50",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored.\""
+    },
+    {
+      "key": "kaiju-stance",
+      "name": "Kaiju Stance",
+      "featSlug": "kaiju-stance",
+      "descriptionHash": "1ccc269b5d5186",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "lunging-stance",
+      "name": "Lunging Stance",
+      "featSlug": "lunging-stance",
+      "descriptionHash": "0cb017b65d0573",
+      "requirement": "wielding a melee weapon",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "kind": "melee"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a melee weapon.\""
+    },
+    {
+      "key": "monastic-archer-stance",
+      "name": "Monastic Archer Stance",
+      "featSlug": "monastic-archer-stance",
+      "descriptionHash": "02e2fb76db6833",
+      "requirement": "unarmored and wielding a longbow, shortbow, or a bow with the monk trait",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        },
+        {
+          "predicate": "wieldingWeapon",
+          "alternatives": [
+            {
+              "baseItems": [
+                "longbow",
+                "shortbow"
+              ]
+            },
+            {
+              "group": "bow",
+              "traits": [
+                "monk"
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored and wielding a longbow, shortbow, or a bow with the monk trait.\""
+    },
+    {
+      "key": "mountain-stance",
+      "name": "Mountain Stance",
+      "featSlug": "mountain-stance",
+      "descriptionHash": "09970e6f61cc2f",
+      "requirement": "unarmored and touching the ground",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        },
+        {
+          "predicate": "touchingGround"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored and touching the ground\""
+    },
+    {
+      "key": "multishot-stance",
+      "name": "Multishot Stance",
+      "featSlug": "multishot-stance",
+      "descriptionHash": "111a05fb8d23b7",
+      "requirement": "wielding a ranged weapon with reload 0",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "kind": "ranged",
+          "reload": 0
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a ranged weapon with reload 0.\""
+    },
+    {
+      "key": "paragons-guard",
+      "name": "Paragon's Guard",
+      "featSlug": "paragons-guard",
+      "descriptionHash": "1bb0bac7536f09",
+      "requirement": "wielding a shield",
+      "requires": [
+        {
+          "predicate": "wieldingShield"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a shield.\""
+    },
+    {
+      "key": "peafowl-stance",
+      "name": "Peafowl Stance",
+      "featSlug": "peafowl-stance",
+      "descriptionHash": "0e8edd6077bb11",
+      "requirement": "wielding a sword that has the monk trait in one hand",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "group": "sword",
+          "traits": [
+            "monk"
+          ],
+          "hands": 1
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a sword that has the monk trait in one hand.\""
+    },
+    {
+      "key": "point-blank-stance",
+      "name": "Point Blank Stance",
+      "featSlug": "point-blank-stance",
+      "descriptionHash": "0109d48eb7cf44",
+      "requirement": "wielding a ranged weapon",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "kind": "ranged"
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding a ranged weapon.\""
+    },
+    {
+      "key": "rain-of-embers-stance",
+      "name": "Rain of Embers Stance",
+      "featSlug": "rain-of-embers-stance",
+      "descriptionHash": "0c3684949662e0",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored.\""
+    },
+    {
+      "key": "reflective-ripple-stance",
+      "name": "Reflective Ripple Stance",
+      "featSlug": "reflective-ripple-stance",
+      "descriptionHash": "013d3c7418fbf0",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "rushing-goat-stance",
+      "name": "Rushing Goat Stance",
+      "featSlug": "rushing-goat-stance",
+      "descriptionHash": "06ac9c348fd8e8",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "six-pillars-stance",
+      "name": "Six Pillars Stance",
+      "featSlug": "six-pillars-stance",
+      "descriptionHash": "117ee166340ee9",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored.\""
+    },
+    {
+      "key": "sky-and-heaven-stance",
+      "name": "Sky and Heaven Stance",
+      "featSlug": "sky-and-heaven-stance",
+      "descriptionHash": "1d7cd77993fef1",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "stellar-dance-stance",
+      "name": "Stellar Dance Stance",
+      "featSlug": "stellar-dance-stance",
+      "descriptionHash": "10e9f68900a2fa",
+      "requirement": "not encumbered or wearing medium or heavy armor",
+      "requires": [
+        {
+          "predicate": "notEncumberedNoMediumHeavy"
+        }
+      ],
+      "reviewer": "#3124: \"You aren't encumbered or wearing medium or heavy armor\""
+    },
+    {
+      "key": "stoked-flame-stance",
+      "name": "Stoked Flame Stance",
+      "featSlug": "stoked-flame-stance",
+      "descriptionHash": "07a9db6c178aa3",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "stunt-performer-stance",
+      "name": "Stunt Performer Stance",
+      "featSlug": "stunt-performer-stance",
+      "descriptionHash": "1de1d21bb6cf14",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored.\""
+    },
+    {
+      "key": "tangled-forest-stance",
+      "name": "Tangled Forest Stance",
+      "featSlug": "tangled-forest-stance",
+      "descriptionHash": "18dd1b16959108",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    },
+    {
+      "key": "tenacious-stance",
+      "name": "Tenacious Stance",
+      "featSlug": "tenacious-stance",
+      "descriptionHash": "0b2001a97988d2",
+      "requirement": "wearing armor",
+      "requires": [
+        {
+          "predicate": "wearingArmor"
+        }
+      ],
+      "reviewer": "#3124: \"You are wearing armor\""
+    },
+    {
+      "key": "tiger-stance",
+      "name": "Tiger Stance",
+      "featSlug": "tiger-stance",
+      "descriptionHash": "1cb02097a55a01",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    },
+    {
+      "key": "twinned-defense-fighter",
+      "name": "Twinned Defense (Fighter)",
+      "featSlug": "twinned-defense-fighter",
+      "descriptionHash": "0858b0097516aa",
+      "requirement": "wielding two melee weapons, one in each hand",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "kind": "melee",
+          "hands": 1,
+          "count": 2
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding two melee weapons, one in each hand.\""
+    },
+    {
+      "key": "twinned-defense-swashbuckler",
+      "name": "Twinned Defense (Swashbuckler)",
+      "featSlug": "twinned-defense-swashbuckler",
+      "descriptionHash": "182b730412d675",
+      "requirement": "wielding two melee weapons, one in each hand",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "kind": "melee",
+          "hands": 1,
+          "count": 2
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding two melee weapons, one in each hand\""
+    },
+    {
+      "key": "twisting-petal-stance",
+      "name": "Twisting Petal Stance",
+      "featSlug": "twisting-petal-stance",
+      "descriptionHash": "01f5cdf1e9a3bb",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You're unarmored.\""
+    },
+    {
+      "key": "whirlwind-stance",
+      "name": "Whirlwind Stance",
+      "featSlug": "whirlwind-stance",
+      "descriptionHash": "0edb58de8873ac",
+      "requirement": "wielding your staff, which must have the parry trait",
+      "requires": [
+        {
+          "predicate": "wieldingWeapon",
+          "baseItems": [
+            "staff",
+            "bo-staff"
+          ],
+          "traits": [
+            "parry"
+          ]
+        }
+      ],
+      "reviewer": "#3124: \"You are wielding your staff, which must have the parry trait.\""
+    },
+    {
+      "key": "wolf-stance",
+      "name": "Wolf Stance",
+      "featSlug": "wolf-stance",
+      "descriptionHash": "18e30596676488",
+      "requirement": "unarmored",
+      "requires": [
+        {
+          "predicate": "unarmored"
+        }
+      ],
+      "reviewer": "#3124: \"You are unarmored\""
+    }
+  ]
+}

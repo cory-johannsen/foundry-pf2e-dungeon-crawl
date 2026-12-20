@@ -405,11 +405,36 @@ the stance's damage change relies on the system applying the effect's `fist-dama
 
 The system's "apply effect" button on a stance's card only creates the stance's effect. The module adds what the **Stance** trait
 asks for: entering a stance ends any other stance you are in, entering the stance you are already in leaves the first effect and
-removes the new one (no second copy), and **Mountain Stance** is refused while you wear armor (explorer's clothing, bracers of armor,
-bands of force and mage armor count as unarmored) or are off the ground (token elevation above 0, or flying or swimming); a whisper
-says why and any stance you were in stays. If the armor or the elevation cannot be read, the stance is allowed and the card says to
-check by hand. Not covered: the Requirements of other stances (Crane Stance's unarmored and the like), and a stance effect dragged
-onto a sheet by hand (it carries neither the stance trait nor an origin feat, so the module cannot tell it is a stance).
+removes the new one (no second copy), and the stance's own **Requirements** are checked (#3124, below). Not covered: a stance effect
+dragged onto a sheet by hand (it carries neither the stance trait nor an origin feat, so the module cannot tell it is a stance).
+
+#### Stance requirements (#3124)
+
+When a player enters a stance, the module checks that stance's own Requirements line against the character. Of the 45 stances
+whose feat text has a Requirements line, **38 are checked** (including Mountain Stance): the 16 that say "You are unarmored"
+(Crane, Dragon, Ironblood, Jellyfish, Kaiju, Rain of Embers, Reflective Ripple, Rushing Goat, Six Pillars, Sky and Heaven,
+Stoked Flame, Stunt Performer, Tangled Forest, Tiger, Twisting Petal and Wolf), the shield stances (Cenotaph, Everstand, Paragon's Guard,
+Buckler Dance), the weapon stances (Lunging, Point Blank, Multishot, Haft Striker, Peafowl, Disarming, both Dueling Dances, Twinned
+Defense in both versions, Duelist's Form, Whirlwind, Monastic Archer, Bullet Dancer), Tenacious (wearing armor), Stellar Dance (not
+encumbered, no medium or heavy armor), Defy Hell (not unholy) and Mountain Stance (unarmored and touching the ground: token elevation above 0, or flying or swimming, refuses it). Explorer's clothing,
+bracers of armor, bands of force and mage armor count as unarmored. Armor, a held
+shield, the weapons in your hands (a weapon counts only when carried "held"), the Fatigued and Encumbered conditions and your traits
+are read from the character sheet. A failing stance is removed, nothing else ends (the stance you were in stays) and a whisper to you
+and the GM says what it needs and what failed, for example "Crane Stance needs you unarmored, but you are wearing armor, so the
+stance was not entered." If a value cannot be read, the stance is allowed and the whisper says to check by hand.
+
+The check is one reviewed table (`data/stance-requirements.json`), pinned to each feat's text: if a feat's description changes in a
+system update, its row switches off and that stance is allowed unchecked until the row is reviewed again. A stance with no row is
+allowed. Readings of the text: "one-handed" and "two-handed" mean the number of hands the weapon is held in; Monastic Archer
+accepts a longbow, a shortbow, or a bow with the monk trait (a composite bow without the trait is not accepted); you have two hands.
+
+**Not checked (7), and why:** Anchor Stance (needs "in or under water"; the module reads no water state), Forest's Heart and
+Jester's Gambol (need an attuned apparition's skills), Intensified Element Stance (needs elemental medicine from daily
+preparations), Rough Terrain Stance (needs a terrain attunement benefit this turn), Spear of Doom (needs a damage-type history
+and Doomed 1) and Unified Stance (needs the united companion within 15 feet). These are always allowed; check them by hand.
+
+Only **entering** is checked. A stance whose requirement becomes false later (you draw a weapon, put on armor) does not end by
+itself; that is tracked in #3129.
 
 ### Taljjae: Change Characters and Second Act (#2130)
 
