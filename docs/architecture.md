@@ -1726,6 +1726,7 @@ graph LR
     scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
     scripts_npc_event_history_mjs["npc-event-history.mjs"]
     scripts_npc_fire_abilities_mjs["npc-fire-abilities.mjs"]
+    scripts_npc_flames_gates_mjs["npc-flames-gates.mjs"]
     scripts_npc_fungal_possession_mjs["npc-fungal-possession.mjs"]
     scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
     scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
@@ -3455,6 +3456,9 @@ graph LR
   scripts_npc_ability_gates_mjs --> scripts_npc_ended_by_mjs
   scripts_npc_ability_gates_mjs --> scripts_light_of_avarice_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ability_gates_mjs --> scripts_fire_sources_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_counteract_targets_mjs
+  scripts_npc_ability_gates_mjs --> scripts_npc_flames_gates_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_fire_abilities_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_move_save_mjs
   scripts_npc_ability_gates_mjs --> scripts_npc_timed_self_state_mjs
@@ -3532,6 +3536,8 @@ graph LR
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_fire_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_fire_abilities_mjs --> scripts_npc_ability_parse_mjs
+  scripts_npc_flames_gates_mjs --> scripts_npc_counteract_targets_mjs
+  scripts_npc_flames_gates_mjs --> scripts_fire_sources_mjs
   scripts_npc_fungal_possession_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
   scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
