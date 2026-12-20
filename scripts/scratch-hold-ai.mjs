@@ -51,14 +51,23 @@ export async function holdAgentTurn(combat, combatant, { noteAgentPhase, whisper
 
 const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false; // as combat-primitives isActiveGmClient
 
-/** True when an `updateScene` change removes `holdAi` or sets it falsy: `flags[MODULE_ID].holdAi` false/null, the delete form
- * `"-=holdAi"`, or the whole module namespace deleted (`"-=pf2e-dungeon-crawl"`). */
+/** Foundry 14's `_del` operator (what `unsetFlag` sends): a `ForcedDeletion` instance (read live: no own properties, truthy), or
+ * its serialised form `{"__$OPERATOR$__": "ForcedDeletion"}`. */
+function isDeletion(v) {
+  if (!v || typeof v !== "object") return false;
+  const Del = globalThis.foundry?.data?.operators?.ForcedDeletion;
+  return (typeof Del === "function" && v instanceof Del) || v["__$OPERATOR$__"] === "ForcedDeletion";
+}
+
+/** True when an `updateScene` change removes `holdAi` or sets it falsy: `flags[MODULE_ID].holdAi` false/null or a deletion
+ * operator (`unsetFlag`), the legacy `"-=holdAi"` key, or the whole module namespace deleted (operator or `"-=pf2e-dungeon-crawl"`). */
 function clearsHold(changes) {
   const f = changes?.flags;
   if (!f || typeof f !== "object") return false;
   if (`-=${MODULE_ID}` in f) return true;
   const mine = f[MODULE_ID];
-  return !!mine && typeof mine === "object" && ((HOLD_AI_FLAG in mine && !mine[HOLD_AI_FLAG]) || `-=${HOLD_AI_FLAG}` in mine);
+  if (isDeletion(mine)) return true;
+  return !!mine && typeof mine === "object" && ((HOLD_AI_FLAG in mine && (!mine[HOLD_AI_FLAG] || isDeletion(mine[HOLD_AI_FLAG]))) || `-=${HOLD_AI_FLAG}` in mine);
 }
 
 /**
