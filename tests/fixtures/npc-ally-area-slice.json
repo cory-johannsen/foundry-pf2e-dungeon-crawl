@@ -639,6 +639,37 @@
      }
     }
    }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Call Dancers",
+   "descriptionHash": "0141a581c5d7db",
+   "actors": [
+    "Laruhao"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Call Dancers",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Laruhao sends out a pulse of inviting melody that calls more yokai from the ether, restoring @Damage[30[healing]] Hit Points to the dancing night parade.</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -1651,6 +1682,30 @@
     "mwangi"
    ],
    "level": 1
+  },
+  "Laruhao (fists-of-the-ruby-phoenix-bestiary)": {
+   "traits": [
+    "chaotic",
+    "evil",
+    "humanoid"
+   ],
+   "languages": [
+    "senzar",
+    "tien"
+   ],
+   "level": 19
+  },
+  "Dancing Night Parade (fists-of-the-ruby-phoenix-bestiary)": {
+   "id": "vf59nmtYaF0se9Ui",
+   "slug": null,
+   "traits": [
+    "chaotic",
+    "spirit",
+    "troop"
+   ],
+   "languages": [],
+   "level": 19,
+   "hp": 450
   }
  },
  "ravenousBites": [
@@ -1702,6 +1757,36 @@
      },
      "description": {
       "value": "<p>Each enemy in the swarm's space takes @Damage[(3d6+2)[piercing]] damage (@Check[fortitude|dc:22|basic] save). A creature that fails its save is also @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 round.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "neverOffered": [
+  {
+   "pack": "shades-of-blood-bestiary",
+   "name": "Body Shield",
+   "descriptionHash": "085aefe7939b3a",
+   "actors": [
+    "Favored Thrall"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Body Shield",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The favored thrall Strides up to their speed, ending their move adjacent to Ilnaphrae or Xarbaene. Until the beginning of their next turn, they grant any adjacent vampires a +1 circumstance bonus to AC, as they use their body as a shield. This bonus is in addition to any bonuses granted by cover they would provide.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Body Shield]</p>"
      }
     }
    }
