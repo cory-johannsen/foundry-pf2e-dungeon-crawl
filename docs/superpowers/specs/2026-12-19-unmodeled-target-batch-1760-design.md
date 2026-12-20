@@ -12,14 +12,14 @@ The list comes from the self-parse audit golden, which classifies an ability as 
 
 ## Review of the other ten
 
-**To model with one new rider (two abilities):**
+**Amendment (2026-12-19, same day): no code change.** The first version of this spec proposed a check-gate rider in the marked-target table for Sage's Analysis and Accelerating Inquest. That was wrong. #1761's `checkVsDc` family (`scripts/npc-check-abilities.mjs`, `data/npc-check-abilities.json`) already has a check-then-`mark` outcome, and the check-first marks were assigned to it; its `LEFT_OUT` already records why both stay unoffered, and both reasons hold against the real texts:
 
-- **Sage's Analysis** (Sage): a check against the creature's Recall Knowledge DC, and "on a success" +2 circumstance to attack rolls and AC against it and +2d6 damage with weapon attacks for 1 minute or until used again. The linked effect (a `TokenMark` plus the AC, attack and `DamageDice` rules, unarmed excluded) carries everything after the check, and the family already re-designates on reuse.
-- **Accelerating Inquest** (Raw Nerve): an Occultism check against the creature's Will DC and "on a success, the raw nerve can Step, and gains a +2 circumstance bonus to AC against that creature until the start of the raw nerve's next turn". The effect carries the AC and the mark; the Step is the one extra.
+- **Sage's Analysis** (Sage): a check against the creature's Recall Knowledge DC with a choice of five skills, then +2 circumstance to attack rolls and AC and +2d6 damage for 1 minute. The module computes no Recall Knowledge DC. Gap that would unlock it: a helper for the system's own DC-by-level and rarity table, feeding a `checkVsDc` entry whose success outcome is the linked effect's mark.
+- **Accelerating Inquest** (Raw Nerve): an Occultism check against the creature's Will DC, and on a success "the raw nerve can Step" and gains +2 circumstance to AC against the creature. The agent has no Step action to run from an ability, so applying only the AC mark would cover half of the success text. Gap that would unlock it: a Step outcome kind in the check family.
 
-The table's riders are limited to Demoralize, which has no check gate, so both need a **check-gate rider**: the user rolls the named skill (the best of the listed ones) against the named DC, and the mark, effect and Step apply only on a success. Each entry carries `check: { skills, dc }` and optionally `onSuccess: ["step"]`; a failed check applies nothing and still spends the action. The plan confirms with the pack that the Recall Knowledge DC is readable on the target.
+Both stay never-offered; neither gap is built here.
 
-**Correctly never-offered (eight abilities):**
+**Correctly never-offered (the other eight abilities):**
 
 - **Conduct the Experiment** (Fleshwarper): the bonus ends "or until the fleshwarper critically hits that creature", and "a fleshwarper can target an individual no more than once per day". The linked effect carries neither, so offering it would give a bonus that outlasts the text.
 - **Medical Malpractice** (Surgeon): the same two limits, no linked effect at all, and damage that depends on the check's degree (1d6, 2d6 on a critical success).
@@ -34,17 +34,18 @@ The reasons are those already recorded in `scripts/npc-marked-target.mjs` (`LEFT
 
 ## Design
 
-1. A check-gate rider in the marked-target family (`check`, `onSuccess`), validated by the table validator, then the two entries (Sage's Analysis, Accelerating Inquest), hash-pinned.
-2. `LEFT_OUT` gains Conduct the Experiment and Medical Malpractice with their reasons, and the golden's rows are updated.
-3. Left out: a crit-hit end condition and a per-creature daily limit for marks (they would unlock the two never-offered abilities and can be ticketed later).
+No code change.
+
+1. `LEFT_OUT` in `scripts/npc-marked-target.mjs` keeps its entries; the audit rows for these abilities (the golden's `unmodeledTarget` rows for Challenge Foe, Conduct the Experiment, Medical Malpractice, Sage's Analysis and Accelerating Inquest) are re-pointed to their real state: modeled (Challenge Foe) or never-offered with the reason.
+2. Left out: a Recall Knowledge DC helper, a Step outcome for the check family, a crit-hit end condition and a per-creature daily limit for marks. Each would unlock one or more of the never-offered abilities and can be ticketed later.
 
 ## Owner-review points
 
-The check-gate rider serves only two creatures (one each). The alternative is recording both as never-offered and building nothing; building it follows the rule to model what the text and machinery can express.
+None.
 
 ## Testing
 
-A successful check applies the mark, effect and (for Accelerating Inquest) a Step; a failed one applies nothing and spends the action; the best of the listed skills is used; reuse re-designates; a changed description disables an entry; Challenge Foe's two texts still match. Fixtures carry the live shape of the target's DC data and the user's skills as well as compendium-shaped ones.
+The audit golden reflects the re-pointed rows; Challenge Foe's two texts still match their reviewed entries; no entry is added, so no new behavior is offered.
 
 ## Architecture impact
 
@@ -52,4 +53,4 @@ None expected.
 
 ## Deployment impact
 
-`data/` and `scripts/` changes: a world reload after the update.
+None: audit fixture rows only.
