@@ -950,7 +950,9 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   // #1795: a Requirements block is also passed by a reviewed aura-linked entry that carries `requires`
   // (evaluated for real when offering and executing).
   const gateReviewed = gated ? findAuraLinkedAbility(item, renderPlain(html), check.type, auraEntries)?.requires : null;
-  if (gated && !findNpcAbilityOverride(item, renderPlain(html), check.type)?.requirementsNoted && !gateReviewed) return null;
+  const gateOverride = gated ? findNpcAbilityOverride(item, renderPlain(html), check.type) : null;
+  // #2874: or a reviewed row that carries `requires` (checked for real when offering, like the aura-linked gate).
+  if (gated && !gateOverride?.requirementsNoted && !gateOverride?.requires && !gateReviewed) return null;
 
   const { blocks, preamble } = splitDegreeBlocks(html);
   const preamblePlain = stripHtml(preamble);

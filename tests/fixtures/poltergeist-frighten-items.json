@@ -1,0 +1,138 @@
+{
+ "Poltergeist": {
+  "_id": "v8X1W0LmbkWRpOS6",
+  "name": "Frighten",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><strong>Requirements</strong> The poltergeist must be @UUID[Compendium.pf2e.conditionitems.Item.Invisible]</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist becomes visible, appearing as a skeletal, ghostlike humanoid. Each creature within 30 feet must attempt a @Check[will|dc:21] save, becoming @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a failure. On a critical failure, it's also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for as long as it's frightened. On a success, the creature is temporarily immune for 1 minute.</p>\n<p>At the start of its next turn, the poltergeist becomes invisible again.</p>"
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": ""
+   },
+   "rules": [],
+   "slug": null,
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "emotion",
+     "fear",
+     "incapacitation",
+     "mental"
+    ]
+   }
+  }
+ },
+ "Saggorak Poltergeist": {
+  "_id": "9kCNk71urnz8zzJ8",
+  "name": "Frighten",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><strong>Requirement</strong> The poltergeist must be @UUID[Compendium.pf2e.conditionitems.Item.Invisible].</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist becomes visible, appearing as a skeletal, ghostlike humanoid. Each creature within 30 feet must attempt a @Check[will|dc:33] save, becoming @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a failure. On a critical failure, it's also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for as long as it's frightened. On a success, the creature is temporarily immune for 1 minute.</p>\n<p>At the start of its next turn, the poltergeist becomes invisible again.</p>"
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": ""
+   },
+   "rules": [],
+   "slug": null,
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "emotion",
+     "fear",
+     "incapacitation",
+     "mental"
+    ]
+   }
+  }
+ },
+ "Watchtower Poltergeist": {
+  "_id": "v8X1W0LmbkWRpOS6",
+  "name": "Frighten",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><strong>Requirements</strong> The poltergeist must be @UUID[Compendium.pf2e.conditionitems.Item.Invisible].</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist becomes visible, appearing as a skeletal, ghostlike humanoid. Each creature within 30 feet must attempt a @Check[will|dc:33] save, becoming @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a failure. On a critical failure, it's also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for as long as it's frightened. On a success, the creature is temporarily immune for 1 minute. At the start of its next turn, the poltergeist becomes invisible again.</p>"
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": ""
+   },
+   "rules": [],
+   "slug": null,
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "emotion",
+     "fear",
+     "incapacitation",
+     "mental"
+    ]
+   }
+  }
+ },
+ "Poltergeist (Holy Hand)": {
+  "_id": "v8X1W0LmbkWRpOS6",
+  "name": "Frighten",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><strong>Requirements</strong> The poltergeist must be @UUID[Compendium.pf2e.conditionitems.Item.Invisible].</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist becomes visible, appearing as a skeletal, ghostlike humanoid. Each creature within @Template[emanation|distance:30]{30 feet} must attempt a @Check[will|dc:21] save, becoming @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a failure. On a critical failure, it's also @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] for as long as it's frightened. On a success, the creature is temporarily immune for 1 minute. At the start of its next turn, the poltergeist becomes invisible again.</p>"
+   },
+   "publication": {
+    "license": "OGL",
+    "remaster": false,
+    "title": ""
+   },
+   "rules": [],
+   "slug": null,
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "emotion",
+     "fear",
+     "incapacitation",
+     "mental"
+    ]
+   }
+  }
+ }
+}
