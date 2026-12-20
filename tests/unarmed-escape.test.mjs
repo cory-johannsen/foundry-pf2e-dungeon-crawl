@@ -98,7 +98,7 @@ describe("rollUnarmedEscape (#2968)", () => {
     const { actor, s } = withRoll(rolled(22, 12));
     const mods = [{ slug: "multiple-attack-penalty", modifier: -5 }];
     await rollUnarmedEscape({ actor }, 20, mods);
-    expect(s.variants[0].roll).toHaveBeenCalledWith({ createMessage: true, modifiers: mods });
+    expect(s.variants[0].roll).toHaveBeenCalledWith({ createMessage: true, skipDialog: true, modifiers: mods });
   });
   it("null when there is no Strike, no roll method or the roll throws", async () => {
     expect(await rollUnarmedEscape({ actor: character([]) }, 20, [])).toBeNull();
