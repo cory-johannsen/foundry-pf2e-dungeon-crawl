@@ -51,9 +51,9 @@ Each predicate has a live-shaped fixture and a compendium-shaped one.
 **Files:**
 - Create: `tests/fixtures/stance-requirements-feats.json` (the 45 real feat items: slug, name, requirements text, `descriptionHash`)
 
-- [ ] **Step 1 (read-only live gate):** query one live character (foundry-rest skill, read-only) for `wornArmor`, `heldShield`, a held weapon's `equipped`, `system.range`, `system.reload` and `system.traits.value`; paste the shapes on #3124.
-- [ ] **Step 2:** From `~/pf2e-data/packs/pf2e/feats` collect every feat or action with the stance trait and a Requirements line; record slug, text and hash; confirm 45 and the spec's partition (37 + 7 + Mountain). If the counts differ, stop and message the planner.
-- [ ] **Step 3: Commit** `test(#3124): the real stance feats`.
+- [x] **Step 1 (read-only live gate):** query one live character (foundry-rest skill, read-only) for `wornArmor`, `heldShield`, a held weapon's `equipped`, `system.range`, `system.reload` and `system.traits.value`; paste the shapes on #3124.
+- [x] **Step 2:** From `~/pf2e-data/packs/pf2e/feats` collect every feat or action with the stance trait and a Requirements line; record slug, text and hash; confirm 45 and the spec's partition (37 + 7 + Mountain). If the counts differ, stop and message the planner.
+- [x] **Step 3: Commit** `test(#3124): the real stance feats`.
 
 ### Task 2: The evaluator
 
