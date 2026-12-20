@@ -7,11 +7,7 @@ import { findHashRows, checkRows } from '../tools/lib/hash-pin-rows.mjs';
 // (a pf2e change or rename otherwise leaves a row pinned to text that no longer exists, and the
 // table silently stops applying). Locally the test skips without a pinned checkout; under CI it fails.
 export const KNOWN_LEGACY_PINS = [
-  {
-    file: 'data/npc-check-abilities.json',
-    hash: '1c98fb1a00239a',
-    reason: '#3219: the deliberate second Goblin Song row (check-vs-dc|goblin-song-8-5) pins the pf2e 8.5.0 text; the 8.7.2 text has its own row (check-vs-dc|goblin-song, 098abc6aaace61); #3219 decides whether any creature in the installed packs still carries the 8.5.0 text, else this row and this entry are deleted',
-  },
+  // #3219: the Goblin Song 8.5.0 row was deleted (no creature in the 8.7.2 packs carries that text); add a pin here only with a reason naming the creature that still carries an older text.
 ];
 
 const dataDir = new URL('../data/', import.meta.url);
