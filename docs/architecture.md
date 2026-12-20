@@ -1638,10 +1638,16 @@ graph LR
     scripts_cover_fire_mjs["cover-fire.mjs"]
     scripts_cover_indicator_mjs["cover-indicator.mjs"]
     scripts_creature_events_mjs["creature-events.mjs"]
+    scripts_curse_abilities_mjs["curse-abilities.mjs"]
+    scripts_curse_common_mjs["curse-common.mjs"]
+    scripts_curse_hooks_mjs["curse-hooks.mjs"]
     scripts_curse_panel_mjs["curse-panel.mjs"]
+    scripts_curse_passives_mjs["curse-passives.mjs"]
     scripts_curse_mjs["curse.mjs"]
+    scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
+    scripts_death_curse_mjs["death-curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_demoralize_on_hit_mjs["demoralize-on-hit.mjs"]
@@ -1863,6 +1869,7 @@ graph LR
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
     scripts_ongoing_schedule_mjs["ongoing-schedule.mjs"]
+    scripts_opkherab_grab_mjs["opkherab-grab.mjs"]
     scripts_ostentatious_reload_mjs["ostentatious-reload.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
     scripts_pack_links_mjs["pack-links.mjs"]
@@ -1969,6 +1976,7 @@ graph LR
     scripts_wall_of_fire_execute_mjs["wall-of-fire-execute.mjs"]
     scripts_wall_of_fire_mjs["wall-of-fire.mjs"]
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
+    scripts_wasting_curse_mjs["wasting-curse.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
     scripts_word_of_advice_mjs["word-of-advice.mjs"]
@@ -2698,11 +2706,23 @@ graph LR
   scripts_creature_art_mjs --> scripts_art_module_mjs
   scripts_creature_picker_dialog_mjs --> scripts_agent_seat_mjs
   scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
+  scripts_curse_abilities_mjs --> scripts_npc_prose_table_mjs
+  scripts_curse_abilities_mjs --> scripts_until_healed_mjs
+  scripts_curse_abilities_mjs --> scripts_curse_common_mjs
+  scripts_curse_abilities_mjs --> scripts_death_curse_mjs
+  scripts_curse_abilities_mjs --> scripts_wasting_curse_mjs
+  scripts_curse_hooks_mjs --> scripts_curse_common_mjs
+  scripts_curse_hooks_mjs --> scripts_death_curse_mjs
+  scripts_curse_hooks_mjs --> scripts_wasting_curse_mjs
   scripts_curse_panel_mjs --> scripts_curse_mjs
+  scripts_curse_passives_mjs --> scripts_npc_prose_table_mjs
   scripts_curse_mjs --> scripts_counteract_mjs
   scripts_curse_mjs --> scripts_npc_reactions_mjs
+  scripts_cursed_healing_mjs --> scripts_curse_common_mjs
+  scripts_cursed_healing_mjs --> scripts_death_curse_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_data_loader_mjs --> scripts_time_of_day_mjs
+  scripts_death_curse_mjs --> scripts_curse_common_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defensive_advance_mjs --> scripts_dungeon_combat_mjs
@@ -3464,6 +3484,11 @@ graph LR
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
+  scripts_module_mjs --> scripts_curse_hooks_mjs
+  scripts_module_mjs --> scripts_cursed_healing_mjs
+  scripts_module_mjs --> scripts_opkherab_grab_mjs
+  scripts_module_mjs --> scripts_curse_passives_mjs
+  scripts_module_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_module_mjs --> scripts_attach_rider_mjs
   scripts_module_mjs --> scripts_hp_tier_effect_mjs
   scripts_module_mjs --> scripts_while_grabbed_mjs
@@ -3674,6 +3699,9 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_apply_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_apply_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_curse_abilities_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_death_curse_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_wasting_curse_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
@@ -3683,6 +3711,7 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_quickened_minute_mjs
   scripts_npc_grab_save_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
+  scripts_npc_grab_save_mjs --> scripts_curse_abilities_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_effect_trait_immunity_mjs
@@ -3837,6 +3866,9 @@ graph LR
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
   scripts_ongoing_schedule_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_ongoing_schedule_mjs --> scripts_curse_mjs
+  scripts_opkherab_grab_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_opkherab_grab_mjs --> scripts_curse_passives_mjs
+  scripts_opkherab_grab_mjs --> scripts_curse_common_mjs
   scripts_ostentatious_reload_mjs --> scripts_firearm_state_mjs
   scripts_ostentatious_reload_mjs --> scripts_combat_primitives_mjs
   scripts_ostentatious_reload_mjs --> scripts_dropped_weapon_mjs
@@ -4123,6 +4155,7 @@ graph LR
   scripts_wall_of_fire_mjs --> scripts_npc_prose_table_mjs
   scripts_wall_of_fire_mjs --> scripts_prose_zones_mjs
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
+  scripts_wasting_curse_mjs --> scripts_curse_common_mjs
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
   scripts_word_of_advice_mjs --> scripts_npc_prose_table_mjs
