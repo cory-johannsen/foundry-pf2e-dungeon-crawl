@@ -82,7 +82,7 @@ import { canTargetState, stateFor, effectiveDetection } from "./stealth-detectio
 import { troopTokens } from "./troop-segments.mjs"; // #2530
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
-import { effectTraitsToCheck, immuneToEffectTraits } from "./effect-trait-immunity.mjs"; // #3122
+import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
@@ -1162,8 +1162,10 @@ export async function runCreatureEventsTurnChange(combat, changes) {
  * Opponents are never candidates (except for a reviewed `audience: "all"`
  * area, #1762) -- and, unlike a damaging area, standing in
  * the shape costs nothing: this never avoids enemies in the radius.
+ * #3130: a creature immune to an emotion / mental trait the ability carries is unaffected (Player Core, Immunity) and is dropped, the
+ * user included; `immuneOut` (an Array, optional) collects each such creature as `{ target, traits }` for the result summary.
  */
-export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug) {
+export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug, immuneOut = null) {
   const actor = combatant.actor;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -1189,7 +1191,7 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   if (isArea && params.audience === "all") pool.push(...combatantOpponents(combat, combatant).filter((c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying")));
   if (params.includeSelf) pool.unshift(combatant); // #2270: a reviewed single-ally entry may name the user a legal target (Raise Defenses)
   const sceneWide = isArea && params.distanceFeet === "scene"; // #2270: Commanding Shout's "within earshot" is not measured (no distance, no line of sight)
-  return pool.filter((c) => {
+  const targets = pool.filter((c) => {
     if (c !== combatant && !sceneWide) {
       if (pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) > reach) return false;
       if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
@@ -1202,17 +1204,23 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
       // #1759: a reviewed single-ally entry may need the ally to hear (and understand) the creature.
       const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
       if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
-      // #3122: a creature immune to the entry's emotion / mental traits (an unreadable list too) is unaffected by it (Inspiring Display).
-      if (Array.isArray(params.effectTraits) && immuneToEffectTraits(c.actor, params.effectTraits)) return false;
       // #1759: a heal with no effect (Medic!) is only worth offering to a wounded creature.
       if (params.heal && !params.effectUuid) {
         const hp = c.actor?.system?.attributes?.hp;
         if (!(hp && hp.max > 0 && hp.value < hp.max)) return false;
       }
     }
+    // #3122/#3130: a creature immune to the ability's emotion / mental traits (an unreadable list too) is unaffected (Player Core, Immunity).
+    const immune = immuneTraitsOf(c.actor, buffEffectTraits(params, item));
+    if (immune.length) {
+      immuneOut?.push({ target: c, traits: immune });
+      return false;
+    }
     if (windowSlug && hasAbilityImmunity(c.actor, windowSlug)) return false;
     return !actorAlreadyHasEffectFrom(c.actor, item, effectSlug);
   });
+  // #3168's early-out (no ally worth offering this to, e.g. Healing Pulse with no hurt ally) goes here, on `targets`, after the immunity filter above.
+  return targets;
 }
 
 /** #1759: the order a Command offers its allies for one choice, deterministic. The attack choice favors allies

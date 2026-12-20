@@ -76,3 +76,16 @@ export function immuneToEffectTraits(actor, traits) {
   }
   return false;
 }
+
+/** The subset of `traits` the actor is immune to (each asked alone), in `traits` order; an unreadable list is immune to all (fail closed). */
+export function immuneTraitsOf(actor, traits) {
+  return traitsOf(traits).filter((t) => typeof t === "string" && immuneToEffectTraits(actor, [t]));
+}
+
+/**
+ * #3130: the traits an ally buff is checked for: a table entry's own reviewed `effectTraits` (#3122, Inspiring Display) when its descriptor
+ * carries them, else the ability item's own emotion / mental traits (`effectTraitsToCheck`), so a row without either trait is never blocked.
+ */
+export function buffEffectTraits(params, item) {
+  return Array.isArray(params?.effectTraits) ? params.effectTraits : effectTraitsToCheck(item);
+}

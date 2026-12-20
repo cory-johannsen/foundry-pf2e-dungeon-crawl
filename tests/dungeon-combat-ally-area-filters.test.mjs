@@ -26,6 +26,7 @@ function actorOf({ name = "x", traits = [], languages = ["common", "orcish"], co
   return {
     type: "npc", name, items, itemTypes: { action: items, effect: effects, melee: [] }, conditions, flags,
     traits: new Set(traits),
+    attributes: { immunities: [] }, // #3130: the live shape (an Array); always present on a live actor
     system: { traits: { value: traits }, details: { level: { value: level }, languages: { value: languages, details: "" } }, attributes: { hp: { value: hp[0], max: hp[1] } } },
   };
 }

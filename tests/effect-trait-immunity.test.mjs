@@ -91,3 +91,29 @@ describe("effectTraitsToCheck", () => {
     expect(effectTraitsToCheck({ system: {} })).toEqual(["emotion", "mental"]);
   });
 });
+
+// #3130: the helpers the ally buffs use.
+describe("immuneTraitsOf / buffEffectTraits (#3130)", () => {
+  const item = (...traits) => ({ system: { traits: { value: traits } } });
+  it("immuneTraitsOf names each trait the actor is immune to, each asked alone (live Immunity and plain row)", async () => {
+    const { immuneTraitsOf } = await import("../scripts/effect-trait-immunity.mjs");
+    for (const shape of [liveImmunity, (t, e = []) => ({ type: t, exceptions: e })]) {
+      expect(immuneTraitsOf(actorWith([shape("mental")]), BOTH)).toEqual(["mental"]);
+      expect(immuneTraitsOf(actorWith([shape("emotion")]), BOTH)).toEqual(["emotion"]);
+      expect(immuneTraitsOf(actorWith([shape("emotion"), shape("mental")]), BOTH)).toEqual(["emotion", "mental"]);
+      expect(immuneTraitsOf(actorWith([shape("mental", ["mental"])]), BOTH)).toEqual([]);
+      expect(immuneTraitsOf(actorWith([shape("fire")]), BOTH)).toEqual([]);
+    }
+    expect(immuneTraitsOf(actorWith([]), [])).toEqual([]);
+    expect(immuneTraitsOf({}, BOTH)).toEqual(BOTH); // unreadable: fail closed
+  });
+  it("buffEffectTraits: the descriptor's reviewed list wins, else the item's own traits, else (unreadable) both", async () => {
+    const { buffEffectTraits } = await import("../scripts/effect-trait-immunity.mjs");
+    expect(buffEffectTraits({ effectTraits: ["emotion"] }, item("mental"))).toEqual(["emotion"]);
+    expect(buffEffectTraits({}, item("auditory", "mental"))).toEqual(["mental"]);
+    expect(buffEffectTraits({}, item("healing"))).toEqual([]);
+    expect(buffEffectTraits({}, { system: { traits: { value: new Set(["emotion"]) } } })).toEqual(["emotion"]);
+    expect(buffEffectTraits({}, {})).toEqual(BOTH);
+    expect(buffEffectTraits(undefined, null)).toEqual(BOTH);
+  });
+});
