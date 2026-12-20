@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import { autoResolveIfDecided } from "../scripts/dungeon-combat.mjs";
 import { makeFoundryApi } from "../scripts/foundry-api.mjs";
 import { totalCombatXp } from "../scripts/combat-rewards.mjs";
@@ -145,14 +144,11 @@ describe("#3076 dungeon-combat.mjs edit is call-site only (#2388)", () => {
     expect(src).toMatch(/import \{ skipScratchRewards \} from "\.\/scratch-rewards\.mjs"; \/\/ #3076\n/);
     expect(src).toMatch(/if \(outcome === "victory" && !\(await skipScratchRewards\(combat, defeatedHostileCombatants, api\)\)\) \{/);
   });
-  it("adds exactly 2 lines (the import and the changed condition) against origin/main", () => {
-    let numstat;
-    try {
-      execSync("git rev-parse --verify origin/main", { stdio: "ignore" });
-      numstat = execSync("git diff origin/main -U0 -- scripts/dungeon-combat.mjs", { encoding: "utf8" });
-    } catch { return; } // no origin/main in this checkout: the two pins above still hold
-    // lines other tickets add to the file (tagged with their own number, e.g. #3082's pinned in scratch-hold-ai.test.mjs) are not this ticket's
-    const added = numstat.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++") && !l.includes("#3082"));
-    expect(added.length).toBeLessThanOrEqual(2);
+  it("only the import and the changed condition mention the gate (no git diff against origin/main: that fails every later PR that touches the file)", () => {
+    // The content pins above hold the call site exactly; this keeps any other line from carrying the gate. Lines other tickets add to the file are not this ticket's and are not counted.
+    const lines = src.split("\n").filter((l) => l.includes("skipScratchRewards"));
+    expect(lines).toHaveLength(2);
+    expect(lines.filter((l) => l.startsWith("import "))).toHaveLength(1);
+    expect(lines.filter((l) => l.includes('outcome === "victory"'))).toHaveLength(1);
   });
 });
