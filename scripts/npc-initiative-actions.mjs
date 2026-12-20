@@ -149,7 +149,7 @@ const FLAT_SELECTORS = Object.freeze({ damage: "damage", ac: "ac", skillCheck: "
 export function suitEffectRules(row, doubled = false) {
   if (!row) return [];
   const value = doubled && row.doubled !== null ? row.doubled : row.value;
-  if (row.kind === "reroll") return [{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true }];
+  if (row.kind === "reroll") return [{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true, predicate: [{ not: "check:type:initiative" }] }]; // #3066: the card is played before the initiative roll, which must not spend it
   if (row.kind === "fastHealing") return [{ key: "FastHealing", type: "fast-healing", value, details: "" }];
   const selector = FLAT_SELECTORS[row.kind];
   return selector ? [{ key: "FlatModifier", selector, type: "status", value }] : [];

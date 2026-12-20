@@ -50,7 +50,7 @@ const UNDOUBLED = {
   3: [{ key: "FastHealing", type: "fast-healing", value: 5, details: "" }],
   4: [{ key: "FlatModifier", selector: "skill-check", type: "status", value: 1 }],
   5: [{ key: "FlatModifier", selector: "saving-throw", type: "status", value: 1 }],
-  6: [{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true }],
+  6: [{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true, predicate: [{ not: "check:type:initiative" }] }],
 };
 const DOUBLED = {
   ...UNDOUBLED,
@@ -142,7 +142,7 @@ describe("useReadTheCards with the real harrowkin items (live Array roll options
     const deps = mkDeps(6);
     const result = await useReadTheCards(c, c.actor.items.get(e.item._id), deps);
     expect(result).toEqual({ performed: true, suit: "crowns", roll: 6, doubled: false });
-    expect(deps.createEffect.mock.calls[0][2]).toEqual([{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true }]);
+    expect(deps.createEffect.mock.calls[0][2]).toEqual([{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true, predicate: [{ not: "check:type:initiative" }] }]);
   });
 
   it("posts one public chat line naming the creature, the roll and the suit, and says when the value doubled", async () => {
