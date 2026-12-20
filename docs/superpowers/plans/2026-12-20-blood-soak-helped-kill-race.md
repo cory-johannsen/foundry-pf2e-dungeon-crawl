@@ -57,8 +57,8 @@
 
 **Files:** Modify `scripts/dungeon-combat.mjs` (the one string at ~13134), the corpse table note (see Global Constraints). Tests: the corpse feeding tests (`grep -ln "devours part" tests/*.mjs`).
 
-- [ ] **Step 1:** Update the test(s) to expect `uses <ability> on the <corpse> corpse`; run to see FAIL; edit the string; PASS.
-- [ ] **Step 2:** Run every touched file plus the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs` and `tests/npc-corpse-table.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`; green. Run `update-architecture-docs` (a new module imported by `npc-own-event.mjs` and `corpses.mjs`). **Commit** `fix(#2302): the corpse-feeding line names the ability`.
+- [x] **Step 1:** Update the test(s) to expect `uses <ability> on the <corpse> corpse`; run to see FAIL; edit the string; PASS.
+- [x] **Step 2:** Run every touched file plus the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs` and `tests/npc-corpse-table.test.mjs` through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`; green. Run `update-architecture-docs` (a new module imported by `npc-own-event.mjs` and `corpses.mjs`). **Commit** `fix(#2302): the corpse-feeding line names the ability`.
 - [ ] **Step 3:** PR "Refs #2302, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #2302 to `in review`, then `verification`. The ops-verifier repeats the first-run-after-reload scenario in the zz scratch scope (`noRewards`, `holdAi` set): a redcap's own killing blow gets Blood Soak offered on the first run. Deployment impact: world reload.
 
 ## Self-review
