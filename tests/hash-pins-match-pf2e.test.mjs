@@ -10,7 +10,7 @@ export const KNOWN_LEGACY_PINS = [
   {
     file: 'data/npc-check-abilities.json',
     hash: '1c98fb1a00239a',
-    reason: 'Goblin Song keeps the pf2e 8.5.0 text of the shared self-ability slice; the words match 8.7.2 but the @Check markup differs; re-reviewing it is a separate decision',
+    reason: '#3219: the deliberate second Goblin Song row (check-vs-dc|goblin-song-8-5) pins the pf2e 8.5.0 text; the 8.7.2 text has its own row (check-vs-dc|goblin-song, 098abc6aaace61); #3219 decides whether any creature in the installed packs still carries the 8.5.0 text, else this row and this entry are deleted',
   },
 ];
 
