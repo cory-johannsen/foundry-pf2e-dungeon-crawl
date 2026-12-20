@@ -5,7 +5,7 @@
 // (module-roll-marker.mjs) and is left to the module's own sound call. Overrides and missing files stay in playSlot.
 import { soundSlotForMessage } from "./human-combat-sounds.mjs";
 import { MODULE_ROLLED_FLAG, markModuleRolledMessage } from "./module-roll-marker.mjs";
-import { playSlotKey } from "./dungeon-sound.mjs";
+import { playReactionSound } from "./dungeon-sound.mjs";
 import { spellDamageType } from "./sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -50,9 +50,10 @@ export function targetActorsOf(message) {
 
 /**
  * Builds the createChatMessage handler. `deps.isModuleCombat(combat)` is injected (module.mjs passes the real one);
- * `isActiveGm`, `play` and `resolveTargetActors` are test seams. The handler never throws and plays at most one sound per message id.
+ * `isActiveGm`, `play` and `resolveTargetActors` are test seams. `play` defaults to playReactionSound (#2974): the slot, else its
+ * fallback slot, so a cast slot with an empty pool plays the bundled spell-hit sound; for a slot with no fallback it is playSlotKey. The handler never throws and plays at most one sound per message id.
  */
-export function createHumanCombatSoundHandler({ isModuleCombat, isActiveGm = defaultIsActiveGm, play = playSlotKey, resolveTargetActors = targetActorsOf } = {}) {
+export function createHumanCombatSoundHandler({ isModuleCombat, isActiveGm = defaultIsActiveGm, play = playReactionSound, resolveTargetActors = targetActorsOf } = {}) {
   const handled = new Set();
   return async function handleHumanCombatSound(message) {
     try {

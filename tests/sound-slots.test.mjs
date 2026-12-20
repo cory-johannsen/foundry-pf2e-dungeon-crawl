@@ -22,6 +22,7 @@ import {
   SPELL_DAMAGE_TYPES,
 } from "../scripts/sound-slots.mjs";
 import { soundPath, DUNGEON_SOUND_FILES } from "../scripts/dungeon-sound.mjs";
+import { CAST_SLOTS } from "../scripts/spell-cast-sounds.mjs";
 
 const OWN = "modules/pf2e-dungeon-crawl/assets/sounds";
 const NAMED_REACTION_SLOTS = ["reactionShieldBlock", "reactionReactiveStrike"]; // #2236: no bundled file
@@ -397,9 +398,9 @@ describe("crossbow and thrown shortlists (#2237)", () => {
 });
 
 describe("slots without a bundled file (#2235)", () => {
-  it("SLOTS_WITHOUT_BUNDLED is the two named reaction slots plus every condition slot", () => {
+  it("SLOTS_WITHOUT_BUNDLED is the two named reaction slots, the cast slots (#2974) and every condition slot", () => {
     expect(SLOTS_WITHOUT_BUNDLED instanceof Set).toBe(true);
-    const expected = [...NAMED_REACTION_SLOTS, ...CONDITION_SLUGS.map(conditionSlotKey)].sort();
+    const expected = [...NAMED_REACTION_SLOTS, ...CAST_SLOTS, ...CONDITION_SLUGS.map(conditionSlotKey)].sort();
     expect([...SLOTS_WITHOUT_BUNDLED].sort()).toEqual(expected);
   });
   it("an override of missing pack paths on a no-bundled slot logs nothing about a bundled fallback and plays nothing", async () => {
@@ -594,5 +595,27 @@ describe("hit slots never offer miss-family names (#2456)", () => {
       expect(overrides[slot]).toEqual([gone, psfxGone]);
       expect(await resolveSlot(slot, { overrides, exists: async () => true, rng: () => 0 })).toBe(gone);
     }
+  });
+});
+
+describe("spell cast slots (#2974)", () => {
+  it.each(CAST_SLOTS)("%s: empty default pool, no bundled file, falls back to spellHit", (k) => {
+    expect(SLOT_DEFAULTS[k]).toEqual([]);
+    expect(k in BUNDLED_FALLBACK).toBe(false);
+    expect(SLOTS_WITHOUT_BUNDLED.has(k)).toBe(true);
+    expect(fallbackSlotFor(k)).toBe("spellHit");
+    expect(SLOT_FALLBACK[k]).toBe("spellHit");
+  });
+  it("the fallback slot spellHit is itself a bundled slot with no fallback of its own", () => {
+    expect(fallbackSlotFor("spellHit")).toBeNull();
+    expect(BUNDLED_FALLBACK.spellHit).toBe(`${OWN}/card-arcane.ogg`);
+    expect(Object.isFrozen(SLOT_FALLBACK)).toBe(true);
+  });
+  it("an empty pool resolves to nothing (the player plays the fallback), a configured pool resolves to its file", async () => {
+    const exists = async () => true;
+    const p = `${OWN}/made-up-ward.ogg`;
+    expect(await resolveSlot("castWard", { overrides: {}, exists })).toBeFalsy();
+    expect(await resolveSlot("castWard", { overrides: { castWard: [p] }, exists })).toBe(p);
+    expect(validateOverrides({ castWard: [p] }).overrides).toEqual({ castWard: [p] });
   });
 });

@@ -624,6 +624,7 @@ const GROUPS = [
         "scripts/sound-tags.mjs",
         "scripts/condition-sounds.mjs",
         "scripts/human-combat-sounds.mjs", // #2543
+        "scripts/spell-cast-sounds.mjs", // #2974
         "scripts/human-combat-sound-hook.mjs",
         "scripts/module-roll-marker.mjs",
         "scripts/audio.mjs",

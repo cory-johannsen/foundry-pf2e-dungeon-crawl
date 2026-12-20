@@ -210,6 +210,24 @@ describe("playReactionSound and reactionSoundSlot (#2236)", () => {
   });
 });
 
+// #2974: a cast slot with an empty pool plays the bundled spell-hit file (never silence); a configured pool plays its file.
+describe("playReactionSound for a cast slot (#2974)", () => {
+  const PACK = `${OWN}/made-up-ward.ogg`;
+  it("an empty pool plays the bundled card-arcane.ogg once", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    await playReactionSound("castWard");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/card-arcane.ogg`);
+  });
+  it("a configured pool plays its file and not the fallback", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    setOverrides({ castWard: [PACK] });
+    await playReactionSound("castWard");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(PACK);
+  });
+});
+
 // #2234: the trap trigger sound.
 describe("playTrapTriggerSound (#2234)", () => {
   it("plays the trapTrigger slot once, the bundled fallback by default", async () => {

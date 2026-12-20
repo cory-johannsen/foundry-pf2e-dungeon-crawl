@@ -8,6 +8,7 @@
  *
  * Pure: `exists` (foundry.utils.srcExists) and `rng` are injected.
  */
+import { CAST_SLOTS } from "./spell-cast-sounds.mjs"; // #2974
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SOUND_DIR = `modules/${MODULE_ID}/assets/sounds`;
@@ -97,7 +98,12 @@ export const SLOT_DEFAULTS = Object.fromEntries(Object.entries(BUNDLED_FALLBACK)
  * While a named slot resolves to nothing (no override, or none of its files exist) the generic slot
  * plays instead, never silence; see fallbackSlotFor.
  */
-export const SLOT_FALLBACK = Object.freeze({ reactionShieldBlock: "reactionUsed", reactionReactiveStrike: "reactionUsed" });
+// #2974: the spell cast category slots (spell-cast-sounds.mjs) start empty too and fall back to the spell-hit slot, whose bundled file is card-arcane.ogg.
+export const SLOT_FALLBACK = Object.freeze({
+  reactionShieldBlock: "reactionUsed",
+  reactionReactiveStrike: "reactionUsed",
+  ...Object.fromEntries(CAST_SLOTS.map((k) => [k, "spellHit"])),
+});
 for (const k of Object.keys(SLOT_FALLBACK)) SLOT_DEFAULTS[k] = [];
 
 /**

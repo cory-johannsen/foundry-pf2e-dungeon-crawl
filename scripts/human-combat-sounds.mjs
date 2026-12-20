@@ -22,9 +22,13 @@
 // damage slot (owner-review point). The undead's own save against the spell is a separate message that also plays
 // the spell-save slot, so two sounds can follow one cast (owner-review point; neither is suppressed).
 // `message.item` can be null for a message from another actor, so the options are read first and the item second.
+//
+// #2974: a spell CAST CARD (flags.pf2e.origin.type "spell", no context) for a spell that rolls nothing plays its cast
+// category slot (spell-cast-sounds.mjs); a spell with damage, a save or an attack leaves the sound to its own rolls.
 import { strikeSlotKey, spellAttackSlotKey, spellSaveSlotKey } from "./dungeon-sound.mjs";
 import { spellDamageType, spellSlotKey } from "./sound-slots.mjs";
 import { attackIsSneakAttack } from "./npc-own-event.mjs";
+import { castSlotForMessage } from "./spell-cast-sounds.mjs";
 
 const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
 
@@ -67,7 +71,8 @@ function healLikeSlot(damageType, targetActors) {
 export function soundSlotForMessage(message, { originSpellDamageType = null, targetActors = null } = {}) {
   try {
     const context = message?.flags?.pf2e?.context;
-    if (!context || typeof context.type !== "string") return null;
+    if (!context) return castSlotForMessage(message); // #2974: a spell cast card has no context; every message with one is handled below
+    if (typeof context.type !== "string") return null;
     if (message.actor?.type === "hazard") return null; // a trap has its own sound
     const options = asList(context.options);
     const originType = message.flags.pf2e.origin?.type ?? null;
