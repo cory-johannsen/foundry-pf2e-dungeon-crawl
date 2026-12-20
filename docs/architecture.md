@@ -1855,6 +1855,7 @@ graph LR
     scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
     scripts_panic_the_dead_mjs["panic-the-dead.mjs"]
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
+    scripts_pending_damagers_mjs["pending-damagers.mjs"]
     scripts_penetrating_fire_mjs["penetrating-fire.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
@@ -2669,6 +2670,7 @@ graph LR
   scripts_corpselight_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_corpselight_hooks_mjs --> scripts_corpselight_mjs
   scripts_corpselight_mjs --> scripts_npc_prose_table_mjs
+  scripts_corpses_mjs --> scripts_pending_damagers_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_calc_mjs --> scripts_cover_items_mjs
   scripts_cover_fire_mjs --> scripts_combat_scoped_effect_mjs
@@ -3691,6 +3693,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_npc_own_event_mjs --> scripts_corpses_mjs
+  scripts_npc_own_event_mjs --> scripts_pending_damagers_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_execute_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_mjs
   scripts_npc_own_event_mjs --> scripts_npc_spell_weapon_riders_mjs
