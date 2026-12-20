@@ -209,3 +209,39 @@ describe("Taste Blood end to end (#2795)", () => {
     }
   });
 });
+
+// #3232: the LIVE persistent shape. pf2e 8.7.2 DamageInstance#total is 0 for a persistent (bleed) instance that is not evaluated as persistent, its dice
+// are rolled but hidden, and applyDamage only puts the persistent-damage condition on the creature (no HP now). The fixtures above roll total 6; these
+// run the same real entries with the live roll so a gate on `roll.total > 0` would read "immune".
+describe.each([
+  ["Blood Draw", "proboscis", /takes 1d4 bleed damage/],
+  ["Devour", "jaws", /takes 1d6 persistent bleed damage/],
+])("%s with the live persistent roll (total 0, hidden dice) (#3232)", (name, limb, landed) => {
+  const liveRoll = () => {
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll {
+      constructor(formula) { this.formula = formula; }
+      async evaluate() { this.total = 0; this.options = { evaluatePersistent: false }; this.dice = [{ results: [{ result: 4, active: true, hidden: true }] }]; return this; }
+      async alter() { return this; }
+    }];
+  };
+  it("the card says the bleed landed and the tone is success, as with the evaluated roll", async () => {
+    liveRoll();
+    const pc = pcAt("pc", 2, 1);
+    const w = world({ name, limb, pcs: [pc] });
+    await strikeAt(w, limb);
+    const r = await executeNpcSelfCandidate(w.combat, w.npc, { type: "npcSelf", family: "grabSave", itemId: w.item.id, targetId: "pc" });
+    expect(pc.actor.conditions.some((c) => c.slug === "persistent-damage")).toBe(true);
+    expect(r.text).toMatch(landed);
+    expect(r.text).not.toMatch(/immune/);
+    expect(r.tone).toBe("success");
+  });
+  it("a bleed-immune creature still reads as taking none", async () => {
+    liveRoll();
+    const pc = pcAt("pc", 2, 1, { immuneBleed: true });
+    const w = world({ name, limb, pcs: [pc] });
+    await strikeAt(w, limb);
+    const r = await executeNpcSelfCandidate(w.combat, w.npc, { type: "npcSelf", family: "grabSave", itemId: w.item.id, targetId: "pc" });
+    expect(r.text).toMatch(/takes no .*bleed damage \(immune\)/);
+    if (name === "Blood Draw") expect(r.tone).toBe("failure"); // Devour's effect on the user lands regardless, so its tone stays success
+  });
+});
