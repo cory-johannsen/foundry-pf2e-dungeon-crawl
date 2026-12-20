@@ -51,7 +51,7 @@ Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside p
 
 - [x] **Step 1 (read-only live gate):** print one live combat's `reactionUsed` flag and one AI ally's `agentControlled` flag read-only and paste them on #1949.
 - [x] **Step 2:** From `~/pf2e-data/packs/pf2e/` read Artificer's Command (Ulistul), I Am the Law! (Grand Inquisitor), and Bark Orders (Laslunn and the three sergeants); record each distinct text's name, action count, `descriptionHash`, linked effect uuid and rules; add them to the fixtures. Bark Orders carried by four creatures: one entry per distinct hash.
-- [ ] **Step 3: Commit** `test(#1949): the real Artificer's Command, I Am the Law! and Bark Orders texts`.
+- [x] **Step 3: Commit** `test(#1949): the real Artificer's Command, I Am the Law! and Bark Orders texts`.
 
 ### Task 2: Artificer's Command in the single-ally table
 
@@ -62,7 +62,7 @@ Fixtures carry the live `reactionUsed` flag and `agentControlled` flags beside p
 **Interfaces:**
 - Produces: filters `{ type: "lowerLevelThanSelf" }` (ally level < user level, strict) and `{ type: "perceivesUser" }`; `allyMatchesBuffFilter(filter, allyActor, actor, ctx)` evaluates both and returns false on unreadable data.
 
-- [ ] **Step 1: Write the failing tests:** a lower-level construct within 60 feet with line of effect passes; an equal-level construct, a higher-level one, a non-construct (via `targetFilter`), an ally whose detection state of her is `unnoticed` or `undetected` and an ally that is both Blinded and Deafened fail; a Deafened-only ally, a Blinded-only ally, an ally with no line of sight (a wall between) and a `hidden`-state ally still pass (they perceive her by another sense); one with no readable level fails; validation accepts the two new filters (no extra keys) and still rejects any other; the entry validates and is offered once per round (the `oncePerRound` path), not a second time in the round; a changed text drops it.
+- [x] **Step 1: Write the failing tests:** a lower-level construct within 60 feet with line of effect passes; an equal-level construct, a higher-level one, a non-construct (via `targetFilter`), an ally whose detection state of her is `unnoticed` or `undetected` and an ally that is both Blinded and Deafened fail; a Deafened-only ally, a Blinded-only ally, an ally with no line of sight (a wall between) and a `hidden`-state ally still pass (they perceive her by another sense); one with no readable level fails; validation accepts the two new filters (no extra keys) and still rejects any other; the entry validates and is offered once per round (the `oncePerRound` path), not a second time in the round; a changed text drops it.
 - [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-single-table.test.mjs`. **Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#1949): Artificer's Command in the single-ally table`.
 
 ### Task 3: The reaction-grant module

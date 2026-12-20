@@ -576,6 +576,30 @@
         "cost": 1,
         "descriptionHash": "050bb420d2f4d7"
       }
+    },
+    {
+      "key": "ally-single|artificers-command",
+      "name": "Artificer's Command",
+      "descriptionHash": "063ef904640999",
+      "cost": 0,
+      "rangeFeet": 60,
+      "targetFilter": "construct",
+      "filters": [
+        {
+          "type": "lowerLevelThanSelf"
+        },
+        {
+          "type": "perceivesUser"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.FjcvJWPFwkyy5vEk",
+      "oncePerRound": true,
+      "reviewer": "#1949 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Ulistul, level 11): a free action, Frequency once per round; one construct within 60 feet that can perceive her and has a level lower than hers gains a +1 status bonus to attack rolls, damage rolls and saving throws. Effect: Artificer's Command (FjcvJWPFwkyy5vEk) is FlatModifier status +1 on attack, damage and saving-throw, expiry turn-start (1 round), so the effect covers the whole text. 'Construct' is the trait filter; lowerLevelThanSelf is strict; perceivesUser is PF2e's any-sense rule through the module's detection state (a hearing-only ally with no line of sight, a Deafened-only and a Blinded-only ally still perceive her; undetected or unnoticed, or Blinded and Deafened, do not). The only distance bound is the 60 feet (the module has no model of imprecise-sense range).",
+      "fixture": {
+        "name": "Artificer's Command",
+        "cost": 0,
+        "descriptionHash": "063ef904640999"
+      }
     }
   ]
 }

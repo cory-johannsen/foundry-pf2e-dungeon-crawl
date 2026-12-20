@@ -33,7 +33,12 @@
         "targetFilter": { "type": "string", "pattern": "^(creature|[a-z][a-z-]*)$" },
         "filters": {
           "type": "array",
-          "items": { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } }
+          "items": {
+            "oneOf": [
+              { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } },
+              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["lowerLevelThanSelf", "perceivesUser"] } } }
+            ]
+          }
         },
         "effectUuid": { "$ref": "#/definitions/effectUuid" },
         "choices": {

@@ -44,6 +44,8 @@ const TARGET_FILTER_RE = /^[a-z][a-z-]*$/;
 /** #1673: the targetFilter slug whose one legal target is the creature the actor's bond record names (bond.mjs). */
 const BOND_TARGET = "bond-target";
 const BOND_REQUIREMENTS = ["bondedWithHost", "bondedOrAdjacentToWard"];
+/** #1949: the reviewed single-ally filters that take no parameter (evaluated in allyMatchesBuffFilter, combat-leaves-2.mjs). */
+const PARAMETERLESS_FILTERS = ["lowerLevelThanSelf", "perceivesUser"];
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -70,7 +72,9 @@ function entryProblems(e) {
   if (e.filters !== undefined) {
     if (!Array.isArray(e.filters)) p.push("filters must be a list");
     else e.filters.forEach((f, i) => {
-      if (!isObj(f) || f.type !== "hears" || typeof f.understand !== "boolean") p.push(`filters[${i}]: only { type: "hears", understand: boolean } is a reviewed filter`);
+      // #1949: `lowerLevelThanSelf` (the ally's level is strictly lower than the user's) and `perceivesUser` (the ally detects the user with any sense) carry no parameters.
+      if (isObj(f) && PARAMETERLESS_FILTERS.includes(f.type)) noExtra(f, ["type"], `filters[${i}] (${f.type})`, p);
+      else if (!isObj(f) || f.type !== "hears" || typeof f.understand !== "boolean") p.push(`filters[${i}]: only { type: "hears", understand: boolean }, { type: "lowerLevelThanSelf" } or { type: "perceivesUser" } is a reviewed filter`);
       else noExtra(f, ["type", "understand"], `filters[${i}]`, p);
     });
   }

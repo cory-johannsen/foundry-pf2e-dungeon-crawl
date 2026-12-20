@@ -1191,18 +1191,20 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   if (isArea && params.audience === "all") pool.push(...combatantOpponents(combat, combatant).filter((c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying")));
   if (params.includeSelf) pool.unshift(combatant); // #2270: a reviewed single-ally entry may name the user a legal target (Raise Defenses)
   const sceneWide = isArea && params.distanceFeet === "scene"; // #2270: Commanding Shout's "within earshot" is not measured (no distance, no line of sight)
+  // #1949: an entry whose ally must "perceive" the user (Artificer's Command) tests that with any sense through its own `perceivesUser` filter, not line of sight.
+  const bySenseNotSight = (params.filters ?? []).some((f) => f?.type === "perceivesUser");
   const targets = pool.filter((c) => {
     if (c !== combatant && !sceneWide) {
       if (pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) > reach) return false;
-      if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
+      if (!bySenseNotSight && !hasLineOfSight(combat, combatant.token, c.token)) return false;
     }
     if (isArea) {
-      const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
+      const ctx = { combat, combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
       if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
     } else {
       if (params.targetFilter !== "creature" && !allyMatchesBuffFilter({ type: "ancestryOrTrait", value: params.targetFilter }, c.actor, actor)) return false;
       // #1759: a reviewed single-ally entry may need the ally to hear (and understand) the creature.
-      const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
+      const ctx = { combat, combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
       if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
       // #1759: a heal with no effect (Medic!) is only worth offering to a wounded creature.
       if (params.heal && !params.effectUuid) {
