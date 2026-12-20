@@ -1672,6 +1672,7 @@ graph LR
     scripts_blood_target_mjs["blood-target.mjs"]
     scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
+    scripts_bore_into_brain_mjs["bore-into-brain.mjs"]
     scripts_brand_of_impenitent_mjs["brand-of-impenitent.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
@@ -2272,6 +2273,8 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_placement_mjs
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_bond_lifecycle_mjs --> scripts_share_life_mjs
+  scripts_bore_into_brain_mjs --> scripts_npc_ongoing_effects_mjs
+  scripts_bore_into_brain_mjs --> scripts_effect_trait_immunity_mjs
   scripts_brand_of_impenitent_mjs --> scripts_combat_primitives_mjs
   scripts_brand_of_impenitent_mjs --> scripts_suspend_soul_mjs
   scripts_brand_of_impenitent_mjs --> scripts_npc_skill_reactions_mjs
@@ -3856,6 +3859,7 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_gnaw_apply_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_apply_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_bore_into_brain_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_curse_abilities_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_death_curse_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_wasting_curse_mjs
@@ -3869,6 +3873,7 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_grab_save_mjs --> scripts_curse_abilities_mjs
+  scripts_npc_grab_save_mjs --> scripts_bore_into_brain_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_effect_trait_immunity_mjs
