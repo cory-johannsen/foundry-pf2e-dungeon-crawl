@@ -24,6 +24,13 @@ export const MASTER_SLUG = "master-monster-hunter";
 /** The pack effect (feat-effects, `Effect: Monster Hunter`, _id W2tWq0gdAcnoz2MO). */
 export const EFFECT_UUID = "Compendium.pf2e.feat-effects.Item.W2tWq0gdAcnoz2MO";
 export const ONCE_PER_DAY_SECONDS = 86400;
+/**
+ * The roll option the module's own free check carries (`runRecallKnowledge`'s `rollOptions` ride into `flags.pf2e.context.options`). Read live (v0.134.343):
+ * pf2e's Recall Knowledge card has `context.target: null` (a hidden numeric DC builds no target context, Statistic.roll) and the actor-wide `feature:hunt-prey`
+ * / `self:effect:hunt-prey` options sit on every card of a hunting Ranger, so neither says which creature a check was about; this marker does, for the one
+ * check the feat grants (the free check after Hunt Prey).
+ */
+export const FREE_CHECK_OPTION = "pf2e-dungeon-crawl:monster-hunter-free-check";
 /** `flags.pf2e-dungeon-crawl.monsterHunter = { <target actor id>: <world time of the last bonus, seconds> }` on the Ranger. */
 export const RECORD_FLAG = "monsterHunter";
 
@@ -287,7 +294,7 @@ export async function onHuntPreyEffect(item, userId, deps = {}) {
     if (!prey?.actor || !usableFeat(actor, d.warnDrift)) return;
     d.processed.add(`hunt:${item.id}`);
     if (!(await d.confirm(nameOf(prey)))) return;
-    await d.recall(actor, prey, { statistic: d.skill(actor, prey) });
+    await d.recall(actor, prey, { statistic: d.skill(actor, prey), rollOptions: [FREE_CHECK_OPTION] });
   } catch (err) {
     d.log.error?.(`${TAG} the Hunt Prey offer failed:`, err?.message ?? err);
   }
@@ -295,15 +302,17 @@ export async function onHuntPreyEffect(item, userId, deps = {}) {
 
 /**
  * What a Recall Knowledge card gives `combatant`: `{ item, prey, outcome }` when the Ranger has the real feat, the card's check was about the creature it
- * is hunting and its degree qualifies; null otherwise. The degree is the card's own (`flags.pf2e.context.outcome`).
+ * is hunting (its real target, or the module's free-check marker when pf2e left the target null) and its degree qualifies; null otherwise. The degree is the card's own (`flags.pf2e.context.outcome`).
  */
 function awardFromCard(combat, combatant, card, warnDrift) {
   const actor = combatant?.actor;
   const item = usableFeat(actor, warnDrift);
   const ctx = card?.flags?.pf2e?.context;
-  if (!item || !ctx?.target?.token) return null;
+  if (!item || !ctx) return null;
   const prey = preyOf(combat, actor);
-  if (!prey || prey.token?.uuid !== ctx.target.token || !qualifies(ctx.outcome, { master: hasMasterMonsterHunter(actor) })) return null;
+  // A card with a real target must be about the prey; the module's own free check has none (pf2e writes `target: null`), so its marker stands for the prey.
+  const aboutPrey = ctx.target?.token ? prey?.token?.uuid === ctx.target.token : !ctx.target && Array.isArray(ctx.options) && ctx.options.includes(FREE_CHECK_OPTION);
+  if (!prey || !aboutPrey || !qualifies(ctx.outcome, { master: hasMasterMonsterHunter(actor) })) return null;
   return { item, prey, outcome: ctx.outcome };
 }
 

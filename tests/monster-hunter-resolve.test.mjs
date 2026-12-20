@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import {
   EFFECT_UUID, RELAY_TYPE, SOCKET, applyMonsterHunter, resolveMonsterHunter, isRecallKnowledgeCard, preyOf, alliesOf, onHuntPreyEffect,
-  onRecallKnowledgeCard, handleMonsterHunterRelay, registerMonsterHunterHooks, registerMonsterHunterSocket,
+  FREE_CHECK_OPTION, onRecallKnowledgeCard, handleMonsterHunterRelay, registerMonsterHunterHooks, registerMonsterHunterSocket,
 } from "../scripts/monster-hunter.mjs";
 
 // #2593 Task 2: the check, the effect, the receivers, the once-a-day record, the player card (acting client, GM relay) and the AI. Each case runs against a
@@ -219,6 +219,15 @@ const rkCard = (over = {}, ctx = {}) => ({
   flags: { pf2e: { context: { type: "skill-check", domains: ["nature", "skill-check"], options: ["action:recall-knowledge", "action:recall-knowledge:nature"], outcome: "criticalSuccess", target: { actor: "Actor.act-orc", token: PREY_TOKEN }, ...ctx } } }, ...over,
 });
 
+/**
+ * The LIVE card shape (v0.134.343, read from real messages): pf2e's Recall Knowledge roll carries `context.target: null` (the DC is a hidden numeric one, so
+ * Statistic.roll builds no target context), `origin` of the ranger, the actor-wide `feature:*` / `self:effect:hunt-prey` options, and `outcome`.
+ */
+const liveRkCard = (options = [], ctx = {}, over = {}) => rkCard(over, {
+  target: null, origin: { actor: "Actor.act-me", token: "Scene.s1.Token.t-me" }, token: "t-me", actor: "act-me",
+  options: ["action:recall-knowledge", "action:recall-knowledge:society", "feat:monster-hunter", "feature:hunt-prey", "grants-hunt-prey", "item:trait:secret", "origin:effect:hunt-prey", "secret", "self:effect:hunt-prey", ...options], ...ctx,
+});
+
 function playerWorld({ live = false, isGM = false, ...rest } = {}) {
   const w = world({ live, ...rest });
   const user = { id: "u1", isGM };
@@ -249,7 +258,7 @@ describe.each([["plain", false], ["live", true]])("onHuntPreyEffect (%s shapes, 
     expect(w.deps.confirm).toHaveBeenCalledTimes(1);
     expect(w.deps.recall).toHaveBeenCalledTimes(1);
     expect(w.deps.recall.mock.calls[0][1].id).toBe("orc");
-    expect(w.deps.recall.mock.calls[0][2]).toEqual({ statistic: "nature" });
+    expect(w.deps.recall.mock.calls[0][2]).toEqual({ statistic: "nature", rollOptions: [FREE_CHECK_OPTION] });
     expect(w.deps.createEffect).not.toHaveBeenCalled();
     expect(w.deps.emit).not.toHaveBeenCalled();
   });
@@ -325,6 +334,39 @@ describe.each([["plain", false], ["live", true]])("onRecallKnowledgeCard (%s sha
     expect(other.deps.emit).not.toHaveBeenCalled();
     expect(none.deps.emit).not.toHaveBeenCalled();
   });
+  it("the module's own free check (its roll option on the card, target null as pf2e writes it live) is about the Ranger's marked prey: asks the allies and sends the card", async () => {
+    const w = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION]), w.deps);
+    expect(w.deps.pickAllies).toHaveBeenCalledTimes(1);
+    expect(w.deps.emit).toHaveBeenCalledTimes(1);
+    expect(w.deps.emit.mock.calls[0][0]).toEqual({ type: RELAY_TYPE, combatId: "k1", combatantId: "me", cardMessageId: "m-rk", picked: ["a2"] });
+  });
+  it("a GM client applies that null-target free check at once", async () => {
+    const w = playerWorld({ live, isGM: true });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION]), w.deps);
+    expect(w.deps.createEffect.mock.calls.map((c) => c[2].id)).toEqual(["me", "a2"]);
+  });
+  it("a null-target card without the module's marker (the actor-wide hunt-prey options are not one), a marker with no prey, a poor degree, or another user's card does nothing", async () => {
+    const a = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard(), a.deps);
+    const b = playerWorld({ live, withPrey: false });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION]), b.deps);
+    const c = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION], { outcome: "failure" }), c.deps);
+    const e = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION], {}, { author: { id: "u2" } }), e.deps);
+    for (const w of [a, b, c, e]) { expect(w.deps.emit).not.toHaveBeenCalled(); expect(w.deps.pickAllies).not.toHaveBeenCalled(); }
+  });
+  it("a real target that is another creature stays ignored even with the marker", async () => {
+    const w = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION], { target: { actor: "Actor.act-e1", token: "Scene.s1.Token.t-e1" } }), w.deps);
+    expect(w.deps.emit).not.toHaveBeenCalled();
+  });
+  it("a target that names no token (an actor-only target) is not the prey, even with the marker", async () => {
+    const w = playerWorld({ live });
+    await onRecallKnowledgeCard(liveRkCard([FREE_CHECK_OPTION], { target: { actor: "Actor.act-orc", token: null } }), w.deps);
+    expect(w.deps.emit).not.toHaveBeenCalled();
+  });
   it("inside the day it asks nobody and still sends the card, so the GM posts that the once-a-day rule applies", async () => {
     const w = playerWorld({ live, record: { "act-orc": 500 } });
     await onRecallKnowledgeCard(rkCard(), w.deps);
@@ -374,6 +416,17 @@ describe.each([["plain", false], ["live", true]])("handleMonsterHunterRelay (%s 
     expect(w.deps.createEffect.mock.calls.map((c) => c[2].id)).toEqual(["me", "a2"]); // the foe e1 is dropped
     expect(await handleMonsterHunterRelay(msg(), "u1", w.deps)).toBe(false);
     expect(w.deps.createEffect).toHaveBeenCalledTimes(2);
+  });
+  it("re-reads a live null-target card by the same rule: the module's marker applies once, a card without it applies nothing", async () => {
+    const w = gm();
+    w.deps.game.messages.set("m-rk", liveRkCard([FREE_CHECK_OPTION]));
+    expect(await handleMonsterHunterRelay(msg(), "u1", w.deps)).toBe(true);
+    expect(w.deps.createEffect.mock.calls.map((c) => c[2].id)).toEqual(["me", "a2"]);
+    expect(await handleMonsterHunterRelay(msg(), "u1", w.deps)).toBe(false);
+    const n = gm();
+    n.deps.game.messages.set("m-rk", liveRkCard());
+    expect(await handleMonsterHunterRelay(msg(), "u1", n.deps)).toBe(false);
+    expect(n.deps.createEffect).not.toHaveBeenCalled();
   });
   it("a sender-supplied outcome is never trusted: a success card with a claimed critical success applies nothing", async () => {
     const w = gm();
