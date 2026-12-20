@@ -337,14 +337,14 @@ describe('Drain Dreams (#1688)', () => {
   });
 });
 
-describe('KNOWN GAP (#1688): a fully resisted Strike hit still counts as damaged', () => {
-  it('KNOWN GAP: the Strike executors report only an outcome string, so damaged is true for a hit that dealt nothing', () => {
+describe('the pure seam (#1688; #3058 measures the damage in applyAgentDecision, tests/strike-damage-dealt.test.mjs)', () => {
+  it('the Strike executors report only an outcome string, so strikeRecordsOf carries no `damaged` and the pure builder reads a hit as damaging until it is annotated', () => {
     const records = strikeRecordsOf({ type: 'strike', actionSlug: 'jaws', targetId: 'f1' }, 'success');
     expect(records).toEqual([{ slug: 'jaws', targetId: 'f1', outcome: 'success' }]); // no `damaged: false` is ever carried
     const event = buildEvent({ type: 'strike', actionSlug: 'jaws', targetId: 'f1' }, 'success', { strikeRecords: records, name: 'jaws' });
-    // Drain Dreams' damaged: true requirement therefore holds even when resistance absorbed all of it
+    // an unannotated record reads as damaging; applyAgentDecision annotates `damaged: false` for a hit that resistance or immunity absorbed
     expect(event.damagedIds).toEqual(['f1']);
-    // the pure builder does honour an explicit damaged: false, which no executor sets yet
+    // the pure builder does honour an explicit damaged: false, which strike-damage-dealt.mjs sets (#3058)
     expect(buildEvent({ type: 'strike' }, 'success', { strikeRecords: [{ ...records[0], damaged: false }] }).damagedIds).toEqual([]);
     expect(appendEvent(emptyLog(), event).current).toHaveLength(1);
   });

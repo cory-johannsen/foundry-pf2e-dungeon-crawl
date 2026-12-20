@@ -2,8 +2,8 @@
  * #2792 (Giant Tsetse Fly's Blood Draw), #2794 (Gau Cho Rong's Devour), #2795 (Nyctessa's Taste Blood): follow-up actions that need "the last
  * action was a successful <limb> Strike". Three reviewed entries of #2023's grab-save table (data/npc-grab-save-abilities.json), each pinned by
  * `descriptionHash`, `requires: "lastStrike"` (#2368's seam) with `lastStrike { limb, damaged }`: `damaged: true` additionally needs the recorded
- * Strike to have dealt damage (`strike.dealtDamage`, NAMED LIMIT: recordLastAction writes it as "the Strike hit", so a hit absorbed in full by
- * resistance still counts as damaging; #1688's known gap). The ability-specific data is one `followup` object (a kind plus its numbers).
+ * Strike to have dealt damage (`strike.dealtDamage`; #3058: recordLastAction writes the damage really dealt, measured from the target's hit points by
+ * strike-damage-dealt.mjs, so a hit absorbed in full by resistance or immunity does not count; temporary HP taking the damage does). The ability-specific data is one `followup` object (a kind plus its numbers).
  * Natbakh's Drain Dreams (#2793) is NOT here: the event-history table has run it since #1688 (data/npc-event-history-abilities.json), and a
  * second entry would offer it twice.
  *

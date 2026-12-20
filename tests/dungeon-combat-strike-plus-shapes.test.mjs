@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
-import { turnState } from "./helpers/feat-execution-fixture.mjs";
+import { turnState, lowerHpOnDamage } from "./helpers/feat-execution-fixture.mjs";
 import { ability, strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
 import { T } from "./helpers/strike-plus-texts.mjs";
 
@@ -17,7 +17,7 @@ describe("lastActionFollowUp executor (Spreading Flames)", () => {
   function board({ weaponTypes = ["fire"], outcomes = ["success"] } = {}) {
     const claw = strike("claw", { damageTypes: weaponTypes, outcomes });
     const item = ability({ name: "Spreading Flames", description: T.spreadingFlames });
-    const pc = opponent("pc", 2, 1);
+    const pc = lowerHpOnDamage(opponent("pc", 2, 1)); // #3058: the follow-up needs a fire Strike that dealt damage
     const near = opponent("near", 2, 2);
     const far = opponent("far", 8, 1);
     const ally = opponent("ally", 3, 1, { disposition: -1 });

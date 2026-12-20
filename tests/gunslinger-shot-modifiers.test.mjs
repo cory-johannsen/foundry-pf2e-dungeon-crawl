@@ -17,7 +17,7 @@ import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunsling
 import { findGunslingerFeat, firearmFacts, headshotMemoryFromFlag, headshotMemoryToFlag, twinShotPair } from "../scripts/firearm-state.mjs";
 import { readActorImmunity } from "../scripts/npc-ability-immunity-record.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
-import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
+import { makeCombatant, lowerHpOnDamage } from "./helpers/feat-execution-fixture.mjs";
 import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, turnState } from "./helpers/firearm-fixture.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
@@ -129,6 +129,7 @@ export function setup({
     foe.actor.saves = { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: ["criticalFailure", "failure", "success", "criticalSuccess"].indexOf(save) })) } };
     foe.actor.update = vi.fn(async (changes) => { if ("system.attributes.hp.value" in changes) foe.actor.system.attributes.hp.value = changes["system.attributes.hp.value"]; });
     foe.toggleDefeated = vi.fn(async () => { foe.isDefeated = true; });
+    lowerHpOnDamage(foe); // #3058: Headshot's memory needs a Strike that damaged the foe, so the hit really lowers its HP
     foe.actor.traits = new Set(foe.actor.traits ?? []);
   }
   actor.getFlag = vi.fn((_m, k) => flags[k]);
@@ -534,6 +535,15 @@ describe("Headshot: the memory the funnel writes (#1879)", () => {
     expect(s.rolled).toHaveLength(1);
     expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { [s.entry.weaponSlug]: 1000 } });
     expect(s.entries().map((e) => e.gunslingerKind).sort()).toEqual(["headshot", "snipersAim"]); // now it is offered
+  });
+  it("#3058: a hit fully absorbed by resistance deals no damage, so nothing is remembered and Headshot is not offered", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "snipers-aim", extraFeats: [shotItem("headshot")], weapon: liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 2 }), outcome: "success" });
+    for (const c of s.combat.turns ?? []) if (c.id === "orc") c.actor.applyDamage = vi.fn(async () => {}); // resistance takes all of it
+    await applyAgentDecision(s.combat, "gs", `feat:${s.entry.itemId}:${s.entry.targetId}:${s.entry.slug}`);
+    expect(s.rolled).toHaveLength(1);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({});
+    expect(s.entries().map((e) => e.gunslingerKind)).toEqual(["snipersAim"]);
   });
 });
 

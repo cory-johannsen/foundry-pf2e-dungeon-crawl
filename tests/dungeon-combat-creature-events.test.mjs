@@ -6,7 +6,7 @@ import {
   __test__npcSelfRequirementHolds as holds,
 } from "../scripts/dungeon-combat.mjs";
 import { getCreatureLog, setCreatureLog, appendEvent, emptyLog, snapshotHeld } from "../scripts/creature-events.mjs";
-import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, G, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
+import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, lowerHpOnDamage, G, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
 // #1688: the creature event log is written from applyAgentDecision's one funnel, snapshots held-creature HP
 // at turn end, rolls over at the creature's next turn, and clears at combat end; the evaluator reads it.
@@ -65,7 +65,8 @@ describe("the funnel writes one event per executed candidate (#1688)", () => {
     claw.variants[0].roll = vi.fn(async () => {
       globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "success" } } }, rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 12, active: true }] }] }] });
     });
-    const foe = foeAt("foe", 1);
+    claw.damage = vi.fn(async () => ({ total: 7, alter: async () => ({ total: 14 }) })); // #3058: the hit really damages (the fixture's applyDamage lowers HP)
+    const foe = lowerHpOnDamage(foeAt("foe", 1));
     const { combat } = setup({ strikes: [claw], opponents: [foe] });
     await applyAgentDecision(combat, "npc", "strike:claw:foe", "r");
     expect(logOf(combat).current).toEqual([

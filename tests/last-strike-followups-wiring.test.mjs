@@ -37,6 +37,10 @@ function pcAt(id, gx, gy, { traits = ["human", "humanoid"], saveOutcome = "failu
   c.actor.traits = new Set(traits);
   c.actor.attributes.immunities = immuneBleed ? [{ type: "bleed", exceptions: [] }] : [];
   c.actor.applyDamage = vi.fn(async ({ damage }) => {
+    if (!/persistent|bleed/.test(String(damage.formula))) { // #3058: the Strike's own damage comes off HP, as the system's applyDamage does (the Blood Draw bleed below is the rider's)
+      c.actor.system.attributes.hp.value -= Number(damage.total ?? damage) || 0;
+      return;
+    }
     if (immuneBleed) return;
     if (/persistent|bleed/.test(String(damage.formula))) c.actor.conditions.push({ slug: "persistent-damage", system: { persistent: { damageType: "bleed" } } });
   });
