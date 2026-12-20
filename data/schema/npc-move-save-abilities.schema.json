@@ -88,6 +88,12 @@
           "additionalProperties": false,
           "properties": { "limb": { "type": "string", "pattern": "^[a-z-]+$" } }
         },
+        "endStrike": {
+          "type": "object",
+          "required": ["limb"],
+          "additionalProperties": false,
+          "properties": { "limb": { "type": "string", "pattern": "^[a-z-]+$" } }
+        },
         "trample": {
           "type": "object",
           "required": ["maxSize", "limb", "mode"],

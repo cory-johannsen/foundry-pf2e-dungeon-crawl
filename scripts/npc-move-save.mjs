@@ -59,7 +59,7 @@ function moveProblems(m) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "trample", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "endStrike", "trample", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture"], "entry", p);
   if (!/^move-save\|[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be move-save|<ability>|<creature>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -89,6 +89,11 @@ function entryProblems(e) {
     if (!isObj(e.strikeDamage) || !SLUG.test(String(e.strikeDamage.limb))) p.push("strikeDamage must be { limb }");
     else noExtra(e.strikeDamage, ["limb"], "strikeDamage", p);
     if (e.set !== "path") p.push("strikeDamage is only for a path entry");
+  }
+  // #2809: an OPTIONAL Strike at the end of the movement ("the kongamato can make a beak Strike"): a string limb slug only.
+  if (e.endStrike !== undefined) {
+    if (!isObj(e.endStrike) || typeof e.endStrike.limb !== "string" || !SLUG.test(e.endStrike.limb)) p.push("endStrike must be { limb } (a slug)");
+    else noExtra(e.endStrike, ["limb"], "endStrike", p);
   }
   if (e.set === "trample") {
     const t = e.trample;
@@ -196,7 +201,7 @@ export function moveSaveDescriptor(combatant, item) {
     ...base,
     plan: {
       kind: "move", modes: [...m.modes], speedFactor: m.speedFactor, repeat: m.repeat, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: m.straightLine,
-      elevationNote: null, strike: null, jump: false, suppressReactions: m.suppressReactions,
+      elevationNote: null, strike: entry.endStrike ? { limbs: [entry.endStrike.limb], timing: "end", optional: true } : null, jump: false, suppressReactions: m.suppressReactions, // #2809: the optional end Strike
       charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
       strikeDamageBonus: null, passThroughEnemies: false, passThroughMaxSize: m.passThroughMaxSize ?? null, moveSave: { entry },
     },

@@ -54,10 +54,10 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 **Files:** Modify `scripts/npc-move-save.mjs` (validator `endStrike`, `moveSaveDescriptor`), `data/npc-move-save-abilities.json` (the two Wailing Dive rows gain `endStrike`, their GM note removed). Test: `tests/npc-move-save-end-strike.test.mjs`; regression `tests/npc-move-save*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the three hashes (expect those above; a mismatch stops the task), a live Kongamato's beak Strike slug and both move descriptors; paste on #2809.
-- [ ] **Step 2: Write the failing tests:** both rows validate with `endStrike`; a non-slug is rejected; the descriptor carries `strike { limbs: ["beak"], timing: "end", optional: true }`; the other move-save rows still carry `strike: null`; a changed text drops the row. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-save-end-strike.test.mjs tests/npc-move-save*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2809: Wailing Dive's optional beak Strike in the descriptor`).
+- [x] **Step 1 (live gate, read-only):** print the three hashes (expect those above; a mismatch stops the task), a live Kongamato's beak Strike slug and both move descriptors; paste on #2809.
+- [x] **Step 2: Write the failing tests:** both rows validate with `endStrike`; a non-slug is rejected; the descriptor carries `strike { limbs: ["beak"], timing: "end", optional: true }`; the other move-save rows still carry `strike: null`; a changed text drops the row. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/npc-move-save-end-strike.test.mjs tests/npc-move-save*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2809: Wailing Dive's optional beak Strike in the descriptor`).
 
 ### Task 2: Planning and execution
 
