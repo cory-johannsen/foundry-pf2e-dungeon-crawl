@@ -30,6 +30,7 @@ import { getSaveOverridesTable } from "./npc-save-overrides-table.mjs";
 import { getDiveTable, loadDiveTable } from "./npc-powerful-dive.mjs";
 import { blindheimEntryFor, getBlindheimTable, loadBlindheimTable } from "./blindheim-light.mjs";
 import { ongoingOffered, getOngoingTable, loadOngoingTable } from "./npc-ongoing-effects.mjs";
+import { soundMimicryEntryFor, getSoundMimicryTable, loadSoundMimicryTable } from "./sound-mimicry.mjs"; // #2765
 import { endedByEntryFor, getEndedByTable, loadEndedByTable } from "./npc-ended-by.mjs";
 import { isLightOfAvariceAction } from "./light-of-avarice.mjs";
 import { descriptionHash, matchProseEntry, loadProseAbilityTable } from "./npc-prose-table.mjs";
@@ -111,6 +112,7 @@ function tableMissReasons(item) {
 function ownOfferSkip(item) {
   if (blindheimEntryFor(item, getBlindheimTable())) return "the Blindheim's Spotlight is the reviewed light switch (#2271)";
   if (ongoingOffered(item, getOngoingTable())) return "a reviewed ongoing-effect text has its own offer (#2381)";
+  if (soundMimicryEntryFor(item, getSoundMimicryTable())) return "Luring Cry is the reviewed offer (#2765)";
   if (endedByEntryFor(item, getEndedByTable())) return "a reviewed ended-by text has its own offer (#2382)";
   if (isLightOfAvariceAction(item)) return "Light of Avarice is the reviewed prose entry (#2353)";
   return null;
@@ -313,7 +315,7 @@ export async function explainCombatantAbilityGates(combat, combatant, { actionsR
 }
 
 async function loadTables() {
-  for (const load of [loadBlindheimTable, loadOngoingTable, loadEndedByTable, loadFireTable, loadMoveSaveTable, loadDiveTable, loadTimedTable]) {
+  for (const load of [loadBlindheimTable, loadOngoingTable, loadSoundMimicryTable, loadEndedByTable, loadFireTable, loadMoveSaveTable, loadDiveTable, loadTimedTable]) {
     try {
       await load();
     } catch {

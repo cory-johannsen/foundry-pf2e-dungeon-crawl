@@ -103,6 +103,24 @@ export async function runTurnStartSaves(combat, combatant, deps) {
       console.error(`${MODULE_ID} | #2381: ${due.record.sourceAbility}'s repeat save for ${nameOf(actor)} failed:`, err?.message ?? err);
     }
   }
+  await whisperAttackTargets(combat, combatant, deps, now);
+}
+
+/** #2765: a player character's turn under False Foe is a GM whisper (the module does not play its turn): who it must reach and attack. */
+async function whisperAttackTargets(combat, combatant, deps, now) {
+  if (deps.isAgentControlled?.(combatant) === true) return;
+  for (const { record } of recordsOf(combatant.actor)) {
+    if (deps.entryByKey?.(record.key)?.compulsion?.kind !== "attackTarget") continue;
+    if (typeof record.expiresAt === "number" && now > record.expiresAt) continue;
+    const chosen = list(combat?.combatants).find((c) => c?.id === record.chosenId);
+    if (!chosen || chosen.isDefeated) continue;
+    try {
+      const foe = esc(chosen.name ?? chosen.actor?.name ?? "the chosen creature");
+      await deps.whisper?.(`<p>${esc(nameOf(combatant.actor))} believes ${foe} is its mortal foe: it must spend all its actions to reach and attack ${foe} (${esc(record.sourceAbility)}).</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2765: whispering ${record.sourceAbility} for ${nameOf(combatant.actor)} failed:`, err?.message ?? err);
+    }
+  }
 }
 
 /** World time has moved to `now`: every stacking value steps down, and a player character's due save is whispered to the GM. */
@@ -153,7 +171,15 @@ export async function onConditionGained(actor, slug, deps) {
   }
 }
 
-/** Registers the four hooks (called once from module.mjs). `deps()` builds the deps bag (it may be async); only the active GM's client acts, once. */
+/** The combat `actor` fights in (its own combatant's, else the first combat listing it), or null. */
+function combatOfActor(actor) {
+  const own = actor?.combatant?.combat;
+  if (own) return own;
+  const all = globalThis.game?.combats;
+  return list(all?.contents ?? all).find((c) => list(c?.combatants).some((cc) => cc?.actor === actor)) ?? null;
+}
+
+/** Registers the five hooks (called once from module.mjs). `deps()` builds the deps bag (it may be async); only the active GM's client acts, once. */
 export function registerOngoingHooks(Hooks, { isActiveGM, deps }) {
   Hooks.on("updateWorldTime", async (worldTime) => {
     if (!isActiveGM()) return;
@@ -166,6 +192,13 @@ export function registerOngoingHooks(Hooks, { isActiveGM, deps }) {
   Hooks.on("pf2e.endTurn", async (combatant, combat) => {
     if (!isActiveGM()) return;
     await runTurnEnd(combat ?? combatant?.combat, combatant?.id, await deps());
+  });
+  // #2765: the creature took damage (pf2e's applyDamage writes the HP update with `damageTaken` > 0, temp HP included; healing is negative)
+  Hooks.on("updateActor", async (actor, _changes, options) => {
+    if (!(options?.damageTaken > 0) || !isActiveGM()) return;
+    const combat = combatOfActor(actor);
+    const victim = list(combat?.combatants).find((c) => c?.actor === actor);
+    if (victim) await onDamaged(combat, victim, await deps());
   });
   Hooks.on("createItem", async (item) => {
     if (!isActiveGM() || item?.type !== "condition") return;
@@ -216,8 +249,8 @@ export async function onAttacked(combat, victim, attackerId, deps) {
   if (!actor || attackerId == null) return;
   for (const { effect, record } of recordsOf(actor)) {
     if (record.sourceCombatantId !== attackerId) continue;
-    const rule = deps.entryByKey?.(record.key)?.attacked;
-    if (!rule || rule.by === "anyone") continue; // #2764: an "anyone" rule is read by onAttackedByAnyone
+    const rule = deps.entryByKey?.(record.key)?.attacked ?? record.attacked; // #2765: a record may carry its own rule (Luring Cry)
+    if (!rule || rule.by === "anyone" || rule.trigger === "damage") continue; // #2764: an "anyone" rule is read by onAttackedByAnyone; #2765: a damage rule (Compel Condemned) is `onDamaged`'s
     try {
       const mode = record.outcome === "criticalFailure" ? rule.criticalFailure : rule.failure;
       if (mode === "free") {
@@ -258,6 +291,30 @@ export async function onAttackedByAnyone(combat, victim, attackerId, deps) {
   }
 }
 
+/**
+ * #2765: `victim` (a combatant) took damage (an `updateActor` whose options carry a positive `damageTaken`): for each record it carries whose entry's
+ * `attacked` rule is triggered by damage (Compel Condemned), a failure is ended now with the entry's `immuneOnFree` seconds of immunity to the ability,
+ * and a critical failure keeps it (`keep`). Damage from anyone counts. deps: { entryByKey, post, worldTime, setImmunity(combat, itemId, targetId, until) }.
+ */
+export async function onDamaged(combat, victim, deps) {
+  const actor = victim?.actor;
+  if (!actor) return;
+  for (const { effect, record } of recordsOf(actor)) {
+    const entry = deps.entryByKey?.(record.key);
+    const rule = entry?.attacked;
+    if (rule?.trigger !== "damage") continue;
+    try {
+      const mode = record.outcome === "criticalFailure" ? rule.criticalFailure : rule.failure;
+      if (mode !== "free") continue;
+      await dropExpiry(combat, victim.id, record.sourceAbility);
+      await endOngoing(actor, effect, record, "the creature took damage", deps);
+      if (rule.immuneOnFree && record.itemId) await deps.setImmunity?.(combat, record.itemId, victim.id, (deps.worldTime?.() ?? 0) + rule.immuneOnFree);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2765: ${record.sourceAbility}'s damage rule for ${nameOf(actor)} failed:`, err?.message ?? err);
+    }
+  }
+}
+
 /** The new save a `turnEndSave` record allows at the end of its carrier's own turn (#2764); a success ends it and grants the immunity. */
 async function resolveTurnEndSave(combat, carrier, { effect, record }, deps) {
   const name = nameOf(carrier.actor);
@@ -275,7 +332,8 @@ async function resolveTurnEndSave(combat, carrier, { effect, record }, deps) {
   }
 }
 
-/** The end of combatant `endedId`'s turn: every record marked to end then (`freeAtEndOf`) is ended, and its own turn-end saves are rolled. */
+/** The end of combatant `endedId`'s turn: every record marked to end then (`freeAtEndOf`) is ended, and the ended combatant's own records that allow a
+ * save at the end of each of its turns (`endTurnSave`, False Foe's critical success) get it. */
 export async function runTurnEnd(combat, endedId, deps) {
   if (endedId == null) return;
   const carrier = list(combat?.combatants).find((c) => c?.id === endedId);
@@ -291,11 +349,41 @@ export async function runTurnEnd(combat, endedId, deps) {
       if (record.freeAtEndOf !== endedId) continue;
       try {
         await dropExpiry(combat, victim.id, record.sourceAbility);
-        await endOngoing(victim.actor, effect, record, "freed when it was attacked", deps);
+        await endOngoing(victim.actor, effect, record, victim.id === endedId ? "its first turn ended" : "freed when it was attacked", deps); // #2765: False Foe's success frees its own carrier
       } catch (err) {
         console.error(`${MODULE_ID} | #2381: ending ${record.sourceAbility} for ${nameOf(victim.actor)} failed:`, err?.message ?? err);
       }
     }
+  }
+  const ended = list(combat?.combatants).find((c) => c?.id === endedId);
+  if (!ended?.actor) return;
+  const now = deps.worldTime?.() ?? 0;
+  for (const { effect, record } of recordsOf(ended.actor)) {
+    if (!record.endTurnSave || (typeof record.expiresAt === "number" && now > record.expiresAt)) continue;
+    try {
+      await resolveEndTurnSave(combat, ended, { effect, record }, deps);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2765: ${record.sourceAbility}'s end-of-turn save for ${nameOf(ended.actor)} failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** #2765: the Will save at the end of the carrier's turn that may end the record early (False Foe, critical success). A creature the module plays rolls
+ * it; a player character gets a GM whisper and the record stays. */
+async function resolveEndTurnSave(combat, ended, { effect, record }, deps) {
+  const actor = ended.actor;
+  const name = nameOf(actor);
+  if (deps.isAgentControlled?.(ended) !== true) {
+    await deps.whisper?.(`<p>${esc(name)} may attempt a Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (at the end of each of its turns).</p>`);
+    return;
+  }
+  const outcome = await deps.rollSave(ended, { save: record.save.stat, dc: record.save.dc, traits: record.traits ?? [] });
+  if (outcome === "success" || outcome === "criticalSuccess") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalSuccess" ? "critically succeeds" : "succeeds"} the Will DC ${record.save.dc} save at the end of its turn.</p>`);
+    await dropExpiry(combat, ended.id, record.sourceAbility);
+    await endOngoing(actor, effect, record, "a Will save passed", deps);
+  } else if (outcome === "failure" || outcome === "criticalFailure") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the Will DC ${record.save.dc} save at the end of its turn: ${esc(record.sourceAbility)} stays.</p>`);
   }
 }
 

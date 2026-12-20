@@ -349,6 +349,19 @@ export function compelledCandidates(candidates, combatant, deps) {
   const compelled = deps.compulsion;
   if (!compelled || !deps.isAgentControlled(combatant)) return candidates;
   const endTurn = candidates.filter((c) => c.type === "endTurn");
+  // #2765: False Foe ("spending all its actions to reach and attack that creature"): the Strike against the chosen creature (the first Strike
+  // candidate that targets it), else a Stride toward it, else the turn ends with a GM line. It never offers ending the turn while it can do one.
+  if (compelled.compulsion?.kind === "attackTarget") {
+    const foeId = compelled.targetCombatantId;
+    const strike = candidates.find((c) => c.type === "strike" && c.targetId === foeId);
+    const approach = candidates.find((c) => c.type === "stride" && c.posture === "approach" && c.targetId === foeId);
+    const pick = strike ?? approach;
+    if (!pick) {
+      deps.report?.(`${combatant.name ?? "The creature"} is compelled by ${compelled.abilityName} to attack its chosen foe but can't reach it; it takes no action.`);
+      return endTurn;
+    }
+    return [{ ...pick, summary: `Compelled by ${compelled.abilityName}: ${pick.summary ?? (strike ? "attack the chosen creature" : "move toward the chosen creature")}` }];
+  }
   if (deps.isAdjacent(combatant, compelled.sourceCombatantId)) return endTurn;
   const stride = candidates.find((c) => c.type === "stride" && c.posture === "approach" && c.targetId === compelled.sourceCombatantId);
   if (!stride) {

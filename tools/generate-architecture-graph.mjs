@@ -255,6 +255,8 @@ const GROUPS = [
         "scripts/npc-ended-by-execute.mjs", // #2382
         "scripts/ended-by-gm-card.mjs", // #2382
         "scripts/ongoing-schedule.mjs", // #2381
+        "scripts/sound-mimicry.mjs", // #2765
+        "scripts/false-foe.mjs", // #2765
         "scripts/npc-area-degree.mjs", // #2846
         "scripts/npc-area-degree-execute.mjs", // #2846
         "scripts/change-characters-logic.mjs", // #2130

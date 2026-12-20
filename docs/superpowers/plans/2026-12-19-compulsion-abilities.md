@@ -53,10 +53,10 @@ Type branches: success versus failure versus critical failure; damage ending a f
 
 **Files:** Modify `data/npc-ongoing-effects.json` (two entries), `scripts/npc-ongoing-effects.mjs` (`immuneOnFree` field and its fence), `scripts/npc-ongoing-execute.mjs` (apply `immuneOnFree` when damage frees the record). Test: `tests/compel-condemned.test.mjs`; regression `tests/npc-ongoing*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print both hashes (expect those above; a mismatch stops the task) and how a reuse extends Beckoning Call's records; paste on #2765.
-- [ ] **Step 2: Write the failing tests:** Review Focus line one; the rest from the spec's testing section (an adjacent creature stays still; a success grants immunity). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/compel-condemned.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2765: Compel Condemned`).
+- [x] **Step 1 (live gate, read-only):** print both hashes (expect those above; a mismatch stops the task) and how a reuse extends Beckoning Call's records; paste on #2765.
+- [x] **Step 2: Write the failing tests:** Review Focus line one; the rest from the spec's testing section (an adjacent creature stays still; a success grants immunity). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/compel-condemned.test.mjs tests/npc-ongoing*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2765: Compel Condemned`).
 
 ### Task 2: Sound Mimicry and Luring Cry
 
@@ -64,10 +64,10 @@ Type branches: success versus failure versus critical failure; damage ending a f
 
 **Interfaces:** `executeSoundMimicry(combat, combatant, candidate, deps) -> Promise<{ performed, text, tone, gmNote? }>`; `luringCryEntries(combat, combatant, item, deps) -> entry[] | null` (null: not a reviewed Luring Cry; `[]`: not offered now); never throw.
 
-- [ ] **Step 1 (live gate, read-only):** print the hashes (expect `06cd0482cf442b`, `0bcd110decda4a`, `0b28bb28b9348c`), a live creature's Will DC path and a deafened-state reader, and how the event log answers `lastActionWas`; paste on #2765.
-- [ ] **Step 2: Write the failing tests:** deceived listeners recorded, an unbeaten DC not; the +4 toggle; Luring Cry offered only straight after a deceiving Sound Mimicry (the record ends with the caster's next action); only deceived creatures roll; the -2 toggle; failure applies Fascinated, Off-Guard and the compulsion; success grants 24-hour immunity; an attack ends the Fascinated of the attacked creature only; Graul has no Luring Cry; changed text drops its row. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/sound-mimicry.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2765: Sound Mimicry and Luring Cry`).
+- [x] **Step 1 (live gate, read-only):** print the hashes (expect `06cd0482cf442b`, `0bcd110decda4a`, `0b28bb28b9348c`), a live creature's Will DC path and a deafened-state reader, and how the event log answers `lastActionWas`; paste on #2765.
+- [x] **Step 2: Write the failing tests:** deceived listeners recorded, an unbeaten DC not; the +4 toggle; Luring Cry offered only straight after a deceiving Sound Mimicry (the record ends with the caster's next action); only deceived creatures roll; the -2 toggle; failure applies Fascinated, Off-Guard and the compulsion; success grants 24-hour immunity; an attack ends the Fascinated of the attacked creature only; Graul has no Luring Cry; changed text drops its row. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/sound-mimicry.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2765: Sound Mimicry and Luring Cry`).
 
 ### Task 3: False Foe
 
@@ -75,19 +75,19 @@ Type branches: success versus failure versus critical failure; damage ending a f
 
 **Interfaces:** `chooseFoe(combat, target, japalisura) -> combatantId | null` (the target's nearest enemy that is not the Japalisura, tie by lowest HP); `executeFalseFoe(...)` as above.
 
-- [ ] **Step 1 (live gate, read-only):** print the hash (expect `1fe4c1b7c151ab`), whether a repeat end-of-turn save and a first-turn end are already expressible in the ongoing record (`repeat`, `recordSeconds`), and how a Strike candidate carries its `targetId`; paste on #2765.
-- [ ] **Step 2: Write the failing tests:** critical success: 1-minute record naming the chosen creature, end-of-turn Will DC 32 save ends on a success; success: ends at the end of the first turn; failure: 1-day immunity; critical failure: nothing; once-per-round frequency; the seam moves toward and attacks the chosen creature, ends the turn with no route; a player's turn is a GM whisper; changed text drops the entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/false-foe.test.mjs tests/sustained-effects*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2765: False Foe`).
+- [x] **Step 1 (live gate, read-only):** print the hash (expect `1fe4c1b7c151ab`), whether a repeat end-of-turn save and a first-turn end are already expressible in the ongoing record (`repeat`, `recordSeconds`), and how a Strike candidate carries its `targetId`; paste on #2765.
+- [x] **Step 2: Write the failing tests:** critical success: 1-minute record naming the chosen creature, end-of-turn Will DC 32 save ends on a success; success: ends at the end of the first turn; failure: 1-day immunity; critical failure: nothing; once-per-round frequency; the seam moves toward and attacks the chosen creature, ends the turn with no route; a player's turn is a GM whisper; changed text drops the entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/false-foe.test.mjs tests/sustained-effects*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2765: False Foe`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/compulsion-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a table, imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Catrina compels a PC (movement, extension on reuse, damage frees it with immunity); a Leucrotta Sound Mimicry then Luring Cry on deceived PCs; a Japalisura False Foe sends a creature at another. Note results on the ticket. **Step 7: Commit** (`#2765: wire the compulsion abilities`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a table, imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Catrina compels a PC (movement, extension on reuse, damage frees it with immunity); a Leucrotta Sound Mimicry then Luring Cry on deceived PCs; a Japalisura False Foe sends a creature at another. Note results on the ticket. **Step 7: Commit** (`#2765: wire the compulsion abilities`).
 
 ---
 

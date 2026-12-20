@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "note": "#2765: the reviewed Sound Mimicry texts (the Leucrotta's and Graul's: different texts) and the Leucrotta's Luring Cry, which only a Sound Mimicry that deceived someone feeds (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it.",
+  "entries": [
+    {
+      "key": "mimicry|sound-mimicry|leucrotta-06cd",
+      "name": "Sound Mimicry",
+      "descriptionHash": "06cd0482cf442b",
+      "kind": "soundMimicry",
+      "cost": 1,
+      "listenerBonusToggle": true,
+      "followUp": "Luring Cry",
+      "rangeFeet": 60,
+      "save": null,
+      "immuneSeconds": null,
+      "recordSeconds": null,
+      "nameDcBonus": null,
+      "gmNotes": [
+        "Sound Mimicry: the leucrotta cannot duplicate voice-based abilities or spells (it can mimic the sound of verbal spellcasting) and cannot imitate speech in languages it does not know; the +4 for having listened to the imitated creature for 10 minutes in the last 24 hours is the flag soundMimicryListened on the leucrotta's actor (default off)."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Leucrotta (Bestiary 2): 1 action, no traits; one Deception check against each listener's Will DC (a listener whose DC is beaten is deceived), +4 when it has listened to the creature it imitates for 10 minutes in the last 24 hours (a GM toggle: the module does not track listening). The deceived listeners feed Luring Cry only.",
+      "fixture": {
+        "name": "Sound Mimicry",
+        "cost": 1,
+        "descriptionHash": "06cd0482cf442b"
+      }
+    },
+    {
+      "key": "mimicry|sound-mimicry|graul-0bcd",
+      "name": "Sound Mimicry",
+      "descriptionHash": "0bcd110decda4a",
+      "kind": "soundMimicry",
+      "cost": 1,
+      "listenerBonusToggle": false,
+      "followUp": null,
+      "rangeFeet": 60,
+      "save": null,
+      "immuneSeconds": null,
+      "recordSeconds": null,
+      "nameDcBonus": null,
+      "gmNotes": [
+        "Sound Mimicry: the graul imitates sounds and speech against a listener's Will DC; it cannot duplicate voice-based abilities or spells. Nothing in combat consumes it, so the module recognizes the text but offers no action for it."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Graul (Lost Omens: Highhelm): 1 action; a different text from the Leucrotta's (no +4, no Luring Cry). Reviewed so the text is pinned, but it has no combat effect to model: the deception has no listed result.",
+      "fixture": {
+        "name": "Sound Mimicry",
+        "cost": 1,
+        "descriptionHash": "0bcd110decda4a"
+      }
+    },
+    {
+      "key": "mimicry|luring-cry|leucrotta-0b28",
+      "name": "Luring Cry",
+      "descriptionHash": "0b28bb28b9348c",
+      "kind": "luringCry",
+      "cost": 2,
+      "listenerBonusToggle": false,
+      "followUp": null,
+      "rangeFeet": 60,
+      "save": {
+        "stat": "will",
+        "dc": 19
+      },
+      "immuneSeconds": 86400,
+      "recordSeconds": 6,
+      "nameDcBonus": 2,
+      "gmNotes": [
+        "Luring Cry: only creatures deceived by the Sound Mimicry that came straight before it roll; a failure is Fascinated and Off-Guard and must move toward the leucrotta's voice on its turn; if the leucrotta attacks a creature, its fascination ends (only that creature's); a success is immune to Luring Cry for 24 hours; the -2 circumstance penalty when the leucrotta speaks the creature's name is the flag luringCrySpeaksNames on the leucrotta's actor (default off), applied as a DC 2 higher. The text states no duration: the module ends the compulsion after 1 round (as every group C compulsion), a reuse needs a new Sound Mimicry."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Leucrotta (Bestiary 2): 2 actions, traits aura, incapacitation, linguistic, mental, primal; 60-foot emanation; requirement: its last action was Sound Mimicry; each creature in it that was deceived by Sound Mimicry saves Will DC 19 or is Fascinated and Off-Guard and compelled to move toward its voice on its turn; success: immune for 24 hours. The text lists no critical results: a critical failure is a failure, a critical success a success. OWNER-REVIEW: the text states no duration; 1 round.",
+      "fixture": {
+        "name": "Luring Cry",
+        "cost": 2,
+        "descriptionHash": "0b28bb28b9348c"
+      }
+    }
+  ]
+}

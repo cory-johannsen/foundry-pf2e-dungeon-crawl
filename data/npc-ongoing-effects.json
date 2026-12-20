@@ -1587,6 +1587,229 @@
         "cost": 2,
         "descriptionHash": "13f7f18b004054"
       }
+    },
+    {
+      "key": "ongoing|compel-condemned|catrina-120c",
+      "name": "Compel Condemned",
+      "descriptionHash": "120c8d48220a4d",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 22
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "excludeTraits": [],
+      "excludeNames": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false,
+        "laterRoundsOnly": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "free",
+        "criticalFailure": "keep",
+        "trigger": "damage",
+        "immuneOnFree": 86400
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Compel Condemned: a failing creature must spend each of its actions moving closer to the catrina as quickly as it can while avoiding obvious dangers, and stays still and does not act when adjacent; any damage ends it and gives 24 hours of immunity (a critical failure is not ended by damage); a use on a later round extends it by 1 round for every affected creature."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Catrina item (Monster Core 2): 1 action, traits divine, incapacitation, mental; telepathic, one creature within 30 feet, Will DC 22: a success is unaffected and immune for 24 hours; a failure or critical failure moves closer for 1 round (the compulsion seam; no condition is granted, the text grants none), a reuse on a later round extends every affected creature by 1 round, any damage ends a failure with 24 hours of immunity, a critical failure is not ended by damage. The critical success has no listed text and is read as a success.",
+      "fixture": {
+        "name": "Compel Condemned",
+        "cost": 1,
+        "descriptionHash": "120c8d48220a4d"
+      }
+    },
+    {
+      "key": "ongoing|compel-condemned|yianyin-1a31",
+      "name": "Compel Condemned",
+      "descriptionHash": "1a31bf9ec8fc4d",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 25
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 30
+      },
+      "frequency": null,
+      "rechargeFormula": null,
+      "excludeTraits": [],
+      "excludeNames": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 6
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": {
+        "rounds": 1,
+        "resave": false,
+        "laterRoundsOnly": true
+      },
+      "compulsion": {
+        "kind": "moveToward"
+      },
+      "attacked": {
+        "failure": "free",
+        "criticalFailure": "keep",
+        "trigger": "damage",
+        "immuneOnFree": 86400
+      },
+      "curse": null,
+      "effectUuid": null,
+      "gmNotes": [
+        "Compel Condemned: a failing creature must spend each of its actions moving closer to Yianyin as quickly as it can while avoiding obvious dangers, and stays still and does not act when adjacent; any damage ends it and gives 24 hours of immunity (a critical failure is not ended by damage); a use on a later round extends it by 1 round for every affected creature."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Yianyin item (Malevolence bestiary): 1 action, traits divine, incapacitation, mental; telepathic, one creature within 30 feet, Will DC 25: a success is unaffected and immune for 24 hours; a failure or critical failure moves closer for 1 round (the compulsion seam; no condition is granted, the text grants none), a reuse on a later round extends every affected creature by 1 round, any damage ends a failure with 24 hours of immunity, a critical failure is not ended by damage. The critical success has no listed text and is read as a success.",
+      "fixture": {
+        "name": "Compel Condemned",
+        "cost": 1,
+        "descriptionHash": "1a31bf9ec8fc4d"
+      }
+    },
+    {
+      "key": "ongoing|false-foe|japalisura-1fe4",
+      "name": "False Foe",
+      "descriptionHash": "1fe4c1b7c151ab",
+      "group": "C",
+      "cost": 1,
+      "save": {
+        "stat": "will",
+        "dc": 32
+      },
+      "shape": {
+        "type": "single",
+        "rangeFeet": 5
+      },
+      "frequency": {
+        "max": 1,
+        "per": "round"
+      },
+      "rechargeFormula": null,
+      "excludeTraits": [],
+      "excludeNames": [],
+      "degrees": {
+        "criticalSuccess": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 60
+        },
+        "success": {
+          "none": false,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null,
+          "recordSeconds": 12
+        },
+        "failure": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 86400
+        },
+        "criticalFailure": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "repeat": null,
+      "stack": null,
+      "dyingRaise": null,
+      "extend": null,
+      "compulsion": {
+        "kind": "attackTarget"
+      },
+      "attacked": null,
+      "curse": null,
+      "effectUuid": null,
+      "check": {
+        "skill": "deception",
+        "against": "perception"
+      },
+      "gmNotes": [
+        "False Foe: the target believes a creature of the japalisura's choice is its mortal foe and spends all its actions to reach and attack that creature (the module picks the target's nearest enemy that is not the japalisura, the lower Hit Points on a tie); a critical success lasts 1 minute with a Will DC 32 save at the end of each of the target's turns to end it early, a success ends at the end of the target's first turn without a save; a failure gives 1 day of immunity; a critical failure has no listed effect and applies nothing."
+      ],
+      "reviewer": "#2765 worker, read against the real pf2e 8.7.2 Japalisura item (Bestiary 3): 1 action, traits divine, incapacitation, mental; frequency once per round; a Deception check against one adjacent creature's Perception DC (not a Will save: `check`, so the generic Will-save executor leaves it to false-foe.mjs). Critical success: 1 minute, Will DC 32 at the end of each of its turns to end it early; success: ends at the end of its first turn (recordSeconds 12 is only the ceiling, the end-of-turn rule ends it); failure: immune to False Foe for 1 day; a critical failure lists no effect and applies none. The chosen creature is the module's pick (an owner-review point).",
+      "fixture": {
+        "name": "False Foe",
+        "cost": 1,
+        "descriptionHash": "1fe4c1b7c151ab"
+      }
     }
   ]
 }
