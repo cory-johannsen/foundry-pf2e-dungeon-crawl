@@ -23,7 +23,6 @@ export const LEFT_OUT = Object.freeze([
   // #1946: abilities whose target model the table cannot express; each has its own reason.
   { name: "Cleansing Earth", reason: "the terrain half of the text (the ground it cleanses) is not modelled, so only the creature half could be built and the text would be half covered; tracked as #3094, blocked on #2740" },
   { name: "Body Shield", reason: "the text makes two named creatures hold an adjacency judged once or kept up, and the table writes neither a one-time adjacency check nor a kept-up one; it applies to two named creatures only" },
-  { name: "Call Dancers", reason: "the 'dancing night parade' group the text affects cannot be identified: no trait, name or aura names its members, so the subject filter is unreadable" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

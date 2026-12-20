@@ -45,8 +45,8 @@ Fixtures carry a live troop actor (`_stats.compendiumSource`, HP) beside the com
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-slice.json` and `tests/fixtures/npc-ally-area-slice.json` (the real Call Dancers and Body Shield items)
 
-- [ ] **Step 1:** From `~/pf2e-data/packs/pf2e` read Laruhao's Call Dancers and the Thrall's Body Shield (action count, `descriptionHash`, linked effect), and the Dancing Night Parade actor (`_id`, name, `system.slug`, level 19 troop). Print a live copy's identity fields read-only (foundry-rest skill) and paste on #3142. If the text differs from the Global Constraints, stop and message the planner.
-- [ ] **Step 2: Commit** `test(#3142): the real Call Dancers and Body Shield items`.
+- [x] **Step 1:** From `~/pf2e-data/packs/pf2e` read Laruhao's Call Dancers and the Thrall's Body Shield (action count, `descriptionHash`, linked effect), and the Dancing Night Parade actor (`_id`, name, `system.slug`, level 19 troop). Print a live copy's identity fields read-only (foundry-rest skill) and paste on #3142. If the text differs from the Global Constraints, stop and message the planner.
+- [x] **Step 2: Commit** `test(#3142): the real Call Dancers and Body Shield items`.
 
 ### Task 2: Call Dancers
 
@@ -54,8 +54,8 @@ Fixtures carry a live troop actor (`_stats.compendiumSource`, HP) beside the com
 - Modify: `data/npc-ally-area-effects.json` (one entry modelled on Stoke the Fervent's `"scene"` range and a heal entry such as Healing Pulse's `heal` shape; `key` `ally-area|call-dancers`), `scripts/npc-ally-area-table.mjs` (remove nothing: Call Dancers is not in this file's `LEFT_OUT`; confirm with grep)
 - Test: `tests/npc-ally-area-table.test.mjs`, `tests/npc-ally-area-apply.test.mjs`, `tests/dungeon-combat-ally-area-filters.test.mjs`, `tests/npc-ally-area-name-only.test.mjs`
 
-- [ ] **Step 1: Write the failing tests:** the entry validates and matches Laruhao's real item by hash and action count; `nameOnlyMatchLists` does not flag it (pack id present); Review Focus cases with live- and compendium-shaped actors; a heal of 30 on a parade at 440/450 gives 450.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-apply.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-area-name-only.test.mjs`. **Step 3: Add the entry. Step 4: Run** those plus `tests/npc-ally-area-vocabulary.test.mjs tests/npc-ally-area-parse.test.mjs`, PASS. **Commit** `feat(#3142): Call Dancers`.
+- [x] **Step 1: Write the failing tests:** the entry validates and matches Laruhao's real item by hash and action count; `nameOnlyMatchLists` does not flag it (pack id present); Review Focus cases with live- and compendium-shaped actors; a heal of 30 on a parade at 440/450 gives 450.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-apply.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs tests/npc-ally-area-name-only.test.mjs`. **Step 3: Add the entry. Step 4: Run** those plus `tests/npc-ally-area-vocabulary.test.mjs tests/npc-ally-area-parse.test.mjs`, PASS. **Commit** `feat(#3142): Call Dancers`.
 
 ### Task 3: Body Shield, golden and gate
 

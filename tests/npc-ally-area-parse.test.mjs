@@ -73,7 +73,7 @@ describe("everything else keeps its regex result", () => {
   it("a changed text disables the entry: the regex result (here none or the changed text's own) applies", () => {
     setAllyAreaTable(entries);
     for (const f of slice.entries) {
-      const changed = withText(f, f.item.system.description.value.replace(/\+1|\+3|\+4|5d8|10 temporary|100 feet|60 feet|30 feet|10 feet|DC 33/, "+9"));
+      const changed = withText(f, f.item.system.description.value.replace(/\+1|\+3|\+4|5d8|10 temporary|100 feet|60 feet|30 feet|10 feet|DC 33|30\[healing\]/, "+9"));
       expect(changed.system.description.value, f.actors.join()).not.toBe(f.item.system.description.value);
       const viaTable = parseSelfAbility(changed);
       const viaRegex = without(() => parseSelfAbility(changed));
