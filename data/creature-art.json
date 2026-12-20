@@ -393,7 +393,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__nyktera",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "9SW7NWlTisAjNwAu",
     "name": "Nyktera",
     "level": -1,
@@ -673,7 +673,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__melixie",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "dkDbXG0boTkddHSG",
     "name": "Melixie",
     "level": 0,
@@ -1977,7 +1977,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__yzobu",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.lost-omens-bestiary",
     "docId": "H7PDLOIbDG9zt4H1",
     "name": "Yzobu",
     "level": 1,
@@ -2001,7 +2001,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__gathlain_wanderer",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "CSPuBqtPITQt43Md",
     "name": "Gathlain Wanderer",
     "level": 1,
@@ -2113,7 +2113,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__vexgit",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "BbIyNJDPkGKLK0Rt",
     "name": "Vexgit",
     "level": 1,
@@ -2873,7 +2873,7 @@
   },
   {
     "id": "shared__pathfinder_bestiary_2__nuglub",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "bpwaqRoO1wYo15T5",
     "name": "Nuglub",
     "level": 2,
@@ -4177,7 +4177,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__spriggan_bully",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "qdlP3qTZtjzZXpmQ",
     "name": "Spriggan Bully",
     "level": 3,
@@ -5761,7 +5761,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__lurker_in_light",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "73qJxJK8ES4Tbp2k",
     "name": "Lurker In Light",
     "level": 5,
@@ -6809,7 +6809,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__baobhan_sith",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "SfPoGbcaQqPlgJ85",
     "name": "Baobhan Sith",
     "level": 6,
@@ -7481,7 +7481,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__spriggan_warlord",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "MDdbC8XDUPFg4FCv",
     "name": "Spriggan Warlord",
     "level": 7,
@@ -7977,8 +7977,8 @@
   },
   {
     "id": "pathfinder_bestiary__erinys",
-    "pack": "pf2e.pathfinder-bestiary",
-    "docId": "ETNlci6VnSthx5V6",
+    "pack": "pf2e.lost-omens-bestiary",
+    "docId": "KrxJlsL2iG1cuaYq",
     "name": "Erinys",
     "level": 8,
     "art": "pathfinder-bestiary/erinys.webp"
@@ -8089,7 +8089,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__kishi",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "dtkq45qf18bENXBd",
     "name": "Kishi",
     "level": 8,
@@ -8489,7 +8489,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__huldra",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "sp0CZ8B2IPw3bBVi",
     "name": "Huldra",
     "level": 4,
@@ -8625,7 +8625,7 @@
   },
   {
     "id": "shared__pathfinder_bestiary_2__jabberwock",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "Y0qsrBFTFMbaiLzr",
     "name": "Jabberwock",
     "level": 23,
@@ -9177,7 +9177,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__sard",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "eD1kydftMIp4CL2K",
     "name": "Sard",
     "level": 19,
@@ -9769,7 +9769,7 @@
   },
   {
     "id": "pathfinder_bestiary_2__thrasfyr",
-    "pack": "pf2e.pathfinder-bestiary-2",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "luPebMfNmwtOZcWR",
     "name": "Thrasfyr",
     "level": 17,
@@ -11233,7 +11233,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__munagola",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.lost-omens-bestiary",
     "docId": "mbu0D45HPRNAwgEU",
     "name": "Munagola",
     "level": 11,
@@ -11361,7 +11361,7 @@
   },
   {
     "id": "pathfinder_bestiary_3__harmona",
-    "pack": "pf2e.pathfinder-bestiary-3",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "Pnw71fJ41j6Wx62M",
     "name": "Harmona",
     "level": 11,
@@ -13257,7 +13257,7 @@
   },
   {
     "id": "lost_omens_bestiary__spring_heeled_jack",
-    "pack": "pf2e.lost-omens-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "EXyfhhX9GLOnK1uZ",
     "name": "Spring-Heeled Jack",
     "level": 3,
@@ -16369,7 +16369,7 @@
   },
   {
     "id": "book_of_the_dead_bestiary__sluagh_reaper",
-    "pack": "pf2e.book-of-the-dead-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "uURI8Netd0ytD9vc",
     "name": "Sluagh Reaper",
     "level": 10,
@@ -16601,7 +16601,7 @@
   },
   {
     "id": "book_of_the_dead_bestiary__queen_sluagh",
-    "pack": "pf2e.book-of-the-dead-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "avBb4LvR3TsYpXma",
     "name": "Queen Sluagh",
     "level": 18,
@@ -28409,7 +28409,7 @@
   },
   {
     "id": "blog_bestiary__mari_lwyd",
-    "pack": "pf2e.blog-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "CHLE0BV8wQJY4ksk",
     "name": "Mari Lwyd",
     "level": 11,
@@ -30361,7 +30361,7 @@
   },
   {
     "id": "extinction_curse_bestiary__cat_sith",
-    "pack": "pf2e.extinction-curse-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "7p4RWS26W5k6vCkH",
     "name": "Cat Sith",
     "level": 6,
@@ -30617,7 +30617,7 @@
   },
   {
     "id": "extinction_curse_bestiary__cu_sith",
-    "pack": "pf2e.extinction-curse-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "N8ekzW9snBA2YAKv",
     "name": "Cu Sith",
     "level": 7,
@@ -31025,7 +31025,7 @@
   },
   {
     "id": "extinction_curse_bestiary__bugaboo",
-    "pack": "pf2e.extinction-curse-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "jCcA2ca8VnnDtVU9",
     "name": "Bugaboo",
     "level": 6,
@@ -31089,7 +31089,7 @@
   },
   {
     "id": "extinction_curse_bestiary__bogeyman",
-    "pack": "pf2e.extinction-curse-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "nFYpYIL5OUCFZCr9",
     "name": "Bogeyman",
     "level": 10,
@@ -31209,7 +31209,7 @@
   },
   {
     "id": "extinction_curse_bestiary__bogey",
-    "pack": "pf2e.extinction-curse-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "u6b7tlXDXMxmkdLO",
     "name": "Bogey",
     "level": 3,
@@ -32049,7 +32049,7 @@
   },
   {
     "id": "agents_of_edgewatch_bestiary__svartalfar_killer",
-    "pack": "pf2e.agents-of-edgewatch-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "ai7Q9vBHHAGj7uFE",
     "name": "Svartalfar Killer",
     "level": 8,
@@ -32513,7 +32513,7 @@
   },
   {
     "id": "kingmaker_bestiary__wild_hunt_archer",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "3gtQv6Mkr7CUlG7W",
     "name": "Wild Hunt Archer",
     "level": 16,
@@ -32577,7 +32577,7 @@
   },
   {
     "id": "kingmaker_bestiary__risen_fetch",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "6zWcjvPya0wWDZv2",
     "name": "Risen Fetch",
     "level": 22,
@@ -32617,7 +32617,7 @@
   },
   {
     "id": "kingmaker_bestiary__wild_hunt_horse",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "7os3GIj69tIqXTGl",
     "name": "Wild Hunt Horse",
     "level": 15,
@@ -32921,7 +32921,7 @@
   },
   {
     "id": "kingmaker_bestiary__wild_hunt_hound",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "OnHIutiVLt1czwWL",
     "name": "Wild Hunt Hound",
     "level": 14,
@@ -33329,7 +33329,7 @@
   },
   {
     "id": "kingmaker_bestiary__wild_hunt_scout",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "fQ9FuovHuRt6vtcq",
     "name": "Wild Hunt Scout",
     "level": 18,
@@ -33545,7 +33545,7 @@
   },
   {
     "id": "kingmaker_bestiary__fetch_stalker",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "nDFogS2qQJomjfmR",
     "name": "Fetch Stalker",
     "level": 18,
@@ -33617,7 +33617,7 @@
   },
   {
     "id": "kingmaker_bestiary__wild_hunt_monarch",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "pZosztihhMtCLinT",
     "name": "Wild Hunt Monarch",
     "level": 20,
@@ -33705,7 +33705,7 @@
   },
   {
     "id": "kingmaker_bestiary__fetch_behemoth",
-    "pack": "pf2e.kingmaker-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "tjq87ghubOcPAXjj",
     "name": "Fetch Behemoth",
     "level": 20,
@@ -38801,7 +38801,7 @@
   },
   {
     "id": "stolen_fate_bestiary__nornhound",
-    "pack": "pf2e.stolen-fate-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "zsITxVss3vTQHISh",
     "name": "Nornhound",
     "level": 18,
@@ -39233,7 +39233,7 @@
   },
   {
     "id": "sky_kings_tomb_bestiary__ether_sprite",
-    "pack": "pf2e.sky-kings-tomb-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "g1tWmlBEnltpFK6m",
     "name": "Ether Sprite",
     "level": -1,
@@ -41449,7 +41449,7 @@
   },
   {
     "id": "quest_for_the_frozen_flame_bestiary__summer_hora",
-    "pack": "pf2e.quest-for-the-frozen-flame-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "B7O9nFwhHMmCWbQg",
     "name": "Summer Hora",
     "level": 6,
@@ -41857,7 +41857,7 @@
   },
   {
     "id": "quest_for_the_frozen_flame_bestiary__summer_hora_queen",
-    "pack": "pf2e.quest-for-the-frozen-flame-bestiary",
+    "pack": "pf2e.feybound-bestiary",
     "docId": "vQXmk2oNlfVsYK0P",
     "name": "Summer Hora Queen",
     "level": 13,

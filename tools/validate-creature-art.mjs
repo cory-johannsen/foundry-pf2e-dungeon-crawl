@@ -11,6 +11,10 @@ const NORMALIZE_HINT = 'Run `npm run art:normalize` (tools/migrate-creature-art-
 
 const schema = JSON.parse(readFileSync(resolve(root, 'data/schema/creature-art.schema.json'), 'utf8'));
 const creatureArt = JSON.parse(readFileSync(resolve(root, 'data/creature-art.json'), 'utf8'));
+// #2676: art that stays in its old source folder after its pack moved in pf2e 8.7.2 (a ratchet that can only shrink).
+const knownMoves = JSON.parse(readFileSync(process.env.CREATURE_ART_KNOWN_MOVES_FILE ?? resolve(root, 'data/creature-art-known-pack-moves.json'), 'utf8'));
+const knownFolder = new Set(knownMoves.folderMismatch);
+const usedKnownFolder = new Set();
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
@@ -59,8 +63,12 @@ for (const entry of creatureArt) {
       folderMismatches.push(`${entry.id}: art "${entry.art}" is referenced by ${packsForThisArt.size} distinct packs but isn't under shared/`);
     }
   } else if (folder !== expectedSource) {
+    if (knownFolder.has(entry.id)) { usedKnownFolder.add(entry.id); continue; }
     folderMismatches.push(`${entry.id}: art "${entry.art}" is in "${folder}/" but its pack (${entry.pack}) derives source "${expectedSource}/"`);
   }
+}
+for (const id of knownFolder) {
+  if (!usedKnownFolder.has(id)) folderMismatches.push(`${id}: listed in data/creature-art-known-pack-moves.json (${knownMoves.reason}) but no longer mismatches: remove it from the list`);
 }
 if (folderMismatches.length) {
   console.error(`Folder/pack mismatches:\n  ${folderMismatches.join('\n  ')}`);
@@ -72,7 +80,7 @@ console.log(`${creatureArt.length} entries' art paths agree with their own pack'
 const idPrefixMismatches = [];
 for (const entry of creatureArt) {
   const folder = entry.art.split('/')[0];
-  const packSource = entry.pack.replace(/^pf2e\./, '').replace(/-/g, '_');
+  const packSource = knownMoves.idPrefixPack?.[entry.id] ?? entry.pack.replace(/^pf2e\./, '').replace(/-/g, '_');
   const prefix = folder === 'shared' ? `shared__${packSource}__` : `${folder.replace(/-/g, '_')}__`;
   if (!entry.id.startsWith(prefix) || entry.id.endsWith('_lob')) {
     idPrefixMismatches.push(`${entry.id}: expected prefix "${prefix}" and no _lob suffix (art ${entry.art})`);

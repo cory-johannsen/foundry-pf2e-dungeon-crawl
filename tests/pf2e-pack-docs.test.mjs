@@ -133,3 +133,69 @@ describe("readPackDocs against the real ~/pf2e-data checkout", () => {
     expect(fx.length).toBeGreaterThan(100);
   });
 });
+
+// #2676: the checkout declares its packs in <root>/system.pf2e.json (two levels
+// above packsDir) with `path: packs/<dir>`, while the JSON lives in packs/pf2e/<dir>.
+describe("locate through the checkout's system.pf2e.json (#2676)", () => {
+  const declare = (file, packs) => put(file, { packs });
+  const decl = { name: "fall-of-plaguestone-bestiary", label: "Fall of Plaguestone Bestiary", path: "packs/fall-of-plaguestone" };
+
+  it("resolves and reads a pack declared only in system.pf2e.json (packs/<dir> path, files in packs/pf2e/<dir>)", async () => {
+    const root = join(tmp, "data");
+    const packs = join(root, "packs", "pf2e");
+    declare(join(root, "system.pf2e.json"), [decl]);
+    put(join(packs, "fall-of-plaguestone", "a.json"), { _id: "a", name: "A" });
+    put(join(packs, "fall-of-plaguestone", "sub", "b.json"), { _id: "b", name: "B" });
+    expect(hasPack(packs, "fall-of-plaguestone-bestiary")).toBe(true);
+    const docs = await readPackDocs(packs, "fall-of-plaguestone-bestiary", { scratchDir: join(tmp, "s") });
+    expect(docs.map((d) => d._id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("takes the last path segment when the declaration is packs/pf2e/<dir>", () => {
+    const root = join(tmp, "data");
+    const packs = join(root, "packs", "pf2e");
+    declare(join(root, "system.pf2e.json"), [{ ...decl, path: "packs/pf2e/fall-of-plaguestone" }]);
+    put(join(packs, "fall-of-plaguestone", "a.json"), { _id: "a" });
+    expect(hasPack(packs, "fall-of-plaguestone-bestiary")).toBe(true);
+  });
+
+  it("still resolves a live install through ../system.json", async () => {
+    const packs = join(tmp, "sys", "packs");
+    declare(join(tmp, "sys", "system.json"), [decl]);
+    put(join(packs, "fall-of-plaguestone", "a.json"), { _id: "live" });
+    expect(hasPack(packs, "fall-of-plaguestone-bestiary")).toBe(true);
+    expect((await readPackDocs(packs, "fall-of-plaguestone-bestiary", { scratchDir: join(tmp, "s") })).map((d) => d._id)).toEqual(["live"]);
+  });
+
+  it("still resolves a pack whose directory name equals its pack name, with no declaration", () => {
+    const packs = join(tmp, "data", "packs", "pf2e");
+    put(join(packs, "feats", "a.json"), { _id: "a" });
+    expect(hasPack(packs, "feats")).toBe(true);
+  });
+
+  it("a name declared nowhere and without a directory is not found", async () => {
+    const root = join(tmp, "data");
+    const packs = join(root, "packs", "pf2e");
+    declare(join(root, "system.pf2e.json"), [decl]);
+    put(join(packs, "fall-of-plaguestone", "a.json"), { _id: "a" });
+    expect(hasPack(packs, "ghost-bestiary")).toBe(false);
+    await expect(readPackDocs(packs, "ghost-bestiary", { scratchDir: join(tmp, "s") })).rejects.toThrow(`pack ghost-bestiary not found in ${packs}`);
+  });
+
+  it("a declared pack whose directory is missing is not found", () => {
+    const root = join(tmp, "data");
+    const packs = join(root, "packs", "pf2e");
+    mkdirSync(packs, { recursive: true });
+    declare(join(root, "system.pf2e.json"), [decl]);
+    expect(hasPack(packs, "fall-of-plaguestone-bestiary")).toBe(false);
+  });
+
+  it("a malformed system.pf2e.json falls through to the direct directory", () => {
+    const root = join(tmp, "data");
+    const packs = join(root, "packs", "pf2e");
+    put(join(root, "system.pf2e.json"), "{nope");
+    put(join(packs, "feats", "a.json"), { _id: "a" });
+    expect(hasPack(packs, "feats")).toBe(true);
+    expect(hasPack(packs, "fall-of-plaguestone-bestiary")).toBe(false);
+  });
+});

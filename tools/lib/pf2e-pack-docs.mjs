@@ -37,6 +37,14 @@ function declaredPath(packsDir, packName) {
   }
 }
 
+// #2676: the checkout declares its packs in <root>/system.pf2e.json with
+// `path: packs/<dir>`, while the files sit in <packsDir>/<dir>; take the last
+// path segment inside packsDir.
+function checkoutDeclaredPath(packsDir, packName) {
+  const decl = (readJsonOrNull(join(packsDir, "..", "..", "system.pf2e.json"))?.packs ?? []).find((p) => p?.name === packName);
+  return decl?.path ? join(packsDir, basename(decl.path)) : null;
+}
+
 async function defaultExtract(copyDir, extractDir) {
   const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
   await extractPack(copyDir, extractDir, { log: false });
@@ -45,6 +53,8 @@ async function defaultExtract(copyDir, extractDir) {
 function locate(packsDir, packName) {
   const declared = declaredPath(packsDir, packName);
   if (declared && existsSync(declared)) return declared;
+  const fromCheckout = checkoutDeclaredPath(packsDir, packName);
+  if (fromCheckout && existsSync(fromCheckout)) return fromCheckout;
   const direct = join(packsDir, packName);
   return existsSync(direct) ? direct : null;
 }
