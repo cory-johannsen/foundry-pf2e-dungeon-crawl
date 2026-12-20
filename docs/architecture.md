@@ -1808,6 +1808,7 @@ graph LR
     scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
+    scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
@@ -2588,6 +2589,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_4_mjs --> scripts_creature_events_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
+  scripts_combat_leaves_4_mjs --> scripts_hat_toss_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_save_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_combat_leaves_4_mjs --> scripts_spells_in_play_turn_mjs
@@ -2965,6 +2967,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_shadow_chain_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_hat_toss_mjs
   scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_mjs
   scripts_dungeon_combat_mjs --> scripts_controlled_creature_turn_mjs
@@ -3502,6 +3505,7 @@ graph LR
   scripts_gunslinger_ally_reactions_mjs --> scripts_cover_calc_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
+  scripts_hat_toss_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
@@ -4056,6 +4060,7 @@ graph LR
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_spell_riders_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_strike_save_mjs
+  scripts_npc_strike_shapes_mjs --> scripts_hat_toss_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_summon_derive_mjs
   scripts_npc_summon_vocabulary_mjs --> scripts_vocabulary_caps_mjs
