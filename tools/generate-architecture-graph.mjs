@@ -68,6 +68,7 @@ const GROUPS = [
         "scripts/dungeon-customization-fulfillment.mjs",
         "scripts/journal-encounter.mjs", // #1719
         "scripts/journal-encounter-block.mjs", // #1733
+        "scripts/journal-encounter-forces.mjs", // #2406, #2407
         "scripts/journal-suggestion-map.mjs", // #1733
       ].includes(p),
   },

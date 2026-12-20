@@ -92,9 +92,9 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Files:** Modify `docs/architecture.md` only if imports changed (run `update-architecture-docs`); Test `tests/journal-encounter-forces-e2e.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one importer); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one importer); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a journal entry with the spec example: Generate Encounter opens with three forces (the allied Hunters flagged), a differing tag lands its creature in "Allies"/"Hostiles", and spawning an allied force is friendly (#1443). Note results on #2406 and #2407. **Step 7: Commit** (`#2406 #2407: wire the journal forces`).
 
 ---
