@@ -36,11 +36,11 @@ No live field is read. The golden's rows are `{ creature, ability, family, summa
 - Modify: `tests/npc-self-parse-coverage.test.mjs` (the total drops by 5 and the per-group length list loses its 5; the `t['Call to Halt']` assertion at ~line 285 is unchanged; add `expect(t['Hunted Fear']).toEqual({ neverOffered: expect.any(String) })` for each of the five)
 - Modify (regenerated): `tests/fixtures/npc-self-ability-audit.json`
 
-- [ ] **Step 1: Write the failing test:** in `tests/npc-self-parse-coverage.test.mjs`, assert for each of the five abilities that `golden.abilityTickets[name]` has a non-empty `neverOffered` string and that no creature row of any of them has a `family`; update the two counts.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-self-parse-coverage.test.mjs`, FAIL (the golden still carries ticket 1761).
-- [ ] **Step 3: Implement** the audit-tool change; regenerate with `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`; diff the golden: only the `abilityTickets` entries and the `remainder.ranked` rows of these five change.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs tests/npc-check-abilities-audit.test.mjs` (use `ls tests | grep -i "check-abil"` for the real names), PASS.
-- [ ] **Step 5: Commit** `test(#3046): the five #1761 abilities are recorded as never offered`. Then PR "Refs #3046, #1761, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3046 to `in review`, then `verification` (the ops-verifier confirms by running the golden test on main; no live check).
+- [x] **Step 1: Write the failing test:** in `tests/npc-self-parse-coverage.test.mjs`, assert for each of the five abilities that `golden.abilityTickets[name]` has a non-empty `neverOffered` string and that no creature row of any of them has a `family`; update the two counts.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-self-parse-coverage.test.mjs`, FAIL (the golden still carries ticket 1761).
+- [x] **Step 3: Implement** the audit-tool change; regenerate with `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`; diff the golden: only the `abilityTickets` entries and the `remainder.ranked` rows of these five change.
+- [x] **Step 4: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs tests/npc-check-abilities-audit.test.mjs` (use `ls tests | grep -i "check-abil"` for the real names), PASS.
+- [x] **Step 5: Commit** `test(#3046): the five #1761 abilities are recorded as never offered`. Then PR "Refs #3046, #1761, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3046 to `in review`, then `verification` (the ops-verifier confirms by running the golden test on main; no live check).
 
 ## Self-review
 

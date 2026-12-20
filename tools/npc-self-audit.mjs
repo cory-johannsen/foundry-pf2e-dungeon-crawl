@@ -99,11 +99,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Stalk Prey", // #3225: new in pf2e 8.7.2 (Hungersome Wolf, Strix Hunter): designates a prey creature, like Hunt Prey
   ]) }),
   D: Object.freeze({ owner: 1761, abilities: Object.freeze([
-    "Hunted Fear",
-    "Cite Precedent",
-    "Fickle Prophecy",
-    "Kharnas's Blessing",
-    "Hypnotic Stare",
+    // #3046: Hunted Fear, Cite Precedent, Fickle Prophecy, Kharnas's Blessing and Hypnotic Stare are reviewed and never offered (SCREEN_ABILITY_TICKETS below), so they left this group.
     "Witty Repartee", // #3225: new in pf2e 8.7.2 (Kaztili): a Performance check against Will, then a +1 bonus or -1 penalty to the target
   ]) }),
   // #3045: group E1 (Feast, Subsume, Soul Gorge, Soul Lock, Soak Cap) is gone: they are reviewed and never offered (LEFT_OUT_CORPSE_ABILITIES, one SCREEN_ABILITY_TICKETS neverOffered entry each), as #3142 did for Body Shield.
@@ -262,6 +258,12 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // ticket exists for the family; the rest are recorded as not modeled with the missing capability, for the owner to confirm or to ticket.
   "Lasting Debilitating Strike": 1701, // Master Xun: the choose-one table's Debilitating Strike, with a week-long critical hit
   "Decreed Strikes": 1700, // the Hellknight Signifer: Strikes gain damage after a spell, the spell weapon rider table's family
+  // #3046: the #1761 abilities reviewed against their pf2e 8.7.2 texts and correctly never offered (reasons shortened from LEFT_OUT in scripts/npc-check-abilities.mjs).
+  "Hunted Fear": Object.freeze({ neverOffered: "one Intimidation roll is shared by every hearing-but-unseeing creature within 60 feet, where the module's Demoralize rolls once per target, and the +4 maze bonus has no maze model" }),
+  "Cite Precedent": Object.freeze({ neverOffered: "the -2 penalty lands on the opponent's next Diplomacy check in a legal argument and lapses until a new topic is argued, and the module has no legal-argument or topic model" }),
+  "Fickle Prophecy": Object.freeze({ neverOffered: "the target is 'someone' and the temporary HP last until the false priest rebukes them, a rebuke the module has no action for, with a badge value the table cannot supply" }),
+  "Kharnas's Blessing": Object.freeze({ neverOffered: "the -2 save penalty hangs on a `serves-kharnas` roll option the module never sets, and the hazard-bypass benefit has no hazard hook, so the effect would be inert" }),
+  "Hypnotic Stare": Object.freeze({ neverOffered: "the -2 Will penalty lasts to the end of the jackal's next turn but the linked effect expires a turn short, and holding it on one opponent at a time with free-action dismissal is not expressible" }),
   "Triumphant Roar": Object.freeze({ neverOffered: "not modeled (new in pf2e 8.7.2): needs a demoralize against up to four foes and a temporary-HP gain per success, gated on the last action having reduced a foe to 0 HP" }),
   "(Nymph Queen) Inspiration": Object.freeze({ neverOffered: "a token of favor the creature carries while in good standing (a narrative relationship), as the Inspiration row of the ally-single table" }),
   "Mark for Death": Object.freeze({ neverOffered: "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them" }),

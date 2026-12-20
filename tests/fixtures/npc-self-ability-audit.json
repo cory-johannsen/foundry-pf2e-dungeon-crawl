@@ -783,7 +783,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1761
+        "neverOffered": "the -2 penalty lands on the opponent's next Diplomacy check in a legal argument and lapses until a new topic is argued, and the module has no legal-argument or topic model"
       },
       {
         "ability": "Cleansing Earth",
@@ -1174,7 +1174,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1761
+        "neverOffered": "the target is 'someone' and the temporary HP last until the false priest rebukes them, a rebuke the module has no action for, with a badge value the table cannot supply"
       },
       {
         "ability": "Fiery Rhetoric",
@@ -1360,7 +1360,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1761
+        "neverOffered": "one Intimidation roll is shared by every hearing-but-unseeing creature within 60 feet, where the module's Demoralize rolls once per target, and the +4 maze bonus has no maze model"
       },
       {
         "ability": "Hunter's Onslaught",
@@ -1380,7 +1380,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1761
+        "neverOffered": "the -2 Will penalty lasts to the end of the jackal's next turn but the linked effect expires a turn short, and holding it on one opponent at a time with free-action dismissal is not expressible"
       },
       {
         "ability": "I Am the Law!",
@@ -1451,7 +1451,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1761
+        "neverOffered": "the -2 save penalty hangs on a `serves-kharnas` roll option the module never sets, and the hazard-bypass benefit has no hazard hook, so the effect would be inert"
       },
       {
         "ability": "Lasting Debilitating Strike",
@@ -2397,7 +2397,9 @@
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
-    "Cite Precedent": 1761,
+    "Cite Precedent": {
+      "neverOffered": "the -2 penalty lands on the opponent's next Diplomacy check in a legal argument and lapses until a new topic is argued, and the module has no legal-argument or topic model"
+    },
     "Cleansing Earth": 3094,
     "Close Ranks": 1747,
     "Commanding Draw": {
@@ -2459,7 +2461,9 @@
     "Festive Rampage": {
       "neverOffered": "requires permission to enter a structure (narrative) and lasts until it leaves the structure or is offered food and drink"
     },
-    "Fickle Prophecy": 1761,
+    "Fickle Prophecy": {
+      "neverOffered": "the target is 'someone' and the temporary HP last until the false priest rebukes them, a rebuke the module has no action for, with a badge value the table cannot supply"
+    },
     "Fiery Rhetoric": 1761,
     "Flight Commander of Dis": 1758,
     "Fold Form": 1743,
@@ -2483,11 +2487,15 @@
     },
     "Hunt Prey": 1760,
     "Hunt Will": 1760,
-    "Hunted Fear": 1761,
+    "Hunted Fear": {
+      "neverOffered": "one Intimidation roll is shared by every hearing-but-unseeing creature within 60 feet, where the module's Demoralize rolls once per target, and the +4 maze bonus has no maze model"
+    },
     "Hunter's Onslaught": {
       "neverOffered": "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)"
     },
-    "Hypnotic Stare": 1761,
+    "Hypnotic Stare": {
+      "neverOffered": "the -2 Will penalty lasts to the end of the jackal's next turn but the linked effect expires a turn short, and holding it on one opponent at a time with free-action dismissal is not expressible"
+    },
     "I Am the Law!": 1759,
     "Icy Protection": 2149,
     "Impenetrable Scales": {
@@ -2501,7 +2509,9 @@
       "neverOffered": "a bargain with a mortal who 'agrees' to a directive (a +1, +2 or +3 status bonus to the dragon's choice of attack rolls, AC or three other statistics) lasting 'until its next daily preparations', which the dragon can Dismiss when the mortal defies the directive: the module cannot track the agreement or the defiance and combat end would sweep the effect, so it never ends on the text's own condition (3 texts, one per dragon age)"
     },
     "Jury-Rig": 1744,
-    "Kharnas's Blessing": 1761,
+    "Kharnas's Blessing": {
+      "neverOffered": "the -2 save penalty hangs on a `serves-kharnas` roll option the module never sets, and the hazard-bypass benefit has no hazard hook, so the effect would be inert"
+    },
     "Knowledge from the Stars": {
       "neverOffered": "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)"
     },
