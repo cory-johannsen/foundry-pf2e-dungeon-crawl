@@ -65,6 +65,9 @@ export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "stateful
 /** #1590: the unmodeledTarget screen (spec
  * docs/superpowers/specs/2026-12-07-unmodeled-target-screen-design.md). Group
  * key -> one owning ticket and its abilities; the source of the map entries. */
+// #3045: the abilities of the old group E1, reviewed and never offered.
+const CORPSE_NEVER_OFFERED_ABILITIES = Object.freeze(["Feast", "Subsume", "Soul Gorge", "Soul Lock", "Soak Cap"]);
+
 export const UNMODELED_TARGET_GROUPS = Object.freeze({
   A: Object.freeze({ owner: 1758, abilities: Object.freeze([
     "No Quarter!",
@@ -116,13 +119,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Kharnas's Blessing",
     "Hypnotic Stare",
   ]) }),
-  E1: Object.freeze({ owner: 1685, abilities: Object.freeze([
-    "Feast",
-    "Subsume",
-    "Soul Gorge",
-    "Soul Lock",
-    "Soak Cap",
-  ]) }),
+  // #3045: group E1 (Feast, Subsume, Soul Gorge, Soul Lock, Soak Cap) is gone: they are reviewed and never offered (LEFT_OUT_CORPSE_ABILITIES, one SCREEN_ABILITY_TICKETS neverOffered entry each), as #3142 did for Body Shield.
   // #2369: group E2 (Drain Blood, Fulthrethu's) is modeled (the grab-save table, fulthrethuDrain); its abilityTickets echo stays in the golden.
   // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
   // #1967: Chaotic Spawning is modeled (the ally-area table: nameMatches filter, restrictedExtra).
@@ -261,7 +258,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #3142: Body Shield (Favored Thrall) is reviewed and never offered; the reason is the ally-area table's LEFT_OUT row (one source of truth).
   "Body Shield": Object.freeze({ neverOffered: AREA_LEFT_OUT.find((x) => x.name === "Body Shield").reason }),
   // #3045: group E1's never-offered abilities (Carrion Eater is modeled): one reason per ability, a text's own reasons joined (Feast has four: the three zombie horses and the Enduring Zombie Hulk, whose row is notSelfBuff).
-  ...Object.fromEntries(UNMODELED_TARGET_GROUPS.E1.abilities.map((name) => [name, Object.freeze({ neverOffered: [...new Set(LEFT_OUT_CORPSE_ABILITIES.filter((x) => x.name === name).map((x) => x.reason))].join("; ") })])),
+  ...Object.fromEntries(CORPSE_NEVER_OFFERED_ABILITIES.map((name) => [name, Object.freeze({ neverOffered: [...new Set(LEFT_OUT_CORPSE_ABILITIES.filter((x) => x.name === name).map((x) => x.reason))].join("; ") })])),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
