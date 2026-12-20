@@ -85,8 +85,8 @@
 
 ### Task 4: Gate and PR
 
-- [ ] **Step 1:** Run every new and touched test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. One new module and one new import edge in `module.mjs`: run `update-architecture-docs` (prose; the graph is CI's if #2806 has merged).
-- [ ] **Step 2:** PR `Refs #3082, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `scripts/` and `lang/`; a world reload after the update. The ops-verifier checks live in the zz scratch scope: `startCombat` with `holdAi` (and `noRewards`), the AI turn does not act, `getPendingAgentTurn` lists candidates, `applyAgentDecision` applies one, then clearing the flag resumes the AI.
+- [x] **Step 1:** Run every new and touched test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. One new module and one new import edge in `module.mjs`: run `update-architecture-docs` (prose; the graph is CI's if #2806 has merged).
+- [x] **Step 2:** PR `Refs #3082, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `scripts/` and `lang/`; a world reload after the update. The ops-verifier checks live in the zz scratch scope: `startCombat` with `holdAi` (and `noRewards`), the AI turn does not act, `getPendingAgentTurn` lists candidates, `applyAgentDecision` applies one, then clearing the flag resumes the AI.
 
 ## Self-review
 
