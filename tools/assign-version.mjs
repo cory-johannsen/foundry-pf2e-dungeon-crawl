@@ -6,7 +6,8 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changedPathsIn } from "./lib/changed-paths.mjs";
-import { ART_MANIFEST, CODE_MANIFEST, applyVersion, decideModule, isReleaseCommit, labelNames, latestTagVersion, releaseSubject } from "./lib/assign-version.mjs";
+import { requiredManifests } from "./check-version-bump.mjs";
+import { ART_MANIFEST, CODE_MANIFEST, applyVersion, decideModule, highestLabel, isReleaseCommit, labelNames, latestTagVersion, releaseSubject } from "./lib/assign-version.mjs";
 
 const GENERIC_AUTHOR = { name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" };
 const MODULES = [
@@ -25,7 +26,7 @@ export function ghLabelsFor(repo) {
   };
 }
 
-async function planOnce({ cwd, labelsFor }) {
+async function planOnce({ cwd, labelsFor, pathsOf = changedPathsIn }) {
   const subject = run(cwd, ["log", "-1", "--format=%s", "HEAD"]).trim();
   if (isReleaseCommit(subject)) return { skipped: "release-commit" };
   const tagNames = lines(run(cwd, ["tag", "-l", "v*", "art-v*"]));
@@ -48,7 +49,21 @@ async function planOnce({ cwd, labelsFor }) {
     const shas = lines(run(cwd, tagCommit ? ["rev-list", `${tagCommit}..HEAD`] : ["rev-list", "HEAD"]));
     let minorLabelSeen = false;
     const wouldBump = decideModule({ manifest, manifestVersion, tagNames, changedPaths, minorLabelSeen: false });
-    if (wouldBump.bump) for (const sha of shas) if ((await labelsFor(sha)).includes("minor")) { minorLabelSeen = true; break; }
+    // #3139: a commit's label counts toward this module only when that commit's own paths need this module's manifest;
+    // the others are skipped before any API call. An unreadable diff is not counted (one warning, never a failed job).
+    if (wouldBump.bump) {
+      for (const sha of shas) {
+        let paths;
+        try {
+          paths = pathsOf(cwd, [`${sha}^`, sha]);
+        } catch (err) {
+          console.log(`::warning::assign-version: could not read the paths of ${sha} (${String(err?.message ?? err).split("\n")[0]}); its labels are not counted`);
+          continue;
+        }
+        if (!requiredManifests(paths).includes(manifest)) continue;
+        if (highestLabel(await labelsFor(sha)) === "minor") { minorLabelSeen = true; break; }
+      }
+    }
     const decision = decideModule({ manifest, manifestVersion, tagNames, changedPaths, minorLabelSeen });
     if (!decision.bump) { reasons[key] = decision.reason; continue; }
     edits.push({ manifest, prefix, key, text, version: decision.version });
@@ -62,14 +77,14 @@ async function planOnce({ cwd, labelsFor }) {
  * (fetch, reset to the remote branch, recompute) up to `maxPushes` times, then throws.
  * `beforePush(attempt)` is a test seam.
  */
-export async function runAssignVersion({ cwd = process.cwd(), remote = "origin", branch = "main", pushBranch = branch, labelsFor, author = GENERIC_AUTHOR, maxPushes = 3, beforePush = null }) {
+export async function runAssignVersion({ cwd = process.cwd(), remote = "origin", branch = "main", pushBranch = branch, labelsFor, author = GENERIC_AUTHOR, maxPushes = 3, beforePush = null, pathsOf = changedPathsIn }) {
   let lastError = null;
   for (let attempt = 1; attempt <= maxPushes; attempt += 1) {
     if (attempt > 1) {
       run(cwd, ["fetch", "--tags", remote, branch]);
       run(cwd, ["reset", "--hard", `${remote}/${branch}`]);
     }
-    const plan = await planOnce({ cwd, labelsFor });
+    const plan = await planOnce({ cwd, labelsFor, pathsOf });
     const head = () => run(cwd, ["rev-parse", "HEAD"]).trim();
     if (plan.skipped) return { outcome: "skipped", reasons: { all: plan.skipped }, versions: {}, head: head() };
     if (!plan.edits.length) return { outcome: "skipped", reasons: plan.reasons, versions: {}, head: head() };

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -175,5 +175,52 @@ describe("renames since the tag (#2466)", () => {
     g("tag", "-f", "v0.1.0");
     mv("docs/a.md", "docs/b.md");
     expect((await go()).outcome).toBe("skipped");
+  });
+});
+
+// #3139: a PR's minor label counts toward a module only when that PR's own commit changed the module's paths.
+describe("label scope (#3139)", () => {
+  const labelled = (...shas) => { const calls = []; return { calls, labelsFor: async (sha) => { calls.push(sha); return shas.includes(sha) ? ["minor"] : []; } }; };
+  const push = () => g("push", "-q", "origin", "main");
+  it("a minor code PR then an art-only PR: art gets a patch", async () => {
+    write("scripts/a.mjs", "1"); const codeSha = commit("big code"); write("modules/art/x.webp", "y"); commit("art only"); push();
+    const { labelsFor } = labelled(codeSha);
+    const r = await go({ labelsFor });
+    expect(r.versions).toEqual({ code: "0.2.0", art: "1.0.1" });
+  });
+  it("a minor art PR then a code PR: code gets a patch", async () => {
+    write("modules/art/x.webp", "y"); const artSha = commit("big art"); write("scripts/a.mjs", "1"); commit("code"); push();
+    const { labelsFor } = labelled(artSha);
+    const r = await go({ labelsFor });
+    expect(r.versions).toEqual({ code: "0.1.1", art: "1.1.0" });
+  });
+  it("a minor PR touching both modules bumps both by a minor", async () => {
+    write("scripts/a.mjs", "1"); write("modules/art/x.webp", "y"); const both = commit("both"); push();
+    const r = await go({ labelsFor: labelled(both).labelsFor });
+    expect(r.versions).toEqual({ code: "0.2.0", art: "1.1.0" });
+  });
+  it("a docs-only commit carrying minor bumps neither", async () => {
+    write("docs/a.md", "x"); const docs = commit("docs"); write("scripts/a.mjs", "1"); commit("code"); push();
+    const r = await go({ labelsFor: labelled(docs).labelsFor });
+    expect(r.versions).toEqual({ code: "0.1.1" });
+  });
+  it("labelsFor is not called for a commit that misses the module", async () => {
+    write("scripts/a.mjs", "1"); const codeSha = commit("code"); write("modules/art/x.webp", "y"); const artSha = commit("art"); write("docs/a.md", "x"); const docsSha = commit("docs"); push();
+    const art = labelled();
+    await go({ labelsFor: art.labelsFor });
+    expect(art.calls).toContain(codeSha);
+    expect(art.calls).toContain(artSha);
+    expect(art.calls).not.toContain(docsSha);
+  });
+  it("an unreadable diff is not counted, logs one ::warning:: naming the sha, and the job still succeeds", async () => {
+    write("scripts/a.mjs", "1"); const bad = commit("code"); push();
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const r = await go({ labelsFor: labelled(bad).labelsFor, pathsOf: (cwd, range) => { if (range[1] === bad) throw new Error("no parent"); return []; } });
+      expect(r).toMatchObject({ outcome: "pushed", versions: { code: "0.1.1" } }); // a patch: never a minor from a misread
+      const warnings = spy.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith("::warning::"));
+      expect(warnings.length).toBeGreaterThan(0);
+      expect(warnings.every((w) => w.includes(bad))).toBe(true);
+    } finally { spy.mockRestore(); }
   });
 });

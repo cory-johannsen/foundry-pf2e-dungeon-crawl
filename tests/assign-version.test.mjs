@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { applyVersion, decideModule, isReleaseCommit, latestTagVersion, nextVersion, releaseSubject, ART_MANIFEST, CODE_MANIFEST } from "../tools/lib/assign-version.mjs";
+import { highestLabel, applyVersion, decideModule, isReleaseCommit, latestTagVersion, nextVersion, releaseSubject, ART_MANIFEST, CODE_MANIFEST } from "../tools/lib/assign-version.mjs";
 
 // #2386: the pure half of merge-time version assignment.
 describe("latestTagVersion", () => {
@@ -95,5 +95,15 @@ describe("applyVersion", () => {
   it("does not touch a nested version key", () => {
     const text = '{\n  "version": "1.0.0",\n  "compatibility": {\n    "version": "5"\n  },\n  "download": "https://x/releases/download/v1.0.0/module.zip"\n}\n';
     expect(JSON.parse(applyVersion(text, "1.0.1", "v")).compatibility.version).toBe("5");
+  });
+});
+
+describe("highestLabel (#3139)", () => {
+  it("ranks major over minor over none and ignores other labels", () => {
+    expect(highestLabel(["bug", "minor"])).toBe("minor");
+    expect(highestLabel(["minor", "major", "x"])).toBe("major");
+    expect(highestLabel(["bug"])).toBeNull();
+    expect(highestLabel([])).toBeNull();
+    expect(highestLabel(undefined)).toBeNull();
   });
 });
