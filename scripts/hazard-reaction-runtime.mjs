@@ -38,6 +38,7 @@ import { createZone } from "./prose-zones.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
 import { roomRect } from "./dungeon-layout.mjs";
 import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
+import { joinHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
@@ -59,6 +60,7 @@ function services(deps) {
     whisper,
     announce: deps.announce ?? ((key, data) => announceTrap(key, Object.fromEntries(Object.entries(data).map(([k, v]) => [k, escapeText(v)])))),
     trigger: deps.triggerTrap ?? triggerTrap,
+    join: deps.joinHazard ?? ((hazardToken, scene) => joinHazard(moduleCombatOn(scene), hazardToken)), // #2664
     suppress: deps.suppress ?? withDialogsSuppressed,
     onDrift: ({ hazard, reaction }) => whisper(`${KEY}DriftChat`, { trap: hazard, reaction }),
   };
@@ -68,6 +70,14 @@ const sceneFor = (message, deps) => (deps.getScene ?? ((id) => globalThis.game?.
 
 /** A hazard token: placed by the module (`trapHazard` flag) or any token whose actor is a hazard (a hand-placed one). */
 const isHazardToken = (t) => !!t?.actor && (!!t.getFlag?.(MODULE_ID, "trapHazard") || t.actor.type === "hazard");
+
+/** #2664: the hazard joins the module combat (the "rolls initiative" line); the GM note stays when it could not join (no combat, simple hazard). */
+async function joinOrNote(entry, { hazardToken, hazardActor, scene }, svc) {
+  await latched(hazardActor, `${entry.key}|initiative`, true, async () => {
+    const joined = await svc.join(hazardToken, scene);
+    if (!joined?.joined && joined?.reason !== "already") await svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name });
+  });
+}
 
 /** The entries of `hazardActor` with this trigger kind (the pin check runs here: a drifted text matches none). */
 function entriesFor(hazardActor, kind, deps, svc) {
@@ -322,8 +332,8 @@ async function fireStrike(entry, { hazardToken, hazardActor, scene, mover }, svc
   await announceFired(entry, hazardActor, mover.name ?? mover.actor.name, svc);
   await postNotes(entry, hazardActor, mover.name ?? mover.actor.name, svc);
   await svc.trigger(hazardActor, { actor: mover.actor, token: mover.object ?? mover }, { hazardToken, scene });
-  // No code adds a hazard to a combat, so the "rolls initiative" line is a GM note, posted once per hazard.
-  await latched(hazardActor, `${entry.key}|initiative`, true, () => svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name }));
+  // #2664: a complex hazard joins the module combat; with no combat the "rolls initiative" line stays a GM note, once per hazard.
+  await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
 }
 
 /** Whether the creature is Avoiding Notice (its Stealth, not its visibility, decides what the furnace senses). */
@@ -402,7 +412,7 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
   }
   if (degree.prone) await actor.increaseCondition?.("prone");
   if (degree.persistent) await addPersistent(actor, degree.persistent, hazardActor, svc);
-  await latched(hazardActor, `${entry.key}|initiative`, true, () => svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name }));
+  await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
 }
 
 /** trap-combat hook: a skill check to disable the hazard, before the check resolves (any result, success included). */

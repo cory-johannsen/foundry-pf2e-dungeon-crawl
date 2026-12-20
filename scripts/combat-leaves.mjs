@@ -7,6 +7,7 @@ import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
+import { isHazardCombatant } from "./hazard-turn.mjs"; // #2664
 import { areHostile, forcesWriteValue, isAlliedForceCombatant, readForces } from "./force-hostility.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
@@ -327,6 +328,7 @@ export function combatSideStatus(combat) {
     // #983: a summoned minion never decides the fight -- the fight ends when
     // its side's own combatants are down (resolveCombat then removes it).
     if (c.getFlag?.(MODULE_ID, "minionOf")) continue;
+    if (isHazardCombatant(c)) continue; // #2664: a hazard never decides the fight
     (c.token?.disposition === -1 ? groups.hostile : groups.party).push(c);
   }
   // #1443: a creature of a force allied with the party fights on the party's
@@ -652,6 +654,7 @@ export function combatantOpponents(combat, combatant, { includeDyingDefeated = f
         c.id !== combatant.id &&
         alive(c) &&
         c.token &&
+        !isHazardCombatant(c) && // #2664
         areHostile(combat, combatant, c),
     );
   const mySide = combatant.token?.disposition;
@@ -660,6 +663,7 @@ export function combatantOpponents(combat, combatant, { includeDyingDefeated = f
       c.id !== combatant.id &&
       alive(c) &&
       c.token &&
+      !isHazardCombatant(c) && // #2664
       c.token.disposition !== mySide,
   );
 }

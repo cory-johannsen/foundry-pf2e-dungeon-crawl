@@ -27,6 +27,7 @@ import { userMayAttemptTrapDisable } from "./dungeon-permissions.mjs";
 import { footprint, isPositionChange } from "./placement.mjs";
 import { playTrapTriggerSound } from "./dungeon-sound.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
+import { joinHazard, leaveHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
 import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pathfinding.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -538,6 +539,16 @@ function moduleCombatActive(scene) {
   );
 }
 
+/** #2664: a triggered complex hazard joins the scene's module combat (never throws; a simple hazard or no combat does nothing). */
+async function joinTriggeredHazard(hazardToken, scene, deps) {
+  await (deps.joinHazard ?? ((t, sc) => joinHazard(moduleCombatOn(sc), t)))(hazardToken, scene);
+}
+
+/** #2664: a hazard the module disabled or destroyed leaves the tracker at once (the token stays). */
+async function leaveDisabledHazard(hazardToken, scene, deps) {
+  await (deps.leaveHazard ?? ((t, sc) => leaveHazard(moduleCombatOn(sc), t)))(hazardToken, scene);
+}
+
 /** #755: whether `actor` has the Search exploration activity selected (an
  * owned item with slug `search` whose id is in `system.exploration`). */
 function isSearching(actor) {
@@ -675,6 +686,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
             { actor: tokenDoc.actor, token: tokenDoc.object },
             { hazardToken, scene },
           );
+          await joinTriggeredHazard(hazardToken, scene, deps); // #2664
         }
         await markTrapSpent(hazardToken);
         if (hazardToken.hidden) await hazardToken.update({ hidden: false });
@@ -785,6 +797,7 @@ export async function attemptTrapDisableForScene(
           { actor, token: attempterToken.object },
           { hazardToken, scene: trapScene },
         );
+        await joinTriggeredHazard(hazardToken, trapScene, deps); // #2664
       }
     } finally {
       trapChecksInFlight.delete(hazardActor.id);
@@ -792,7 +805,10 @@ export async function attemptTrapDisableForScene(
     return result;
   }
 
-  if (result.disabled) await markTrapSpent(hazardToken);
+  if (result.disabled) {
+    await markTrapSpent(hazardToken);
+    await leaveDisabledHazard(hazardToken, trapScene, deps); // #2664
+  }
   await announce(
     result.disabled
       ? "PF2EDC.Dungeon.Trap.DisableSuccessChat"
