@@ -15,6 +15,7 @@
 import { reactionItemsFor } from "./npc-reactions.mjs";
 import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
 import { withDamager } from "./corpses.mjs"; // #2088
+import { notePendingDamager, settlePendingDamager } from "./pending-damagers.mjs"; // #2302
 import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
 import { describeFrenzy } from "./npc-rage.mjs"; // #1669
 import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.mjs"; // #1700
@@ -304,10 +305,29 @@ export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "sav
       noteDamageSource(targetId, { attackerCombatantId: attacker.id, damageTypes, kind });
       t.noted = true;
     }
+    // #2302: the system's own defeat writes the corpse record inside the damage call, before the flag is written
+    t.pendingKey = null;
+    const combatId = attacker?.parent?.id ?? target?.parent?.id;
+    if (attacker?.id && target?.id && combatId) {
+      notePendingDamager(combatId, target.id, attacker.id);
+      t.pendingKey = [combatId, target.id, attacker.id];
+    }
   } catch (err) {
     console.warn(`${MODULE_ID} | #1699: noting a damage source failed:`, err?.message ?? err);
   }
   return t;
+}
+
+/** #2302: removes this tracked damage's pending-damager entry (idempotent, never throws). */
+function settlePendingOf(t) {
+  try {
+    if (!t?.pendingKey) return;
+    const key = t.pendingKey;
+    t.pendingKey = null;
+    settlePendingDamager(...key);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2302: settling a pending damager failed:`, err?.message ?? err);
+  }
 }
 
 /**
@@ -316,6 +336,7 @@ export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "sav
  * from a DIFFERENT attacker is put back; idempotent (no-op once dropped).
  */
 export function abortOwnDamage(t) {
+  settlePendingOf(t); // #2302
   try {
     const targetId = t?.target?.actor?.id;
     if (!t?.noted || !targetId) return;
@@ -363,7 +384,11 @@ export async function applyTrackedDamage(t, applyFn) {
     const after = hpPool(t.target?.actor);
     t.damaged = t.hpBefore !== null && after !== null ? Math.max(0, t.hpBefore - after) : 0;
     // #2088: before the caller's defeat step, so the killing blow's attacker is in the corpse record
-    if (t.damaged > 0) await recordDamager(t.attacker?.parent ?? t.target?.parent, t.target, t.attacker);
+    try {
+      if (t.damaged > 0) await recordDamager(t.attacker?.parent ?? t.target?.parent, t.target, t.attacker);
+    } finally {
+      settlePendingOf(t); // #2302: after the flag holds the attacker (or at once when no HP was removed)
+    }
   }
 }
 
