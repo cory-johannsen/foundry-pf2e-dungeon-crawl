@@ -94,6 +94,16 @@ describe("re-grabbing the same creature refreshes (#1917)", () => {
   });
 });
 
+describe("re-grabbing keeps the list order (#1917)", () => {
+  it("refreshing the first captive leaves it first", async () => {
+    const { snake, a, b, combat } = setup();
+    await grab(combat, snake, a, "jaws");
+    await grab(combat, snake, b, "tail");
+    await grab(combat, snake, a, "jaws");
+    expect(heldBy(combat, "snake")).toEqual(["a", "b"]);
+  });
+});
+
 describe("an impaled hold is never dropped by another grab (#1917)", () => {
   it("a Jaws grab over an impaled tail entry and over one converted by Diabolic Impalement keeps both", async () => {
     const { snake, a, b, c, combat } = setup();

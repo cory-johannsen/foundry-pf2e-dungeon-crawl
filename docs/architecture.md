@@ -480,6 +480,9 @@ the GM reminder for it.
 damage gets the row's note in its summary and `preferred: true`. `agent-candidates.mjs` imports `riderMatches` and `riderNote` (`buildStrikeCandidates`
 takes `riders`, `buildCandidateList` passes them through); `dungeon-combat.mjs` loads the table, adds `conditionFacts` (`conditionFactsOf`) to each
 opponent view and passes `riderFor(combatant.actor)`. The decision providers see only each candidate's `summary`, so the note is what the model reads.
+#1917 makes a grab hold belong to a limb: `dungeon-strike-riders.mjs` gains the one release helper `endHold` (record, carry block and the condition the grab applied,
+unless another grabber's record still holds the captive) and `grab-limb-holds.mjs` (imports `dungeon-strike-riders.mjs` only; never `dungeon-combat.mjs`) reads which
+captive each Grab Strike holds; `buildStrikeCandidates` takes `grabHolds` (passed by `buildCandidateList`; `dungeon-combat.mjs` calls `grabHoldsOf`) and says what a Grab releases.
 #2371 adds the Omox Slime Pool's Smothering Grasp to the same table (`ability: "smotheringGrasp"`, `blinded` and `holdBreath` objects):
 `smothering-grasp.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher and `condition-uuid.mjs`) holds its validator, matcher, offer rule,
 offer text, the Blinded effect source and `applySmotheringGrasp`, and `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it in one
@@ -1631,6 +1634,7 @@ graph LR
     scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
+    scripts_grab_limb_holds_mjs["grab-limb-holds.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
     scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
@@ -2699,6 +2703,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
+  scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
@@ -3168,6 +3173,7 @@ graph LR
   scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_grab_limb_holds_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_guardian_defenses_mjs --> scripts_bond_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_firearm_state_mjs

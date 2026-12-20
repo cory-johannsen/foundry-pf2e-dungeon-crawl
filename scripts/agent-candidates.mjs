@@ -229,7 +229,7 @@ export function withLightFacts(candidates, facts) {
  * PF2e strike always has exactly 3: no penalty, -4/-5, -8/-10, confirmed
  * live against a real bestiary actor during planning).
  */
-export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, riders = [] }) {
+export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, riders = [], grabHolds = {} }) {
   const candidates = [];
   for (const action of readyActions) {
     const variantIndex = Math.min(mapIncrement, action.variantCount - 1);
@@ -239,13 +239,18 @@ export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, r
       // #2790: the reviewed rows whose Strike limb and target condition apply here add their note and mark the Strike preferred.
       const matched = riders.filter((row) => riderMatches(row, action, opponent));
       const marked = opponent.markAnnotation ? `${summary} [${opponent.markAnnotation}]` : summary;
+      // #1917: a Grab limb that already holds a different creature releases it; a free Grab limb is preferred over that.
+      const held = grabHolds?.[String(action.slug ?? '').toLowerCase()];
+      const releases = held && held.targetId !== opponent.id ? held : null;
+      const freeGrabLimb = held === null && Object.entries(grabHolds ?? {}).some(([slug, h]) => slug !== String(action.slug ?? '').toLowerCase() && h && h.targetId !== opponent.id);
+      const releaseNote = releases ? `Grab releases ${releases.name}` : null;
       candidates.push({
         id: `strike:${action.slug}:${opponent.id}`, type: 'strike',
         actionSlug: action.slug, targetId: opponent.id, variantIndex, cost: 1,
         // #922: an opponent this actor has marked (Hunt Prey, Devise a
         // Stratagem) -- tells the model the follow-up Strike is set up.
-        summary: matched.length ? `${marked}; ${matched.map(riderNote).join('; ')}` : marked,
-        ...(matched.some((row) => row.preferred) ? { preferred: true } : {})
+        summary: [marked, ...matched.map(riderNote), ...(releaseNote ? [releaseNote] : [])].join('; '),
+        ...(matched.some((row) => row.preferred) || freeGrabLimb ? { preferred: true } : {})
       });
     }
   }
@@ -2212,7 +2217,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [] }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {} }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2224,7 +2229,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   }
   const candidates = [
     ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying }),
-    ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement, riders }),
+    ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement, riders, grabHolds }),
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcAbilityCandidates({ npcAbilityVocabulary, picks: maneuverPicks, opponents }),
