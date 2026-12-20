@@ -73,13 +73,13 @@ Fixtures use live document shapes (an effect's `system.rules` as a live document
 **Interfaces:**
 - Produces: `noteHiddenForChoice(actor, item, rules, duration, deps?: { debug, seen }): boolean` (true when it logged): logs `#3147: <actor name> has <feat name> hidden from the AI: its effect asks for a choice (<reason>)` once per actor and feat; logs nothing when the rules hold no `ChoiceSet` (a hide for another reason) or the feat is on `CHOICE_EFFECT_ALLOWLIST`.
 
-- [ ] **Step 1: Write the failing tests:** a hidden feat with a `ChoiceSet` logs once and a second call for the same actor and feat does not; a different actor logs again; a hidden feat without `ChoiceSet` and an allowlisted feat log nothing; the line names the feat, the actor and the reason (list/query/GrantItem).
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the file plus the existing vocabulary tests (`tests/dungeon-combat-choice-self-effects.test.mjs`), PASS. **Commit** `feat(#3147): log the feats hidden for a choice`.
+- [x] **Step 1: Write the failing tests:** a hidden feat with a `ChoiceSet` logs once and a second call for the same actor and feat does not; a different actor logs again; a hidden feat without `ChoiceSet` and an allowlisted feat log nothing; the line names the feat, the actor and the reason (list/query/GrantItem).
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the file plus the existing vocabulary tests (`tests/dungeon-combat-choice-self-effects.test.mjs`), PASS. **Commit** `feat(#3147): log the feats hidden for a choice`.
 
 ### Task 4: Docs and gate
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/hidden-choice-log.mjs`, imported by `combat-leaves-4.mjs`; the tool imports `scripts/feat-effect-choices.mjs`).
-- [ ] **Step 2:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3147, stays open" (no closing keyword), automerge with explicit `--subject/--body`; the PR body says nothing is allow-listed and lists the candidate counts so the reporter can ticket them; #3147 to `in review`, then `verification` (the ops-verifier confirms the debug line appears once for a scratch AI character's hidden stance in the zz scope; no other live check). Deployment impact: `scripts/` debug line needs a world reload.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/hidden-choice-log.mjs`, imported by `combat-leaves-4.mjs`; the tool imports `scripts/feat-effect-choices.mjs`).
+- [x] **Step 2 (tests run and green; PR, automerge, label moves and live check: skipped: PR left to the worker; live gate left to the ops-verifier):** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3147, stays open" (no closing keyword), automerge with explicit `--subject/--body`; the PR body says nothing is allow-listed and lists the candidate counts so the reporter can ticket them; #3147 to `in review`, then `verification` (the ops-verifier confirms the debug line appears once for a scratch AI character's hidden stance in the zz scope; no other live check). Deployment impact: `scripts/` debug line needs a world reload.
 
 ## Self-review
 
