@@ -84,7 +84,7 @@ Fixtures carry the live-shaped aura flag beside the compendium-shaped effect.
 
 - [x] **Step 1: Write the wiring tests** driving the real target resolver and `applyAllyArea` with live-shaped actors: Stay in the Fight! buffs exactly the allies carrying the user's aura effect (and not a bystander ally in range) and the temp HP is 10 (by the rule element or the `tempHp` path decided in Task 1 Step 3); Prepare Fangs buffs the user and allies within 30 feet, applies the effect with badge 4 for 1 round; the effects are removed at combat end by the existing sweep (assert through the existing helper, no new code).
 - [x] **Step 2:** Regenerate the audit fixture with the repo's tool and confirm only the two rows moved from `unmodeledTarget` (diff the fixture); run the audit test.
-- [ ] **Step 3:** Run every new and touched file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. No new module or import edge.
+- [x] **Step 3:** Run every new and touched file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. No new module or import edge.
 - [ ] **Step 4:** PR `Refs #1946, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`; a world reload after the update. The ops-verifier checks live in the zz scratch scope (with #3076's `noRewards` set): a Standard Bearer with Inspiring Aura uses Stay in the Fight! and only aura-carrying allies gain 10 temporary HP; an Aspis Oppressor uses Prepare Fangs and the effect shows the 4 counter.
 
 ## Self-review
