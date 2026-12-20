@@ -1922,6 +1922,7 @@ graph LR
     scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
+    scripts_vocabulary_caps_mjs["vocabulary-caps.mjs"]
     scripts_vool_stake_pick_mjs["vool-stake-pick.mjs"]
     scripts_wall_of_fire_execute_mjs["wall-of-fire-execute.mjs"]
     scripts_wall_of_fire_mjs["wall-of-fire.mjs"]
@@ -2052,6 +2053,7 @@ graph LR
   scripts_afflictions_mjs --> scripts_curse_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
+  scripts_agent_candidates_mjs --> scripts_vocabulary_caps_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
   scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
@@ -2334,6 +2336,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
   scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
+  scripts_combat_leaves_4_mjs --> scripts_vocabulary_caps_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
   scripts_combat_leaves_4_mjs --> scripts_attach_rider_mjs
   scripts_combat_leaves_4_mjs --> scripts_escape_grab_mjs
@@ -2697,6 +2700,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_rewards_mjs
   scripts_dungeon_combat_mjs --> scripts_scratch_rewards_mjs
   scripts_dungeon_combat_mjs --> scripts_scratch_hold_ai_mjs
+  scripts_dungeon_combat_mjs --> scripts_vocabulary_caps_mjs
   scripts_dungeon_combat_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_dealt_mjs
@@ -3069,6 +3073,7 @@ graph LR
   scripts_elemental_blast_mjs --> scripts_npc_own_event_mjs
   scripts_elemental_blast_mjs --> scripts_trap_combat_mjs
   scripts_elemental_blast_mjs --> scripts_module_roll_marker_mjs
+  scripts_elemental_blast_mjs --> scripts_vocabulary_caps_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
   scripts_encounter_force_model_mjs --> scripts_environments_mjs
@@ -3749,6 +3754,7 @@ graph LR
   scripts_npc_strike_shapes_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_summon_derive_mjs
+  scripts_npc_summon_vocabulary_mjs --> scripts_vocabulary_caps_mjs
   scripts_npc_summon_mjs --> scripts_treasure_mjs
   scripts_npc_swallow_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_swallow_mjs --> scripts_area_move_mjs
@@ -3841,6 +3847,7 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
   scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
+  scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs

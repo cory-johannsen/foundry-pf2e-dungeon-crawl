@@ -8,6 +8,7 @@
  * `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`.
  */
 
+import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
@@ -1811,7 +1812,7 @@ export function buildNpcAbilityVocabulary({ readyAreaAbilities = [], readySingle
   return entries
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => b.entry.affectedIds.length - a.entry.affectedIds.length || a.index - b.index)
-    .slice(0, NPC_ABILITY_VOCABULARY_CAP)
+    .slice(0, vocabularyCap(NPC_ABILITY_VOCABULARY_CAP))
     .map(({ entry }) => entry);
 }
 
@@ -1936,7 +1937,7 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
   return ranked
     .map((r, index) => ({ ...r, index }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .slice(0, NPC_MOVE_VOCABULARY_CAP)
+    .slice(0, vocabularyCap(NPC_MOVE_VOCABULARY_CAP))
     .sort((a, b) => a.index - b.index)
     .map((r) => r.entry);
 }
@@ -2019,7 +2020,7 @@ export function buildNpcStrikeVocabulary({ npcStrikeEntries = [], opponents = []
   return ranked
     .map((r, index) => ({ ...r, index }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .slice(0, NPC_STRIKE_VOCABULARY_CAP)
+    .slice(0, vocabularyCap(NPC_STRIKE_VOCABULARY_CAP))
     .sort((a, b) => a.index - b.index)
     .map((r) => r.entry);
 }
@@ -2117,7 +2118,7 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       affected: entry.affectedIds?.length ?? 0,
     }))
     .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index)
-    .filter(capSlots(NPC_SELF_VOCABULARY_CAP))
+    .filter(capSlots(vocabularyCap(NPC_SELF_VOCABULARY_CAP)))
     .map((r) => r.entry);
 }
 

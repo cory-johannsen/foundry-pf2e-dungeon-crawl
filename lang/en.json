@@ -397,7 +397,7 @@
   "PF2EDC.Dungeon.XpSource.puzzle": "Puzzle",
   "PF2EDC.Dungeon.XpSource.trap": "Trap",
   "PF2EDC.Dungeon.XpSource.other": "Dungeon",
-  "PF2EDC.Dungeon.HoldAiNote": "AI turns are held on this scene (holdAi): read the candidates with getPendingAgentTurn and choose one with applyAgentDecision; clear the holdAi flag to let the AI resume.",
+  "PF2EDC.Dungeon.HoldAiNote": "AI turns are held on this scene (holdAi): all vocabulary entries exposed (caps lifted); read the candidates with getPendingAgentTurn and choose one with applyAgentDecision; clear the holdAi flag to let the AI resume.",
   "PF2EDC.Dungeon.RewardsSkipped": "Rewards skipped (scratch scene \"{scene}\"): {xp} XP and {items} items would have been awarded.",
   "PF2EDC.Dungeon.ReadyToLevelUp": "{names} reached enough XP to level up!",
   "PF2EDC.Dungeon.LevelsLabel": "Number of levels (separate dungeons joined by stairs)",

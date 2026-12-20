@@ -6,6 +6,7 @@
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
 import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
+import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { escapeAttachCandidates, attachOnPushed } from "./attach-rider.mjs"; // #2738
 import { escapeGrabCandidates } from "./escape-grab.mjs"; // #2968
@@ -816,7 +817,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
     }
   }
   scored.sort((a, b) => a.tier - b.tier);
-  return scored.slice(0, SELF_EFFECT_VOCABULARY_CAP).map((s) => s.entry);
+  return scored.slice(0, vocabularyCap(SELF_EFFECT_VOCABULARY_CAP)).map((s) => s.entry);
 }
 
 /** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);
@@ -1360,7 +1361,7 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
       console.warn(`#922: skipping unreadable targeted action ${item?.name ?? item?.id}:`, err.message);
     }
   }
-  return entries.slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP);
+  return entries.slice(0, vocabularyCap(TARGETED_SELF_EFFECT_VOCABULARY_CAP));
 }
 
 /**
@@ -1683,7 +1684,7 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
         }
       }
     }
-    return entries.slice(0, GUNSLINGER_VOCABULARY_CAP);
+    return entries.slice(0, vocabularyCap(GUNSLINGER_VOCABULARY_CAP));
   } catch (err) {
     console.warn("#1390: skipping Gunslinger candidates:", err?.message ?? err);
     return [];
@@ -1791,7 +1792,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
       }
-      return out.slice(0, SPELLSTRIKE_VOCABULARY_CAP);
+      return out.slice(0, vocabularyCap(SPELLSTRIKE_VOCABULARY_CAP));
     };
     const singles = (targets) => targets.map((o) => ({ targetId: o.id, label: o.name ?? o.id }));
 
@@ -1848,7 +1849,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             });
           }
         }
-        entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
+        entries.push(...out.slice(0, vocabularyCap(SPELLSTRIKE_VOCABULARY_CAP)));
       } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling" || magusFeat.kind === "meteoric") {
         if (!charged) continue;
         if (magusFeat.kind === "shattering" && inArcaneCascade(actor) !== true) continue; // #2227: the stance must be readable and on
@@ -1880,7 +1881,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             }
           }
         }
-        entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
+        entries.push(...out.slice(0, vocabularyCap(SPELLSTRIKE_VOCABULARY_CAP)));
       } else if (magusFeat.kind === "maelstromFlow") {
         // #2242: a non-Strike activity (1 action, once per hour): one entry per rune per held improvised weapon with no application on it.
         if (!(item.system?.frequency?.value > 0)) continue;
@@ -2673,7 +2674,7 @@ export async function markedTargetCandidates(combat, combatant, item) {
     .sort((a, b) => a.distanceFeet - b.distanceFeet || a.fraction - b.fraction || String(a.c.id).localeCompare(String(b.c.id)))
     .map(({ c }) => ({ entry, target: c, audience: markedAudience(entry, allyFacts, c.token.uuid) }))
     .filter((found) => entry.selfGains !== false || found.audience.length > 0)
-    .slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP); // #922: the same per-ability cap as the other one-entry-per-target abilities
+    .slice(0, vocabularyCap(TARGETED_SELF_EFFECT_VOCABULARY_CAP)); // #922: the same per-ability cap as the other one-entry-per-target abilities
 }
 
 /**
@@ -2728,7 +2729,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
     .sort((a, b) => a.distanceFeet - b.distanceFeet || a.fraction - b.fraction || String(a.c.id).localeCompare(String(b.c.id)))
     .map(({ c }) => c);
   if (!legal.length) return [];
-  if (entry.targets.mode === "one") return legal.slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP).map((c) => ({ entry, targets: [c] }));
+  if (entry.targets.mode === "one") return legal.slice(0, vocabularyCap(TARGETED_SELF_EFFECT_VOCABULARY_CAP)).map((c) => ({ entry, targets: [c] }));
   return [{ entry, targets: legal.slice(0, targetCap(entry)) }];
 }
 
