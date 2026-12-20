@@ -1963,6 +1963,7 @@ graph LR
     scripts_sustained_effects_dialog_mjs["sustained-effects-dialog.mjs"]
     scripts_sustained_effects_mjs["sustained-effects.mjs"]
     scripts_sustaining_steel_mjs["sustaining-steel.mjs"]
+    scripts_swarming_bites_mjs["swarming-bites.mjs"]
     scripts_targeted_feat_actions_mjs["targeted-feat-actions.mjs"]
     scripts_terrain_balance_mjs["terrain-balance.mjs"]
     scripts_terrain_modes_mjs["terrain-modes.mjs"]
@@ -2866,6 +2867,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_blood_engorged_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_riders_mjs
+  scripts_dungeon_combat_mjs --> scripts_swarming_bites_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
@@ -4065,6 +4067,10 @@ graph LR
   scripts_sustained_effects_dialog_mjs --> scripts_agent_seat_mjs
   scripts_sustaining_steel_mjs --> scripts_npc_prose_table_mjs
   scripts_sustaining_steel_mjs --> scripts_spellstrike_mjs
+  scripts_swarming_bites_mjs --> scripts_npc_prose_table_mjs
+  scripts_swarming_bites_mjs --> scripts_combat_primitives_mjs
+  scripts_swarming_bites_mjs --> scripts_afflictions_mjs
+  scripts_swarming_bites_mjs --> scripts_npc_grab_save_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
