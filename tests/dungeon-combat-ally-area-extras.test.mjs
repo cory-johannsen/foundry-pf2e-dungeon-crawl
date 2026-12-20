@@ -188,6 +188,7 @@ describe("Healing Pulse (#1758)", () => {
     expect(other.actor.applyDamage).not.toHaveBeenCalled();
     expect(bear.actor.applyDamage).toHaveBeenCalledTimes(1);
     bear.actor.applyDamage.mockClear();
+    bear.actor.system.attributes.hp.value = 5; // #3168: the first pulse healed the bear to full; hurt again so only the lockout can stop the pulse
     const locked = await run(combat, npc, item);
     expect(locked.performed).toBe(false);
     expect(bear.actor.applyDamage).not.toHaveBeenCalled();

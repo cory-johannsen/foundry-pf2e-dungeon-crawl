@@ -127,9 +127,9 @@ describe("resolveAllyBuffTargets honours the immunity window (#1758)", () => {
   it("a self window (Healing Pulse) leaves nobody to pulse while the user is inside it, and another turtle inside one is skipped", () => {
     const item = real("0a702217ccf699", "hp1", "healing-pulse");
     const d = descriptor(item);
-    const open = setup(item, { others: [mate("bear", 2, 0, { traits: ["animal"] }), mate("turtle2", 3, 0, { traits: ["animal"], flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } })] });
+    const open = setup(item, { others: [mate("bear", 2, 0, { traits: ["animal"], hp: [4, 10] }), mate("turtle2", 3, 0, { traits: ["animal"], flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } })] });
     expect(resolveAllyBuffTargets(open.combat, open.combatant, d, item, null).map((c) => c.id)).toEqual(["cmd", "bear"]);
-    const locked = setup(item, { self: { flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } }, others: [mate("bear", 2, 0, { traits: ["animal"] })] });
+    const locked = setup(item, { self: { flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } }, others: [mate("bear", 2, 0, { traits: ["animal"], hp: [4, 10] })] });
     expect(resolveAllyBuffTargets(locked.combat, locked.combatant, d, item, null)).toEqual([]);
   });
 });
