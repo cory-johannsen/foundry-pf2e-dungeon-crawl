@@ -49,4 +49,37 @@ export async function holdAgentTurn(combat, combatant, { noteAgentPhase, whisper
   return true;
 }
 
-export async function handleHoldCleared() { return false; }
+const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false; // as combat-primitives isActiveGmClient
+
+/** True when an `updateScene` change removes `holdAi` or sets it falsy: `flags[MODULE_ID].holdAi` false/null, the delete form
+ * `"-=holdAi"`, or the whole module namespace deleted (`"-=pf2e-dungeon-crawl"`). */
+function clearsHold(changes) {
+  const f = changes?.flags;
+  if (!f || typeof f !== "object") return false;
+  if (`-=${MODULE_ID}` in f) return true;
+  const mine = f[MODULE_ID];
+  return !!mine && typeof mine === "object" && ((HOLD_AI_FLAG in mine && !mine[HOLD_AI_FLAG]) || `-=${HOLD_AI_FLAG}` in mine);
+}
+
+/**
+ * `updateScene` handler: the hold was cleared, so restart each held AI turn on this scene once through `resume(combat, combatant)`
+ * (the same calls the turn start makes). Only the current combatant, only when AI-controlled, undefeated and not a minion; only
+ * on the active GM client; a write that keeps the hold does nothing. Returns whether anything was resumed. Never throws.
+ */
+export async function handleHoldCleared(scene, changes, { combats, isGm = activeGm, resume } = {}) {
+  try {
+    if (!scene || !clearsHold(changes) || !isGm() || readFlag(scene, HOLD_AI_FLAG) === true) return false;
+    let resumed = false;
+    for (const combat of Array.from(combats ?? globalThis.game?.combats ?? [])) {
+      if (!combat?.scene || combat.scene.id !== scene.id) continue;
+      const cb = combat.combatant;
+      if (!cb || cb.getFlag?.(MODULE_ID, "agentControlled") !== true || cb.isDefeated || cb.getFlag?.(MODULE_ID, "minionOf")) continue;
+      await resume(combat, cb);
+      resumed = true;
+    }
+    return resumed;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3082: resuming after the holdAi flag cleared failed:`, err?.message);
+    return false;
+  }
+}

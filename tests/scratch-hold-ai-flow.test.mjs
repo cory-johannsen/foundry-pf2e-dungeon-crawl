@@ -106,3 +106,23 @@ describe("held turn flow (#3082)", () => {
     expect(globalThis.ChatMessage.create.mock.calls.map((c) => c[0].content).join()).not.toContain("HoldAiNote");
   });
 });
+
+describe("resume flow (#3082)", () => {
+  it("clearing the flag restarts the held turn through the real turn-start calls: timer armed, loop reaches the service", async () => {
+    const { handleHoldCleared } = await import("../scripts/scratch-hold-ai.mjs");
+    const { noteAgentPhase, armAgentTimeout, runAgentDecisionLoop } = await import("../scripts/dungeon-combat.mjs");
+    const { combat } = setup({ holdAi: true });
+    await autoPlayCombatantTurnIfDue(combat);
+    expect(armed).toEqual([]);
+    expect(serviceCalls()).toEqual([]);
+    // the GM clears the flag: the scene now reads unheld and updateScene fires with the change
+    combat.scene.getFlag = () => undefined;
+    combat.scene.flags[M] = {};
+    const loops = [];
+    const resume = (c, cb) => { noteAgentPhase(c, cb.id, "setup"); armAgentTimeout(c, cb); loops.push(runAgentDecisionLoop(c, cb)); };
+    expect(await handleHoldCleared(combat.scene, { flags: { [M]: { "-=holdAi": null } } }, { combats: [combat], isGm: () => true, resume })).toBe(true);
+    await Promise.allSettled(loops);
+    expect(armed.length).toBeGreaterThan(0);
+    expect(serviceCalls().length).toBeGreaterThan(0);
+  });
+});

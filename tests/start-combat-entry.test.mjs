@@ -63,6 +63,51 @@ describe("startCombatEntry", () => {
     expect(start.mock.calls[1][3]).toBe(b);
     expect(sc.setFlag).not.toHaveBeenCalled();
   });
+  // #3082: opts.holdAi flags the scene so AI turns are held; independent of noRewards; a real-play scene THROWS before any combat exists.
+  it("holdAi:true flags the scene once, before startCombat, and forwards the options without it", async () => {
+    const sc = scratch();
+    const order = [];
+    sc.setFlag.mockImplementation(async () => { order.push("flag"); });
+    const start = vi.fn(async () => { order.push("start"); return { id: "c9" }; });
+    expect(await startCombatEntry(sc, "k", "v", { holdAi: true, forces: { a: 1 } }, { startCombat: start })).toBe("c9");
+    expect(sc.setFlag).toHaveBeenCalledTimes(1);
+    expect(sc.setFlag).toHaveBeenCalledWith(M, "holdAi", true);
+    expect(start).toHaveBeenCalledWith(sc, "k", "v", { forces: { a: 1 } });
+    expect(order).toEqual(["flag", "start"]);
+  });
+  it("holdAi and noRewards together set both flags and forward neither; each alone sets only its own", async () => {
+    const both = scratch();
+    const start = vi.fn(async () => ({ id: "c9" }));
+    await startCombatEntry(both, "k", "v", { holdAi: true, noRewards: true, loot: null }, { startCombat: start });
+    expect(both.setFlag.mock.calls.map((c) => c[1]).sort()).toEqual(["holdAi", "noRewards"]);
+    expect(start).toHaveBeenLastCalledWith(both, "k", "v", { loot: null });
+    const onlyHold = scratch();
+    await startCombatEntry(onlyHold, "k", "v", { holdAi: true }, { startCombat: start });
+    expect(onlyHold.setFlag.mock.calls.map((c) => c[1])).toEqual(["holdAi"]);
+    const onlyRewards = scratch();
+    await startCombatEntry(onlyRewards, "k", "v", { noRewards: true }, { startCombat: start });
+    expect(onlyRewards.setFlag.mock.calls.map((c) => c[1])).toEqual(["noRewards"]);
+  });
+  it("holdAi on an encounter scene or a dungeon-run scene rejects (alone and with noRewards): nothing flagged, no combat started", async () => {
+    const enc = scratch({ encounterScene: { encounterId: "e" } });
+    const start = vi.fn(async () => ({ id: "c9" }));
+    await expect(startCombatEntry(enc, "k", "v", { holdAi: true }, { startCombat: start })).rejects.toThrow(/holdAi:.*real-play/);
+    await expect(startCombatEntry(enc, "k", "v", { holdAi: true, noRewards: true }, { startCombat: start })).rejects.toThrow(/real-play/);
+    const run = scratch();
+    globalThis.game = { scenes: { get: () => run }, settings: { get: () => ({ s1: { rooms: {} } }) } };
+    await expect(startCombatEntry("s1", "k", "v", { holdAi: true }, { startCombat: start })).rejects.toThrow(/real-play/);
+    expect(enc.setFlag).not.toHaveBeenCalled();
+    expect(run.setFlag).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+  });
+  it("holdAi false or absent sets nothing and forwards the very same options", async () => {
+    const sc = scratch();
+    const start = vi.fn(async () => ({ id: "c9" }));
+    const a = { holdAi: false, loot: null };
+    await startCombatEntry(sc, "k", "v", a, { startCombat: start });
+    expect(start.mock.calls[0][3]).toBe(a);
+    expect(sc.setFlag).not.toHaveBeenCalled();
+  });
   it("module.api exposes startCombat through the entry point", () => {
     const s = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(s).toMatch(/startCombat: \(scene, flagKey, flagValue, opts\) => startCombatEntry\(scene, flagKey, flagValue, opts\)/);
