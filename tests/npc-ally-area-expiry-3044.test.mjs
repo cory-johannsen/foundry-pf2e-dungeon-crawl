@@ -4,7 +4,7 @@ import { executeNpcSelfCandidate, getPendingAgentTurn } from "../scripts/dungeon
 import { validateAllyAreaTable, setAllyAreaTable, descriptorFromEntry, allyAreaEntryFor, LEFT_OUT } from "../scripts/npc-ally-area-table.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
-import { installGlobals, makeCombatant, makeCombat } from "./helpers/feat-execution-fixture.mjs";
+import { installGlobals, makeCombatant, makeCombat, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
 // #3044 (capability #1758): the table's `expiry: "turn-end"` field. No Quarter! (Naiad Commander) and Reminder of Doom (Thresholder Mystic) end at
 // the END of the user's next turn, where their pack effects expire at the START (turn-start, 1 round). Runs the REAL vocabulary builder and executor.
@@ -118,6 +118,7 @@ describe("No Quarter! (Naiad Commander): equal or lower level allies within 20 f
       expect(d).toHaveLength(1);
       expect(d[0].system.duration).toEqual({ value: 1, unit: "rounds", expiry: "turn-end", sustained: false });
       expect(d[0].system.rules).toEqual([{ key: "FlatModifier", selector: ["attack", "damage"], type: "status", value: 1 }]);
+      expect(d[0].flags[MODULE_ID]).toMatchObject({ agentSelfEffect: true, endsWithCombat: true }); // #2878: a round-counted effect ends with the combat
     }
   });
   it("the compendium effect itself expires turn-start (the one-turn-short shape the field corrects)", () => {

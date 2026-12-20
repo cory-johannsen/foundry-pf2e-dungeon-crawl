@@ -66,7 +66,7 @@ Fixtures use live-shaped effect items (`system.duration.expiry`) beside the comp
 
 - [x] **Step 1: Write the failing test** in `tests/npc-ally-area-table.test.mjs`: `LEFT_OUT` names exactly Call to Action, Recount Epic, Song of the Skies and Living Shields with non-empty reasons, and the real items of each (slice fixture) produce no offer; No Quarter! and Reminder of Doom are absent from it. **Step 2: Run to verify failure. Step 3: Update `LEFT_OUT`** with the spec's reasons.
 - [x] **Step 4:** Regenerate `tests/fixtures/npc-self-ability-audit.json` with the audit tool (`ls tools | grep -i npc-self`); diff: only rows of the eleven abilities change.
-- [ ] **Step 5:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards and `tests/dungeon-combat-reexports.test.mjs`; green.
+- [x] **Step 5:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards and `tests/dungeon-combat-reexports.test.mjs`; green.
 - [ ] **Step 6:** PR "Refs #3044, #1758, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3044 to `in review`, then `verification`. Deployment impact: `data/` and `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope (with `noRewards` and `holdAi` set): a Naiad Commander's No Quarter! gives +1 status to an equal-or-lower-level ally within 20 feet and the effect is gone at the end of the commander's next turn, not before.
 
 ## Self-review

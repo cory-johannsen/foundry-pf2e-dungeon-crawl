@@ -33,7 +33,7 @@ export function withRolledDuration(source, rounds) {
  * other `expiry` returns `source` itself, so an entry without the field keeps exactly the effect it had. */
 export function withExpiry(source, expiry) {
   if (expiry !== "turn-end") return source;
-  return { ...source, system: { ...source.system, duration: { ...source.system?.duration, expiry: "turn-end" } } };
+  return withEndsWithCombat({ ...source, system: { ...source.system, duration: { ...source.system?.duration, expiry: "turn-end" } } }); // #2878: rounds are encounter time (the flag is kept when the effect already has it)
 }
 
 /** #1946: `source` (an effect's creation data) with its counter badge set to `value` (Prepare Fangs: the effect's FlatModifier reads `@item.badge.value`, a
