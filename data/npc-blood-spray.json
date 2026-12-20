@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "#2746: the Strangleroot's Blood Spray (pf2e 8.7.2, 2 actions, poison): a 20-foot emanation, 6d10 poison (area-damage), a basic Reflex save (DC 25, area-effect); requires the strangleroot to be blood engorged and afterwards it is no longer blood engorged. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the actor's name is in heldBy; changed text disables it. The offer needs an unexpired Blood Engorged effect (scripts/blood-engorged.mjs).",
+  "entries": [
+    {
+      "key": "blood-spray|19bed7",
+      "name": "Blood Spray",
+      "descriptionHash": "19bed7a1ebc43b",
+      "cost": 2,
+      "emanationFeet": 20,
+      "save": "reflex",
+      "dc": 25,
+      "damage": { "formula": "6d10", "type": "poison" },
+      "heldBy": ["Strangleroot"],
+      "reviewer": "#2746 worker, read against the real pf2e 8.7.2 item text (Strangleroot, Vaultlines Bestiary; 2 actions, poison): requires the strangleroot to be blood engorged; sprays sap-poisoned blood in a 20-foot emanation; each creature takes 6d10 poison (area-damage) with a basic Reflex save (DC 25, area-effect); afterward the strangleroot is no longer blood engorged. Offered only while the module's Blood Engorged effect is unexpired and an enemy is in the emanation; always ends the effect afterwards, even if nobody is caught.",
+      "fixture": { "name": "Blood Spray", "descriptionHash": "19bed7a1ebc43b" }
+    }
+  ]
+}

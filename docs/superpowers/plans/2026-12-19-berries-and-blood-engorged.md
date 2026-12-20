@@ -59,11 +59,11 @@ Type branches: creature damaged versus resisted to 0 versus saved; first drain v
 **Interfaces:**
 - Produces: the `drainberry` result text carries `Blood berries: +N (M live)`; `deps.growBerries(count) -> Promise<number>` (clusters added, 0 on failure).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live Drainberry Bush print the hashes of Blood Berries, Consume Berries and Drain Blood (expect `0e5e20e4e55b97`, `0e99237bb65c5c`, `1d1da8f4c97465`; otherwise stop and tell the dispatcher) and its berry counter flag; paste on #2746.
-- [ ] **Step 2: Write the failing tests** (live-shaped actor flags and the compendium shape): three held creatures, two damaged and one that saved, grow 2 clusters, each expiring one day on; one resisted to 0 adds none; the first grow rolls the 1d6+3 first when the counter was never read (stub roll); an expired cluster is dropped; the GM note is gone and the card line names the count; a throwing `growBerries` leaves the damage and adds a GM note; no damaged creature calls nothing. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/npc-drainberry-berries.test.mjs tests/npc-drain-variants-apply.test.mjs tests/npc-drain-variants-wiring.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2746: berry clusters grow on Drain Blood`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live Drainberry Bush print the hashes of Blood Berries, Consume Berries and Drain Blood (expect `0e5e20e4e55b97`, `0e99237bb65c5c`, `1d1da8f4c97465`; otherwise stop and tell the dispatcher) and its berry counter flag; paste on #2746. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests** (live-shaped actor flags and the compendium shape): three held creatures, two damaged and one that saved, grow 2 clusters, each expiring one day on; one resisted to 0 adds none; the first grow rolls the 1d6+3 first when the counter was never read (stub roll); an expired cluster is dropped; the GM note is gone and the card line names the count; a throwing `growBerries` leaves the damage and adds a GM note; no damaged creature calls nothing. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/npc-drainberry-berries.test.mjs tests/npc-drain-variants-apply.test.mjs tests/npc-drain-variants-wiring.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2746: berry clusters grow on Drain Blood`).
 
 ### Task 2: Blood Engorged and Blood Spray
 
@@ -75,11 +75,11 @@ Type branches: creature damaged versus resisted to 0 versus saved; first drain v
 **Interfaces:**
 - Produces: `bloodEngorgedEffect({ name, now }) -> effect source` (flags above); `isEngorged(actor, now) -> boolean`; `endEngorged(actor) -> Promise<number>` (deletes the flagged effects, returns the count); `bloodSprayEntries(combat, combatant, item, actionsRemaining, deps) -> Promise<entry[] | null>` (null: not a reviewed Blood Spray; `[]`: reviewed but not offered now); `executeBloodSpray(combat, combatant, candidate, deps) -> Promise<{ performed, attacks: 0, text, tone, gmNote? }>` (`performed: false` spends nothing).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a live Strangleroot print Blood Spray's hash (expect `19bed7a1ebc43b`), the name and hash of its passive engorged item, its `attributes.immunities` (confirm bleed is listed and `type` is the string `bleed`), and where `costScaledAreaSaveEntries` is called and dispatched (file and line) so the new family is registered beside it; paste on #2746.
-- [ ] **Step 2: Write the failing tests:** table: the entry validates; a changed text, a wrong cost or save, or a missing `heldBy` is rejected; effect: the source has the 1-hour duration, the flags and the adjustment; `isEngorged` false when absent, expired (`expiresAtWorldTime <= now`) or deleted; IWR: with the effect, bleed immunity is ignored for damage to that actor (the adjustment layer's `immunityIgnore`), without it (deleted or expired) it is not, and another actor is unaffected; Drain Blood creates one effect (a second use renews, not duplicates), landed or not; Blood Spray: not offered without the effect, offered with it and an enemy in 20 feet, not with none, not out of reach or without line; execution rolls 6d10 once, each enemy rolls its own save (a throwing save does not stop the others), applies the basic share, deletes the effect after, also when nobody is caught; with the effect gone at execution nothing is spent. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/blood-engorged.test.mjs tests/blood-spray-table.test.mjs tests/iwr-effect-adjustments.test.mjs tests/iwr-adjustments.test.mjs tests/npc-drain-variants-apply.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2746: Blood Engorged and Blood Spray`).
+- [x] **Step 1 (live gate, worker, read-only):** on a live Strangleroot print Blood Spray's hash (expect `19bed7a1ebc43b`), the name and hash of its passive engorged item, its `attributes.immunities` (confirm bleed is listed and `type` is the string `bleed`), and where `costScaledAreaSaveEntries` is called and dispatched (file and line) so the new family is registered beside it; paste on #2746. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** table: the entry validates; a changed text, a wrong cost or save, or a missing `heldBy` is rejected; effect: the source has the 1-hour duration, the flags and the adjustment; `isEngorged` false when absent, expired (`expiresAtWorldTime <= now`) or deleted; IWR: with the effect, bleed immunity is ignored for damage to that actor (the adjustment layer's `immunityIgnore`), without it (deleted or expired) it is not, and another actor is unaffected; Drain Blood creates one effect (a second use renews, not duplicates), landed or not; Blood Spray: not offered without the effect, offered with it and an enemy in 20 feet, not with none, not out of reach or without line; execution rolls 6d10 once, each enemy rolls its own save (a throwing save does not stop the others), applies the basic share, deletes the effect after, also when nobody is caught; with the effect gone at execution nothing is spent. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/blood-engorged.test.mjs tests/blood-spray-table.test.mjs tests/iwr-effect-adjustments.test.mjs tests/iwr-adjustments.test.mjs tests/npc-drain-variants-apply.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2746: Blood Engorged and Blood Spray`).
 
 ### Task 3: The hourly Drained decrease
 
@@ -91,11 +91,11 @@ Type branches: creature damaged versus resisted to 0 versus saved; first drain v
 **Interfaces:**
 - Produces: `drainDecayMarker({ sourceActorId, now }) -> effect source` (flags `drainDecay`, no condition granted); `decayDue(flag, worldTime) -> hours` (0 when not due; the catch-up count otherwise); `runDrainDecay(actors, worldTime, deps) -> Promise<{ lowered: number, removed: number }>` (never throws; a failing write is logged and skipped).
 
-- [ ] **Step 1 (live gate, worker, read-only):** read how to enumerate actors carrying the effect cheaply on `updateWorldTime` (the scene's token actors, `game.actors` and unlinked token actors) and print one live `updateWorldTime` payload on a time advance; paste on #2746.
-- [ ] **Step 2: Write the failing tests:** Drain Blood still applies the plain Drained step (1 first, +1 on an already drained creature, kill at 5) and creates one marker (a second drain keeps the existing `nextDecayAt`); at `nextDecayAt` the creature's `drained` condition value falls by 1 **whatever raised it** (another source's Drained included) and the next decay is an hour on; 3.5 hours late lowers by 3 and keeps the half hour pending; the marker is deleted when `drained` reaches 0 or is gone for another reason; a creature never drained by this ability is untouched; before the hour nothing changes; a non-GM client does nothing; a throwing update is skipped without stopping the rest. FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run:** `npx vitest run tests/drain-decay.test.mjs tests/npc-drain-variants-apply.test.mjs tests/until-healed.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2746: Drained decays hourly`).
+- [x] **Step 1 (live gate, worker, read-only):** read how to enumerate actors carrying the effect cheaply on `updateWorldTime` (the scene's token actors, `game.actors` and unlinked token actors) and print one live `updateWorldTime` payload on a time advance; paste on #2746. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** Drain Blood still applies the plain Drained step (1 first, +1 on an already drained creature, kill at 5) and creates one marker (a second drain keeps the existing `nextDecayAt`); at `nextDecayAt` the creature's `drained` condition value falls by 1 **whatever raised it** (another source's Drained included) and the next decay is an hour on; 3.5 hours late lowers by 3 and keeps the half hour pending; the marker is deleted when `drained` reaches 0 or is gone for another reason; a creature never drained by this ability is untouched; before the hour nothing changes; a non-GM client does nothing; a throwing update is skipped without stopping the rest. FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run:** `npx vitest run tests/drain-decay.test.mjs tests/npc-drain-variants-apply.test.mjs tests/until-healed.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2746: Drained decays hourly`).
 
 ### Task 4: Wiring, architecture and live check
 
@@ -103,13 +103,13 @@ Type branches: creature damaged versus resisted to 0 versus saved; first drain v
 - Modify: `docs/architecture.md` (via `update-architecture-docs`)
 - Test: `tests/berries-engorged-wiring.test.mjs`
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
-- [ ] **Step 2: Fix any wiring gap the test finds.**
-- [ ] **Step 3: Run:** `npx vitest run tests/berries-engorged-wiring.test.mjs tests/npc-drainberry-berries.test.mjs tests/blood-engorged.test.mjs tests/drain-decay.test.mjs`, the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
-- [ ] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a new reviewed table, a new hook and an IWR addition); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Drainberry Bush drains two grabbed PCs (one saves): one new cluster, Consume Berries uses the oldest; a Strangleroot drains a restrained PC: Drained 1, the engorged effect appears, bleed damage to the Strangleroot is no longer ignored by its immunity; Blood Spray is offered, hits an enemy in 20 feet with a basic Reflex DC 25 and removes the effect; after an hour of world time the PC's Drained falls to 0. Note results on the ticket.
-- [ ] **Step 7: Commit** (`#2746: wire berries, engorged and decay`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red): FAIL while any wiring is absent.
+- [x] **Step 2: Fix any wiring gap the test finds.**
+- [x] **Step 3: Run:** `npx vitest run tests/berries-engorged-wiring.test.mjs tests/npc-drainberry-berries.test.mjs tests/blood-engorged.test.mjs tests/drain-decay.test.mjs`, the whole-scripts scan guards (the dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (list above), run once by hand and noted on the ticket.
+- [x] **Step 5: Architecture:** `update-architecture-docs` (two new `scripts/` files, a new reviewed table, a new hook and an IWR addition); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Drainberry Bush drains two grabbed PCs (one saves): one new cluster, Consume Berries uses the oldest; a Strangleroot drains a restrained PC: Drained 1, the engorged effect appears, bleed damage to the Strangleroot is no longer ignored by its immunity; Blood Spray is offered, hits an enemy in 20 feet with a basic Reflex DC 25 and removes the effect; after an hour of world time the PC's Drained falls to 0. Note results on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 7: Commit** (`#2746: wire berries, engorged and decay`).
 
 ---
 

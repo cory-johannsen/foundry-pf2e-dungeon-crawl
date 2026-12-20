@@ -4,6 +4,8 @@ import { executeNpcSelfCandidate, grabSaveCandidates, computeNpcSelfEntries } fr
 import { validateGrabSaveTable, setGrabSaveTable } from "../scripts/npc-grab-save.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { HASHES, realDrainBlood } from "./helpers/drain-variants-pack.mjs";
+import { validateOwnStateTable, setOwnStateTable } from "../scripts/npc-own-state.mjs";
+import { packItem } from "./helpers/drain-riders-world.mjs";
 
 // #2369 wiring: the REAL pf2e 8.7.2 Drain Blood items of the Sabosan, Drainberry Bush, Strangleroot and Fulthrethu through the real offer
 // (computeNpcSelfEntries / grabSaveCandidates), the real executor (executeNpcSelfCandidate), the real condition, damage, heal and temp-HP
@@ -11,6 +13,7 @@ import { HASHES, realDrainBlood } from "./helpers/drain-variants-pack.mjs";
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLE = validateGrabSaveTable(load("data/npc-grab-save-abilities.json")).entries;
 const MODULE = "pf2e-dungeon-crawl";
+const OWN = validateOwnStateTable(load("data/npc-own-state-abilities.json")).entries; // #2746: the bush's berry counter spec
 const LOSS_PER_DRAINED = 6; // the HP a pf2e actor loses per Drained value in this fake (level 6 x value)
 
 let outcomes; // victim id -> the save outcome slug the stubbed Fortitude roll reports
@@ -20,6 +23,7 @@ let saveRolls; // victim ids in the order their Fortitude was rolled
 beforeEach(() => {
   installGlobals();
   setGrabSaveTable(TABLE);
+  setOwnStateTable(OWN);
   outcomes = {};
   saveRolls = [];
   damageTotal = 14;
@@ -32,7 +36,7 @@ beforeEach(() => {
     async toMessage() {}
   }];
 });
-afterEach(() => { setGrabSaveTable(null); });
+afterEach(() => { setGrabSaveTable(null); setOwnStateTable(null); });
 
 /** A stateful actor in the LIVE shape: hp { value, max, temp }, `traits` a Set beside `system.traits.value` an Array, conditions a list of items. */
 function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, traits = [], drainLowersHp = true, drainLate = false, resist = false } = {}) {
@@ -178,11 +182,22 @@ describe("Sabosan (L5): Fortitude DC 22, not basic; failure or critical failure 
 
 describe("Drainberry Bush (L7): every creature it holds Grabbed rolls Fortitude DC 25; damage and Drained by degree", () => {
   const item = () => realItem(HASHES.drainberry);
+  /** #2746: the bush also carries its real Blood Berries item and a live-shaped counter flag store. */
+  const bushWorld = (it1, o) => {
+    const w = world(it1, o);
+    const berries = { ...structuredClone(packItem("Drainberry Bush", "Blood Berries")), id: "bb1", uuid: "Actor.c1.Item.bb1" };
+    w.actor.items.push(berries);
+    const store = {};
+    w.actor.getFlag = (m, k) => (m === MODULE ? store[k] : undefined);
+    w.actor.setFlag = vi.fn(async (m, k, v) => { if (m === MODULE) store[k] = v; });
+    w.store = store;
+    return w;
+  };
   it("three held creatures each roll once: failure takes the damage and Drained 1, critical failure double and Drained 2, success nothing", async () => {
     outcomes = { a: "failure", b: "criticalFailure", c: "success" };
     const it1 = item();
     const [a, b, c] = [pc("a"), pc("b"), pc("c")];
-    const w = world(it1, { victims: [a, b, c] });
+    const w = bushWorld(it1, { victims: [a, b, c] });
     expect(await offeredIds(w, it1)).toEqual(["a"]); // ONE candidate: the executor expands to every held creature
     const entries = (await computeNpcSelfEntries(w.combat, w.npc, 3)).filter((e) => e.family === "grabSave");
     expect(entries).toHaveLength(1);
@@ -196,7 +211,8 @@ describe("Drainberry Bush (L7): every creature it holds Grabbed rolls Fortitude 
     expect(drained(b.actor)).toBe(2);
     expect(hp(c.actor).value).toBe(60);
     expect(drained(c.actor)).toBe(0);
-    expect(r.gmNote).toMatch(/blood berries.*2 creature/);
+    expect(r.text).toMatch(/Blood berries: \+2 \(now \d+ live clusters\)/); // #2746: the clusters grow (no GM note)
+    expect(r.gmNote ?? "").not.toMatch(/berries/);
     expect(it1.toMessage).toHaveBeenCalledTimes(1);
   });
   it("a creature that is held by another grabber, or free and Grabbed nearby, is untouched; a held Restrained-only one is not rolled", async () => {
@@ -208,11 +224,12 @@ describe("Drainberry Bush (L7): every creature it holds Grabbed rolls Fortitude 
     expect(hp(free.actor).value).toBe(60);
     expect(hp(restr.actor).value).toBe(60);
   });
-  it("every creature failing gives the same card count and one berry note naming the damaged count", async () => {
+  it("every creature failing grows one cluster each (two), the card names the count", async () => {
     const it1 = item();
-    const w = world(it1, { victims: [pc("a"), pc("b")] });
+    const w = bushWorld(it1, { victims: [pc("a"), pc("b")] });
     const r = await run(w, it1, "a");
-    expect(r.gmNote).toMatch(/2 creatures/);
+    expect(r.text).toMatch(/Blood berries: \+2/);
+    expect(w.store.healCounters["blood-berries"]).toEqual(Array(9 + 2).fill(1000 + 86400)); // the first read rolls the bush's initial clusters (the Roll stub: 9), then two grow
   });
   it("no creature is damaged: no berry note", async () => {
     outcomes = { a: "success", b: "criticalSuccess" };
@@ -258,8 +275,9 @@ describe("Strangleroot (L7, 2 actions): 3d10 bleed and Drained 1, no save; heals
     expect(hp(v.actor).value).toBe(60 - 14 - LOSS_PER_DRAINED);
     expect(drained(v.actor)).toBe(1);
     expect(hp(w.actor).value).toBe(24); // 10 + 14 dealt
-    expect(r.gmNote).toMatch(/engorged/);
-    expect(r.gmNote).toMatch(/per hour/);
+    expect(r.text).toMatch(/blood engorged/); // #2746: the effect and the hourly decrease are modeled (no GM notes)
+    expect(r.text).toMatch(/Drained decreases by 1 per hour/);
+    expect(r.gmNote ?? "").not.toMatch(/engorged|per hour/);
   });
   it("the heal is capped at the missing HP", async () => {
     const it1 = item();

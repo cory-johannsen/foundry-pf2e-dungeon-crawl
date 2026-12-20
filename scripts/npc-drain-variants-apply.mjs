@@ -10,6 +10,8 @@
  *  kill(victim); heal(amount) -> { performed, healed }; grantTempHp(amount) (to the user, the larger-of rule);
  *  heldTargets() -> combatant[] (the creatures the user holds Grabbed right now, read fresh); rollTotal(formula) -> number;
  *  settle?() (awaited between a condition and a read of the HP it may have lowered);
+ *  #2746: growBerries(count) -> number of clusters added (the Drainberry Bush), liveBerries?() -> the live count; createEngorged(userCombatant) ->
+ *  true | false (the Strangleroot's Blood Engorged effect); markDrainDecay(victimCombatant) -> true | false (the hourly Drained decrease marker).
  *  #2370 (Middenworm): round() -> the combat round NOW; hasRestrictedQuickened(round) -> boolean (the user already has a restricted Quickened
  *  for that round: Quickened does not stack); createEffect(actor, source) (the effect on the user's own actor).
  * Returns `{ performed, text?, tone?, target?, healed?, died?, gmNote? }`; `performed: false` means nothing was spent. Never throws: a
@@ -113,7 +115,20 @@ async function drainberry({ item, entry, target }, deps) {
     else notes.push(`${victim}: ${cap(spec.conditionSlug)} ${spec.value} could not be applied; add it by hand.`);
   }
   if (!rolled) return { performed: false };
-  if (damaged > 0) notes.push(`A cluster of blood berries immediately grows along the bush's branches for every creature damaged (${damaged} creature${damaged === 1 ? "" : "s"} damaged; the text gives the berries no rule, so track them by hand).`);
+  // #2746: "For every creature damaged this way, a cluster of blood berries immediately grows along the bush's branches."
+  if (damaged > 0) {
+    let added = 0;
+    try {
+      added = Number(await deps.growBerries?.(damaged)) || 0;
+    } catch (err) {
+      console.error("#2746: growing blood berries threw:", err?.message ?? err);
+    }
+    if (added > 0) {
+      let live = null;
+      try { live = deps.liveBerries?.() ?? null; } catch { live = null; }
+      parts.push(`Blood berries: +${added}${Number.isFinite(live) ? ` (now ${live} live clusters)` : ""}`);
+    } else notes.push(`A cluster of blood berries should grow for every creature damaged (${damaged} creature${damaged === 1 ? "" : "s"} damaged), but they could not be added to the bush; add them by hand.`);
+  }
   return { performed: true, tone: parts.some((p) => /takes|becomes/.test(p)) ? "success" : "failure", target: { id: target.id, name: nameOf(target) }, text: parts.join("; "), ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }
 
@@ -129,6 +144,7 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
   const step = drainStep({ conditions: [{ slug: conditionSlug, start }], killAt, maxDrained: null }, { [conditionSlug]: deps.conditionValue(target.actor, conditionSlug) });
 
   let dealt = null;
+  let damageNoted = false; // a thrown damage already has its own GM note
   try {
     const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
     const res = await deps.applyDamage(roll, target, { multiplier: 1 });
@@ -136,6 +152,7 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
     parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage`);
     if (dealt !== null && dealt > 0) landed = true;
   } catch (err) {
+    damageNoted = true;
     notes.push(`${victim}: ${item.name}'s damage could not be applied (${err?.message ?? err}); apply ${entry.damage.formula} ${entry.damage.type} damage by hand${step.kind === "first" ? `, then ${user} regains that many HP` : ""}.`);
   }
 
@@ -155,6 +172,13 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
     else if (result === "present") parts.push(`${victim} is already ${cap(conditionSlug)} ${value} or more (not lowered)`);
     else if (result === "negated") parts.push(`${victim} resists the drain`);
     else notes.push(`${victim}: ${cap(conditionSlug)} ${value} could not be applied; add it by hand.`);
+    // #2746: "A creature's drained condition decreases by 1 per hour": a marker on the victim schedules the hourly decrease (drain-decay.mjs).
+    if (result === "applied" || result === "present") {
+      let marked = false;
+      try { marked = (await deps.markDrainDecay?.(target)) === true; } catch (err) { console.error("#2746: marking the Drained decay threw:", err?.message ?? err); }
+      if (marked) parts.push(`${victim}'s Drained decreases by 1 per hour`);
+      else notes.push(`A creature's drained condition decreases by 1 per hour, but the decrease could not be scheduled: lower ${victim}'s Drained by hand as the hours pass.`);
+    }
   }
 
   // Heals only on a first drain: "doesn't gain Hit Points from draining a creature that's already drained".
@@ -162,7 +186,7 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
   if (step.kind === "first") {
     const hp = combatant.actor?.system?.attributes?.hp ?? {};
     if (dealt === null) {
-      if (!notes.length) notes.push(`${victim}: the bleed damage ${item.name} dealt could not be read; apply healing equal to it to ${user} by hand.`);
+      if (!damageNoted) notes.push(`${victim}: the bleed damage ${item.name} dealt could not be read; apply healing equal to it to ${user} by hand.`);
     } else if (dealt > 0) {
       if (!(typeof hp.value === "number" && typeof hp.max === "number")) notes.push(`${user}: its HP could not be read; apply ${dealt} HP of healing by hand.`);
       else {
@@ -181,8 +205,12 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
       }
     }
   }
-  notes.push(`${user} becomes blood engorged (the text gives it no rule; track it by hand). A creature's drained condition decreases by 1 per hour (not modeled, #2746): lower ${victim}'s Drained by hand as the hours pass.`);
-  return { performed: true, tone: landed ? "success" : "failure", target: { id: target.id, name: victim }, ...(healed ? { healed } : {}), ...(died ? { died: true } : {}), text: parts.join("; "), gmNote: notes.join("\n") };
+  // #2746: "uses Drain Blood" is what engorges it (the text does not need the damage to land): 1 hour or until Blood Spray (blood-engorged.mjs).
+  let engorged = false;
+  try { engorged = (await deps.createEngorged?.(combatant)) === true; } catch (err) { console.error("#2746: making the user blood engorged threw:", err?.message ?? err); }
+  if (engorged) parts.push(`${user} becomes blood engorged for 1 hour or until Blood Spray (it loses its bleed immunity)`);
+  else notes.push(`${user} becomes blood engorged for 1 hour or until it uses Blood Spray, but the effect could not be added; add the Blood Engorged effect by hand (it loses its bleed immunity while engorged).`);
+  return { performed: true, tone: landed ? "success" : "failure", target: { id: target.id, name: victim }, ...(healed ? { healed } : {}), ...(died ? { died: true } : {}), text: parts.join("; "), ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }
 
 async function fulthrethu({ combatant, item, entry, target }, deps) {

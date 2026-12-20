@@ -41,6 +41,10 @@ function makeDeps({ outcomes = {}, damage = 14, lowersHp = 6, dealt = "auto", ap
     grantTempHp: vi.fn(async (amount) => { calls.temp.push(amount); }),
     heldTargets: vi.fn(() => held),
     rollTotal: vi.fn(async (formula) => { calls.rolled.push(formula); return dice; }),
+    // #2746: the riders of the Drainberry Bush and the Strangleroot
+    growBerries: vi.fn(async (n) => { calls.berries = (calls.berries ?? 0) + n; return n; }),
+    createEngorged: vi.fn(async () => true),
+    markDrainDecay: vi.fn(async () => true),
   };
   return deps;
 }
@@ -140,8 +144,9 @@ describe("Drainberry Bush", () => {
     expect(d.calls.saves).toEqual([["a", 25], ["b", 25], ["c", 25]]);
     expect(d.calls.damage).toEqual([["a", "2d8+10", "piercing", 1], ["b", "2d8+10", "piercing", 2]]);
     expect(d.calls.conditions).toEqual([["a", "drained", 1], ["b", "drained", 2]]);
-    expect(r.gmNote).toMatch(/2 creatures/);
-    expect(r.gmNote).toMatch(/blood berries/);
+    expect(d.growBerries).toHaveBeenCalledWith(2); // #2746: a cluster grows for each creature damaged
+    expect(r.text).toMatch(/Blood berries: \+2/);
+    expect(r.gmNote ?? "").not.toMatch(/berries/);
     expect(r.performed).toBe(true);
   });
   it("the offered target is rolled even when the fresh held list no longer names it (it is re-read, never trusted)", async () => {
@@ -189,8 +194,9 @@ describe("Strangleroot", () => {
     expect(d.calls.conditions).toEqual([["v", "drained", 1]]);
     expect(d.calls.heals).toEqual([14]);
     expect(r.healed).toBe(14);
-    expect(r.gmNote).toMatch(/engorged/);
-    expect(r.gmNote).toMatch(/per hour/);
+    expect(d.createEngorged).toHaveBeenCalledTimes(1); // #2746: modeled, no longer GM notes
+    expect(d.markDrainDecay).toHaveBeenCalledTimes(1);
+    expect(r.gmNote).toBeUndefined();
   });
   it("the heal is capped by the missing HP and skipped at full HP", async () => {
     const d = makeDeps({ dealt: 14 });
