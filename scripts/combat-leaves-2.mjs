@@ -6,6 +6,7 @@
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
 import { blockEscape } from "./escape-block.mjs"; // #2968
+import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 import { getRunState } from "./dungeon-runner.mjs";
 import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
@@ -1273,6 +1274,7 @@ export function mistDeps(combat) {
     free: (t) => freeFromMist(combat, t),
     blockEscape: (c) => blockEscape(combat, c.id), // #2968
     rollSkill: async (c, slug, dc) => {
+      if (slug === "unarmed") return rollUnarmedEscape(c, dc); // #2968: Escape's default statistic, the best unarmed Strike
       await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
       return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },

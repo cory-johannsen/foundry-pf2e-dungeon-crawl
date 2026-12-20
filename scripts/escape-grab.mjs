@@ -14,6 +14,7 @@ import { currentGrabTargets, endHold } from "./dungeon-strike-riders.mjs";
 import { grabEscapeDc, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { executeEscapeMist } from "./area-move.mjs";
 import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
+import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968: the bar covers every Escape
 
 export { escapeBlockedThisRound, blockEscape };
@@ -70,7 +71,7 @@ function mapModifiers(mapIncrement) {
   return [new Modifier({ slug: "multiple-attack-penalty", label: "PF2E.MultipleAttackPenalty", modifier: value, type: "untyped" })];
 }
 
-const rollLive = async (combatant, slug, dc, modifiers) => (await rollSkillAgainstDc(combatant.actor, slug, dc, { modifiers }))?.degree ?? null;
+const rollLive = async (combatant, slug, dc, modifiers) => slug === "unarmed" ? rollUnarmedEscape(combatant, dc, modifiers) : (await rollSkillAgainstDc(combatant.actor, slug, dc, { modifiers }))?.degree ?? null;
 
 async function sayLive(text) {
   try {

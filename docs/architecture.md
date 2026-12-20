@@ -518,6 +518,7 @@ candidate per holder (an AI creature only, DC from the hold's own `escapeDc` or 
 penalty and releases that one holder through `endHold`, and keeps a per-round critical-failure block in the Combat flag `escapeGrabBlocked`.
 `combat-leaves-4.mjs` gets the held-escape entry, `dungeon-combat.mjs` one dispatch branch and `agent-candidates.mjs` the one-attack turn-state line.
 A critical failure of any Escape bars every Escape until the creature's next turn: `escape-block.mjs` (imports nothing) holds the Combat flag and its two helpers; `executeEscapeMist` calls the `deps.blockEscape` hook that `mistDeps`, `runeDeps`, `webDeps`, the swallow and attach executors and the grab Escape each supply, and `computeHeldEscapeEntries` offers no `escape*` entry to a barred creature.
+Escape rolls the best of the creature's unarmed Strike, Acrobatics and Athletics: `unarmed-escape.mjs` (imports nothing) picks the unarmed Strike the way pf2e's own Escape does and rolls it, `area-move.mjs`'s `executeEscapeMist` imports it for the pick, and `combat-leaves-2.mjs` (`mistDeps`), `attach-rider.mjs` and `escape-grab.mjs` call its roll for the slug `unarmed`.
 #2739 adds Suck Blood and Chupar (two `bloodDrain` entries, `requires: "heldGrabbed"`, no save or damage, with the new `quickenedMinute` field the validator
 fences to `["strike","stride"]` and 1 minute): `quickened-minute.mjs` (pure; imports `hear-and-understand.mjs`'s `restrictedQuickenedSource`) builds the recurring
 restricted-Quickened effect with a 1-minute world-time duration (not combat-scoped, so the combat-end sweep leaves it) and holds the two reads
@@ -1900,6 +1901,7 @@ graph LR
     scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
+    scripts_unarmed_escape_mjs["unarmed-escape.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
     scripts_unleash_psyche_mjs["unleash-psyche.mjs"]
     scripts_unsettling_movement_hooks_mjs["unsettling-movement-hooks.mjs"]
@@ -2071,6 +2073,7 @@ graph LR
   scripts_arcane_shroud_mjs --> scripts_npc_prose_table_mjs
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
+  scripts_area_move_mjs --> scripts_unarmed_escape_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_attach_record_mjs --> scripts_force_hostility_mjs
   scripts_attach_record_mjs --> scripts_area_move_mjs
@@ -2082,6 +2085,7 @@ graph LR
   scripts_attach_rider_mjs --> scripts_pathfinding_mjs
   scripts_attach_rider_mjs --> scripts_combat_primitives_mjs
   scripts_attach_rider_mjs --> scripts_escape_block_mjs
+  scripts_attach_rider_mjs --> scripts_unarmed_escape_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
@@ -2152,6 +2156,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_2_mjs --> scripts_escape_block_mjs
+  scripts_combat_leaves_2_mjs --> scripts_unarmed_escape_mjs
   scripts_combat_leaves_2_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_2_mjs --> scripts_strategic_assessment_mjs
   scripts_combat_leaves_2_mjs --> scripts_agent_candidates_mjs
@@ -3101,6 +3106,7 @@ graph LR
   scripts_escape_grab_mjs --> scripts_combat_primitives_mjs
   scripts_escape_grab_mjs --> scripts_area_move_mjs
   scripts_escape_grab_mjs --> scripts_maneuver_feat_modifiers_mjs
+  scripts_escape_grab_mjs --> scripts_unarmed_escape_mjs
   scripts_escape_grab_mjs --> scripts_escape_block_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
   scripts_exit_stage_core_mjs --> scripts_combat_primitives_mjs

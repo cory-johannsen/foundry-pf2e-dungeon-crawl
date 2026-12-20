@@ -14,6 +14,7 @@
  * the aura, allies of the source included; creatures that cannot be read
  * (unknown size/traits) are skipped with a note, never guessed at.
  */
+import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 const SIZE_ALIASES = Object.freeze({
@@ -737,6 +738,9 @@ export async function executeEscapeMist(combatant, deps, { subject = "the mist" 
   if (!marker) return { performed: false };
   const mod = (s) => Number(s?.mod ?? s?.check?.mod ?? 0);
   const skills = ["athletics", "acrobatics"].map((slug) => ({ slug, stat: combatant.actor?.skills?.[slug] })).filter((s) => s.stat);
+  // #2968: Escape's default statistic is the unarmed attack modifier; the best of it, Acrobatics and Athletics rolls (a tie goes to a skill).
+  const unarmed = bestUnarmedStrike(combatant.actor);
+  if (unarmed) skills.push({ slug: "unarmed", stat: { mod: unarmed.modifier } });
   skills.sort((a, b) => mod(b.stat) - mod(a.stat));
   const best = skills[0];
   if (!best) return { performed: true, freed: false, text: `${combatant.name} has no Athletics or Acrobatics to Escape with; still Immobilized.` };

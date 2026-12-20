@@ -104,3 +104,10 @@ Spec design 1 Task 1; 2 Tasks 2 and 3; 3 Tasks 2 and 3; 4 Task 2; 5 Global Const
 - The blocked-until-next-turn state is a combat flag keyed by round, not turn state: `computeHeldEscapeEntries` has no turn state, and the flag needs no change to the funnel.
 - `escapeGrab` sits at the end of `TYPE_RANK` so existing candidate ordering does not move.
 - The spec's "attack trait" MAP applies to this builder only; the older builders still ignore MAP (spec owner-review point).
+
+## Follow-up (dispatcher ruling: rule text as written)
+
+- The unarmed attack modifier (spec 8) and the cross-Escape critical-failure bar (spec 9) are implemented after Task 4, as two commits: the bar first (`scripts/escape-block.mjs`, the `deps.blockEscape` hook in `executeEscapeMist`, the gate in `computeHeldEscapeEntries`), then the unarmed modifier (`scripts/unarmed-escape.mjs`). "The unarmed attack modifier is not used" in Global Constraints and "Critical failure: no further `escapeGrab` candidate" are superseded by these.
+- [x] **Follow-up 1:** the bar (red tests `tests/escape-block.test.mjs`, then the module, hook, deps and gate).
+- [x] **Follow-up 2:** the unarmed modifier (red tests `tests/unarmed-escape.test.mjs`, then the module and the roll).
+

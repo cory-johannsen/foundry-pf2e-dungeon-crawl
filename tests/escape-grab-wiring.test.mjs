@@ -175,6 +175,33 @@ describe("one critical failure bars every Escape that round, through the real de
   });
 });
 
+describe.each([["npc"], ["character"]])("a %s with an unarmed Strike rolls it for Escape (#2968)", (type) => {
+  it("the best of unarmed, Acrobatics and Athletics: the unarmed Strike is rolled (with MAP at the second attack) when it is highest, the skill when not", async () => {
+    const { s, actor } = await heldBoard({ type });
+    const variantRoll = vi.fn(async () => ({ total: 30, dice: [{ faces: 20, results: [{ result: 10, active: true }] }] }));
+    const claw = { type: "strike", slug: "claw", totalModifier: 20, modifiers: [], variants: [{ roll: variantRoll }],
+      ...(type === "character" ? { weaponTraits: [{ name: "unarmed" }], item: { category: "unarmed" } } : { item: { category: "unarmed" } }) };
+    actor.system.actions = [claw];
+    await choose(s, 3);
+    expect(variantRoll, "the unarmed Strike is rolled").toHaveBeenCalledTimes(1);
+    expect(variantRoll.mock.calls[0][0]).toEqual({ createMessage: true });
+    expect(actor.skills.athletics.roll).not.toHaveBeenCalled();
+    expect([...actor.conditions], "30 vs DC 22 frees it").toEqual([]);
+  });
+  it("the skill is rolled when it beats the unarmed Strike, and the unarmed roll takes the MAP", async () => {
+    const { s, actor } = await heldBoard({ type });
+    const variantRoll = vi.fn(async () => ({ total: 10, dice: [{ faces: 20, results: [{ result: 5, active: true }] }] }));
+    const weak = { type: "strike", slug: "fist", totalModifier: 2, modifiers: [], variants: [{ roll: variantRoll }], weaponTraits: [{ name: "unarmed" }], item: { category: "unarmed" } };
+    actor.system.actions = [weak];
+    await choose(s, 3);
+    expect(variantRoll).not.toHaveBeenCalled();
+    expect(actor.skills.athletics.roll).toHaveBeenCalled();
+    actor.system.actions = [{ ...weak, totalModifier: 40 }];
+    await choose(s, 5, 2);
+    expect(variantRoll.mock.calls[0][0].modifiers.map((m) => m.modifier)).toEqual([-10]);
+  });
+});
+
 describe("the turn-state and vocabulary seams", () => {
   it("escapeGrab spends one action, raises mapIncrement by 1 and marks an attack used", () => {
     const next = applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, { type: "escapeGrab", cost: 1, attacks: 1 });

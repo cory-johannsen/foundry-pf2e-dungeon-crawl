@@ -199,6 +199,7 @@ const GROUPS = [
         "scripts/attach-rider.mjs", // #2738
         "scripts/escape-grab.mjs", // #2968
         "scripts/escape-block.mjs", // #2968
+        "scripts/unarmed-escape.mjs", // #2968
         "scripts/quickened-minute.mjs", // #2739
         "scripts/last-strike-followups.mjs", // #2792, #2794, #2795
         "scripts/blood-target.mjs", // #2368
