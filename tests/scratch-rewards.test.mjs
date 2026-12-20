@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   NO_REWARDS_FLAG, REAL_PLAY_SCENE_FLAGS, noRewardsScene, isRealPlayScene, markNoRewards, wouldBePayout, rewardsSkippedNote,
@@ -103,5 +104,12 @@ describe("rewardsSkippedNote", () => {
     const fmt = vi.fn((k, d) => `${k}|${d.scene}|${d.xp}|${d.items}`);
     globalThis.game = { i18n: { format: fmt } };
     expect(rewardsSkippedNote({ sceneName: "zz scratch", xp: 40, items: 3 })).toBe("PF2EDC.Dungeon.RewardsSkipped|zz scratch|40|3");
+  });
+});
+
+describe("lang", () => {
+  it("PF2EDC.Dungeon.RewardsSkipped carries the scene, XP and item placeholders", () => {
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    expect(lang["PF2EDC.Dungeon.RewardsSkipped"]).toBe('Rewards skipped (scratch scene "{scene}"): {xp} XP and {items} items would have been awarded.');
   });
 });

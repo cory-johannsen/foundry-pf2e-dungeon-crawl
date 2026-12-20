@@ -78,7 +78,7 @@
 
 ### Task 4: Gate and PR
 
-- [ ] **Step 1:** Run the new and touched files plus the existing payout tests through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. No new import edge beyond `scratch-rewards.mjs`: run `update-architecture-docs` for the one new module.
+- [x] **Step 1:** Run the new and touched files plus the existing payout tests through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` with the ~31 whole-`scripts/` scan guards; green. No new import edge beyond `scratch-rewards.mjs`: run `update-architecture-docs` for the one new module.
 - [ ] **Step 2:** PR `Refs #3076, stays open` (no closing keyword; #3080 is the separate ops cleanup), automerge with explicit `--subject/--body`; ticket to `in review`, then `verification`. Deployment impact: `scripts/` and `lang/`; a world reload after the update. The ops-verifier checks live in the zz scratch scope only: `module.api.startCombat` with `noRewards: true`, a victory, and the Party's XP and stash unchanged with one note posted; this is the check that must never run on an unflagged scene.
 
 ## Self-review
