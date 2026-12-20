@@ -98,6 +98,23 @@ alliance, so its flank indicator may count creatures of another force as
 allies. The module's AI and targeting use the force hostility relation and
 are not affected.
 
+### Generate Encounter: who takes part (#3078)
+
+The dialog lists the party's characters under **Party members taking part**,
+all ticked. Untick a member to leave them out of this encounter (the choice is
+per encounter and is not saved). The XP budget is for the members ticked, by
+the PF2e Character Adjustment per character more or fewer than four, so every
+budget, cap and warning in the dialog follows the number ticked; a party of one
+is allowed and Generate stays disabled while nobody is ticked. Only the ticked
+members become combatants, and on a **Use custom scene for combat** scene only
+their tokens are placed. On the scene you are already on, a left-out member's
+token stays where it is and is not a combatant, so it takes no turn and is not
+targeted (an area effect can still catch it). Everyone still receives the XP,
+because in PF2e the party is a team and the XP goes to all its members, and the
+loot still goes to the shared Party stash. Dungeon-run rooms, the journal `Encounter:` block's own
+defaults and hand-started fights take the whole party (the journal button opens
+the same dialog, with every member ticked).
+
 ### The journal `Encounter:` block: forces and allies (#1733, #2406, #2407)
 
 A GM-only **Generate encounter** button on a journal entry reads an optional

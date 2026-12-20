@@ -107,8 +107,10 @@ export function isReactionActor(reactor, { allowPlayers = false, sourceIsAi = tr
  * get{Combat,Encounter}TrackerContextOptions hooks). Party combatants never get the flag,
  * matching the partyActorIds() split ITEM-8's own reopening already uses.
  */
-export async function createCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}) {
-  const tokens = combatantTokens(scene, flagKey, flagValue);
+export async function createCombat(scene, flagKey, flagValue, { forces = null, loot = null, participants = null } = {}) {
+  // #3078: the chosen party subset (actor ids); null/empty = the whole party and no flag.
+  const subset = Array.isArray(participants) && participants.length ? participants : null;
+  const tokens = combatantTokens(scene, flagKey, flagValue, subset);
   if (!tokens.length) return null;
   const combat = await Combat.create({ scene: scene.id });
   await combat.setFlag(MODULE_ID, flagKey, flagValue);
@@ -116,6 +118,7 @@ export async function createCombat(scene, flagKey, flagValue, { forces = null, l
   if (forces) await combat.setFlag(MODULE_ID, "forces", forces);
   // #1562: the GM-specified loot of this encounter (source docs + quantities), paid on a victory.
   if (loot && !isEmptyLoot(loot)) await combat.setFlag(MODULE_ID, "loot", normalizeLoot(loot));
+  if (subset) await combat.setFlag(MODULE_ID, "participants", subset);
   const partyIds = partyActorIds();
   const aiControlledIds = new Set(
     getRunState(scene.id)?.aiControlledActorIds ?? [],
