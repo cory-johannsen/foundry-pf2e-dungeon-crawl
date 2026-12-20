@@ -1591,6 +1591,7 @@ graph LR
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_air_counter_mjs["air-counter.mjs"]
+    scripts_ally_reaction_grants_mjs["ally-reaction-grants.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
     scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
     scripts_arcane_consumption_item_mjs["arcane-consumption-item.mjs"]
@@ -2142,6 +2143,7 @@ graph LR
   scripts_ai_history_store_mjs --> scripts_ai_history_journals_mjs
   scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_air_counter_mjs --> scripts_placement_mjs
+  scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
@@ -3060,6 +3062,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
   scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
+  scripts_dungeon_combat_mjs --> scripts_ally_reaction_grants_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ended_by_execute_mjs
