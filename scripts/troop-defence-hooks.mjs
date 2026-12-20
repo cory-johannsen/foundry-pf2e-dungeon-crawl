@@ -8,6 +8,7 @@
 import { endsWhenDeafenedIds, endAdjacencyEffects } from "./troop-defence.mjs";
 import { isActiveGmClient } from "./combat-primitives.mjs";
 import { chebyshevSquares } from "./combat-leaves.mjs";
+import { noteArrival, positionOf } from "./token-destination.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -26,13 +27,15 @@ export async function handleDeafenedCreated(item, deps = {}) {
   }
 }
 
-const adjacencyTest = (scene, deps) => deps.isAdjacent ?? ((a, b) => chebyshevSquares(a, b, scene?.grid?.size ?? 100) <= 1);
+/** #3178: the default test reads each token where it WILL be (positionOf: the pending move destination over the document, which keeps the old position until the animation lands). */
+const adjacencyTest = (scene, deps) => deps.isAdjacent ?? ((a, b) => chebyshevSquares(positionOf(a), positionOf(b), scene?.grid?.size ?? 100) <= 1);
 
 /** updateToken: a token that changed position or elevation re-checks the adjacency records that name it. */
 export async function handleTokenMoved(tokenDoc, changes, deps = {}) {
   try {
     if (!(deps.isActiveGm ?? isActiveGmClient)()) return;
     if (!changes || !("x" in changes || "y" in changes || "elevation" in changes)) return;
+    noteArrival(tokenDoc, changes);
     const scene = tokenDoc?.parent;
     if (scene) await endAdjacencyEffects(scene, { isAdjacent: adjacencyTest(scene, deps), tokenId: tokenDoc.id });
   } catch (err) {
