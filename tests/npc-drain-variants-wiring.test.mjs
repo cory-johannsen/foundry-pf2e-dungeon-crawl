@@ -339,3 +339,42 @@ describe("a changed Drain Blood text is not offered at all", () => {
     expect((await computeNpcSelfEntries(w.combat, w.npc, 3)).filter((e) => e.family === "grabSave")).toEqual([]);
   });
 });
+
+// #3232: Strangleroot's 3d10 bleed with the LIVE persistent roll (pf2e 8.7.2: total 0, dice hidden, the persistent-damage condition and no HP lost now). The
+// describe above rolls a plain total 14 that comes off HP; the heal "equal to the bleed damage dealt" must still fire for the live shape.
+describe("Strangleroot with the live persistent bleed roll (#3232)", () => {
+  const live = () => {
+    globalThis.CONFIG.Dice.rolls = [class DamageRoll {
+      constructor(formula) { this.formula = formula; }
+      async evaluate() { this.total = 0; this.options = { evaluatePersistent: false }; this.dice = [{ results: [{ result: 5, active: true, hidden: true }, { result: 6, active: true, hidden: true }, { result: 7, active: true, hidden: true }] }]; return this; }
+      async alter() { return this; }
+    }];
+  };
+  const bleedingVictim = ({ immune = false } = {}) => {
+    const v = pc("v1", { conds: { restrained: 1 } });
+    const extra = [];
+    const base = Object.getOwnPropertyDescriptor(v.actor, "conditions").get;
+    Object.defineProperty(v.actor, "conditions", { get: () => [...base.call(v.actor), ...extra] });
+    v.actor.attributes.immunities = immune ? [{ type: "bleed", exceptions: [] }] : [];
+    v.actor.applyDamage = vi.fn(async () => { if (!immune) extra.push({ slug: "persistent-damage", system: { persistent: { damageType: "bleed", formula: "3d10", dc: 15 } } }); });
+    return v;
+  };
+  it("a first drain heals the Strangleroot by the dice rolled (18) and Drained 1 lands", async () => {
+    live();
+    const it1 = realItem(HASHES.strangleroot);
+    const v = bleedingVictim();
+    const w = world(it1, { npcActor: { hp: 10, max: 50 }, victims: [v] });
+    await run(w, it1);
+    expect(drained(v.actor)).toBe(1);
+    expect(hp(w.actor).value).toBe(28);
+  });
+  it("a bleed-immune creature gets Drained 1 and no healing", async () => {
+    live();
+    const it1 = realItem(HASHES.strangleroot);
+    const v = bleedingVictim({ immune: true });
+    const w = world(it1, { npcActor: { hp: 10, max: 50 }, victims: [v] });
+    await run(w, it1);
+    expect(drained(v.actor)).toBe(1);
+    expect(hp(w.actor).value).toBe(10);
+  });
+});
