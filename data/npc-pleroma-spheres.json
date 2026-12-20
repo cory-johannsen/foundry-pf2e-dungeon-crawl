@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "note": "#2981: reviewed Pleroma rows (Generate Sphere places a one-square Region of creation or oblivion; Propel Sphere flies it 10 feet and hits what it enters). A row applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item, the actor's name is in heldBy and the item's own @Check, @Template and @Damage numbers equal the row's; changed text disables it. Numbers are from the real pf2e 8.7.2 text (tests/pleroma-spheres-table.test.mjs reads the packs).",
+  "entries": [
+    {
+      "key": "pleroma|generate-sphere",
+      "name": "Generate Sphere",
+      "descriptionHash": "095ac9a37ed074",
+      "cost": 2,
+      "heldBy": ["Pleroma"],
+      "ability": "generateSphere",
+      "save": { "type": "fortitude", "dc": 43 },
+      "sphere": { "lifetimeSeconds": 60, "maxFeetFromOwner": 300, "emanationFeet": 30 },
+      "limitations": [
+        "The sphere is one grid square (a Region) beside the pleroma; it hovers above a hand only in the text. The module places no mobile marker beyond the Region.",
+        "A sphere also ends when the combat ends, without exploding: the text's vanishing conditions do not include it, so this is the module's lifetime rule (as for spell Regions).",
+        "The 30-foot emanation is measured from the sphere's square in whole squares (Chebyshev, edge to edge) with a clear line of sight, as the module measures every emanation."
+      ],
+      "reviewer": "#2981 worker, read against the real pf2e 8.7.2 item text: 2 actions (concentrate, divine); a white sphere of creation (vitality) or a black sphere of oblivion (void); it vanishes after 1 minute, beyond 300 feet from the pleroma or when a sphere of that type is Generated again; oblivion winks out, creation explodes: each creature in a 30-foot emanation succeeds at a DC 43 Fortitude save or is permanently Blinded (a light effect). Carried by: Pleroma (pathfinder-monster-core).",
+      "fixture": { "name": "Generate Sphere", "descriptionHash": "095ac9a37ed074" }
+    },
+    {
+      "key": "pleroma|propel-sphere",
+      "name": "Propel Sphere",
+      "descriptionHash": "079dc1ce9067ea",
+      "cost": 1,
+      "heldBy": ["Pleroma"],
+      "ability": "propelSphere",
+      "save": { "type": "fortitude", "dc": 43 },
+      "propel": { "moveFeet": 10, "damage": { "formula": "20d6", "creation": "vitality", "oblivion": "void" } },
+      "limitations": [
+        "Matter created by a sphere of creation (normal, difficult or greater difficult terrain, or a cube of solid matter) is a GM note on the card: the AI never manifests terrain.",
+        "Unattended objects destroyed by a sphere of oblivion (a 10-foot cube per round of contact) are a GM note: the module does not track objects.",
+        "A critical success is treated as a success (the text lists success, failure and critical failure only).",
+        "The damage ignores the creature's immunities as the text says, through the system's skipIWR; pf2e 8.7.2 has no immunity-only bypass, so the creature's resistances and weaknesses are ignored too (a named deviation).",
+        "The push goes to the nearest open square (nearest by distance, then row-major), the GM's choice made deterministic; a creature entered mid-flight is pushed off the sphere's whole path.",
+        "A diagonal flight covers one square (a second diagonal square would be 15 feet): the 10 feet are measured by pf2e's own diagonal rule."
+      ],
+      "reviewer": "#2981 worker, read against the real pf2e 8.7.2 item text: 1 action (concentrate, divine); requires an active sphere; it flies 10 feet in any direction ignoring difficult terrain; a creature whose space it enters takes 20d6 damage with a DC 43 Fortitude save (not a basic save), an incapacitation effect: success no damage and pushed out; failure full damage (vitality for creation, void for oblivion, regardless of the creature's normal immunities), then pushed out; critical failure double; a creature reduced to 0 HP is slain (a death effect), restorable only by a Wish ritual or similarly powerful effect. Carried by: Pleroma (pathfinder-monster-core).",
+      "fixture": { "name": "Propel Sphere", "descriptionHash": "079dc1ce9067ea" }
+    }
+  ]
+}

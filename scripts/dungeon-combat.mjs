@@ -156,6 +156,7 @@ import { drainRiderDeps } from "./drain-blood-riders.mjs"; // #2746
 import { suspendSoulEntries, executeSuspendSoul, loadSuspendBrandTable, SUSPEND_SOUL_FAMILY } from "./suspend-soul.mjs"; // #2766
 import { brandEntries, executeBrand, BRAND_FAMILY } from "./brand-of-impenitent.mjs"; // #2766
 import { swarmingBitesEntries, executeSwarmingBites, runFollowUp, SWARMING_BITES_FAMILY } from "./swarming-bites.mjs"; // #2799
+import { loadPleromaTable, pleromaEntries, executeGenerateSphere, executePropelSphere, GENERATE_FAMILY, PROPEL_FAMILY } from "./pleroma-spheres.mjs"; // #2981
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
@@ -4995,6 +4996,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadEndedByTable(); // #2382: the reviewed ended-by texts
   await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
+  await loadPleromaTable(); // #2981: the Pleroma's Generate Sphere and Propel Sphere
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
@@ -5147,6 +5149,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const brandOffers = await brandEntries(combat, combatant, item, actionsRemaining);
       if (brandOffers) {
         entries.push(...brandOffers);
+        continue;
+      }
+      // #2981: the Pleroma's reviewed Generate Sphere and Propel Sphere are offered by their own gates and never fall through.
+      const sphereOffers = await pleromaEntries(combat, combatant, item, actionsRemaining, PLEROMA_CORE);
+      if (sphereOffers) {
+        entries.push(...sphereOffers);
         continue;
       }
       // #2799: a reviewed Swarming Bites (a swarm's bite against every enemy in its own space) is offered by its own gate and never falls through.
@@ -7481,6 +7489,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #915: NPC save-based special abilities (Terrifying Display, Vanth's
   // Curse, ...), the third category sent to the same once-per-turn call.
   await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
+  await loadPleromaTable(); // #2981: ... and the reviewed Generate Sphere
   await loadOngoingTable(); // #2381: ... and the reviewed ongoing-effect texts
   await loadSoundMimicryTable(); // #2765: ... and the reviewed Luring Cry (not a report-only save)
   await loadEndedByTable(); // #2382: ... and the reviewed ended-by texts
@@ -10771,7 +10780,7 @@ async function castMultiStrikeBundleAndApply(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null } = {}) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false } = {}) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -10787,6 +10796,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       damage: scaled,
       token: target.token,
       outcome,
+      ...(skipIWR ? { skipIWR: true } : {}), // #2981: the Pleroma's sphere damages "regardless of its normal immunities"
     }));
     await applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
@@ -12920,6 +12930,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #2766: Suspend Soul and Brand of the Impenitent (suspend-soul.mjs / brand-of-impenitent.mjs re-resolve the row, the target and the state live).
   if (candidate.family === SUSPEND_SOUL_FAMILY) return executeSuspendSoul(combat, combatant, candidate, item, costScaledDeps());
   if (candidate.family === BRAND_FAMILY) return executeBrand(combat, combatant, candidate, item, costScaledDeps());
+  // #2981: the Pleroma's Generate Sphere / Propel Sphere (pleroma-spheres.mjs re-resolves the row, the sphere and the flight live).
+  if (candidate.family === GENERATE_FAMILY) return executeGenerateSphere(combat, combatant, candidate, item, PLEROMA_CORE);
+  if (candidate.family === PROPEL_FAMILY) return executePropelSphere(combat, combatant, candidate, item, PLEROMA_CORE);
   // #2799: a reviewed Swarming Bites (swarming-bites.mjs re-resolves the row and the enemies in the swarm's space live).
   if (candidate.family === SWARMING_BITES_FAMILY) return executeSwarmingBites(combat, combatant, candidate, item, swarmingBitesDeps(combat, combatant));
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
@@ -14346,6 +14359,12 @@ const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRec
 
 /** #2271: the collaborators blindheim-light.mjs needs (exported: module.mjs registers its updateToken hook with them). */
 export const BLINDHEIM_CORE = Object.freeze({ rollSaveDetailed: rollNpcAbilitySaveDetailed, applyDegree: applyNpcAbilityDegree, applyConditionWithReactions, pf2eDistanceFeet, actionItemSlug, featGatingTraits, postUsage: postNpcSelfUsage, whisperGm: whisperGmContent, actionItems: actorActionItems });
+/** #2981: the collaborators pleroma-spheres.mjs needs (it never imports this file, #2388); exported: module.mjs registers its hooks with them. */
+export const PLEROMA_CORE = Object.freeze({
+  isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, opponents: combatantOpponents, allies: combatantAllies, footprints: (combat, c) => otherCombatantFootprints(combat, c, combat.scene?.grid?.size ?? 100), lineOfSight: hasLineOfSight,
+  creaturesInShapeAt, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, applyCondition: applyConditionWithReactions, kill: killCombatant,
+  combatsOf: () => Array.from(game.combats ?? []), scenesOf: () => Array.from(game.scenes ?? []), actionItems: actorActionItems, whisperGm: whisperGmContent, postChat: postPublicChat,
+});
 export const AURA_ENTER_CORE = Object.freeze({ rollNpcAbilitySave, applyConditionWithReactions, scheduleConditionRemoval, recordNpcAbilityExpiry, removeTrackedCondition, pf2eDistanceFeet, auraCenterOf, isModuleCombat, isActiveGmClient, whisperGmContent }); // #2545: npc-aura-enter-hooks.mjs
 
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
