@@ -81,13 +81,15 @@ export async function buildBlockForces(topCreatures, sections, { resolveCreature
   const route = (list, allied) => {
     const stay = [];
     let moved = 0;
+    const to = new Set();
     for (const c of list) {
       if (c.tag && (c.tag === "ally") !== allied) {
         auto[c.tag].push({ name: c.name, count: c.count });
         moved++;
+        to.add(autoName[c.tag]);
       } else stay.push({ name: c.name, count: c.count });
     }
-    return { stay, moved };
+    return { stay, moved, to: [...to].join(" / ") };
   };
   const reportCreatures = (res, force) => {
     for (const name of res.missing) problems.push(format(`${L}ProblemForceMissing`, { force, name }));
@@ -134,12 +136,12 @@ export async function buildBlockForces(topCreatures, sections, { resolveCreature
         for (const v of suggestion.dropped) problems.push(format(`${L}ProblemSectionTrait`, { force: name, value: v }));
         const traits = suggestion.prefill.traits ?? [];
         const excludeTraits = suggestion.prefill.excludeTraits ?? [];
-        const { stay, moved } = route(parseTaggedCreatures(parsed.fields.creatures), allied);
+        const { stay, moved, to } = route(parseTaggedCreatures(parsed.fields.creatures), allied);
         const res = await resolveCreatures(stay);
         reportCreatures(res, name);
         if (!res.pins.length && !traits.length && !excludeTraits.length) {
-          // its creatures all went to an auto force: nothing is left to say about it; otherwise it was empty
-          if (!moved) problems.push(format(`${L}ProblemEmptyForce`, { name }));
+          // its creatures all went to an auto force: say so; otherwise it was empty
+          problems.push(moved ? format(`${L}ProblemForceMoved`, { name, to }) : format(`${L}ProblemEmptyForce`, { name }));
           continue;
         }
         forces.push({ name, hostility, allied, filters: { traits, excludeTraits }, pins: res.pins });

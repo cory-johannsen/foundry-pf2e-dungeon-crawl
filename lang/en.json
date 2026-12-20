@@ -626,6 +626,7 @@
   "PF2EDC.JournalEncounter.Invalid": "The agent service gave an unusable answer; the builder opened unfilled.",
   "PF2EDC.JournalEncounter.NotConfigured": "No agent service is configured, so nothing was suggested; the builder opened unfilled.",
   "PF2EDC.JournalEncounter.ProblemEmptyForce": "{name} (force has no usable creatures, traits or excluded traits)",
+  "PF2EDC.JournalEncounter.ProblemForceMoved": "{name} (its creatures moved to {to})",
   "PF2EDC.JournalEncounter.ProblemForceMissing": "{force}: {name} (creature not found)",
   "PF2EDC.JournalEncounter.ProblemForceOverCap": "{force}: {name} (over the {limit}-creature limit)",
   "PF2EDC.JournalEncounter.ProblemForceUnreadable": "{name} (force could not be read)",

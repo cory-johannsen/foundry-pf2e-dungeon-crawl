@@ -92,10 +92,14 @@ describe("buildBlockForces: (ally) and (hostile) tags", () => {
     expect(out.forces[1].allied).toBe(false);
     expect(names(out.forces[1].pins)).toEqual(["Wolf"]);
   });
-  it("a section whose creatures all moved out is dropped without an empty-force notice", async () => {
+  it("a section whose creatures all moved out is dropped with a moved-to notice, not an empty-force one", async () => {
     const out = await run("", ["Force: Scouts", "Creatures: Elf Scout (ally)"]);
     expect(out.forces.map((f) => f.name)).toEqual(["Allies*"]);
-    expect(out.problems).toEqual([]);
+    expect(out.problems).toHaveLength(1);
+    expect(out.problems[0]).toContain("ProblemForceMoved");
+    expect(out.problems[0]).toContain("Scouts");
+    expect(out.problems[0]).toContain("Allies*");
+    expect(out.problems.join(" ")).not.toContain("ProblemEmptyForce");
   });
 });
 

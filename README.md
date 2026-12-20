@@ -117,7 +117,8 @@ case). The tag says which side that creature fights on: when it matches its
 force (a non-allied force and `(hostile)`, an allied force and `(ally)`) nothing
 changes; when it differs the creature moves to an automatic **Allies** (allied)
 or **Hostiles** force, one of each shared by every section, because the builder
-holds alignment per force, not per creature.
+holds alignment per force, not per creature. A force whose creatures all moved
+this way is dropped, and the notice says where they went.
 
 ```
 Encounter:
