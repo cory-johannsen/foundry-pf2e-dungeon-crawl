@@ -153,6 +153,18 @@ describe.each([["laslunn"], ["kholo"]])("Bark Orders (%s): each hearing ally Ste
       expect(result).toEqual({ performed: false });
       expect(s.reactionUsed()).toEqual({});
     });
+    it("the executor re-reads the board: a foe that closed in since the offer makes the named ally decline (it does not trust the offer)", async () => {
+      const s = board({ allies: [{ id: "free", gx: 3 }] });
+      const entry = grantEntryFor(s.item, entries);
+      const { core, calls } = realGrantCore();
+      const candidate = allyReactionGrantEntries(s.combat, s.user, s.item, entry, 3, core)[0];
+      expect(candidate.text ?? JSON.stringify(candidate)).toContain("free");
+      s.foes[0].token.x = 4 * G; // the foe walks up next to the ally instead
+      const result = await executeAllyReactionGrant(s.combat, s.user, s.item, candidate, core);
+      expect(calls.steps).toEqual([]);
+      expect(s.reactionUsed()).toEqual({});
+      expect(result).toEqual({ performed: false });
+    });
     it("one ally already engaged declines while the other Steps: only the Stepper's reaction is recorded", async () => {
       const s = board({ allies: [{ id: "engaged", gx: 3 }, { id: "free", gx: 4 }] });
       const entry = grantEntryFor(s.item, entries);

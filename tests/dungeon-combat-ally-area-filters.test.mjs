@@ -339,7 +339,7 @@ describe("allyMatchesBuffFilter: lowerLevelThanSelf and perceivesUser (#1949)", 
     }
   });
   it("does not need line of effect: a wall between her and the ally changes nothing", () => {
-    const wall = { c: [150, 0, 150, 500], move: 20, sight: 20, sound: 20, door: 0 };
+    const wall = { c: [200, -500, 200, 500], move: 20, sight: 20, sound: 20, door: 0 }; // on a grid line, so it really blocks sight (a mid-cell wall blocks nothing)
     const c = ctxFor(undefined);
     c.combat.scene = { grid: { size: 100, distance: 5 }, walls: { contents: [wall] } };
     expect(perceives(actorOf(), undefined, c)).toBe(true);
@@ -392,7 +392,7 @@ describe("Artificer's Command is offered to a lower-level construct that perceiv
   });
   it("a construct with no line of sight (a wall), a Deafened-only, a Blinded-only and a hidden one are still offered; undetected and Blinded-and-Deafened ones are not (the offer lists at most 3 allies, so the cases are split)", async () => {
     const construct = (id, gx, extra = {}) => mate(id, gx, 0, { traits: ["construct"], level: 3, ...extra });
-    const wall = { contents: [{ c: [150, -500, 150, 500], move: 20, sight: 20, sound: 20, door: 0 }] };
+    const wall = { contents: [{ c: [200, -500, 200, 500], move: 20, sight: 20, sound: 20, door: 0 }] };
     const some = board([construct("walled", 3), construct("deaf", 4, { conditions: [{ slug: "deafened" }] }), construct("blind", 5, { conditions: [{ slug: "blinded" }] })]);
     some.combat.scene.walls = wall;
     expect((await names(some)).sort()).toEqual(["blind", "deaf", "walled"]);
