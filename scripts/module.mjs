@@ -40,6 +40,7 @@ import { sweepStaleSuspended } from "./npc-suspended-effects.mjs"; // #1932
 import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
 import { registerTrackerContextMenu } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
+import { setLootMenuItem } from "./set-loot-dialog.mjs"; // #2208
 import { handleCombatantCreatedForAlliedForce } from "./force-allied.mjs"; // #1443
 import {
   DungeonApp,
@@ -2097,6 +2098,7 @@ function combatantContextEntries() {
   });
   items.push(...aiControlMenuItems({ autoPlay: autoPlayCombatantTurnIfDue })); // #2321: Mark AI-controlled / Return to player for a party member
   items.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
+  items.push(setLootMenuItem()); // #2208
   items.push(sustainedEffectsMenuItem({ getDeps: (combatant) => gmSustainedDeps(game.combat, combatant) })); // #1624 #1625
   items.push({
     name: "PF2EDC.Dungeon.Combat.ReactiveStrikeCheckLabel",

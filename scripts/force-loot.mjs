@@ -82,3 +82,13 @@ export async function payEncounterLoot(combat, defeated, party, { move = moveLoo
   const coinText = results.length === 1 ? (results[0].coinText ?? "") : sumCoinText(results.map((r) => r?.coinText));
   return { items, coins, coinText, failed };
 }
+
+/**
+ * Does a victory in this combat pay the loot lists at all? Mirrors the victory branch's own condition (#1296/#1309):
+ * an encounter scene, or a combat that is not a dungeon room fight (no `dungeonSlot` flag). A dungeon-room fight on an
+ * ordinary scene turns defeated hostiles into lootable corpses instead and never pays the lists.
+ */
+export function lootPaysOnVictory(combat) {
+  const onEncounterScene = !!combat?.scene?.getFlag?.(MODULE_ID, "encounterScene");
+  return onEncounterScene || (combat?.getFlag?.(MODULE_ID, "dungeonSlot") ?? null) == null;
+}

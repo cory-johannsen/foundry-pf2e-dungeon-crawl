@@ -187,3 +187,48 @@ export function withForceLoot(forces, forceId, loot) {
   else next[forceId].loot = l;
   return next;
 }
+
+/**
+ * #2208: wires one force card's Loot section (a `fieldset[data-force]` holding `.pf2edc-force-loot-host`): the whole box is a drop zone, Remove drops a row, a quantity edit keeps the
+ * in-memory rows current. `opts`: labels (lootSectionHtml labels), itemsByForce (force id -> the dropped rows, shared with
+ * readForcesFromForm), resolve (fromUuid), getDropData (the drag event's `{ type, uuid }`), warn (an ignored drop),
+ * onChange (after a re-render).
+ */
+export function wireForceLoot(fs, opts) {
+  const id = fs.dataset.force;
+  const prefix = `force-${id}-`;
+  const host = fs.querySelector(".pf2edc-force-loot-host");
+  const box = host?.querySelector(".pf2edc-loot");
+  if (!box) return;
+  const current = () => readLootFromForm(fs, opts.itemsByForce[id] ?? [], prefix);
+  wireLootDropZone(box, async (ev) => {
+    const row = await lootRowFromDrop(opts.getDropData(ev), opts.resolve);
+    if (!row) {
+      opts.warn?.();
+      return;
+    }
+    renderForceLootSection(fs, addLootItem(current(), row.source, 1), opts);
+  });
+  host.querySelectorAll(".pf2edc-loot-remove").forEach((b) =>
+    b.addEventListener("click", () => {
+      const cur = current();
+      const at = Number(b.dataset.lootIndex);
+      renderForceLootSection(fs, { ...cur, items: cur.items.filter((_, i) => i !== at) }, opts);
+    }),
+  );
+  host.querySelectorAll(`input[name^="${prefix}lootQty"]`).forEach((el) =>
+    el.addEventListener("change", () => {
+      opts.itemsByForce[id] = current().items;
+    }),
+  );
+}
+
+/** #2208: re-renders one force card's Loot section (and only it) from `loot`, then wires it. */
+export function renderForceLootSection(fs, loot, opts) {
+  const id = fs.dataset.force;
+  const l = normalizeLoot(loot);
+  opts.itemsByForce[id] = l.items;
+  fs.querySelector(".pf2edc-force-loot-host").innerHTML = lootSectionHtml({ loot: l, labels: opts.labels, prefix: `force-${id}-` });
+  wireForceLoot(fs, opts);
+  opts.onChange?.(fs);
+}
