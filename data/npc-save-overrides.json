@@ -2055,6 +2055,68 @@
         "name": "Frighten",
         "descriptionHash": "17afd51d7381ae"
       }
+    },
+    {
+      "key": "save-override|derghodaemons-stare-0c65",
+      "name": "Derghodaemon's Stare",
+      "save": "will",
+      "descriptionHash": "0c65360b1386db",
+      "descriptor": {
+        "immuneSeconds": 600,
+        "lineOfSightOnly": true,
+        "targetFilter": {
+          "excludeTraits": [
+            "evil"
+          ],
+          "excludeNames": [],
+          "livingOnly": false,
+          "requiresSight": true
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "confused",
+                "value": null,
+                "durationSeconds": 6
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "confused",
+                "value": null,
+                "durationSeconds": 60
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          }
+        }
+      },
+      "reviewer": "Derghodaemon. Read against pf2e 8.7.2: a non-evil target; success unaffected; failure Confused for 1 round; critical failure Confused for 1 minute; temporarily immune for 10 minutes (descriptor immuneSeconds 600). The text states no range: reach is line of sight with no distance cap (owner ruling 2026-12-19, recorded in the spec), and the visual trait needs a target that can see (a Blinded target is not offered). Carried by: Derghodaemon.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2885#issuecomment-7874599488",
+      "fixture": {
+        "name": "Derghodaemon's Stare",
+        "descriptionHash": "0c65360b1386db"
+      }
     }
   ]
 }

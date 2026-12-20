@@ -1,11 +1,11 @@
 {
-  "autoCount": 125,
+  "autoCount": 126,
   "reportOnlyCount": 78,
-  "notOfferedCount": 166,
+  "notOfferedCount": 165,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 45,
+    "override": 46,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -231,7 +231,7 @@
       "blockUnparsed": 31,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
-      "notOffered": 159,
+      "notOffered": 158,
       "openEndedEffect": 1,
       "randomTable": 1,
       "targetFilter": 1
@@ -551,12 +551,6 @@
       },
       {
         "ability": "Death Grip",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Derghodaemon's Stare",
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
@@ -3902,9 +3896,9 @@
     {
       "creature": "Derghodaemon",
       "ability": "Derghodaemon's Stare",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 32, single target in line of sight (no range limit) (non-evil, sighted only); success: no effect; failure: confused (1 round); critical failure: confused (1 minute)",
       "reasons": []
     },
     {

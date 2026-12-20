@@ -103,7 +103,8 @@
           "properties": {
             "excludeTraits": { "type": "array", "items": { "type": "string", "minLength": 1 } },
             "excludeNames": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "livingOnly": { "type": "boolean" }
+            "livingOnly": { "type": "boolean" },
+            "requiresSight": { "const": true }
           }
         },
         "immuneSeconds": { "type": "integer", "minimum": 1 },
@@ -113,6 +114,7 @@
           "additionalProperties": false,
           "properties": { "kind": { "const": "rollOption" }, "option": { "type": "string", "minLength": 1 } }
         },
+        "lineOfSightOnly": { "const": true },
         "rechargeFormula": { "type": "string", "pattern": "^\\d+d\\d+$" }
       }
     },
