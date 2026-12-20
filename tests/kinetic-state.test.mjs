@@ -45,6 +45,17 @@ describe("kineticState", () => {
     const s = kineticState(actor({ slugs: ["kinetic-gate", "fire-gate"], elements: ["fire", "wood"] }));
     expect(s.elements).toEqual(["fire", "wood"]);
   });
+  // #3014: LIVE shape (read by the ops-verifier on the world Kineticist): the prepared flag is an Array of { label, value } objects.
+  it("reads the LIVE flag shape [{ label, value }] (objects), not only strings", () => {
+    const live = [{ label: "PF2E.TraitAir", value: "air" }];
+    const s = kineticState(actor({ slugs: ["kinetic-gate"], elements: live }));
+    expect(s.isKineticist).toBe(true);
+    expect(s.elements).toEqual(["air"]);
+  });
+  it("unions live-shaped flag objects with the gate items and plain strings, ignoring junk", () => {
+    const s = kineticState(actor({ slugs: ["kinetic-gate", "fire-gate"], elements: [{ label: "PF2E.TraitAir", value: "air" }, "wood", { value: "bogus" }, { label: "x" }, null, 7] }));
+    expect(s.elements).toEqual(["air", "fire", "wood"]);
+  });
   it("gateDepth counts the Gate's Threshold class features", () => {
     expect(kineticState(actor({ slugs: GATE })).gateDepth).toBe(0);
     expect(kineticState(actor({ slugs: [...GATE, "gates-threshold"] })).gateDepth).toBe(1);
