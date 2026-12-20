@@ -1,4 +1,4 @@
-// #2169: the pure rules of Two-Element Infusion (pf2e 8.7.2, pack text read in ~/pf2e-data/packs/pf2e/feats/class/kineticist/level-6).
+// #2169: the pure rules of Two-Element Infusion (pf2e 8.7.2 pack text, pinned by the description hash in the audit fixture).
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { TWO_ELEMENT_INFUSION_SLUG, TWO_ELEMENT_INFUSION_HASH, isReviewedTwoElementInfusion, combineConfigs, splitTotal, splitFormula } from "../scripts/two-element-infusion.mjs";

@@ -153,7 +153,7 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 
 - [x] **Step 1:** End-to-end test from vocabulary to damage with live-shaped fixtures (the `Weakness`/`Resistance` class-instance Arrays, `range: { max }`, `damageTypes: [{ value }]`): a kineticist with fire and water, a target resistant to fire only, the free action then the pair blast, two instances applied, the fire part reduced by the resistance and the water-element part (typed per the chosen type) not.
 - [x] **Step 2:** Run `update-architecture-docs`; commit the refreshed `docs/architecture.md` in the same PR.
-- [ ] **Step 3:** Run the targeted files from Tasks 1 to 7 plus `tests/elemental-blast-*.test.mjs tests/audit-kinetic-spellshape.test.mjs`, the whole-`scripts/` scan guards and the module manifest test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`, expect all green.
+- [x] **Step 3:** Run the targeted files from Tasks 1 to 7 plus `tests/elemental-blast-*.test.mjs tests/audit-kinetic-spellshape.test.mjs`, the whole-`scripts/` scan guards and the module manifest test through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`, expect all green.
 - [ ] **Step 4:** Open the PR, `Refs #2169, stays open` (no closing keyword), automerge with explicit `--subject/--body`, ticket to `in review` then `verification`. Deployment impact: `scripts/` change, a world reload; the ops-verifier runs the live check under the zz scratch scope: a two-element kineticist runs the free action and the pair blast once, confirming two typed instances on the chat card. The first live run also confirms the multi-instance `DamageRoll` accepts numeric parts.
 
 ## Self-review
