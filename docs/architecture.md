@@ -1979,6 +1979,8 @@ graph LR
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
+    scripts_shadow_chain_runtime_mjs["shadow-chain-runtime.mjs"]
+    scripts_shadow_chain_mjs["shadow-chain.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
     scripts_smoke_cone_execute_mjs["smoke-cone-execute.mjs"]
@@ -2914,6 +2916,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_exit_stage_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_shadow_chain_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
@@ -4101,6 +4104,11 @@ graph LR
   scripts_set_loot_dialog_mjs --> scripts_force_hostility_mjs
   scripts_set_loot_dialog_mjs --> scripts_force_loot_mjs
   scripts_set_loot_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_shadow_chain_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_placement_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_combat_primitives_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_2_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
