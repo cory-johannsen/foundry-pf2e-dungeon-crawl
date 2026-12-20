@@ -56,10 +56,14 @@ still fails when a manifest's `version` and `download` disagree.
   all of them.
 - Run the `update-architecture-docs` skill in the same pass whenever a
   merge adds, removes, or rewires a `scripts/`/`tools/agent-service/` file's
-  imports — `docs/architecture.md` stays honest only if it's refreshed as
-  part of the same merge that changed the shape it describes, not as a
-  separate follow-up (#69).  A refresh of `docs/architecture.md` alone (no
-  code change) is docs-only and gets no version.
+  imports — the prose of `docs/architecture.md` and the `GROUPS` list stay
+  honest only if they are refreshed as part of the same merge that changed the
+  shape they describe, not as a separate follow-up (#69).  The Mermaid graph
+  block (between the `generated:architecture-graph` markers) and
+  `docs/dungeon-combat-clusters.md` are generated: a PR never edits them (the
+  PR check rejects it); the `generated-docs` workflow regenerates them after
+  the merge (#2806).  A refresh of `docs/architecture.md` alone (no code
+  change) is docs-only and gets no version.
 
 ## Generated creature-art compendium pack
 
