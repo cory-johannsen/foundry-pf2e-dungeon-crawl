@@ -2297,9 +2297,11 @@ export async function setMoverElevation(combatant, mode) {
 /** The ready melee Strikes a movement ability's Strike may use: the named
  * limb(s) ("talon", "beak or talon"), or every ready melee Strike when the
  * text names none ("makes a Strike", "makes a melee Strike"). */
-export function npcMoveStrikeActions(actor, limbs, gridDistanceFt, { ranged = false } = {}) {
+export function npcMoveStrikeActions(actor, limbs, gridDistanceFt, { ranged = false, named = false } = {}) {
   // #2317: Rocketing Strafe's slide pistol Strike: the ready ranged Strikes, their reach the first range increment.
-  const pool = ranged ? (actor?.system?.actions ?? []).filter((a) => strikeUsable(a) && isRangedStrike(a)) : readyMeleeStrikeActions(actor);
+  // #3056: a plan that names its Strikes (Darting Flurry's "harrow card", a melee item with the thrown-20 trait, which
+  // pf2e gives a range increment of 20) matches every ready Strike by name, not only the ones with no range.
+  const pool = ranged || named ? (actor?.system?.actions ?? []).filter((a) => strikeUsable(a) && (named || isRangedStrike(a))) : readyMeleeStrikeActions(actor);
   const melee = pool.map((a) => ({
     slug: a.item?.slug ?? a.slug ?? a.label,
     label: a.label,
