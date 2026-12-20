@@ -132,7 +132,8 @@ import { mortalReflectionDeps } from "./mortal-reflection-live.mjs"; // #2372
 import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
 import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
-import { resolveDrainBloodRider, hasPersistentDamage } from "./drain-blood-rider.mjs"; // #2369, #2368
+import { resolveDrainBloodRider } from "./drain-blood-rider.mjs"; // #2369, #2368
+import { persistentDamageTaken } from "./persistent-damage-taken.mjs"; // #2368
 import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
 import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
@@ -13466,7 +13467,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       let dealt = Math.max(0, before - after);
       if (after === 0 && Number.isFinite(scaled?.total)) dealt = Math.max(dealt, scaled.total);
       // #2368: bleed is persistent in the system (no HP now); the creature "takes" it once the bleed condition is on it (an immune one never gets it).
-      if ((entry.damage ?? entry.followup?.damage)?.type === "bleed" && dealt === 0 && hasPersistentDamage(victim.actor, "bleed") && Number.isFinite(scaled?.total)) dealt = scaled.total;
+      if ((entry.damage ?? entry.followup?.damage)?.type === "bleed" && dealt === 0) dealt = persistentDamageTaken(victim.actor, "bleed", scaled); // the roll's total is 0 for persistent damage (pf2e), so count the bleed condition and the dice
       return { dealt };
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
