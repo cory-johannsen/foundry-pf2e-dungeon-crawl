@@ -844,7 +844,7 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
         strideStrikes: { strikes: ['blade of the Rabbit Prince', 'harrow card'], maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false },
       });
       expect(d.plan.strideStrikes.limb ?? null).toBeNull();
-      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBe(true); // #3056: the text never requires different creatures
     });
     it.each([
       ['harrow card</em> Strike', 'harrow card</em> Strike and a third <em>card</em> Strike'],

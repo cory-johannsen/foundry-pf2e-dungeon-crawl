@@ -374,13 +374,15 @@ describe("Darting Flurry named Strikes (#1898)", () => {
     expect(turnState(combat).mapIncrement).toBe(2);
   });
 
-  it("one creature in reach: only the first named Strike (the blade)", async () => {
+  // #3056: the text does not require different creatures, so with one creature in reach both named Strikes go to it.
+  it("one creature in reach: both named Strikes at it, the blade then the harrow card, both at the turn's MAP which rises after both", async () => {
     const [b, c] = [blade(), card()];
     const { combat } = run([b, c], [foe("a", 4)], "a");
     await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
     expect(rolls(b)).toEqual([1, 0, 0]);
-    expect(rolls(c)).toEqual([0, 0, 0]);
-    expect(turnState(combat).mapIncrement).toBe(1);
+    expect(rolls(c)).toEqual([1, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, a");
+    expect(turnState(combat).mapIncrement).toBe(2);
   });
 
   // #3050 regression: the text ("at any point during the Stride") has no walk-on-to-a-second-creature step, and
@@ -391,9 +393,9 @@ describe("Darting Flurry named Strikes (#1898)", () => {
     await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
     expect(mover.token.x / G).toBe(3);
     expect(rolls(b)).toEqual([1, 0, 0]);
-    expect(rolls(c)).toEqual([0, 0, 0]);
-    expect(lastText(combat)).toContain("1 Strike at a");
-    expect(turnState(combat).mapIncrement).toBe(1);
+    expect(rolls(c)).toEqual([1, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, a");
+    expect(turnState(combat).mapIncrement).toBe(2);
   });
 
   it("the first creature already in reach and a second beyond it: still not offered for the creature in reach (#3052 keeps named plans out)", () => {

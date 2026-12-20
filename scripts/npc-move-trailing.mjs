@@ -406,9 +406,9 @@ export async function runMoveStrikes({ steps, start, opponents, maxStrikes, ends
     return true;
   };
   const pointAt = (index) => (index < 0 ? start : route[index]);
-  const nextInReach = (at) => {
+  const nextInReach = (at, repeat = false) => {
     for (const opponent of opponents) {
-      if ((!allowRepeat && struck.has(opponent.id)) || opponent.isDefeated) continue;
+      if ((!repeat && struck.has(opponent.id)) || opponent.isDefeated) continue;
       const action = deps.canStrikeFrom(at, opponent, strikeOutcomes.length); // #1898: the Strike's position, for named Strikes
       if (action) return { opponent, action };
     }
@@ -420,10 +420,19 @@ export async function runMoveStrikes({ steps, start, opponents, maxStrikes, ends
     // The next point from here on where an unstruck creature is in reach.
     let at = index;
     while (at < route.length && !nextInReach(pointAt(at))) at += 1;
+    // #3056: a repeat-target plan (`allowRepeat`) takes a creature not struck yet first, wherever along the route it
+    // is; only when none is left in reach does it Strike a creature already struck again (the one creature in reach
+    // takes every Strike).
+    let repeat = false;
+    if (at >= route.length && allowRepeat) {
+      repeat = true;
+      at = index;
+      while (at < route.length && !nextInReach(pointAt(at), true)) at += 1;
+    }
     if (at >= route.length) break;
     if (!(await walkTo(index, at))) return finish();
     index = at;
-    for (let hit = nextInReach(pointAt(index)); hit && strikeOutcomes.length < maxStrikes; hit = nextInReach(pointAt(index))) {
+    for (let hit = nextInReach(pointAt(index), repeat); hit && strikeOutcomes.length < maxStrikes; hit = nextInReach(pointAt(index), repeat)) {
       struck.add(hit.opponent.id);
       const outcome = (await deps.strike(hit.opponent, hit.action, strikeOutcomes.length)) ?? null;
       strikeOutcomes.push(outcome);
