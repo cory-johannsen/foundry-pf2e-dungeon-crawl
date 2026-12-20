@@ -264,6 +264,7 @@ const GROUPS = [
         "scripts/npc-two-strike-save.mjs", // #2379
         "scripts/npc-strike-save.mjs", // #2379
         "scripts/npc-strike-save-execute.mjs", // #2379
+        "scripts/hat-toss.mjs", // #2758
         "scripts/isolating-lash.mjs", // #2758
         "scripts/shadow-chain.mjs", // #2758
         "scripts/shadow-chain-runtime.mjs", // #2758

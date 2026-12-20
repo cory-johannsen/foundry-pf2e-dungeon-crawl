@@ -127,6 +127,7 @@ import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
+import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
 import { controlledTurnMode, announceControlledTurn, applyControlOutcome } from "./controlled-creature.mjs"; // #2965
 import { withThrallOrders } from "./controlled-creature-turn.mjs"; // #2965
@@ -7522,6 +7523,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // synchronously by parseStrikePlusAbility; load it (cached) before the vocabulary.
   await loadSpellRiderTable();
   await loadStrikeSaveTable(); // #2379: parseStrikePlusAbility reads the reviewed Strike-with-a-save table synchronously
+  await loadHatTossTable(); // #2758
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
     npcStrikeEntries: timer.time("npcStrike", () =>
       computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -10388,7 +10390,16 @@ export function controlledCore() {
   };
 }
 
+/** #2758: the combat steps Hat Toss's executor takes (hat-toss.mjs imports no combat module). */
+function hatCore() {
+  return {
+    getAgentTurnState, distanceFeet: (c, a, b) => pf2eDistanceFeet(a.token, b.token, c.scene?.grid?.size ?? 100, c.scene?.grid?.distance ?? 5), maneuverMapPenalty,
+    withCoverBonus, Roll, degreeOfSuccess, naturalD20, isHitOutcome, strikeResultText, strikeTone, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, removeTrackedCondition,
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
+  hatToss: (combat, combatant, item, descriptor, target) => executeHatToss(combat, combatant, item, descriptor, target, hatCore()), // #2758
   strikeThenSave: (combat, combatant, item, descriptor, target) => executeStrikeThenSave(combat, combatant, item, descriptor, target, strikeSaveCore()), // #2379
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
@@ -10423,6 +10434,7 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1980
   await loadStrikeSaveTable(); // #2379
+  await loadHatTossTable(); // #2758
   const descriptor = item ? strikeDescriptorFor(combatant, item) : null;
   if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
   const targets = (candidate.targetIds ?? []).map((id) => resolveOpponentForTurn(combat, combatant, id));

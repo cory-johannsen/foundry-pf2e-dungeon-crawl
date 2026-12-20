@@ -1,0 +1,71 @@
+{
+  "entries": [
+    {
+      "key": "hat-toss|08b03c",
+      "name": "Hat Toss",
+      "descriptionHash": "08b03ce9f554e8",
+      "cost": 1,
+      "attackModifier": 27,
+      "rangeIncrementFeet": 20,
+      "save": {
+        "type": "will",
+        "dc": 33
+      },
+      "criticalSavePenalty": 4,
+      "durationFormula": "1d4+1",
+      "hats": [
+        {
+          "name": "Befuddling Bowler",
+          "conditions": [
+            {
+              "slug": "stupefied",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "name": "Bewitching Beret",
+          "conditions": [
+            {
+              "slug": "fascinated"
+            }
+          ],
+          "fascinatedBy": "self"
+        },
+        {
+          "name": "Dazzling Deerstalker",
+          "conditions": [
+            {
+              "slug": "dazzled"
+            }
+          ]
+        },
+        {
+          "name": "Fettering Fedora",
+          "penalty": {
+            "selectors": [
+              "speed"
+            ],
+            "type": "circumstance",
+            "value": -10
+          }
+        },
+        {
+          "name": "Tiring Tricorne",
+          "conditions": [
+            {
+              "slug": "slowed",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "reviewer": "#2758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/hat-toss-item.json): a ranged attack roll with a +27 modifier and 20-foot range increments; on a hit a Will DC 33 save (a critical hit gives -4 on it) or the chosen hat's effect for 1d4+1 rounds; one hat at a time, a new hat replaces the old. Fettering Fedora's -10-foot circumstance penalty to Speeds is the module's timed penalty effect, the same modifier the pack's Effect: Fettering Fedora carries. Carried by: Millindemalion.",
+      "fixture": {
+        "name": "Hat Toss",
+        "cost": 1,
+        "descriptionHash": "08b03ce9f554e8"
+      }
+    }
+  ]
+}

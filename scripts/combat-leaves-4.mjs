@@ -67,6 +67,7 @@ import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
+import { hatTossRangeSquares } from "./hat-toss.mjs"; // #2758
 import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
 import { requiredEndStrike, isOptionalEndStrike, optionalEndStrikePlan } from "./npc-optional-end-strike.mjs"; // #2809
 import { takeSpellControl } from "./spells-in-play-turn.mjs"; // #2346
@@ -4272,6 +4273,9 @@ export function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
   }
 
   if (shape === "strikeThenSave") return strikeThenSaveTargets(combat, combatant, params.entry, live, { npcStrikeActions, inStrikeReach, creatureLog: (c, who) => getCreatureLog(c, who.id), isImmune: (t) => t.actor?.isImmuneTo?.(item) === true || (globalThis.game?.time?.worldTime ?? 0) < getNpcAbilityImmunityUntil(combat, item.id, t.id) }); // #2379, #2965
+
+  // #2758: Hat Toss: any foe within six range increments in line of sight (the executor refuses a farther one).
+  if (shape === "hatToss") return live.filter((t) => inStrikeReach(combat, combatant, t, hatTossRangeSquares(params.entry, gridDistanceFt), gridSize)).map((t) => ({ targetIds: [t.id] }));
 
   if (shape === "strikePlusSelfBuff") {
     const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);

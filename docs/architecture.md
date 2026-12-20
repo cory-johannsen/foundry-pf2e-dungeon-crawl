@@ -968,6 +968,12 @@ Exquisite Pain) are `strikeSaveRider` rows in `npc-reactions.mjs`; `collectOwnEv
 save half of Stunning Flurry and Aging Strikes (`saveGateHolds`, `agingStep`, `runTwoStrikeSave`); the post-hit save of the charges
 (Ramming Speed, Thundering Charge) generalised `post-hit-save` in `npc-move-parse.mjs` and `applyPostHitSave` in `npc-move-trailing.mjs`.
 
+#2758 adds the Millindemalion's Hat Toss as the `hatToss` strike shape. `hat-toss.mjs` (a leaf: imports `npc-prose-table.mjs` for the description-hash pin;
+imported by `npc-strike-shapes.mjs` for the shape, `combat-leaves-4.mjs` for the target range and `dungeon-combat.mjs` for the executor) holds the
+reviewed table loader (`data/npc-hat-toss.json`, one entry pinned by `descriptionHash` and the item's own `@Check` DC and attack modifier), `hatTossEntryFor`,
+`scoreHat` (the module picks the hat) and `executeHatToss` (the ranged attack roll, the Will save with the critical hit's -4, the hat for `1d4+1` rounds,
+one hat at a time); the combat steps arrive in the `hatCore` bag in `dungeon-combat.mjs`.
+
 #2758 adds Isolating Lash (Soul Skelm, Transformed Bremix) to the strike-save table with three optional `strike`-entry fields the executor reads:
 `selfConditions` (a condition on the user before the Strike, hit or miss: Off-Guard until the start of its next turn), `extraDamageDie` (one more die of
 the Strike's own size and type on a hit, `extraDieFor`) and `isolate` (on a failed Will save, `core.isolate`). `isolating-lash.mjs` (a leaf: no
