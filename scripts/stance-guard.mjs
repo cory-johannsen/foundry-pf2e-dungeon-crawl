@@ -9,7 +9,7 @@
  *    Stance's "You are unarmored and touching the ground" is one of its rows): a failing requirement removes the new effect (and the
  *    companions made for it), ends nothing, and whispers why. A value that cannot be read allows the stance with a check-by-hand note
  *    (Mountain Stance's note is the card's, mountain-stance.mjs). A stance with no row, or whose feat text has drifted from the row's hash,
- *    is allowed unchecked. Only entering is checked (ending a stance whose requirement later fails is #3129).
+ *    is allowed unchecked. Only entering is checked here (ending a stance whose requirement later fails is scripts/stance-requirement-watch.mjs, #3129).
  * Not modelled: an effect dragged onto a sheet, which carries neither the stance trait nor an origin item. Effects the module itself created (they carry a module flag) end the previous stance in
  * their own path and are skipped. Never imports dungeon-combat.mjs.
  */
@@ -54,11 +54,21 @@ function stanceFeatOf(actor, effect, originOf) {
   return own ? owned.find((f) => slugOf(f) === own) ?? null : null;
 }
 
+/**
+ * A stance effect's feat and its table row (null when none: no feat, no row, or the feat text drifted from the row's hash). No feat found for
+ * Mountain Stance's own effect: its row applies as it always did (the effect slug identifies it). Shared by the entering check and #3129's watch.
+ */
+export function stanceEntryOf(actor, effect, originOf = defaultOriginOf, table = getStanceRequirementTable()) {
+  const feat = stanceFeatOf(actor, effect, originOf);
+  const entry = feat ? stanceRequirementEntryFor(feat, table) : slugOf(effect) === MOUNTAIN_STANCE_EFFECT_SLUG ? table.find((e) => e.featSlug === MOUNTAIN_STANCE_FEAT_SLUG) ?? null : null;
+  return { feat, entry };
+}
+
 const sameStance = (a, b) => (slugOf(a) && slugOf(a) === slugOf(b)) || (originUuidOf(a) && originUuidOf(a) === originUuidOf(b));
 const isModuleCreated = (effect) => Object.keys(effect?.flags?.[MODULE_ID] ?? {}).length > 0;
 
 /** Deletes the companion effects (keyed by their flag to `stanceId`) that the GM's client already created for a stance just removed; best-effort. */
-async function removeCompanionsOf(actor, stanceId) {
+export async function removeCompanionsOf(actor, stanceId) {
   try {
     const ids = companionsKeyedTo(actor, [stanceId]).map((c) => c.id);
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
@@ -83,9 +93,7 @@ export async function handleStanceEffectCreated(item, userId, deps = {}) {
     const others = (actor.itemTypes?.effect ?? []).filter((e) => e.id !== item.id && isStanceEffect(e, originOf));
 
     const table = deps.table ?? getStanceRequirementTable();
-    const feat = stanceFeatOf(actor, item, originOf);
-    // No feat found for Mountain Stance's own effect: its row applies as it always did (the effect slug identifies it).
-    const entry = feat ? stanceRequirementEntryFor(feat, table) : slugOf(item) === MOUNTAIN_STANCE_EFFECT_SLUG ? table.find((e) => e.featSlug === MOUNTAIN_STANCE_FEAT_SLUG) ?? null : null;
+    const { entry } = stanceEntryOf(actor, item, originOf, table);
     if (entry) {
       const tokenDoc = tokenDocOf(actor);
       const result = evaluateStanceRequirement(entry, actor, tokenDoc);

@@ -426,6 +426,7 @@ const GROUPS = [
         "scripts/flurry-of-blows.mjs",
         "scripts/mountain-stance.mjs",
         "scripts/stance-guard.mjs",
+        "scripts/stance-requirement-watch.mjs", // #3129
         "scripts/stance-requirements.mjs",
         "scripts/triangle-shot-logic.mjs",
         "scripts/triangle-shot.mjs",

@@ -13,6 +13,7 @@ import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleStanceEffectCreated } from "./stance-guard.mjs"; // #2587
+import { handleStanceActorHook, handleStanceItemHook } from "./stance-requirement-watch.mjs"; // #3129
 import { loadStanceRequirementTable } from "./stance-requirements.mjs"; // #3124
 import { emitTurnStart } from "./turn-start-feat-trigger.mjs"; // #2166
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
@@ -1779,6 +1780,11 @@ Hooks.on("createItem", (item) => handleMountainStanceEffectChange(item));
 /** #2587: a stance a player enters ends the other stance, a repeat entry makes no second copy, Mountain Stance is refused in armor (the creating user's client acts). */
 Hooks.on("createItem", (item, _options, userId) => handleStanceEffectCreated(item, userId));
 Hooks.on("deleteItem", (item) => handleMountainStanceEffectChange(item));
+/** #3129: a later change that violates an active stance's Requirements ends it with a whisper (the changing user's client acts, after a one-frame settle). */
+Hooks.on("updateItem", (item, changes, _options, userId) => handleStanceItemHook("update", item, changes, userId));
+Hooks.on("createItem", (item, _options, userId) => handleStanceItemHook("create", item, undefined, userId));
+Hooks.on("deleteItem", (item, _options, userId) => handleStanceItemHook("delete", item, undefined, userId));
+Hooks.on("updateActor", (actor, changes, _options, userId) => handleStanceActorHook(actor, changes, userId));
 Hooks.on("createChatMessage", (message) => handleMountainStanceCard(message, {
   actorOf: (m) => game.actors?.get?.(m.speaker?.actor) ?? null,
   post: (html) => ChatMessage.create({ content: html, whisper: [...ChatMessage.getWhisperRecipients("GM").map((u) => u.id), game.user.id] }),

@@ -433,8 +433,15 @@ Jester's Gambol (need an attuned apparition's skills), Intensified Element Stanc
 preparations), Rough Terrain Stance (needs a terrain attunement benefit this turn), Spear of Doom (needs a damage-type history
 and Doomed 1) and Unified Stance (needs the united companion within 15 feet). These are always allowed; check them by hand.
 
-Only **entering** is checked. A stance whose requirement becomes false later (you draw a weapon, put on armor) does not end by
-itself; that is tracked in #3129.
+**When a stance ends (#3129).** The requirement is checked again when something that can break it changes: an equipped-state change,
+a deletion or a creation of a weapon, armor, shield or other equipment item (carry type, hands held, slot), gaining or losing
+Fatigued or Encumbered, or your traits changing. The check runs one animation frame later and reads the character fresh, so swapping
+weapons in two steps (stow, then draw) does not end the stance on the middle state. If the requirement now fails, the stance ends
+(and its companion effects), and a whisper to you and the GM says why, for example "Crane Stance ended: it needs you unarmored, but
+you are wearing armor." A value that cannot be read, a stance with no row and the seven unchecked stances never end. Nothing
+re-enters the stance: entering it again takes the action. Only the client of the user who made the change acts, once; an unrelated
+item change (a potion) triggers no check. Limit: the settle is one frame, so a swap that takes longer between its two steps ends
+the stance on the middle state.
 
 ### Taljjae: Change Characters and Second Act (#2130)
 
