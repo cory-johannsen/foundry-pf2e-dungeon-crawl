@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
+import { npcMoveStrikeActions } from "../scripts/combat-leaves-2.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 
 // #1408: Stride/Fly "and make up to N Strikes at any point during the
@@ -361,7 +362,15 @@ describe("Darting Flurry named Strikes (#1898)", () => {
     return Object.assign(JSON.parse(JSON.stringify(entry.item)), { id: "ab1", slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
   };
   const blade = (outcome) => strikeWithOutcome("blade-of-the-rabbit-prince", outcome, "Blade of the Rabbit Prince");
-  const card = (outcome) => strikeWithOutcome("harrow-card", outcome, "Harrow Card");
+  // Live shape (read-only from the world's pf2e.agents-of-edgewatch-bestiary Rabbit Prince, v0.134.358): the Harrow Card melee
+  // item carries `thrown-20`, and pf2e derives `system.range = { increment: 20, max: null }` for it, so it is not a "melee"
+  // Strike by range (#3056 live fail: the #3114 fixture left `range` unset, i.e. the compendium shape).
+  const card = (outcome) => {
+    const strike = strikeWithOutcome("harrow-card", outcome, "Harrow Card");
+    strike.item.system.range = { increment: 20, max: null };
+    strike.item.system.traits = { value: ["agile", "deadly-d10", "magical", "thrown-20"] };
+    return strike;
+  };
   const run = (strikes, opponents, targetId) => setup({ item: flurry(), opponents, strikes, speeds: { land: { value: 30 } }, targetId });
 
   it("two creatures in reach: the blade Strike at one and the harrow card Strike at the other, both at the turn's MAP, which rises after both", async () => {
@@ -387,14 +396,16 @@ describe("Darting Flurry named Strikes (#1898)", () => {
 
   // #3050 regression: the text ("at any point during the Stride") has no walk-on-to-a-second-creature step, and
   // before #3050 a creature in reach with another beyond it took the blade Strike and stopped where it was.
-  it("one creature in reach and a second beyond it: the walk is not extended (the Stride ends where it did before #3050)", async () => {
+  it("one creature in reach and a second beyond it: the walk is not extended (the Stride ends where it did before #3050); the thrown card reaches the second", async () => {
     const [b, c] = [blade(), card()];
     const { combat, mover } = run([b, c], [foe("a", 4), foe("z", 6)], "a");
     await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
     expect(mover.token.x / G).toBe(3);
     expect(rolls(b)).toEqual([1, 0, 0]);
     expect(rolls(c)).toEqual([1, 0, 0]);
-    expect(lastText(combat)).toContain("2 Strikes at a, a");
+    // The thrown harrow card's real reach is its 20 ft range increment (4 squares), so from the square beside "a" it also
+    // reaches the unstruck "z" (3 squares on): the second Strike goes to the creature not struck yet (#3056).
+    expect(lastText(combat)).toContain("2 Strikes at a, z");
     expect(turnState(combat).mapIncrement).toBe(2);
   });
 
@@ -426,6 +437,15 @@ describe("Darting Flurry named Strikes (#1898)", () => {
       const { combat, mover } = run(strikes, [foe("a", 5)], "a");
       expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
     }
+  });
+
+  // #3056 live fail: the thrown card has a range increment, so the melee-only pool dropped it and the entry was never offered.
+  it("a named Strike with a range increment (thrown-20) is matched by name; an unnamed melee lookup still excludes it", () => {
+    const actor = { system: { actions: [blade(), card()] } };
+    expect(npcMoveStrikeActions(actor, ["blade of the Rabbit Prince", "harrow card"], 5, { named: true }).map((a) => a.slug)).toEqual(["blade-of-the-rabbit-prince", "harrow-card"]);
+    expect(npcMoveStrikeActions(actor, ["harrow card"], 5, { named: true })[0].reachSquares).toBe(4);
+    expect(npcMoveStrikeActions(actor, ["harrow card"], 5)).toEqual([]);
+    expect(npcMoveStrikeActions(actor, [], 5).map((a) => a.slug)).toEqual(["blade-of-the-rabbit-prince"]);
   });
 
   it("with both Strikes it is offered", () => {

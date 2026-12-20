@@ -2279,7 +2279,7 @@ export function blockingTerrainKind(combat, combatant, plain, mode) {
 
 /** #1898: the ready Strikes of a plan.strideStrikes; named Strikes (Darting Flurry) need every one of them. */
 export function strideStrikeActions(actor, spec, gridDistanceFt) {
-  return requireAllNamedStrikes(spec, npcMoveStrikeActions(actor, strideStrikeLimbs(spec), gridDistanceFt, { ranged: spec.ranged === true })); // #2317
+  return requireAllNamedStrikes(spec, npcMoveStrikeActions(actor, strideStrikeLimbs(spec), gridDistanceFt, { ranged: spec.ranged === true, named: Array.isArray(spec.strikes) })); // #2317
 }
 
 /** #972: always run after the Strike (also on error): clears the deferral so
