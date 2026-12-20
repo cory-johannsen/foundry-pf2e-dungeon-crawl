@@ -13492,6 +13492,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       return { dealt };
     },
     heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    healTarget: (victim, amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }, { target: victim }), // #3041: There, There heals the held creature
     applyEffect: async (victim, uuid) => {
       try {
         const effect = await fromUuid(uuid);

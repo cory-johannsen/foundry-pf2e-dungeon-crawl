@@ -9,13 +9,14 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 import { GRASP_ABILITY, graspProblems, graspMatches, graspTargets, describeGraspOffer } from "./smothering-grasp.mjs"; // #2371
 import { GNAW_ABILITY, gnawProblems, gnawMatches, gnawTargets, describeGnawOffer } from "./npc-gnaw.mjs"; // #2730
+import { HELD_HEAL_ABILITY, heldHealProblems, heldHealMatches, heldHealTargets, describeHeldHealOffer } from "./npc-held-heal.mjs"; // #3041
 import { hasQuickenedBy } from "./quickened-minute.mjs"; // #2739
 import { FOLLOWUP_ABILITY, followupProblems, followupMatches, followupTargets, describeFollowupOffer } from "./last-strike-followups.mjs"; // #2792, #2794, #2795
 import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTargets, describeReflectionOffer } from "./mortal-reflection.mjs"; // #2372
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY]);
 export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
@@ -40,6 +41,7 @@ function entryProblems(e) {
   if (!isObj(e)) return ["entry must be an object"];
   if (e.ability === GRASP_ABILITY) return graspProblems(e); // #2371
   if (e.ability === GNAW_ABILITY) return gnawProblems(e); // #2730
+  if (e.ability === HELD_HEAL_ABILITY) return heldHealProblems(e); // #3041
   if (e.ability === FOLLOWUP_ABILITY) return followupProblems(e); // #2792, #2794, #2795
   if (e.ability === REFLECTION_ABILITY) return reflectionProblems(e); // #2372
   if (VARIANT_ABILITIES.includes(e.ability)) return variantProblems(e); // #2369
@@ -247,6 +249,7 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (!entry) return null;
   if (entry.ability === GRASP_ABILITY) return graspMatches(item, entry) ? entry : null; // #2371
   if (entry.ability === GNAW_ABILITY) return gnawMatches(item, entry) ? entry : null; // #2730
+  if (entry.ability === HELD_HEAL_ABILITY) return heldHealMatches(item, entry) ? entry : null; // #3041
   if (entry.ability === FOLLOWUP_ABILITY) return followupMatches(item, entry) ? entry : null; // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionMatches(item, entry) ? entry : null; // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantMatches(item, entry) ? entry : null; // #2369
@@ -283,6 +286,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool)) return [];
   if (entry.ability === GRASP_ABILITY) return graspTargets({ combatant, entry, pool, deps }); // #2371
   if (entry.ability === GNAW_ABILITY) return gnawTargets({ combatant, entry, pool, deps }); // #2730
+  if (entry.ability === HELD_HEAL_ABILITY) return heldHealTargets({ combatant, entry, pool, deps }); // #3041
   if (entry.ability === FOLLOWUP_ABILITY) return followupTargets({ combatant, entry, pool, deps }); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionTargets({ combatant, entry, pool, deps }); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantTargets({ combatant, entry, pool, deps }); // #2369
@@ -343,6 +347,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
 export function describeGrabSaveOffer(entry, targetName) {
   if (entry.ability === GRASP_ABILITY) return describeGraspOffer(entry, targetName); // #2371
   if (entry.ability === GNAW_ABILITY) return describeGnawOffer(entry, targetName); // #2730
+  if (entry.ability === HELD_HEAL_ABILITY) return describeHeldHealOffer(entry, targetName); // #3041
   if (entry.ability === FOLLOWUP_ABILITY) return describeFollowupOffer(entry, targetName); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return describeReflectionOffer(entry, targetName); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return describeVariantOffer(entry, targetName); // #2369
