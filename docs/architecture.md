@@ -2094,6 +2094,7 @@ graph LR
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
+    scripts_persistent_damage_taken_mjs["persistent-damage-taken.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
   scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
@@ -2821,6 +2822,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
   scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_persistent_damage_taken_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
@@ -3890,6 +3892,7 @@ graph LR
   scripts_penetrating_fire_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_penetrating_fire_mjs --> scripts_npc_move_trailing_mjs
   scripts_penetrating_fire_mjs --> scripts_strike_damage_mjs
+  scripts_persistent_damage_taken_mjs --> scripts_drain_blood_rider_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
