@@ -54,11 +54,11 @@ Fixtures in every task carry the live shape (a collection-like `combatants`, con
 - Produces: `export async function handleGrabberUnconscious(item, { combats = globalThis.game?.combats, isGm = globalThis.game?.user?.isGM, announce } = {}): Promise<number>`: for an `item` that is a condition with slug `unconscious`, finds every combat where a combatant's actor is `item.actor ?? item.parent` and that combatant holds entries, runs `endHold` for each entry (default options), and posts one line per released captive through `announce(html)` (default: a chat message); returns the number of captives released. Active GM only; never throws; `0` for any other condition.
 - Produces: `export function releaseLine(victimName, grabberName): string` returning the exact line in Global Constraints (names HTML-escaped).
 
-- [ ] **Step 1: Write the failing tests:** Unconscious releases every captive and removes Grabbed; a captive also held by a second grabber keeps its condition and the line is still posted for that captive's entry from this grabber; Paralyzed, Stunned, Prone and a non-condition item return 0 and change nothing; Restrained from another source stays (entry says `grabbed`); a legacy entry with no `condition` removes Grabbed as `endHold` does; a second Unconscious (or an already-defeated grabber) releases nothing and posts nothing; a non-GM client does nothing; `releaseLine` text and escaping; a grabber with no combat or entries returns 0. Mutation check: dropping the `slug === "unconscious"` test turns the Paralyzed case red.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/grab-ends-with-grabber.test.mjs`, expect FAIL (function missing).
-- [ ] **Step 3: Implement** both exports; register `Hooks.on("createItem", (item) => handleGrabberUnconscious(item).catch(...))` in `scripts/module.mjs`.
-- [ ] **Step 4: Run** the new file plus `tests/dungeon-strike-riders-grab-list.test.mjs tests/dungeon-combat-grab-state.test.mjs`, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2805): a grabber falling Unconscious releases its captives`.
+- [x] **Step 1: Write the failing tests:** Unconscious releases every captive and removes Grabbed; a captive also held by a second grabber keeps its condition and the line is still posted for that captive's entry from this grabber; Paralyzed, Stunned, Prone and a non-condition item return 0 and change nothing; Restrained from another source stays (entry says `grabbed`); a legacy entry with no `condition` removes Grabbed as `endHold` does; a second Unconscious (or an already-defeated grabber) releases nothing and posts nothing; a non-GM client does nothing; `releaseLine` text and escaping; a grabber with no combat or entries returns 0. Mutation check: dropping the `slug === "unconscious"` test turns the Paralyzed case red.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/grab-ends-with-grabber.test.mjs`, expect FAIL (function missing).
+- [x] **Step 3: Implement** both exports; register `Hooks.on("createItem", (item) => handleGrabberUnconscious(item).catch(...))` in `scripts/module.mjs`.
+- [x] **Step 4: Run** the new file plus `tests/dungeon-strike-riders-grab-list.test.mjs tests/dungeon-combat-grab-state.test.mjs`, expect PASS.
+- [x] **Step 5: Commit** `feat(#2805): a grabber falling Unconscious releases its captives`.
 
 ### Task 2: Release when the grabber leaves the combat
 
@@ -70,29 +70,29 @@ Fixtures in every task carry the live shape (a collection-like `combatants`, con
 **Interfaces:**
 - Produces: `export async function handleGrabberLeftCombat(combatant, { isGm = globalThis.game?.user?.isGM, announce } = {}): Promise<void>`: runs `clearGrabsInvolving(combat, combatant.id)` (which, after #1917, ends a leaving grabber's holds through `endHold` and drops a leaving captive's own entry) and posts a release line for each captive released. Active GM only; never throws.
 
-- [ ] **Step 1: Write the failing tests:** a deleted grabber releases every captive, removes the condition unless another grabber holds it, and posts one line each; a deleted captive drops only its own entry, no line and no condition change; a combatant with no grab involvement does nothing; it works when `combatant.parent` is the combat and when only `combatant.combat` is set.
-- [ ] **Step 2: Run to verify failure.**
-- [ ] **Step 3: Implement** and register `Hooks.on("deleteCombatant", (combatant) => handleGrabberLeftCombat(combatant).catch(...))`.
-- [ ] **Step 4: Run** the new file, expect PASS.
-- [ ] **Step 5: Commit** `feat(#2805): a grabber leaving the combat releases its captives`.
+- [x] **Step 1: Write the failing tests:** a deleted grabber releases every captive, removes the condition unless another grabber holds it, and posts one line each; a deleted captive drops only its own entry, no line and no condition change; a combatant with no grab involvement does nothing; it works when `combatant.parent` is the combat and when only `combatant.combat` is set.
+- [x] **Step 2: Run to verify failure.**
+- [x] **Step 3: Implement** and register `Hooks.on("deleteCombatant", (combatant) => handleGrabberLeftCombat(combatant).catch(...))`.
+- [x] **Step 4: Run** the new file, expect PASS.
+- [x] **Step 5: Commit** `feat(#2805): a grabber leaving the combat releases its captives`.
 
 ### Task 3: Dependent effects and the defeat path, end to end
 
 **Files:**
 - Test: `tests/grab-ends-with-grabber-effects.test.mjs` (create); no production change expected.
 
-- [ ] **Step 1: Write the tests** with the real `endHold`, `handleGrabConditionRemoved` and `while-grabbed.mjs` over a live-shaped actor: Smothering Grasp's setup (a Grabbed condition, a Blinded effect and a Remaining Air effect flagged `saveOutcome.whileGrabbed`) loses both effects when the grabber is defeated, when it gains Unconscious, and when it is deleted from the combat; an effect from another source (an unflagged Blinded) stays; a defeated captive removes only its own entry and no condition (the captive is gone); a grabber that wakes (the Unconscious condition removed) has no record and the captive stays free. A release line is posted once per captive in each path.
-- [ ] **Step 2: Run:** `npx vitest run tests/grab-ends-with-grabber-effects.test.mjs`, expect PASS; if the sweep does not run after `endHold`'s condition removal, fix the seam in `endHold`'s caller (the deleted condition item must reach the `deleteItem` hook path), not in `while-grabbed.mjs`.
-- [ ] **Step 3: Commit** `test(#2805): effects that last while held end with the hold`.
+- [x] **Step 1: Write the tests** with the real `endHold`, `handleGrabConditionRemoved` and `while-grabbed.mjs` over a live-shaped actor: Smothering Grasp's setup (a Grabbed condition, a Blinded effect and a Remaining Air effect flagged `saveOutcome.whileGrabbed`) loses both effects when the grabber is defeated, when it gains Unconscious, and when it is deleted from the combat; an effect from another source (an unflagged Blinded) stays; a defeated captive removes only its own entry and no condition (the captive is gone); a grabber that wakes (the Unconscious condition removed) has no record and the captive stays free. A release line is posted once per captive in each path.
+- [x] **Step 2: Run:** `npx vitest run tests/grab-ends-with-grabber-effects.test.mjs`, expect PASS; if the sweep does not run after `endHold`'s condition removal, fix the seam in `endHold`'s caller (the deleted condition item must reach the `deleteItem` hook path), not in `while-grabbed.mjs`.
+- [x] **Step 3: Commit** `test(#2805): effects that last while held end with the hold`.
 
 ### Task 4: The affected tests and the gate
 
 **Files:**
 - Modify: whichever of the 35 test files that reference `clearGrabsInvolving`, `clearGrab`, `recordGrab` or `storeGrab` assert the old "condition stays on the victim" behaviour (the spec lists `tests/dungeon-strike-riders-grab-list.test.mjs`, `tests/dungeon-combat-grab-state.test.mjs`, `tests/dungeon-combat-liberating-step.test.mjs`, `tests/smothering-grasp-wiring.test.mjs`, `tests/npc-punishing-momentum-gate.test.mjs`, `tests/dungeon-combat-swallow-whole.test.mjs`; #1917's PR will already have changed the defeat-path ones)
 
-- [ ] **Step 1:** Run the whole group through the lock: `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run $(grep -rln "clearGrabsInvolving\|clearGrab\|recordGrab\|storeGrab" tests)` plus `tests/grab-ends-with-grabber*.test.mjs`. Expected: any failure is a test that asserts the old behaviour; update it to the new (the condition goes with the hold), never loosen an assertion that is about something else.
-- [ ] **Step 2:** Run the whole-`scripts/` scan guards and `tests/combat-module-cycles.test.mjs tests/dungeon-combat-reexports.test.mjs`, expect PASS. `docs/architecture.md`: no new file or import is expected; if `module.mjs` or the strike-riders imports changed, run `update-architecture-docs`.
-- [ ] **Step 3:** Open the PR, `Refs #2805, stays open` (no closing keyword), automerge with explicit `--subject/--body`, ticket to `in review` then `verification`. Deployment impact: `scripts/` change, a world reload. The ops-verifier checks live, in the zz scratch scope: a scratch grabber holding a scratch creature gains Unconscious and the Grabbed condition goes; then repeat with a defeated grabber and with a Smothering Grasp victim (the Blinded and Remaining Air effects end).
+- [x] **Step 1:** Run the whole group through the lock: `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run $(grep -rln "clearGrabsInvolving\|clearGrab\|recordGrab\|storeGrab" tests)` plus `tests/grab-ends-with-grabber*.test.mjs`. Expected: any failure is a test that asserts the old behaviour; update it to the new (the condition goes with the hold), never loosen an assertion that is about something else.
+- [x] **Step 2:** Run the whole-`scripts/` scan guards and `tests/combat-module-cycles.test.mjs tests/dungeon-combat-reexports.test.mjs`, expect PASS. `docs/architecture.md`: no new file or import is expected; if `module.mjs` or the strike-riders imports changed, run `update-architecture-docs`.
+- [x] **Step 3:** Open the PR, `Refs #2805, stays open` (no closing keyword), automerge with explicit `--subject/--body`, ticket to `in review` then `verification`. Deployment impact: `scripts/` change, a world reload. The ops-verifier checks live, in the zz scratch scope: a scratch grabber holding a scratch creature gains Unconscious and the Grabbed condition goes; then repeat with a defeated grabber and with a Smothering Grasp victim (the Blinded and Remaining Air effects end). (skipped: no push or PR in this run; the live check is left to the ops-verifier)
 
 ## Self-review
 

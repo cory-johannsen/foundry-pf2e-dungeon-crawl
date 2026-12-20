@@ -887,6 +887,108 @@ export async function handleGrabConditionRemoved(item, { combats = [], isGm = tr
   }
 }
 
+/** #2805: the release line, one per released captive. Names are HTML-escaped. */
+export function releaseLine(victimName, grabberName) {
+  return `<p>${escapeHtml(victimName)} is released: ${escapeHtml(grabberName)} can no longer hold it.</p>`;
+}
+
+const publicChat = (content) => globalThis.ChatMessage?.create?.({ content });
+
+/** #2805: posts `releaseLine` for each `{ grabberId, entry }` (the shape `clearGrabsInvolving` returns) through `announce(html)`; `names` maps an id already gone from the combat to its name. Never throws. */
+export async function announceReleased(combat, released, { announce = publicChat, names = {} } = {}) {
+  for (const { grabberId, entry } of Array.isArray(released) ? released : []) {
+    try {
+      const nameOf = (id) => names[id] ?? Array.from(combat?.combatants ?? []).find((c) => c.id === id)?.name ?? "A creature";
+      await announce(releaseLine(nameOf(entry?.targetId), nameOf(grabberId)));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2805: announcing a release failed:`, err?.message ?? err);
+    }
+  }
+}
+
+const releasing = new Map();
+
+/**
+ * #2805: ends every hold `combatant` (a grabber) has, posting one line per captive, and returns how many were released. A defeat
+ * fires several triggers at once (the defeat path, `updateCombatant`, the Unconscious condition): a release already running for the
+ * same grabber is joined, not repeated, so no line posts twice. A deleted captive only drops its own entry (no condition, no line).
+ * `kind` "left" also settles the combatant as a captive (`clearGrabsInvolving`); "held" only releases what it holds.
+ */
+export async function releaseGrabsOf(combat, combatant, { announce, kind = "left" } = {}) {
+  const key = `${combat?.id}:${combatant?.id}`;
+  if (releasing.has(key)) {
+    await releasing.get(key);
+    return 0;
+  }
+  const run = (async () => {
+    const names = { [combatant.id]: combatant.name };
+    const sink = { ...(announce ? { announce } : {}), names };
+    if (kind === "left") {
+      const released = await clearGrabsInvolving(combat, combatant.id);
+      await announceReleased(combat, released, sink);
+      return released.length;
+    }
+    const released = [];
+    for (const entry of grabEntriesOf(combat, combatant.id)) {
+      if (await endHold(combat, combatant.id, entry)) released.push({ grabberId: combatant.id, entry });
+    }
+    await announceReleased(combat, released, sink);
+    return released.length;
+  })();
+  releasing.set(key, run);
+  try {
+    return await run;
+  } finally {
+    releasing.delete(key);
+  }
+}
+
+/**
+ * #2805 (owner ruling 2026-12-19): a grabber that gains Unconscious can no longer hold, so every creature it holds is released
+ * (`endHold`: the record, the carry block and the condition the grab applied unless another grabber still holds the captive). Only
+ * Unconscious triggers it: Paralyzed, Stunned and every other condition do not, and a grabber that wakes does not get its hold back.
+ * `createItem` hook body; active GM only; never throws; returns the number of captives released.
+ */
+export async function handleGrabberUnconscious(item, { combats = globalThis.game?.combats?.contents ?? globalThis.game?.combats, isGm = globalThis.game?.user?.isGM, announce } = {}) {
+  try {
+    if (!isGm || item?.type !== "condition" || item.slug !== "unconscious") return 0;
+    const actor = item.actor ?? item.parent;
+    if (!actor) return 0;
+    let released = 0;
+    for (const combat of Array.from(combats ?? [])) {
+      for (const combatant of Array.from(combat?.combatants ?? [])) {
+        if (combatant.actor !== actor && !(actor.uuid && combatant.actor?.uuid === actor.uuid)) continue;
+        released += await releaseGrabsOf(combat, combatant, { announce, kind: "held" });
+      }
+    }
+    return released;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2805: releasing on Unconscious failed:`, err?.message ?? err);
+    return 0;
+  }
+}
+
+/**
+ * #2805: `deleteCombatant` hook body. A grabber deleted from the combat releases every captive (through `clearGrabsInvolving`, so a
+ * deleted captive only drops its own entry); one release line per captive. Active GM only; never throws.
+ */
+export async function handleGrabberLeftCombat(combatant, { isGm = globalThis.game?.user?.isGM, announce } = {}) {
+  try {
+    if (!isGm || !combatant?.id) return;
+    const combat = combatant.parent ?? combatant.combat;
+    if (!combat || typeof combat.setFlag !== "function") return;
+    await releaseGrabsOf(combat, combatant, { announce });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2805: releasing on leaving the combat failed:`, err?.message ?? err);
+  }
+}
+
+/** #2805: `updateCombatant` hook body. A combatant marked defeated (by hand or by the system) releases what it holds, like leaving. */
+export async function handleGrabberDefeated(combatant, changes, deps = {}) {
+  if (changes?.defeated !== true) return;
+  await handleGrabberLeftCombat(combatant, deps);
+}
+
 /**
  * #51's second mechanized rider: `knockdown`/`improved-knockdown` ->
  * Athletics vs. Reflex DC -> Prone (PF2e's real Trip-equivalent

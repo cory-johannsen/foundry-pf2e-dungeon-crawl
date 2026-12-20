@@ -325,7 +325,7 @@ import {
   resolveAthleticsRider,
   PUSH_RIDER_SLUGS,
   recordGrab,
-  clearGrabsInvolving,
+  releaseGrabsOf,
   currentGrabTarget,
   currentGrabTargets,
   grabEntriesOf,
@@ -5918,7 +5918,7 @@ export async function applyDefeatIfReducedToZero(target) {
     playCreatureDeathSound();
     // #933: a defeated creature neither holds nor stays held in a grab.
     const combat = target.parent ?? target.combat ?? null;
-    if (typeof combat?.setFlag === "function") await clearGrabsInvolving(combat, target.id);
+    if (typeof combat?.setFlag === "function") await releaseGrabsOf(combat, target); // #2805: clearGrabsInvolving, plus one release line per captive
     if (typeof combat?.setFlag === "function") await endAttachesOnDefeat(combat, target); // #2738: an attacher killed bleeds a drained host
     // #1019: reactions to the death (Soul Feast, Reawaken!, Material Leap).
     if (combat) await runOtherDeathReactions(combat, target, "died");
