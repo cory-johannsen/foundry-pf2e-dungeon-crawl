@@ -20,7 +20,8 @@
         { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "traitGroup" }, "value": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } },
         { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "const": "living" } } },
         { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "nameMatches" }, "value": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } },
-        { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "const": "notDeafened" } } }
+        { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "const": "notDeafened" } } },
+        { "type": "object", "required": ["type", "slug"], "additionalProperties": false, "properties": { "type": { "const": "hasAuraEffect" }, "slug": { "type": "string", "minLength": 1 } } }
       ]
     },
     "entry": {
@@ -38,6 +39,7 @@
         "note": { "type": "string", "minLength": 1 },
         "durationRounds": { "type": "string", "pattern": "^[1-9][0-9]?d[1-9][0-9]?$" },
         "forcedStrike": { "const": true },
+        "badge": { "type": "integer", "minimum": 1 },
         "includeSelf": { "type": "boolean" },
         "audience": { "const": "all" },
         "filters": { "type": "array", "items": { "$ref": "#/definitions/filter" } },

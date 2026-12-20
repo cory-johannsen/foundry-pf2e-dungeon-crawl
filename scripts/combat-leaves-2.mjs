@@ -1052,6 +1052,11 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
   if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   // #2270: the PF2e auditory trait (an auditory effect "has its effect only if the target can hear it"; Deafened: "immune to auditory effects"). Unreadable conditions -> false.
   if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorHasCondition(allyActor, "deafened");
+  // #1946: the ally carries an aura effect of the user's own aura (`flags.pf2e.aura = { slug, origin }`, origin the aura source actor's uuid, read live). Unreadable -> false.
+  if (filter?.type === "hasAuraEffect") {
+    if (typeof filter.slug !== "string" || !filter.slug || typeof actor?.uuid !== "string" || !actor.uuid) return false;
+    return Array.from(allyActor?.itemTypes?.effect ?? []).some((e) => e?.flags?.pf2e?.aura?.slug === filter.slug && e.flags.pf2e.aura.origin === actor.uuid);
+  }
   if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
   if (filter?.type === "traitGroup") {
     const traits = actorTraitSet(allyActor);

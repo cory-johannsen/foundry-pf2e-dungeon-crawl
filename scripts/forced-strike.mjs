@@ -28,6 +28,13 @@ export function withRolledDuration(source, rounds) {
   return withEndsWithCombat({ ...source, system: { ...source.system, duration: { ...source.system?.duration, value: rounds, unit: "rounds" } } }); // #2878: rounds are encounter time
 }
 
+/** #1946: `source` (an effect's creation data) with its counter badge set to `value` (Prepare Fangs: the effect's FlatModifier reads `@item.badge.value`, a
+ * pack default of 1, where the ability's text names the number). Anything but a positive integer returns `source` itself, so no badge is written. */
+export function withBadge(source, value) {
+  if (!Number.isInteger(value) || value < 1) return source;
+  return { ...source, system: { ...source.system, badge: { ...source.system?.badge, type: "counter", value } } };
+}
+
 /** The forced-Strike marker on one of `actor`'s effects (`itemTypes.effect`, an Array), or null. */
 export function forcedStrikeOn(actor) {
   for (const effect of Array.from(actor?.itemTypes?.effect ?? [])) {
