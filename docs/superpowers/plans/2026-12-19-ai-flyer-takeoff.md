@@ -67,8 +67,8 @@ Type branches: grounded versus airborne; fly Speed versus none; dive entry versu
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/flyer-takeoff-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
 - [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, imports); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a grounded Wyvern with 3 actions and a PC in dive range takes off (token at 10 ft, same square) then dives (Powerful Dive and its Grab or Prone); with 2 actions it only moves on land. Note results on the ticket. **Step 7: Commit** (`#2917: wire the take-off`).
 

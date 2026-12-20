@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { takeoffOffered, takeoffCandidate, takeoffFor } from "../scripts/flyer-takeoff.mjs";
 import { setDiveTable, diveDescriptor, diveEntryFor } from "../scripts/npc-powerful-dive.mjs";
 import { planNpcMove } from "../scripts/combat-leaves-4.mjs";
-import { buildMovementCandidates, buildCandidateList } from "../scripts/agent-candidates.mjs";
+import { buildMovementCandidates, buildCandidateList, extraActionPermits } from "../scripts/agent-candidates.mjs";
 import { FLY_ELEVATION_FT } from "../scripts/combat-primitives.mjs";
 import { installGlobals, makeCombatant } from "./helpers/feat-execution-fixture.mjs";
 import { takeoffBoard, DIVE_TABLE } from "./helpers/flyer-takeoff-board.mjs";
@@ -141,6 +141,14 @@ describe("planNpcMove(opts.startElevation): the hypothetical dive check", () => 
   it("the option does not defeat the size rule", () => {
     const b = takeoffBoard({ pcSize: "huge" });
     expect(planNpcMove(b.combat, b.carrier, descriptorOf(b), "approach", b.pc, { startElevation: FLY_ELEVATION_FT })).toMatchObject({ ok: false, reason: "dive-target" });
+  });
+});
+
+describe("a Stride-only extra action", () => {
+  it("cannot pay for a Fly (take-off); a real Stride is still permitted", () => {
+    const extra = { count: 1, restrictTo: ["strike", "stride"] };
+    expect(extraActionPermits(extra, { type: "stride", posture: "approach", cost: 1 })).toBe(true);
+    expect(extraActionPermits(extra, TAKEOFF)).toBe(false);
   });
 });
 
