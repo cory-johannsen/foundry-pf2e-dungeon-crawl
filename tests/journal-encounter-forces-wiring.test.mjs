@@ -75,6 +75,13 @@ describe("generateFromJournal with Force sections (#2406, #2407)", () => {
     for (const part of ["Dragon", "Foo", "ProblemRepeatedForce", "Empty"]) expect(notices[0]).toContain(part);
     expect(arg.prefill.forces.map((f) => f.name)).toEqual(["A"]);
   });
+  it("the top block keeps today's result: Hostility and Allied there are still unknown keys, not read", async () => {
+    const { deps, arg } = await opened(blockPage(...ALL, "Hostility: all", "Allied: yes", "Creatures: Troll"));
+    const notice = deps.notify.warn.mock.calls[0][0];
+    expect(notice).toContain("Hostility (unknown key)");
+    expect(notice).toContain("Allied (unknown key)");
+    expect("forces" in arg.prefill).toBe(false);
+  });
   it("never throws when the compendium lookup fails: force 1's parameters survive", async () => {
     const deps = makeDeps({ api: async () => ({ findCreatures: async () => { throw new Error("down"); }, findItems: async () => [] }) });
     await expect(generateFromJournal(sheetFor(blockPage(...ALL, ...SECTIONS)), deps)).resolves.toBeUndefined();
