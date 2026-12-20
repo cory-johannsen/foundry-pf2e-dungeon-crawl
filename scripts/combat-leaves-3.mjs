@@ -1219,7 +1219,13 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
     if (windowSlug && hasAbilityImmunity(c.actor, windowSlug)) return false;
     return !actorAlreadyHasEffectFrom(c.actor, item, effectSlug);
   });
-  // #3168's early-out (no ally worth offering this to, e.g. Healing Pulse with no hurt ally) goes here, on `targets`, after the immunity filter above.
+  // #3168: a heal-only area ability (Healing Pulse: "restores 5d8 Hit Points to the turtle and each living ally") restores nothing
+  // when no creature it would reach is below max HP (temp HP does not count toward full), so it is not offered and the lockout is not
+  // burned; the offer and applyNpcAllyEffect both resolve here. With one creature hurt, every candidate still gets the heal.
+  if (isArea && params.heal && !params.effectUuid && !targets.some((c) => {
+    const hp = c.actor?.system?.attributes?.hp;
+    return hp && hp.max > 0 && hp.value < hp.max;
+  })) return [];
   return targets;
 }
 
