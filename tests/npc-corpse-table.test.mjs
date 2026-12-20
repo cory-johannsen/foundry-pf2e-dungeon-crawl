@@ -21,6 +21,7 @@ describe("the shipped table", () => {
       "augrael-consume-flesh", "consume-living-metal", "consume-organ", "extract-bones", "ghoul-stalker-bb-consume-flesh", "leshy-ghoul-consume-flesh", "zeal-damned-consume-flesh",
       "blood-soak-its", "blood-soak-their", // #2088
       "claim-corpse", // #2301
+      "carrion-eater", // #3045
       "skaveling-consume-flesh", "kanker-consume-flesh", "ghast-cultist-consume-flesh", "yurgak-consume-flesh", // #3041
     ].sort());
   });
@@ -73,7 +74,8 @@ describe("matching real items", () => {
     for (const f of slice.entries.filter((x) => x.role === "leftOut" || x.role === "soulFeeding")) expect(corpseEntryFor(asItem(f), entries), f.actors.join()).toBeNull();
   });
   it("lists the two left-out abilities (Leng Ghoul, Canker Cultist) with reasons, matching real slice items (#3041: the other three are modeled)", () => {
-    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => `${x.name}|${x.actor}`).sort()).toEqual(["Absorb Memories|Leng Ghoul", "Consume Flesh|Canker Cultist"]);
+    expect(LEFT_OUT_CORPSE_ABILITIES.map((x) => `${x.name}|${x.actor}`).sort()).toEqual(["Absorb Memories|Leng Ghoul", "Consume Flesh|Canker Cultist",
+      "Feast|Zombie Horse", "Feast|Zombie Riding Horse", "Feast|Zombie Warhorse", "Soak Cap|Brensen Firecask", "Soul Gorge|Soul Glutton", "Soul Lock|Cacodaemon", "Subsume|Tyrroicese"]); // #3045: + the seven unmodeled-target texts
     for (const x of LEFT_OUT_CORPSE_ABILITIES) {
       expect(x.reason.length).toBeGreaterThan(10);
       expect(slice.entries.some((f) => f.role === "leftOut" && f.descriptionHash === x.descriptionHash && f.name === x.name), x.actor).toBe(true);

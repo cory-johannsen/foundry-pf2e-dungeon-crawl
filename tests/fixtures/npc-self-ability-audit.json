@@ -18,7 +18,7 @@
     "ownState": 11,
     "rage": 30,
     "selfEffectAction": 26,
-    "selfHeal": 66,
+    "selfHeal": 67,
     "timedSelfState": 24
   },
   "shapeCounts": {
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 5,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 66
+    "unmodeledTarget": 65
   },
   "remainder": {
     "ranked": [
@@ -102,8 +102,8 @@
         "ability": "Feast",
         "creatureCount": 4,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
+        "blockedBy": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out",
+        "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider"
       },
       {
         "ability": "Gleaming Armor",
@@ -702,13 +702,6 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1761
-      },
-      {
-        "ability": "Carrion Eater",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
       },
       {
         "ability": "Cataclysm Brand",
@@ -1913,8 +1906,8 @@
         "ability": "Soak Cap",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
+        "blockedBy": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied",
+        "neverOffered": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied"
       },
       {
         "ability": "Song of the Skies",
@@ -1934,15 +1927,15 @@
         "ability": "Soul Gorge",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
+        "blockedBy": "casts mind reading on a dying creature, forces it to attempt a recovery check, heals 30 with the excess as 24-hour temporary HP, and restricts later resurrection with a flat check; the spell cast, the death-by-recovery-check branch and the resurrection rule have no model",
+        "neverOffered": "casts mind reading on a dying creature, forces it to attempt a recovery check, heals 30 with the excess as 24-hour temporary HP, and restricts later resurrection with a flat check; the spell cast, the death-by-recovery-check branch and the resurrection rule have no model"
       },
       {
         "ability": "Soul Lock",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
+        "blockedBy": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model",
+        "neverOffered": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model"
       },
       {
         "ability": "Spinning Shield",
@@ -2002,8 +1995,8 @@
         "ability": "Subsume",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1685
+        "blockedBy": "holds an adjacent dying creature inside itself (a held, dying state), gains one or two of its abilities at the GM's discretion, and an adjacent creature extracts it with an Athletics check; none of that can be applied",
+        "neverOffered": "holds an adjacent dying creature inside itself (a held, dying state), gains one or two of its abilities at the GM's discretion, and an adjacent creature extracts it with an Athletics check; none of that can be applied"
       },
       {
         "ability": "Suck Innards",
@@ -2253,7 +2246,6 @@
     "Bully's Rage": 2833,
     "Call to Action": 1758,
     "Call to Halt": 1761,
-    "Carrion Eater": 1685,
     "Catchy Slogan": 1762,
     "Challenge Foe": 1760,
     "Change Characters": 1743,
@@ -2308,7 +2300,9 @@
     "Eye Pluck": {
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
     },
-    "Feast": 1685,
+    "Feast": {
+      "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider"
+    },
     "Feed": 1688,
     "Feed on Magic": {
       "neverOffered": "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module"
@@ -2435,14 +2429,22 @@
     "Silver Sustenance": 1744,
     "Sixfold Flurry": 1763,
     "Smothering Grasp": 1684,
-    "Soak Cap": 1685,
+    "Soak Cap": {
+      "neverOffered": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied"
+    },
     "Song of the Skies": 1758,
     "Soul Crush": {
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
     },
-    "Soul Gorge": 1685,
-    "Soul Lock": 1685,
-    "Subsume": 1685,
+    "Soul Gorge": {
+      "neverOffered": "casts mind reading on a dying creature, forces it to attempt a recovery check, heals 30 with the excess as 24-hour temporary HP, and restricts later resurrection with a flat check; the spell cast, the death-by-recovery-check branch and the resurrection rule have no model"
+    },
+    "Soul Lock": {
+      "neverOffered": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model"
+    },
+    "Subsume": {
+      "neverOffered": "holds an adjacent dying creature inside itself (a held, dying state), gains one or two of its abilities at the GM's discretion, and an adjacent creature extracts it with an Athletics check; none of that can be applied"
+    },
     "Suck Blood": 2799,
     "Suck Innards": 1684,
     "Surgical Rend": 1763,
@@ -2816,7 +2818,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "holds an adjacent dying creature inside itself (a held, dying state), gains one or two of its abilities at the GM's discretion, and an adjacent creature extracts it with an Athletics check; none of that can be applied",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Washboard Dog Tough",
@@ -2871,7 +2874,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "the blood branch matches Blood Soak, but the text also allows red wine \"opened by Brensen within the last minute\" and no wine item or state exists to test, so the alternative cannot be applied",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Caydserris Arudora",
@@ -2938,7 +2942,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "casts mind reading on a dying creature, forces it to attempt a recovery check, heals 30 with the excess as 24-hour temporary HP, and restricts later resurrection with a flat check; the spell cast, the death-by-recovery-check branch and the resurrection rule have no model",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Velicarn's Head",
@@ -3258,7 +3263,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Cadaverous Rake",
@@ -5788,7 +5794,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Dero Magister",
@@ -6513,7 +6520,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Zombie Warhorse",
@@ -6521,7 +6529,8 @@
       "family": null,
       "summary": null,
       "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "blockedBy": "a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Artennod Raike (5-6)",
@@ -7961,10 +7970,8 @@
     {
       "creature": "Riftweasel",
       "ability": "Carrion Eater",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "selfHeal",
+      "summary": "heals itself 10d6 HP"
     },
     {
       "creature": "Rotting Cultist",

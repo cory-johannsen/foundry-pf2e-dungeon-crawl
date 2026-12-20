@@ -271,6 +271,22 @@
       },
       "destroysCorpse": false,
       "reviewer": "#3041 (Yurgak, Blood Lords): adjacent to a creature that died within the last hour; 7d6; once per corpse; and the +1 status bonus to all skill checks for 1 minute is the real bestiary-effects item Effect: Consume Flesh (world time). The memories she absorbs are revealed at the GM's discretion, so they go on the chat card and to the GM as narrative."
+    },
+    {
+      "key": "carrion-eater",
+      "name": "Carrion Eater",
+      "descriptionHash": "074f9da3fe2398",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": null,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "10d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#3045 (Riftweasel, Spore War): adjacent to a dead creature, regains 10d6; the text gives no age limit, so a corpse of any age qualifies; once per corpse (the text's own sentence); the corpse is kept."
     }
   ]
 }

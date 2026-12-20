@@ -79,11 +79,11 @@ export function hpMoves(actor, { value, max, temp = 0 }) {
 }
 
 /** A Consume Flesh world: the NPC (hurt) at (1,1) with `actorName`'s real item and the given corpses; one far opponent so the turn builder runs. */
-export function corpseWorld({ actorName, abilityName = "Consume Flesh", corpses, hp = { value: 10, max: 60 }, live = false, level = 5 }) {
+export function corpseWorld({ actorName, abilityName = "Consume Flesh", slug = "consume-flesh", corpses, hp = { value: 10, max: 60 }, live = false, level = 5 }) {
   const src = realItemSource(actorName, abilityName);
   const item = ability({ name: src.name, description: src.system.description.value, cost: src.system.actions.value, traits: src.system.traits.value });
   const far = opponent("far", 10, 1, { hp: 20 });
-  const picks = corpses.map((c) => ({ type: "npcSelf", slug: "consume-flesh", targetId: c.id, rationale: "eat" }));
+  const picks = corpses.map((c) => ({ type: "npcSelf", slug, targetId: c.id, rationale: "eat" }));
   const w = setup({ item, strikes: [], opponents: [far], picks, npcGx: 1, npcGy: 1 });
   hpMoves(w.npc.actor, hp);
   w.npc.actor.level = level;
