@@ -12,6 +12,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { featActionCost, footprintGapSquares, MELEE_REACH_SQUARES } from "./combat-primitives.mjs";
 import { isPositionChange } from "./placement.mjs";
+import { clearArrivals, forgetArrival, movementDestination, recordArrival, withArrivals } from "./token-destination.mjs";
 import { areHostile } from "./force-hostility.mjs";
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 
@@ -352,44 +353,9 @@ export async function executeDevotedGuardian(combat, combatant, candidate, deps 
 
 // --- keeping it in step (#2586 Task 3) -------------------------------------------------------------------------------------------------
 
-/**
- * Where a moving token WILL be, by token id, from the updateToken payload (#2586). v14 fires that hook once, when a move starts, and the token
- * DOCUMENT keeps its old position until the movement animation lands, with no later updateToken, so every recheck judges a token at its pending
- * destination instead. An entry holds only the axes the payload gave (`{ x?, y?, width?, height? }`; the rest comes from the document), is replaced
- * by a newer payload for the token, and is dropped when the document holds every stored axis (the move landed), or the token is deleted.
- */
-const pendingArrivals = new Map();
-/** Forgets every pending destination (tests). */
-export const clearWardArrivals = () => pendingArrivals.clear();
-const POSITION_AXES = ["x", "y", "width", "height"];
-const finiteAxes = (src) => Object.fromEntries(POSITION_AXES.filter((k) => Number.isFinite(src?.[k])).map((k) => [k, src[k]]));
-
-/**
- * The destination an updateToken payload carries: top-level x/y/width/height; an axis it lacks comes from `_movement`'s destination (or its last
- * waypoint), then from the last `_movementHistory` waypoint (live shape: `{x, _movementHistory: [..., {x, y, action, movementId, ...}], _id}`).
- * Returns only the axes it could read, or null when none.
- */
-export function movementDestination(changes) {
-  const moves = Object.values(changes?._movement && typeof changes._movement === "object" ? changes._movement : {});
-  const last = moves.at(-1);
-  const history = Array.isArray(changes?._movementHistory) ? changes._movementHistory : [];
-  const dest = { ...finiteAxes(history.at(-1)), ...finiteAxes(last?.waypoints?.at?.(-1)), ...finiteAxes(last?.destination), ...finiteAxes(changes) };
-  return Object.keys(dest).length ? dest : null;
-}
-
-/** `tokens` with each pending (or explicitly given) destination laid over its token: plain `{id, actor, x, y, width, height}`, nothing else read. */
-function withArrivals(tokens, given = {}) {
-  const byId = new Map(tokens.map((t) => [t.id, t]));
-  for (const [id, dest] of pendingArrivals) {
-    const doc = byId.get(id);
-    if (!doc || POSITION_AXES.every((k) => !(k in dest) || doc[k] === dest[k])) pendingArrivals.delete(id);
-  }
-  const arrivals = { ...Object.fromEntries(pendingArrivals), ...given };
-  return tokens.map((t) => {
-    const dest = arrivals[t.id];
-    return dest ? { id: t.id, actor: t.actor, x: t.x, y: t.y, width: t.width, height: t.height, ...finiteAxes(dest) } : t;
-  });
-}
+/** Forgets every pending destination (tests): re-exported from token-destination.mjs under the ward's old name. */
+export const clearWardArrivals = clearArrivals;
+export { movementDestination };
 
 const tokensOf = (scene) => Array.from(scene?.tokens ?? []);
 const sameActor = (a, b) => !!a && !!b && (a === b || (a.id != null && a.id === b.id));
@@ -484,8 +450,7 @@ export async function onWardTokenUpdated(tokenDoc, changes, deps = {}) {
   const d = hookDeps(deps);
   try {
     if (!d.isGm() || !changes || !movedOrResized(changes)) return;
-    const dest = movementDestination(changes);
-    if (dest && tokenDoc?.id != null) pendingArrivals.set(tokenDoc.id, dest);
+    recordArrival(tokenDoc?.id, movementDestination(changes));
     if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
   } catch (err) {
     console.error(`${TAG} the Devoted Guardian token hook failed:`, err?.message ?? err);
@@ -496,7 +461,7 @@ export async function onWardTokenDeleted(tokenDoc, deps = {}) {
   const d = hookDeps(deps);
   try {
     if (!d.isGm()) return;
-    pendingArrivals.delete(tokenDoc?.id);
+    forgetArrival(tokenDoc?.id);
     if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
   } catch (err) {
     console.error(`${TAG} the Devoted Guardian token-deleted hook failed:`, err?.message ?? err);

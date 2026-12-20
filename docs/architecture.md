@@ -1618,6 +1618,7 @@ graph LR
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_demoralize_on_hit_mjs["demoralize-on-hit.mjs"]
     scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
+    scripts_token_destination_mjs["token-destination.mjs"]
     scripts_diabolic_impalement_mjs["diabolic-impalement.mjs"]
     scripts_dispelling_spellstrike_mjs["dispelling-spellstrike.mjs"]
     scripts_drain_blood_rider_mjs["drain-blood-rider.mjs"]
@@ -2670,6 +2671,7 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_npc_prose_table_mjs
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
   scripts_devoted_guardian_mjs --> scripts_placement_mjs
+  scripts_devoted_guardian_mjs --> scripts_token_destination_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
   scripts_diabolic_impalement_mjs --> scripts_npc_carry_mjs
