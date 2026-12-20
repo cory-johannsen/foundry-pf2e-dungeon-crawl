@@ -65,9 +65,9 @@ Type branches: target in reach versus out of reach at the last step; no ready St
 
 **Interfaces:** `planNpcMove(...)` for an optional plan returns `{ ok: true, kind: "move", budget, walk, optionalStrike?: { action }, strikeSkipped?: string }`.
 
-- [ ] **Step 1: Write the failing tests** (Review Focus lines 1-3, live-shaped descriptor and token cells beside the compendium shape): target in reach gives `optionalStrike`, none in reach gives `strikeSkipped`, no ready Strike gives `strikeSkipped`; Sudden Charge's required Strike still returns `out-of-reach`; Wailing Dive's saves run on both paths; the Strike runs once with the turn's MAP; a disrupted or defeated mover takes no Strike. FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/plan-npc-move-optional-strike.test.mjs tests/npc-move-optional-strike-execution.test.mjs tests/plan-npc-move*.test.mjs tests/npc-move*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2809: plan and take the optional end Strike`).
+- [x] **Step 1: Write the failing tests** (Review Focus lines 1-3, live-shaped descriptor and token cells beside the compendium shape): target in reach gives `optionalStrike`, none in reach gives `strikeSkipped`, no ready Strike gives `strikeSkipped`; Sudden Charge's required Strike still returns `out-of-reach`; Wailing Dive's saves run on both paths; the Strike runs once with the turn's MAP; a disrupted or defeated mover takes no Strike. FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/plan-npc-move-optional-strike.test.mjs tests/npc-move-optional-strike-execution.test.mjs tests/plan-npc-move*.test.mjs tests/npc-move*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2809: plan and take the optional end Strike`).
 
 ### Task 3: Water Sprint's reviewed sentences
 

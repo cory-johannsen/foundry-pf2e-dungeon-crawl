@@ -25,6 +25,7 @@ import { filterDuelOpponents } from "./fated-duel-guards.mjs";
 import { isImmuneToAbility } from "./sustained-effects.mjs";
 import { npcMoveBudget } from "./npc-move-parse.mjs";
 import { bonusStridePostures } from "./reposition-bonus-strides.mjs";
+import { requiredEndStrike } from "./npc-optional-end-strike.mjs"; // #2809
 import { getSaveOverridesTable } from "./npc-save-overrides-table.mjs";
 import { getDiveTable, loadDiveTable } from "./npc-powerful-dive.mjs";
 import { blindheimEntryFor, getBlindheimTable, loadBlindheimTable } from "./blindheim-light.mjs";
@@ -191,8 +192,9 @@ function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
     }
   }
   if (!moveEntries.some((e) => e.itemId === item.id) && descriptor.cost <= actions) {
-    const postures = plan.kind === "teleport" ? TELEPORT_POSTURES : plan.strike ? bonusStridePostures(plan) : POSTURES;
-    if (plan.kind !== "trample" && (plan.strike || plan.kind === "teleport")) {
+    const required = requiredEndStrike(plan); // #2809: an optional end Strike does not gate the plan
+    const postures = plan.kind === "teleport" ? TELEPORT_POSTURES : required ? bonusStridePostures(plan) : POSTURES;
+    if (plan.kind !== "trample" && (required || plan.kind === "teleport")) {
       for (const o of rawOpponents) for (const posture of postures) {
         const planned = planNpcMove(combat, combatant, descriptor, posture, o);
         if (!planned.ok) reasons.push(`${planned.reason === "dive-path" || planned.reason === "dive-target" ? planned.reason : "plan"}: ${posture} vs ${nameOf(o)}: ${planned.reason}${plan.dive && planned.reason === "dive-path" ? ` (needs a walk and net distance of at least ${plan.dive.forwardFeet} ft and a descent of at least ${plan.dive.descendFeet} ft; ${nameOf(o)} is ${opponents.find((x) => x.id === o.id)?.distanceSquares} squares away)` : ""}`);

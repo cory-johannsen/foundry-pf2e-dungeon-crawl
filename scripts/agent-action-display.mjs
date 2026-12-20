@@ -246,7 +246,8 @@ function resultFor(candidate, executionResult, nameOf) {
     if (strikes) return { text: `${move.text}; ${strikes.text}${riders}`, tone: strikes.tone };
     if (riders && !r.strikeSkipped) return { text: `${move.text}${riders}`, tone: move.tone };
     if (typeof r.strikeSkipped === "string" && r.strikeSkipped) {
-      return { text: `${move.text}; no Strike (${r.strikeSkipped})`, tone: move.tone === "failure" ? "failure" : "neutral" };
+      // #2809: a skipped optional end Strike keeps the effects of the move (Wailing Dive's fly-over saves) on the card.
+      return { text: `${move.text}${riders}; no Strike (${r.strikeSkipped})`, tone: move.tone === "failure" ? "failure" : "neutral" };
     }
     return { text: move.text, tone: move.tone };
   }

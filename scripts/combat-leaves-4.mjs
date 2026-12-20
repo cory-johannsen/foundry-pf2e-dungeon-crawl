@@ -68,6 +68,7 @@ import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
+import { requiredEndStrike, isOptionalEndStrike, optionalEndStrikePlan } from "./npc-optional-end-strike.mjs"; // #2809
 import { takeSpellControl } from "./spells-in-play-turn.mjs"; // #2346
 import { controlPairs as technologyControlPairs, TECHNOLOGY_CONTROL_FLAG } from "./technology-control.mjs"; // #2340
 import { findBestiaryEntry } from "./linked-effect.mjs";
@@ -3676,9 +3677,10 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
   }
   const moveBudget = npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
   // #1385: a plain move of a carrier moves at its carry Speed fraction (strike and chain variants release instead).
-  const budget = plan.strike || plan.strideStrikes || plan.strideStrikeChain ? moveBudget : carryCappedBudget(combat, combatant, moveBudget, plan.carryVia ?? null);
+  // #2809: an OPTIONAL end Strike (Wailing Dive) does not make the move a Strike plan: it plans as a plain move.
+  const budget = requiredEndStrike(plan) || plan.strideStrikes || plan.strideStrikeChain ? moveBudget : carryCappedBudget(combat, combatant, moveBudget, plan.carryVia ?? null);
   if (!budget) return { ok: false, reason: moveBudget ? "carry-blocked" : "no-speed" };
-  if (!plan.strike) {
+  if (!requiredEndStrike(plan)) {
     // #1564: a chain plan standing in reach of the target may take a real first Stride to another square in reach.
     if (posture === "reposition" && (plan.strideStrikes || plan.strideStrikeChain)) return planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt);
     if (posture !== "approach" && posture !== "retreat") return { ok: false, reason: "posture" };
@@ -3706,7 +3708,14 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
       // #3052: a target already in reach (the walk is `blocked` beside it, or `ok` with no steps) is only a plain Strike unless the walk goes on to a second creature.
       if (walk.status === "ok") return walk.waypoint.steps.length ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: "already-in-reach" };
     }
-    return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
+    if (walk.status !== "ok") return { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
+    // #2809: the optional end Strike rides on the plain move (its saves and scoring are untouched).
+    if (posture === "approach" && isOptionalEndStrike(plan)) {
+      const actions = npcMoveStrikeActions(combatant.actor, plan.strike.limbs, gridDistanceFt);
+      const from = walk.waypoint.steps.at(-1) ?? tokenCell(combatant.token, gridSize);
+      return { ok: true, kind: "move", budget, walk, ...optionalEndStrikePlan({ actions, strikeAt: (cell) => npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize), from }) };
+    }
+    return { ok: true, kind: "move", budget, walk };
   }
 
   if (posture !== "approach" && !(posture === "hitAndRun" && plan.strike.timing === "any") && !(posture === "reposition" && isBonusStridePlan(plan))) {
@@ -3919,10 +3928,10 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     }
     const rawBudget = npcMoveBudget(plan, speeds, gridDistanceFt);
     // #1385: the model-facing distance is what a carrier can really move.
-    const budget = plan.strike || plan.strideStrikes || plan.strideStrikeChain ? rawBudget : carryCappedBudget(combat, combatant, rawBudget, plan.carryVia ?? null);
+    const budget = requiredEndStrike(plan) || plan.strideStrikes || plan.strideStrikeChain ? rawBudget : carryCappedBudget(combat, combatant, rawBudget, plan.carryVia ?? null);
     if (!budget) continue;
     const movement = { mode: budget.mode, feet: budget.feet, speedSquares: budget.squares };
-    if (!plan.strike) {
+    if (!requiredEndStrike(plan)) {
       const chain = !!(plan.strideStrikes || plan.strideStrikeChain); // #1564
       // #973: in a scene with terrain, a plain move is only offered for the
       // (posture, target) pairs its mode can really route (no swim move
