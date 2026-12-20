@@ -599,6 +599,19 @@ written into every effect; the card says how many rounds. The two rows are in `d
 - **Naming (implementation, not rules text):** the effect flag `flags.pf2e-dungeon-crawl.forcedStrike` and the table fields
   `durationRounds` and `forcedStrike`.
 
+### Stay in the Fight! and Prepare Fangs (#1946)
+
+An AI **Standard Bearer** (NPC Core, level 4) can use **Stay in the Fight!** (2 actions; auditory, mental): "Each ally affected by
+inspiring aura gains 10 temporary Hit Points that last for 1 minute." The module gives the compendium's own `Effect: Stay in the
+Fight!` (a `TempHP` 10 rule, 1 minute) to each ally that carries an effect from **this** bearer's Inspiring Aura (not another bearer's),
+and not the bearer itself (it is not its own ally). The text gives no range, so the aura is the only limit and the ability is
+scene-wide with a not-Deafened filter (the auditory trait). An **Aspis Enforcer, Oppressor or Usurper** (Pathfinder Society #3-98) can
+use **Prepare Fangs** (2 actions): "For 1 round, all daggers wielded by the oppressor and allies within 30 feet of them deal an
+additional 4 poison damage" (3 for the enforcer, 2 for the usurper). The module gives `Effect: Prepare Fangs` to the user and every ally
+within 30 feet, with its counter set to the number the creature's own text names. The text's flavor line speaks of "Aspis allies"; the
+mechanical sentence (every ally within 30 feet) is followed. The effect ends with the encounter. The table fields are `hasAuraEffect`
+(a filter) and `badge`. Cleansing Earth (terrain half, ticket #3094), Body Shield and Call Dancers are not modelled.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,
