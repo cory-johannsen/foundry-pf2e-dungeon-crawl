@@ -229,6 +229,52 @@ describe('Suck Blood, the Giant Flea (#1587)', () => {
   });
 });
 
+describe("Suck Blood, the Flea Swarm (#2799)", () => {
+  const bites = (damagedIds, over) => ev({ kind: 'ability', name: 'Swarming Bites', outcome: undefined, targetIds: ['f1', 'f2', 'f3'], damagedIds, ...over });
+  const F = (id, square, extra = {}) => ({ id, actor: foe(), square, ...extra });
+  const swarm = (over = {}) => npc({ items: [realItem('Suck Blood', 1)], hp: 20, maxHp: 55, ...over });
+  it('is offered after a Swarming Bites that damaged one or two enemies, as eventHistory, with the damaged ids as victims', async () => {
+    const out = await offered(swarm(), { log: logOf(bites(['f1', 'f2'])), foes: [F('f1', 1), F('f2', 2), F('f3', 3)] });
+    expect(out).toEqual([expect.objectContaining({ family: 'eventHistory', name: 'Suck Blood', cost: 1 })]);
+    expect(out[0].summary).toMatch(/regains 6 HP/);
+    expect(out[0].summary).toMatch(/drained 1/);
+    const one = await offered(swarm(), { log: logOf(bites(['f2'])), foes: [F('f1', 1), F('f2', 2)] });
+    expect(one[0].summary).toMatch(/regains 3 HP/);
+  });
+  it('is not offered after a Swarming Bites that damaged nobody, after another action, after another ability named differently, or with an empty log', async () => {
+    const foes = [F('f1', 1)];
+    expect(await offered(swarm(), { log: logOf(bites([])), foes })).toEqual([]);
+    expect(await offered(swarm(), { log: logOf(bites(['f1']), ev({ kind: 'move', name: 'stride', targetIds: [], damagedIds: [], move: { mode: 'land', feet: 10 } })), foes })).toEqual([]);
+    expect(await offered(swarm(), { log: logOf(bites(['f1'], { name: 'Swarming Bite' })), foes })).toEqual([]);
+    expect(await offered(swarm(), { log: logOf(bites(['f1'], { name: 'Other Bites' })), foes })).toEqual([]);
+    expect(await offered(swarm(), { log: null, foes })).toEqual([]);
+  });
+  it('is not offered when every damaged victim has since died or is immune to the ability; one survivor is enough', async () => {
+    expect(await offered(swarm(), { log: logOf(bites(['f1', 'f2'])), foes: [F('f1', 1, { defeated: true }), F('f2', 2, { defeated: true })] })).toEqual([]);
+    expect(await offered(swarm(), { log: logOf(bites(['f1', 'f2'])), foes: [] })).toEqual([]);
+    const immune = { id: 'f1', square: 1, actor: foe([], { flags: { 'pf2e-dungeon-crawl': { abilityImmunity: { 'suck-blood': 5000 } } } }) };
+    expect(await offered(swarm(), { log: logOf(bites(['f1'])), foes: [immune] })).toEqual([]);
+    const some = await offered(swarm(), { log: logOf(bites(['f1', 'f2'])), foes: [F('f1', 1, { defeated: true }), F('f2', 2)] });
+    expect(some).toHaveLength(1);
+    expect(some[0].summary).toMatch(/regains 3 HP/); // only the survivor is drained and counted
+  });
+  it('an undamaged enemy that was only in the space is not a victim', async () => {
+    const out = await offered(swarm(), { log: logOf(bites(['f2'])), foes: [F('f1', 1), F('f2', 2), F('f3', 3)] });
+    expect(out[0].summary).toMatch(/regains 3 HP/);
+  });
+  it('is not offered when its text has changed, and the Giant Flea text is not mistaken for it', async () => {
+    const item = realItem('Suck Blood', 1);
+    item.system.description.value = item.system.description.value.replace('3', '4');
+    expect(await offered(npc({ items: [item], hp: 20, maxHp: 55 }), { log: logOf(bites(['f1'])), foes: [F('f1', 1)] })).toEqual([]);
+    expect(await offered(npc({ items: [realItem('Suck Blood', 0)], hp: 5, maxHp: 20 }), { log: logOf(bites(['f1'])), foes: [F('f1', 1)] })).toEqual([]);
+  });
+  it('the creature log written by the real builder for an executed Swarming Bites feeds it (live-shaped event: damagedIds, targetIds)', async () => {
+    const event = buildEvent({ type: 'npcSelf', family: 'swarmingBites', name: 'Swarming Bites', affectedIds: ['f1', 'f2'] }, { performed: true, damagedIds: ['f2'] }, { round: 2, index: 0, worldTime: 990, name: 'Swarming Bites' });
+    const out = await offered(swarm(), { log: appendEvent(emptyLog(), event), foes: [F('f1', 1), F('f2', 2)] });
+    expect(out).toHaveLength(1);
+  });
+});
+
 describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
   const fangs = (over) => ev({ limb: 'fangs', name: 'fangs', ...over });
   it('is offered after a successful fangs Strike that damaged a live target, targeting it', async () => {

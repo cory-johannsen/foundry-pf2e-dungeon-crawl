@@ -28,15 +28,16 @@ const ROWS = [
   ["0299c683e19fa6", ["Immense Mandragora"], "Blood Drain", "12d6", "untyped", 0, "heldGrabbed", DEMON_FEY_SORCERER, 2, false],
   ["091fb38bad88fd", ["Manananggal"], "Blood Drain", "4d6", "untyped", 0, "heldGrabbed", { when: "always" }, 1, false],
   ["120886e229f00b", ["Bloodsiphon"], "Blood Drain", "4d4", "untyped", 0, "heldGrabbedOrRestrained", { when: "healExcess", heal: 8 }, 1, false],
+  ["0bdff90c779d95", ["Mandragora Swarm"], "Blood Drain", "9d6", "untyped", 0, "swarmingBites", DEMON_FEY_SORCERER, 2, false], // #2799: fired by the swarm's own Swarming Bites (tests/mandragora-blood-drain.test.mjs)
   ["0568a3885374a9", ["Wraithvine Offshoot"], "Vitality Drain", "2d6", "untyped", 0, "heldGrabbed", { when: "targetTraits", traits: ["plant"] }, 1, false],
 ];
 
 describe("the shipped Blood Drain entries match their real pf2e 8.7.2 items through the real matcher", () => {
-  it("the table validates against its schema and the runtime validator, and holds eleven bloodDrain entries", () => {
+  it("the table validates against its schema and the runtime validator, and holds twelve bloodDrain entries", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(bloodEntries).toHaveLength(11);
+    expect(bloodEntries).toHaveLength(12); // #2799: +1 the Mandragora Swarm's
     expect(bloodEntries.map((e) => e.descriptionHash).sort()).toEqual(ROWS.map((r) => r[0]).sort());
     expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
     for (const e of bloodEntries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
@@ -73,14 +74,14 @@ describe("limitations", () => {
       const text = real(e.descriptionHash).item.system.description.value;
       if (e.tempHp && /for 1 minute|last for 1 minute|that last 1 minute/.test(text)) expect(e.limitations.join(" "), e.key).toMatch(/1-minute duration is not tracked/);
     }
-    expect(bloodEntries.filter((e) => /1-minute duration is not tracked/.test((e.limitations ?? []).join(" "))).map((e) => e.descriptionHash).sort()).toEqual(["0bc685dbba5c54", "120886e229f00b", "1877bc6ece5cc3"]);
+    expect(bloodEntries.filter((e) => /1-minute duration is not tracked/.test((e.limitations ?? []).join(" "))).map((e) => e.descriptionHash).sort()).toEqual(["0bc685dbba5c54", "0bdff90c779d95", "120886e229f00b", "1877bc6ece5cc3"]);
   });
 });
 
 describe("the left-out list", () => {
   const leftHashes = BLOOD_DRAIN_LEFT_OUT.map((x) => x.hash);
   it("every left-out item has a hash, a carrier list and a reason, no duplicates", () => {
-    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(5); // #2370 moved the Middenworm into the table; #2738 moved the eight attached drains into it; #2739 moved Suck Blood and Chupar
+    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(4); // #2799 moved the Mandragora Swarm's into the table; #2370 moved the Middenworm into the table; #2738 moved the eight attached drains into it; #2739 moved Suck Blood and Chupar
     for (const x of BLOOD_DRAIN_LEFT_OUT) {
       expect(x.hash, JSON.stringify(x)).toMatch(/^[0-9a-f]{14}$/);
       expect(x.name.length).toBeGreaterThan(0);
@@ -116,7 +117,7 @@ describe("the left-out list", () => {
     expect(by("15ff33790249f8").reason).toMatch(/area/i); // Brood Leech Swarm
     expect(by("18c0590255cac0").reason).toMatch(/area/i); // Bloodseeker Swarm
     expect(by("19783141553804"), "Middenworm").toBeUndefined(); // #2370 moved it into the table (tests/npc-middenworm-drain-table.test.mjs)
-    expect(by("0bdff90c779d95").reason).toMatch(/#2370/); // Mandragora Swarm
+    expect(by("0bdff90c779d95"), "Mandragora Swarm").toBeUndefined(); // #2799 moved it into the table (tests/mandragora-blood-drain.test.mjs)
     // #2738 moved the eight attached drains (Blood Drain x6, Drain Water, Drain Fat) into the table (tests/npc-attached-drain-table.test.mjs)
     for (const h of ["0d578a2937b1f2", "1f1f468603ed4a", "08eaf390997c12", "178e46afc24d21", "1a12f945ddfa27", "0c677fc206e35b", "1b9df8b0401331", "1b9aa846b16296"]) expect(by(h), h).toBeUndefined();
     // #2739 moved Suck Blood and Chupar into the table (tests/npc-chupacabra-table.test.mjs)

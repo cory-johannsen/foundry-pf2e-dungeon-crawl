@@ -18,12 +18,12 @@ import { DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY, CURSE_ABILITIES, curseProblems
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY, DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY]);
-export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo"]);
+export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo", "swarmingBites"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
 export const TEMP_HP_WHEN = Object.freeze(["always", "targetTraits", "healExcess"]);
 /** #2367: the requirements a bloodDrain entry may carry (the held-target ones; never the wider Suck Innards list). */
-export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike", "attachedTo"]); // #2738: attachedTo is the creature this one is attached to (attach-record.mjs)
+export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike", "attachedTo", "swarmingBites"]); // #2738: attachedTo is the creature this one is attached to (attach-record.mjs); #2799: swarmingBites is the Mandragora Swarm's trigger, an enemy taking damage from its own Swarming Bites (swarming-bites.mjs fires it; never offered on its own)
 /** #2368: when the Drained until healed lands: only on a creature that took damage (the Void Zombie Blood Drain), or always (Feed on Blood). */
 export const UNTIL_HEALED_WHEN = Object.freeze(["damaged", "always"]);
 
@@ -162,11 +162,12 @@ function entryProblems(e) {
     if ((e.untilHealed === undefined) === (e.condition === undefined)) p.push("bloodDrain needs exactly one of untilHealed (until healed) or condition (the plain condition)");
     if (e.requires === "lastStrike" && e.save !== undefined) p.push("a lastStrike bloodDrain has no save");
     if (e.requires === "attachedTo" && e.save !== undefined) p.push("an attachedTo bloodDrain has no save"); // #2738
+    if (e.requires === "swarmingBites" && (e.save !== undefined || e.tempHp === undefined || e.untilHealed === undefined)) p.push("a swarmingBites bloodDrain has no save and needs its tempHp and untilHealed"); // #2799
     if (!BLOOD_DRAIN_REQUIRES.includes(e.requires)) p.push(`bloodDrain requires one of ${BLOOD_DRAIN_REQUIRES.join("/")}`);
     for (const k of ["onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail"]) if (e[k] !== undefined) p.push(`bloodDrain has no ${k}`);
   } else {
     for (const k of ["tempHp", "untilHealed", "livingTarget", "selfHeal", "condition"]) if (e[k] !== undefined) p.push(`${k} is only for bloodDrain`);
-    if (e.requires === "heldGrabbed" || e.requires === "lastStrike" || e.requires === "attachedTo") p.push(`${e.requires} is only for bloodDrain`);
+    if (e.requires === "heldGrabbed" || e.requires === "lastStrike" || e.requires === "attachedTo" || e.requires === "swarmingBites") p.push(`${e.requires} is only for bloodDrain`);
   }
   if (e.ability === "takeRoot") {
     if (e.onFail === undefined || e.healOnFail === undefined) p.push("takeRoot needs onFail and healOnFail");
@@ -287,6 +288,7 @@ const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "un
  */
 export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool)) return [];
+  if (entry.requires === "swarmingBites") return []; // #2799: a trigger fired by the swarm's own Swarming Bites (swarming-bites.mjs), never a candidate of its own
   if (entry.ability === GRASP_ABILITY) return graspTargets({ combatant, entry, pool, deps }); // #2371
   if (entry.ability === GNAW_ABILITY) return gnawTargets({ combatant, entry, pool, deps }); // #2730
   if (entry.ability === HELD_HEAL_ABILITY) return heldHealTargets({ combatant, entry, pool, deps }); // #3041
@@ -363,7 +365,7 @@ export function describeGrabSaveOffer(entry, targetName) {
       const temp = !t ? "" : t.when === "always" ? "; the user gains temporary Hit Points equal to the damage"
         : t.when === "targetTraits" ? `; if the target is one of (${t.traits.join(", ")}) the user gains temporary Hit Points equal to the damage`
           : `; the user regains ${t.heal} HP, the excess as temporary Hit Points`;
-      const follows = entry.lastStrike ? ` (as the follow-up to its successful ${entry.lastStrike.limb} Strike)` : "";
+      const follows = entry.lastStrike ? ` (as the follow-up to its successful ${entry.lastStrike.limb} Strike)` : entry.requires === "swarmingBites" ? " (as the follow-up to its own Swarming Bites damaging it)" : "";
       const heal = entry.selfHeal ? `; the user regains ${entry.selfHeal.amount} HP` : "";
       const quick = entry.quickenedMinute ? `; the user is Quickened for ${entry.quickenedMinute.minutes} minute (${entry.quickenedMinute.restrictTo.map(cap).join(" or ")} only)` : ""; // #2739
       const head = entry.damage ? `${targetName} takes ${dmg}${follows}` : `${targetName} is drained of blood${follows}`;
@@ -393,5 +395,4 @@ export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
   { hash: "1dee101cbaa912", name: "Vitality Drain", carriers: ["Skulltaker"], reason: "A Fortitude save (not a basic one) on a melee Strike hit that gives Drained 2 and a Doomed 1 rider, with no until-healed clause and no held target: a different ability." },
   { hash: "15ff33790249f8", name: "Blood Draining Bites", carriers: ["Brood Leech Swarm"], reason: "An area ability (every enemy in the swarm's space, a Reflex save) with venom, not a held-target drain." },
   { hash: "18c0590255cac0", name: "Blood Draining Bites", carriers: ["Bloodseeker Swarm"], reason: "An area ability (every creature in the swarm's space, a Reflex save) that gives Drained 1 with no until-healed clause." },
-  { hash: "0bdff90c779d95", name: "Blood Drain", carriers: ["Mandragora Swarm"], reason: "A trigger on the swarm's own Swarming Bites action, Drained 2 until healed (ticket #2370, left out): Swarming Bites carries no @Template, so it is not offered as a breath-weapon candidate so the breath branch the module hooks for follow-ups never sees it, and the trigger table's own-damage event is emitted only from Strike and tracked-damage paths." },
 ]);

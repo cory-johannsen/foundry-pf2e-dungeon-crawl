@@ -1427,6 +1427,40 @@
         "name": "Devour Life",
         "descriptionHash": "00e9d439e2dded"
       }
+    },
+    {
+      "key": "grab-save|blood-drain-0bdff9",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0bdff90c779d95",
+      "requires": "swarmingBites",
+      "damage": {
+        "formula": "9d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 2
+      },
+      "limitations": [
+        "A trigger, not an action the AI chooses: it is never offered on its own. The Swarming Bites executor (scripts/swarming-bites.mjs) fires it once for each enemy that took damage from the swarm's own Swarming Bites (a critical success on the save, or damage fully absorbed, is no damage and no trigger), as a free action that costs the swarm nothing.",
+        "The temporary Hit Points are not timed: the 1-minute duration is not tracked, and they follow the larger-of rule (a larger existing amount stays; temporary Hit Points from several drained enemies do not add up).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it. A creature already Drained 2 by this swarm is not raised again, and a higher Drained from another source stays.",
+        "The 9d6 untyped damage is rolled for each drained enemy; the Drained 2 follows only damage that was actually dealt (the module's reading of the Blood Drain family, #2367)."
+      ],
+      "reviewer": "#2799 worker, read against the real pf2e 8.7.2 item text: Trigger: an enemy takes damage from the mandragora swarm's Swarming Bites action. The swarm drains blood from the creature, dealing 9d6 untyped damage (no save). If the creature is a demon, fey, or sorcerer, the mandragora gains temporary Hit Points equal to the damage dealt. A creature that has its blood drained by a mandragora is Drained 2 until it receives healing of any kind or amount. Carried by: Mandragora Swarm (kingmaker-bestiary). Fired by the Swarming Bites executor, not offered.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0bdff90c779d95"
+      }
     }
   ]
 }

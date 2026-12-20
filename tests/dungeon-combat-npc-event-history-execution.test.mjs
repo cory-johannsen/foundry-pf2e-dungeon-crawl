@@ -324,6 +324,69 @@ describe('Suck Blood, the Giant Flea (#1587)', () => {
   });
 });
 
+describe('Suck Blood, the Flea Swarm (#2799)', () => {
+  const bites = (damagedIds, targetIds = ['f1', 'f2', 'f3']) => ev({ kind: 'ability', name: 'Swarming Bites', outcome: undefined, targetIds, damagedIds });
+  const swarmWorld = (damagedIds, { hp = 20, max = 55, foes = [{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }], targetIds } = {}) => {
+    const item = realItem('Suck Blood', 1);
+    return { item, w: world(item, { log: logOf(bites(damagedIds, targetIds)), npcActor: { hp, max }, foes }) };
+  };
+  it('two damaged victims both become Drained 1 and the swarm regains 6; an undamaged enemy in the space is untouched and not counted', async () => {
+    const { item, w } = swarmWorld(['f1', 'f2']);
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 6 });
+    expect(w.actor.system.attributes.hp.value).toBe(26);
+    expect(w.foe('f1').actor.getCondition('drained').value).toBe(1);
+    expect(w.foe('f2').actor.getCondition('drained').value).toBe(1);
+    expect(w.foe('f3').actor.getCondition('drained')).toBeNull();
+    expect(w.foe('f3').actor.increaseCondition).not.toHaveBeenCalled();
+    expect(result.text).toMatch(/f1/);
+    expect(result.text).toMatch(/f2/);
+    expect(result.text).not.toMatch(/f3/);
+  });
+  it('the heal is capped at maximum HP and no temporary HP result (the swarm has none of that rule)', async () => {
+    const { item, w } = swarmWorld(['f1', 'f2'], { hp: 52, max: 55 });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 3 });
+    expect(w.actor.system.attributes.hp.value).toBe(55);
+    expect(w.actor.system.attributes.hp.temp).toBe(0);
+    expect(w.actor.update).not.toHaveBeenCalled();
+  });
+  it('a victim already Drained 1 still counts as drained (no second application) and the swarm still heals for it', async () => {
+    const victim = actorOf('f1', { type: 'character', conds: { drained: 1 } });
+    const { item, w } = swarmWorld(['f1', 'f2'], { foes: [{ id: 'f1', actor: victim }, { id: 'f2' }] });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 6 });
+    expect(victim.increaseCondition).not.toHaveBeenCalled();
+    expect(victim.getCondition('drained').value).toBe(1);
+    expect(w.foe('f2').actor.getCondition('drained').value).toBe(1);
+  });
+  it('a victim already Drained 2 is left at 2; one that died after the bites is skipped and not counted', async () => {
+    const heavy = actorOf('f1', { type: 'character', conds: { drained: 2 } });
+    const { item, w } = swarmWorld(['f1', 'f2', 'f3'], { foes: [{ id: 'f1', actor: heavy }, { id: 'f2', defeated: true }, { id: 'f3' }] });
+    const { result } = await run(w, item);
+    expect(heavy.getCondition('drained').value).toBe(2);
+    expect(result).toMatchObject({ performed: true, healed: 6 }); // f1 and f3
+    expect(w.foe('f2').actor.getCondition('drained')).toBeNull();
+  });
+  it('the Giant Flea (single target) is unchanged by the victim list: one condition, 5 HP', async () => {
+    const item = realItem('Suck Blood', 0);
+    const w = world(item, { log: logOf(ev({ limb: 'proboscis', name: 'proboscis' })), npcActor: { hp: 10, max: 20 } });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 5 });
+    expect(w.foe('f1').actor.getCondition('drained').value).toBe(1);
+  });
+  it('applyEventHistory itself: with no victims a perDamaged heal uses the damaged count and a condition rider with targets damaged raises only the victims given', async () => {
+    const raised = [];
+    const entry = { rider: { kind: 'condition', slug: 'drained', value: 1, targets: 'damaged' }, heal: { perDamaged: 3 }, requirements: [] };
+    const deps = { heal: vi.fn(async (f) => ({ performed: true, healed: Number(f) })), raiseCondition: vi.fn(async (a, slug, value) => { raised.push([a.id, slug, value]); return { applied: true }; }) };
+    const victims = [{ id: 'v1', name: 'V1', actor: { id: 'a1' } }, { id: 'v2', name: 'V2', actor: { id: 'a2' } }];
+    const out = await applyEventHistory({ combatant: { actor: {} }, item: { name: 'Suck Blood' }, entry, target: null, damagedIds: ['v1', 'v2', 'v9'], victims }, deps);
+    expect(raised).toEqual([['a1', 'drained', 1], ['a2', 'drained', 1]]);
+    expect(deps.heal).toHaveBeenCalledWith('6'); // victims.length * 3 when the victim list is given
+    expect(out).toMatchObject({ performed: true, healed: 6 });
+  });
+});
+
 describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
   const fangs = ev({ limb: 'fangs', name: 'fangs' });
   // The live melee item: a `melee` type item whose damageRolls is a record keyed by id (the compendium shape is the same).

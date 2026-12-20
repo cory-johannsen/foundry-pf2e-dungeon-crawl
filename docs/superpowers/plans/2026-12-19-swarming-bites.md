@@ -60,35 +60,35 @@ Type branches: enemy inside versus outside the footprint; each save degree; expo
 
 **Interfaces:** `swarmingBitesEntries(combat, combatant, item, actionsRemaining, deps) -> Promise<entry[] | null>` (null: not a reviewed row; `[]`: not offered now); `executeSwarmingBites(combat, combatant, candidate, item, deps) -> Promise<{ performed, attacks: 0, text, tone, results, damagedIds, gmNote? }>`; never throw.
 
-- [ ] **Step 1 (live gate, read-only):** print the four hashes (expect those above; a mismatch stops the task), a live swarm's token geometry with an overlapping enemy, the two pack affliction texts (hashes and durations) and how the affliction schema carries an hours/days duration; paste on #2799.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 1, 2 and 5 plus the spec's testing section (damage per degree, one outside not rolled, ally not hit, `damagedIds` returned and logged, both afflictions follow their stage tables, a changed text drops its row). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/swarming-bites.test.mjs tests/swarming-bites-table.test.mjs tests/afflictions*.test.mjs tests/mandible-frenzy*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2799: Swarming Bites in the swarm's own space`).
+- [x] **Step 1 (live gate, read-only):** print the four hashes (expect those above; a mismatch stops the task), a live swarm's token geometry with an overlapping enemy, the two pack affliction texts (hashes and durations) and how the affliction schema carries an hours/days duration; paste on #2799.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 1, 2 and 5 plus the spec's testing section (damage per degree, one outside not rolled, ally not hit, `damagedIds` returned and logged, both afflictions follow their stage tables, a changed text drops its row). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/swarming-bites.test.mjs tests/swarming-bites-table.test.mjs tests/afflictions*.test.mjs tests/mandible-frenzy*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2799: Swarming Bites in the swarm's own space`).
 
 ### Task 2: Mandragora Blood Drain
 
 **Files:** Modify `scripts/npc-drain-variants.mjs` (`mandragoraDrain`), `scripts/npc-drain-variants-apply.mjs` (the apply function and case), `data/npc-swarming-bites.json` (`followUp`), `scripts/swarming-bites.mjs` (fire per damaged enemy), `scripts/dungeon-combat.mjs` (deps lines only). Test: `tests/mandragora-blood-drain.test.mjs`; regression `tests/npc-drain-variants*.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus line 3 and the spec's testing section (9d6 untyped, no save; temp HP equal to the damage only for demon, fey or sorcerer in live Set and compendium Array trait shapes; Drained 2 until healed via the until-healed effect and a heal removes it; an existing Drained 2 or higher is not lowered). FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/mandragora-blood-drain.test.mjs tests/npc-drain-variants*.test.mjs tests/until-healed.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2799: Mandragora Swarm Blood Drain`).
+- [x] **Step 1: Write the failing tests:** Review Focus line 3 and the spec's testing section (9d6 untyped, no save; temp HP equal to the damage only for demon, fey or sorcerer in live Set and compendium Array trait shapes; Drained 2 until healed via the until-healed effect and a heal removes it; an existing Drained 2 or higher is not lowered). FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/mandragora-blood-drain.test.mjs tests/npc-drain-variants*.test.mjs tests/until-healed.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2799: Mandragora Swarm Blood Drain`).
 
 ### Task 3: Flea Swarm's Suck Blood
 
 **Files:** Modify `scripts/npc-event-history.mjs` (`healProblems`, `riderProblems`, `DEFERRED`), `scripts/npc-event-history-apply.mjs` (the `condition` rider branch), `scripts/combat-leaves-4.mjs` (`eventHistoryCandidate` ~2510: `victimIds`), `scripts/dungeon-combat.mjs` (the victim list in `applyNpcEventHistory`, deps only), `data/npc-event-history-abilities.json`, `data/schema/npc-event-history-abilities.schema.json`, `tests/fixtures/npc-event-history-slice.json`. Test: `tests/npc-event-history-table.test.mjs`, `tests/dungeon-combat-npc-event-history-vocabulary.test.mjs`, `tests/dungeon-combat-npc-event-history-execution.test.mjs`, the existing apply test (`ls tests | grep event-history-apply`).
 
-- [ ] **Step 1: Write the failing tests** per the deferred Task 2 Step 2 of the suck-blood plan (validator: `perDamaged` without the temp-HP fields validates, with only one does not, `targets: "damaged"` validates and `"all"` does not; vocabulary: offered after a Swarming Bites that damaged one or two, not after one that damaged none or any other action, not when every damaged victim died or is immune; execution: two victims both Drained 1 and the swarm heals 6, capped at max HP, an undamaged target in `targetIds` untouched) and Review Focus line 4. FAIL.
-- [ ] **Step 2: Implement** per that plan's Interfaces block. **Step 3: Run:** the four files above plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2799: Flea Swarm's Suck Blood drains every damaged victim`).
+- [x] **Step 1: Write the failing tests** per the deferred Task 2 Step 2 of the suck-blood plan (validator: `perDamaged` without the temp-HP fields validates, with only one does not, `targets: "damaged"` validates and `"all"` does not; vocabulary: offered after a Swarming Bites that damaged one or two, not after one that damaged none or any other action, not when every damaged victim died or is immune; execution: two victims both Drained 1 and the swarm heals 6, capped at max HP, an undamaged target in `targetIds` untouched) and Review Focus line 4. FAIL.
+- [x] **Step 2: Implement** per that plan's Interfaces block. **Step 3: Run:** the four files above plus `tests/npc-self-parse-coverage.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2799: Flea Swarm's Suck Blood drains every damaged victim`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/swarming-bites-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, a table, the own-footprint area; imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a Mandragora Swarm and a Flea Swarm placed over PCs: Swarming Bites hits each enemy in the space (saves, exposure), Blood Drain fires per damaged enemy, Suck Blood drains each damaged victim and heals the swarm. Note results on the ticket. **Step 7: Commit** (`#2799: wire swarming bites`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, a table, the own-footprint area; imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a Mandragora Swarm and a Flea Swarm placed over PCs: Swarming Bites hits each enemy in the space (saves, exposure), Blood Drain fires per damaged enemy, Suck Blood drains each damaged victim and heals the swarm. Note results on the ticket. **Step 7: Commit** (`#2799: wire swarming bites`).
 
 ---
 

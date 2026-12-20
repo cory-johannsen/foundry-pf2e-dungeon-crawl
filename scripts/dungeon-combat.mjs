@@ -145,6 +145,7 @@ import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #23
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { bloodSprayEntries, executeBloodSpray, BLOOD_SPRAY_FAMILY } from "./blood-engorged.mjs"; // #2746
 import { drainRiderDeps } from "./drain-blood-riders.mjs"; // #2746
+import { swarmingBitesEntries, executeSwarmingBites, runFollowUp, SWARMING_BITES_FAMILY } from "./swarming-bites.mjs"; // #2799
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
@@ -5123,6 +5124,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...bloodSpray);
         continue;
       }
+      // #2799: a reviewed Swarming Bites (a swarm's bite against every enemy in its own space) is offered by its own gate and never falls through.
+      const swarmBites = await swarmingBitesEntries(combat, combatant, item, actionsRemaining, swarmingBitesDeps(combat, combatant));
+      if (swarmBites) {
+        entries.push(...swarmBites);
+        continue;
+      }
       // #2229: the Giant Ant Army's reviewed Grasping Mandibles and Overwhelm are offered by their own gates and never fall through.
       const armyGrab = await armyGrabEntries(combat, combatant, item, actionsRemaining, armyDeps());
       if (armyGrab) {
@@ -8235,6 +8242,14 @@ async function applyNpcChooseOne(combat, combatant, item, entry, option, target)
 /** #2230: the module's combat helpers mandible-frenzy.mjs takes through its deps bag (it imports nothing from this file). */
 function costScaledDeps() {
   return { opponents: combatantOpponents, lineOfSight: hasLineOfSight, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, areaOriginFor };
+}
+
+/** #2799: the module's combat helpers swarming-bites.mjs takes through its deps bag (it imports no combat module); Blood Drain runs through the grab-save apply. */
+function swarmingBitesDeps(combat, combatant) {
+  return {
+    opponents: combatantOpponents, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, afflictions: afflictionDeps,
+    applyBloodDrain: (followUp, victim) => runFollowUp(combatant, followUp, victim, (item, entry) => applyNpcGrabSave(combat, combatant, item, { entry, target: victim })),
+  };
 }
 
 /** #2175: the module's combat helpers fated-duel-feat.mjs takes through its deps bag (it imports nothing from this file). */
@@ -12829,6 +12844,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
   // #2746: the Strangleroot's Blood Spray (blood-engorged.mjs re-resolves the entry, the engorged effect and the enemies live).
   if (candidate.family === BLOOD_SPRAY_FAMILY) return executeBloodSpray(combat, combatant, candidate, item, costScaledDeps());
+  // #2799: a reviewed Swarming Bites (swarming-bites.mjs re-resolves the row and the enemies in the swarm's space live).
+  if (candidate.family === SWARMING_BITES_FAMILY) return executeSwarmingBites(combat, combatant, candidate, item, swarmingBitesDeps(combat, combatant));
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
   if (candidate.family === ARMY_GRAB_FAMILY) return executeArmyGrab(combat, combatant, candidate, item, armyDeps());
   // #2011: Bond with Host or Ward / Peel Away / Fly Free (bond-lifecycle.mjs re-resolves the entry, the host and the record live).
@@ -13281,7 +13298,8 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       }
     },
   };
-  return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], slug }, deps);
+  const victims = candidate.victimIds ? candidate.victimIds.map((id) => combatantById(combat, id)).filter(Boolean) : null; // #2799: a `targets: "damaged"` rider's creatures
+  return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], victims, slug }, deps);
 }
 
 // --- #1700: Volcanic Purge ---------------------------------------------------------------------------------------
@@ -15549,6 +15567,7 @@ async function afflictionDeps(combat) {
     hashOf: descriptionHash,
     worldTime: () => globalThis.game?.time?.worldTime ?? 0,
     round: () => combat?.round ?? 0,
+    rollDice: rollDiceTotal, // #2799: Flea Fever's 1d4 hours
     rollSave: (target, def, { bonus = 0 } = {}) =>
       rollNpcAbilitySave(target, target, null, { save: def.save.type, dc: def.save.dc - bonus, traits: def.traits, rollOptions: [] }),
     applyCondition: (target, condition) => applyConditionWithReactions(combat, target, condition, { source: null }),

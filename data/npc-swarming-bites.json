@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "note": "#2799: reviewed Swarming Bites rows (a swarm's area bite against every enemy in its own space: each enemy rolls a basic save against the damage, and a failed save exposes it to an affliction of data/npc-afflictions.json). A row applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item, the actor's name is in heldBy and the item's own @Damage and @Check numbers equal the row's; changed text disables it. exposure.on lists the save degrees that expose (a success always negates). followUp names the carrier's Blood Drain item (a bloodDrain entry of data/npc-grab-save-abilities.json with requires swarmingBites), run once for each enemy that took damage. Numbers are from the real pf2e 8.7.2 text (tests/swarming-bites-table.test.mjs reads the packs).",
+  "entries": [
+    {
+      "key": "swarming-bites|mandragora-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "160ab60252af83",
+      "cost": 1,
+      "heldBy": [
+        "Mandragora Swarm"
+      ],
+      "damage": {
+        "formula": "7d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 40
+      },
+      "exposure": {
+        "affliction": "mandragora-swarm-venom",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "followUp": {
+        "name": "Blood Drain",
+        "descriptionHash": "0bdff90c779d95"
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "Damage taken is read as Hit Points (and temporary Hit Points) actually lost: a hit fully absorbed by resistance or immunity is not damage and does not trigger Blood Drain."
+      ],
+      "reviewer": "#2799 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy in the swarm's space takes 7d8 piercing (basic Reflex DC 40, area-effect) and is exposed to mandragora swarm venom; a successful save negates the poison exposure (a critical success too). Carried by: Mandragora Swarm (kingmaker-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "160ab60252af83"
+      }
+    },
+    {
+      "key": "swarming-bites|flea-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "131c347161efa6",
+      "cost": 1,
+      "heldBy": [
+        "Flea Swarm"
+      ],
+      "damage": {
+        "formula": "2d4+7",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "exposure": {
+        "affliction": "flea-fever",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "Suck Blood (the Flea Swarm's next action) is the event-history entry event-history|suck-blood-flea-swarm, offered from the creature log's damagedIds."
+      ],
+      "reviewer": "#2799 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy in the swarm's space takes (2d4+7) piercing and attempts a basic Reflex save (DC 22, area-effect); a creature that fails its save (failure or critical failure) is exposed to flea fever. Carried by: Flea Swarm (extinction-curse-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "131c347161efa6"
+      }
+    }
+  ]
+}

@@ -2523,7 +2523,7 @@ export async function computeNpcAbilityVocabulary(
 
 /**
  * #1688: whether `item` is a reviewed event-history ability (npc-event-history.mjs) whose history holds right
- * now: `{ entry, targetId, damagedIds }` or null. The entry's predicates are read against the creature's event
+ * now: `{ entry, targetId, damagedIds, victimIds? }` or null (#2799: `victimIds` for a `targets: "damaged"` rider). The entry's predicates are read against the creature's event
  * log, its frequency must not be spent and there must be something to gain (a heal needs HP missing, Soulfire
  * Inhalation a creature damaged, a rider its live target, Keep Up With Me! an eligible ally). Re-resolved live by
  * the executor. A changed description (hash mismatch) is not an entry, so is never offered.
@@ -2556,7 +2556,15 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     if (entry.rider?.kind !== "allyEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
   }
   let targetId = null;
-  if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes" || entry.damage) {
+  let victimIds;
+  if (entry.rider?.kind === "condition" && entry.rider.targets === "damaged") {
+    // #2799: every creature the last action damaged that is still standing and not immune to the ability (Suck Blood: "Each victim"); none left: no offer
+    victimIds = damagedIds.filter((id) => {
+      const victim = combatantById(combat, id);
+      return !!victim && !victim.isDefeated && !!victim.actor && !hasAbilityImmunity(victim.actor, slug);
+    });
+    if (!victimIds.length) return null;
+  } else if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes" || entry.damage) {
     // the rider's (or the minimum damage's) target is the last action's first target, still standing and not immune
     const target = combatantById(combat, last?.targetIds?.[0]);
     if (!target || target.isDefeated || !target.actor || hasAbilityImmunity(target.actor, slug)) return null;
@@ -2573,7 +2581,7 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     if (!ally) return null;
     targetId = ally.id;
   }
-  return { entry, targetId, damagedIds };
+  return { entry, targetId, damagedIds, ...(victimIds ? { victimIds } : {}) };
 }
 
 /**

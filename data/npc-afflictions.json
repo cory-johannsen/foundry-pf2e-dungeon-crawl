@@ -247,5 +247,158 @@
       "textHash": "1da049327c6833",
       "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[2d8[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[3d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[2d10[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 3} (1 round)</p>"
     }
+  },
+  {
+    "name": "Mandragora Swarm Venom",
+    "slug": "mandragora-swarm-venom",
+    "traits": [
+      "poison"
+    ],
+    "level": 18,
+    "save": {
+      "type": "fortitude",
+      "dc": 40
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "stupefied",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "4d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 4d6 poison damage and Stupefied 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "stupefied",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "4d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 4d6 poison damage, Confused, and Stupefied 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "stupefied",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "6d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: 6d6 poison damage, Confused, and Stupefied 1 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "kingmaker-bestiary",
+      "textHash": "13ea9c445e2929",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:40]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[4d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[4d6[poison]] damage, @UUID[Compendium.pf2e.conditionitems.Item.Confused], and stupefied 1 (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[6d6[poison]] damage, confused, and stupefied 1 (1 round)</p>"
+    }
+  },
+  {
+    "name": "Flea Fever",
+    "slug": "flea-fever",
+    "traits": [
+      "disease"
+    ],
+    "level": 5,
+    "save": {
+      "type": "fortitude",
+      "dc": 19
+    },
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 1
+          }
+        ],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: Drained 1 (1d4 hours). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 1
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Drained 1 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 2
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Drained 2 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 3
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Drained 3 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "extinction-curse-bestiary",
+      "textHash": "0e4c0a28c32eb9",
+      "sourceText": "<p>Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:19]</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} ([[/r 1d4]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> drained 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} and sickened 1 (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 3} and sickened 1 (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
   }
 ]

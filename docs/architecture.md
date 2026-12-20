@@ -436,6 +436,13 @@ table `data/npc-cost-scaled-area-saves.json`, schema `data/schema/npc-cost-scale
 vocabulary entry per affordable action count and executes it (damage rolled once, a basic save per enemy in the emanation,
 via a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core) and `mandible-frenzy-record.mjs` keeps the
 combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn.
+#2799 adds Swarming Bites (the Mandragora Swarm and the Flea Swarm): `swarming-bites.mjs` (reviewed table `data/npc-swarming-bites.json`,
+schema `data/schema/npc-swarming-bites.schema.json`, pinned by `descriptionHash` and the holder's name) holds the validator, loader,
+`swarmingBitesEntryFor`, the offer and the executor (one damage roll, a basic Reflex save per enemy sharing a square with the swarm,
+exposure to the row's `afflictions.mjs` affliction on a failed save, and the Mandragora's Blood Drain fired through the grab-save
+`requires: "swarmingBites"` entry once per damaged victim). It imports `afflictions.mjs`, `npc-grab-save.mjs`, `npc-prose-table.mjs`
+and `combat-primitives.mjs`; its combat helpers come in through a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the
+core. The Flea Swarm's Suck Blood is an event-history row whose `targets: "damaged"` rider reaches every creature the bites damaged.
 #2229 adds the Giant Ant Army's Grasping Mandibles and Overwhelm: `npc-army-grab-table.mjs` (reviewed table
 `data/npc-army-grab-abilities.json`, schema `data/schema/npc-army-grab-abilities.schema.json`, pinned by `descriptionHash` and the
 holder's name) holds the validator, loader and `armyGrabEntryFor`; `giant-ant-army.mjs` offers Grasping Mandibles after a Mandible

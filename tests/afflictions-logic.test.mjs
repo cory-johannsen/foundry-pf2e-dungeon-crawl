@@ -19,12 +19,12 @@ const table = loadAfflictionTable(raw, { hashOf });
 const jungle = () => resolveAffliction("jungle drake venom", table);
 
 describe("npc-afflictions table (#1103)", () => {
-  it("validates against the schema and loads all four entries", () => {
+  it("validates against the schema and loads all six entries", () => {
     const ajv = new Ajv({ allErrors: true, strict: false });
     const ok = ajv.compile(schema)(raw);
     expect(ok).toBe(true);
     expect(table.disabled).toEqual([]);
-    expect([...table.entries.keys()].sort()).toEqual(["black-apoxia", "giant-ant-venom", "jungle-drake-venom", "numbing-toxin"]);
+    expect([...table.entries.keys()].sort()).toEqual(["black-apoxia", "flea-fever", "giant-ant-venom", "jungle-drake-venom", "mandragora-swarm-venom", "numbing-toxin"]);
   });
 
   it("Black Apoxia is no longer manualStages: stages 2 and 3 lock Fatigued, stage 4 is death (#1666)", () => {
@@ -90,7 +90,7 @@ describe("npc-afflictions table (#1103)", () => {
   it.skipIf(data.missing)("each entry's hash still matches the real compendium item when the pack is installed", () => {
     requirePf2eDataDir();
     const base = `${data.packsDir}/`;
-    const files = { "jungle-drake-venom": "pathfinder-monster-core/jungle-drake.json", "numbing-toxin": "pathfinder-monster-core-2/shriezyx.json", "black-apoxia": "pathfinder-bestiary-3/kurobozu.json", "giant-ant-venom": "battlecry-bestiary/giant-ant-army.json" };
+    const files = { "jungle-drake-venom": "pathfinder-monster-core/jungle-drake.json", "numbing-toxin": "pathfinder-monster-core-2/shriezyx.json", "black-apoxia": "pathfinder-bestiary-3/kurobozu.json", "giant-ant-venom": "battlecry-bestiary/giant-ant-army.json", "mandragora-swarm-venom": "kingmaker-bestiary/mandragora-swarm.json", "flea-fever": "extinction-curse-bestiary/book-1-the-show-must-go-on/flea-swarm.json" }; // #2799: the two swarm afflictions
     for (const def of table.entries.values()) {
       const actor = JSON.parse(readFileSync(base + files[def.slug], "utf8"));
       const item = actor.items.find((i) => i.name === def.name);
