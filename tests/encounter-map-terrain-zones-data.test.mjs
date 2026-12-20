@@ -1,0 +1,29 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { parseCatalogueWithProblems } from "../scripts/encounter-maps.mjs";
+
+// #2740: the shipped catalogue's terrain zones. Each batch of maps adds its own block pinning the zone kinds the art needs.
+const raw = JSON.parse(readFileSync(new URL("../data/encounter-maps.json", import.meta.url), "utf8"));
+const { maps, problems } = parseCatalogueWithProblems(raw.maps);
+const byId = (id) => maps.find((m) => m.id === id);
+const kinds = (id) => byId(id).terrainZones.map((z) => z.zoneKind);
+
+describe("the shipped catalogue", () => {
+  it("has no terrain-zone problem line", () => {
+    expect(problems.filter((p) => /terrain zone|terrainZones/.test(p))).toEqual([]);
+  });
+});
+
+describe("batch 0: alpine-meadow-tarn", () => {
+  it("the tarn is water (shallow margin, deep centre) and the grey scree is difficult", () => {
+    const zones = byId("alpine-meadow-tarn").terrainZones;
+    expect(zones.filter((z) => z.zoneKind === "water").map((z) => z.depth).sort()).toEqual(["deep", "shallow"]);
+    expect(kinds("alpine-meadow-tarn")).toContain("difficult");
+  });
+  it("the Tarn is no longer a forbidden zone, and the rock ridges still are", () => {
+    const f = byId("alpine-meadow-tarn").forbiddenZones;
+    expect(f.some((z) => z.note === "Tarn")).toBe(false);
+    expect(f.map((z) => z.note)).toContain("West rock ridge");
+    expect(f).toHaveLength(7);
+  });
+});
