@@ -1,7 +1,12 @@
 /**
  * #3041: runs a reviewed There, There (npc-held-heal.mjs): the held creature regains the entry's amount of Hit Points, capped at its maximum by the
- * system's own healing, and nothing else changes (no condition, no damage, no immunity window). The heal is injected. No Foundry and no combat imports.
+ * system's own healing, and nothing else changes (no condition, no damage, no immunity window). The heal is injected. No Foundry and no dungeon-combat imports.
+ *
+ * #3122: the target is re-checked here, so an offer made before it turned immune to the ability's emotion / mental traits, or before it was
+ * healed to full, cannot heal it: nothing is spent and the reason is a GM note.
  */
+import { heldHealBlock } from "./npc-held-heal.mjs"; // #3122
+import { effectTraitsToCheck } from "./effect-trait-immunity.mjs"; // #3122
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
@@ -12,6 +17,11 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 export async function applyHeldHeal(ctx, deps) {
   const { entry, target } = ctx;
   const victim = nameOf(target);
+  const block = heldHealBlock(target, effectTraitsToCheck(ctx.item));
+  if (block) {
+    const why = block === "immune" ? `is immune to this ability's emotion and mental effects (or its immunities cannot be read)` : "is at full Hit Points (or its Hit Points cannot be read)";
+    return { performed: false, gmNote: `${victim} ${why}: ${ctx.item?.name ?? "There, There"} was not used.` };
+  }
   let result;
   try {
     result = typeof deps?.healTarget === "function" ? await deps.healTarget(target, entry.heal.amount) : null;

@@ -5,8 +5,13 @@
  *
  * The PURE part, delegated to from npc-grab-save.mjs (validator, matcher, offer rule, summary), as npc-gnaw.mjs is. The executor is
  * npc-held-heal-apply.mjs. Kept generic on purpose: the target rule is one small predicate list in `heldHealTargets`, so a variant that also
- * heals the user or filters held creatures by trait extends the entry fields (FIELDS) and that one function. No Foundry and no combat imports.
+ * heals the user or filters held creatures by trait extends the entry fields (FIELDS) and that one function. No Foundry and no dungeon-combat imports.
+ *
+ * #3122: the ability's emotion and mental traits are applied. A held creature immune to them (effect-trait-immunity.mjs) is unaffected, and a heal
+ * needs Hit Points missing, so an immune or full-HP creature is not a target (temporary HP does not count toward full).
  */
+import { immuneToEffectTraits, EFFECT_IMMUNITY_TRAITS } from "./effect-trait-immunity.mjs"; // #3122
+import { hpMissing } from "./combat-primitives.mjs"; // #3122: the repo's HP-missing read
 
 export const HELD_HEAL_ABILITY = "heldHeal";
 
@@ -51,7 +56,9 @@ export function heldHealMatches(item, entry) {
 /**
  * The creatures `combatant` can use There, There on right now: held by THIS user (`deps.heldIds`, the live grab record), still Grabbed (the text
  * says Grabbed, not Restrained) and within reach (it embraces the creature). Never the user, a defeated creature, an unheld one or one held by
- * someone else. `deps`: `heldIds(combatant) -> id[]`, `hasCondition(actor, slug)`, `inReach(combatant, target)`. A missing or throwing reader fails closed.
+ * someone else. `deps`: `heldIds(combatant) -> id[]`, `hasCondition(actor, slug)`, `inReach(combatant, target)`, and (#3122) `effectTraits`: the
+ * item's own emotion / mental traits (abilityEffectTraits); absent, both are assumed. A missing or throwing reader fails closed.
+ * #3122: a target immune to those traits, or with no Hit Points missing, is dropped; an unreadable immunity list or HP is dropped too.
  */
 export function heldHealTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool) || !deps) return [];
@@ -65,12 +72,35 @@ export function heldHealTargets({ combatant, entry, pool, deps }) {
   const held = safe(deps.heldIds, combatant);
   if (!Array.isArray(held)) return [];
   const heldSet = new Set(held);
+  const traits = Array.isArray(deps.effectTraits) ? deps.effectTraits : EFFECT_IMMUNITY_TRAITS;
   return pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
     if (!heldSet.has(target.id)) return false;
     if (safe(deps.hasCondition, target.actor, "grabbed") !== true) return false;
-    return safe(deps.inReach, combatant, target) === true;
+    if (safe(deps.inReach, combatant, target) !== true) return false;
+    return heldHealBlock(target, traits) === null;
   });
+}
+
+/**
+ * #3122: why `target` cannot be healed by There, There right now: "immune" (to the ability's emotion / mental traits, or unreadable), "full"
+ * (no Hit Points missing, or unreadable), else null. Shared by the offer (heldHealTargets) and the execution re-check (npc-held-heal-apply.mjs).
+ */
+export function heldHealBlock(target, traits) {
+  let immune = true;
+  try {
+    immune = immuneToEffectTraits(target?.actor, traits);
+  } catch {
+    immune = true;
+  }
+  if (immune) return "immune";
+  let missing = 0;
+  try {
+    missing = hpMissing(target);
+  } catch {
+    missing = 0;
+  }
+  return missing > 0 ? null : "full";
 }
 
 /** The one-line summary the reasoning model sees for an offered There, There. */

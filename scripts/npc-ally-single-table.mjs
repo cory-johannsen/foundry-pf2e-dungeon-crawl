@@ -9,6 +9,7 @@
  * Pure: no Foundry globals except `fetch` in the loader.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { EFFECT_IMMUNITY_TRAITS } from "./effect-trait-immunity.mjs"; // #3122
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -43,7 +44,7 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "oncePerRound", "replacesPrevious", "includeSelf", "endsWhenNotAdjacent", "onceEachRound", "note", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "oncePerRound", "replacesPrevious", "includeSelf", "endsWhenNotAdjacent", "onceEachRound", "note", "effectTraits", "reviewer", "fixture"], "entry", p);
   // #2270: the infantry itself is a legal target (Raise Defenses: "the troop or an adjacent creature"); the effect ends when the pair is no longer adjacent.
   if (e.includeSelf !== undefined && e.includeSelf !== true) p.push("includeSelf must be true when present (omit it otherwise)");
   if (e.endsWhenNotAdjacent !== undefined && e.endsWhenNotAdjacent !== true) p.push("endsWhenNotAdjacent must be true when present (omit it otherwise)");
@@ -83,6 +84,10 @@ function entryProblems(e) {
         keys.add(c.key);
       });
     }
+  }
+  // #3122: the item's own emotion / mental traits, so a creature immune to them is not a target (effect-trait-immunity.mjs). Reviewed per entry; #3130 adds the other rows.
+  if (e.effectTraits !== undefined && !(Array.isArray(e.effectTraits) && e.effectTraits.length > 0 && new Set(e.effectTraits).size === e.effectTraits.length && e.effectTraits.every((t) => EFFECT_IMMUNITY_TRAITS.includes(t)))) {
+    p.push("effectTraits must be a non-empty list of distinct emotion / mental traits");
   }
   if (e.tempHp !== undefined) {
     if (!isObj(e.tempHp)) p.push("tempHp must be an object");
@@ -208,6 +213,7 @@ export function descriptorFromSingleEntry(entry, item = null) {
   if (entry.tempHp) params.tempHp = { ...entry.tempHp };
   if (entry.heal) params.heal = { ...entry.heal };
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
+  if (entry.effectTraits) params.effectTraits = [...entry.effectTraits]; // #3122
   if (entry.includeSelf) params.includeSelf = true; // #2270
   if (entry.endsWhenNotAdjacent) params.endsWhenNotAdjacent = true; // #2270
   if (entry.note) params.note = entry.note; // #2270

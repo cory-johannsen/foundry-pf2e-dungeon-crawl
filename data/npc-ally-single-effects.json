@@ -365,6 +365,10 @@
       "cost": 1,
       "rangeFeet": 30,
       "targetFilter": "kobold",
+      "effectTraits": [
+        "emotion",
+        "mental"
+      ],
       "filters": [
         {
           "type": "hears",
@@ -395,6 +399,10 @@
       "cost": 1,
       "rangeFeet": 30,
       "targetFilter": "kobold",
+      "effectTraits": [
+        "emotion",
+        "mental"
+      ],
       "filters": [
         {
           "type": "hears",

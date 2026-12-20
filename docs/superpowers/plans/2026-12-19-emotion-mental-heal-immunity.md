@@ -50,9 +50,9 @@ Fixtures carry a live `Immunity`-like object with `test()` beside the plain row,
 **Interfaces:**
 - Produces: `immuneToEffectTraits(actor, traits: string[]): boolean`; `abilityEffectTraits(item): string[]` (the item's traits intersected with emotion/mental).
 
-- [ ] **Step 1:** Read pf2e 8.7.2's `Immunity` class (`grep -n "class Immunity" -A30` in the pf2e source or `~/pf2e-data`) and how a trait-typed immunity tests an effect's traits; record the roll option(s). Print one live NPC's immunities read-only.
-- [ ] **Step 2: Write the failing tests:** a live-shaped `Immunity` with `test()` true/false; a plain `{ type: "mental" }`, `{ type: "emotion" }` row; a plain row whose `exceptions` include the trait; an unreadable list (undefined, or a throwing `test`) returns true; a trait the ability lacks never blocks; `abilityEffectTraits` intersects.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/effect-trait-immunity.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3122): an effect-trait immunity reader`.
+- [x] **Step 1:** Read pf2e 8.7.2's `Immunity` class (`grep -n "class Immunity" -A30` in the pf2e source or `~/pf2e-data`) and how a trait-typed immunity tests an effect's traits; record the roll option(s). Print one live NPC's immunities read-only.
+- [x] **Step 2: Write the failing tests:** a live-shaped `Immunity` with `test()` true/false; a plain `{ type: "mental" }`, `{ type: "emotion" }` row; a plain row whose `exceptions` include the trait; an unreadable list (undefined, or a throwing `test`) returns true; a trait the ability lacks never blocks; `abilityEffectTraits` intersects.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/effect-trait-immunity.test.mjs`. **Step 4: Implement. Step 5: Run, PASS. Commit** `feat(#3122): an effect-trait immunity reader`.
 
 ### Task 2: There, There
 
@@ -60,8 +60,8 @@ Fixtures carry a live `Immunity`-like object with `test()` beside the plain row,
 - Modify: `scripts/npc-held-heal.mjs` (`heldHealTargets` drops an immune or full-HP held creature, using `abilityEffectTraits` of `deps`' item or the entry's pinned traits: the Demom's There, There carries emotion, healing and mental), `scripts/npc-held-heal-apply.mjs` (`applyHeldHeal` re-checks both and returns `{ performed: false }` with a GM note when a target turned immune or full)
 - Test: `tests/npc-held-heal-table.test.mjs`, `tests/npc-held-heal-apply.test.mjs` (extend)
 
-- [ ] **Step 1: Write the failing tests:** a held creature immune to `mental` or to `emotion` is not offered; immunity with an exception covering the trait does not block; a held creature at full HP is not offered; a hurt non-immune one still is; execution refuses an immune target and a full-HP one with no HP change; the existing There, There tests still pass.
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the two files plus `tests/npc-grab-save-offer.test.mjs tests/npc-grab-save-execute.test.mjs`, PASS. **Commit** `feat(#3122): There, There honours immunity and full HP`.
+- [x] **Step 1: Write the failing tests:** a held creature immune to `mental` or to `emotion` is not offered; immunity with an exception covering the trait does not block; a held creature at full HP is not offered; a hurt non-immune one still is; execution refuses an immune target and a full-HP one with no HP change; the existing There, There tests still pass.
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run** the two files plus `tests/npc-grab-save-offer.test.mjs tests/npc-grab-save-execute.test.mjs`, PASS. **Commit** `feat(#3122): There, There honours immunity and full HP`.
 
 ### Task 3: Inspiring Display and gate
 
@@ -69,9 +69,9 @@ Fixtures carry a live `Immunity`-like object with `test()` beside the plain row,
 - Modify: the single-ally target path (`scripts/npc-ally-single-table.mjs` / the target selection it feeds; find with `grep -rn "Inspiring Display" data scripts`) so an ally immune to a trait the ability carries is dropped; re-checked at apply
 - Test: `tests/npc-ally-single-table.test.mjs`, `tests/dungeon-combat-ally-single-exec.test.mjs` (extend)
 
-- [ ] **Step 1: Write the failing tests:** Inspiring Display skips a kobold immune to `mental` (and one immune to `emotion`), reaches a non-immune kobold; a stale offer is refused at apply; other single-ally rows are unchanged (their behaviour is #3130's).
-- [ ] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3122): Inspiring Display skips immune kobolds`.
-- [ ] **Step:** Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3122, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3122 to `in review`, then `verification`. Deployment impact: `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a Demom holding a mental-immune creature is not offered There, There; a hurt non-immune one is healed 10.
+- [x] **Step 1: Write the failing tests:** Inspiring Display skips a kobold immune to `mental` (and one immune to `emotion`), reaches a non-immune kobold; a stale offer is refused at apply; other single-ally rows are unchanged (their behaviour is #3130's).
+- [x] **Step 2: Run to verify failure. Step 3: Implement. Step 4: Run, PASS. Commit** `feat(#3122): Inspiring Display skips immune kobolds`.
+- [x] **Step:** (skipped: live gate, left to the ops-verifier; PR step skipped: PR left to the dispatcher/worker) Run every new and touched test file through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>` together with the ~31 whole-`scripts/` scan guards, `tests/combat-module-cycles.test.mjs` and `tests/dungeon-combat-reexports.test.mjs`; green. PR "Refs #3122, stays open" (no closing keyword), automerge with explicit `--subject/--body`; #3122 to `in review`, then `verification`. Deployment impact: `scripts/`, a world reload. The ops-verifier checks live in the zz scratch scope: a Demom holding a mental-immune creature is not offered There, There; a hurt non-immune one is healed 10.
 
 ## Self-review
 

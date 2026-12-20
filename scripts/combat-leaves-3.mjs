@@ -81,6 +81,7 @@ import { canTargetState, stateFor, effectiveDetection } from "./stealth-detectio
 import { troopTokens } from "./troop-segments.mjs"; // #2530
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
+import { effectTraitsToCheck, immuneToEffectTraits } from "./effect-trait-immunity.mjs"; // #3122
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
@@ -1200,6 +1201,8 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
       // #1759: a reviewed single-ally entry may need the ally to hear (and understand) the creature.
       const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
       if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
+      // #3122: a creature immune to the entry's emotion / mental traits (an unreadable list too) is unaffected by it (Inspiring Display).
+      if (Array.isArray(params.effectTraits) && immuneToEffectTraits(c.actor, params.effectTraits)) return false;
       // #1759: a heal with no effect (Medic!) is only worth offering to a wounded creature.
       if (params.heal && !params.effectUuid) {
         const hp = c.actor?.system?.attributes?.hp;
@@ -2158,6 +2161,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
       // #2368: the previous action, read fresh from the turn state at the moment of the check (never held across an await).
       lastStrikeTarget: (user, e) => lastStrikeTargetId(getAgentTurnState(combat, user.id).lastAction, e.lastStrike.limb, { damaged: e.lastStrike.damaged === true }), // #2795: "a Strike that damaged the target"
       hasBlood, // #2368: "a target with blood" = not immune to bleed
+      effectTraits: effectTraitsToCheck(item), // #3122: There, There's emotion and mental traits, for the held creature's immunity
       hasBlindEffect: hasSmotheringBlind, // #2371: Smothering Grasp is not offered again on a creature it already blinded
       copyableCount: reflectionCopyableCount, // #2372: Mortal Reflection lists a target carrying a copyable effect first
     },

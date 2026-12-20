@@ -28,6 +28,7 @@
         "endsWhenNotAdjacent": { "const": true },
         "onceEachRound": { "const": true },
         "note": { "type": "string", "minLength": 1 },
+        "effectTraits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["emotion", "mental"] } },
         "rangeFeet": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "reach" }, { "type": "null" }] },
         "targetFilter": { "type": "string", "pattern": "^(creature|[a-z][a-z-]*)$" },
         "filters": {
