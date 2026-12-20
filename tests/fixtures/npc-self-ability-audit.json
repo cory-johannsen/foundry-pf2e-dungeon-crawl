@@ -1,9 +1,9 @@
 {
-  "offeredCount": 232,
-  "notOfferedCount": 479,
+  "offeredCount": 233,
+  "notOfferedCount": 511,
   "familyCounts": {
     "allyEffectArea": 25,
-    "allyEffectSingle": 23,
+    "allyEffectSingle": 24,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -16,21 +16,21 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
     "ownState": 11,
-    "rage": 30,
-    "selfEffectAction": 26,
+    "rage": 29,
+    "selfEffectAction": 27,
     "selfHeal": 67,
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "conditionalRider": 16,
-    "handledElsewhere": 216,
+    "conditionalRider": 19,
+    "handledElsewhere": 221,
     "multiStep": 1,
-    "notSelfBuff": 94,
-    "requirementPredicate": 39,
+    "notSelfBuff": 98,
+    "requirementPredicate": 51,
     "selfEffectOutsideGrammar": 5,
     "statefulResource": 1,
-    "strikeRider": 45,
-    "unmodeledTarget": 62
+    "strikeRider": 46,
+    "unmodeledTarget": 69
   },
   "remainder": {
     "ranked": [
@@ -84,6 +84,13 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "neverOffered": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
+      },
+      {
+        "ability": "Mark for Death",
+        "creatureCount": 5,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
       },
       {
         "ability": "Blood Frenzy",
@@ -146,8 +153,8 @@
       {
         "ability": "Challenge Foe",
         "creatureCount": 3,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1760
       },
       {
@@ -233,6 +240,13 @@
         "creatureCount": 2,
         "shape": "notSelfBuff",
         "blockedBy": null
+      },
+      {
+        "ability": "Change Shape",
+        "creatureCount": 2,
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "ticket": 1743
       },
       {
         "ability": "Chthonic Mucus",
@@ -353,6 +367,13 @@
         "blockedBy": null
       },
       {
+        "ability": "Knowledge from the Stars",
+        "creatureCount": 2,
+        "shape": "notSelfBuff",
+        "blockedBy": null,
+        "neverOffered": "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)"
+      },
+      {
         "ability": "Lawbringer",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
@@ -411,6 +432,20 @@
         "blockedBy": null
       },
       {
+        "ability": "Stalk Prey",
+        "creatureCount": 2,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1760
+      },
+      {
+        "ability": "Steadfast Formation",
+        "creatureCount": 2,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)"
+      },
+      {
         "ability": "Stick a Fork in It",
         "creatureCount": 2,
         "shape": "handledElsewhere",
@@ -449,6 +484,19 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 2845
+      },
+      {
+        "ability": "(Mythic) Undying Myth",
+        "creatureCount": 1,
+        "shape": "handledElsewhere",
+        "blockedBy": null
+      },
+      {
+        "ability": "(Nymph Queen) Inspiration",
+        "creatureCount": 1,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "neverOffered": "a token of favor the creature carries while in good standing (a narrative relationship), as the Inspiration row of the ally-single table"
       },
       {
         "ability": "Absorb Memories",
@@ -717,13 +765,6 @@
         "ticket": 1743
       },
       {
-        "ability": "Change Shape",
-        "creatureCount": 1,
-        "shape": "handledElsewhere",
-        "blockedBy": null,
-        "ticket": 1743
-      },
-      {
         "ability": "Chant of Dominance",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -782,6 +823,12 @@
         "ability": "Compelled Performance",
         "creatureCount": 1,
         "shape": "notSelfBuff",
+        "blockedBy": null
+      },
+      {
+        "ability": "Con Fuoco",
+        "creatureCount": 1,
+        "shape": "strikeRider",
         "blockedBy": null
       },
       {
@@ -912,6 +959,13 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
+      },
+      {
+        "ability": "Decreed Strikes",
+        "creatureCount": 1,
+        "shape": "conditionalRider",
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1700
       },
       {
         "ability": "Defensive Assault",
@@ -1078,6 +1132,13 @@
         "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
       },
       {
+        "ability": "Feast on Fear",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires an adjacent creature with a mushroom from Sprout Fear growing on it (a creature-borne effect the module does not track)"
+      },
+      {
         "ability": "Feast on Illness",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -1094,6 +1155,20 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
+      },
+      {
+        "ability": "Feed on Sickness",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires a sickened enemy within 15 feet and deals damage to that enemy with a save before it heals (an area-damage heal)"
+      },
+      {
+        "ability": "Festive Rampage",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires permission to enter a structure (narrative) and lasts until it leaves the structure or is offered food and drink"
       },
       {
         "ability": "Fetid Screech",
@@ -1114,6 +1189,13 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1761
+      },
+      {
+        "ability": "Flight Commander of Dis",
+        "creatureCount": 1,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1758
       },
       {
         "ability": "Flurry of Blows",
@@ -1199,6 +1281,12 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "neverOffered": "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)"
+      },
+      {
+        "ability": "Grem-a-pult",
+        "creatureCount": 1,
+        "shape": "notSelfBuff",
+        "blockedBy": null
       },
       {
         "ability": "Guard Charge",
@@ -1309,6 +1397,19 @@
         "ticket": 1759
       },
       {
+        "ability": "Impenetrable Scales",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires that it took physical damage since the end of its last turn (the damage-taken record covers rage, not this window) and a once-per-minute frequency"
+      },
+      {
+        "ability": "Infect Silver",
+        "creatureCount": 1,
+        "shape": "notSelfBuff",
+        "blockedBy": null
+      },
+      {
         "ability": "Ingest Magic",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -1360,6 +1461,13 @@
         "ticket": 1761
       },
       {
+        "ability": "Lasting Debilitating Strike",
+        "creatureCount": 1,
+        "shape": "conditionalRider",
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1701
+      },
+      {
         "ability": "Lick Rust",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -1393,6 +1501,12 @@
       },
       {
         "ability": "Lonely Dirge",
+        "creatureCount": 1,
+        "shape": "handledElsewhere",
+        "blockedBy": null
+      },
+      {
+        "ability": "Luminous Form",
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
@@ -1507,6 +1621,13 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
+      },
+      {
+        "ability": "Obvious Flattery",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)"
       },
       {
         "ability": "Oceanic Armor",
@@ -1710,6 +1831,13 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1758
+      },
+      {
+        "ability": "Repair Ley Pylon",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "heals a ley pylon at 0 HP (an adventure object), once per pylon"
       },
       {
         "ability": "Repentant Defiance",
@@ -2049,6 +2177,12 @@
         "ticket": 1613
       },
       {
+        "ability": "Through Bog, Through Bush, Through Brake, Through Briar",
+        "creatureCount": 1,
+        "shape": "handledElsewhere",
+        "blockedBy": null
+      },
+      {
         "ability": "Thus Always to Tyrants",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -2078,6 +2212,13 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
+      },
+      {
+        "ability": "Triumphant Roar",
+        "creatureCount": 1,
+        "shape": "conditionalRider",
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "neverOffered": "not modeled (new in pf2e 8.7.2): needs a demoralize against up to four foes and a temporary-HP gain per success, gated on the last action having reduced a foe to 0 HP"
       },
       {
         "ability": "Unbelievable Connection",
@@ -2113,6 +2254,12 @@
         "neverOffered": "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell"
       },
       {
+        "ability": "Void Breath",
+        "creatureCount": 1,
+        "shape": "notSelfBuff",
+        "blockedBy": null
+      },
+      {
         "ability": "Wallow",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -2137,6 +2284,13 @@
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
         "ticket": 1744
+      },
+      {
+        "ability": "Wear Skin",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "neverOffered": "requires holding the stolen skin of a Small, Medium or Large creature (an item state the module does not track), and the disguise ends on damage"
       },
       {
         "ability": "Whirlwind Form",
@@ -2169,6 +2323,13 @@
         "blockedBy": null
       },
       {
+        "ability": "Witty Repartee",
+        "creatureCount": 1,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1761
+      },
+      {
         "ability": "Word of Vigor",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -2198,6 +2359,9 @@
     "unmodeledTarget": 1590
   },
   "abilityTickets": {
+    "(Nymph Queen) Inspiration": {
+      "neverOffered": "a token of favor the creature carries while in good standing (a narrative relationship), as the Inspiration row of the ally-single table"
+    },
     "Absorb Memories": {
       "neverOffered": "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses"
     },
@@ -2276,6 +2440,7 @@
     },
     "Crush Chitin": 1684,
     "Davai!": 1760,
+    "Decreed Strikes": 1700,
     "Denounce": 1760,
     "Devour Soul": {
       "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
@@ -2301,12 +2466,22 @@
     "Feast": {
       "neverOffered": "the corpse half fits (a helpless creature or a corpse that died within the hour, 1 HP), but \"if the creature is alive, the zombie horse deals damage equal to its jaws damage\" is a damage effect on a living victim the corpse table cannot apply, so the completeness rule leaves the whole text out; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 1d6; the corpse table has no heal-on-Strike-success rider; a jaws Strike against an adjacent living creature or one that died in the past hour, and only \"on a success\" does it heal 2d6; the corpse table has no heal-on-Strike-success rider; adjacent to a helpless or unconscious creature or a creature that died in the past hour, it heals 8 and deals the creature 2d10+13 bludgeoning damage; the corpse half fits (no age limit beyond the hour, 8 HP), but the damage lands on a living helpless or unconscious victim, which the corpse table cannot apply, and a helpless or unconscious living creature is not a corpse, so the completeness rule leaves the whole text out"
     },
+    "Feast on Fear": {
+      "neverOffered": "requires an adjacent creature with a mushroom from Sprout Fear growing on it (a creature-borne effect the module does not track)"
+    },
     "Feed": 1688,
     "Feed on Magic": {
       "neverOffered": "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module"
     },
+    "Feed on Sickness": {
+      "neverOffered": "requires a sickened enemy within 15 feet and deals damage to that enemy with a save before it heals (an area-damage heal)"
+    },
+    "Festive Rampage": {
+      "neverOffered": "requires permission to enter a structure (narrative) and lasts until it leaves the structure or is offered food and drink"
+    },
     "Fickle Prophecy": 1761,
     "Fiery Rhetoric": 1761,
+    "Flight Commander of Dis": 1758,
     "Fold Form": 1743,
     "Forest Step": 1743,
     "Fox's Wager": {
@@ -2335,6 +2510,9 @@
     "Hypnotic Stare": 1761,
     "I Am the Law!": 1759,
     "Icy Protection": 2149,
+    "Impenetrable Scales": {
+      "neverOffered": "requires that it took physical damage since the end of its last turn (the damage-taken record covers rage, not this window) and a once-per-minute frequency"
+    },
     "Inhale Light": 1761,
     "Inspiration": {
       "neverOffered": "a token of favour for a single intelligent creature, a +1 status bonus to Crafting, Performance and Will saves 'as long as the creature carries her token and remains in good standing' with the queen, plus muse-dependent extra benefits for a bard: the module has no model of carrying a token or of good standing, so the effect never ends on the text's own condition (combat end would sweep it)"
@@ -2344,12 +2522,19 @@
     },
     "Jury-Rig": 1744,
     "Kharnas's Blessing": 1761,
+    "Knowledge from the Stars": {
+      "neverOffered": "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)"
+    },
+    "Lasting Debilitating Strike": 1701,
     "Lawbringer": 1760,
     "Living Shield": {
       "neverOffered": "the +2 circumstance AC for an adjacent ally is covered, but 'when the rekhep uses Archon's Protection against an attack against the shielded ally, the rekhep gains the resistance and takes the damage rather than the ally': the module has no such substitution of who takes the damage (Rekhep; Bartolo Posandi's text is the same ability), so the completeness rule leaves the whole text out"
     },
     "Living Shields": 1758,
     "Magnificent…!": 1760,
+    "Mark for Death": {
+      "neverOffered": "not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them"
+    },
     "Medical Malpractice": 1760,
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
@@ -2364,6 +2549,9 @@
       "neverOffered": "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module"
     },
     "No Quarter!": 1758,
+    "Obvious Flattery": {
+      "neverOffered": "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)"
+    },
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
     },
@@ -2406,6 +2594,9 @@
     },
     "Remember, You're Under Oath": 1761,
     "Reminder of Doom": 1758,
+    "Repair Ley Pylon": {
+      "neverOffered": "heals a ley pylon at 0 HP (an adventure object), once per pylon"
+    },
     "Restorative Familiar": {
       "neverOffered": "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state"
     },
@@ -2458,6 +2649,10 @@
     "Soul Lock": {
       "neverOffered": "ingests a soul that died within the minute into a gem (Hardness 2, HP 8) that makes raising the dead need a Religion DC 30 check, and a fiend can later ingest the gem for fast healing 5; the gem, the resurrection rule and the fiend's later benefit have no model"
     },
+    "Stalk Prey": 1760,
+    "Steadfast Formation": {
+      "neverOffered": "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)"
+    },
     "Subsume": {
       "neverOffered": "holds an adjacent dying creature inside itself (a held, dying state), gains one or two of its abilities at the GM's discretion, and an adjacent creature extracts it with an Athletics check; none of that can be applied"
     },
@@ -2476,6 +2671,9 @@
     "Tooth Tug": {
       "neverOffered": "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check"
     },
+    "Triumphant Roar": {
+      "neverOffered": "not modeled (new in pf2e 8.7.2): needs a demoralize against up to four foes and a temporary-HP gain per success, gated on the last action having reduced a foe to 0 HP"
+    },
     "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
     "Unleash Psyche": 2845,
@@ -2487,6 +2685,10 @@
     },
     "Wallow": 1744,
     "Water Healing": 1744,
+    "Wear Skin": {
+      "neverOffered": "requires holding the stolen skin of a Small, Medium or Large creature (an item state the module does not track), and the disguise ends on damage"
+    },
+    "Witty Repartee": 1761,
     "Word of Advice": 1759,
     "Word of Vigor": {
       "neverOffered": "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists"
@@ -2606,6 +2808,14 @@
       "summary": null,
       "shape": "notSelfBuff",
       "blockedBy": null
+    },
+    {
+      "creature": "Siora Fallowglade",
+      "ability": "Mark for Death",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
     },
     {
       "creature": "Spellvoid",
@@ -3314,6 +3524,14 @@
       ]
     },
     {
+      "creature": "Ecorche",
+      "ability": "Wear Skin",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
       "creature": "Ghul",
       "ability": "Devour Flesh",
       "family": null,
@@ -3791,6 +4009,125 @@
       "correctlyNeverOffered": true
     },
     {
+      "creature": "Asterid Queen",
+      "ability": "Knowledge from the Stars",
+      "family": null,
+      "summary": null,
+      "shape": "notSelfBuff",
+      "blockedBy": null
+    },
+    {
+      "creature": "Asterid",
+      "ability": "Knowledge from the Stars",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Baobhan Sith",
+      "ability": "Drink Blood",
+      "family": null,
+      "summary": null,
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
+    },
+    {
+      "creature": "Fear Eater",
+      "ability": "Feast on Fear",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Goodfellow",
+      "ability": "Through Bog, Through Bush, Through Brake, Through Briar",
+      "family": null,
+      "summary": null,
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "save"
+      ]
+    },
+    {
+      "creature": "Gremlin Swarm",
+      "ability": "Grem-a-pult",
+      "family": null,
+      "summary": null,
+      "shape": "notSelfBuff",
+      "blockedBy": null
+    },
+    {
+      "creature": "Huldra",
+      "ability": "Manipulate Luck",
+      "family": null,
+      "summary": null,
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "save"
+      ]
+    },
+    {
+      "creature": "Hungersome Wolf",
+      "ability": "Stalk Prey",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
+      "creature": "Kaztili",
+      "ability": "Witty Repartee",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
+      "creature": "Mari Lwyd",
+      "ability": "Festive Rampage",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Oceanid Queen",
+      "ability": "(Nymph Queen) Inspiration",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
+      "creature": "Spriggan Stooge",
+      "ability": "Obvious Flattery",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Summer Hora Queen",
+      "ability": "Inspiration",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
+      "creature": "Wild Hunt Huntsmaster",
+      "ability": "Awaken Sword",
+      "family": "selfEffectAction",
+      "summary": "self-buff (effect)"
+    },
+    {
       "creature": "Canopy Elder",
       "ability": "Vine Splint",
       "family": "selfHeal",
@@ -3820,6 +4157,14 @@
       "ability": "Call Dancers",
       "family": "allyEffectArea",
       "summary": "heals 0 allies within scene ft for 30 HP, even those normally immune to the damage"
+    },
+    {
+      "creature": "Master Xun",
+      "ability": "Lasting Debilitating Strike",
+      "family": null,
+      "summary": null,
+      "shape": "conditionalRider",
+      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
     },
     {
       "creature": "Nai Yan Fei",
@@ -4223,12 +4568,6 @@
       "summary": "starts a rage: 6 temporary HP, -1 AC, +2 damage with melee attacks; can't use concentrate actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
-      "creature": "Amiri (Level 1, Kingmaker)",
-      "ability": "Rage",
-      "family": "rage",
-      "summary": "starts a rage: temporary HP equal to level plus Constitution modifier, -1 AC, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; can't stop raging by choice; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
-    },
-    {
       "creature": "Ancient Wisp",
       "ability": "Feed on Fear",
       "family": "selfHeal",
@@ -4285,6 +4624,14 @@
       "ability": "Rage",
       "family": "rage",
       "summary": "starts a rage: 25 temporary HP, -1 AC, +12 damage with rock attacks, +6 damage with hatchet attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious"
+    },
+    {
+      "creature": "King Vesket",
+      "ability": "Triumphant Roar",
+      "family": null,
+      "summary": null,
+      "shape": "conditionalRider",
+      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
     },
     {
       "creature": "Prazil",
@@ -4375,6 +4722,14 @@
       "blockedBy": null
     },
     {
+      "creature": "Animate Aria",
+      "ability": "Con Fuoco",
+      "family": null,
+      "summary": null,
+      "shape": "strikeRider",
+      "blockedBy": null
+    },
+    {
       "creature": "Asanbosam",
       "ability": "Drink Blood",
       "family": null,
@@ -4404,6 +4759,17 @@
       "summary": "assumes a physical ectoplasmic form for 1d4 rounds (AC 52, 125 temporary HP, loses incorporeal, precision immunity and resistances); can end it early as a free action; can't use it again for 1d4 rounds after it ends"
     },
     {
+      "creature": "Empyreal Archdragon (Spellcaster)",
+      "ability": "Luminous Form",
+      "family": null,
+      "summary": null,
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "save"
+      ]
+    },
+    {
       "creature": "Empyreal Archdragon",
       "ability": "Halo Pulse",
       "family": "areaHeal",
@@ -4423,6 +4789,30 @@
     {
       "creature": "Hellbound Honor Guard",
       "ability": "Vigor of the Damned",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Hellknight Signifer",
+      "ability": "Decreed Strikes",
+      "family": null,
+      "summary": null,
+      "shape": "conditionalRider",
+      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+    },
+    {
+      "creature": "Hellknight Signifer",
+      "ability": "Steadfast Formation",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Hellknight",
+      "ability": "Steadfast Formation",
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
@@ -4479,6 +4869,14 @@
       "handlers": [
         "spellWeaponRider"
       ]
+    },
+    {
+      "creature": "Munagola",
+      "ability": "Flight Commander of Dis",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
     },
     {
       "creature": "Oprak Firestorm Battalion",
@@ -4640,6 +5038,14 @@
       "handlers": [
         "save"
       ]
+    },
+    {
+      "creature": "Strix Hunter",
+      "ability": "Stalk Prey",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
     },
     {
       "creature": "Taljjae (The Hero)",
@@ -4857,6 +5263,14 @@
       "summary": "buffs a willing ally: effect"
     },
     {
+      "creature": "Gray Gardener Assassin",
+      "ability": "Mark for Death",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
       "creature": "Gray Gardener Enforcer",
       "ability": "Death Gasp",
       "family": "timedSelfState",
@@ -4916,17 +5330,6 @@
       "summary": null,
       "shape": "notSelfBuff",
       "blockedBy": null
-    },
-    {
-      "creature": "Baobhan Sith",
-      "ability": "Drink Blood",
-      "family": null,
-      "summary": null,
-      "shape": "handledElsewhere",
-      "blockedBy": null,
-      "handlers": [
-        "drain"
-      ]
     },
     {
       "creature": "Blodeuwedd",
@@ -5177,17 +5580,6 @@
       "ability": "Death Gasp",
       "family": "timedSelfState",
       "summary": "holds its breath for up to 9 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
-    },
-    {
-      "creature": "Huldra",
-      "ability": "Manipulate Luck",
-      "family": null,
-      "summary": null,
-      "shape": "handledElsewhere",
-      "blockedBy": null,
-      "handlers": [
-        "save"
-      ]
     },
     {
       "creature": "Leng Ghoul",
@@ -5529,8 +5921,11 @@
       "ability": "Challenge Foe",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Eseneth",
@@ -6205,6 +6600,14 @@
       "blockedBy": null
     },
     {
+      "creature": "Executioner",
+      "ability": "Mark for Death",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
       "creature": "False Priest",
       "ability": "Fickle Prophecy",
       "family": null,
@@ -6758,6 +7161,12 @@
       "handlers": [
         "drain"
       ]
+    },
+    {
+      "creature": "Infested Clockwork Vessel",
+      "ability": "Activate Defenses",
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Recon Scout",
@@ -7338,14 +7747,6 @@
       ]
     },
     {
-      "creature": "Summer Hora Queen",
-      "ability": "Inspiration",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
-    },
-    {
       "creature": "Tar Zombie Mammoth",
       "ability": "Vomit Tar",
       "family": null,
@@ -7554,6 +7955,14 @@
       "handlers": [
         "endedBy"
       ]
+    },
+    {
+      "creature": "Argyrzei",
+      "ability": "Infect Silver",
+      "family": null,
+      "summary": null,
+      "shape": "notSelfBuff",
+      "blockedBy": null
     },
     {
       "creature": "Meokdan",
@@ -7941,6 +8350,14 @@
       "summary": "starts a rage: 9 temporary HP, -1 AC, +10 ft Speed, +8 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
+      "creature": "Hryngar Skull Collector",
+      "ability": "Mark for Death",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+    },
+    {
       "creature": "Stoneriver",
       "ability": "Measure Soul",
       "family": null,
@@ -8090,8 +8507,11 @@
       "ability": "Challenge Foe",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "The Crows",
@@ -8266,6 +8686,14 @@
       "summary": "starts a rage: temporary HP equal to level plus Constitution modifier, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; can't stop raging by choice; ends after 1 minute, when it falls unconscious; can't rage again for a while"
     },
     {
+      "creature": "Paskis Nine-Knives",
+      "ability": "Mark for Death",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
       "creature": "Skinslough",
       "ability": "Skin Net",
       "family": null,
@@ -8308,6 +8736,49 @@
       "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
+      "creature": "Cern",
+      "ability": "Repair Ley Pylon",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Nyssaveth, She Who Hungers in Gloom",
+      "ability": "Void Breath",
+      "family": null,
+      "summary": null,
+      "shape": "notSelfBuff",
+      "blockedBy": null
+    },
+    {
+      "creature": "Risen Ydrei",
+      "ability": "Impenetrable Scales",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Sicklight Wisp",
+      "ability": "Feed on Sickness",
+      "family": null,
+      "summary": null,
+      "shape": "requirementPredicate",
+      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+    },
+    {
+      "creature": "Yig",
+      "ability": "(Mythic) Undying Myth",
+      "family": null,
+      "summary": null,
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
+    },
+    {
       "creature": "Oliphaunt of Jandelay",
       "ability": "Undying Myth",
       "family": null,
@@ -8317,6 +8788,14 @@
       "handlers": [
         "undyingMyth"
       ]
+    },
+    {
+      "creature": "Sublime Breath",
+      "ability": "Change Shape",
+      "family": null,
+      "summary": null,
+      "shape": "unmodeledTarget",
+      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
     },
     {
       "creature": "Verex-That-Was",

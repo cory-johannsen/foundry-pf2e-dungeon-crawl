@@ -32,6 +32,7 @@ import { validateEndedByTable } from '../scripts/npc-ended-by.mjs'; // #2382
 import { SOURCES as ENDED_SOURCES, packItem as endedPackItem } from './helpers/ended-by-fixture.mjs'; // #2382
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
+// #3225: the slice fixture is generated from the pinned pf2e packs by tools/gen-npc-self-slice.mjs (tests/gen-npc-self-slice.test.mjs keeps it equal to a regeneration); never edit it by hand.
 // #934: the spec's data-driven coverage audit. The fixture is every active
 // (1-3 action or free) NPC action in the installed pf2e system's compiled
 // bestiary packs that carries a system.selfEffect, links an effect item in
@@ -54,7 +55,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 232; // #3042: +2 (Bodyguard's Defense, the Bodyguard row, and Activate Defenses, the Clockwork Soldier row; both the single-ally table; Mend Soul is the grab-save family's, handledElsewhere, so it adds none); #3045: +1 (Carrion Eater, the Riftweasel row: a plain corpse-table entry); #3142: +1 (Call Dancers, the ally-area table); #1946: +4 (Stay in the Fight! and the three Prepare Fangs texts, the ally-area table); #3041: +4 (Consume Flesh of the Skaveling, Kanker, Ghast Cultist and Yurgak; There, There is the grab-save family's, handledElsewhere, so it adds none); #2382: +0 (Hair Snare and the two Stick a Fork in It rows move from notSelfBuff to handledElsewhere, which the offered count does not include); #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 233; // #3225: +1 net (+2: Awaken Sword, the Wild Hunt Huntsman's selfEffect row, and Activate Defenses, the Clockwork Soldier's new text; -1: Amiri's Rage, a character sheet in pf2e 8.7.2, not an NPC row); #3042: +2 (Bodyguard's Defense, the Bodyguard row, and Activate Defenses, the Clockwork Soldier row; both the single-ally table; Mend Soul is the grab-save family's, handledElsewhere, so it adds none); #3045: +1 (Carrion Eater, the Riftweasel row: a plain corpse-table entry); #3142: +1 (Call Dancers, the ally-area table); #1946: +4 (Stay in the Fight! and the three Prepare Fangs texts, the ally-area table); #3041: +4 (Consume Flesh of the Skaveling, Kanker, Ghast Cultist and Yurgak; There, There is the grab-save family's, handledElsewhere, so it adds none); #2382: +0 (Hair Snare and the two Stick a Fork in It rows move from notSelfBuff to handledElsewhere, which the offered count does not include); #2835: +1 (Stoke the Fervent, the High Tormentor row; the Tormentor's text is not in the slice); #2834: +1 (the Drunkard's Drunken Rage, the rage family); #2833: +4 (the four Fanatical Frenzy rows, the rage family); #2340: +1 (Synthetic Khismar's Technology Control, the reviewed free action); #2271: +1 (the Theater Phantasm's Spotlight, the reviewed free action); #2270: +2 (Commanding Shout, the reviewed Vofnir entry, and the Clockwork Infantry's Raise Defenses); #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -133,14 +134,14 @@ const golden = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
 const classify = (entry) => parseSelfAbility(entry.item)?.family ?? null;
 
 describe('npc self-buff/heal parser coverage (#934)', () => {
-  it('covers the whole 711-ability slice', () => {
-    expect(entries).toHaveLength(711);
+  it('covers the whole 744-ability slice', () => {
+    expect(entries).toHaveLength(744); // #3225: regenerated from pf2e 8.7.2: 711 - 1 (Amiri, a character sheet now) + 34 new rows
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 67 selfHeal / 25 allyEffectArea / 23 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseHealEffect / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 30 rage / 481 not offered', () => {
+  it('classifies the slice as 27 selfEffectAction / 5 linkedEffectSelf / 67 selfHeal / 25 allyEffectArea / 24 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseHealEffect / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 29 rage / 511 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseHealEffect: 0, corpseExtractBones: 0, corpseSelfEffect: 0, corpseClaim: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 67, allyEffectArea: 25, allyEffectSingle: 23, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseHealEffect: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 30, none: 479 });
+    expect(counts).toEqual({ selfEffectAction: 27, linkedEffectSelf: 5, selfHeal: 67, allyEffectArea: 25, allyEffectSingle: 24, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseHealEffect: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 29, none: 511 }); // #3225: +1 selfEffectAction (Awaken Sword), +1 allyEffectSingle (the Clockwork Soldier's new Activate Defenses text), -1 rage (Amiri's Rage: a character sheet in 8.7.2), +32 not offered
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -168,8 +169,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(ratchetViolations(liveRows, golden.rows, MIN_OFFERED_COUNT)).toEqual([]);
   });
 
-  it('offered plus not offered is the whole 711-row slice', () => {
-    expect(golden.offeredCount + golden.notOfferedCount).toBe(711);
+  it('offered plus not offered is the whole 744-row slice', () => {
+    expect(golden.offeredCount + golden.notOfferedCount).toBe(744);
   });
 
   it('classifies every not-offered row (no unclassified)', () => {
@@ -196,7 +197,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(14); // #2845: Unleash Psyche (Tisbah, both texts) moved to handledElsewhere (trigger table); #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(17); // #3225: +3 (Lasting Debilitating Strike, Triumphant Roar, Decreed Strikes: new in pf2e 8.7.2); #2845: Unleash Psyche (Tisbah, both texts) moved to handledElsewhere (trigger table); #2846: Thrash (Zogototaru) moved to handledElsewhere (area-degree table); #2847: Drink Blood (Vikandian) moved to handledElsewhere (drain table); #1587: Feed (the Vampire Rival Necromancer) moved to handledElsewhere (event-history table); #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
@@ -273,10 +274,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget' && typeof golden.abilityTickets[r.ability]?.neverOffered !== 'string').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(29); // #3042: group B keeps Bodyguard's Defense (the Ninth Army text) and I Am the Law! (Bodyguard's Defense, Activate Defenses and Mend Soul are modeled; the fourteen never-offered abilities left their group); #3045: Carrion Eater is modeled and group E1's other five are reviewed and never offered (group E1 is gone); #3142: Body Shield is reviewed and never offered (group L is gone); #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table); // #2340: Technology Control (group F) is modeled (the prose table's chooseControlTarget op); #2369: Drain Blood (the Fulthrethu's, group E2) is modeled (the grab-save table); #2271: Spotlight (the Theater Phantasm's) is modeled (the single-ally table, replacesPrevious); #2270: Commanding Shout is modeled (the ally-area table); #2272: Asp Stance (Irabel) is modeled (the gated table, stance true); #1965: Sanguine Rain is modeled (prose table, zone flags concealsWithin and bleedLock); #1967: Chaotic Spawning is modeled (the ally-area table); #1966: Catchy Slogan is modeled (prose buffHazards op); #1956: Arcane Consumption and Inhale Light are modeled (prose table); #2088: Blood Soak is modeled (the corpse table), and Icy Protection is split to #2149; #2149: Icy Protection is modeled; // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
+    expect(all).toHaveLength(32); // #3225: +4 (Flight Commander of Dis in group A, Stalk Prey in group C, Witty Repartee in group D, Change Shape in the new group L: new in pf2e 8.7.2), -1 (Challenge Foe: every row is now handledElsewhere, the marked-target table matches the 8.7.2 text); #3042: group B keeps Bodyguard's Defense (the Ninth Army text) and I Am the Law! (Bodyguard's Defense, Activate Defenses and Mend Soul are modeled; the fourteen never-offered abilities left their group); #3045: Carrion Eater is modeled and group E1's other five are reviewed and never offered (group E1 is gone); #3142: Body Shield is reviewed and never offered (group L is gone); #1946: Stay in the Fight! and Prepare Fangs are modeled (the ally-area table); // #2340: Technology Control (group F) is modeled (the prose table's chooseControlTarget op); #2369: Drain Blood (the Fulthrethu's, group E2) is modeled (the grab-save table); #2271: Spotlight (the Theater Phantasm's) is modeled (the single-ally table, replacesPrevious); #2270: Commanding Shout is modeled (the ally-area table); #2272: Asp Stance (Irabel) is modeled (the gated table, stance true); #1965: Sanguine Rain is modeled (prose table, zone flags concealsWithin and bleedLock); #1967: Chaotic Spawning is modeled (the ally-area table); #1966: Catchy Slogan is modeled (prose buffHazards op); #1956: Arcane Consumption and Inhale Light are modeled (prose table); #2088: Blood Soak is modeled (the corpse table), and Icy Protection is split to #2149; #2149: Icy Protection is modeled; // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([7, 2, 12, 5, 2, 1]); // #3042: group B is Bodyguard's Defense and I Am the Law!; #3045: group E1 is gone; #3142: Body Shield is never offered, so group L is gone; // #1946: group A loses Stay in the Fight!, Prepare Fangs and Cleansing Earth (modeled, modeled, now group K / #3094); // #2340: group F (Technology Control) is gone; #2369: group E2 (Drain Blood) is gone; #2271: group B loses Spotlight; #2270: group G loses Commanding Shout; #2272: group G loses Asp Stance; #1965: group F loses Sanguine Rain; #1967: group F loses Chaotic Spawning; #1966: group F loses Catchy Slogan; #1956: group D loses Arcane Consumption and Inhale Light; #2088: group H is Icy Protection alone; #2149: group H is gone (Icy Protection is modeled)
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([8, 2, 12, 6, 2, 1, 1]); // #3225: +1 in groups A and D, +0 in C (Stalk Prey in, Challenge Foe out), and the new group L (Change Shape); #3042: group B is Bodyguard's Defense and I Am the Law!; #3045: group E1 is gone; #3142: Body Shield is never offered, so group L is gone; // #1946: group A loses Stay in the Fight!, Prepare Fangs and Cleansing Earth (modeled, modeled, now group K / #3094); // #2340: group F (Technology Control) is gone; #2369: group E2 (Drain Blood) is gone; #2271: group B loses Spotlight; #2270: group G loses Commanding Shout; #2272: group G loses Asp Stance; #1965: group F loses Sanguine Rain; #1967: group F loses Chaotic Spawning; #1966: group F loses Catchy Slogan; #1956: group D loses Arcane Consumption and Inhale Light; #2088: group H is Icy Protection alone; #2149: group H is gone (Icy Protection is modeled)
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket
@@ -309,6 +310,25 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t["Hunter's Onslaught"]).toEqual({ neverOffered: expect.stringMatching(/favored game/) }); // #3041: reviewed and correctly never offered
   });
 
+  // #3225: the abilities new in pf2e 8.7.2 that are not offered. The golden's owners come from SCREEN_ABILITY_TICKETS (and the groups) when it is
+  // regenerated, so the two must agree here, or a later regeneration would drop an owner without a test failing.
+  it('the abilities new in pf2e 8.7.2 are owned in the source map exactly as in the golden (#3225)', () => {
+    const owned = {
+      'Lasting Debilitating Strike': 1701, 'Decreed Strikes': 1700, 'Flight Commander of Dis': 1758, 'Stalk Prey': 1760, 'Witty Repartee': 1761, 'Change Shape': 1743,
+    };
+    for (const [ability, owner] of Object.entries(owned)) {
+      expect(golden.abilityTickets[ability], ability).toBe(owner);
+      expect(SCREEN_ABILITY_TICKETS[ability], ability).toBe(owner);
+    }
+    const neverOffered = ['Triumphant Roar', '(Nymph Queen) Inspiration', 'Mark for Death', 'Wear Skin', 'Knowledge from the Stars', 'Feast on Fear', 'Festive Rampage', 'Obvious Flattery', 'Steadfast Formation', 'Repair Ley Pylon', 'Impenetrable Scales', 'Feed on Sickness'];
+    for (const ability of neverOffered) {
+      expect(typeof golden.abilityTickets[ability]?.neverOffered, ability).toBe('string');
+      expect(SCREEN_ABILITY_TICKETS[ability], ability).toEqual(golden.abilityTickets[ability]);
+    }
+    const rows = golden.rows.filter((r) => ['Challenge Foe'].includes(r.ability));
+    for (const r of rows) expect(r.shape, `${r.creature}: ${r.ability}`).toBe('handledElsewhere'); // the marked-target table matches all three 8.7.2 texts
+  });
+
   it('the offered Bark Orders, Battle Cry and No Quarter! rows are unchanged (#1590)', () => {
     for (const name of ['Bark Orders', 'Battle Cry', 'No Quarter!']) {
       const offered = golden.rows.filter((r) => r.ability === name && r.family);
@@ -328,9 +348,9 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.characterLinkedEffect).toBeUndefined(); // #2835: no row of the shape is left, so the golden carries no ticket for it
   });
 
-  it('the rage and frenzy family: 30 rows are offered as the rage family and no row stays left out (#1668, #2833, #2834)', () => {
+  it('the rage and frenzy family: 29 rows are offered as the rage family and no row stays left out (#1668, #2833, #2834)', () => {
     const rage = liveRows.filter((r) => r.family === 'rage');
-    expect(rage).toHaveLength(30); // #2833: + the four Fanatical Frenzy rows; #2834: + the Drunkard's Drunken Rage
+    expect(rage).toHaveLength(29); // #3225: -1 (Amiri's Rage: a character sheet in pf2e 8.7.2, so no NPC row); #2833: + the four Fanatical Frenzy rows; #2834: + the Drunkard's Drunken Rage
     for (const r of rage) expect(r.summary, `${r.creature}: ${r.ability}`).toMatch(/^(starts a rage|gains)/);
     const unmodeled = golden.rows.filter((r) => !r.family && ['Rage', 'Tainted Rage', 'Celestial Rage', "Armag's Rage", 'Badger Rage', 'Ruinous Rage', 'Tempest Rage', 'Divine Frenzy', 'Renewed Vigor', 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood'].includes(r.ability));
     expect(unmodeled.map((r) => `${r.creature}: ${r.ability}`).sort()).toEqual(LEFT_OUT_RAGE.map((x) => `${x.actor}: ${x.name}`).sort());
@@ -482,7 +502,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities all have a recorded outcome: 32 are never offered, none is left with an owning ticket (#1586, #1684, #1686, #1687, #1688, #3041)', () => {
+  it('the requirementPredicate abilities all have a recorded outcome: 41 are never offered, none is left with an owning ticket (#1586, #1684, #1686, #1687, #1688, #3041)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
@@ -498,8 +518,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1687]).toBeUndefined(); // #1687: five built (nearbyCreature), the rest never offered
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toBeUndefined(); // #3041: Hunter's Onslaught is never offered
-    expect(never).toHaveLength(32); // #3041: +7 (Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh, One for All, Restore My Masterpiece, Hunter's Onslaught)
-    expect(ranked).toHaveLength(32); // #3041: There, There is modeled (-1); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
+    expect(never).toHaveLength(41); // #3225: +9 requirementPredicate abilities new in pf2e 8.7.2, recorded never offered (Mark for Death, Wear Skin, Knowledge from the Stars, Feast on Fear, Festive Rampage, Obvious Flattery, Steadfast Formation, Repair Ley Pylon, Impenetrable Scales, Feed on Sickness: ten names, one of which, Knowledge from the Stars, is a requirementPredicate row only for the Asterid); #3041: +7 (Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh, One for All, Restore My Masterpiece, Hunter's Onslaught)
+    expect(ranked).toHaveLength(41); // #3225: see above; #3041: There, There is modeled (-1); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
     expect(by('Drain Qi').neverOffered).toMatch(/ki spells/); // #3041
