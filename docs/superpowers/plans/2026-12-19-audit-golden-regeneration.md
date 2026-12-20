@@ -47,10 +47,10 @@ Task 1's fixtures include a checkout-shaped document (no `system.slug`) and a li
 **Interfaces:**
 - Produces: `export function auditSlug(name: string): string` (the rule above); `export function toEntry(doc, pack)`; `export async function loadAuditEntries(packsDir, scratchDir): Promise<Entry[]>` (the two-pack loop, same names and pack labels as today); `export function buildGroupFixture(entries, group): { source, group?, counts, entries }` (today's per-group body, same key order so `JSON.stringify(out, null, 1)` is unchanged).
 
-- [ ] **Step 1: Write the failing tests:** `auditSlug` over the seven names above plus a curly apostrophe (`Hunter’s Aim` gives `hunters-aim`), punctuation (`Foo, Bar!` gives `foo-bar`), leading/trailing symbols and an already-slug input; `toEntry` keeps `system.slug` when present (live shape) and derives it when absent (checkout shape); `buildGroupFixture` on a three-entry fixture returns the `source` text, `counts` and entries exactly as the old inline code did for one group (golden snapshot written from the current code before refactoring, committed in the test).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/audit-archetype-feats-slug.test.mjs`.
-- [ ] **Step 3: Implement** the extraction without changing outputs; confirm `node tools/audit-archetype-feats.mjs` output for one group is unchanged apart from the slug fix (Task 2 does the full diff).
-- [ ] **Step 4: Run** the file plus `tests/feat-audit-report.test.mjs`, PASS. **Step 5: Commit** `fix(#2700): the audit slug fallback follows pf2e's sluggify`.
+- [x] **Step 1: Write the failing tests:** `auditSlug` over the seven names above plus a curly apostrophe (`Hunter’s Aim` gives `hunters-aim`), punctuation (`Foo, Bar!` gives `foo-bar`), leading/trailing symbols and an already-slug input; `toEntry` keeps `system.slug` when present (live shape) and derives it when absent (checkout shape); `buildGroupFixture` on a three-entry fixture returns the `source` text, `counts` and entries exactly as the old inline code did for one group (golden snapshot written from the current code before refactoring, committed in the test).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/audit-archetype-feats-slug.test.mjs`.
+- [x] **Step 3: Implement** the extraction without changing outputs; confirm `node tools/audit-archetype-feats.mjs` output for one group is unchanged apart from the slug fix (Task 2 does the full diff).
+- [x] **Step 4: Run** the file plus `tests/feat-audit-report.test.mjs`, PASS. **Step 5: Commit** `fix(#2700): the audit slug fallback follows pf2e's sluggify`.
 
 ### Task 2: Regenerate the goldens (the one dedicated change)
 
@@ -58,11 +58,11 @@ Task 1's fixtures include a checkout-shaped document (no `system.slug`) and a li
 - Modify (by the tool only): `tests/fixtures/{magus-gunslinger,archetype-mythic,kineticist,caster,ancestry-skill}-feat-audit.json`, `docs/audits/{same}-feat-audit.md`
 - No hand edits; do not touch `docs/audits/monday-night-abominations-feat-audit.md` or `docs/audits/re-running-the-feat-audit.md`.
 
-- [ ] **Step 1:** Run `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs` (all five groups). Then `git diff --stat`: expected roughly 1,100 changed fixture lines and the five reports.
-- [ ] **Step 2: Classify the diff** with a throwaway script in the scratchpad (not committed), comparing the old fixture (`git show HEAD:<path>`) to the new by slug: rows added (expected 24: 21 archetype-mythic, 3 ancestry-skill), rows removed (expected 0), rows whose `outcome`, `actions`, `spendsMythicPoints` or `reason` changed (expected: `cut-the-bonds` unsupported to partial and three `spendsMythicPoints`), rows that differ only in `description` link form (expected the rest). For the description-only rows confirm `descriptionHash` is equal for old and new text (the same hash function the save-override and reviewed-entry code uses; `grep -rn "descriptionHash" tools scripts | head`). Anything outside these expectations stops the task: report to the dispatcher before continuing.
-- [ ] **Step 3: Read the 24 new rows and the changed rows once** (their `outcome` and `reason`). For any that is `override` or `parses*` (a new automatable feat), list it in the PR description for the dispatcher to hand to the reporter; the PR itself changes no behaviour.
-- [ ] **Step 4:** Run `tests/feat-audit-report.test.mjs`, the fixture-reading tests (`grep -ln "feat-audit.json" tests`) and `tests/monday-night-feat-audit.test.mjs` if present, PASS. If a test pins a count that changed, update it only where the count is a regenerated value and say so in the PR.
-- [ ] **Step 5: Commit** `chore(#2700): regenerate the feat audit goldens against pf2e 8.7.2`. The PR description lists the one-time description churn, the 24 new rows and each changed field, classified.
+- [x] **Step 1:** Run `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs` (all five groups). Then `git diff --stat`: expected roughly 1,100 changed fixture lines and the five reports.
+- [x] **Step 2: Classify the diff** with a throwaway script in the scratchpad (not committed), comparing the old fixture (`git show HEAD:<path>`) to the new by slug: rows added (expected 24: 21 archetype-mythic, 3 ancestry-skill), rows removed (expected 0), rows whose `outcome`, `actions`, `spendsMythicPoints` or `reason` changed (expected: `cut-the-bonds` unsupported to partial and three `spendsMythicPoints`), rows that differ only in `description` link form (expected the rest). For the description-only rows confirm `descriptionHash` is equal for old and new text (the same hash function the save-override and reviewed-entry code uses; `grep -rn "descriptionHash" tools scripts | head`). Anything outside these expectations stops the task: report to the dispatcher before continuing.
+- [x] **Step 3: Read the 24 new rows and the changed rows once** (their `outcome` and `reason`). For any that is `override` or `parses*` (a new automatable feat), list it in the PR description for the dispatcher to hand to the reporter; the PR itself changes no behaviour.
+- [x] **Step 4:** Run `tests/feat-audit-report.test.mjs`, the fixture-reading tests (`grep -ln "feat-audit.json" tests`) and `tests/monday-night-feat-audit.test.mjs` if present, PASS. If a test pins a count that changed, update it only where the count is a regenerated value and say so in the PR.
+- [x] **Step 5: Commit** `chore(#2700): regenerate the feat audit goldens against pf2e 8.7.2`. The PR description lists the one-time description churn, the 24 new rows and each changed field, classified.
 
 ### Task 3: The regeneration test
 
@@ -73,14 +73,14 @@ Task 1's fixtures include a checkout-shaped document (no `system.slug`) and a li
 **Interfaces:**
 - The test: `describe.skipIf(data.missing)`; `beforeAll` loads entries once with `loadAuditEntries(packsDir, scratch)` (a temp scratch dir removed in `afterAll`); per group in `GROUPS`, `buildGroupFixture(entries, group)` (with the population filter and sort the tool applies) must `toEqual` the committed JSON; a failure lists the first differing row's `slug` and field. Also asserts `renderAuditReport(out, group)` equals the committed report file.
 
-- [ ] **Step 1: Write the test** and a unit part that proves it bites: take the committed fixture, edit one row's `outcome` in memory, and assert the compare helper reports that row's slug; a deleted row and an added row are reported by slug too.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-audit-goldens-current.test.mjs` alone: PASS after Task 2; with Task 2 reverted (`git stash` is not allowed: use `git checkout HEAD~1 -- tests/fixtures` and restore) it fails naming the seven renamed slugs. Time it and record the seconds on #2700 (spec owner-review point).
-- [ ] **Step 3:** Run the regeneration twice and `git diff --exit-code` the second time (determinism). **Step 4: Commit** `test(#2700): the feat audit goldens are checked against the pinned data`.
+- [x] **Step 1: Write the test** and a unit part that proves it bites: take the committed fixture, edit one row's `outcome` in memory, and assert the compare helper reports that row's slug; a deleted row and an added row are reported by slug too.
+- [x] **Step 2: Run** `npx vitest run tests/feat-audit-goldens-current.test.mjs` alone: PASS after Task 2; with Task 2 reverted (`git stash` is not allowed: use `git checkout HEAD~1 -- tests/fixtures` and restore) it fails naming the seven renamed slugs. Time it and record the seconds on #2700 (spec owner-review point).
+- [x] **Step 3:** Run the regeneration twice and `git diff --exit-code` the second time (determinism). **Step 4: Commit** `test(#2700): the feat audit goldens are checked against the pinned data`.
 
 ### Task 4: Gate and PR
 
-- [ ] **Step 1:** Run `tests/audit-archetype-feats-slug.test.mjs tests/feat-audit-goldens-current.test.mjs tests/feat-audit-report.test.mjs` and the other fixture readers from Task 2 Step 4 through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run ...`; green.
-- [ ] **Step 2:** PR `Refs #2700, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review` then `verification`. Deployment impact: `tools/`, `tests/` and `docs/` only, no restart, no world reload; the merge job versions it as tooling. If #2806 has merged the `docs/audits` files are not among its generated regions; no conflict. The CI `test` job needs the pf2e 8.7.2 data it already fetches.
+- [x] **Step 1:** Run `tests/audit-archetype-feats-slug.test.mjs tests/feat-audit-goldens-current.test.mjs tests/feat-audit-report.test.mjs` and the other fixture readers from Task 2 Step 4 through `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run ...`; green.
+- [x] **Step 2 (skipped: PR left to the dispatcher):** PR `Refs #2700, stays open` (no closing keyword), automerge with explicit `--subject/--body`; ticket to `in review` then `verification`. Deployment impact: `tools/`, `tests/` and `docs/` only, no restart, no world reload; the merge job versions it as tooling. If #2806 has merged the `docs/audits` files are not among its generated regions; no conflict. The CI `test` job needs the pf2e 8.7.2 data it already fetches.
 
 ## Self-review
 

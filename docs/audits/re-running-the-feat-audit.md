@@ -9,3 +9,7 @@ The owner invokes this procedure at a level-up or when a character joins Monday 
 5. Add the new rows, with their ticket numbers, to the published table, update the Result counts, and rerun `npx vitest run tests/monday-night-feat-audit.test.mjs`. The test's expected counts are literals; update them with the table.
 
 Both human-controlled and AI-controlled automation are checked: for a human player the feat must be prompted and rolled, for an AI-controlled player it must be offered as a candidate.
+
+## Regenerating the five feat-audit groups (#2700)
+
+The goldens (`tests/fixtures/*-feat-audit.json` and `docs/audits/*-feat-audit.md`, except the Monday night table) are generated, never hand-edited. Regenerate them from `~/pf2e-data` at tag `pf2e-8.7.2`, the data CI fetches: `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs`. The live compiled packs give the same output (description links are written in one canonical form) and are a cross-check only. `tests/feat-audit-goldens-current.test.mjs` fails on drift and names the row's slug.

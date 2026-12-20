@@ -234,11 +234,30 @@ export function runAudit(entries, group = "archetype-mythic") {
     );
 }
 
-function toEntry(doc, pack) {
+/**
+ * One canonical link form for a description, so the checkout JSON and the live compiled packs audit identically (#2700):
+ * `@UUID[Compendium.pf2e.pack.Item.<id or name>]{Label}` and the label-less `@UUID[...Item.<name>]` both become
+ * `@UUID[Compendium.pf2e.pack.Item]{Label}` (any document type).
+ */
+export function normalizeDescriptionLinks(html) {
+  return String(html ?? "").replace(/@UUID\[([^\]]*)\](?:\{([^}]*)\})?/g, (m, ref, label) => {
+    const segs = ref.split(".");
+    if (segs[0] !== "Compendium" || segs.length < 5) return m; // Compendium.<system>.<pack>.<Type>.<id or name>
+    const name = label ?? segs.slice(4).join(".");
+    return `@UUID[${segs.slice(0, 4).join(".")}]{${name}}`;
+  });
+}
+
+/** pf2e's sluggify for a document without `system.slug` (the checkout's JSON has none): drop apostrophes, then slug. */
+export function auditSlug(name) {
+  return name.replace(/['\u2019]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export function toEntry(doc, pack) {
   const sys = doc.system ?? {};
   return {
     name: doc.name,
-    slug: sys.slug ?? doc.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    slug: sys.slug ?? auditSlug(doc.name),
     pack,
     type: doc.type,
     actionType: sys.actionType?.value ?? null,
@@ -246,7 +265,43 @@ function toEntry(doc, pack) {
     traits: sys.traits?.value ?? [],
     frequency: sys.frequency ?? null,
     selfEffect: sys.selfEffect ?? null,
-    description: sys.description?.value ?? "",
+    description: normalizeDescriptionLinks(sys.description?.value),
+  };
+}
+
+/** Every feat and action document of the pinned data, as audit entries. */
+export async function loadAuditEntries(packsDir, scratchDir) {
+  const entries = [];
+  // The checkout names the packs feats / actions; a live install feats-srd / actionspf2e.
+  // The entries keep the live names (the committed fixtures carry them).
+  for (const [pack, names] of [["feats-srd", ["feats", "feats-srd"]], ["actionspf2e", ["actions", "actionspf2e"]]]) {
+    for (const doc of await readPackDocs(packsDir, names, { scratchDir })) entries.push(toEntry(doc, `pf2e.${pack}`));
+  }
+  return entries;
+}
+
+const ROW_KEY_ORDER = ["name", "slug", "pack", "type", "actionType", "actions", "traits", "frequency", "selfEffect", "description", "outcome", "reason"];
+
+/** A row with its keys in a fixed order (the leading keys, then the rest alphabetically) so a hand-edited row never churns the file. */
+export function stableRow(row) {
+  const rest = Object.keys(row).filter((k) => !ROW_KEY_ORDER.includes(k)).sort();
+  return Object.fromEntries([...ROW_KEY_ORDER, ...rest].filter((k) => k in row).map((k) => [k, row[k]]));
+}
+
+/** One group's fixture, exactly as the tool writes it. */
+export function buildGroupFixture(entries, group) {
+  const population = entries.filter((e) => inPopulation(e, group)).sort((a, b) => a.slug.localeCompare(b.slug));
+  const rows = runAudit(population, group);
+  const counts = {};
+  for (const r of rows) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
+  return {
+    source:
+      group === "archetype-mythic"
+        ? "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)"
+        : `pf2e system compendia (feats, actions): action/free-action feats in the "${group}" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)`,
+    ...(group === "archetype-mythic" ? {} : { group }),
+    counts,
+    entries: rows.map((r) => stableRow({ ...population.find((e) => e.slug === r.slug), ...r })),
   };
 }
 
@@ -255,32 +310,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const packsDir = pf2eDataDirOrExit();
   const scratch = mkdtempSync(join(tmpdir(), "audit-archetype-"));
   try {
-    const entries = [];
-    // The checkout names the packs feats / actions; a live install feats-srd / actionspf2e.
-    // The entries keep the live names (the committed fixtures carry them).
-    for (const [pack, names] of [["feats-srd", ["feats", "feats-srd"]], ["actionspf2e", ["actions", "actionspf2e"]]]) {
-      for (const doc of await readPackDocs(packsDir, names, { scratchDir: scratch })) entries.push(toEntry(doc, `pf2e.${pack}`));
-    }
+    const entries = await loadAuditEntries(packsDir, scratch);
     const only = process.argv[2];
     for (const [group, def] of Object.entries(GROUPS)) {
       if (only && only !== group) continue;
-      const population = entries.filter((e) => inPopulation(e, group)).sort((a, b) => a.slug.localeCompare(b.slug));
-      const rows = runAudit(population, group);
-      const counts = {};
-      for (const r of rows) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
-      const out = {
-        source:
-          group === "archetype-mythic"
-            ? "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)"
-            : `pf2e system compendia (feats, actions): action/free-action feats in the "${group}" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)`,
-        ...(group === "archetype-mythic" ? {} : { group }),
-        counts,
-        entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
-      };
+      const out = buildGroupFixture(entries, group);
       writeFileSync(join(root, "tests/fixtures", def.fixture), JSON.stringify(out, null, 1) + "\n");
       mkdirSync(join(root, "docs/audits"), { recursive: true });
       writeFileSync(join(root, "docs/audits", reportFileFor(group)), renderAuditReport(out, group));
-      console.log(group, counts);
+      console.log(group, out.counts);
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true });

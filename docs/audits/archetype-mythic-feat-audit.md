@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)
 
-Counts: override: 3, partial: 189, unsupported: 389, mythicPointExcluded: 41
+Counts: override: 3, partial: 197, unsupported: 402, mythicPointExcluded: 41
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`
 
@@ -14,7 +14,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Coordinated Charge | coordinated-charge | 2 |  | shape: sequence |
 | Scout's Charge | scouts-charge | 2 |  | shape: sequence |
 
-## partial (189)
+## partial (197)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -39,6 +39,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Commitment to Justice | commitment-to-justice | 1 |  | requirement outside the closed set |
 | Cratering Drop | cratering-drop | 1 |  | requirement outside the closed set |
 | Crusader's Masquerade | crusaders-masquerade | 1 |  | requirement outside the closed set |
+| Cut the Bonds | cut-the-bonds | 1 |  | requirement outside the closed set |
+| Dance of the Eclipse | dance-of-the-eclipse | 1 |  | requirement outside the closed set |
+| Dance of the Galactic Whirl | dance-of-the-galactic-whirl | 1 |  | requirement outside the closed set |
+| Dance of the Wanderers | dance-of-the-wanderers | 1 |  | requirement outside the closed set |
 | Death Rattle | death-rattle | 1 |  | requirement outside the closed set |
 | Death Roll | death-roll | 1 |  | requirement outside the closed set |
 | Discerning Strike | discerning-strike | 1 |  | requirement outside the closed set |
@@ -64,6 +68,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Harrow Casting | harrow-casting | 1 |  | requirement outside the closed set |
 | Hindquarter Kick | hindquarter-kick | 1 |  | requirement outside the closed set |
 | Hot Foot | hot-foot | 1 |  | requirement outside the closed set |
+| Infernal Anguish | infernal-anguish | 1 |  | requirement outside the closed set |
 | Ivy Playhouse Strike | ivy-playhouse-strike | 1 |  | mechanics before the Strike |
 | Know Your Enemy | know-your-enemy | 1 |  | requirement outside the closed set |
 | Lesson of Mutual Gambits | lesson-of-mutual-gambits | 1 |  | requirement outside the closed set |
@@ -126,6 +131,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Wing Shove | wing-shove | 1 |  | requirement outside the closed set |
 | You Can't Hide From Us | you-cant-hide-from-us | 1 |  | requirement outside the closed set |
 | Zealous Inevitability | zealous-inevitability | 1 |  | requirement outside the closed set |
+| Abrasive Drag | abrasive-drag | 2 |  | requirement outside the closed set |
 | Aegis of Arnisant | aegis-of-arnisant | 2 |  | requirement outside the closed set |
 | Aerial Piledriver | aerial-piledriver | 2 |  | requirement outside the closed set |
 | Aether Beam | aether-beam | 2 |  | requirement outside the closed set |
@@ -158,6 +164,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Feast | feast | 2 |  | requirement outside the closed set |
 | Feral Scramble | feral-scramble | 2 |  | requirement outside the closed set |
 | Feral Toss | feral-toss | 2 |  | requirement outside the closed set |
+| Fumigate | fumigate | 2 |  | requirement outside the closed set |
 | Hit and Run | hit-and-run | 2 |  | requirement outside the closed set |
 | Hush | hush | 2 |  | requirement outside the closed set |
 | Induce Imbalance | induce-imbalance | 2 |  | requirement outside the closed set |
@@ -180,6 +187,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Staggering Blow | staggering-blow | 2 |  | requirement outside the closed set |
 | Stand Back, I'm A Doctor! | stand-back-im-a-doctor | 2 |  | requirement outside the closed set |
 | Stunning Surprise | stunning-surprise | 2 |  | requirement outside the closed set |
+| Sunless Slide | sunless-slide | 2 |  | requirement outside the closed set |
 | Surging Smash | surging-smash | 2 |  | requirement outside the closed set |
 | Take in the Catch | take-in-the-catch | 2 |  | requirement outside the closed set |
 | Tear Tendons | tear-tendons | 2 |  | requirement outside the closed set |
@@ -208,7 +216,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Unwind Death | unwind-death | 3 |  | requirement outside the closed set |
 | Whirling Clobber | whirling-clobber | 3 |  | requirement outside the closed set |
 
-## unsupported (389)
+## unsupported (402)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -237,12 +245,14 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Escape Timeline | escape-timeline | free |  | has a trigger |
 | Even the Odds (Eagle Knight) | even-the-odds-eagle-knight | free |  | has a frequency |
 | Fear of God | fear-of-god | free |  | has a trigger |
+| Figure of Dawn's Respite | figure-of-dawns-respite | free |  | has a frequency |
 | Flashing Shield | flashing-shield | free |  | has a trigger |
 | Focused Juggler | focused-juggler | free |  | has a trigger |
 | Fortune's Favor | fortunes-favor | free |  | has a trigger |
 | Frightful Condemnation | frightful-condemnation | free |  | has a trigger |
 | Galvanize Spell | galvanize-spell | free | 1 | has a frequency |
 | Guarded Mind | guarded-mind | free |  | has a trigger |
+| Herald the Hunt | herald-the-hunt | free |  | has a trigger |
 | Imbue Spell | imbue-spell | free |  | has a trigger |
 | Lethal Edge | lethal-edge | free |  | has a trigger |
 | Live Off Borrowed Time | live-off-borrowed-time | free |  | has a trigger |
@@ -271,6 +281,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Spell Network | spell-network | free |  | has a trigger |
 | Spiritual Secret | spiritual-secret | free |  | has a frequency |
 | Spy's Countermeasures | spys-countermeasures | free |  | has a trigger |
+| Submit to Shadow | submit-to-shadow | free |  | has a trigger |
 | Supreme Psychic Center | supreme-psychic-center | free |  | has a trigger |
 | Swift Guardian | swift-guardian | free |  | has a trigger |
 | Tempo Shift | tempo-shift | free |  | has a trigger |
@@ -298,6 +309,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Burning Spell | burning-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Burrowing Shot | burrowing-shot | 1 |  | no 'Choose a target within N feet.' sentence |
 | Cadence Call | cadence-call | 1 |  | has a frequency |
+| Clarify Hellfire | clarify-hellfire | 1 |  | no 'Choose a target within N feet.' sentence |
 | Cleansing Spell | cleansing-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Command Attention | command-attention | 1 |  | no 'Choose a target within N feet.' sentence |
 | Commitment to Protection | commitment-to-protection | 1 |  | no 'Choose a target within N feet.' sentence |
@@ -305,7 +317,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Communal Sustain | communal-sustain | 1 |  | has a frequency |
 | Contagious Spell | contagious-spell | 1 | 1 | no 'Choose a target within N feet.' sentence |
 | Crossbow Terror | crossbow-terror | 1 |  | no plain 'Make a Strike.' sentence |
-| Cut the Bonds | cut-the-bonds | 1 |  | no 'Choose a target within N feet.' sentence |
 | Cut them Down, Burn them Out | cut-them-down-burn-them-out | 1 |  | no plain 'Make a Strike.' sentence |
 | Dashing Pickup | dashing-pickup | 1 |  | no 'Choose a target within N feet.' sentence |
 | Dazzling Bullet | dazzling-bullet | 1 |  | no plain 'Make a Strike.' sentence |
@@ -324,6 +335,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Familiar's Resolve | familiars-resolve | 1 |  | no 'Choose a target within N feet.' sentence |
 | Feeling Your Oats | feeling-your-oats | 1 |  | has a frequency |
 | Feign Innocence | feign-innocence | 1 |  | no 'Choose a target within N feet.' sentence |
+| Figure of the Lunar Embrace | figure-of-the-lunar-embrace | 1 |  | has a Special/other labelled block |
 | Firebrand Braggart Dedication | firebrand-braggart-dedication | 1 |  | no 'Choose a target within N feet.' sentence |
 | Flair Rider Stance | flair-rider-stance | 1 |  | no 'Choose a target within N feet.' sentence |
 | Flickering Twirl | flickering-twirl | 1 |  | no 'Choose a target within N feet.' sentence |
@@ -331,6 +343,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Float Free | float-free | 1 |  | has a frequency |
 | Flower Street Infamy | flower-street-infamy | 1 |  | no 'Choose a target within N feet.' sentence |
 | Focused Fire | focused-fire | 1 |  | no 'Choose a target within N feet.' sentence |
+| Foeseeker Stance | foeseeker-stance | 1 |  | no 'Choose a target within N feet.' sentence |
 | For the Fallen! | for-the-fallen | 1 |  | no plain 'Make a Strike.' sentence |
 | Forceful Shot | forceful-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Frighten Undead | frighten-undead | 1 |  | no 'Choose a target within N feet.' sentence |
@@ -385,6 +398,8 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Now You See Me | now-you-see-me | 1 |  | no 'Choose a target within N feet.' sentence |
 | On My Best Day | on-my-best-day | 1 |  | has a frequency |
 | One-On-One | one-on-one | 1 |  | has a frequency |
+| Otherworldly Prowl | otherworldly-prowl | 1 |  | has a frequency |
+| Painful Spell | painful-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Phase Bullet | phase-bullet | 1 |  | has a frequency |
 | Pouncing Transformation | pouncing-transformation | 1 |  | no 'Choose a target within N feet.' sentence |
 | Practiced Opposition | practiced-opposition | 1 |  | no plain 'Make a Strike.' sentence |
@@ -392,6 +407,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Promise of Pain | promise-of-pain | 1 |  | has a frequency |
 | Protect Ally | protect-ally | 1 |  | no 'Choose a target within N feet.' sentence |
 | Push Back the Dead! | push-back-the-dead | 1 |  | no 'Choose a target within N feet.' sentence |
+| Quick Harvest | quick-harvest | 1 |  | no 'Choose a target within N feet.' sentence |
 | Quick Shot | quick-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Quick Stow (Swordmaster) | quick-stow-swordmaster | 1 |  | no 'Choose a target within N feet.' sentence |
 | Quicken Heartbeat | quicken-heartbeat | 1 |  | has a frequency |
@@ -406,6 +422,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Seneschal Spell | seneschal-spell | 1 |  | has a frequency |
 | Shadow Spell | shadow-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Shift Horde | shift-horde | 1 |  | has a frequency |
+| Silo Crop | silo-crop | 1 |  | no 'Choose a target within N feet.' sentence |
 | Simple Mastery | simple-mastery | 1 |  | has a frequency |
 | Simultaneous Strike | simultaneous-strike | 1 |  | no plain 'Make a Strike.' sentence |
 | Skim Scroll | skim-scroll | 1 |  | no 'Choose a target within N feet.' sentence |
@@ -435,6 +452,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Terrifying Transformation | terrifying-transformation | 1 |  | no 'Choose a target within N feet.' sentence |
 | That Was a Close One, Huh? | that-was-a-close-one-huh | 1 |  | has a frequency |
 | Their Master's Call | their-masters-call | 1 |  | no 'Choose a target within N feet.' sentence |
+| To Battle! | to-battle | 1 |  | no plain 'Make a Strike.' sentence |
 | Ultimatum of Liberation | ultimatum-of-liberation | 1 |  | has a frequency |
 | Unfetter Sight | unfetter-sight | 1 |  | has a frequency |
 | Unnerving Expansion | unnerving-expansion | 1 |  | no 'Choose a target within N feet.' sentence |
@@ -447,8 +465,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Wave the Flag | wave-the-flag | 1 |  | no 'Choose a target within N feet.' sentence |
 | Wheeling Grab | wheeling-grab | 1 |  | no 'Choose a target within N feet.' sentence |
 | Wild Dance | wild-dance | 1 |  | no 'Choose a target within N feet.' sentence |
+| Wild Glance | wild-glance | 1 |  | has a frequency |
 | Wind-Tossed Spell | wind-tossed-spell | 1 |  | no 'Choose a target within N feet.' sentence |
 | Wrapped In Smoke | wrapped-in-smoke | 1 |  | no 'Choose a target within N feet.' sentence |
+| Annul Compulsion | annul-compulsion | 2 |  | no 'Choose a target within N feet.' sentence |
 | Archer's Aim | archers-aim | 2 |  | no plain 'Make a Strike.' sentence |
 | Bat Around | bat-around | 2 |  | no plain 'Make a Strike.' sentence |
 | Black Powder Blaze | black-powder-blaze | 2 |  | has a Special/other labelled block |
@@ -456,11 +476,13 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Breath of Hungry Death | breath-of-hungry-death | 2 |  | has a frequency |
 | Bring Into the Fold | bring-into-the-fold | 2 |  | has a frequency |
 | Burn Identity | burn-identity | 2 |  | has a frequency |
+| Call Hellfire | call-hellfire | 2 |  | no 'Choose a target within N feet.' sentence |
 | Call Worm Spirit | call-worm-spirit | 2 |  | has a frequency |
 | Cast Out | cast-out | 2 |  | no 'Choose a target within N feet.' sentence |
 | Chastise | chastise | 2 |  | no 'Choose a target within N feet.' sentence |
 | Come In From the Wilderness | come-in-from-the-wilderness | 2 |  | has a frequency |
 | Commitment to Equality | commitment-to-equality | 2 |  | no 'Choose a target within N feet.' sentence |
+| Condemn Soul | condemn-soul | 2 |  | no 'Choose a target within N feet.' sentence |
 | Conjure Hell | conjure-hell | 2 |  | has a frequency |
 | Controlled Bullet | controlled-bullet | 2 |  | has a frequency |
 | Crimson Breath | crimson-breath | 2 |  | has a frequency |
@@ -553,7 +575,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs archet
 | Temporal Fury | temporal-fury | 2 | 1 | no plain 'Make a Strike.' sentence |
 | The Tyrant Falls! | the-tyrant-falls | 2 |  | no 'Choose a target within N feet.' sentence |
 | Thunder Clap | thunder-clap | 2 |  | no 'Choose a target within N feet.' sentence |
-| To Battle! | to-battle | 2 |  | no plain 'Make a Strike.' sentence |
 | Transfusion | transfusion | 2 |  | has a Special/other labelled block |
 | Vaulting Gallop | vaulting-gallop | 2 |  | no 'Choose a target within N feet.' sentence |
 | Venipuncture | venipuncture | 2 |  | has a Special/other labelled block |
