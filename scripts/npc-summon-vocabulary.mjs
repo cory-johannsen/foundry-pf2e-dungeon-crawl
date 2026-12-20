@@ -12,6 +12,7 @@
  *  - `dismissSummon`: free action to end the summoner's own live summon.
  */
 
+import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 /** At most this many summon entries go to the reasoning model per turn. */
 export const NPC_SUMMON_VOCABULARY_CAP = 10;
 
@@ -38,7 +39,7 @@ export function buildNpcSummonVocabulary({ npcSummonEntries = [], turnState = nu
     .filter((entry) => entry.type !== "commandMinion" || !entry.minionIds?.every((id) => commanded.has(id)))
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => (TYPE_RANK[a.entry.type] ?? 9) - (TYPE_RANK[b.entry.type] ?? 9) || a.index - b.index)
-    .slice(0, NPC_SUMMON_VOCABULARY_CAP)
+    .slice(0, vocabularyCap(NPC_SUMMON_VOCABULARY_CAP))
     .map(({ entry }) => ({
       ...entry,
       ...(entry.type === "commandMinion"

@@ -1,4 +1,5 @@
 import { isRealPlayScene } from "./scratch-rewards.mjs";
+import { withLiftedVocabularyCaps } from "./vocabulary-caps.mjs";
 
 // #3082: a scene flagged `holdAi` stops AI-controlled turns from deciding by themselves, so a verifier reads
 // `getPendingAgentTurn` and applies a chosen candidate with `applyAgentDecision`. Clearing the flag resumes the held turn
@@ -47,6 +48,61 @@ export async function holdAgentTurn(combat, combatant, { noteAgentPhase, whisper
   noteAgentPhase(combat, combatant.id, HELD_PHASE);
   await noteHeldOnce(combat, { whisper });
   return true;
+}
+
+/** The seven vocabulary lists of a pending turn, in the order the candidates stage reads them. */
+export const VOCABULARY_LISTS = ["maneuverVocabulary", "featVocabulary", "npcAbilityVocabulary", "npcMoveVocabulary", "npcStrikeVocabulary", "npcSelfVocabulary", "npcSummonVocabulary"];
+
+/**
+ * The picks a model would return if it chose every vocabulary entry: one `{ type, slug, targetId }` per (type, slug, targetId),
+ * the grain `vocabularyKeys` and the candidate builders match at (a missing targetId is null, as the model returns it).
+ */
+export function picksForEveryEntry(pending) {
+  const seen = new Set();
+  const picks = [];
+  for (const list of VOCABULARY_LISTS) {
+    for (const v of Array.isArray(pending?.[list]) ? pending[list] : []) {
+      if (!v || typeof v !== "object" || !v.slug) continue;
+      const pick = { type: v.type, slug: v.slug, targetId: v.targetId ?? null };
+      const key = `${pick.type}\u0000${pick.slug}\u0000${pick.targetId ?? ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      picks.push(pick);
+    }
+  }
+  return picks;
+}
+
+/**
+ * #3082: `getPendingAgentTurn` on a held combat. The candidates stage never runs under holdAi, so without this only the basic
+ * candidates exist. Builds the turn with the vocabulary caps lifted and, when the turn has no picks yet or a vocabulary key is
+ * new since the stored `offeredKeys` (the #2332 re-ask rule), stores picks = every entry through `setAgentTurnState` exactly as
+ * the stage does (`maneuverPicks`, `offeredKeys`) and builds the turn again so its candidates show them. Never calls the agent
+ * service or arms a timer. An unheld combat just runs `build()`. Never throws on its own account (a failed store returns the
+ * turn as built).
+ */
+export async function buildHeldPendingTurn(combat, build, { getAgentTurnState, setAgentTurnState, vocabularyKeys }) {
+  if (!aiTurnsHeld(combat)) return build();
+  return withLiftedVocabularyCaps(true, async () => {
+    const pending = await build();
+    if (!pending) return pending;
+    try {
+      const keys = vocabularyKeys(VOCABULARY_LISTS.map((list) => pending[list]));
+      if (!keys.length) return pending;
+      const turnState = getAgentTurnState(combat, pending.combatantId);
+      const unseen = Array.isArray(turnState.offeredKeys) && keys.some((k) => !turnState.offeredKeys.includes(k));
+      if (turnState.maneuverPicks !== null && !unseen) return pending;
+      await setAgentTurnState(combat, pending.combatantId, {
+        ...turnState,
+        maneuverPicks: picksForEveryEntry(pending),
+        offeredKeys: [...new Set([...(turnState.offeredKeys ?? []), ...keys])],
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3082: exposing the held turn's vocabulary failed:`, err?.message);
+      return pending;
+    }
+    return build();
+  });
 }
 
 const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false; // as combat-primitives isActiveGmClient

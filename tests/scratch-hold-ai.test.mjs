@@ -149,14 +149,17 @@ describe("the gates in dungeon-combat.mjs", () => {
   it("\"held\" is a known agent phase", () => expect(AGENT_PHASES.has("held")).toBe(true));
 });
 
-describe("seam: only gate lines and the import are added to dungeon-combat.mjs (#2388)", () => {
-  it("the diff adds exactly the import and the two one-line gates", () => {
+describe("seam: only call-through lines and imports are added to dungeon-combat.mjs (#2388)", () => {
+  it("the #3082 lines are exactly the two imports, the two gates, the held pending-turn call-through and one cap read", () => {
     const s = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
     const lines = s.split("\n").filter((l) => l.includes("#3082"));
     expect(lines).toEqual([
-      'import { aiTurnsHeld, holdAgentTurn } from "./scratch-hold-ai.mjs"; // #3082',
+      'import { aiTurnsHeld, holdAgentTurn, buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082',
+      'import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082',
       "  if (aiTurnsHeld(combat)) return; // #3082",
       "  if (await holdAgentTurn(combat, combatant, { noteAgentPhase, whisper: whisperGmContent })) return; // #3082",
+      "  return entries.slice(0, vocabularyCap(TARGETED_ACTION_VOCABULARY_CAP)); // #3082",
+      '  return buildHeldPendingTurn(combat, () => timer.time("total", () => buildPendingAgentTurn(combat, timer)), { getAgentTurnState, setAgentTurnState, vocabularyKeys }); // #3082 (held: every vocabulary entry is a candidate)',
     ]);
   });
 });
@@ -164,7 +167,7 @@ describe("seam: only gate lines and the import are added to dungeon-combat.mjs (
 describe("lang", () => {
   it("HoldAiNote is the exact GM whisper and the held phase has a label", () => {
     const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-    expect(lang["PF2EDC.Dungeon.HoldAiNote"]).toBe("AI turns are held on this scene (holdAi): read the candidates with getPendingAgentTurn and choose one with applyAgentDecision; clear the holdAi flag to let the AI resume.");
+    expect(lang["PF2EDC.Dungeon.HoldAiNote"]).toBe("AI turns are held on this scene (holdAi): all vocabulary entries exposed (caps lifted); read the candidates with getPendingAgentTurn and choose one with applyAgentDecision; clear the holdAi flag to let the AI resume.");
     expect(lang["PF2EDC.Dungeon.Combat.AgentPhase.held"]).toBeTruthy();
   });
 });

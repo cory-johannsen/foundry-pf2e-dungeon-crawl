@@ -44,7 +44,8 @@ import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
 import { skipScratchRewards } from "./scratch-rewards.mjs"; // #3076
-import { aiTurnsHeld, holdAgentTurn } from "./scratch-hold-ai.mjs"; // #3082
+import { aiTurnsHeld, holdAgentTurn, buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082
+import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
@@ -5670,7 +5671,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       console.warn(`#947: skipping unreadable targeted action ${item?.name ?? item?.id}:`, err.message);
     }
   }
-  return entries.slice(0, TARGETED_ACTION_VOCABULARY_CAP);
+  return entries.slice(0, vocabularyCap(TARGETED_ACTION_VOCABULARY_CAP)); // #3082
 }
 
 /**
@@ -7187,7 +7188,7 @@ export async function playHeuristicTurn(
  */
 export async function getPendingAgentTurn(combat, { timer = NOOP_TIMER } = {}) {
   // #1207: `timer` only measures; the result is identical with or without it.
-  return timer.time("total", () => buildPendingAgentTurn(combat, timer));
+  return buildHeldPendingTurn(combat, () => timer.time("total", () => buildPendingAgentTurn(combat, timer)), { getAgentTurnState, setAgentTurnState, vocabularyKeys }); // #3082 (held: every vocabulary entry is a candidate)
 }
 
 /**

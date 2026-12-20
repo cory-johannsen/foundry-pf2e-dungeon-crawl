@@ -27,6 +27,7 @@ const TAG = `${MODULE_ID} | #2494:`;
 
 // AI tuning, dispatcher-accepted; adjustable: the vocabulary cap (not rules text)
 // so a four-element kineticist does not flood the prompt.
+import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 export const ELEMENTAL_BLAST_VOCABULARY_CAP = 8;
 
 // AI tuning, dispatcher-accepted; adjustable: the damage-type preference order
@@ -124,7 +125,7 @@ export function blastEntries(actor, opponents, turnState, gridDistanceFt, deps =
       }
     }
     const traits = featGatingTraits(item);
-    return rankBlasts(blasts, { actionsRemaining: remaining }).slice(0, ELEMENTAL_BLAST_VOCABULARY_CAP).map((b, i) => ({
+    return rankBlasts(blasts, { actionsRemaining: remaining }).slice(0, vocabularyCap(ELEMENTAL_BLAST_VOCABULARY_CAP)).map((b, i) => ({
       itemId: item.id, slug: `elemental-blast-${b.element}-${b.damageType}-${b.melee ? "melee" : "ranged"}-${b.cost}`, baseSlug: "elemental-blast",
       name: "Elemental Blast", cost: b.cost, targetId: b.targetId, traits, element: b.element, damageType: b.damageType, melee: b.melee,
       rangeFeet: b.rangeFeet, preferred: i === 0,
