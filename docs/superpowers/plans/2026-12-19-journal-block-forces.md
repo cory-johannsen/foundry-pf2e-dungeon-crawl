@@ -84,9 +84,9 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Files:** Modify `scripts/journal-encounter.mjs` (`readEncounterBlock` calls `splitForceSections`/`buildBlockForces`, returns `forces` and appends problems; `blockHasContent` counts extra forces; `blockBuilderArgs` puts `forces` in the prefill), `scripts/encounter-forces-dialog.mjs` (`prefillInitialState` carries `forces`; a pure `prefillExtraForces(prefill)` builds them through `defaultForce`; `buildForcesDialogConfig` starts `forces = [first, ...extra]` with `nextIndex` and shares from `equalShares`), `lang/en.json` (the two auto-force names, any new notice strings). Test: `tests/journal-encounter-forces-wiring.test.mjs`; regression `tests/journal-encounter.test.mjs`, `tests/encounter-forces-dialog*.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus line 5 (the builder's initial forces for the spec example: force 1, "Bandits" hostility `all` with its pins, "Hunters" `allied: true` with Elf Scout; the "from the entry" reasons; a block with no sections yields exactly today's prefill; the HTML path). FAIL.
-- [ ] **Step 2: Implement** (call-through lines only in the existing files). **Step 3: Run:** `npx vitest run tests/journal-encounter-forces-wiring.test.mjs tests/journal-encounter.test.mjs tests/encounter-forces-dialog*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2406 #2407: the builder opens with the block's forces`).
+- [x] **Step 1: Write the failing tests:** Review Focus line 5 (the builder's initial forces for the spec example: force 1, "Bandits" hostility `all` with its pins, "Hunters" `allied: true` with Elf Scout; the "from the entry" reasons; a block with no sections yields exactly today's prefill; the HTML path). FAIL.
+- [x] **Step 2: Implement** (call-through lines only in the existing files). **Step 3: Run:** `npx vitest run tests/journal-encounter-forces-wiring.test.mjs tests/journal-encounter.test.mjs tests/encounter-forces-dialog*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2406 #2407: the builder opens with the block's forces`).
 
 ### Task 4: Wiring, architecture and live check
 

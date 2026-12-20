@@ -564,6 +564,41 @@ export function prefillFirstForce(prefill) {
   return defaultForce(0, { filters: { ...base.filters, traits: initial.traits, excludeTraits: initial.excludeTraits }, pinned: initial.pins });
 }
 
+/**
+ * #2406/#2407: the forces after force 1 from a journal Encounter block's `prefill.forces`
+ * (`[{ name, hostility, allied, filters: { traits, excludeTraits }, pins }]`), through `defaultForce` so every other field is the
+ * builder's default; `allied` is set only when true, as the model stores it. Pure; junk entries are skipped.
+ */
+export function prefillExtraForces(prefill) {
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  const raw = Array.isArray(prefill?.forces) ? prefill.forces : [];
+  const out = [];
+  for (const f of raw) {
+    const name = typeof f?.name === "string" ? f.name.trim() : "";
+    if (!name) continue;
+    const base = defaultForce(out.length + 1);
+    out.push(
+      defaultForce(out.length + 1, {
+        name,
+        hostility: HOSTILITIES.includes(f.hostility) ? f.hostility : "players",
+        filters: { ...base.filters, traits: list(f.filters?.traits), excludeTraits: list(f.filters?.excludeTraits) },
+        pinned: normalizePins(f.pins),
+        ...(f.allied === true ? { allied: true } : {}),
+      }),
+    );
+  }
+  return out;
+}
+
+/** #2406: the builder's initial forces: force 1 as today, then the block's extra forces, with the builder's equal shares. */
+export function prefillForces(prefill) {
+  const first = prefillFirstForce(prefill);
+  const extra = prefillExtraForces(prefill);
+  if (!extra.length) return [first];
+  const shares = equalShares(extra.length + 1);
+  return [first, ...extra].map((f, i) => ({ ...f, share: shares[i] }));
+}
+
 /** #1719: the small "why these values" hint list; empty when there are no reasons. */
 export function prefillReasonsHtml(reasons, { header = "" } = {}) {
   if (!Array.isArray(reasons) || !reasons.length) return "";
@@ -605,8 +640,8 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   const noMap = ENVIRONMENTS.filter((e) => !withMaps.has(e));
   const regions = Array.from(scene?.regions ?? []).map((r) => ({ id: r.id, name: r.name }));
   const initial = prefillInitialState(prefill);
-  let forces = [prefillFirstForce(prefill)];
-  let nextIndex = 1;
+  let forces = prefillForces(prefill);
+  let nextIndex = forces.length;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
   let lootItems = []; // #1562: the GM's dropped loot rows (source doc + quantity), per dialog session
 
