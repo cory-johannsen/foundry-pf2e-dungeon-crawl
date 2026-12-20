@@ -12,6 +12,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { featActionCost, footprintGapSquares, MELEE_REACH_SQUARES } from "./combat-primitives.mjs";
 import { isPositionChange } from "./placement.mjs";
+import { clearArrivals, forgetArrival, movementDestination, recordArrival, withArrivals } from "./token-destination.mjs";
 import { areHostile } from "./force-hostility.mjs";
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 
@@ -352,6 +353,10 @@ export async function executeDevotedGuardian(combat, combatant, candidate, deps 
 
 // --- keeping it in step (#2586 Task 3) -------------------------------------------------------------------------------------------------
 
+/** Forgets every pending destination (tests): re-exported from token-destination.mjs under the ward's old name. */
+export const clearWardArrivals = clearArrivals;
+export { movementDestination };
+
 const tokensOf = (scene) => Array.from(scene?.tokens ?? []);
 const sameActor = (a, b) => !!a && !!b && (a === b || (a.id != null && a.id === b.id));
 
@@ -395,7 +400,7 @@ export async function recheckWards(scene, deps = {}) {
     const effects = wardEffectsOf(scene, null, worldActors);
     if (!effects.length) return;
     const ctx = {
-      scene, tokens: tokensOf(scene),
+      scene, tokens: withArrivals(tokensOf(scene), deps.arrivals),
       combats: (deps.combats ?? defaultCombatsOn)(scene).filter((c) => c?.id !== deps.excludeCombatId),
       goneCombatantIds: deps.goneCombatantIds ?? [],
       getActor: deps.getActor ?? ((id) => globalThis.game?.actors?.get?.(id) ?? null),
@@ -445,6 +450,7 @@ export async function onWardTokenUpdated(tokenDoc, changes, deps = {}) {
   const d = hookDeps(deps);
   try {
     if (!d.isGm() || !changes || !movedOrResized(changes)) return;
+    recordArrival(tokenDoc?.id, movementDestination(changes));
     if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
   } catch (err) {
     console.error(`${TAG} the Devoted Guardian token hook failed:`, err?.message ?? err);
@@ -455,6 +461,7 @@ export async function onWardTokenDeleted(tokenDoc, deps = {}) {
   const d = hookDeps(deps);
   try {
     if (!d.isGm()) return;
+    forgetArrival(tokenDoc?.id);
     if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
   } catch (err) {
     console.error(`${TAG} the Devoted Guardian token-deleted hook failed:`, err?.message ?? err);
