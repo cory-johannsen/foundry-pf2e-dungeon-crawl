@@ -155,6 +155,7 @@ const GROUPS = [
         "scripts/npc-swallow.mjs",
         "scripts/npc-fire-abilities.mjs",
         "scripts/npc-corpse-table.mjs",
+        "scripts/npc-corpse-heal-effect.mjs", // #3041
         "scripts/surgical-wound.mjs",
         "scripts/npc-strike-shapes.mjs",
         "scripts/npc-spell-riders.mjs",
@@ -193,6 +194,8 @@ const GROUPS = [
         "scripts/until-healed.mjs", // #2367
         "scripts/npc-gnaw.mjs", // #2730
         "scripts/npc-gnaw-apply.mjs", // #2730
+        "scripts/npc-held-heal.mjs", // #3041
+        "scripts/npc-held-heal-apply.mjs", // #3041
         "scripts/hp-tier-effect.mjs", // #2730
         "scripts/attach-record.mjs", // #2738
         "scripts/npc-attach.mjs", // #2738

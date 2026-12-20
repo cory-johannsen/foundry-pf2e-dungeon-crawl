@@ -1,6 +1,6 @@
 {
-  "offeredCount": 220,
-  "notOfferedCount": 491,
+  "offeredCount": 224,
+  "notOfferedCount": 487,
   "familyCounts": {
     "allyEffectArea": 20,
     "allyEffectSingle": 21,
@@ -10,6 +10,7 @@
     "corpseClaim": 1,
     "corpseCollect": 1,
     "corpseExtractBones": 1,
+    "corpseHealEffect": 1,
     "corpseSelfEffect": 2,
     "corpseTempHp": 1,
     "dyingFeed": 1,
@@ -17,15 +18,15 @@
     "ownState": 11,
     "rage": 30,
     "selfEffectAction": 26,
-    "selfHeal": 63,
+    "selfHeal": 66,
     "timedSelfState": 24
   },
   "shapeCounts": {
     "conditionalRider": 16,
-    "handledElsewhere": 214,
+    "handledElsewhere": 215,
     "multiStep": 1,
     "notSelfBuff": 94,
-    "requirementPredicate": 44,
+    "requirementPredicate": 39,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -66,13 +67,6 @@
         "ticket": 1675
       },
       {
-        "ability": "Consume Flesh",
-        "creatureCount": 5,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
-      },
-      {
         "ability": "Filth Wave",
         "creatureCount": 5,
         "shape": "notSelfBuff",
@@ -101,8 +95,8 @@
         "ability": "Drain Thoughts",
         "creatureCount": 4,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1684
+        "blockedBy": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+        "neverOffered": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out"
       },
       {
         "ability": "Feast",
@@ -160,8 +154,8 @@
         "ability": "Drain Qi",
         "creatureCount": 3,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1684
+        "blockedBy": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)",
+        "neverOffered": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)"
       },
       {
         "ability": "Feed",
@@ -474,8 +468,8 @@
         "ability": "Absorb Memories",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
+        "blockedBy": "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses",
+        "neverOffered": "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses"
       },
       {
         "ability": "Absorb Sin",
@@ -856,6 +850,13 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
+      },
+      {
+        "ability": "Consume Flesh",
+        "creatureCount": 1,
+        "shape": "requirementPredicate",
+        "blockedBy": "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount",
+        "neverOffered": "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount"
       },
       {
         "ability": "Consume Masterpiece",
@@ -1312,8 +1313,8 @@
         "ability": "Hunter's Onslaught",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1760
+        "blockedBy": "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)",
+        "neverOffered": "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)"
       },
       {
         "ability": "Hurtful Critique",
@@ -1546,8 +1547,8 @@
         "ability": "One for All",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1758
+        "blockedBy": "an adjacent-ally bonus that stacks across creatures to +2, judged as creatures move; the module has no adjacency aura with stacking",
+        "neverOffered": "an adjacent-ally bonus that stacks across creatures to +2, judged as creatures move; the module has no adjacency aura with stacking"
       },
       {
         "ability": "Overdrive Engine",
@@ -1755,8 +1756,8 @@
         "ability": "Restore My Masterpiece",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1759
+        "blockedBy": "the target is an \"aberration or creature they modified using fleshwarping\" and no actor data names the modified creatures (an aberration-only filter would be incomplete), and a healer's toolkit must be held (#1759)",
+        "neverOffered": "the target is an \"aberration or creature they modified using fleshwarping\" and no actor data names the modified creatures (an aberration-only filter would be incomplete), and a healer's toolkit must be held (#1759)"
       },
       {
         "ability": "Revealing Hypothesis",
@@ -2071,8 +2072,8 @@
       {
         "ability": "There, There",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -2232,7 +2233,9 @@
     "unmodeledTarget": 1590
   },
   "abilityTickets": {
-    "Absorb Memories": 1685,
+    "Absorb Memories": {
+      "neverOffered": "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses"
+    },
     "Absorb Sin": {
       "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
     },
@@ -2293,7 +2296,9 @@
     "Consume Confusion": {
       "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
     },
-    "Consume Flesh": 1685,
+    "Consume Flesh": {
+      "neverOffered": "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount"
+    },
     "Consume Sacrifice": {
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
     },
@@ -2310,8 +2315,12 @@
     "Don Mask": 1748,
     "Drain Blood": 1684,
     "Drain Light": 1744,
-    "Drain Qi": 1684,
-    "Drain Thoughts": 1684,
+    "Drain Qi": {
+      "neverOffered": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)"
+    },
+    "Drain Thoughts": {
+      "neverOffered": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out"
+    },
     "Drink Blood": 1684,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
@@ -2344,7 +2353,9 @@
     "Hunt Prey": 1760,
     "Hunt Will": 1760,
     "Hunted Fear": 1761,
-    "Hunter's Onslaught": 1760,
+    "Hunter's Onslaught": {
+      "neverOffered": "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)"
+    },
     "Hypnotic Stare": 1761,
     "I Am the Law!": 1759,
     "Icy Protection": 2149,
@@ -2374,7 +2385,9 @@
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
     },
-    "One for All": 1758,
+    "One for All": {
+      "neverOffered": "an adjacent-ally bonus that stacks across creatures to +2, judged as creatures move; the module has no adjacency aura with stacking"
+    },
     "Overdrive Engine": {
       "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
     },
@@ -2412,7 +2425,9 @@
     "Restore Final Herald": {
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
     },
-    "Restore My Masterpiece": 1759,
+    "Restore My Masterpiece": {
+      "neverOffered": "the target is an \"aberration or creature they modified using fleshwarping\" and no actor data names the modified creatures (an aberration-only filter would be incomplete), and a healer's toolkit must be held (#1759)"
+    },
     "Revealing Hypothesis": {
       "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
     },
@@ -2509,7 +2524,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "offers an alternative: a specially prepared lump of decaying flesh (a second flesh source the module has no item for) with a different amount",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Corpselight",
@@ -3088,8 +3104,11 @@
       "ability": "There, There",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Crooked Coffin Brewer",
@@ -3172,7 +3191,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Pesgahi the Poisoner",
@@ -3239,7 +3259,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Yulthruk",
@@ -3250,10 +3271,8 @@
     {
       "creature": "Yurgak",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "corpseHealEffect",
+      "summary": "heals itself 7d6 HP"
     },
     {
       "creature": "Zombie Horse",
@@ -3327,7 +3346,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Mummy Prophet Of Set",
@@ -3349,7 +3369,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Raw Nerve",
@@ -3377,7 +3398,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Vetalarana Manipulator",
@@ -3385,7 +3407,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the user also \"views one of the victim's memories\" (and may alter it as Rewrite Memory), a benefit the module cannot give, so the completeness rule leaves the whole text out",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Commander Arsiella Dei",
@@ -3760,7 +3783,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "Zinogyvaz \"may inject the victim with vampire drider venom\" and data/npc-afflictions.json holds no such entry; the rest is the modeled drink shape, but the venom is a benefit the module cannot give",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Canopy Elder",
@@ -5169,7 +5193,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the corpse must be \"a creature that retains flesh on its bones\", which no corpse record identifies (offering it on any corpse would over-offer), and it also grants an Occultism check to learn a memory the GM chooses",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Lifeleecher Brawler",
@@ -5654,10 +5679,8 @@
     {
       "creature": "Skaveling",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 3d6 HP"
     },
     {
       "creature": "Skeleton Infantry",
@@ -6201,7 +6224,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the target is an \"aberration or creature they modified using fleshwarping\" and no actor data names the modified creatures (an aberration-only filter would be incomplete), and a healer's toolkit must be held (#1759)",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Globetrotting Scholar",
@@ -6327,7 +6351,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "\"favored game\" names no readable predicate, the allies' half bonus has no mechanism, and the Fascinated condition and 10 temporary HP for the length of the onslaught are not run by the marked-target family (#1590)",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Musketeer",
@@ -6335,7 +6360,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "an adjacent-ally bonus that stacks across creatures to +2, judged as creatures move; the module has no adjacency aura with stacking",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Orc Skullcrushers",
@@ -7619,10 +7645,8 @@
     {
       "creature": "Ghast Cultist",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 5d6 HP"
     },
     {
       "creature": "Giant Longlegs",
@@ -7641,10 +7665,8 @@
     {
       "creature": "Kanker",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 7d6 HP"
     },
     {
       "creature": "Kanker",
@@ -8024,7 +8046,8 @@
       "family": null,
       "summary": null,
       "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "blockedBy": "the victim \"can spend 1 Focus Point\" to avoid the drain if it can cast ki spells, and no spell in the pf2e packs carries a qi or ki trait, so the module cannot tell who can (checked and decided in #1684)",
+      "correctlyNeverOffered": true
     },
     {
       "creature": "Mogaran",

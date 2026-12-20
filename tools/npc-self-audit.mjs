@@ -9,7 +9,7 @@ import { parseSaveAbility } from "../scripts/npc-ability-parse.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
-import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
+import { matchProseEntry, descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
 import { matchNearbyEntry } from "../scripts/npc-nearby-creature.mjs";
@@ -33,6 +33,7 @@ import { soulEntryFor } from "../scripts/consume-soul.mjs"; // #2832
 import { ongoingEntryFor } from "../scripts/npc-ongoing-effects.mjs"; // #2381
 import { endedByEntryFor } from "../scripts/npc-ended-by.mjs"; // #2382
 import { areaDegreeEntryFor } from "../scripts/npc-area-degree.mjs"; // #2846
+import { NEVER_OFFERED_REQUIREMENT_ABILITIES, LEFT_OUT_CORPSE_ABILITIES, neverOfferedRecord } from "../scripts/npc-corpse-table.mjs"; // #3041
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -168,8 +169,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // docs/superpowers/specs/2026-12-04-requirement-predicate-screen-design.md).
   // #1684: Drink Blood keeps its ticket for the left-out texts (Zinogyvaz, Lenore Toriasti, Blood-Awakened Tree; #2847: Vikandian is modeled).
   "Drink Blood": 1684,
-  "Drain Thoughts": 1684,
-  "Drain Qi": 1684,
   "Suck Innards": 1684,
   "Drain Blood": 1684,
   "Blood Drain": 1684,
@@ -178,15 +177,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Crush Chitin": 1684,
   "There, There": 1684,
   "Mortal Reflection": 1684,
-  "Consume Flesh": 1685,
   "Consume Organ": 1685,
-  "Absorb Memories": 1685,
   "Consume Living Metal": 1685,
   "Extract Bones": 1685,
   "Soul Feeding": 1685,
-  "One for All": 1758, // #1686: an adjacent-ally aura (pointer on #1590, owned by the area-ally ticket)
-  "Restore My Masterpiece": 1759, // #1686: heals one chosen ally (pointer on #1759)
-  "Hunter's Onslaught": 1760,
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
   // An array lists every owning ticket, ascending (an ability in two groups).
@@ -261,6 +255,11 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   ...Object.fromEntries(
     Object.values(UNMODELED_TARGET_GROUPS).flatMap((g) => g.abilities.map((a) => [a, g.owner])),
   ),
+  // #3041: the requirement-predicate abilities reviewed and correctly never offered (scripts/npc-corpse-table.mjs). Drink Blood stays with
+  // #1684 above: 25 of its rows are modeled (the drain table), so only Zinogyvaz's row carries the mark. Consume Flesh's only unoffered row is
+  // Canker Cultist's; the other texts (the four of #3041 included) are modeled.
+  ...Object.fromEntries(NEVER_OFFERED_REQUIREMENT_ABILITIES.filter((x) => x.ability !== "Drink Blood").map((x) => [x.ability, Object.freeze({ neverOffered: x.reason })])),
+  "Consume Flesh": Object.freeze({ neverOffered: LEFT_OUT_CORPSE_ABILITIES.find((x) => x.actor === "Canker Cultist").reason }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
@@ -509,6 +508,9 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
   const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable, wordTable, areaDegreeTable, soulTable, ongoingTable, endedByTable);
+  // #3041: a row whose text is the reviewed never-offered one says why instead of the generic blocker (a changed text drops the mark).
+  const never = shape === "requirementPredicate" ? neverOfferedRecord(entry.actor, entry.name, descriptionHash(entry.item?.system?.description?.value)) : null;
+  if (never) return { ...base, family: null, summary: null, shape, blockedBy: never.reason, correctlyNeverOffered: true };
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 
