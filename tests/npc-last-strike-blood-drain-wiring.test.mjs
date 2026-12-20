@@ -29,8 +29,9 @@ beforeEach(() => {
   globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = Number(this.f) || 1; return this; } async toMessage() {} };
   globalThis.CONFIG.Dice.rolls = [class DamageRoll {
     constructor(formula, mult = 1) { this.formula = formula; this.mult = mult; }
-    async evaluate() { this.total = total; return this; }
-    async alter(m) { const r = new DamageRoll(this.formula, m); r.total = Math.floor(this.total * m); return r; }
+    // LIVE shape (#2368, pf2e 8.7.2 DamageInstance#total): a bleed instance is persistent, so the roll's total is 0 (its dice are rolled but hidden).
+    async evaluate() { const bleed = /\[bleed\]/.test(this.formula); this.total = bleed ? 0 : total; this.dice = bleed ? [{ results: [{ result: 3, hidden: true }, { result: 4, hidden: true }] }] : []; return this; }
+    async alter(m) { const r = new DamageRoll(this.formula, m); r.total = Math.floor(this.total * m); r.dice = this.dice; return r; }
     async toMessage() {}
   }];
   hooks = {};
@@ -277,12 +278,12 @@ describe("a target with blood (Giant Bloodseeker) = not immune to bleed", () => 
 describe("Void Zombie Blood Drain through the real executor", () => {
   it("2d4 bleed, Drained 1 until healed; healing ends it, temp HP does not; nothing else changes", async () => {
     const item = realItem(ADVENTURER);
-    const v = pc("v1", { hp: 40, max: 60 });
+    const v = pc("v1", { hp: 40, max: 60, persistentBleed: true });
     const w = world(item, { npcActor: { hp: 20, max: 50, temp: 0 }, victims: [v], last: strikeAction("feeding-tendril", "v1") });
     const r = await run(w, item);
     expect(r).toMatchObject({ performed: true, attacks: 0 });
     expect(v.actor.saves.fortitude.roll).not.toHaveBeenCalled();
-    expect(hp(v.actor).value).toBe(30); // 10 damage
+    expect(hp(v.actor).value).toBe(40); // the bleed is persistent: no HP now (live), the condition is on the target
     expect(hp(w.actor).temp).toBe(0);
     expect(hp(w.actor).value).toBe(20);
     expect(flagged(v.actor)).toHaveLength(1);
