@@ -66,14 +66,17 @@ export function findEncounterBlock(lines) {
   return block;
 }
 
-/** Raw strings by key (repeated list keys are joined), and the unknown keys as written. */
-export function parseEncounterBlock(blockLines) {
+/**
+ * Raw strings by key (repeated list keys are joined), and the unknown keys as written. `keys` is the key table (#2406: a
+ * `Force:` section passes its own); the default is the top block's and is unchanged.
+ */
+export function parseEncounterBlock(blockLines, keys = KEYS) {
   const fields = {};
   const unknownKeys = [];
   for (const line of Array.isArray(blockLines) ? blockLines : []) {
     const m = KEY_LINE.exec(line);
     if (!m) continue;
-    const field = KEYS[m[1].toLowerCase().replace(/\s+/g, " ")];
+    const field = keys[m[1].toLowerCase().replace(/\s+/g, " ")];
     if (!field) {
       unknownKeys.push(m[1]);
       continue;

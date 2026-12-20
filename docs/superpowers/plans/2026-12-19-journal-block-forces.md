@@ -64,10 +64,10 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Interfaces:** `splitForceSections(blockLines) -> { top: string[], sections: [{ name, lines: string[] }] }`; `parseSectionBlock(lines) -> { fields: { traits?, exclude?, creatures?, hostility?, allied? }, ignoredKeys: string[], unknownKeys: string[] }`; `parseTaggedCreatures(text) -> [{ name, count, tag: "ally" | "hostile" | null }]`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live entry's `htmlToLines` output for a block with two sections (real entry or a scratch one via the ops-verifier) and the builder's force limit if any (`grep` for a cap and the Add Force handler ~872); paste on #2406.
-- [ ] **Step 2: Write the failing tests** (HTML-derived lines beside plain text): the flat block unchanged (every existing `journal-encounter-block` test passes unmodified); `splitForceSections` on the spec example; case-insensitive keys; encounter-wide keys in a section land in `ignoredKeys`; tags with and without counts (`Elf Scout (ally)`, `Ruffian x3 (hostile)`, `2x Orc (Ally)`). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces.test.mjs tests/journal-encounter-block.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2406 #2407: parse Force sections and creature tags`).
+- [x] **Step 1 (live gate, read-only):** print a live entry's `htmlToLines` output for a block with two sections (real entry or a scratch one via the ops-verifier) and the builder's force limit if any (`grep` for a cap and the Add Force handler ~872); paste on #2406.
+- [x] **Step 2: Write the failing tests** (HTML-derived lines beside plain text): the flat block unchanged (every existing `journal-encounter-block` test passes unmodified); `splitForceSections` on the spec example; case-insensitive keys; encounter-wide keys in a section land in `ignoredKeys`; tags with and without counts (`Elf Scout (ally)`, `Ruffian x3 (hostile)`, `2x Orc (Ally)`). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces.test.mjs tests/journal-encounter-block.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2406 #2407: parse Force sections and creature tags`).
 
 ### Task 2: Forces, auto forces and validation
 
@@ -75,7 +75,7 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Interfaces:** `forces` is the extra forces list `[{ name, hostility, allied, filters: { traits, excludeTraits }, pins }]` after force 1; force 1's own creatures and tags are returned as `{ first: { pins }, ... }` so a differing tag on force 1 still moves its creature to "Allies". `problems` are the strings for the existing combined notice.
 
-- [ ] **Step 1 (live gate, read-only):** read how `blockToSuggestion` validates a section's Traits/Exclude (reuse it, per section, for known traits) and whether the builder has a force limit; paste on #2406.
+- [x] **Step 1 (live gate, read-only):** read how `blockToSuggestion` validates a section's Traits/Exclude (reuse it, per section, for known traits) and whether the builder has a force limit; paste on #2406.
 - [ ] **Step 2: Write the failing tests:** Review Focus lines 3 and 4 (shared auto force once across two sections; matching tags stay; Hostility and Allied values validated; unknown creature, duplicate force name, empty section, per-force pin cap, force cap if it exists: each a notice and a drop; pinned counts per force). FAIL.
 - [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces-build.test.mjs tests/journal-encounter-forces.test.mjs tests/encounter-pins*.test.mjs`. PASS.
 - [ ] **Step 5: Commit** (`#2406 #2407: build the block's forces and auto forces`).
