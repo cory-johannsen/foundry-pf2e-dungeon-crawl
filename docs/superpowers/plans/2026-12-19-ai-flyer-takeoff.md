@@ -59,9 +59,9 @@ Type branches: grounded versus airborne; fly Speed versus none; dive entry versu
 
 **Files:** Modify `scripts/dungeon-combat.mjs` (**one call-through** in the `stride` branch ~16172: `posture === "takeoff"` runs `takeOff(combatant)`), `scripts/flyer-takeoff.mjs` (`takeOff(combatant, deps) -> Promise<{ performed, text }>`; deps default to `setMoverElevation`), `scripts/agent-action-display.mjs` only if the card text needs a case. Test: `tests/flyer-takeoff-execution.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (elevation 10 written once, same square, one action; already airborne writes nothing and spends nothing; after take-off the dive candidate is offered and `divePlanProblem` sees start elevation 10; a failed token write reports and spends no action). FAIL.
-- [ ] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/flyer-takeoff-execution.test.mjs tests/npc-powerful-dive*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2917: execute the take-off`).
+- [x] **Step 1: Write the failing tests:** Review Focus lines 2 and 3 (elevation 10 written once, same square, one action; already airborne writes nothing and spends nothing; after take-off the dive candidate is offered and `divePlanProblem` sees start elevation 10; a failed token write reports and spends no action). FAIL.
+- [x] **Step 2: Implement.** **Step 3: Run:** `npx vitest run tests/flyer-takeoff-execution.test.mjs tests/npc-powerful-dive*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2917: execute the take-off`).
 
 ### Task 3: Wiring, architecture and live check
 
