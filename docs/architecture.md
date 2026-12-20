@@ -4157,6 +4157,10 @@ time.
 
 #1613 adds a fourth, of the same kind: `npc-ability-parse.mjs` -> `npc-ability-overrides.mjs` -> `npc-save-overrides-table.mjs` -> `npc-prose-table.mjs` -> `npc-self-parse.mjs` -> `npc-ability-parse.mjs` (the table hashes item text with `npc-prose-table.mjs`'s `descriptionHash`). It is safe for the same reason; the one module-evaluation use that broke it, `npc-self-parse.mjs`'s `new Set(KNOWN_CONDITION_SLUGS)`, is now built on first use, and every module in the cycle loads first without error.
 
+## Known console warnings
+
+- **"V1 Application framework is deprecated"** on a human check dialog is pf2e 8.7.2's own: `CheckModifiersDialog` is a `foundry.appv1.api.Application` opened by `Check.roll`, so it appears whenever a roll is not skipped (Shift skips the dialog). This module is the #1034 pass-through frame (`check-roll-intercept.mjs`) and adds no V1 class; `tests/no-v1-application.test.mjs` fails if any file under `scripts/` ever extends or constructs `Application`, `FormApplication` or `Dialog` or touches `foundry.appv1` (#2350). Foundry removes V1 support in version 16, when pf2e must have moved its dialog; nothing here is suppressed or patched.
+
 ## Keeping this current
 
 Run the `update-architecture-docs` skill (`.claude/skills/update-architecture-docs/`)
