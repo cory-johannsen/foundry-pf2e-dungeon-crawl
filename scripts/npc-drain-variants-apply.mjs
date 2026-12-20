@@ -157,6 +157,8 @@ async function strangleroot({ combatant, item, entry, target }, deps) {
     else notes.push(`${victim}: ${cap(conditionSlug)} ${value} could not be applied; add it by hand.`);
   }
 
+  // Reading: dice sum (#3232). "Regains HP equal to the bleed damage dealt" uses the rolled bleed amount (`dealt`, from persistentDamageTaken for a
+  // persistent bleed, whose live roll total is 0), not the HP actually lost (0 now, ticks later); the owner may overturn it.
   // Heals only on a first drain: "doesn't gain Hit Points from draining a creature that's already drained".
   let healed = null;
   if (step.kind === "first") {
