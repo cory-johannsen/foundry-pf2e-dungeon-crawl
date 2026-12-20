@@ -38,6 +38,7 @@
         "endsWhenDeafened": { "const": true },
         "note": { "type": "string", "minLength": 1 },
         "durationRounds": { "type": "string", "pattern": "^[1-9][0-9]?d[1-9][0-9]?$" },
+        "expiry": { "const": "turn-end" },
         "forcedStrike": { "const": true },
         "badge": { "type": "integer", "minimum": 1 },
         "includeSelf": { "type": "boolean" },

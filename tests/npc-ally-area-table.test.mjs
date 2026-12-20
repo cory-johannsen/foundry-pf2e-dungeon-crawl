@@ -27,16 +27,16 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 21 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(21); // #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
+  it("holds the 23 built texts, the 3 same-name items that are other abilities and the 4 texts without an entry", () => {
+    expect(slice.entries).toHaveLength(23); // #3044: + No Quarter! (Naiad Commander) and Reminder of Doom; #3142: + Call Dancers; #2835: + the two Stoke the Fervent texts; #1946: + Stay in the Fight! and the three Prepare Fangs texts
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Prepare Fangs": 3, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call Dancers": 1, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "No Quarter!": 1, "Prepare Fangs": 3, "Reminder of Doom": 1, "Scraping Clamor": 1, "Stay in the Fight!": 1, "Stoke the Fervent": 3 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
     for (const f of slice.leftOut) left[f.name] = (left[f.name] ?? 0) + 1;
-    expect(left).toEqual({ "Call to Action": 1, "No Quarter!": 3, "Recount Epic": 1, "Reminder of Doom": 1 });
+    expect(left).toEqual({ "Call to Action": 1, "No Quarter!": 2, "Recount Epic": 1 }); // #3044: the two other No Quarter! texts (Ship Captain / Kitari Lambossa, Captain Fraez) stay with the regex parser
     for (const f of [...slice.entries, ...slice.unaffected, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
 });
@@ -103,6 +103,8 @@ describe("radius, subject and filters equal the item's own text", () => {
     "0cb5e6addc24ed": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Oppressor, +4
     "0a1c3f8f11d632": { name: "Prepare Fangs", feet: 30, self: true, filters: [], effect: "HF2kOaqrjCkaZnK9", cost: 2 }, // #1946: Aspis Usurper, +2
     "1671f2e6bcf89d": { name: "Stoke the Fervent", feet: "scene", self: true, filters: [{ type: "notDeafened" }], effect: "J6EwMsXtXg30eaiB", cost: 2 }, // #2835
+    "17d4edc20cf0d2": { name: "No Quarter!", feet: 20, self: false, filters: [{ type: "levelAtMost", value: "self" }, { type: "hears", understand: true }], effect: "TjRZbd52qWPjTbNT", cost: 1 }, // #3044: expiry turn-end
+    "1f22575e032650": { name: "Reminder of Doom", feet: 60, self: true, filters: [{ type: "hears", understand: true }], effect: "IrXb05caCTkP792e", cost: 1 }, // #3044: expiry turn-end
     "0141a581c5d7db": { name: "Call Dancers", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Dancing Night Parade", "vf59nmtYaF0se9Ui"] }, { type: "notDeafened" }], effect: undefined, cost: 2 }, // #3142
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
@@ -133,6 +135,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     named["02adefba5a59a3"] = /wielded by the enforcer and allies within 30 feet/; // #1946
     named["0cb5e6addc24ed"] = /wielded by the oppressor and allies within 30 feet/; // #1946
     named["0a1c3f8f11d632"] = /wielded by the usurper and allies within 30 feet/; // #1946
+    named["1f22575e032650"] = /The mystic and their allies within 60 feet/; // #3044: the mystic is named
     named["1671f2e6bcf89d"] = /sending itself and its allies/; // #2835: only the opening sentence names the user (see the entry's OWNER REVIEW 1)
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
@@ -154,7 +157,7 @@ describe("radius, subject and filters equal the item's own text", () => {
         continue;
       }
       if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);
-      else expect(t, e.key).toMatch(/\b(?:All allies|Good allies|all allied animals|All vescavor swarms)\b/);
+      else expect(t, e.key).toMatch(/\b(?:All allies|All allied creatures|Good allies|all allied animals|All vescavor swarms)\b/);
       expect(e.includeSelf, e.key).toBe(Boolean(named[e.descriptionHash]));
     }
   });
@@ -286,27 +289,41 @@ describe("the real traits the filters read (8.7.2)", () => {
 });
 
 describe("the left-out texts", () => {
-  const names = ["No Quarter!", "Reminder of Doom", "Call to Action", "Recount Epic"];
+  const names = ["Call to Action", "Recount Epic", "Song of the Skies", "Living Shields"]; // #3044: No Quarter! and Reminder of Doom are table entries (expiry turn-end); Song of the Skies and Living Shields are added
   const noSlice = ["Cleansing Earth", "Body Shield"]; // #1946: recorded as left out with a reason; no text in the slice (#3142: Body Shield's real item is in slice.neverOffered)
   it("are listed with a reason naming the missing part and never have an entry", () => {
     expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names, ...noSlice].sort());
     for (const n of noSlice) expect(entries.some((e) => e.name === n), n).toBe(false);
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(40);
+    // slice.leftOut: the two texts of the left-out names plus the two other No Quarter! texts (no entry; the regex parser keeps them)
     for (const f of slice.leftOut) {
-      expect(names).toContain(f.name);
-      expect(entries.some((e) => e.name === f.name), f.name).toBe(false);
+      expect([...names, "No Quarter!"]).toContain(f.name);
+      expect(entries.some((e) => e.name === f.name && e.descriptionHash === f.descriptionHash), f.name).toBe(false);
       expect(allyAreaEntryFor(f.item, entries), f.name).toBeNull();
     }
-    expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(names));
+    expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(["Call to Action", "Recount Epic", "No Quarter!"]));
+    for (const n of ["Song of the Skies", "Living Shields"]) {
+      const f = slice.neverOffered.find((x) => x.name === n);
+      expect(entries.some((e) => e.name === n), n).toBe(false);
+      expect(allyAreaEntryFor(f.item, entries), n).toBeNull();
+    }
   });
-  it("No Quarter! and Reminder of Doom: the text ends the bonus at the END of the next turn, their effects at the START", () => {
+  it("No Quarter! and Reminder of Doom: the text ends the bonus at the END of the next turn, their effects at the START, so the entries carry expiry turn-end (#3044)", () => {
     const effectIds = { "No Quarter!": "TjRZbd52qWPjTbNT", "Reminder of Doom": "IrXb05caCTkP792e" };
     for (const [name, id] of Object.entries(effectIds)) {
-      for (const f of slice.leftOut.filter((x) => x.name === name)) expect(plain(f), name).toMatch(/until the end of (?:the )?[a-z -]+'s next turn/);
+      for (const f of slice.entries.filter((x) => x.name === name)) expect(plain(f), name).toMatch(/until the end of (?:the )?[a-z -]+'s next turn/);
       expect(slice.effects[id].duration, name).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-start" });
+      expect(entries.find((e) => e.name === name).expiry, name).toBe("turn-end");
     }
-    expect(LEFT_OUT.find((l) => l.name === "No Quarter!").reason).toMatch(/start of the next turn/);
-    expect(LEFT_OUT.find((l) => l.name === "Reminder of Doom").reason).toMatch(/start of the next turn/);
+  });
+  it("Song of the Skies and Living Shields: the linked effect carries less than the text grants", () => {
+    const song = slice.neverOffered.find((x) => x.name === "Song of the Skies");
+    expect(plain(song)).toMatch(/Unfettered Movement.*fly speed of 60 feet.*Off-Guard.*airborne/);
+    expect(slice.effects.dZDpfgU63rXbBHpe.rules).toEqual([{ key: "BaseSpeed", selector: "fly", value: 60 }]);
+    const shields = slice.neverOffered.find((x) => x.name === "Living Shields");
+    expect(plain(shields)).toMatch(/\+2 circumstance bonus to AC/);
+    expect(plain(shields)).toMatch(/Archon's Aegis/);
+    expect(slice.effects.NXnngvaJXHtskVjU.rules).toEqual([]);
   });
   it("Recount Epic: no stated radius, and the effect's +1 carries no bonus type where the text says circumstance", () => {
     const f = slice.leftOut.find((x) => x.name === "Recount Epic");

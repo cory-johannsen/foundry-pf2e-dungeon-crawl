@@ -16,10 +16,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 /** Items deliberately without an entry, with the part of their text the linked effect or the entry's own
  * fields cannot express (the completeness rule). The regex parser may still model one of these texts. */
 export const LEFT_OUT = Object.freeze([
-  { name: "No Quarter!", reason: "the text ends the +1 status bonus at the end of the captain's next turn but Effect: No Quarter! expires at the start of the next turn (turn-start, 1 round), one turn short; 3 distinct texts (the regex parser may still offer two of them)" },
-  { name: "Reminder of Doom", reason: "the text ends the +2 status bonus at the end of the mystic's next turn but Effect: Reminder of Doom expires at the start of the next turn (turn-start, 1 round), one turn short" },
   { name: "Call to Action", reason: "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable" },
   { name: "Recount Epic", reason: "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus" },
+  // #3044: reviewed against the real 8.7.2 text; each linked effect carries less than the text grants.
+  { name: "Song of the Skies", reason: "the text grants allies within 60 feet, for a minute, Unfettered Movement, a fly speed of 60 feet and the benefit of treating creatures on the ground as Off-Guard when airborne, but Effect: Song of the Skies carries only BaseSpeed fly 60, so Unfettered Movement and the off-guard-when-airborne benefit would be missing and the text half covered" },
+  { name: "Living Shields", reason: "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model" },
   // #1946: abilities whose target model the table cannot express; each has its own reason.
   { name: "Cleansing Earth", reason: "the terrain half of the text (the ground it cleanses) is not modelled, so only the creature half could be built and the text would be half covered; tracked as #3094, blocked on #2740" },
   { name: "Body Shield", reason: "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure" },
@@ -29,6 +30,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
 const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
+/** #3044: the single legal value of an entry's `expiry`. */
+export const EXPIRY_TURN_END = "turn-end";
 const DURATION_DICE_RE = /^[1-9]\d?d[1-9]\d?$/; // #2835
 const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
 /** #2270: the scene-wide range of an area entry (Commanding Shout's "within earshot", which the text gives no distance for). */
@@ -90,7 +93,7 @@ function filterProblems(f) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "forcedStrike", "badge", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "durationRounds", "expiry", "forcedStrike", "badge", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -101,6 +104,8 @@ function entryProblems(e) {
   if (e.note !== undefined && !isStr(e.note)) p.push("note must be a non-empty string when present (appended to the usage card text)");
   // #2835: a text that rolls its own duration (Stoke the Fervent's 2d4 rounds) where the pack effect carries a fixed one, and the forced-Strike marker.
   if (e.durationRounds !== undefined && !DURATION_DICE_RE.test(String(e.durationRounds))) p.push("durationRounds must be a dice string like 2d4 when present");
+  // #3044: the one reviewed expiry override: the effect ends at the END of the user's next turn (No Quarter!, Reminder of Doom), where its pack effect expires at the START (turn-start).
+  if (e.expiry !== undefined && e.expiry !== EXPIRY_TURN_END) p.push(`expiry must be ${JSON.stringify(EXPIRY_TURN_END)} when present (omit it to keep the effect's own expiry)`);
   // #1946: the counter badge the applied effect is created with (Prepare Fangs' poison bonus), where the pack effect carries a default of 1.
   if (e.badge !== undefined && !posInt(e.badge)) p.push("badge must be a positive integer when present");
   if (e.forcedStrike !== undefined && e.forcedStrike !== true) p.push("forcedStrike must be true when present (omit it otherwise)");
@@ -244,6 +249,7 @@ export function descriptorFromEntry(entry, item = null) {
   if (entry.endsWhenDeafened) params.endsWhenDeafened = true; // #2270
   if (entry.note) params.note = entry.note; // #2270
   if (entry.durationRounds) params.durationRounds = entry.durationRounds; // #2835
+  if (entry.expiry) params.expiry = entry.expiry; // #3044
   if (entry.forcedStrike) params.forcedStrike = true; // #2835
   if (entry.badge) params.badge = entry.badge; // #1946
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;

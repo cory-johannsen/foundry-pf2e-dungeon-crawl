@@ -28,6 +28,14 @@ export function withRolledDuration(source, rounds) {
   return withEndsWithCombat({ ...source, system: { ...source.system, duration: { ...source.system?.duration, value: rounds, unit: "rounds" } } }); // #2878: rounds are encounter time
 }
 
+/** #3044: `source` (an effect's creation data) ending at the END of the turn it runs out on: the table's `expiry: "turn-end"` (No Quarter!, Reminder of Doom:
+ * "until the end of the ... next turn"), where the pack effect expires at the start (turn-start). Value, unit and sustained are the effect's own. Any
+ * other `expiry` returns `source` itself, so an entry without the field keeps exactly the effect it had. */
+export function withExpiry(source, expiry) {
+  if (expiry !== "turn-end") return source;
+  return withEndsWithCombat({ ...source, system: { ...source.system, duration: { ...source.system?.duration, expiry: "turn-end" } } }); // #2878: rounds are encounter time (the flag is kept when the effect already has it)
+}
+
 /** #1946: `source` (an effect's creation data) with its counter badge set to `value` (Prepare Fangs: the effect's FlatModifier reads `@item.badge.value`, a
  * pack default of 1, where the ability's text names the number). Anything but a positive integer returns `source` itself, so no badge is written. */
 export function withBadge(source, value) {

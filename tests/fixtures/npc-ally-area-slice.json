@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against Chaotic Spawning (#1967), with its linked effect, the Vescavor Queen and the two vescavor swarms (and their Ravenous Bites items) it reviews. Stoke the Fervent (#2835): the Urdefhan Tormentor (Monster Core 2) and the two copies of the Urdefhan High Tormentor's text, with the two linked effects. #1946: Stay in the Fight! (Standard Bearer, NPC Core) and Prepare Fangs (the three Aspis creatures of PFS #3-98, three distinct texts: +3 / +4 / +2 poison) with their two linked effects.",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against Chaotic Spawning (#1967), with its linked effect, the Vescavor Queen and the two vescavor swarms (and their Ravenous Bites items) it reviews. Stoke the Fervent (#2835): the Urdefhan Tormentor (Monster Core 2) and the two copies of the Urdefhan High Tormentor's text, with the two linked effects. #1946: Stay in the Fight! (Standard Bearer, NPC Core) and Prepare Fangs (the three Aspis creatures of PFS #3-98, three distinct texts: +3 / +4 / +2 poison) with their two linked effects. #3044: Song of the Skies (Warden of Peaks and Skies) and Living Shields (Archon Bastion), never offered, with their two linked effects.",
  "entries": [
   {
    "pack": "strength-of-thousands-bestiary",
@@ -670,6 +670,75 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "No Quarter!",
+   "descriptionHash": "17d4edc20cf0d2",
+   "actors": [
+    "Naiad Commander"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Quarter!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The naiad commander orders their allies to fight without mercy All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Reminder of Doom",
+   "descriptionHash": "1f22575e032650",
+   "actors": [
+    "Thresholder Mystic"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Reminder of Doom",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The mystic reminds their allies of the punishments awaiting those who fail Yog-Sothoth. The mystic and their allies within @Template[emanation|distance:60]{60 feet} gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reminder of Doom]</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -833,40 +902,6 @@
    }
   },
   {
-   "pack": "pfs-season-7-bestiary",
-   "name": "No Quarter!",
-   "descriptionHash": "17d4edc20cf0d2",
-   "actors": [
-    "Naiad Commander"
-   ],
-   "item": {
-    "type": "action",
-    "name": "No Quarter!",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "auditory",
-       "concentrate",
-       "emotion",
-       "linguistic",
-       "mental"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The naiad commander orders their allies to fight without mercy All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
-     }
-    }
-   }
-  },
-  {
    "pack": "gatewalkers-bestiary",
    "name": "No Quarter!",
    "descriptionHash": "1aa15ab783c1f4",
@@ -930,41 +965,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The raelis recounts a tale to inspire their allies to heroic feats. For the next minute, all allied creatures who heard the epic gain a +1 circumstance bonus to Acrobatics, Athletics, and Performance checks.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Recount Epic]</p>"
-     }
-    }
-   }
-  },
-  {
-   "pack": "kingmaker-bestiary",
-   "name": "Reminder of Doom",
-   "descriptionHash": "1f22575e032650",
-   "actors": [
-    "Thresholder Mystic"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Reminder of Doom",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "rarity": "common",
-      "value": [
-       "auditory",
-       "concentrate",
-       "emotion",
-       "linguistic",
-       "mental"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The mystic reminds their allies of the punishments awaiting those who fail Yog-Sothoth. The mystic and their allies within @Template[emanation|distance:60]{60 feet} gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reminder of Doom]</p>"
      }
     }
    }
@@ -1367,6 +1367,32 @@
     "type": "counter",
     "value": 1
    }
+  },
+  "dZDpfgU63rXbBHpe": {
+   "name": "Effect: Song of the Skies",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "BaseSpeed",
+     "selector": "fly",
+     "value": 60
+    }
+   ]
+  },
+  "NXnngvaJXHtskVjU": {
+   "name": "Effect: Living Shields",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": []
   }
  },
  "actors": {
@@ -1787,6 +1813,66 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The favored thrall Strides up to their speed, ending their move adjacent to Ilnaphrae or Xarbaene. Until the beginning of their next turn, they grant any adjacent vampires a +1 circumstance bonus to AC, as they use their body as a shield. This bonus is in addition to any bonuses granted by cover they would provide.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Body Shield]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Song of the Skies",
+   "descriptionHash": "022a655e3de3a4",
+   "actors": [
+    "Warden of Peaks and Skies"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Song of the Skies",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "air",
+       "auditory",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The warden trills a cheerful birdsong, granting a boon to all allies within @Template[emanation|distance:60]{60 feet} and evoking the freedom of flight. For the next minute, affected allies gain @UUID[Compendium.pf2e.spells-srd.Item.Unfettered Movement], a fly speed of 60 feet, and treat creatures on the ground as @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] when they are airborne.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Song of the Skies]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "name": "Living Shields",
+   "descriptionHash": "18fd6d79583cb0",
+   "actors": [
+    "Archon Bastion"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Living Shields",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The archon bastion grants each ally within a @Template[type:emanation|distance:5] a +2 circumstance bonus to AC until that ally is no longer within the area or until the start of the archon bastion's next turn, whichever comes first. If the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Living Shields]</p>"
      }
     }
    }

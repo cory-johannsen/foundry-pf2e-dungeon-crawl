@@ -255,8 +255,8 @@ describe("which table rows are checked (real item traits)", () => {
         (abilityEffectTraits({ system: { traits: { value: own } } }).length ? checked : unchecked).push(e.name);
       }
     }
-    expect(checked.length).toBe(25); // #1946: + Stay in the Fight! (auditory, mental: a mental-immune ally is skipped)
-    expect([...new Set(checked)].sort()).toEqual(["Battle Cry", "Bosun's Command", "Call to Blood", "Captain's Command", "Dire Warning", "Inspiring Display", "Lantern of Hope", "Leader's Command", "Plunderer's Command", "Spotlight", "Stay in the Fight!", "Stoke the Fervent", "Word of Caution", "Word of Heroism", "Words of Encouragement"]);
+    expect(checked.length).toBe(27); // #1946: + Stay in the Fight! (auditory, mental: a mental-immune ally is skipped); #3044: + No Quarter! and Reminder of Doom (auditory, emotion, mental)
+    expect([...new Set(checked)].sort()).toEqual(["Battle Cry", "Bosun's Command", "Call to Blood", "Captain's Command", "Dire Warning", "Inspiring Display", "Lantern of Hope", "Leader's Command", "No Quarter!", "Plunderer's Command", "Reminder of Doom", "Spotlight", "Stay in the Fight!", "Stoke the Fervent", "Word of Caution", "Word of Heroism", "Words of Encouragement"]);
     expect(unchecked.filter((n) => !n.includes("no fixture item")).sort()).toEqual(["Activate Defenses", "Activate Defenses", "Artificer's Command", "Bodyguard's Defense", "Call Dancers", "Chaotic Spawning", "Commanding Shout", "Damned Restoration", "Enraging Whistle", "Healing Pulse", "Inspired Recitation", "Medic!", "Prepare Fangs", "Prepare Fangs", "Prepare Fangs", "Raise Defenses", "Scraping Clamor", "Sting of the Lash"]); // #1946: the three Prepare Fangs texts carry neither trait; #3142: Call Dancers carries auditory and healing, neither emotion nor mental
     expect(unchecked.filter((n) => n.includes("no fixture item")).length).toBe(3); // the three Interpose rows: the pack items carry no traits (checked by hand against the pack)
   });

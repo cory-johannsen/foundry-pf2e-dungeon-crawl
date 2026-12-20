@@ -484,6 +484,54 @@
         "cost": 2,
         "descriptionHash": "0141a581c5d7db"
       }
+    },
+    {
+      "key": "ally-area|no-quarter-naiad-commander",
+      "name": "No Quarter!",
+      "descriptionHash": "17d4edc20cf0d2",
+      "cost": 1,
+      "distanceFeet": 20,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "levelAtMost",
+          "value": "self"
+        },
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.TjRZbd52qWPjTbNT",
+      "expiry": "turn-end",
+      "reviewer": "#3044 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Naiad Commander (PFS 7-03, level 6): 'All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.' Allies only (includeSelf false) of level at most the user's own (levelAtMost self); Effect: No Quarter! (TjRZbd52qWPjTbNT) is FlatModifier attack+damage status +1 but expires turn-start after 1 round, one turn short, so expiry turn-end makes the created effect end at the END of the commander's next turn. The two other No Quarter! texts (Ship Captain / Kitari Lambossa, and Captain Fraez) differ in hash and stay with the regex parser. The action's traits are auditory, linguistic, emotion and mental: the auditory trait means only allies that can hear it are affected and the linguistic trait that they share a language, so the table's rule for those traits adds hears with understand true (the same as Dire Warning); emotion and mental immunity is read live per ally (#3130). OWNER REVIEW: the review's field list named only the level filter; the hears filter is added because the repo's trait rule (tests/npc-ally-area-table.test.mjs, 'the hear filters follow the text or the auditory trait') requires it.",
+      "fixture": {
+        "name": "No Quarter!",
+        "cost": 1,
+        "descriptionHash": "17d4edc20cf0d2"
+      }
+    },
+    {
+      "key": "ally-area|reminder-of-doom",
+      "name": "Reminder of Doom",
+      "descriptionHash": "1f22575e032650",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.IrXb05caCTkP792e",
+      "expiry": "turn-end",
+      "reviewer": "#3044 worker-3, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Thresholder Mystic (level 17): 'The mystic and their allies within 60 feet gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.' The mystic is included (includeSelf true), no other restriction; Effect: Reminder of Doom (IrXb05caCTkP792e) is FlatModifier attack+damage status +2 but expires turn-start after 1 round, one turn short, so expiry turn-end makes the created effect end at the END of the mystic's next turn. The action's traits are auditory, linguistic, emotion and mental: the auditory trait means only allies that can hear it are affected and the linguistic trait that they share a language, so the table's rule for those traits adds hears with understand true (the same as Dire Warning); emotion and mental immunity is read live per ally (#3130). OWNER REVIEW: the review's field list named no filter; the hears filter is added because the repo's trait rule (tests/npc-ally-area-table.test.mjs, 'the hear filters follow the text or the auditory trait') requires it.",
+      "fixture": {
+        "name": "Reminder of Doom",
+        "cost": 1,
+        "descriptionHash": "1f22575e032650"
+      }
     }
   ]
 }
