@@ -53,28 +53,28 @@ Type branches: melee versus ranged blast; physical versus energy damage type; re
 
 **Interfaces:** `blastReactionContext({ melee, damageType }) -> { isStrike: false, isMelee: boolean, isPhysicalRanged: boolean }`; `applyBlastReactions({ combat, combatant, target, attackMessage, outcome, melee, damageType }) -> Promise<{ outcome, turnedBy: string | null }>` (never throws; on any failure returns the rolled outcome).
 
-- [ ] **Step 1 (live gate, read-only):** after one real blast, print the attack message's `context.options`, `outcome` and `dc` and which reaction rows `collectDefensiveReactionOptions` returns for a Stone Giant target against a ranged bludgeoning and a ranged fire blast; paste on #2919 with the Swat Projectile text.
-- [ ] **Step 2: Write the failing tests** (live-shaped options Set beside the compendium Array): Review Focus lines 1-4 and the spec's testing list; a hit turned to a miss deals no damage and the card says it; an unturned hit deals the same damage; a failing reaction check returns the rolled outcome. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/blast-reactions.test.mjs tests/elemental-blast*.test.mjs tests/applyTargetedByAttackReactions*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2919: blast attacks run the target's AC-bonus reactions`).
+- [x] **Step 1 (live gate, read-only):** after one real blast, print the attack message's `context.options`, `outcome` and `dc` and which reaction rows `collectDefensiveReactionOptions` returns for a Stone Giant target against a ranged bludgeoning and a ranged fire blast; paste on #2919 with the Swat Projectile text.
+- [x] **Step 2: Write the failing tests** (live-shaped options Set beside the compendium Array): Review Focus lines 1-4 and the spec's testing list; a hit turned to a miss deals no damage and the card says it; an unturned hit deals the same damage; a failing reaction check returns the rolled outcome. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/blast-reactions.test.mjs tests/elemental-blast*.test.mjs tests/applyTargetedByAttackReactions*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2919: blast attacks run the target's AC-bonus reactions`).
 
 ### Task 2: One reaction, one seam
 
 **Files:** Modify `scripts/check-roll-intercept.mjs` (the `isPhysicalRanged` line at ~253 calls the shared `blastReactionContext`/damage-type rule when the roll is an impulse blast and its damage type is known; **one line**), `scripts/blast-reactions.mjs` (`isPhysicalRangedAttack(options, damageType)`). Test: `tests/blast-reactions-seams.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** with a Stone Giant target, run one ranged fire blast and one ranged bludgeoning blast and print whether the pre-roll `acBonusIntercept` fired, whether the post-roll call fired, and the reaction-used marker after each; paste on #2919. The result decides whether the intercept needs the damage-type rule at all (if the blast roll never reaches it, Task 2 reduces to the used-marker test).
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 3 and 5: a reaction is spent once when both seams see the roll; Swat Projectile is not offered for a ranged fire blast and is for a ranged bludgeoning one on each seam. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/blast-reactions-seams.test.mjs tests/check-roll-intercept*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2919: one reaction per blast, physical ranged only for physical damage`).
+- [x] **Step 1 (live gate, read-only):** with a Stone Giant target, run one ranged fire blast and one ranged bludgeoning blast and print whether the pre-roll `acBonusIntercept` fired, whether the post-roll call fired, and the reaction-used marker after each; paste on #2919. The result decides whether the intercept needs the damage-type rule at all (if the blast roll never reaches it, Task 2 reduces to the used-marker test).
+- [x] **Step 2: Write the failing tests:** Review Focus lines 3 and 5: a reaction is spent once when both seams see the roll; Swat Projectile is not offered for a ranged fire blast and is for a ranged bludgeoning one on each seam. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/blast-reactions-seams.test.mjs tests/check-roll-intercept*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2919: one reaction per blast, physical ranged only for physical damage`).
 
 ### Task 3: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/blast-reactions-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run; `tests/strike-damage-guard.test.mjs` included, since the blast executor builds `damageArgs` first to satisfy it), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file and its imports); `docs/architecture.md` changes in this PR.
-- [ ] **Step 6 (live, verification):** a kineticist AI blasts a Stone Giant (Swat Projectile on a bludgeoning blast, not on fire) and a creature with an AC-bonus reaction (Wing Deflection or Ghost Dodge): the reaction fires once, a turned hit deals no damage, the card names the reaction. Note results on the ticket. **Step 7: Commit** (`#2919: wire the blast reactions`).
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-2 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run; `tests/strike-damage-guard.test.mjs` included, since the blast executor builds `damageArgs` first to satisfy it), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file and its imports); `docs/architecture.md` changes in this PR.
+- [x] **Step 6 (live, verification):** a kineticist AI blasts a Stone Giant (Swat Projectile on a bludgeoning blast, not on fire) and a creature with an AC-bonus reaction (Wing Deflection or Ghost Dodge): the reaction fires once, a turned hit deals no damage, the card names the reaction. Note results on the ticket. **Step 7: Commit** (`#2919: wire the blast reactions`).
 
 ---
 

@@ -949,8 +949,14 @@ sets the GM user's target to the chosen enemy for the roll and puts the previous
 through the module's damage seam. As written ("make a melee or ranged impulse attack against the AC of one creature"): a hit
 deals full damage, a critical hit double, a miss nothing. A damage type the enemy is weak to is preferred, one it resists or is
 immune to is not; at most 8 blasts are offered per turn. Not offered with the aura down (Channel Elements raises it), for an NPC
-sheet, or when the system's blast has no ready configuration. Attack-triggered AC reactions and Strike riders do not run for the
-blast yet.
+sheet, or when the system's blast has no ready configuration.
+
+After the blast's attack roll the target's AC-bonus reactions (Wing Deflection, Ghost Dodge, Swat Projectile) and an ally's
+(Deflecting Shot) run as they do for a Strike (#2919): a hit one of them turns into a miss deals no damage and the card reads
+"a miss (turned by <reaction>)". Swat Projectile answers only a physical ranged attack, so it is offered against a ranged
+bludgeoning, piercing or slashing blast and never against an energy blast (fire, electricity and the like) or a melee blast. A
+reaction is spent once even when it is chosen before the roll. Not run for a blast: Strike riders (a blast has no Strike), attack-triggered
+counter-Strikes (Tail Lash and similar), ally assists, Shield Block, cover and the concealed flat check.
 
 ### AI casters: Split Shot and Split Hex (#2162)
 

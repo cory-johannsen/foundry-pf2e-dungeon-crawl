@@ -553,8 +553,10 @@ export async function executeAcBonusReaction(combat, chosen, attacker, decision,
  * this attack). Returns the outcome the rest of the Strike resolves with:
  * the reaction's adjusted degree when one turned the hit into a miss, else
  * `outcome` unchanged. Never throws.
+ * #2919: `ctxOverrides` (optional) is merged over the message-derived context; the Elemental Blast passes `{ isStrike: false,
+ * isMelee, isPhysicalRanged }` because a blast has no Strike and is physical only for a physical damage type. Strike callers pass none.
  */
-export async function applyTargetedByAttackReactions(combat, attacker, target, attackMessage, outcome) {
+export async function applyTargetedByAttackReactions(combat, attacker, target, attackMessage, outcome, ctxOverrides = null) {
   if (!isHitOutcome(outcome)) return outcome;
   try {
     let current = outcome;
@@ -564,7 +566,7 @@ export async function applyTargetedByAttackReactions(combat, attacker, target, a
         target,
         attacker,
         "targetedByAttack",
-        attackReactionContext(attackMessage, outcome),
+        { ...attackReactionContext(attackMessage, outcome), ...ctxOverrides },
       );
       if (options.length) {
         const ran = await resolveReactions(
@@ -578,7 +580,7 @@ export async function applyTargetedByAttackReactions(combat, attacker, target, a
     // #1880: an ally's AC-bonus reaction (Deflecting Shot) when the hit still stands. The numbers are the attack's own,
     // so the policy judges the +2 against the roll as made.
     if (isHitOutcome(current)) {
-      const allyOptions = collectAllyAcBonusOptions(combat, attacker, target, attackReactionContext(attackMessage, current));
+      const allyOptions = collectAllyAcBonusOptions(combat, attacker, target, { ...attackReactionContext(attackMessage, current), ...ctxOverrides });
       if (allyOptions.length) {
         const ran = await resolveReactions(
           combat,

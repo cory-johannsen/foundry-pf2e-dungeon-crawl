@@ -21,6 +21,7 @@ import { beginDamageBy } from "./combat-primitives.mjs";
 import { abortOwnDamage, applyTrackedDamage, withOwnDamage } from "./npc-own-event.mjs";
 import { withDialogsSuppressed, DEGREE_OUTCOMES } from "./trap-combat.mjs";
 import { withModuleRoll } from "./module-roll-marker.mjs";
+import { applyBlastReactions } from "./blast-reactions.mjs"; // #2919
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2494:`;
@@ -179,6 +180,8 @@ function liveDeps(extra) {
     setUserTarget: setUserTargetLive,
     suppressDialogs: withDialogsSuppressed,
     outcomeOf: outcomeOfLive,
+    // #2919: the attack message is captured here, right after the roll, because the reactions post further chat messages.
+    reactToAttack: (args) => applyBlastReactions({ ...args, attackMessage: game.messages?.contents?.at(-1) ?? null }),
     distanceFeet: (combat, a, t) => pf2eDistanceFeet(a.token, t.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
     applyDamage: (args) => applyBlastDamage(args, extra),
   };
@@ -190,7 +193,8 @@ const OUTCOME_TEXT = { criticalSuccess: "a critical hit", success: "a hit", fail
  * Rolls the candidate blast through the system's class and applies the damage. Everything is re-derived from the live actor.
  * Returns `{ performed, attacks, text, tone }`; `performed: false` (nothing rolled) spends no action. Never throws.
  * `deps` = { makeBlast, mapIncrement, setUserTarget(token) -> restore, suppressDialogs(run), outcomeOf(rolled), distanceFeet,
- * applyDamage({combat, combatant, target, roll, outcome, melee}) } over the live defaults; the dispatcher adds { defeat, finish }.
+ * applyDamage({combat, combatant, target, roll, outcome, melee}), reactToAttack({combat, combatant, target, outcome, melee, damageType}) ->
+ * { outcome, turnedBy } (#2919: the target's and its allies' AC-bonus reactions after the roll) } over the live defaults; the dispatcher adds { defeat, finish }.
  */
 export async function executeElementalBlast(combat, combatant, candidate, deps = {}) {
   const none = { performed: false, attacks: 0 };
@@ -222,7 +226,12 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
           return none;
         }
         if (rolled === null || rolled === undefined) return none;
-        const outcome = d.outcomeOf(rolled);
+        const rolledOutcome = d.outcomeOf(rolled);
+        // #2919: AC-bonus reactions after the roll, before damage; a hit turned into a miss deals none. Never blocks the blast.
+        let reacted = null;
+        try { reacted = await d.reactToAttack({ combat, combatant, target, outcome: rolledOutcome, melee, damageType: candidate.damageType }); } catch (err) { console.warn(`${TAG} the blast's reaction check failed:`, err?.message ?? err); }
+        const outcome = OUTCOMES.has(reacted?.outcome) ? reacted.outcome : rolledOutcome;
+        const turnedBy = outcome !== rolledOutcome ? (reacted?.turnedBy ?? "a reaction") : null;
         const hit = outcome === "success" || outcome === "criticalSuccess";
         const what = `${base.element} ${base.damageType} ${melee ? "melee" : "ranged"} blast (${candidate.cost} action${candidate.cost === 1 ? "" : "s"})`;
         let dealt = "";
@@ -242,7 +251,7 @@ export async function executeElementalBlast(combat, combatant, candidate, deps =
             dealt = ", but the damage failed (see the console)";
           }
         }
-        return { performed: true, attacks: 1, tone: hit ? "success" : "failure", text: `Elemental Blast: ${combatant.name} ${what} at ${target.name}: ${OUTCOME_TEXT[outcome] ?? outcome}${dealt}.` };
+        return { performed: true, attacks: 1, tone: hit ? "success" : "failure", text: `Elemental Blast: ${combatant.name} ${what} at ${target.name}: ${OUTCOME_TEXT[outcome] ?? outcome}${turnedBy ? ` (turned by ${turnedBy})` : ""}${dealt}.` };
       } finally {
         try { await restore?.(); } catch (err) { console.warn(`${TAG} restoring the user's targets failed:`, err?.message ?? err); }
       }
