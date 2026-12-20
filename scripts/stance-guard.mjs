@@ -57,17 +57,19 @@ export async function handleStanceEffectCreated(item, userId, deps = {}) {
         const req = mountainStanceRequirement(actor, tokenDocOf(actor));
         if (req.ok === false) {
           await actor.deleteEmbeddedDocuments("Item", [item.id]);
-          await post(`<p>${mountainStanceNote(req)}, so the stance was not entered.</p>`);
+          await post(`<p>Mountain Stance requires you to be unarmored and touching the ground (${mountainStanceNote(req)}), so the stance was not entered.</p>`);
           return "refused";
         }
       }
     }
     if (others.some((e) => sameStance(e, item))) {
       await actor.deleteEmbeddedDocuments("Item", [item.id]);
+      await post(`<p>You can be in only one stance at a time (the stance trait), and you are already in ${item.name ?? "this stance"}, so it was not entered a second time.</p>`);
       return "duplicate";
     }
     if (others.length) {
       await actor.deleteEmbeddedDocuments("Item", others.map((e) => e.id));
+      await post(`<p>You can be in only one stance at a time (the stance trait): entering ${item.name ?? "the new stance"} ended ${others.map((e) => e.name ?? "the previous stance").join(", ")}.</p>`);
       return "replaced";
     }
     return "none";

@@ -61,10 +61,13 @@ describe("(a) one stance at a time: entering a stance ends the other", () => {
     const archer = liveEffect("monastic-archer-stance");
     const mountain = liveEffect("mountain-stance");
     const actor = actorWith({ effects: [archer], feats: [liveFeat("mountain-stance")] });
-    const { promise } = run(actor, mountain);
+    const { promise, post } = run(actor, mountain);
     expect(await promise).toBe("replaced");
     expect(deletedIds(actor)).toEqual([archer.id]);
     expect(actor.itemTypes.effect.map((e) => e.id)).toEqual([mountain.id]);
+    // the whisper names the rule that removed the effect
+    expect(post).toHaveBeenCalledOnce();
+    expect(post.mock.calls[0][0]).toMatch(/only one stance at a time/);
   });
   it("detects the earlier stance by its origin feat when the effect carries no stance trait (dropped or older effect)", async () => {
     const archer = liveEffect("monastic-archer-stance", { withTraits: false });
@@ -99,8 +102,9 @@ describe("(b) re-entering the stance you are in makes no second copy", () => {
     const first = liveEffect("mountain-stance");
     const second = liveEffect("mountain-stance");
     const actor = actorWith({ effects: [first], feats: [liveFeat("mountain-stance")] });
-    const { promise } = run(actor, second);
+    const { promise, post } = run(actor, second);
     expect(await promise).toBe("duplicate");
+    expect(post.mock.calls[0][0]).toMatch(/only one stance at a time/);
     expect(deletedIds(actor)).toEqual([second.id]);
     expect(actor.itemTypes.effect.map((e) => e.id)).toEqual([first.id]);
   });
@@ -115,6 +119,7 @@ describe("(c) Mountain Stance needs the actor unarmored (and grounded)", () => {
     expect(deletedIds(actor)).toEqual([mountain.id]);
     expect(post).toHaveBeenCalledOnce();
     expect(post.mock.calls[0][0]).toMatch(/wearing armor/);
+    expect(post.mock.calls[0][0]).toMatch(/Mountain Stance requires you to be unarmored and touching the ground/);
   });
   it("a refused entry does not end the stance the actor was already in", async () => {
     const archer = liveEffect("monastic-archer-stance");
