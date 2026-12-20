@@ -98,6 +98,47 @@ alliance, so its flank indicator may count creatures of another force as
 allies. The module's AI and targeting use the force hostility relation and
 are not affected.
 
+### The journal `Encounter:` block: forces and allies (#1733, #2406, #2407)
+
+A GM-only **Generate encounter** button on a journal entry reads an optional
+`Encounter:` block (one `Key: value` per line, keys in any case) and opens the
+Generate Encounter builder pre-filled. The top block fills the first force and
+the encounter-wide settings: `Traits`, `Exclude`, `Environment`, `Boss`,
+`Difficulty`, `Creatures` (comma separated, `x2` for a count), `Loot` and
+`Pay NPC gear`.
+
+A line that is exactly `Force: <name>` starts another force, running to the
+next `Force:` line or the end of the block. A force reads `Traits`, `Exclude`,
+`Creatures`, `Hostility` (`players` or `all`) and `Allied` (`yes` or `no`);
+`Environment`, `Boss`, `Difficulty`, `Loot` and `Pay NPC gear` are
+encounter-wide, so in a force they are listed in the notice and ignored. A
+creature name may end in `(ally)` or `(hostile)` (after any count marker, in any
+case). The tag says which side that creature fights on: when it matches its
+force (a non-allied force and `(hostile)`, an allied force and `(ally)`) nothing
+changes; when it differs the creature moves to an automatic **Allies** (allied)
+or **Hostiles** force, one of each shared by every section, because the builder
+holds alignment per force, not per creature. A force whose creatures all moved
+this way is dropped, and the notice says where they went.
+
+```
+Encounter:
+Environment: forest
+Creatures: Troll x2
+Force: Bandits
+Traits: humanoid
+Creatures: Bandit Captain, Ruffian x3
+Hostility: all
+Force: Hunters
+Creatures: Elf Scout (ally)
+Allied: yes
+```
+
+The builder opens with three forces (the Hunters flagged allied), each with its
+pinned creatures, and the builder's own equal budget shares. Anything that
+cannot be used (an unknown key, trait or value, a repeated force name, an empty
+force, a creature that is not in the compendium, more than 10 creatures in one
+force) is dropped and listed in one notice; the rest still opens.
+
 ### Scratch scenes pay no rewards (#3076)
 
 A scene whose flag `pf2e-dungeon-crawl.noRewards` is `true` is a scratch scene: when a fight on it ends in victory the module awards no XP, no level-up flag, no loot and no coins, and the real Party actor is left untouched. It posts one chat line instead, `Rewards skipped (scratch scene "<name>"): N XP and M items would have been awarded.`, so the GM can see what an ordinary scene would have paid. The rest of the victory (corpse cleanup, returning from an encounter scene) runs as usual; fleeing or losing is unchanged.

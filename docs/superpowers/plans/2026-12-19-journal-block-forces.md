@@ -64,10 +64,10 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Interfaces:** `splitForceSections(blockLines) -> { top: string[], sections: [{ name, lines: string[] }] }`; `parseSectionBlock(lines) -> { fields: { traits?, exclude?, creatures?, hostility?, allied? }, ignoredKeys: string[], unknownKeys: string[] }`; `parseTaggedCreatures(text) -> [{ name, count, tag: "ally" | "hostile" | null }]`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live entry's `htmlToLines` output for a block with two sections (real entry or a scratch one via the ops-verifier) and the builder's force limit if any (`grep` for a cap and the Add Force handler ~872); paste on #2406.
-- [ ] **Step 2: Write the failing tests** (HTML-derived lines beside plain text): the flat block unchanged (every existing `journal-encounter-block` test passes unmodified); `splitForceSections` on the spec example; case-insensitive keys; encounter-wide keys in a section land in `ignoredKeys`; tags with and without counts (`Elf Scout (ally)`, `Ruffian x3 (hostile)`, `2x Orc (Ally)`). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces.test.mjs tests/journal-encounter-block.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2406 #2407: parse Force sections and creature tags`).
+- [x] **Step 1 (live gate, read-only):** print a live entry's `htmlToLines` output for a block with two sections (real entry or a scratch one via the ops-verifier) and the builder's force limit if any (`grep` for a cap and the Add Force handler ~872); paste on #2406.
+- [x] **Step 2: Write the failing tests** (HTML-derived lines beside plain text): the flat block unchanged (every existing `journal-encounter-block` test passes unmodified); `splitForceSections` on the spec example; case-insensitive keys; encounter-wide keys in a section land in `ignoredKeys`; tags with and without counts (`Elf Scout (ally)`, `Ruffian x3 (hostile)`, `2x Orc (Ally)`). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces.test.mjs tests/journal-encounter-block.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2406 #2407: parse Force sections and creature tags`).
 
 ### Task 2: Forces, auto forces and validation
 
@@ -75,26 +75,26 @@ Type branches: flat block versus sections; untagged, matching and differing tags
 
 **Interfaces:** `forces` is the extra forces list `[{ name, hostility, allied, filters: { traits, excludeTraits }, pins }]` after force 1; force 1's own creatures and tags are returned as `{ first: { pins }, ... }` so a differing tag on force 1 still moves its creature to "Allies". `problems` are the strings for the existing combined notice.
 
-- [ ] **Step 1 (live gate, read-only):** read how `blockToSuggestion` validates a section's Traits/Exclude (reuse it, per section, for known traits) and whether the builder has a force limit; paste on #2406.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 3 and 4 (shared auto force once across two sections; matching tags stay; Hostility and Allied values validated; unknown creature, duplicate force name, empty section, per-force pin cap, force cap if it exists: each a notice and a drop; pinned counts per force). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces-build.test.mjs tests/journal-encounter-forces.test.mjs tests/encounter-pins*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2406 #2407: build the block's forces and auto forces`).
+- [x] **Step 1 (live gate, read-only):** read how `blockToSuggestion` validates a section's Traits/Exclude (reuse it, per section, for known traits) and whether the builder has a force limit; paste on #2406.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 3 and 4 (shared auto force once across two sections; matching tags stay; Hostility and Allied values validated; unknown creature, duplicate force name, empty section, per-force pin cap, force cap if it exists: each a notice and a drop; pinned counts per force). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/journal-encounter-forces-build.test.mjs tests/journal-encounter-forces.test.mjs tests/encounter-pins*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2406 #2407: build the block's forces and auto forces`).
 
 ### Task 3: Wire the journal flow and the builder
 
 **Files:** Modify `scripts/journal-encounter.mjs` (`readEncounterBlock` calls `splitForceSections`/`buildBlockForces`, returns `forces` and appends problems; `blockHasContent` counts extra forces; `blockBuilderArgs` puts `forces` in the prefill), `scripts/encounter-forces-dialog.mjs` (`prefillInitialState` carries `forces`; a pure `prefillExtraForces(prefill)` builds them through `defaultForce`; `buildForcesDialogConfig` starts `forces = [first, ...extra]` with `nextIndex` and shares from `equalShares`), `lang/en.json` (the two auto-force names, any new notice strings). Test: `tests/journal-encounter-forces-wiring.test.mjs`; regression `tests/journal-encounter.test.mjs`, `tests/encounter-forces-dialog*.test.mjs`.
 
-- [ ] **Step 1: Write the failing tests:** Review Focus line 5 (the builder's initial forces for the spec example: force 1, "Bandits" hostility `all` with its pins, "Hunters" `allied: true` with Elf Scout; the "from the entry" reasons; a block with no sections yields exactly today's prefill; the HTML path). FAIL.
-- [ ] **Step 2: Implement** (call-through lines only in the existing files). **Step 3: Run:** `npx vitest run tests/journal-encounter-forces-wiring.test.mjs tests/journal-encounter.test.mjs tests/encounter-forces-dialog*.test.mjs`. PASS.
-- [ ] **Step 4: Commit** (`#2406 #2407: the builder opens with the block's forces`).
+- [x] **Step 1: Write the failing tests:** Review Focus line 5 (the builder's initial forces for the spec example: force 1, "Bandits" hostility `all` with its pins, "Hunters" `allied: true` with Elf Scout; the "from the entry" reasons; a block with no sections yields exactly today's prefill; the HTML path). FAIL.
+- [x] **Step 2: Implement** (call-through lines only in the existing files). **Step 3: Run:** `npx vitest run tests/journal-encounter-forces-wiring.test.mjs tests/journal-encounter.test.mjs tests/encounter-forces-dialog*.test.mjs`. PASS.
+- [x] **Step 4: Commit** (`#2406 #2407: the builder opens with the block's forces`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` only if imports changed (run `update-architecture-docs`); Test `tests/journal-encounter-forces-e2e.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one importer); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, one importer); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a journal entry with the spec example: Generate Encounter opens with three forces (the allied Hunters flagged), a differing tag lands its creature in "Allies"/"Hostiles", and spawning an allied force is friendly (#1443). Note results on #2406 and #2407. **Step 7: Commit** (`#2406 #2407: wire the journal forces`).
 
 ---

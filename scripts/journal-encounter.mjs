@@ -8,10 +8,11 @@ import { ENVIRONMENTS } from "./environments.mjs";
 import { mapSuggestion } from "./journal-suggestion-map.mjs";
 import { isEmptyLoot } from "./encounter-loot.mjs";
 import {
-  htmlToLines, findEncounterBlock, parseEncounterBlock, parseCreatures, parseLoot, blockToSuggestion,
+  htmlToLines, findEncounterBlock, parseEncounterBlock, parseLoot, blockToSuggestion,
   blockSetsAllParameters, mergePrefill, resolveCreatures, resolveLoot,
 } from "./journal-encounter-block.mjs";
 export { mapSuggestion };
+import { splitForceSections, buildBlockForces } from "./journal-encounter-forces.mjs";
 import { fetchEncounterSuggestion } from "./agent-service-client.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -81,7 +82,7 @@ function defaults(deps) {
 
 /**
  * #1733: the entry's `Encounter:` block, read, validated and resolved. Null when there is no usable block (the existing
- * flow then runs unchanged); never throws. `{ suggestion, pins, loot, problems }`: `suggestion` is the validated parameters
+ * flow then runs unchanged); never throws. `{ suggestion, pins, loot, problems, forces, forceReasons }`: `suggestion` is the validated parameters
  * (`blockToSuggestion`'s shape), `problems` the strings for one combined notice.
  */
 async function readEncounterBlock(sheet, deps, d) {
@@ -92,24 +93,29 @@ async function readEncounterBlock(sheet, deps, d) {
       d.notify?.warn?.(d.localize("PF2EDC.JournalEncounter.BlockEmpty"));
       return null;
     }
-    const { fields, unknownKeys } = parseEncounterBlock(raw);
+    // #2406: `Force: <name>` sections follow the top block, which is read exactly as before
+    const { top, sections } = splitForceSections(raw);
+    const { fields, unknownKeys } = parseEncounterBlock(top);
+    const knownTraits = await d.listTraits();
     const suggestion = blockToSuggestion(fields, {
-      knownTraits: await d.listTraits(),
+      knownTraits,
       environments: ENVIRONMENTS,
       reasonText: d.localize("PF2EDC.JournalEncounter.BlockFromEntry"),
     });
     // an unreachable compendium lookup leaves the block's parameters in place and lists its creatures and items as not found
     const api = await Promise.resolve(d.api()).catch(() => ({ findCreatures: async () => [], findItems: async () => [] }));
-    const creatures = await resolveCreatures(parseCreatures(fields.creatures), api);
+    const built = await buildBlockForces(fields.creatures, sections, { resolveCreatures: (list) => resolveCreatures(list, api), knownTraits, localize: d.localize, format: d.format });
+    const creatures = built.first;
     const loot = await resolveLoot(parseLoot(fields.loot), { api, resolveUuid: d.resolveUuid, payNpcGear: /^(yes|true|y)$/i.test(String(fields.payNpcGear ?? "").trim()) });
     const problems = [
       ...unknownKeys.map((k) => `${k} (unknown key)`),
       ...suggestion.dropped.map((v) => `${v} (not understood)`),
       ...creatures.missing.map((n) => `${n} (creature not found)`),
       ...creatures.overCap.map((n) => `${n} (over the ${10}-creature limit)`),
+      ...built.problems,
       ...loot.missing.map((n) => `${n} (item not found)`),
     ];
-    return { suggestion, pins: creatures.pins, loot: loot.loot, problems };
+    return { suggestion, pins: creatures.pins, loot: loot.loot, problems, forces: built.forces, forceReasons: built.reasons };
   } catch (err) {
     console.warn(`${MODULE_ID} | #1733: reading the Encounter block failed:`, err?.message);
     return null;
@@ -118,12 +124,14 @@ async function readEncounterBlock(sheet, deps, d) {
 
 /** True when the block gave the builder anything: a parameter, a pinned creature or loot. */
 const blockHasContent = (b) =>
-  !!b && (b.suggestion.reasons.length > 0 || b.suggestion.prefill.boss !== null || b.pins.length > 0 || !isEmptyLoot(b.loot) || b.loot.includeNpcGear);
+  !!b && (b.suggestion.reasons.length > 0 || b.suggestion.prefill.boss !== null || b.pins.length > 0 || b.forces.length > 0 || !isEmptyLoot(b.loot) || b.loot.includeNpcGear);
 
 /** The builder's `{ prefill, prefillReasons }` for a block, alone or merged over the service's mapped suggestion. */
 function blockBuilderArgs(block, mapped = null) {
   const merged = mapped ? mergePrefill(block.suggestion, mapped) : { prefill: block.suggestion.prefill, reasons: block.suggestion.reasons };
-  return { prefill: { ...merged.prefill, pins: block.pins, loot: block.loot }, prefillReasons: merged.reasons };
+  // #2406: extra forces ride along only when the block has sections, so a flat block's prefill is exactly as before
+  const forces = block.forces.length ? { forces: block.forces } : {};
+  return { prefill: { ...merged.prefill, pins: block.pins, loot: block.loot, ...forces }, prefillReasons: [...merged.reasons, ...block.forceReasons] };
 }
 
 /**
