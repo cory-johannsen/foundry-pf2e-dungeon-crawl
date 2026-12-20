@@ -53,6 +53,23 @@ describe("journal entry -> Generate Encounter builder (#2406, #2407)", () => {
     });
     expect(prefillForces(generateEncounter.mock.calls[0][0].prefill)).toHaveLength(1);
   });
+  it("every lang key the forces module and the flow use exists in lang/en.json, and the file is in the architecture GROUPS", () => {
+    const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    const lang = JSON.parse(read("lang/en.json"));
+    const keys = [...read("scripts/journal-encounter-forces.mjs").matchAll(/\$\{L\}(\w+)/g)].map((m) => `PF2EDC.JournalEncounter.${m[1]}`);
+    expect(keys.length).toBeGreaterThan(10);
+    for (const k of new Set(keys)) expect(lang[k], k).toBeTruthy();
+    expect(lang["PF2EDC.JournalEncounter.AutoForceAllies"]).toBe("Allies");
+    expect(lang["PF2EDC.JournalEncounter.AutoForceHostiles"]).toBe("Hostiles");
+    expect(read("tools/generate-architecture-graph.mjs")).toContain('"scripts/journal-encounter-forces.mjs"');
+  });
+  it("the entry's traits are listed once for the whole block", async () => {
+    const listTraits = vi.fn(async () => ["giant", "humanoid"]);
+    const deps = { notify: { warn: vi.fn() }, generateEncounter: vi.fn(async () => {}), getSetting: () => "", listTraits, localize: (k) => k, format: (k) => k,
+      api: async () => ({ findCreatures: async () => [], findItems: async () => [] }), resolveUuid: async () => null };
+    await generateFromJournal({ document: { name: "Camp", pages: [{ type: "text", sort: 0, text: { content: html } }] }, pageIndex: 0 }, deps);
+    expect(listTraits).toHaveBeenCalledTimes(1);
+  });
   it("the dialog builds its initial forces through prefillForces (source-text pin)", () => {
     const src = readFileSync(new URL("../scripts/encounter-forces-dialog.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/let forces = prefillForces\(prefill\);/);
