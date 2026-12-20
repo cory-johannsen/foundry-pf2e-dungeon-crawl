@@ -33,7 +33,7 @@ describe("the shipped rows (#2390)", () => {
       expect(descriptionHash(byHash(h).item.system.description.value)).toBe(h);
       expect(e.fixture).toEqual({ name: e.name, descriptionHash: h });
     }
-    expect(TABLE).toHaveLength(6 + ALL.length + 2 + 1 + 4 + 1); // + #2449 Funereal Dirge (batch 1), the two #2450 burst rows, #2447 Blinding Mane and the four #2448 rolled-duration rows
+    expect(TABLE).toHaveLength(6 + ALL.length + 2 + 1 + 4 + 1 + 4); // + #2874 the four Poltergeist Frighten rows, #2449 Funereal Dirge (batch 1), the two #2450 burst rows, #2447 Blinding Mane and the four #2448 rolled-duration rows
   });
   it.each(ALL)("%s is offered automatically from the reviewed table, no longer report-only", (h) => {
     const d = parse(h);
