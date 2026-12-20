@@ -731,7 +731,7 @@ export function escapeMistCandidates(combatant, deps) {
 
 /** Escape: the better of Athletics and Acrobatics against the marker's DC
  * (PF2e Escape allows unarmed attack, Acrobatics or Athletics; unarmed is not
- * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker). */
+ * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker), blockEscape(combatant)? (#2968, called on a critical failure). */
 export async function executeEscapeMist(combatant, deps, { subject = "the mist" } = {}) {
   const marker = deps.markerOf(combatant);
   if (!marker) return { performed: false };
@@ -749,6 +749,10 @@ export async function executeEscapeMist(combatant, deps, { subject = "the mist" 
   if (outcome === "success" || outcome === "criticalSuccess") {
     await deps.free(combatant, marker);
     return { performed: true, freed: true, text: `Escapes ${subject} (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
+  }
+  // #2968: "Critical Failure: ... you can't attempt to Escape again until your next turn" -- the caller's deps records the bar.
+  if (outcome === "criticalFailure") {
+    try { await deps.blockEscape?.(combatant); } catch (err) { console.error(`${MODULE_ID} | #2968: recording the Escape bar failed:`, err?.message ?? err); }
   }
   return { performed: true, freed: false, text: `Fails to Escape (${best.slug} vs DC ${marker.escapeDC}, ${outcome ?? "no result"}); still Immobilized.` };
 }

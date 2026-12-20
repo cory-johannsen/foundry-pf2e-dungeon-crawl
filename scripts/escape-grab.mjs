@@ -14,9 +14,11 @@ import { currentGrabTargets, endHold } from "./dungeon-strike-riders.mjs";
 import { grabEscapeDc, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { executeEscapeMist } from "./area-move.mjs";
 import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
+import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968: the bar covers every Escape
+
+export { escapeBlockedThisRound, blockEscape };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
-const BLOCKED_FLAG = "escapeGrabBlocked";
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? "a creature";
 const combatantsOf = (combat) => Array.from(combat?.combatants ?? []);
@@ -32,21 +34,6 @@ function holdersOf(combat, combatant) {
     for (const { record, target } of currentGrabTargets(combat, grabber)) if (target?.id === combatant.id) out.push({ grabber, record });
   }
   return out;
-}
-
-/** True when a critical failure this round bars `combatantId` from Escaping again until its next turn. */
-export function escapeBlockedThisRound(combat, combatantId) {
-  const stored = combat?.getFlag?.(MODULE_ID, BLOCKED_FLAG);
-  return !!stored && typeof stored === "object" && stored[combatantId] === combat.round;
-}
-
-/** Records a critical failure of `combatantId`'s Escape in this round. Never throws. */
-export async function blockEscape(combat, combatantId) {
-  try {
-    await combat.setFlag(MODULE_ID, BLOCKED_FLAG, { [combatantId]: combat.round });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #2968: recording a critical-failure Escape block failed:`, err?.message ?? err);
-  }
 }
 
 /**
@@ -117,10 +104,10 @@ export async function executeEscapeGrab(combat, combatant, candidate, { mapIncre
         markerOf: () => ({ escapeDC: dc }),
         rollSkill: async (c, skill, target) => { slug = skill; degree = await rollSkill(c, skill, target, modifiers); return degree; },
         free: () => endHold(combat, grabber.id, record),
+        blockEscape: (c) => blockEscape(combat, c.id),
       },
       { subject: nameOf(grabber) },
     );
-    if (degree === "criticalFailure") await blockEscape(combat, combatant.id);
     let text = slug ? `${nameOf(combatant)} tries to Escape ${nameOf(grabber)} (${slug} vs DC ${dc}). ${result.text}` : result.text;
     if (degree === "criticalSuccess" && result.freed) text += " It can Stride up to 5 feet.";
     await say(text);

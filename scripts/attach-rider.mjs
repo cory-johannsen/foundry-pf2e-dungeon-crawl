@@ -19,6 +19,7 @@ import { executeEscapeMist } from "./area-move.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { findPath, blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";
 import { grabEscapeDc, whisperGmContent } from "./combat-primitives.mjs";
+import { blockEscape } from "./escape-block.mjs"; // #2968
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ATTACH_OFF_GUARD_FLAG = "attachOffGuard";
@@ -306,7 +307,7 @@ export async function executeAttachEscape(combat, combatant, candidate, deps = l
   const dc = entry.escapeDc ?? grabEscapeDc(attacker, {});
   return executeEscapeMist(
     combatant,
-    { markerOf: () => ({ escapeDC: dc }), rollSkill: deps.rollSkill, free: () => endAttach(combat, entry.attackerId, "escaped", deps) },
+    { markerOf: () => ({ escapeDC: dc }), rollSkill: deps.rollSkill, free: () => endAttach(combat, entry.attackerId, "escaped", deps), blockEscape: (c) => blockEscape(combat, c.id) /* #2968 */ },
     { subject: `${nameOf(attacker)}'s attach` },
   );
 }

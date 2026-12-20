@@ -146,6 +146,35 @@ describe("alongside the older Escape builders", () => {
   });
 });
 
+describe("one critical failure bars every Escape that round, through the real decision path (#2968)", () => {
+  const withMist = async (degree) => {
+    const b = await heldBoard({ degree });
+    b.foe.token.getFlag = () => ({ zoneRegionId: "reg0", escapeDC: 20 });
+    return b;
+  };
+  const pickAndDecide = async (s, type, slug, n) => {
+    await s.combat.setFlag(MODULE_ID, "agentTurnState", { combatantId: "foe", round: 1, turn: 1, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: [{ type, slug, rationale: "r" }], counter: n });
+    const id = (await api.getPendingAgentTurn(s.combat)).candidates.find((c) => c.type === type)?.id;
+    expect(id, `${type} is decidable`).toBeTruthy();
+    await api.applyAgentDecision(s.combat, "foe", id, "r");
+  };
+  const types = async (s) => (await api.getPendingAgentTurn(s.combat)).npcSummonVocabulary.map((e) => e.type);
+  it("a critical failure on the grab Escape hides the mist Escape (and the grab Escape)", async () => {
+    const { s } = await withMist("criticalFailure");
+    expect(await types(s)).toEqual(expect.arrayContaining(["escapeMist", "escapeGrab"]));
+    await pickAndDecide(s, "escapeGrab", "escape-grab-src", 3);
+    expect((await types(s)).filter((t) => t.startsWith("escape"))).toEqual([]);
+    s.combat.round = 2;
+    expect(await types(s)).toEqual(expect.arrayContaining(["escapeMist", "escapeGrab"]));
+  });
+  it("a critical failure on the mist Escape hides the grab Escape", async () => {
+    const { s, actor } = await withMist("failure");
+    actor.skills.athletics.roll = vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "criticalFailure" } } } }); });
+    await pickAndDecide(s, "escapeMist", "escape-the-mist", 3);
+    expect((await types(s)).filter((t) => t.startsWith("escape"))).toEqual([]);
+  });
+});
+
 describe("the turn-state and vocabulary seams", () => {
   it("escapeGrab spends one action, raises mapIncrement by 1 and marks an attack used", () => {
     const next = applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, { type: "escapeGrab", cost: 1, attacks: 1 });

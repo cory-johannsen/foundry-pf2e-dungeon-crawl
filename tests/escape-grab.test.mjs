@@ -5,7 +5,8 @@
 // npc-shaped `skills.athletics.dc` (compendium/source shape has only `system.skills.athletics.base`, which the module never reads).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { liveActor, liveCombatant, liveCombat, heldBy, slugsOf } from "./helpers/live-grab-combat.mjs";
-import { escapeGrabCandidates, executeEscapeGrab, escapeBlockedThisRound, blockEscape } from "../scripts/escape-grab.mjs";
+import { escapeGrabCandidates, executeEscapeGrab } from "../scripts/escape-grab.mjs";
+import { escapeBlockedThisRound, blockEscape } from "../scripts/escape-block.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 
