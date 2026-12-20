@@ -126,7 +126,7 @@ export function adjustmentsFor(combat, target, { timed = [], worldTime = worldTi
 /**
  * #2746: the adjustments carried by effects on `actor` itself (`flags[MODULE].iwrAdjustments`), e.g. the Strangleroot's Blood Engorged (no
  * bleed immunity). Derived from the live effects at damage time, so nothing is stored that could go stale: a deleted effect adds nothing, and an
- * effect whose `bloodEngorged.expiresAtWorldTime` is not above `worldTime` is ignored (its own expiry may not have run yet). Never throws.
+ * effect whose `iwrAdjustmentsUntil` (or `bloodEngorged.expiresAtWorldTime`) is not above `worldTime`, or that pf2e marks `isExpired`, is ignored (its own expiry may not have run yet). Never throws.
  */
 export function effectAdjustments(actor, worldTime = worldTimeNow()) {
   const out = [];
@@ -138,7 +138,8 @@ export function effectAdjustments(actor, worldTime = worldTimeNow()) {
     for (const effect of effects) {
       const flags = effect?.flags?.[MODULE_ID];
       if (!Array.isArray(flags?.iwrAdjustments)) continue;
-      const until = flags.bloodEngorged?.expiresAtWorldTime;
+      if (effect?.isExpired === true) continue; // #2766: pf2e marks a timed effect expired before it deletes it
+      const until = flags.iwrAdjustmentsUntil ?? flags.bloodEngorged?.expiresAtWorldTime; // #2766: an effect says its own stamp (Brand of the Impenitent)
       if (until != null && !(until > worldTime)) continue;
       out.push(...flags.iwrAdjustments.filter((a) => a && typeof a === "object"));
     }

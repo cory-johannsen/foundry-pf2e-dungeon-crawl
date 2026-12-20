@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "note": "#2766: the Quintessivore's Suspend Soul and the Balisse's Brand of the Impenitent (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item, the item's first @Check numbers still equal the entry's save, and the actor's name is in heldBy; changed text disables its row only. Generate Sphere (Pleroma) is left out (#2981).",
+  "entries": [
+    {
+      "key": "suspend-brand|suspend-soul",
+      "ability": "suspendSoul",
+      "name": "Suspend Soul",
+      "descriptionHash": "0e46ecc0c8bf85",
+      "cost": 1,
+      "heldBy": ["Quintessivore"],
+      "save": { "type": "will", "dc": 29, "traits": ["arcane"] },
+      "rangeFeet": 15,
+      "durationSeconds": 600,
+      "reviewer": "#2766 worker, read against the real pf2e 8.7.2 item text (Quintessivore, Bestiary 3; 1 action, arcane): suspends the life processes of a dying creature within 15 feet; the creature can't decrease or increase its HP or dying value for 10 minutes; it can attempt a Will save (DC 29) to avoid the effect (a success applies nothing, the text has no degree table); on magical healing it can attempt a new save, ending the effect and being healed normally on a success; the effect ends if the quintessivore uses Suspend Soul again. Offered only against a dying creature in range that is not already suspended.",
+      "fixture": { "name": "Suspend Soul", "descriptionHash": "0e46ecc0c8bf85", "cost": 1 }
+    },
+    {
+      "key": "suspend-brand|brand-of-the-impenitent",
+      "ability": "brand",
+      "name": "Brand of the Impenitent",
+      "descriptionHash": "1e6e0df55038ce",
+      "cost": 2,
+      "heldBy": ["Balisse"],
+      "save": { "type": "will", "dc": 26, "traits": ["curse", "divine"] },
+      "auraFeet": 20,
+      "frequency": { "max": 1, "per": "day" },
+      "effect": { "uuid": "Compendium.pf2e.bestiary-effects.Item.BmAw66zEkifSvOtg", "name": "Effect: Brand of the Impenitent" },
+      "durations": {
+        "criticalSuccess": null,
+        "success": { "value": 1, "unit": "rounds" },
+        "failure": { "value": 1, "unit": "days" },
+        "criticalFailure": { "value": -1, "unit": "unlimited" }
+      },
+      "resistanceReduction": 2,
+      "reviewer": "#2766 worker, read against the real pf2e 8.7.2 item text (Balisse, Monster Core; 2 actions, curse and divine, once per day): marks a creature within the confessor's aura (20 feet) as irredeemable, only after a failed attempt to convince it to repent (a GM toggle on the target's combatant: the module does not play social attempts); the touched creature takes a -1 status penalty to AC and saves, reduces all its resistances by 2 and gains weakness 2 to holy; the duration depends on its Will save (DC 26): critical success unaffected, success 1 round, failure 1 day, critical failure unlimited. The -1 and the holy weakness are the pack effect's own rules; the resistance cut is an effect-carried IWR adjustment (iwr-adjustments.mjs) derived at damage time.",
+      "fixture": { "name": "Brand of the Impenitent", "descriptionHash": "1e6e0df55038ce", "cost": 2 }
+    }
+  ]
+}

@@ -204,6 +204,8 @@ const GROUPS = [
         "scripts/blood-engorged.mjs", // #2746
         "scripts/drain-decay.mjs", // #2746
         "scripts/drain-blood-riders.mjs", // #2746
+        "scripts/suspend-soul.mjs", // #2766
+        "scripts/brand-of-impenitent.mjs", // #2766
         "scripts/npc-gnaw.mjs", // #2730
         "scripts/npc-gnaw-apply.mjs", // #2730
         "scripts/npc-held-heal.mjs", // #3041

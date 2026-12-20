@@ -19,7 +19,7 @@ export const HP_BEFORE_OPTION = "pf2edcUntilHealedHpBefore";
  * Update options that mark this module's own HP writes that are not healing. The Fated Duel's revert puts HP back up after an
  * illegal hit; it must not end a Drained. Pinned to fated-duel-guards.mjs's DUEL_REVERT by a test (that file imports combat code).
  */
-export const IGNORED_RISE_OPTIONS = Object.freeze(["pf2edcFatedRevert"]);
+export const IGNORED_RISE_OPTIONS = Object.freeze(["pf2edcFatedRevert", "pf2edcSuspendRevert"]); // #2766: Suspend Soul's backstop revert
 
 const TAG = `${MODULE_ID} | #2367:`;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

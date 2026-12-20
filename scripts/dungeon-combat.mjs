@@ -148,6 +148,8 @@ import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #23
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { bloodSprayEntries, executeBloodSpray, BLOOD_SPRAY_FAMILY } from "./blood-engorged.mjs"; // #2746
 import { drainRiderDeps } from "./drain-blood-riders.mjs"; // #2746
+import { suspendSoulEntries, executeSuspendSoul, loadSuspendBrandTable, SUSPEND_SOUL_FAMILY } from "./suspend-soul.mjs"; // #2766
+import { brandEntries, executeBrand, BRAND_FAMILY } from "./brand-of-impenitent.mjs"; // #2766
 import { swarmingBitesEntries, executeSwarmingBites, runFollowUp, SWARMING_BITES_FAMILY } from "./swarming-bites.mjs"; // #2799
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
@@ -5128,6 +5130,17 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...bloodSpray);
         continue;
       }
+      // #2766: the Quintessivore's Suspend Soul (a dying creature in range) and the Balisse's Brand of the Impenitent (a creature the GM marked as refusing to repent) are offered by their own gates and never fall through.
+      const suspendSoul = await suspendSoulEntries(combat, combatant, item, actionsRemaining);
+      if (suspendSoul) {
+        entries.push(...suspendSoul);
+        continue;
+      }
+      const brandOffers = await brandEntries(combat, combatant, item, actionsRemaining);
+      if (brandOffers) {
+        entries.push(...brandOffers);
+        continue;
+      }
       // #2799: a reviewed Swarming Bites (a swarm's bite against every enemy in its own space) is offered by its own gate and never falls through.
       const swarmBites = await swarmingBitesEntries(combat, combatant, item, actionsRemaining, swarmingBitesDeps(combat, combatant));
       if (swarmBites) {
@@ -7449,6 +7462,7 @@ async function buildPendingAgentTurn(combat, timer) {
   await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
   await loadOngoingTable(); // #2381: ... and the reviewed ongoing-effect texts
   await loadEndedByTable(); // #2382: ... and the reviewed ended-by texts
+  await loadSuspendBrandTable(); // #2766: ... and the reviewed Suspend Soul / Brand row (Suspend Soul is not a report-only save)
   const npcAbilityVocabulary = await timer.time("npcAbility", () =>
     computeNpcAbilityVocabulary(
       combat,
@@ -12858,6 +12872,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
   // #2746: the Strangleroot's Blood Spray (blood-engorged.mjs re-resolves the entry, the engorged effect and the enemies live).
   if (candidate.family === BLOOD_SPRAY_FAMILY) return executeBloodSpray(combat, combatant, candidate, item, costScaledDeps());
+  // #2766: Suspend Soul and Brand of the Impenitent (suspend-soul.mjs / brand-of-impenitent.mjs re-resolve the row, the target and the state live).
+  if (candidate.family === SUSPEND_SOUL_FAMILY) return executeSuspendSoul(combat, combatant, candidate, item, costScaledDeps());
+  if (candidate.family === BRAND_FAMILY) return executeBrand(combat, combatant, candidate, item, costScaledDeps());
   // #2799: a reviewed Swarming Bites (swarming-bites.mjs re-resolves the row and the enemies in the swarm's space live).
   if (candidate.family === SWARMING_BITES_FAMILY) return executeSwarmingBites(combat, combatant, candidate, item, swarmingBitesDeps(combat, combatant));
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).

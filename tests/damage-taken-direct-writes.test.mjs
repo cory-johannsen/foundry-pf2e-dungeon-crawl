@@ -10,6 +10,7 @@ const CLASSES = {
   'exit-stage.mjs': [['put-back', 1, 'executeExitStage: retains 1 HP after the lethal hit (the hit itself went through applyDamage)']], // #2458
   'npc-trigger-abilities.mjs': [['put-back', 1, 'useNeverFall: remains standing at standHp after the lethal hit']],
   'fated-duel-guards.mjs': [['put-back', 1, 'the duel revert writes the pre-hit HP back']],
+  'suspend-soul.mjs': [['put-back', 1, 'the Suspend Soul backstop writes the frozen HP back after a write got through (#2766)']],
   'undying-myth.mjs': [['heal', 1, 'useUndyingMyth: restores HP']],
   'change-characters.mjs': [['heal', 1, 'the mask change heals'], ['put-back', 1, 'restores the pre-heal HP on a failed change']],
   'corpselight-hooks.mjs': [['put-back', 1, 'collapseMergedCorpselight: 1 HP instead of 0'], ['hp-loss', 1, 'wispEndOfTurn: "loses 1 Hit Point" is HP loss, not damage (the code comment says so)']],

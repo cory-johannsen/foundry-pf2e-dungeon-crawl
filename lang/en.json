@@ -247,6 +247,7 @@
   "PF2EDC.Dungeon.Combat.SetLoot.Apply": "Apply",
   "PF2EDC.Dungeon.Combat.SetLoot.Cancel": "Cancel",
   "PF2EDC.Dungeon.Combat.SetLoot.ApplyFailed": "The loot lists could not be saved.",
+  "PF2EDC.Dungeon.Combat.RepentFailedLabel": "Refused to repent (Brand of the Impenitent)",
   "PF2EDC.Dungeon.Combat.ForceHostility.Title": "Force hostility",
   "PF2EDC.Dungeon.Combat.ForceHostility.Entry": "Force hostility...",
   "PF2EDC.Dungeon.Combat.ForceHostility.Mode": "Hostile to",
