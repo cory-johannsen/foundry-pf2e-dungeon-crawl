@@ -1,11 +1,11 @@
 {
-  "autoCount": 123,
-  "reportOnlyCount": 79,
+  "autoCount": 124,
+  "reportOnlyCount": 78,
   "notOfferedCount": 167,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 43,
+    "override": 44,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -223,12 +223,12 @@
     "multipleChecks": 6,
     "openEndedEffect": 2,
     "targetFilter": 2,
-    "unparsedBlock": 32,
+    "unparsedBlock": 31,
     "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 32,
+      "blockUnparsed": 31,
       "initiativeSpell": 6,
       "inlineUnparsed": 45,
       "notOffered": 160,
@@ -734,12 +734,6 @@
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Funereal Dirge",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Furious Possession",
@@ -3887,12 +3881,10 @@
     {
       "creature": "Cairn Wight",
       "ability": "Funereal Dirge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 21, 50-ft emanation (living only); outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 21, 50-ft emanation (living only); success: frightened 1; failure: frightened 2; critical failure: frightened 2",
+      "reasons": []
     },
     {
       "creature": "Chernobue",

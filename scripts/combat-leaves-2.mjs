@@ -2738,7 +2738,7 @@ export async function settleNpcAbilityConditionsAtCombatEnd(combat) {
     const escLinked = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
     const items = linked.map((entry) => {
       const name = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId)?.name ?? entry.targetId;
-      return `<li>${escLinked(name)}: ${escLinked(entry.conditionSlug)} (while ${escLinked(entry.expiry.whileCondition)}${entry.source ? `, ${escLinked(entry.source)}` : ""})</li>`;
+      return `<li>${escLinked(name)}: ${escLinked(entry.conditionSlug ?? (entry.effectItemId ? "effect item" : ""))} (while ${escLinked(entry.expiry.whileCondition)}${entry.source ? `, ${escLinked(entry.source)}` : ""})</li>`;
     });
     await whisperGmContent(
       `<p><strong>Monster ability conditions tied to another condition:</strong> remove each when that condition ends.</p><ul>${items.join("")}</ul>`,

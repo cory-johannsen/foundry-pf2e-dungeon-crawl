@@ -654,6 +654,8 @@ rule and `npcSelfRequirementHolds` answers `{ type: "helplessTargetInReach" }` t
 #2137 adds `flag-write.mjs`, a neutral leaf (no imports) exporting `withRemovalMarkers(prev, next)`: Foundry's `setFlag` and flag `update` merge objects, so a key left out of the sent object stays stored; the helper adds a `-=key: null` marker for every key present in `prev` and absent from `next` (recursing into nested objects, arrays replaced). `force-hostility.mjs`'s `forcesWriteValue` now calls it (behaviour unchanged), `inhabit-body.mjs` uses it for the husk write (a husked corpse drops `inhabitedBy`) and `afflictions.mjs` for `writeMarker` (a stage change drops a stale `onsetUntil`, `onsetStage` and `lockedCondition`).
 #3040 adds `start-combat-entry.mjs` (imports `dungeon-combat.mjs`'s `startCombat`), the target of `module.api.startCombat`: a test/verification pass-through that accepts a Scene or scene id and returns the new Combat's id, so a live check can start a combat through the REST relay. It creates a real Combat: scratch scenes only.
 
+#2449 adds `npc-degree-effect-item.mjs` (imports `combat-leaves.mjs`'s `recordNpcAbilityExpiry`): a reviewed save-override degree may name a pack effect item (`effectItem`, a compendium UUID); `applyNpcAbilityDegree` hands it to `grantDegreeEffectItem`, which creates the pack item as is on the target (flagged module-owned and `endsWithCombat`) and tracks it while the degree's first condition lasts; `removeTrackedCondition` deletes it when that condition ends. Funereal Dirge is the first row.
+
 #2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
 the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
 holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
@@ -1712,6 +1714,7 @@ graph LR
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_cost_scaled_area_save_mjs["npc-cost-scaled-area-save.mjs"]
     scripts_npc_coupled_conditions_mjs["npc-coupled-conditions.mjs"]
+    scripts_npc_degree_effect_item_mjs["npc-degree-effect-item.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
     scripts_npc_drain_apply_mjs["npc-drain-apply.mjs"]
     scripts_npc_drain_variants_apply_mjs["npc-drain-variants-apply.mjs"]
@@ -2699,6 +2702,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_degree_effect_item_mjs
   scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
@@ -3506,6 +3510,7 @@ graph LR
   scripts_npc_cost_scaled_area_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_counteract_targets_mjs --> scripts_counteract_mjs
   scripts_npc_counteract_targets_mjs --> scripts_curse_mjs
+  scripts_npc_degree_effect_item_mjs --> scripts_combat_leaves_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
   scripts_npc_drain_apply_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs

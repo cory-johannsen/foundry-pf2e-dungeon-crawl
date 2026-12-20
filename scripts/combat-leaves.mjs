@@ -3476,6 +3476,16 @@ export async function recordNpcAbilityExpiry(combat, entry) {
 }
 
 export async function removeTrackedCondition(combat, entry) {
+  if (entry?.targetId && entry?.effectItemId) {
+    // #2449: a pack effect item a degree granted (it lived while its condition did)
+    try {
+      const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
+      await target?.actor?.items?.get?.(entry.effectItemId)?.delete?.();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2449: removing the effect item failed:`, err.message);
+    }
+    return;
+  }
   if (!entry?.targetId || !entry?.conditionSlug) return;
   try {
     const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);

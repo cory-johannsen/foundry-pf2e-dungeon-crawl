@@ -1726,6 +1726,75 @@
         "name": "Light Pulse",
         "descriptionHash": "14105d754eefee"
       }
+    },
+    {
+      "key": "save-override|funereal-dirge-0e271b",
+      "name": "Funereal Dirge",
+      "save": "will",
+      "descriptionHash": "0e271b346bdfe1",
+      "descriptor": {
+        "rechargeFormula": "1d4",
+        "shape": {
+          "areaType": "emanation",
+          "distanceFeet": 50
+        },
+        "targetFilter": {
+          "excludeTraits": [],
+          "excludeNames": [],
+          "livingOnly": true
+        },
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 1,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [
+              {
+                "slug": "frightened",
+                "value": 2,
+                "durationSeconds": null
+              }
+            ],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effectItem": "Compendium.pf2e.bestiary-effects.Item.8ecPVgMeWDxc4jI4"
+          }
+        }
+      },
+      "reviewer": "Cairn Wight. Read against pf2e 8.7.2: Will save (DC from the item), 50-foot emanation, living creatures only, recharge 1d4 rounds; critical success unaffected; success Frightened 1; failure Frightened 2; critical failure Frightened 2 and Effect: Funereal Dirge, the pack effect whose own rule applies a -2 status penalty to saving throws against drain life (the module copies no predicate or number). Carried by: Cairn Wight.",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/1613#issuecomment-7661033276",
+      "fixture": {
+        "name": "Funereal Dirge",
+        "descriptionHash": "0e271b346bdfe1"
+      }
     }
   ]
 }

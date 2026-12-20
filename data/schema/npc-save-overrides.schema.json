@@ -58,6 +58,7 @@
         "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
         "immuneSeconds": { "$ref": "#/definitions/seconds" },
         "gmNote": { "type": "string", "minLength": 1 },
+        "effectItem": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z0-9-]+\\.Item\\.[A-Za-z0-9]{16}$" },
         "after": {
           "type": "object",
           "required": ["slug", "conditions"],
