@@ -56,8 +56,7 @@ export const FEAT_ALLOWLIST = {
   // #2163: Chaotic Spell (shared level 8), hash-pinned in spellshape-state.mjs CHAOTIC_SPELL_PIN_HASH.
   caster: new Set(["dizzying-spell", "reach-spell", "split-shot", "split-hex", "chaotic-spell"]),
   ancestrySkill: new Set([]),
-  // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
-  // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
+  // #997/#3148: empty on purpose: none of the 88 audited feats classifies "parses"; every other feat's route and reason is in tests/fixtures/magus-gunslinger-review.json.
   // #3134: Arcane Cascade is NOT offered through this list: the stance is a self-effect action on the reviewed choice-effect list
   // (feat-effect-choices.mjs CHOICE_EFFECT_ALLOWLIST, damage type restricted to force), so it never needed an entry here.
   magusGunslinger: new Set([]),

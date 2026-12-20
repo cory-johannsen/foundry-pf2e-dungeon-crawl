@@ -1,0 +1,659 @@
+{
+ "source": "#3148: reviewed record of the 88 audited Magus and Gunslinger feats (tests/fixtures/magus-gunslinger-feat-audit.json); every non-override feat has a route and a reason; the allowlist stays empty.",
+ "entries": [
+  {
+   "slug": "alchemical-shot",
+   "name": "Alchemical Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:alchemicalShot",
+   "reason": "handled by gunslinger:alchemicalShot"
+  },
+  {
+   "slug": "black-powder-boost",
+   "name": "Black Powder Boost",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "blast-lock",
+   "name": "Blast Lock",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs a lock to target"
+  },
+  {
+   "slug": "blast-tackle",
+   "name": "Blast Tackle",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:blastTackle",
+   "reason": "handled by gunslinger:blastTackle"
+  },
+  {
+   "slug": "blood-in-the-air",
+   "name": "Blood in the Air",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs a foe damaged in the last minute and now concealed"
+  },
+  {
+   "slug": "break-them-down",
+   "name": "Break Them Down",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "bullet-and-a-broadside",
+   "name": "Bullet and a Broadside",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs a siege weapon"
+  },
+  {
+   "slug": "bullet-split",
+   "name": "Bullet Split",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "called-shot",
+   "name": "Called Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:calledShot",
+   "reason": "handled by gunslinger:calledShot"
+  },
+  {
+   "slug": "cannonball-fall",
+   "name": "Cannonball Fall",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "a fall rider on the Strike"
+  },
+  {
+   "slug": "cascading-ray",
+   "name": "Cascading Ray",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:cascadingRay",
+   "reason": "handled by spellstrike:cascadingRay"
+  },
+  {
+   "slug": "cauterize",
+   "name": "Cauterize",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs an ally taking persistent bleed damage"
+  },
+  {
+   "slug": "clear-a-path",
+   "name": "Clear a Path",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "cover-fire",
+   "name": "Cover Fire",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:coverFire",
+   "reason": "handled by gunslinger:coverFire"
+  },
+  {
+   "slug": "covered-reload",
+   "name": "Covered Reload",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "dance-of-thunder",
+   "name": "Dance of Thunder",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "dazzling-block",
+   "name": "Dazzling Block",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "deadeye",
+   "name": "Deadeye",
+   "outcome": "not offered",
+   "route": "strike-rider",
+   "reason": "a single Strike with a rider the shape does not carry"
+  },
+  {
+   "slug": "devastating-spellstrike",
+   "name": "Devastating Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:devastating",
+   "reason": "handled by spellstrike:devastating"
+  },
+  {
+   "slug": "dispelling-spellstrike",
+   "name": "Dispelling Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:dispelling",
+   "reason": "handled by spellstrike:dispelling"
+  },
+  {
+   "slug": "distracting-spellstrike",
+   "name": "Distracting Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:distracting",
+   "reason": "handled by spellstrike:distracting"
+  },
+  {
+   "slug": "double-spellstrike",
+   "name": "Double Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:doubleSpellstrike",
+   "reason": "handled by spellstrike:doubleSpellstrike"
+  },
+  {
+   "slug": "drifters-juke",
+   "name": "Drifter's Juke",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "drifters-wake",
+   "name": "Drifter's Wake",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "final-shot",
+   "name": "Final Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:finalShot",
+   "reason": "handled by gunslinger:finalShot"
+  },
+  {
+   "slug": "finish-the-job",
+   "name": "Finish The Job",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "flesh-wound",
+   "name": "Flesh Wound",
+   "outcome": "not offered",
+   "route": "strike-rider",
+   "reason": "a single Strike with a rider the shape does not carry"
+  },
+  {
+   "slug": "ghost-shot",
+   "name": "Ghost Shot",
+   "outcome": "not offered",
+   "route": "strike-rider",
+   "reason": "a single Strike with a rider the shape does not carry"
+  },
+  {
+   "slug": "greenwatch-veteran",
+   "name": "Greenwatch Veteran",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "grim-swagger",
+   "name": "Grim Swagger",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "a check against every creature's Will DC"
+  },
+  {
+   "slug": "halyard-strike",
+   "name": "Halyard Strike",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "needs a rope or grappling target"
+  },
+  {
+   "slug": "headshot",
+   "name": "Headshot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:headshot",
+   "reason": "handled by gunslinger:headshot"
+  },
+  {
+   "slug": "into-the-fray",
+   "name": "Into the Fray",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "lunging-spellstrike",
+   "name": "Lunging Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:lunging",
+   "reason": "handled by spellstrike:lunging"
+  },
+  {
+   "slug": "maelstrom-flow",
+   "name": "Maelstrom Flow",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:maelstromFlow",
+   "reason": "handled by spellstrike:maelstromFlow"
+  },
+  {
+   "slug": "maguss-analysis",
+   "name": "Magus's Analysis",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:magusAnalysis",
+   "reason": "handled by spellstrike:magusAnalysis"
+  },
+  {
+   "slug": "meteoric-spellstrike",
+   "name": "Meteoric Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:meteoric",
+   "reason": "handled by spellstrike:meteoric"
+  },
+  {
+   "slug": "nightwave-springing-reload",
+   "name": "Nightwave Springing Reload",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:nightwaveSpringingReload",
+   "reason": "handled by gunslinger:nightwaveSpringingReload"
+  },
+  {
+   "slug": "one-shot-one-kill",
+   "name": "One Shot, One Kill",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "ostentatious-reload",
+   "name": "Ostentatious Reload",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:ostentatiousReload",
+   "reason": "handled by gunslinger:ostentatiousReload"
+  },
+  {
+   "slug": "overwhelming-spellstrike",
+   "name": "Overwhelming Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:overwhelming",
+   "reason": "handled by spellstrike:overwhelming"
+  },
+  {
+   "slug": "paired-shots",
+   "name": "Paired Shots",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:pairedShots",
+   "reason": "handled by gunslinger:pairedShots"
+  },
+  {
+   "slug": "penetrating-fire",
+   "name": "Penetrating Fire",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:penetratingFire",
+   "reason": "handled by gunslinger:penetratingFire"
+  },
+  {
+   "slug": "phalanx-breaker",
+   "name": "Phalanx Breaker",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:phalanxBreaker",
+   "reason": "handled by gunslinger:phalanxBreaker"
+  },
+  {
+   "slug": "pistol-twirl",
+   "name": "Pistol Twirl",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:pistolTwirl",
+   "reason": "handled by gunslinger:pistolTwirl"
+  },
+  {
+   "slug": "pistoleros-challenge",
+   "name": "Pistolero's Challenge",
+   "outcome": "not offered",
+   "route": "choice-effect",
+   "reason": "a choice effect; also a candidate in #3147's audit"
+  },
+  {
+   "slug": "quick-draw",
+   "name": "Quick Draw",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "raconteurs-reload",
+   "name": "Raconteur's Reload",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "rapid-recharge",
+   "name": "Rapid Recharge",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:rapidRecharge",
+   "reason": "handled by spellstrike:rapidRecharge"
+  },
+  {
+   "slug": "rebounding-assault",
+   "name": "Rebounding Assault",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "recharging-flurry",
+   "name": "Recharging Flurry",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "Spellstrike recharge state"
+  },
+  {
+   "slug": "reloading-strike",
+   "name": "Reloading Strike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:reloadingStrike",
+   "reason": "handled by gunslinger:reloadingStrike"
+  },
+  {
+   "slug": "ricochet-shot",
+   "name": "Ricochet Shot",
+   "outcome": "not offered",
+   "route": "strike-rider",
+   "reason": "a single Strike with a rider the shape does not carry"
+  },
+  {
+   "slug": "risky-reload",
+   "name": "Risky Reload",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:riskyReload",
+   "reason": "handled by gunslinger:riskyReload"
+  },
+  {
+   "slug": "running-recharge",
+   "name": "Running Recharge",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "Spellstrike recharge state"
+  },
+  {
+   "slug": "running-reload",
+   "name": "Running Reload",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:runningReload",
+   "reason": "handled by gunslinger:runningReload"
+  },
+  {
+   "slug": "scatter-blast",
+   "name": "Scatter Blast",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:scatterBlast",
+   "reason": "handled by gunslinger:scatterBlast"
+  },
+  {
+   "slug": "seize-an-advantage",
+   "name": "Seize an Advantage",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs the last action to have been Dirty Trick"
+  },
+  {
+   "slug": "shattering-shot",
+   "name": "Shattering Shot",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs an alchemical bomb"
+  },
+  {
+   "slug": "shattering-spellstrike",
+   "name": "Shattering Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:shattering",
+   "reason": "handled by spellstrike:shattering"
+  },
+  {
+   "slug": "siegebreaker",
+   "name": "Siegebreaker",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:siegebreaker",
+   "reason": "handled by gunslinger:siegebreaker"
+  },
+  {
+   "slug": "smoke-curtain",
+   "name": "Smoke Curtain",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:smokeCurtain",
+   "reason": "handled by gunslinger:smokeCurtain"
+  },
+  {
+   "slug": "snipers-aim",
+   "name": "Sniper's Aim",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:snipersAim",
+   "reason": "handled by gunslinger:snipersAim"
+  },
+  {
+   "slug": "spell-crash",
+   "name": "Spell Crash",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "Spellstrike recharge state"
+  },
+  {
+   "slug": "spell-retaliation",
+   "name": "Spell Retaliation",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "spell-swipe",
+   "name": "Spell Swipe",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:spellSwipe",
+   "reason": "handled by spellstrike:spellSwipe"
+  },
+  {
+   "slug": "spellstrike",
+   "name": "Spellstrike",
+   "outcome": "not offered",
+   "route": "handled-elsewhere",
+   "reason": "unsupported by shape but handled by scripts/spellstrike.mjs"
+  },
+  {
+   "slug": "spinning-crush",
+   "name": "Spinning Crush",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "split-spellstrike",
+   "name": "Split Spellstrike",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:split",
+   "reason": "handled by spellstrike:split"
+  },
+  {
+   "slug": "spring-the-trap",
+   "name": "Spring the Trap",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "stab-and-blast",
+   "name": "Stab and Blast",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "stolen-spell",
+   "name": "Stolen Spell",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "surface-tension",
+   "name": "Surface Tension",
+   "outcome": "not offered",
+   "route": "tracked-state",
+   "reason": "needs a broken weapon"
+  },
+  {
+   "slug": "sustaining-steel",
+   "name": "Sustaining Steel",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "ten-paces",
+   "name": "Ten Paces",
+   "outcome": "not offered",
+   "route": "reaction-or-initiative",
+   "reason": "the trigger (a block, a spell, rolling initiative) belongs to the reaction and initiative families"
+  },
+  {
+   "slug": "thoughtful-reload",
+   "name": "Thoughtful Reload",
+   "outcome": "not offered",
+   "route": "reload-composition",
+   "reason": "an Interact or reload combined with another action"
+  },
+  {
+   "slug": "touch-and-go",
+   "name": "Touch and Go",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "trick-shot",
+   "name": "Trick Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:trickShot",
+   "reason": "handled by gunslinger:trickShot"
+  },
+  {
+   "slug": "triggerbrand-blitz",
+   "name": "Triggerbrand Blitz",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "triggerbrand-salvo",
+   "name": "Triggerbrand Salvo",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "twin-shot-knockdown",
+   "name": "Twin Shot Knockdown",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:twinShotKnockdown",
+   "reason": "handled by gunslinger:twinShotKnockdown"
+  },
+  {
+   "slug": "two-weapon-fusillade",
+   "name": "Two-Weapon Fusillade",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  },
+  {
+   "slug": "unsheathing-the-sword-light",
+   "name": "Unsheathing the Sword-Light",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "Spellstrike recharge state"
+  },
+  {
+   "slug": "vital-shot",
+   "name": "Vital Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:vitalShot",
+   "reason": "handled by gunslinger:vitalShot"
+  },
+  {
+   "slug": "warning-shot",
+   "name": "Warning Shot",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "gunslinger:warningShot",
+   "reason": "handled by gunslinger:warningShot"
+  },
+  {
+   "slug": "whirlpools-pull",
+   "name": "Whirlpool's Pull",
+   "outcome": "not offered",
+   "route": "magus-recharge-or-special",
+   "reason": "Spellstrike state"
+  },
+  {
+   "slug": "whirlwind-spell",
+   "name": "Whirlwind Spell",
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:whirlwind",
+   "reason": "handled by spellstrike:whirlwind"
+  },
+  {
+   "slug": "wind-them-up",
+   "name": "Wind Them Up",
+   "outcome": "not offered",
+   "route": "strike-sequence",
+   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
+
+// #3148: the empty magusGunslinger allowlist is recorded as correct. Every audited feat has one review row (outcome, route, reason),
+// and a feat that later classifies "parses" must be on the allowlist while nothing else is.
+const read = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8"));
+const AUDIT = read("magus-gunslinger-feat-audit.json");
+const REVIEW = read("magus-gunslinger-review.json");
+const ROUTES = ["reaction-or-initiative", "strike-sequence", "reload-composition", "strike-rider", "tracked-state", "magus-recharge-or-special", "choice-effect", "handled-elsewhere"];
+// The spec's group sizes (9+13+7+4+8+7+1) and Spellstrike, which the audit calls unsupported by shape but scripts/spellstrike.mjs handles.
+const GROUP_SIZES = { "reaction-or-initiative": 9, "strike-sequence": 13, "reload-composition": 7, "strike-rider": 4, "tracked-state": 8, "magus-recharge-or-special": 7, "choice-effect": 1, "handled-elsewhere": 1 };
+
+/** Problem lines for a review against an audit (pure, so a synthetic audit can prove the ratchet). */
+export function reviewProblems(audit, review, allowlist) {
+  const out = [];
+  const rows = new Map();
+  for (const r of review.entries) {
+    if (rows.has(r.slug)) out.push(`duplicate review row ${r.slug}`);
+    rows.set(r.slug, r);
+  }
+  const slugs = new Set(audit.entries.map((e) => e.slug));
+  for (const e of audit.entries) {
+    const row = rows.get(e.slug);
+    if (!row) { out.push(`${e.slug}: no review row`); continue; }
+    if (e.outcome === "override") {
+      if (row.outcome !== "handled" || row.shape !== e.shape) out.push(`${e.slug}: an override must be "handled" with the audit's shape`);
+    } else {
+      if (row.outcome !== "not offered") out.push(`${e.slug}: must be "not offered"`);
+      if (!ROUTES.includes(row.route)) out.push(`${e.slug}: route ${row.route} is outside the closed list`);
+      if (typeof row.reason !== "string" || row.reason.trim().length <= 10) out.push(`${e.slug}: needs a one-line reason`);
+    }
+  }
+  for (const slug of rows.keys()) if (!slugs.has(slug)) out.push(`${slug}: orphaned review row`);
+  const parses = audit.entries.filter((e) => e.outcome === "parses").map((e) => e.slug).sort();
+  if (JSON.stringify([...allowlist].sort()) !== JSON.stringify(parses)) out.push(`allowlist [${[...allowlist].join(",")}] must equal the audit's parses slugs [${parses.join(",")}]`);
+  return out;
+}
+
+describe("Magus and Gunslinger review record (#3148)", () => {
+  it("the shipped record has no problem lines", () => {
+    expect(reviewProblems(AUDIT, REVIEW, FEAT_ALLOWLIST.magusGunslinger)).toEqual([]);
+  });
+  it("covers all 88 audited feats, 38 handled and 50 not offered, none parsing", () => {
+    expect(REVIEW.entries).toHaveLength(88);
+    expect(REVIEW.entries.filter((r) => r.outcome === "handled")).toHaveLength(38);
+    expect(REVIEW.entries.filter((r) => r.outcome === "not offered")).toHaveLength(50);
+    expect(AUDIT.entries.filter((e) => e.outcome === "parses")).toHaveLength(0);
+    expect([...FEAT_ALLOWLIST.magusGunslinger]).toEqual([]);
+  });
+  it("the not-offered route groups match the spec's counts", () => {
+    const sizes = {};
+    for (const r of REVIEW.entries.filter((x) => x.outcome === "not offered")) sizes[r.route] = (sizes[r.route] ?? 0) + 1;
+    expect(sizes).toEqual(GROUP_SIZES);
+  });
+  it("a newly audited feat with no review row fails, naming it", () => {
+    const audit = { entries: [...AUDIT.entries, { slug: "new-feat", name: "New Feat", outcome: "unsupported" }] };
+    expect(reviewProblems(audit, REVIEW, FEAT_ALLOWLIST.magusGunslinger)).toContain("new-feat: no review row");
+  });
+  it("an empty route or reason, a route outside the list, and an orphan each fail", () => {
+    const bad = (patch) => ({ entries: REVIEW.entries.map((r, i) => (i === REVIEW.entries.findIndex((x) => x.outcome === "not offered") ? { ...r, ...patch } : r)) });
+    expect(reviewProblems(AUDIT, bad({ route: "" }), new Set())).toHaveLength(1);
+    expect(reviewProblems(AUDIT, bad({ route: "elsewhere" }), new Set())).toHaveLength(1);
+    expect(reviewProblems(AUDIT, bad({ reason: "short" }), new Set())).toHaveLength(1);
+    expect(reviewProblems(AUDIT, { entries: [...REVIEW.entries, { slug: "ghost", outcome: "not offered", route: "strike-rider", reason: "no such audited feat" }] }, new Set())).toContain("ghost: orphaned review row");
+  });
+  it("a non-empty allowlist without a matching parses row fails", () => {
+    expect(reviewProblems(AUDIT, REVIEW, new Set(["spellstrike"]))[0]).toContain("must equal the audit's parses slugs");
+  });
+  it("an override whose shape drifts from the audit fails", () => {
+    const i = REVIEW.entries.findIndex((r) => r.outcome === "handled");
+    const drift = { entries: REVIEW.entries.map((r, k) => (k === i ? { ...r, shape: "other" } : r)) };
+    expect(reviewProblems(AUDIT, drift, new Set())).toHaveLength(1);
+  });
+});
