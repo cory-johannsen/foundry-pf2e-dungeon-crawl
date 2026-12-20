@@ -57,3 +57,11 @@ export function splitTotal(total, higherIndex) {
 export function splitFormula(parts, types) {
   return parts.map((n, i) => (n > 0 ? `(${n})[${types[i]}]` : null)).filter(Boolean).join(",");
 }
+
+/**
+ * The pending record the free action sets (`setAtAction`: the 1-based ordinal of the action that set it this turn, as the
+ * spellshape record's): "If the next action you use is an Elemental Blast".
+ */
+export function pendingInfusionRecord(candidate, turnState, maxActions = 3) {
+  return { slug: candidate?.slug ?? TWO_ELEMENT_INFUSION_SLUG, setAtAction: maxActions - (turnState?.actionsRemaining ?? maxActions) + 1 };
+}

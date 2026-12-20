@@ -10,6 +10,7 @@
 
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
+import { pendingInfusionRecord } from './two-element-infusion.mjs'; // #2169
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
@@ -45,6 +46,8 @@ export function initAgentTurnState() {
   // #1120: pendingSpellshape ({ slug, modification, setAtAction } | null) -- a spellshape
   // feat's modification waiting for the next spell cast this turn; cleared when that
   // spell is cast or the turn ends unused.
+  // #2169: pendingInfusion ({ slug, setAtAction } | null) -- Two-Element Infusion waiting for the next action; the next
+  // action is the combined blast or the record is dropped ("if the next action you use is an Elemental Blast").
   // #1097: usedOnTargets ({ [abilityName]: targetId[] }) -- the once-per-turn
   // per-target limit of Focus Beauty; fresh (empty) every turn.
   // #1686: attackActionUsed -- an action with the attack trait has been taken this turn
@@ -52,7 +55,7 @@ export function initAgentTurnState() {
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {}, attackActionUsed: false };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, pendingInfusion: null, usedOnTargets: {}, attackActionUsed: false };
 }
 
 /**
@@ -2272,7 +2275,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
 /** New turn state after applying `candidate` — a pure transition, no side effects. */
 export function applyCandidateToTurnState(turnState, candidate) {
   // #1120: an unused spellshape is lost with the turn.
-  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}) };
+  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}), ...(turnState.pendingInfusion ? { pendingInfusion: null } : {}) };
   // #909: spread turnState so per-turn data beyond the action budget (the
   // once-per-turn maneuverPicks) survives every transition.
   let mapIncrement = turnState.mapIncrement;
@@ -2307,6 +2310,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
   // (the Spellshape trait: "any action (including free actions and reactions) other than casting a spell").
   if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
   else if (turnState.pendingSpellshape) next.pendingSpellshape = null;
+  // #2169: the free action sets the record; any other action (the combined blast included, which consumes it) drops it.
+  if (candidate.type === 'feat' && candidate.kind === 'twoElementInfusion') next.pendingInfusion = pendingInfusionRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
+  else if (turnState.pendingInfusion) next.pendingInfusion = null;
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {

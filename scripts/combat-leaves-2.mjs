@@ -1487,6 +1487,8 @@ export function getAgentTurnState(combat, combatantId) {
         pendingConfirm: stored.pendingConfirm ?? null,
         // #1120: state stored before this field existed reads null.
         pendingSpellshape: stored.pendingSpellshape ?? null,
+        // #2169: state stored before this field existed reads null.
+        pendingInfusion: stored.pendingInfusion ?? null,
         // #1097: state stored before this field existed reads {}.
         usedOnTargets: stored.usedOnTargets ?? {},
         // #1686: state stored before this field existed reads false (no attack action yet).
@@ -1528,6 +1530,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     pendingConfirm: turnState.pendingConfirm ?? null,
     // #1120
     pendingSpellshape: turnState.pendingSpellshape ?? null,
+    // #2169
+    pendingInfusion: turnState.pendingInfusion ?? null,
     // #1097
     usedOnTargets: turnState.usedOnTargets ?? {},
     // #1686

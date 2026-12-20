@@ -87,11 +87,11 @@ Fixtures in Tasks 4 and 5 use the live config shape (`range: { max }`, `damageTy
 **Interfaces:**
 - Produces: `turnState.pendingInfusion: { slug: string, setAtAction: number } | null`, default null, stored state without the field reads null.
 
-- [ ] **Step 1: Write failing tests:** `initAgentTurnState()` has `pendingInfusion: null`; applying a candidate `{ type: "feat", kind: "twoElementInfusion", cost: 0, slug }` sets the record and leaves `actionsRemaining` unchanged (free action) and MAP unchanged; applying any other candidate (a Stride, a Strike, a spell cast, `endTurn`) clears it; applying a `twoElementBlast` candidate clears it; `pendingSpellshape` behaviour is unchanged; get/set round-trips the field through a stubbed combat flag, and a stored state lacking the field reads `null`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-turnstate.test.mjs`.
-- [ ] **Step 3: Implement** beside the `pendingSpellshape` lines (same comment style, `#2169`): the record comes from a small `pendingInfusionRecord(candidate, turnState)` in `scripts/two-element-infusion.mjs`. Check that a cost-0 candidate is accepted wherever candidates are validated against `actionsRemaining`; add a test for any guard that rejects it.
-- [ ] **Step 4: Run** the new file plus `tests/agent-candidates-blast.test.mjs tests/agent-candidates-kinetic-coexist.test.mjs`, and the spellshape turn-state tests (`grep -rln pendingSpellshape tests`), expect PASS.
-- [ ] **Step 5: Commit** `feat(#2169): pending infusion on the agent turn state`.
+- [x] **Step 1: Write failing tests:** `initAgentTurnState()` has `pendingInfusion: null`; applying a candidate `{ type: "feat", kind: "twoElementInfusion", cost: 0, slug }` sets the record and leaves `actionsRemaining` unchanged (free action) and MAP unchanged; applying any other candidate (a Stride, a Strike, a spell cast, `endTurn`) clears it; applying a `twoElementBlast` candidate clears it; `pendingSpellshape` behaviour is unchanged; get/set round-trips the field through a stubbed combat flag, and a stored state lacking the field reads `null`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/two-element-infusion-turnstate.test.mjs`.
+- [x] **Step 3: Implement** beside the `pendingSpellshape` lines (same comment style, `#2169`): the record comes from a small `pendingInfusionRecord(candidate, turnState)` in `scripts/two-element-infusion.mjs`. Check that a cost-0 candidate is accepted wherever candidates are validated against `actionsRemaining`; add a test for any guard that rejects it.
+- [x] **Step 4: Run** the new file plus `tests/agent-candidates-blast.test.mjs tests/agent-candidates-kinetic-coexist.test.mjs`, and the spellshape turn-state tests (`grep -rln pendingSpellshape tests`), expect PASS.
+- [x] **Step 5: Commit** `feat(#2169): pending infusion on the agent turn state`.
 
 ### Task 4: Vocabulary entries
 
