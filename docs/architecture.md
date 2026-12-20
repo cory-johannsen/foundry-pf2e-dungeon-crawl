@@ -1603,6 +1603,7 @@ graph LR
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blindheim_light_mjs["blindheim-light.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
+    scripts_blood_engorged_mjs["blood-engorged.mjs"]
     scripts_blood_target_mjs["blood-target.mjs"]
     scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
@@ -1664,6 +1665,8 @@ graph LR
     scripts_diabolic_impalement_mjs["diabolic-impalement.mjs"]
     scripts_dispelling_spellstrike_mjs["dispelling-spellstrike.mjs"]
     scripts_drain_blood_rider_mjs["drain-blood-rider.mjs"]
+    scripts_drain_blood_riders_mjs["drain-blood-riders.mjs"]
+    scripts_drain_decay_mjs["drain-decay.mjs"]
     scripts_dropped_weapon_mjs["dropped-weapon.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
@@ -2174,6 +2177,10 @@ graph LR
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
+  scripts_blood_engorged_mjs --> scripts_npc_prose_table_mjs
+  scripts_blood_engorged_mjs --> scripts_combat_primitives_mjs
+  scripts_blood_engorged_mjs --> scripts_mandible_frenzy_mjs
+  scripts_blood_engorged_mjs --> scripts_npc_trample_mjs
   scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
@@ -2754,6 +2761,11 @@ graph LR
   scripts_drain_blood_rider_mjs --> scripts_npc_grab_save_mjs
   scripts_drain_blood_rider_mjs --> scripts_npc_drain_variants_mjs
   scripts_drain_blood_rider_mjs --> scripts_hear_and_understand_mjs
+  scripts_drain_blood_riders_mjs --> scripts_npc_heal_records_mjs
+  scripts_drain_blood_riders_mjs --> scripts_npc_own_state_mjs
+  scripts_drain_blood_riders_mjs --> scripts_npc_prose_table_mjs
+  scripts_drain_blood_riders_mjs --> scripts_blood_engorged_mjs
+  scripts_drain_blood_riders_mjs --> scripts_drain_decay_mjs
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
@@ -2841,6 +2853,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_degree_effect_item_mjs
   scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
+  scripts_dungeon_combat_mjs --> scripts_blood_engorged_mjs
+  scripts_dungeon_combat_mjs --> scripts_drain_blood_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
@@ -3495,6 +3509,7 @@ graph LR
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
+  scripts_module_mjs --> scripts_drain_decay_mjs
   scripts_module_mjs --> scripts_curse_hooks_mjs
   scripts_module_mjs --> scripts_cursed_healing_mjs
   scripts_module_mjs --> scripts_opkherab_grab_mjs
