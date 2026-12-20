@@ -2117,6 +2117,191 @@
         "name": "Derghodaemon's Stare",
         "descriptionHash": "0c65360b1386db"
       }
+    },
+    {
+      "key": "save-override|spray-pollen-1cb7cb",
+      "name": "Spray Pollen",
+      "save": "reflex",
+      "descriptionHash": "1cb7cbdce82567",
+      "descriptor": {
+        "basicPassFail": true,
+        "shape": {
+          "areaType": "cone",
+          "distanceFeet": 40
+        },
+        "rechargeFormula": "1d6",
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          }
+        }
+      },
+      "reviewer": "Snapdrake. Read against pf2e 8.7.2: a 40-foot cone; DC 25, a basic Reflex save. The text lists no damage, so the save is read as pass or fail (the spec's call, #2764 design point 1): a failure or critical failure exposes the creature to Snapdrake Pollen (the reviewed affliction snapdrake-pollen in data/npc-afflictions.json), a success or critical success does not. The recharge is the text's 1d6 rounds. DC, traits, action cost come from the item. Carried by: a Snapdrake (Rage of Elements Bestiary).",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2764#issuecomment-7873604740",
+      "fixture": {
+        "name": "Spray Pollen",
+        "descriptionHash": "1cb7cbdce82567"
+      }
+    },
+    {
+      "key": "save-override|spray-pollen-123ad5",
+      "name": "Spray Pollen",
+      "save": "reflex",
+      "descriptionHash": "123ad576df31ee",
+      "descriptor": {
+        "shape": {
+          "areaType": "cone",
+          "distanceFeet": 40
+        },
+        "rechargeFormula": "1d6",
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "marshy-snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "marshy-snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          }
+        }
+      },
+      "reviewer": "Marshy Snapdrake. Read against pf2e 8.7.2: a 40-foot cone; DC 25, an area-effect Reflex save that is not basic. The text lists no damage, so the save is read as pass or fail (the spec's call, #2764 design point 1): a failure or critical failure exposes the creature to Marshy Snapdrake Pollen (the reviewed affliction marshy-snapdrake-pollen in data/npc-afflictions.json), a success or critical success does not. The recharge is the text's 1d6 rounds. DC, traits, action cost come from the item. Carried by: a Marshy Snapdrake (Pathfinder Society Season 7).",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2764#issuecomment-7873604740",
+      "fixture": {
+        "name": "Spray Pollen",
+        "descriptionHash": "123ad576df31ee"
+      }
+    },
+    {
+      "key": "save-override|spray-pollen-13d89c",
+      "name": "Spray Pollen",
+      "save": "reflex",
+      "descriptionHash": "13d89c0d3bf80f",
+      "descriptor": {
+        "basicPassFail": true,
+        "shape": {
+          "areaType": "cone",
+          "distanceFeet": 40
+        },
+        "rechargeFormula": "1d6",
+        "degrees": {
+          "criticalSuccess": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "success": {
+            "none": true,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null
+          },
+          "failure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "elite-snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          },
+          "criticalFailure": {
+            "none": false,
+            "conditions": [],
+            "penalties": [],
+            "immuneSeconds": null,
+            "effects": [
+              {
+                "kind": "expose",
+                "affliction": "elite-snapdrake-pollen",
+                "source": "table",
+                "saveOnExposure": true
+              }
+            ]
+          }
+        }
+      },
+      "reviewer": "Elite Mutant Cryptid Snapdrake. Read against pf2e 8.7.2: a 40-foot cone; DC 28, a basic Reflex save. The text lists no damage, so the save is read as pass or fail (the spec's call, #2764 design point 1): a failure or critical failure exposes the creature to the Elite's own Snapdrake Pollen (DC 30) (the reviewed affliction elite-snapdrake-pollen in data/npc-afflictions.json), a success or critical success does not. The recharge is the text's 1d6 rounds. DC, traits, action cost come from the item. Carried by: an Elite Mutant Cryptid Snapdrake (Pathfinder Society Season 5).",
+      "approvedBy": "https://github.com/cory-johannsen/foundry-pf2e-dungeon-crawl/issues/2764#issuecomment-7873604740",
+      "fixture": {
+        "name": "Spray Pollen",
+        "descriptionHash": "13d89c0d3bf80f"
+      }
     }
   ]
 }

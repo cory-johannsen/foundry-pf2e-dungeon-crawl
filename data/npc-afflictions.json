@@ -400,5 +400,227 @@
       "textHash": "0e4c0a28c32eb9",
       "sourceText": "<p>Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:19]</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} ([[/r 1d4]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> drained 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} and sickened 1 (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 3} and sickened 1 (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
     }
+  },
+  {
+    "name": "Snapdrake Pollen",
+    "slug": "snapdrake-pollen",
+    "traits": [
+      "plant",
+      "poison"
+    ],
+    "level": 8,
+    "save": {
+      "type": "fortitude",
+      "dc": 25
+    },
+    "maxDuration": 48,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Dazzled (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 2: 1d6 poison damage, Dazzled and Sickened 1 (2 rounds)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 3: 2d6 poison damage, Confused and Sickened 1 (2 rounds)"
+      }
+    ],
+    "reviewed": {
+      "book": "rage-of-elements-bestiary",
+      "textHash": "1c41c504db2600",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:25];</p>\n<p><strong>Maximum Duration</strong> 8 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] 1 (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage plus dazzled 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (2 rounds)</p>\n<p><strong>Stage 3</strong> @Damage[2d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Confused] and sickened 1 (2 rounds)</p>"
+    }
+  },
+  {
+    "name": "Marshy Snapdrake Pollen",
+    "slug": "marshy-snapdrake-pollen",
+    "traits": [
+      "plant",
+      "poison"
+    ],
+    "level": 8,
+    "save": {
+      "type": "fortitude",
+      "dc": 25
+    },
+    "maxDuration": 48,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Dazzled (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 2: 1d6 poison damage, Dazzled and Sickened 1 (2 rounds)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 3: 2d6 poison damage, Confused and Sickened 1 (2 rounds)"
+      }
+    ],
+    "reviewed": {
+      "book": "pfs-season-7-bestiary",
+      "textHash": "1c41c504db2600",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:25];</p>\n<p><strong>Maximum Duration</strong> 8 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] 1 (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage plus dazzled 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (2 rounds)</p>\n<p><strong>Stage 3</strong> @Damage[2d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Confused] and sickened 1 (2 rounds)</p>"
+    }
+  },
+  {
+    "name": "Snapdrake Pollen",
+    "slug": "elite-snapdrake-pollen",
+    "traits": [
+      "plant",
+      "poison"
+    ],
+    "level": 10,
+    "save": {
+      "type": "fortitude",
+      "dc": 30
+    },
+    "maxDuration": 48,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Dazzled (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "dazzled"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 2: 1d6 poison damage, Dazzled and Sickened 1 (2 rounds)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 12,
+        "text": "Stage 3: 2d6 poison damage, Confused and Sickened 1 (2 rounds)"
+      }
+    ],
+    "reviewed": {
+      "book": "pfs-season-5-bestiary",
+      "textHash": "08a2a967090a79",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:30]</p>\n<p><strong>Maximum Duration</strong> 8 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage plus dazzled and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (2 rounds)</p>\n<p><strong>Stage 3</strong> @Damage[2d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Confused] and sickened 1 (2 rounds)</p>"
+    }
   }
 ]

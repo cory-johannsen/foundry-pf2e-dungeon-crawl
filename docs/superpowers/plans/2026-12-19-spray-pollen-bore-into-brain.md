@@ -54,10 +54,10 @@ Type branches: failure versus critical failure; line versus cone; unconscious ve
 
 **Files:** Modify `data/npc-afflictions.json` (three entries), `data/npc-save-overrides.json` (three rows), `scripts/dungeon-combat.mjs` (deps lines only, if the cone offer needs any). Test: `tests/snapdrake-pollen.test.mjs`; regression `tests/afflictions*.test.mjs`, `tests/npc-save-overrides*.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print the hashes of all six texts (expect those above; a mismatch stops the task) and the Elite's Pollen stage formulas and Dazzled value, a live affliction marker, and how an existing exposure save-override row (the #1103 kind) is written; paste on #2764.
-- [ ] **Step 2: Write the failing tests:** rows validate and a changed text drops its own row; failure and critical failure expose (each family's own affliction DC 25/25/30), success and critical success do not; the affliction stages follow the text's damage, conditions and durations; the cone is chosen by `bestConeFacing`; the recharge of 1d6 rounds holds. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/snapdrake-pollen.test.mjs tests/afflictions*.test.mjs tests/npc-save-overrides*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2764: Snapdrake Spray Pollen`).
+- [x] **Step 1 (live gate, read-only):** print the hashes of all six texts (expect those above; a mismatch stops the task) and the Elite's Pollen stage formulas and Dazzled value, a live affliction marker, and how an existing exposure save-override row (the #1103 kind) is written; paste on #2764.
+- [x] **Step 2: Write the failing tests:** rows validate and a changed text drops its own row; failure and critical failure expose (each family's own affliction DC 25/25/30), success and critical success do not; the affliction stages follow the text's damage, conditions and durations; the cone is chosen by `bestConeFacing`; the recharge of 1d6 rounds holds. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/snapdrake-pollen.test.mjs tests/afflictions*.test.mjs tests/npc-save-overrides*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2764: Snapdrake Spray Pollen`).
 
 ### Task 2: Yellow Musk Creeper Spray Pollen
 

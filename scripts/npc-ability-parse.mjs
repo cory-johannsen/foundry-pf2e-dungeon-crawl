@@ -946,7 +946,8 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   if (!check || !SAVES.has(check.type) || check.dc == null) return null;
   // A basic save is a damage save -- the breath-weapon/strike code's turf.
   // #1795: except the basic save of a reviewed sibling aura whose damage was read with it.
-  if (check.basic && !siblingDamage) return null;
+  // #2764: and a reviewed row that reads a basic save with NO damage listed as pass or fail (`basicPassFail`, Snapdrake's Spray Pollen).
+  if (check.basic && !siblingDamage && findNpcAbilityOverride(item, renderPlain(html), check.type)?.basicPassFail !== true) return null;
   // #1795: a Requirements block is also passed by a reviewed aura-linked entry that carries `requires`
   // (evaluated for real when offering and executing).
   const gateReviewed = gated ? findAuraLinkedAbility(item, renderPlain(html), check.type, auraEntries)?.requires : null;
