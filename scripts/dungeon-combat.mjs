@@ -357,6 +357,8 @@ import {
 import { fetchCombatDecision, fetchCombatCandidates } from "./agent-service-client.mjs";
 import { withDialogsSuppressed, setTrapSaveCover } from "./trap-combat.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
+import { isHazardCombatant } from "./hazard-turn.mjs"; // #2664
+import { playHazardTurn } from "./hazard-turn-runtime.mjs"; // #2664
 import { eligibilityModifiers, ridersFor, maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { SELF_EFFECT_DENYLIST } from "./self-effect-denylist.mjs";
 import { describeAgentAction, renderAgentTurnCardHtml } from "./agent-action-display.mjs";
@@ -2167,7 +2169,8 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     (c) =>
       c.actor?.id &&
       !partyIds.has(c.actor.id) &&
-      !c.getFlag?.(MODULE_ID, "minionOf"),
+      !c.getFlag?.(MODULE_ID, "minionOf") &&
+      !isHazardCombatant(c), // #2664: the hazard is no XP, loot or deletion subject; its token stays on the map
   );
   // A defeated hostile becomes a lootable corpse (see the conversion step
   // below) instead of being deleted outright — everything else non-party
@@ -7063,6 +7066,12 @@ export async function autoPlayCombatantTurnIfDue(combat) {
   // pre-existing exclusion of a manually-added, player-summoned ally
   // (which never receives this flag) completely unchanged.
   if (isExcludedFromAutoPlay(combatant, partyActorIds())) return;
+
+  // #2664: a complex hazard in the combat takes its own turn (a reviewed routine, else a GM card).
+  if (isHazardCombatant(combatant)) {
+    await playHazardTurn(combat, combatant);
+    return;
+  }
 
   // #983: a summoned minion never takes its own turn (PF2e minion trait) --
   // it acts only inside its summoner's commandMinion action.
