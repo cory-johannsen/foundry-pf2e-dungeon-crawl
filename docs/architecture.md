@@ -1994,6 +1994,8 @@ graph LR
     scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
+    scripts_two_element_blast_mjs["two-element-blast.mjs"]
+    scripts_two_element_infusion_mjs["two-element-infusion.mjs"]
     scripts_unarmed_escape_mjs["unarmed-escape.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
     scripts_unleash_psyche_mjs["unleash-psyche.mjs"]
@@ -2138,6 +2140,7 @@ graph LR
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_agent_candidates_mjs --> scripts_vocabulary_caps_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
+  scripts_agent_candidates_mjs --> scripts_two_element_infusion_mjs
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
   scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
   scripts_agent_candidates_mjs --> scripts_escape_block_mjs
@@ -3040,6 +3043,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
+  scripts_dungeon_combat_mjs --> scripts_two_element_blast_mjs
   scripts_dungeon_combat_mjs --> scripts_conflagration_walk_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_counteract_mjs
@@ -3432,6 +3436,7 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_clear_as_air_mjs
+  scripts_kinetic_state_mjs --> scripts_two_element_infusion_mjs
   scripts_kinetic_state_mjs --> scripts_fresh_produce_mjs
   scripts_kinetic_state_mjs --> scripts_conflagration_walk_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
@@ -4144,6 +4149,13 @@ graph LR
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_impulse_sustain_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_unleash_psyche_mjs
+  scripts_two_element_blast_mjs --> scripts_kinetic_state_mjs
+  scripts_two_element_blast_mjs --> scripts_combat_leaves_mjs
+  scripts_two_element_blast_mjs --> scripts_vocabulary_caps_mjs
+  scripts_two_element_blast_mjs --> scripts_elemental_blast_mjs
+  scripts_two_element_blast_mjs --> scripts_two_element_infusion_mjs
+  scripts_two_element_blast_mjs --> scripts_module_roll_marker_mjs
+  scripts_two_element_infusion_mjs --> scripts_npc_prose_table_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ui_ai_action_log_view_mjs
