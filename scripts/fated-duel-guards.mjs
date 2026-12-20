@@ -14,11 +14,14 @@ import { MODULE_ID, readDuels, writeDuels, duelOf, otherOf, damageAllowed, moveB
 import { noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
 import { conditionValue } from "./combat-primitives.mjs";
 import { pf2eDistanceFeet, raiseDoomed } from "./combat-leaves.mjs";
+import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 
 export const TAG = `${MODULE_ID} | #2175:`;
 /** The update option the preUpdateActor half stashes the HP in (the Ostovite detector's pattern), and the option that marks this module's own revert. */
 export const DUEL_HP_BEFORE = "pf2edcFatedHpBefore";
 export const DUEL_REVERT = "pf2edcFatedRevert";
+/** #2020: the temp HP before the update (damage absorbed by temp HP is harm too, so the revert restores it). */
+export const DUEL_TEMP_BEFORE = "pf2edcFatedTempBefore";
 
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const combatOf = (deps) => (deps?.combat ?? (() => globalThis.game?.combat ?? null))() ?? null;
@@ -27,7 +30,7 @@ const post = (deps, html) => (deps?.post ?? ((h) => globalThis.ChatMessage?.crea
 const membersOf = (combat) => Array.from(combat?.combatants ?? []);
 const hpOf = (actor) => actor?.system?.attributes?.hp?.value;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-const hpChange = (changes) => changes?.system?.attributes?.hp?.value;
+const tempOf = (actor) => actor?.system?.attributes?.hp?.temp;
 
 /**
  * The opponents the AI may choose: for a duelist only the other duelist (empty when it is not among them), for anyone else the list as given. The seam is
@@ -78,13 +81,15 @@ export function handleDuelTokenUpdate(tokenDoc, changes, _options, userId, deps 
   }
 }
 
-/** preUpdateActor: remembers the HP before an update that sets it, only while a duel exists. Never throws. */
+/** preUpdateActor: remembers the HP and temp HP before an update that deals damage (#2020: an HP diff or a positive `damageTaken`), only while a duel exists. Never throws. */
 export function stashDuelHp(actor, changes, options, deps = {}) {
   try {
-    if (!options || typeof options !== "object" || !isNum(hpChange(changes))) return;
+    if (!options || typeof options !== "object" || !hasDamageSignal(changes, options)) return;
     if (!readDuels(combatOf(deps)).length) return;
     const hp = hpOf(actor);
     if (isNum(hp)) options[DUEL_HP_BEFORE] = hp;
+    const temp = tempOf(actor);
+    options[DUEL_TEMP_BEFORE] = isNum(temp) ? temp : 0;
   } catch (err) {
     console.error(`${TAG} stashing the HP failed:`, err?.message ?? err);
   }
@@ -101,21 +106,26 @@ function peekSource(actorId, deps) {
 /**
  * updateActor (active GM): "you both can't be harmed by any creature other than each other; and you both can't harm any creature other than each other".
  * When an HP decrease breaks that rule (the source attributed by the module's own noted source, else the speaker of the newest damage roll aimed at the
- * actor, see attributeDamage) the HP is put back to its stashed value and a note is posted. Damage with no attributable source is never blocked. Only the
- * HP value is restored (not temporary HP or conditions the damage added). `{ handled, reverted }`; never throws.
+ * actor, see attributeDamage) the HP and temp HP are put back to their stashed values and a note is posted. Damage with no attributable source is never
+ * blocked. Damage absorbed by temp HP counts (#2020); conditions the damage added are not undone. `{ handled, reverted }`; never throws.
  */
 export async function handleDuelHpChange({ actor, changes, options, deps = {} } = {}) {
   const none = { handled: false, reverted: false };
   try {
     if (!actor || options?.[DUEL_REVERT] || !isGm(deps)) return none;
-    if (!isNum(hpChange(changes))) return none;
+    if (!hasDamageSignal(changes, options)) return none;
     const combat = combatOf(deps);
     const duels = readDuels(combat);
     if (!duels.length) return none;
     const hpAfter = hpOf(actor);
-    let hpBefore = options?.[DUEL_HP_BEFORE];
-    if (!isNum(hpBefore) && isNum(options?.damageTaken) && options.damageTaken > 0 && isNum(hpAfter)) hpBefore = hpAfter + options.damageTaken;
-    if (!isNum(hpBefore) || !isNum(hpAfter) || hpAfter >= hpBefore) return none;
+    const tempAfter = isNum(tempOf(actor)) ? tempOf(actor) : 0;
+    const stashedHp = options?.[DUEL_HP_BEFORE];
+    const stashedTemp = isNum(options?.[DUEL_TEMP_BEFORE]) ? options[DUEL_TEMP_BEFORE] : null;
+    const taken = damageTakenIn({ changes, options, before: isNum(stashedHp) ? stashedHp + (stashedTemp ?? tempAfter) : undefined, after: isNum(hpAfter) ? hpAfter + tempAfter : undefined });
+    if (!(taken > 0) || !isNum(hpAfter)) return none;
+    // The values to put back: the stash; with no stash (damageTaken alone) the HP the damage took, as before #2020, and the temp HP as it is now.
+    const hpBefore = isNum(stashedHp) ? stashedHp : hpAfter + taken;
+    const tempBefore = stashedTemp ?? tempAfter;
     const members = membersOf(combat);
     const tokenIds = new Set([...Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id), ...members.filter((c) => c.actorId === actor.id).map((c) => c.tokenId)].filter(Boolean));
     const messages = (deps.messages ?? (() => Array.from(globalThis.game?.messages?.contents ?? []).slice(-50)))();
@@ -123,12 +133,12 @@ export async function handleDuelHpChange({ actor, changes, options, deps = {} } 
     if (!source || damageAllowed({ duels, victimId: actor.id, sourceId: source.id })) return { handled: true, reverted: false };
     const nameOf = source.kind === "combatant" ? members.find((c) => c.id === source.id)?.name : members.find((c) => c.actorId === source.id)?.name;
     try {
-      await actor.update({ "system.attributes.hp.value": hpBefore }, { [DUEL_REVERT]: true });
+      await actor.update({ "system.attributes.hp.value": hpBefore, "system.attributes.hp.temp": tempBefore }, { [DUEL_REVERT]: true });
     } catch (err) {
       console.error(`${TAG} reverting the duel damage failed:`, err?.message ?? err);
       return { handled: true, reverted: false };
     }
-    await post(deps, `<p><strong>Fated Duel:</strong> ${esc(actor.name)} cannot be harmed by, and cannot harm, anyone but the other duelist; the ${hpBefore - hpAfter} damage ${nameOf ? `from ${esc(nameOf)} ` : ""}is undone.</p>`);
+    await post(deps, `<p><strong>Fated Duel:</strong> ${esc(actor.name)} cannot be harmed by, and cannot harm, anyone but the other duelist; the ${taken} damage ${nameOf ? `from ${esc(nameOf)} ` : ""}is undone.</p>`);
     return { handled: true, reverted: true };
   } catch (err) {
     console.error(`${TAG} the duel damage guard failed:`, err?.message ?? err);

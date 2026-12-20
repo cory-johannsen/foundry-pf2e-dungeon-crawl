@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
-  filterDuelOpponents, handleDuelTokenUpdate, stashDuelHp, handleDuelHpChange, runDuelClock, endDuelsFor, endDuelsAtDefeat, DUEL_HP_BEFORE, DUEL_REVERT,
+  filterDuelOpponents, handleDuelTokenUpdate, stashDuelHp, handleDuelHpChange, runDuelClock, endDuelsFor, endDuelsAtDefeat, DUEL_HP_BEFORE, DUEL_TEMP_BEFORE, DUEL_REVERT,
 } from "../scripts/fated-duel-guards.mjs";
 import { makeDuel, readDuels, writeDuels } from "../scripts/fated-duel.mjs";
 import { noteDamageSource, takeDamageSource, clearDamageSources } from "../scripts/npc-trigger-abilities.mjs";
@@ -16,10 +16,10 @@ const NOW_MS = 1_700_000_000_000;
 
 const collection = (arr) => Object.assign(new Map(arr.map((x) => [x.id, x])), { [Symbol.iterator]: () => arr[Symbol.iterator](), filter: (f) => arr.filter(f), find: (f) => arr.find(f), contents: arr });
 
-function mkActor(id, { hp = 50, doomed = 0, live = false } = {}) {
+function mkActor(id, { hp = 50, temp, doomed = 0, live = false } = {}) {
   const cond = { doomed: doomed ? { value: doomed } : null };
   const actor = {
-    id, name: id, type: "npc", system: { attributes: { hp: { value: hp, max: 100 } } },
+    id, name: id, type: "npc", system: { attributes: { hp: { value: hp, max: 100, ...(temp === undefined ? {} : { temp }) } } },
     update: vi.fn(async () => {}), decreaseCondition: vi.fn(async () => {}),
     getCondition: (slug) => cond[slug] ?? null,
     increaseCondition: vi.fn(async (slug) => { cond[slug] = { value: (cond[slug]?.value ?? 0) + 1 }; }),
@@ -123,14 +123,14 @@ describe.each([["plain", false], ["live", true]])("the damage guard (%s shapes)"
     noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: ["fire"], kind: "save" });
     const res = await damage(w, w.aa, { before: 50, after: 30 });
     expect(res).toMatchObject({ reverted: true });
-    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50 }, { [DUEL_REVERT]: true });
+    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 0 }, { [DUEL_REVERT]: true });
     expect(w.post).toHaveBeenCalledTimes(1);
     expect(takeDamageSource("aa")).toMatchObject({ attackerCombatantId: "ct" });
   });
   it("reverts damage a duelist deals to a third party, attributed by the speaker of the damage roll", async () => {
     const w = world({ live });
     await damage(w, w.at, { extra: { messages: () => [msg("aa", "at")] } });
-    expect(w.at.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50 }, { [DUEL_REVERT]: true });
+    expect(w.at.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 0 }, { [DUEL_REVERT]: true });
   });
   it("reverts a third party's damage to a duelist attributed by a damage roll", async () => {
     const w = world({ live });
@@ -161,7 +161,34 @@ describe.each([["plain", false], ["live", true]])("the damage guard (%s shapes)"
     noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: [], kind: "save" });
     w.aa.system.attributes.hp.value = 35;
     await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { value: 35 } } } }, options: { damageTaken: 15 }, deps: w.deps });
-    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50 }, { [DUEL_REVERT]: true });
+    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 0 }, { [DUEL_REVERT]: true });
+  });
+  // #2020: temp HP absorbs harm too. Live shape (pf2e 8.7.2 applyDamage): hp.value unchanged, the diff holds only hp.temp, options.damageTaken > 0.
+  it("reverts an illegal hit fully absorbed by temp HP: the temp HP is restored and HP is unchanged", async () => {
+    const w = world({ live });
+    noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: ["fire"], kind: "save" });
+    w.aa.system.attributes.hp.temp = 3; // after the hit: 8 temp HP absorbed 5
+    const res = await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { temp: 3 } } } }, options: { damageTaken: 5, [DUEL_HP_BEFORE]: 50, [DUEL_TEMP_BEFORE]: 8 }, deps: w.deps });
+    expect(res).toMatchObject({ reverted: true });
+    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 8 }, { [DUEL_REVERT]: true });
+    expect(w.post).toHaveBeenCalledTimes(1);
+  });
+  it("an HP hit that also lowered temp HP restores both", async () => {
+    const w = world({ live });
+    noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: ["fire"], kind: "save" });
+    w.aa.system.attributes.hp.value = 40; w.aa.system.attributes.hp.temp = 0;
+    await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { value: 40, temp: 0 } } } }, options: { damageTaken: 15, [DUEL_HP_BEFORE]: 50, [DUEL_TEMP_BEFORE]: 5 }, deps: w.deps });
+    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 5 }, { [DUEL_REVERT]: true });
+  });
+  it("a temp-absorbed hit from the other duelist, a temp raise with no damageTaken, and healing are left alone", async () => {
+    const w = world({ live });
+    noteDamageSource("aa", { attackerCombatantId: "cb", damageTypes: ["slashing"], kind: "strike" });
+    w.aa.system.attributes.hp.temp = 3;
+    await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { temp: 3 } } } }, options: { damageTaken: 5, [DUEL_HP_BEFORE]: 50, [DUEL_TEMP_BEFORE]: 8 }, deps: w.deps });
+    noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: [], kind: "save" });
+    await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { temp: 9 } } } }, options: { [DUEL_HP_BEFORE]: 50, [DUEL_TEMP_BEFORE]: 3 }, deps: w.deps });
+    await handleDuelHpChange({ actor: w.aa, changes: { system: { attributes: { hp: { temp: 9 } } } }, options: { damageTaken: -6 }, deps: w.deps });
+    expect(w.aa.update).not.toHaveBeenCalled();
   });
   it("ignores its own revert, an update that does not touch HP, a deleted record, a non-GM client and no combat", async () => {
     const w = world({ live });
@@ -180,6 +207,20 @@ describe.each([["plain", false], ["live", true]])("the damage guard (%s shapes)"
     noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: [], kind: "save" });
     w.aa.update = vi.fn(async () => { throw new Error("denied"); });
     await expect(damage(w, w.aa)).resolves.toMatchObject({ reverted: false });
+  });
+});
+
+describe("stashDuelHp temp HP (#2020)", () => {
+  it("stashes HP and temp HP for a temp-only hit signalled by damageTaken, and never for a plain temp edit", () => {
+    const w = world();
+    w.aa.system.attributes.hp.temp = 8;
+    const hit = {};
+    stashDuelHp(w.aa, { system: { attributes: { hp: { temp: 3 } } } }, hit, { ...w.deps, });
+    expect(hit).toEqual({});
+    const withDamage = { damageTaken: 5 };
+    stashDuelHp(w.aa, { system: { attributes: { hp: { temp: 3 } } } }, withDamage, w.deps);
+    expect(withDamage[DUEL_HP_BEFORE]).toBe(50);
+    expect(withDamage[DUEL_TEMP_BEFORE]).toBe(8);
   });
 });
 

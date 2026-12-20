@@ -113,6 +113,18 @@ describe('Rupture (#1421)', () => {
     expect(readSwallows(combat)).toEqual({});
     expect(res.freed).toEqual(['pc']);
   });
+  it('#2020: 20 slashing absorbed entirely by temp HP (hp.value unchanged, damageTaken 20) frees the creature; a temp edit without damageTaken does not', async () => {
+    const b = await board({});
+    globalThis.game.combats = { contents: [b.combat] };
+    b.combat.flags = { [MODULE]: { dungeonSlot: 'slot-1' } };
+    b.npc.actor.system.attributes.hp.value = 100;
+    globalThis.game.messages = { contents: [hit(['slashing'], 20, {})] };
+    const diff = { system: { attributes: { hp: { temp: 2 } } } };
+    expect((await handleSwallowRuptureActorUpdate(b.npc.actor, diff, {})).freed).toEqual([]);
+    const res = await handleSwallowRuptureActorUpdate(b.npc.actor, diff, { damageTaken: 20 });
+    expect(res.freed).toEqual(['pc']);
+    expect(readSwallows(b.combat)).toEqual({});
+  });
   it('19 slashing does not', async () => {
     const { combat } = await strike(['slashing'], 19);
     expect(Object.keys(readSwallows(combat))).toEqual(['pc']);

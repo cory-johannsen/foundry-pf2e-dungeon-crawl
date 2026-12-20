@@ -58,7 +58,7 @@ describe("registerFatedDuelHooks", () => {
     w.aa.system.attributes.hp.value = 30;
     noteDamageSource("aa", { attackerCombatantId: "ct", damageTypes: [], kind: "save" });
     await hooks.handlers.updateActor[0](w.aa, changes, options, "u1");
-    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50 }, expect.any(Object));
+    expect(w.aa.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 50, "system.attributes.hp.temp": 0 }, expect.any(Object));
   });
   it("updateWorldTime runs the clock", async () => {
     const w = world();
