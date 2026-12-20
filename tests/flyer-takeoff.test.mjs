@@ -58,6 +58,13 @@ describe("takeoffFor: the live board", () => {
     expect(offer(takeoffBoard({ fly: 20, pcX: 5 }))).toEqual(TAKEOFF);
   });
   it("not offered without a Powerful Dive item", () => expect(offer(takeoffBoard({ withDive: false }))).toBeNull());
+  it("not offered to a flyer whose only move ability is a different (parsed) one, not Powerful Dive", () => {
+    const b = takeoffBoard({ withDive: false });
+    const swoop = { id: "sw1", name: "Swoop", slug: null, type: "action", system: { actionType: { value: "action" }, actions: { value: 2 }, traits: { value: [] }, frequency: null, description: { value: "<p>The wyvern Flies up to double its fly Speed and makes a melee Strike at the end of that movement.</p>" } } };
+    b.carrier.actor.items = [swoop];
+    b.carrier.actor.itemTypes.action = [swoop];
+    expect(offer(b)).toBeNull();
+  });
   it("not offered when the item text no longer matches the reviewed hash", () => {
     const b = takeoffBoard();
     b.carrier.actor.items[0].system.description.value += " changed";
