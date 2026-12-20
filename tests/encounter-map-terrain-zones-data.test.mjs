@@ -64,3 +64,19 @@ describe("batch 3: forest-glade, flooded-temple-ruins, swamp-plank-crossing, hau
     expect(byId("forest-glade").terrainZones).toEqual([]);
   });
 });
+
+describe("batch 4: farmyard, coastal-cliff-road, crossroads-wagon, river-ford", () => {
+  it("the farmyard's three plots of crop rows are difficult ground", () => {
+    expect(kinds("farmyard")).toEqual(["difficult", "difficult", "difficult"]);
+  });
+  it("the coastal road has loose scree (difficult) and the open sea below the cliff (deep water)", () => {
+    const zones = byId("coastal-cliff-road").terrainZones;
+    expect(zones.map((z) => z.zoneKind)).toEqual(["difficult", "water"]);
+    expect(zones[1].depth).toBe("deep");
+  });
+  it("the crossroads has one thicket of shrubs, and the river-ford's channel and cobbled ford is one shallow-water zone", () => {
+    expect(kinds("crossroads-wagon")).toEqual(["difficult"]);
+    expect(kinds("river-ford")).toEqual(["water"]);
+    expect(byId("river-ford").terrainZones[0].depth).toBe("shallow");
+  });
+});

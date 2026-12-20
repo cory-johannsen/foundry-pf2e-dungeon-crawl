@@ -4414,6 +4414,41 @@
           "note": "Rail fence, south-east",
           "walls": false
         }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [0.0, 0.0],
+            [5.75, 0.0],
+            [4.25, 2.0],
+            [2.25, 3.75],
+            [0.0, 4.25]
+          ],
+          "note": "Crop rows, north-west field"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [0.0, 8.25],
+            [2.5, 8.5],
+            [3.0, 9.5],
+            [2.75, 11.0],
+            [0.0, 11.0]
+          ],
+          "note": "Vegetable beds, south-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [17.75, 15.0],
+            [22.25, 14.75],
+            [27.0, 14.75],
+            [27.0, 16.0],
+            [17.75, 16.0]
+          ],
+          "note": "Crop rows, south"
+        }
       ]
     },
     {
@@ -4686,6 +4721,39 @@
           ],
           "note": "Surf rock, south-east"
         }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [18.0, 0.0],
+            [27.0, 0.0],
+            [27.25, 1.75],
+            [30.0, 3.25],
+            [30.0, 4.0],
+            [23.5, 4.0],
+            [19.25, 3.75],
+            [18.25, 1.75]
+          ],
+          "note": "Loose scree, north-east"
+        },
+        {
+          "kind": "water",
+          "depth": "deep",
+          "points": [
+            [0.0, 12.5],
+            [4.5, 11.75],
+            [10.0, 11.5],
+            [13.5, 11.75],
+            [16.75, 11.5],
+            [21.0, 11.75],
+            [25.25, 11.25],
+            [30.0, 11.5],
+            [30.0, 16.0],
+            [0.0, 16.0]
+          ],
+          "note": "Open sea below the cliff, surf"
+        }
       ]
     },
     {
@@ -4923,6 +4991,21 @@
           ],
           "note": "Wagon"
         }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [18.25, 15.5],
+            [19.25, 14.5],
+            [21.0, 13.75],
+            [23.0, 14.0],
+            [24.5, 15.0],
+            [25.0, 16.0],
+            [18.25, 16.0]
+          ],
+          "note": "Dense shrubs, south-east of the crossing"
+        }
       ]
     },
     {
@@ -4932,6 +5015,35 @@
       "environments": [
         "plains",
         "forest"
+      ],
+      "terrainZones": [
+        {
+          "kind": "water",
+          "depth": "shallow",
+          "points": [
+            [11.25, 0.0],
+            [20.75, 0.0],
+            [20.5, 2.0],
+            [20.0, 4.0],
+            [19.75, 5.5],
+            [21.0, 6.5],
+            [21.25, 9.0],
+            [20.75, 10.0],
+            [20.0, 12.0],
+            [19.5, 14.0],
+            [19.0, 16.0],
+            [12.25, 16.0],
+            [10.25, 14.75],
+            [10.0, 13.0],
+            [9.75, 11.5],
+            [9.5, 10.0],
+            [9.25, 7.75],
+            [10.0, 6.0],
+            [10.5, 5.0],
+            [11.0, 2.75]
+          ],
+          "note": "River channel and the cobbled ford (the bed shows throughout, so shallow)"
+        }
       ],
       "axis": "horizontal"
     },
