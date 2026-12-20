@@ -56,10 +56,14 @@ describe("castSlotForSpell", () => {
   it("the first matching rule wins when two rules match", () => {
     expect(castSlotForSpell(compendium("X", ["illusion", "teleportation"]))).toBe("castTeleport");
     expect(castSlotForSpell(compendium("X", ["water", "healing"]))).toBe("castWater");
+    expect(castSlotForSpell(compendium("X", ["detection", "teleportation"]))).toBe("castTeleport");
+    expect(castSlotForSpell(compendium("X", ["light", "detection"]))).toBe("castDetect");
+    expect(castSlotForSpell(compendium("X", ["healing", "air"]))).toBe("castWind");
   });
 
   it("an item with a Set of traits does not throw", () => {
     expect(castSlotForSpell({ slug: "x", traits: new Set(["light"]) })).toBe("castLight");
+    expect(castSlotForSpell({ slug: "x", traits: { value: ["light"] } })).toBe("castLight"); // pf2e ItemTraits-like object
     expect(castSlotForSpell({ slug: "x", system: { traits: { value: new Set(["air"]) } } })).toBe("castWind");
   });
 

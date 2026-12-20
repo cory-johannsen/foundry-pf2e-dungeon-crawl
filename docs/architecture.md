@@ -297,6 +297,15 @@ while the module rolls. `human-combat-sounds.mjs` (pure; imports `dungeon-sound.
 `combat-primitives.mjs`, `combat-leaves.mjs` and `combat-leaves-4.mjs` import only `withModuleRoll`, wrapping each function that
 plays a Strike, spell or heal sound; `tests/module-roll-marker-sites.test.mjs` pins that list.
 
+#2974 adds `spell-cast-sounds.mjs` (pure, zero imports; imported by `sound-slots.mjs` and `human-combat-sounds.mjs`): the cast
+category slots (`CAST_SLOTS`), the ordered trait rules, the reviewed slug overrides and `castSlotForSpell` / `castSlotForMessage`,
+which map a spell cast card (`flags.pf2e.origin.type` "spell", no `context`) for a spell that rolls nothing to a slot.
+`sound-slots.mjs` registers each cast slot in `SLOT_FALLBACK` with the fallback slot `spellHit` (empty pool, bundled
+`card-arcane.ogg`); `human-combat-sounds.mjs` calls `castSlotForMessage` only when the message has no `context`;
+`human-combat-sound-hook.mjs` now plays through `dungeon-sound.mjs`'s `playReactionSound` (slot, else its fallback). The module's
+own no-roll casts post an unmarked cast card, so the same hook plays them; there is no call from `dungeon-combat.mjs`.
+`tools/audit-spell-sounds.mjs` (Node only; imports the mapper) regenerates `tests/fixtures/spell-sound-audit.json`, the ratchet.
+
 #2088 adds Blood Soak and Bloodletting. `npc-own-event.mjs` imports `corpses.mjs` (`withDamager`) and, in
 `applyTrackedDamage`, records each attacker that removed HP in the combat's `damagers` flag (combatant ids only,
 never a dotted key); `corpses.mjs` copies the target's list into its corpse record as `helpedKillBy`, which the new
