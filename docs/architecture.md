@@ -3710,6 +3710,7 @@ graph LR
   scripts_npc_ended_by_execute_mjs --> scripts_breath_math_mjs
   scripts_npc_ended_by_execute_mjs --> scripts_breath_hooks_mjs
   scripts_npc_ended_by_execute_mjs --> scripts_area_move_mjs
+  scripts_npc_ended_by_execute_mjs --> scripts_npc_helpless_target_mjs
   scripts_npc_ended_by_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
