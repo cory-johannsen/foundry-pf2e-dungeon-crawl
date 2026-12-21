@@ -168,14 +168,19 @@ function actorToken(actor) {
  * effect the actor is immune to), `created` is what the own actor's create resolved (an Array holding the effect it now has, a refreshed copy included; `[]` for a drop).
  * Another segment's failure (a throw or a drop) is logged and never changes the result. An own-actor throw propagates, as a plain create did.
  */
-export async function createOnEachSegmentDetailed(combatant, makeSource, { refresh = false } = {}) {
+export async function createOnEachSegmentDetailed(combatant, makeSource, { refresh = false, skipPresent = false } = {}) {
   // #3272: each actor gets its copy through the one funnel: an item pf2e drops is not a success, and with `refresh` a copy it already has is
   // refreshed instead of duplicated (the own-state family; the other families stack or replace on their own, so they pass refresh: false).
   // A parry-flagged source is swapped by its caller afterwards, so it is always created.
   let ownError = null;
   let ownMade = null;
-  const give = (actor, token, own = false) => {
+  const give = async (actor, token, own = false) => {
     const source = makeSource(actor, token);
+    // #3479: a copy of the same effect from the same origin is already there (another combatant of the same troop got here first): never a second one.
+    if (skipPresent) {
+      const there = sameOriginEffect(actor, source);
+      if (there) { if (own) ownMade = [there]; return { created: false, refreshed: true, effectId: there.id, skipped: true }; }
+    }
     const create = async (t, src) => {
       try {
         const got = await t.createEmbeddedDocuments("Item", [src]);
@@ -212,12 +217,56 @@ export async function createOnEachSegment(combatant, makeSource, { refresh = tru
  * #3047: one ready-made effect `source` (plain creation data) onto the combatant's own actor and every other segment, each from its own
  * copy (the own actor gets `source` itself). Same result as createOnEachSegmentDetailed.
  */
-export function createCopiesOnEachSegment(combatant, source) {
+export function createCopiesOnEachSegment(combatant, source, { skipPresent = false } = {}) {
   let first = true;
   return createOnEachSegmentDetailed(combatant, () => {
     if (first) { first = false; return source; }
     try { return structuredClone(source); } catch { return { ...source }; }
-  });
+  }, { skipPresent });
+}
+
+/**
+ * #3479: the effect an actor already holds that `source` would duplicate: same name, same origin actor and item (`system.context.origin`).
+ * Null when it has none or the source carries no origin actor (nothing to tell two casters apart). Never throws.
+ */
+export function sameOriginEffect(actor, source) {
+  try {
+    const origin = source?.system?.context?.origin;
+    if (!origin?.actor || !source?.name) return null;
+    return Array.from(actor?.itemTypes?.effect ?? []).find((e) => {
+      const o = e?.system?.context?.origin;
+      return e?.name === source.name && o?.actor === origin.actor && (o?.item ?? null) === (origin.item ?? null);
+    }) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * #3479: `combatants` with at most one entry per troop. The module puts a troop on the grid as one token per segment and each token
+ * carrying the encounter's flag becomes a combatant of its own (`combatantTokens`), so one troop can be four combatants; every one of
+ * them reaches all four segment actors, so an effect aimed at "each ally" would be created four times on each segment. Combatants
+ * of one troop share the same set of segment actors (own actor + `actor.otherSegments`); the first of each set is kept, order and
+ * every non-troop entry untouched. Never throws.
+ */
+export function dedupeTroopCombatants(combatants) {
+  const seen = new Set();
+  const out = [];
+  for (const c of combatants ?? []) {
+    let key = null;
+    try {
+      if (c?.actor && isTroop(c.actor)) {
+        const ids = troopSegmentActors(c).map(({ actor }) => actor.uuid ?? actor.id ?? null);
+        if (ids.length > 1 && ids.every((i) => i != null)) key = ids.sort().join("|");
+      }
+    } catch { key = null; }
+    if (key != null) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    out.push(c);
+  }
+  return out;
 }
 
 /** #3445: a timed self-state's effect copied to another troop segment: the same effect without the `timedSelfState` record, so only the combatant's own effect settles (flags, recharge, suspended effects) and the mirror just goes with it. */

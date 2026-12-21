@@ -82,7 +82,7 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
-import { troopTokens, troopSegmentActors, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445, #3479
+import { dedupeTroopCombatants, troopTokens, troopSegmentActors, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445, #3479
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
@@ -1236,7 +1236,7 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
     const hp = c.actor?.system?.attributes?.hp;
     return hp && hp.max > 0 && hp.value < hp.max;
   })) return [];
-  return targets;
+  return dedupeTroopCombatants(targets); // #3479: a troop that is several combatants is one recipient
 }
 
 /** #1759: the order a Command offers its allies for one choice, deterministic. The attack choice favors allies
@@ -1270,6 +1270,9 @@ export function rankCommandChoices(combat, combatant, allies, choiceKey) {
  * and again by the executor.
  */
 export function resolveHearCommandTargets(combat, combatant, descriptor) {
+  return dedupeTroopCombatants(resolveHearCommandTargetsRaw(combat, combatant, descriptor)); // #3479: a troop that is several combatants is one recipient
+}
+function resolveHearCommandTargetsRaw(combat, combatant, descriptor) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const user = combatant.actor;
@@ -2691,7 +2694,7 @@ export async function applyNpcAllyHeal(combat, combatant, item, descriptor, cand
     effectFailed = true;
   } else {
     try {
-      if (!(await createCopiesOnEachSegment(target, agentSelfEffectSource(combatant, item, effect, target))).ok) throw new Error("the creature dropped the effect"); // #3479: every segment of a troop ally
+      if (!(await createCopiesOnEachSegment(target, agentSelfEffectSource(combatant, item, effect, target), { skipPresent: true })).ok) throw new Error("the creature dropped the effect"); // #3479: every segment of a troop ally
     } catch (err) {
       effectFailed = true;
       console.error(`#1056: applying ${item.name}'s effect to ${targetName} failed:`, err.message);

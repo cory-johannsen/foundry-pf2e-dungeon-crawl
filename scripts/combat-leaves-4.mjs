@@ -4547,7 +4547,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds, immune: descriptor.family === "allyEffectSingle" ? immuneOut.filter((i) => i.target.id === candidate.targetId) : immuneOut },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: async (target) => { if (!(await createCopiesOnEachSegment(target, forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))))).ok) throw new Error("the creature dropped the effect"); }, // #3445: every segment of a troop ally; #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
+      createEffect: async (target) => { if (!(await createCopiesOnEachSegment(target, forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))), { skipPresent: true })).ok) throw new Error("the creature dropped the effect"); }, // #3445: every segment of a troop ally; #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       isAgentControlled: (target) => target.getFlag?.(MODULE_ID, "agentControlled") === true, // #2835
       onHealed: () => playHealSound(), // #2120
@@ -4619,7 +4619,7 @@ export async function applyNpcHearCommandQuickened(combat, combatant, item, desc
           },
         },
       );
-      if (!(await createCopiesOnEachSegment(target, source)).ok) throw new Error("the creature dropped the effect"); // #3445: every segment of a troop ally
+      if (!(await createCopiesOnEachSegment(target, source, { skipPresent: true })).ok) throw new Error("the creature dropped the effect"); // #3445: every segment of a troop ally; #3479: not twice
       given.push(target);
     } catch (err) {
       failed.push(target);
