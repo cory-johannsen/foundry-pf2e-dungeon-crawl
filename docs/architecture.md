@@ -1960,6 +1960,7 @@ graph LR
     scripts_npc_check_recall_mjs["npc-check-recall.mjs"]
     scripts_npc_check_self_mjs["npc-check-self.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
+    scripts_npc_condition_clock_mjs["npc-condition-clock.mjs"]
     scripts_npc_corpse_heal_effect_mjs["npc-corpse-heal-effect.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
@@ -3846,6 +3847,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
   scripts_module_mjs --> scripts_combatant_flag_guard_mjs
   scripts_module_mjs --> scripts_tracker_scripted_moves_mjs
+  scripts_module_mjs --> scripts_npc_condition_clock_mjs
   scripts_module_mjs --> scripts_check_roll_install_mjs
   scripts_module_mjs --> scripts_mythic_points_mjs
   scripts_module_mjs --> scripts_reaction_intercept_mjs
