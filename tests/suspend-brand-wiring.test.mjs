@@ -140,7 +140,7 @@ describe("the wiring lines are present", () => {
     expect(mod).toMatch(/items\.push\(repentMenuItem\(\)\)/);
     const core = read("scripts/dungeon-combat.mjs");
     expect(core).toMatch(/suspendSoulEntries\(combat, combatant, item, actionsRemaining\)/);
-    expect(core).toMatch(/brandEntries\(combat, combatant, item, actionsRemaining\)/);
+    expect(core).toMatch(/brandEntries\(combat, combatant, item, actionsRemaining, costScaledDeps\(\)\)/);
     expect(core).toMatch(/candidate\.family === SUSPEND_SOUL_FAMILY\) return executeSuspendSoul/);
     expect(core).toMatch(/candidate\.family === BRAND_FAMILY\) return executeBrand/);
     expect(read("scripts/combat-leaves-3.mjs")).toMatch(/suspendBrandEntryFor\(combatant\.actor, item, getSuspendBrandTable\(\)\)\) continue/);
