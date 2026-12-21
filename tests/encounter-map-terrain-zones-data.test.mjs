@@ -140,3 +140,31 @@ describe("batch 6: shattered-ritual-ground, alley-crossroads, harbor-dockside, c
     expect(byId("city-gate-bridge").forbiddenZones).toHaveLength(25);
   });
 });
+
+describe("batch 7: tavern-common-room, merchant-shop, temple-nave", () => {
+  const notes = (id) => byId(id).forbiddenZones.map((z) => z.note);
+  it("the tavern's walls, bar, hearth, tables, benches and barrels are forbidden; its stairs, chairs and bar stools are difficult", () => {
+    expect(notes("tavern-common-room").filter((n) => /^(North|West|East|South) wall/i.test(n))).toHaveLength(5);
+    expect(notes("tavern-common-room").filter((n) => /^Table/.test(n))).toHaveLength(7);
+    expect(notes("tavern-common-room")).toContain("Bar counter");
+    expect(notes("tavern-common-room")).toContain("Stone fireplace");
+    expect(byId("tavern-common-room").forbiddenZones).toHaveLength(33);
+    expect(kinds("tavern-common-room")).toEqual(Array(8).fill("difficult"));
+    // the front door in the south wall stays open: no wall zone covers x 440-570 px at y 505-533
+    expect(notes("tavern-common-room").filter((n) => /^South wall/.test(n))).toEqual(["South wall, west of the door", "South wall, east of the door"]);
+  });
+  it("the shop's walls (with the door gaps open), counter, racks, shelves, benches and stock-room stacks are forbidden", () => {
+    expect(notes("merchant-shop").filter((n) => /wall/i.test(n))).toHaveLength(13);
+    expect(notes("merchant-shop")).toContain("Counter and display cases (L-shaped)");
+    expect(notes("merchant-shop").filter((n) => /Bench counter/.test(n))).toHaveLength(4);
+    expect(byId("merchant-shop").forbiddenZones).toHaveLength(35);
+    expect(byId("merchant-shop").terrainZones).toEqual([]);
+  });
+  it("the nave's pillars, pew blocks, walls, tables, altar and braziers are forbidden", () => {
+    expect(notes("temple-nave").filter((n) => /^Pillar/.test(n))).toHaveLength(8);
+    expect(notes("temple-nave").filter((n) => /^Pews/.test(n))).toHaveLength(2);
+    expect(notes("temple-nave")).toContain("Altar");
+    expect(byId("temple-nave").forbiddenZones).toHaveLength(32);
+    expect(byId("temple-nave").terrainZones).toEqual([]);
+  });
+});
