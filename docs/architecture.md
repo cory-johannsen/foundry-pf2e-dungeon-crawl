@@ -2115,6 +2115,7 @@ graph LR
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
     scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
+    scripts_sound_mimicry_controls_mjs["sound-mimicry-controls.mjs"]
     scripts_sound_mimicry_mjs["sound-mimicry.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
@@ -2520,6 +2521,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_form_state_mjs
   scripts_combat_leaves_2_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_2_mjs --> scripts_creature_events_mjs
+  scripts_combat_leaves_2_mjs --> scripts_sound_mimicry_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_ally_area_table_mjs
   scripts_combat_leaves_2_mjs --> scripts_pathfinding_mjs
   scripts_combat_leaves_2_mjs --> scripts_placement_mjs
@@ -3900,6 +3902,8 @@ graph LR
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
   scripts_module_mjs --> scripts_ended_by_gm_card_mjs
+  scripts_module_mjs --> scripts_sound_mimicry_mjs
+  scripts_module_mjs --> scripts_sound_mimicry_controls_mjs
   scripts_module_mjs --> scripts_npc_regeneration_mjs
   scripts_module_mjs --> scripts_aura_source_mjs
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
@@ -3955,6 +3959,8 @@ graph LR
   scripts_module_mjs --> scripts_troop_defence_hooks_mjs
   scripts_module_mjs --> scripts_unleash_psyche_mjs
   scripts_module_mjs --> scripts_combat_primitives_mjs
+  scripts_module_mjs --> scripts_combat_leaves_2_mjs
+  scripts_module_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
@@ -4430,6 +4436,9 @@ graph LR
   scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs
   scripts_smothering_grasp_mjs --> scripts_npc_drain_variants_mjs
   scripts_smothering_grasp_mjs --> scripts_condition_uuid_mjs
+  scripts_sound_mimicry_controls_mjs --> scripts_sound_mimicry_mjs
+  scripts_sound_mimicry_controls_mjs --> scripts_creature_events_mjs
+  scripts_sound_mimicry_controls_mjs --> scripts_immunity_effect_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_prose_table_mjs
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
