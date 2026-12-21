@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
+  CHOICE_EFFECT_ALLOWLIST,
+  restrictChoices,
   legalChoices,
   isUnsafeChoiceEffect,
   selectChoice,
@@ -118,5 +122,59 @@ describe("selectChoice / applyChoice (#991)", () => {
     expect(applyChoice(source("huntRunelord"), actorStub(), null)).toBeNull();
     const cagm = source("comeAndGetMe");
     expect(applyChoice(cagm, actorStub(), null)).toBe(cagm);
+  });
+});
+
+// #3207, #3208, #3209: three reviewed stances. The allow-list is keyed by the FEAT's item slug (not the effect's), as
+// choice-effects-audit.json lists it. Compendium shape = the real pf2e 8.7.2 feat-effect; live shape = an Array of roll options
+// (the module wraps it in a Set) and an effect item whose ChoiceSet value is a number for Twinned Defense, a string elsewhere.
+const pf2e = checkPf2eDataDir();
+const STANCES = {
+  "masquerade-of-seasons-stance": { pack: "stance-masquerade-of-seasons-stance", values: ["water", "fire", "void", "cold"] },
+  "thermal-nimbus": { pack: "stance-thermal-nimbus", values: ["cold", "fire"] },
+  "twinned-defense-fighter": { pack: "stance-twinned-defense", values: [1, 2] },
+  "twinned-defense-swashbuckler": { pack: "stance-twinned-defense", values: [1, 2] },
+};
+describe("reviewed stance allow-list entries (#3207, #3208, #3209)", () => {
+  it("each feat slug is allow-listed as a stance (no days, no rage, not ended by combat)", () => {
+    for (const slug of Object.keys(STANCES)) {
+      const e = CHOICE_EFFECT_ALLOWLIST[slug];
+      expect(e, slug).toBeTruthy();
+      expect(e.allowDays, slug).toBe(false);
+      expect(e.requiresRaging, slug).toBe(false);
+      expect(e.endsWithCombat, slug).toBe(false);
+      expect(typeof e.note, slug).toBe("string");
+    }
+  });
+  it("Masquerade keeps all four traits and Thermal Nimbus keeps cold and fire (no allowedChoices)", () => {
+    const four = ["water", "fire", "void", "cold"].map((value) => ({ value }));
+    expect(CHOICE_EFFECT_ALLOWLIST["masquerade-of-seasons-stance"].allowedChoices).toBeUndefined();
+    expect(restrictChoices(four, CHOICE_EFFECT_ALLOWLIST["masquerade-of-seasons-stance"]).map((o) => o.value)).toEqual(["water", "fire", "void", "cold"]);
+    expect(CHOICE_EFFECT_ALLOWLIST["thermal-nimbus"].allowedChoices).toBeUndefined();
+    expect(restrictChoices([{ value: "cold" }, { value: "fire" }], CHOICE_EFFECT_ALLOWLIST["thermal-nimbus"]).map((o) => o.value)).toEqual(["cold", "fire"]);
+  });
+  it("Twinned Defense (both feats) offers only the number 1; the number 2 (needs a parry weapon) is never offered", () => {
+    for (const slug of ["twinned-defense-fighter", "twinned-defense-swashbuckler"]) {
+      expect(CHOICE_EFFECT_ALLOWLIST[slug].allowedChoices, slug).toEqual([1]);
+      expect(restrictChoices([{ value: 1 }, { value: 2 }], CHOICE_EFFECT_ALLOWLIST[slug]), slug).toEqual([{ value: 1 }]);
+    }
+  });
+  it("on a live-shaped actor (Array roll options) and live effect item, the legal options are the allowed ones", () => {
+    const live = actorStub({ rollOptions: ["self:effect:kinetic-aura"] }); // an Array, as getRollOptions() returns
+    const twinned = { name: "Stance: Twinned Defense", flags: { pf2e: { rulesSelections: {} } }, system: { rules: [{ key: "ChoiceSet", flag: "acBonus", choices: [{ label: "No", value: 1 }, { label: "Yes", value: 2 }] }] } };
+    const [set] = legalChoices(twinned, live);
+    expect(restrictChoices(set.options, CHOICE_EFFECT_ALLOWLIST["twinned-defense-fighter"]).map((o) => o.value)).toEqual([1]);
+    const out = applyChoice(twinned, live, { ruleIndex: 0, value: 1 });
+    expect(out.system.rules[0].selection).toBe(1);
+    expect(out.flags.pf2e.rulesSelections.acBonus).toBe(1);
+  });
+  it.skipIf(pf2e.missing)("against the real pack effects: every stance ChoiceSet is interpretable and offers the reviewed values", () => {
+    for (const [slug, { pack, values }] of Object.entries(STANCES)) {
+      const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", `${pack}.json`), "utf8"));
+      const sets = legalChoices(eff, actorStub());
+      expect(sets, slug).not.toBeNull();
+      expect(sets, slug).toHaveLength(1);
+      expect(sets[0].options.map((o) => o.value), slug).toEqual(values);
+    }
   });
 });

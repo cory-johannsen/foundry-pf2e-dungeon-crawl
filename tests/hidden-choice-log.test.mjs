@@ -19,9 +19,9 @@ const fresh = () => { const lines = []; return { lines, deps: { debug: (m) => li
 describe("noteHiddenForChoice", () => {
   it("logs a hidden feat with a ChoiceSet once, naming actor, feat and a list reason", () => {
     const { lines, deps } = fresh();
-    expect(noteHiddenForChoice(actor("a1"), item("thermal-nimbus", "Thermal Nimbus"), listRules, dur, deps)).toBe(true);
-    expect(lines).toEqual(["#3147: Vex has Thermal Nimbus hidden from the AI: its effect asks for a choice (ChoiceSet: list of 3 options)"]);
-    expect(noteHiddenForChoice(actor("a1"), item("thermal-nimbus", "Thermal Nimbus"), listRules, dur, deps)).toBe(false);
+    expect(noteHiddenForChoice(actor("a1"), item("fanes-fourberie", "Fane's Fourberie"), listRules, dur, deps)).toBe(true);
+    expect(lines).toEqual(["#3147: Vex has Fane's Fourberie hidden from the AI: its effect asks for a choice (ChoiceSet: list of 3 options)"]);
+    expect(noteHiddenForChoice(actor("a1"), item("fanes-fourberie", "Fane's Fourberie"), listRules, dur, deps)).toBe(false);
     expect(lines).toHaveLength(1);
   });
   it("logs again for a different actor and for a different feat", () => {

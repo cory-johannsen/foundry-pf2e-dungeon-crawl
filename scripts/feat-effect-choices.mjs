@@ -78,6 +78,36 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowedChoices: Object.freeze(["force"]),
     note: "melee Strikes gain the arcane trait and 1 extra force damage (more with Weapon Specialization), resistance to spell damage",
   }),
+  // #3207, #3208, #3209: stances whose effect's ChoiceSet is filtered by legalChoices (roll-option predicates) and restrictChoices
+  // (allowedChoices); no picker, the agent chooses among the legal options. Keyed by the feat's item slug (tests/stance-choice-review.test.mjs).
+  "masquerade-of-seasons-stance": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose water, fire, void or cold: resistance max(5, half your level) to damage of that trait, no downside; reenter to change it",
+  }),
+  "thermal-nimbus": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose cold or fire: you and allies in your kinetic aura gain resistance equal to your level to it; with no kinetic aura it does nothing",
+  }),
+  // The pack stores Twinned Defense's choice as a NUMBER: 1 = No, 2 = Yes. Twin Parry gives +1 circumstance AC, +2 only with a
+  // parry-trait weapon, so 1 is always correct and 2 is never offered.
+  "twinned-defense-fighter": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze([1]),
+    note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
+  }),
+  "twinned-defense-swashbuckler": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze([1]),
+    note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
+  }),
 });
 
 /** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */
