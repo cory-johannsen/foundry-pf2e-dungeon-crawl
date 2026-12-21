@@ -230,6 +230,7 @@ const GROUPS = [
         "scripts/npc-attach.mjs", // #2738
         "scripts/attach-rider.mjs", // #2738
         "scripts/escape-grab.mjs", // #2968
+        "scripts/escape-crit-fail-reaction.mjs", // #3505
         "scripts/escape-block.mjs", // #2968
         "scripts/escape-map.mjs", // #3161
         "scripts/unarmed-escape.mjs", // #2968

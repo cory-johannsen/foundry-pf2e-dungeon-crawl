@@ -15,6 +15,7 @@ import { grabEscapeDc, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { executeEscapeMist } from "./area-move.mjs";
 import { escapeMapModifiers } from "./escape-map.mjs"; // #3161: the MAP of an Escape, shared with the older Escapes
 import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
+import { escapeRollTriggersReaction } from "./escape-crit-fail-reaction.mjs"; // #3505
 import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968: the bar covers every Escape
 
 export { escapeBlockedThisRound, blockEscape };
@@ -75,9 +76,10 @@ async function sayLive(text) {
  * the better of Athletics and Acrobatics against the DC with the multiple attack penalty of `mapIncrement`, frees it from that one
  * holder on a success (`endHold`: the Grabbed/Restrained the grab applied goes unless another holder remains), bars a further Escape
  * this round on a critical failure. Every performed path counts as one attack (`attacks: 1`). Never throws.
- * `rollSkill(combatant, slug, dc, modifiers) -> degree`, `say(text)`.
+ * `rollSkill(combatant, slug, dc, modifiers) -> degree`, `say(text)`. #3505: a critical failure of a skill roll (not the unarmed attack) then calls
+ * `onCritFail(combatant)`, the grabber's Savage / Tear Flesh reaction, after the card; its failure never fails the Escape.
  */
-export async function executeEscapeGrab(combat, combatant, candidate, { mapIncrement = 0, rollSkill = rollLive, say = sayLive } = {}) {
+export async function executeEscapeGrab(combat, combatant, candidate, { mapIncrement = 0, rollSkill = rollLive, say = sayLive, onCritFail = null } = {}) {
   try {
     const hold = holdersOf(combat, combatant).find((h) => h.grabber.id === candidate?.grabberId);
     if (!hold) return { performed: false };
@@ -100,6 +102,9 @@ export async function executeEscapeGrab(combat, combatant, candidate, { mapIncre
     let text = slug ? `${nameOf(combatant)} tries to Escape ${nameOf(grabber)} (${slug} vs DC ${dc}). ${result.text}` : result.text;
     if (degree === "criticalSuccess" && result.freed) text += " It can Stride up to 5 feet.";
     await say(text);
+    if (typeof onCritFail === "function" && escapeRollTriggersReaction(slug, degree)) {
+      try { await onCritFail(combatant); } catch (err) { console.error(`${MODULE_ID} | #3505: the Escape reaction failed:`, err?.message ?? err); }
+    }
     return { performed: true, freed: !!result.freed, attacks: 1, text, ...(degree ? { degree } : {}) };
   } catch (err) {
     console.error(`${MODULE_ID} | #2968: the Escape failed:`, err?.message ?? err);

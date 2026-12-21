@@ -147,6 +147,7 @@ import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-targe
 import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
 import { executeEscapeGrab } from "./escape-grab.mjs"; // #2968
+import { runEscapeCritFailReaction } from "./escape-crit-fail-reaction.mjs"; // #3505
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
 import { applyDemoralizeOnHit } from "./demoralize-on-hit.mjs"; // #2691
 import { grantDegreeEffectItem } from "./npc-degree-effect-item.mjs"; // #2449
@@ -16809,7 +16810,7 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "escapeGrab") {
     // #2968: a held creature's Escape from one recorded grabber (attack trait: MAP, and it counts as an attack).
-    const result = await executeEscapeGrab(combat, combatant, candidate, { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement });
+    const result = await executeEscapeGrab(combat, combatant, candidate, { mapIncrement: getAgentTurnState(combat, combatantId).mapIncrement, onCritFail: (c) => runEscapeCritFailReaction(combat, c, { collect: collectEscapeCritFailOptions, resolve: resolveReactions, execute: executeCounterStrikeReaction }) }); // #3505
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
