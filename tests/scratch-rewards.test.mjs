@@ -83,20 +83,28 @@ describe("markNoRewards", () => {
   });
 });
 
-describe("wouldBePayout", () => {
+describe("wouldBePayout (#3275: counts a plan of payouts, as the real payout pays it)", () => {
   const actor = (items) => ({ actor: { toObject: () => ({ items }) } });
+  const noList = (gear) => [{ loot: null, gear, includeNpcGear: true }];
   it("counts lootable items across defeated actors and ignores coins and non-lootable types", () => {
     const a = actor([{ type: "weapon" }, { type: "treasure", system: { stackGroup: "coins" } }, { type: "spell" }, { type: "treasure", system: { category: "coin" } }]);
     const b = actor([{ type: "consumable" }, { type: "armor" }, { type: "treasure", system: {} }]);
-    expect(wouldBePayout([a, b], null)).toEqual({ items: 4 });
+    expect(wouldBePayout(noList([a, b]))).toEqual({ items: 4, coinText: "" });
   });
-  it("adds the GM list's items; includeNpcGear:false replaces the NPC gear", () => {
+  it("adds the list's items; includeNpcGear:false replaces the NPC gear", () => {
     const a = actor([{ type: "weapon" }]);
     const gm = { items: [{ source: { type: "weapon", name: "W" }, quantity: 1 }], coins: {}, includeNpcGear: false };
-    expect(wouldBePayout([a], gm)).toEqual({ items: 1 });
-    expect(wouldBePayout([a], { ...gm, includeNpcGear: true })).toEqual({ items: 2 });
+    expect(wouldBePayout([{ loot: gm, gear: [a], includeNpcGear: false }])).toEqual({ items: 1, coinText: "" });
+    expect(wouldBePayout([{ loot: gm, gear: [a], includeNpcGear: true }])).toEqual({ items: 2, coinText: "" });
   });
-  it("is zero with nothing defeated", () => { expect(wouldBePayout([], null)).toEqual({ items: 0 }); });
+  it("is zero with nothing defeated", () => { expect(wouldBePayout(noList([]))).toEqual({ items: 0, coinText: "" }); });
+  it("sums the coin text over payouts in the real payout's format and never counts coins as items", () => {
+    const loot = (gp, sp = 0) => ({ items: [], coins: { gp, sp }, includeNpcGear: false });
+    expect(wouldBePayout([{ loot: loot(2, 4), gear: [], includeNpcGear: false }, { loot: loot(3), gear: [], includeNpcGear: false }])).toEqual({ items: 0, coinText: "5 gp, 4 sp" });
+  });
+  it("junk in, nothing out: no plan, a payout with no gear or list, a non-array", () => {
+    for (const p of [undefined, null, [], "x", [{}], [null]]) expect(wouldBePayout(p)).toEqual({ items: 0, coinText: "" });
+  });
 });
 
 describe("rewardsSkippedNote", () => {
@@ -105,9 +113,19 @@ describe("rewardsSkippedNote", () => {
     globalThis.game = { i18n: { format: fmt } };
     expect(rewardsSkippedNote({ sceneName: "zz scratch", xp: 40, items: 3 })).toBe("PF2EDC.Dungeon.RewardsSkipped|zz scratch|40|3");
   });
+  it("with coins it uses the second key and carries the coin text; an empty coin text keeps the original key byte for byte (#3275)", () => {
+    const fmt = vi.fn((k, d) => `${k}|${d.scene}|${d.xp}|${d.items}|${d.coins ?? ""}`);
+    globalThis.game = { i18n: { format: fmt } };
+    expect(rewardsSkippedNote({ sceneName: "zz", xp: 40, items: 3, coinText: "5 gp" })).toBe("PF2EDC.Dungeon.RewardsSkippedCoins|zz|40|3|5 gp");
+    expect(rewardsSkippedNote({ sceneName: "zz", xp: 40, items: 3, coinText: "" })).toBe("PF2EDC.Dungeon.RewardsSkipped|zz|40|3|");
+  });
 });
 
 describe("lang", () => {
+  it("PF2EDC.Dungeon.RewardsSkippedCoins adds the coin text to the same sentence (#3275)", () => {
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    expect(lang["PF2EDC.Dungeon.RewardsSkippedCoins"]).toBe('Rewards skipped (scratch scene "{scene}"): {xp} XP, {items} items and {coins} would have been awarded.');
+  });
   it("PF2EDC.Dungeon.RewardsSkipped carries the scene, XP and item placeholders", () => {
     const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
     expect(lang["PF2EDC.Dungeon.RewardsSkipped"]).toBe('Rewards skipped (scratch scene "{scene}"): {xp} XP and {items} items would have been awarded.');

@@ -60,13 +60,29 @@ function sumCoinText(texts) {
 }
 
 /**
+ * #3275: the payouts a victory in `combat` makes for `defeated`, read from the Combat's `loot` and `forces` flags: the one planner `payEncounterLoot` pays
+ * from and the scratch-rewards preview counts from, so they cannot drift. Never throws: a combat without readable flags (none, or a throwing `getFlag`)
+ * plans as if no list existed.
+ */
+export function lootPlanFor(combat, defeated) {
+  let globalLoot = null;
+  let forces = null;
+  try {
+    globalLoot = normalizeLoot(combat?.getFlag?.(MODULE_ID, "loot"));
+    forces = readForces(combat);
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #3275: the loot flags could not be read; planning without lists:", err);
+  }
+  return planLootPayouts({ globalLoot, forces, combatants: combat?.combatants ?? [], defeated });
+}
+
+/**
  * Pays the victory loot: reads the `loot` flag and the `forces` table, plans, and makes one `move` call per payout.
  * A failing payout is logged and skipped (the others still pay) and flags the result `failed` so the call site warns once.
  * Returns the summed `{ items, coins, coinText, failed }`.
  */
 export async function payEncounterLoot(combat, defeated, party, { move = moveLootToParty } = {}) {
-  const global = normalizeLoot(combat?.getFlag?.(MODULE_ID, "loot"));
-  const plan = planLootPayouts({ globalLoot: global, forces: readForces(combat), combatants: combat?.combatants ?? [], defeated });
+  const plan = lootPlanFor(combat, defeated);
   const results = [];
   let failed = false;
   for (const p of plan) {

@@ -216,3 +216,42 @@ describe("payEncounterLoot (#2208)", () => {
     expect(move).toHaveBeenCalledWith([a], party, undefined);
   });
 });
+
+// #3275 Task 1: lootPlanFor is the one planner both the payout and the scratch-rewards preview use.
+import { lootPlanFor } from "../scripts/force-loot.mjs";
+describe("lootPlanFor (#3275)", () => {
+  // LIVE SHAPE: the Combat flags `loot` (the encounter-wide list) and `forces` (the table with `forces.<id>.loot`), read with combat.getFlag.
+  const combatOf = (flags, combatants) => ({ combatants, getFlag: (m, k) => (m === M ? flags[k] : undefined) });
+  const down = (cs) => cs.filter((c) => c.isDefeated);
+  it("equals planLootPayouts of the same inputs: no list, an encounter-wide list, and defeated, surviving and allied forces", () => {
+    const f1 = [foe("f1"), foe("f1")];
+    const f2 = [foe("f2"), foe("f2", { defeated: false })];
+    const f3 = [foe("f3")];
+    const free = [foe(null)];
+    const all = [...f1, ...f2, ...f3, ...free];
+    const forces = {
+      f1: T({ loot: list(5, { items: [{ source: rope, quantity: 1 }], gear: true }) }),
+      f2: T({ loot: list(7) }),
+      f3: T({ allied: true, flipped: {}, loot: list(9) }),
+    };
+    for (const [flags, cs] of [
+      [{}, free],
+      [{ loot: list(3, { gear: true }) }, free],
+      [{ forces }, all],
+      [{ forces, loot: list(2) }, all],
+    ]) {
+      const combat = combatOf(flags, cs);
+      expect(lootPlanFor(combat, down(cs))).toEqual(planLootPayouts({ globalLoot: normalizeLoot(flags.loot), forces: flags.forces ?? null, combatants: cs, defeated: down(cs) }));
+    }
+  });
+  it("a combat with no getFlag, or no combat, gives the no-list plan and does not throw", () => {
+    const cs = [foe("f1")];
+    expect(lootPlanFor({ combatants: cs }, cs)).toEqual([{ loot: null, gear: cs, includeNpcGear: true }]);
+    expect(lootPlanFor(null, cs)).toEqual([{ loot: null, gear: cs, includeNpcGear: true }]);
+  });
+  it("a throwing getFlag or a malformed forces flag falls back to the encounter-wide path", () => {
+    const cs = [foe("f1")];
+    expect(lootPlanFor({ combatants: cs, getFlag: () => { throw new Error("x"); } }, cs)).toEqual([{ loot: null, gear: cs, includeNpcGear: true }]);
+    expect(lootPlanFor(combatOf({ forces: "junk" }, cs), cs)).toEqual([{ loot: null, gear: cs, includeNpcGear: true }]);
+  });
+});
