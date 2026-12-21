@@ -12,6 +12,7 @@ import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.
 import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
+import { pleromaEntryFor } from "./pleroma-spheres.mjs"; // #2981
 import { ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
 import { soundMimicryEntryFor, getSoundMimicryTable } from "./sound-mimicry.mjs"; // #2765
 import { endedByEntryFor, getEndedByTable } from "./npc-ended-by.mjs"; // #2382
@@ -188,6 +189,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   const readySingleTargetAbilities = [];
   for (const item of actorActionItems(combatant.actor)) {
     if (blindheimEntryFor(item, getBlindheimTable())) continue; // #2271: the Blindheim's Spotlight is the reviewed light switch, not a report-only area save
+    if (pleromaEntryFor(combatant.actor, item)) continue; // #2981: the Pleroma's Generate Sphere is the reviewed sphere, not a report-only area save
     if (ongoingOffered(item, getOngoingTable())) continue; // #2381: a reviewed ongoing-effect text has its own offer, not a report-only save
     if (soundMimicryEntryFor(item, getSoundMimicryTable())) continue; // #2765: Luring Cry is the reviewed offer (sound-mimicry.mjs), not a report-only save
     if (endedByEntryFor(item, getEndedByTable())) continue; // #2382: a reviewed ended-by text has its own offer, not a report-only save

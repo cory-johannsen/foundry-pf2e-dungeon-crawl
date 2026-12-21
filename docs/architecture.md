@@ -454,6 +454,16 @@ exposure to the row's `afflictions.mjs` affliction on a failed save, and the Man
 `requires: "swarmingBites"` entry once per damaged victim). It imports `afflictions.mjs`, `npc-grab-save.mjs`, `npc-prose-table.mjs`
 and `combat-primitives.mjs`; its combat helpers come in through a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the
 core. The Flea Swarm's Suck Blood is an event-history row whose `targets: "damaged"` rider reaches every creature the bites damaged.
+#2981 adds the Pleroma's Generate Sphere and Propel Sphere: `pleroma-spheres.mjs` (reviewed table `data/npc-pleroma-spheres.json`, schema
+`data/schema/npc-pleroma-spheres.schema.json`, pinned by `descriptionHash`, the holder's name and the item's own `@Check`, `@Template` and `@Damage`
+numbers) holds the validator, loader, `pleromaEntryFor`, the offers (one Generate Sphere entry per kind with none active; one Propel Sphere entry per
+active sphere, oblivion first), both executors, the creation explosion and its own lifetime sweep. A sphere is a one-square Region flagged
+`pleromaSphere` (never `spellRegion`, so `spell-region.mjs`'s sweep and combat-end removal never see it); `registerPleromaHooks` (called from
+`module.mjs` through `safeRegister`) ends it on `updateCombat` / `updateWorldTime` (1 minute), `updateToken` (more than 300 feet from its owner) and
+`deleteCombat` (removed without exploding). It imports `npc-prose-table.mjs`, `combat-primitives.mjs`, `placement.mjs`, `spell-region.mjs` (the
+Region list reader) and `effect-trait-immunity.mjs`; its combat helpers (saves, damage with `skipIWR`, the Blinded condition, the kill path,
+`creaturesInShapeAt`) come in through `dungeon-combat.mjs`'s `PLEROMA_CORE`, so it imports nothing from the core. `combat-leaves-3.mjs` imports
+`pleromaEntryFor` so the reviewed Generate Sphere is not read as a report-only area save.
 #2229 adds the Giant Ant Army's Grasping Mandibles and Overwhelm: `npc-army-grab-table.mjs` (reviewed table
 `data/npc-army-grab-abilities.json`, schema `data/schema/npc-army-grab-abilities.schema.json`, pinned by `descriptionHash` and the
 holder's name) holds the validator, loader and `armyGrabEntryFor`; `giant-ant-army.mjs` offers Grasping Mandibles after a Mandible

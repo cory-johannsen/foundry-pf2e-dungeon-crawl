@@ -249,6 +249,7 @@ import {
   applyDefeatIfReducedToZero, // #2301
   mistEscapeDeps, // #2127
   BLINDHEIM_CORE, // #2271
+  PLEROMA_CORE, // #2981
   AURA_ENTER_CORE, // #2545
   WALL_OF_FIRE_CORE, // #1991
   noteAgentPhase, // #3082
@@ -331,6 +332,7 @@ import { registerAuraEnterHooks, runAuraEnterTurnEvents } from "./npc-aura-enter
 import { registerWallOfFireHooks } from "./wall-of-fire-execute.mjs"; // #1991
 import { loadWallTable } from "./wall-of-fire.mjs"; // #1991
 import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
+import { registerPleromaHooks } from "./pleroma-spheres.mjs"; // #2981
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
 import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
 import { registerStrategicAssessment } from "./strategic-assessment.mjs";
@@ -1700,6 +1702,7 @@ safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout
 safeRegister("registerUnleashPsycheHooks", () => registerUnleashPsycheHooks(Hooks, { isActiveGm: isActiveGmClient })); // #2845: Tisbah loses Unleash Psyche when Unconscious
 safeRegister("registerSpellRegionHooks", () => registerSpellRegionHooks(Hooks)); // #2115: an AI cast's fire or darkness Region ends with its duration or the combat
+safeRegister("registerPleromaHooks", () => registerPleromaHooks(Hooks, PLEROMA_CORE)); // #2981: a Pleroma sphere ends with its minute, its range or the combat
 safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */

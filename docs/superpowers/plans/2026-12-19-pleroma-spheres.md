@@ -56,36 +56,36 @@ Type branches: creation versus oblivion; sphere kinds both active versus one; cr
 
 **Interfaces:** `placeSphere(scene, combatant, kind, deps) -> Promise<{ placed, regionId?, replaced?, reason? }>` (never throws; generating a kind again removes the older sphere of that kind and, if creation, explodes it per Task 2: the AI does not do this, but the rule holds for a GM).
 
-- [ ] **Step 1 (live gate, read-only):** print both hashes and the full texts on a live Pleroma, a live spell Region's shape data and flags, and how an NPC ability candidate with a kind parameter is assembled for an existing reviewed entry (e.g. a two-option ability); paste on #2981 (a hash mismatch stops the task).
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 (live-shaped Region beside the compendium shape); one sphere per kind; adjacent open square toward the nearest enemy; a changed text drops its entry. FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres.test.mjs tests/pleroma-spheres-table.test.mjs tests/spell-region*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2981: Generate Sphere`).
+- [x] **Step 1 (live gate, read-only):** print both hashes and the full texts on a live Pleroma, a live spell Region's shape data and flags, and how an NPC ability candidate with a kind parameter is assembled for an existing reviewed entry (e.g. a two-option ability); paste on #2981 (a hash mismatch stops the task).
+- [x] **Step 2: Write the failing tests:** Review Focus lines 1 and 4 (live-shaped Region beside the compendium shape); one sphere per kind; adjacent open square toward the nearest enemy; a changed text drops its entry. FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres.test.mjs tests/pleroma-spheres-table.test.mjs tests/spell-region*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2981: Generate Sphere`).
 
 ### Task 2: Lifetime and the creation explosion
 
 **Files:** Modify `scripts/pleroma-spheres.mjs` (`sweepSpheres`, `explodeCreation`, `vanishSphere`, `registerPleromaHooks`), `scripts/module.mjs` (registration through `safeRegister`, call-through only). Test: `tests/pleroma-spheres-lifetime.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** print a live creature's `attributes.immunities` (how a light-effect immunity appears), a Blinded condition item, and the live `updateWorldTime`/`updateCombat` firing; paste on #2981.
-- [ ] **Step 2: Write the failing tests:** Review Focus line 2 (1 minute, 300 feet via owner and sphere movement, regeneration, combat end without explosion; the creation burst blinds failures and critical failures within 30 feet with line of effect, the pleroma and allies included, spares successes; a light-immune creature is spared; oblivion vanishes silently; the sweep never touches spell Regions). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres-lifetime.test.mjs tests/spell-region*.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2981: spheres vanish and creation explodes`).
+- [x] **Step 1 (live gate, read-only):** print a live creature's `attributes.immunities` (how a light-effect immunity appears), a Blinded condition item, and the live `updateWorldTime`/`updateCombat` firing; paste on #2981.
+- [x] **Step 2: Write the failing tests:** Review Focus line 2 (1 minute, 300 feet via owner and sphere movement, regeneration, combat end without explosion; the creation burst blinds failures and critical failures within 30 feet with line of effect, the pleroma and allies included, spares successes; a light-immune creature is spared; oblivion vanishes silently; the sweep never touches spell Regions). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres-lifetime.test.mjs tests/spell-region*.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2981: spheres vanish and creation explodes`).
 
 ### Task 3: Propel Sphere
 
 **Files:** Modify `scripts/pleroma-spheres.mjs` (`propelSphere`, `pushOutCell`, `slayCreature` only if Step 1 finds no existing path), `data/npc-pleroma-spheres.json` (the second entry), the candidate seam from Task 1. Test: `tests/pleroma-spheres-propel.test.mjs`.
 
-- [ ] **Step 1 (live gate, read-only):** confirm the strike-save/save-override roller passes `incapacitation` for this item, how `applyDamageWithProtection` bypasses immunities, and the module's kill path; paste on #2981 and name the helper used.
-- [ ] **Step 2: Write the failing tests:** Review Focus lines 3 and 4 (at most 10 feet, a creature in the path or end square rolls once; success and critical success push without damage; failure 20d6 and push; critical failure double; immunities bypassed; 0 HP slain with the Wish note; deterministic push; a level 21 target shifts one degree; the AI prefers the path crossing the most enemies and no allies, oblivion first). FAIL.
-- [ ] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres-propel.test.mjs tests/pleroma-spheres.test.mjs`. PASS.
-- [ ] **Step 5: Commit** (`#2981: Propel Sphere`).
+- [x] **Step 1 (live gate, read-only):** confirm the strike-save/save-override roller passes `incapacitation` for this item, how `applyDamageWithProtection` bypasses immunities, and the module's kill path; paste on #2981 and name the helper used.
+- [x] **Step 2: Write the failing tests:** Review Focus lines 3 and 4 (at most 10 feet, a creature in the path or end square rolls once; success and critical success push without damage; failure 20d6 and push; critical failure double; immunities bypassed; 0 HP slain with the Wish note; deterministic push; a level 21 target shifts one degree; the AI prefers the path crossing the most enemies and no allies, oblivion first). FAIL.
+- [x] **Step 3: Implement.** **Step 4: Run:** `npx vitest run tests/pleroma-spheres-propel.test.mjs tests/pleroma-spheres.test.mjs`. PASS.
+- [x] **Step 5: Commit** (`#2981: Propel Sphere`).
 
 ### Task 4: Wiring, architecture and live check
 
 **Files:** Modify `docs/architecture.md` (via `update-architecture-docs`); Test `tests/pleroma-spheres-wiring.test.mjs`.
 
-- [ ] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
-- [ ] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
-- [ ] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, a table, hooks); `docs/architecture.md` changes in this PR.
+- [x] **Step 1: Write the failing wiring test** (see Wiring-red); FAIL while wiring is absent. **Step 2:** fix gaps.
+- [x] **Step 3: Run:** the wiring test, Tasks 1-3 tests, the whole-scripts scan guards (dispatcher's list, one flock-guarded run), `tests/combat-module-cycles.test.mjs`, `tests/dungeon-combat-reexports.test.mjs`. PASS.
+- [x] **Step 4: Mutations** (above), run once, noted on the ticket. **Step 5: Architecture:** `update-architecture-docs` (one new `scripts/` file, a table, hooks); `docs/architecture.md` changes in this PR.
 - [ ] **Step 6 (live, verification):** a Pleroma and PCs: Generate Sphere places white and black one-square Regions; Propel Sphere moves one and a PC in its path rolls (a failure takes damage and is pushed; a PC at 0 HP is slain); a creation sphere vanishing blinds failures within 30 feet. Note results on the ticket. **Step 7: Commit** (`#2981: wire the pleroma spheres`).
 
 ---
