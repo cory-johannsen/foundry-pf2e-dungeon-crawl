@@ -34,6 +34,7 @@
 import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } from "./npc-ongoing-effects.mjs";
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ONGOING_FAMILY = "ongoing";
@@ -294,8 +295,8 @@ async function grantEffect(combatant, item, target, entry, core) {
     const source = doc.toObject();
     delete source._id;
     source.system = { ...source.system, context: { origin: { actor: combatant.actor?.uuid ?? null, token: combatant.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] }, target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null }, roll: null } };
-    const [made] = (await target.actor.createEmbeddedDocuments("Item", [source])) ?? [];
-    return made?.id ?? null;
+    const made = await createCopiesOnEachSegment(target, source); // #3479: every segment of a troop target; `created` is what the own actor now holds, [] when pf2e dropped it
+    return made.ok ? made.created[0]?.id ?? null : null;
   } catch (err) {
     console.warn(`${MODULE_ID} | #2381: granting ${entry.name}'s effect failed:`, err?.message ?? err);
     return null;

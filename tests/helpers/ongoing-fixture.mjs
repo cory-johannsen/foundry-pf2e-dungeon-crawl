@@ -152,7 +152,12 @@ function makeTarget({ id, gx, gy = 1, type = "character", traits = [], live = fa
   actor.itemTypes.effect = [];
   actor.system.traits = { ...actor.system.traits, value: [...traits] };
   if (live) actor.traits = new Set(traits);
-  actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s, i) => ({ ...s, id: `granted-${id}-${i}` })));
+  // #3479: live shape: an effect pf2e created is on the actor afterwards (the linked-effect funnel reads it back to tell a create from a drop)
+  actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => {
+    const made = sources.map((s, i) => ({ ...s, id: `granted-${id}-${i}` }));
+    actor.itemTypes.effect = [...actor.itemTypes.effect, ...made.filter((m) => m.type === "effect")];
+    return made;
+  });
   // a deleted id leaves the effect list and the condition store (a condition item and an effect item are both embedded items)
   actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => {
     actor.itemTypes.effect = actor.itemTypes.effect.filter((e) => !ids.includes(e.id));

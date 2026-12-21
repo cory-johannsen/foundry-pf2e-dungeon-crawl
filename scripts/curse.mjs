@@ -12,6 +12,7 @@
 
 import { counteractRank, counteractOutcome, rollCounteract } from "./counteract.mjs";
 import { degreeOfSuccess } from "./npc-reactions.mjs";
+import { deleteOnEachSegmentOf } from "./troop-segments.mjs"; // #3479
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -348,7 +349,7 @@ export async function removeCurse(effect, { reason = "counteracted" } = {}, deps
   const label = esc(curse.sourceAbility ?? effect.name);
   try {
     const grantedIds = (curse.grantedItemIds ?? []).filter((id) => !actor.items?.get || actor.items.get(id));
-    await actor.deleteEmbeddedDocuments("Item", [effect.id, ...grantedIds]);
+    await deleteOnEachSegmentOf(actor, [effect.id, ...grantedIds]); // #3479: the copies on a troop's other segments go too
   } catch (err) {
     console.error(`${MODULE_ID} | #1096: removing ${effect?.name} failed:`, err?.message);
     await deps.whisper?.(`<p>Could not remove the curse from ${label} on <strong>${name}</strong>: remove it by hand.</p>`);

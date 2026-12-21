@@ -2904,7 +2904,7 @@ export async function cleanupAgentSelfEffectsPass(combat) {
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {
-      await actor.deleteEmbeddedDocuments("Item", [...toRemove.map((e) => e.id), ...grantedByRecord]);
+      await deleteOnEachSegment(combatant, [...toRemove.map((e) => e.id), ...grantedByRecord]); // #3479: a record's granted pack effect has copies on the other troop segments too
     } catch (err) {
       console.error(`#914: failed to clean up agent self-effects on ${actor.name}:`, err.message);
       try {

@@ -6,6 +6,12 @@ import {
 import { validateGrabSaveTable, setGrabSaveTable } from '../scripts/npc-grab-save.mjs';
 import { validateRiderTable, setRiderTable } from '../scripts/npc-spell-weapon-riders.mjs';
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
+import { validateOngoingTable, setOngoingTable } from '../scripts/npc-ongoing-effects.mjs';
+import { executeOngoing, ONGOING_FAMILY } from '../scripts/npc-ongoing-execute.mjs';
+import { removeCurse } from '../scripts/curse.mjs';
+import { onAttacked } from '../scripts/ongoing-schedule.mjs';
+import { board } from './helpers/ongoing-fixture.mjs';
+import { cleanupAgentSelfEffectsPass } from '../scripts/combat-leaves-3.mjs';
 
 // #3479: the foe/victim effect creators of #3445's follow-up. pf2e puts a troop on the grid as several unlinked tokens, each with its own
 // synthetic actor and its own items. LIVE (ops-verifier, Oprak Firestorm Battalion): `combatant.tokens` holds ONE entry; the other segments'
@@ -217,5 +223,90 @@ describe('Volcanic Purge on a troop foe (consumeVolcanicPurge, handlePersistentF
     await consumeVolcanicPurge(w.combat, w.npc, 'breath-weapon', fail, [t.combatant]);
     await handlePersistentFireEnded({ slug: 'persistent-damage', system: { persistent: { damageType: 'fire' } }, parent: t.own });
     expect(t.own.itemTypes.effect).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// (3) npc-ongoing-execute: the pack effect an ability grants beside its record (Wrath of Fate's roll-twice toggle)
+describe('ongoing grantEffect on a troop target (Wrath of Fate)', () => {
+  const ONGOING = validateOngoingTable(load('data/npc-ongoing-effects.json')).entries;
+  beforeEach(() => setOngoingTable(ONGOING));
+  afterEach(() => setOngoingTable(null));
+
+  /** the board's t1 becomes a troop of n segment actors (live shape): own = the board's own t1 actor. */
+  function troopTarget(b, n, { dropOwn = false } = {}) {
+    const t1 = b.byId('t1');
+    const own = t1.actor;
+    const wire = (a, immune) => {
+      a.createEmbeddedDocuments = vi.fn(async (_t, sources) => {
+        if (immune) return [];
+        const made = sources.map((src, i) => ({ ...structuredClone(src), id: a === own ? `granted-t1-${i}` : `${a.id}-g${i}`, name: src.name, parent: a }));
+        a.itemTypes.effect = [...a.itemTypes.effect, ...made];
+        return made;
+      });
+    };
+    const others = Array.from({ length: n - 1 }, (_, i) => segmentActor(`s${i + 1}`));
+    own.system.traits = { ...own.system.traits, value: ['troop'] };
+    own.type = 'npc';
+    wire(own, dropOwn);
+    for (const o of others) { o.createEmbeddedDocuments = vi.fn(o.createEmbeddedDocuments); }
+    own.otherSegments = others;
+    for (const o of others) o.otherSegments = [own, ...others.filter((x) => x !== o)];
+    return { own, others };
+  }
+  const runWrath = (b) => executeOngoing(b.combat, b.src, b.item, { type: 'npcSelf', family: ONGOING_FAMILY, itemId: b.item.id, targetId: 't1', cost: 2 }, b.core);
+  const wrath = (a) => a.itemTypes.effect.filter((e) => e.name === 'Effect: Wrath of Fate');
+
+  it('a troop target: the roll-twice toggle lands on every segment; the record lists the own actor id', async () => {
+    const b = board({ ability: 'wrath', live: true, degrees: { t1: 'failure' } });
+    const { own, others } = troopTarget(b, 4);
+    const r = await runWrath(b);
+    expect(r.performed).toBe(true);
+    expect(wrath(own)).toHaveLength(1);
+    for (const o of others) expect(wrath(o), o.id).toHaveLength(1);
+    expect(b.effectsOn('t1').find((e) => e.flags?.[MOD]?.curse).flags[MOD].curse.grantedItemIds).toContain('granted-t1-0');
+  });
+  it('plain shape: a one-actor target gets exactly one', async () => {
+    const b = board({ ability: 'wrath', live: false, degrees: { t1: 'failure' } });
+    const { own } = troopTarget(b, 1);
+    await runWrath(b);
+    expect(wrath(own)).toHaveLength(1);
+  });
+  it('the own actor dropping it (resolves []) records no grant and no other segment gets one', async () => {
+    const b = board({ ability: 'wrath', live: true, degrees: { t1: 'failure' } });
+    const { own, others } = troopTarget(b, 3, { dropOwn: true });
+    await runWrath(b);
+    expect(wrath(own)).toHaveLength(0);
+    for (const o of others) expect(o.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(b.effectsOn('t1').find((e) => e.flags?.[MOD]?.curse).flags[MOD].curse.grantedItemIds).not.toContain('granted-t1-0');
+  });
+  it('removal (counteract / curse lifted): the toggle and the record copies end on every segment', async () => {
+    const b = board({ ability: 'wrath', live: true, degrees: { t1: 'failure' } });
+    const { own, others } = troopTarget(b, 3);
+    await runWrath(b);
+    const record = b.effectsOn('t1').find((e) => e.flags?.[MOD]?.curse);
+    // #3445 makes the record effect on every segment; the board's core only makes the own one
+    for (const o of others) o.itemTypes.effect.push({ id: `${o.id}-rec`, name: record.name, system: {}, flags: structuredClone(record.flags) });
+    expect(await removeCurse(record, { reason: 'test' }, {})).toBe(true);
+    for (const a of [own, ...others]) expect(a.itemTypes.effect.filter((e) => e.name === 'Effect: Wrath of Fate' || e.name === record.name), a.id).toEqual([]);
+  });
+  it('removal by a new save / attack (endOngoing): the toggle ends on every segment', async () => {
+    const b = board({ ability: 'wrath', live: true, degrees: { t1: 'failure' } });
+    const { own, others } = troopTarget(b, 3);
+    await runWrath(b);
+    const record = b.effectsOn('t1').find((e) => e.flags?.[MOD]?.curse);
+    delete record.flags[MOD].curse; // a non-curse record ends through the delete path
+    for (const o of others) o.itemTypes.effect.push({ id: `${o.id}-rec`, name: record.name, system: {}, flags: structuredClone(record.flags) });
+    await onAttacked(b.combat, b.byId('t1'), 'src', { post: vi.fn(), entryByKey: () => ({ attacked: { failure: 'free', criticalFailure: 'free' } }) });
+    expect(own.itemTypes.effect.some((e) => e.id === record.id)).toBe(false);
+    for (const a of [own, ...others]) expect(a.itemTypes.effect.filter((e) => e.name === 'Effect: Wrath of Fate' || e.name === record.name), a.id).toEqual([]);
+  });
+  it('combat end: a record that ends with the encounter takes the granted toggle with it on every segment', async () => {
+    const t = troopOf(3);
+    const grant = (a) => ({ id: `${a.id}-grant`, name: 'Effect: Wrath of Fate', system: { context: { origin: { item: 'it1' } } }, flags: {} });
+    for (const a of t.actors) a.itemTypes.effect.push(grant(a));
+    t.own.itemTypes.effect.push({ id: 'rec', name: 'Wrath of Fate (cursed)', system: { duration: { unit: 'rounds' } }, flags: { [MOD]: { agentSelfEffect: true, endsWithCombat: true, ongoing: { endsWithCombat: true, grantedItemIds: ['a0-grant'] } } } });
+    await cleanupAgentSelfEffectsPass({ combatants: [t.combatant] });
+    for (const a of t.actors) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual([]);
   });
 });
