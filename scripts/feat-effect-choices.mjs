@@ -220,9 +220,21 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
   }),
 });
 
-/** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */
-export const restrictChoices = (options, config) =>
-  Array.isArray(config?.allowedChoices) ? options.filter((o) => config.allowedChoices.includes(o.value)) : options;
+/**
+ * #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options.
+ * #3214: `allowedChoices` is an array (the one ChoiceSet of a single-set effect) or an object keyed by the rule's flag (per set;
+ * a set it does not name stays fully legal). `ctx` is `{flag, setCount}` of the set being restricted; an array on an effect with
+ * several sets cannot say which set it means, so nothing is offered. Without `ctx` an array applies as before.
+ */
+export const restrictChoices = (options, config, ctx = null) => {
+  const allowed = config?.allowedChoices;
+  if (Array.isArray(allowed)) return ctx && ctx.setCount > 1 ? [] : options.filter((o) => allowed.includes(o.value));
+  if (allowed && typeof allowed === "object") {
+    const own = typeof ctx?.flag === "string" ? allowed[ctx.flag] : undefined;
+    return Array.isArray(own) ? options.filter((o) => own.includes(o.value)) : options;
+  }
+  return options;
+};
 
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
@@ -319,12 +331,19 @@ function actorRollOptions(actor) {
  * `localize` turns i18n label keys into display text. #3213: an allow-list
  * entry (`config`) with `equippedOnly` keeps only `ownedItems` options that
  * are held or worn (`isEquippedItem`, the rule `item:equipped` uses).
+ * #3214: `priorPicks` (`[{ruleIndex, value}]`) are earlier picks of the SAME effect; each one's rule `rollOption` (`<rollOption>:<value>`,
+ * what the system sets when a ChoiceSet resolves) joins the roll options, so a later set's predicates (Inventive Offensive's second
+ * trait may not repeat the first) see them.
  */
-export function legalChoices(effectSource, actor, localize = (s) => s, config = null) {
+export function legalChoices(effectSource, actor, localize = (s) => s, config = null, priorPicks = []) {
   const rules = effectSource?.system?.rules ?? [];
   const result = [];
   try {
     const rollOptions = actorRollOptions(actor);
+    for (const pick of priorPicks ?? []) {
+      const ro = rules[pick?.ruleIndex]?.rollOption;
+      if (typeof ro === "string" && ro) rollOptions.add(`${ro}:${pick.value}`);
+    }
     rules.forEach((rule, ruleIndex) => {
       if (rule?.key !== "ChoiceSet") return;
       if (!isInterpretableChoiceSet(rule)) throw new Error("uninterpretable ChoiceSet");
@@ -416,18 +435,58 @@ export function selectChoice(effectSource, ruleIndex, value) {
 }
 
 /**
- * Bakes `choice` (`{ruleIndex, value}`) into `effectSource` after checking
- * it against the CURRENT legal options for `actor` (a stale or forged pick
- * returns `null`). With no `choice`, returns the source unchanged only when
- * the effect has no ChoiceSet that would raise a dialog (`legalChoices` is
- * `[]`); otherwise `null`.
+ * Bakes `choice` into `effectSource` after checking it against the CURRENT legal options for `actor` (a stale or forged pick returns
+ * `null`). `choice` is `{ruleIndex, value}` for an effect with one legal ChoiceSet, or (#3214) `{picks: [{ruleIndex, value}, ...]}`:
+ * one pick per legal ChoiceSet, in rule order, each checked against its own set's options (after the earlier picks' roll options and
+ * the entry's per-flag `allowedChoices`). With no `choice`, returns the source unchanged only when the effect has no ChoiceSet that
+ * would raise a dialog (`legalChoices` is `[]`); otherwise `null`.
  */
 export function applyChoice(effectSource, actor, choice, localize, config = null) {
   const legal = legalChoices(effectSource, actor, localize, config);
   if (legal === null) return null;
   if (!choice) return legal.length === 0 ? effectSource : null;
+  if (Array.isArray(choice.picks)) return applyPicks(effectSource, actor, choice.picks, localize, config, legal);
   if (legal.length !== 1) return null;
   const [set] = legal;
-  if (set.ruleIndex !== choice.ruleIndex || !restrictChoices(set.options, config).some((o) => o.value === choice.value)) return null;
+  if (set.ruleIndex !== choice.ruleIndex || !restrictChoices(set.options, config, { flag: set.flag, setCount: 1 }).some((o) => o.value === choice.value)) return null;
   return selectChoice(effectSource, choice.ruleIndex, choice.value);
+}
+
+function applyPicks(effectSource, actor, picks, localize, config, legal) {
+  if (picks.length === 0 || picks.length !== legal.length) return null;
+  let source = effectSource;
+  const taken = [];
+  for (let i = 0; i < picks.length; i += 1) {
+    const pick = picks[i];
+    const view = i === 0 ? legal : legalChoices(effectSource, actor, localize, config, taken);
+    if (view === null || view.length !== legal.length) return null;
+    const set = view[i];
+    if (!pick || typeof pick !== "object" || set.ruleIndex !== legal[i].ruleIndex || pick.ruleIndex !== set.ruleIndex) return null;
+    if (!restrictChoices(set.options, config, { flag: set.flag, setCount: legal.length }).some((o) => o.value === pick.value)) return null;
+    source = selectChoice(source, pick.ruleIndex, pick.value);
+    if (!source) return null;
+    taken.push({ ruleIndex: pick.ruleIndex, value: pick.value });
+  }
+  return source;
+}
+
+/**
+ * #3214: every surviving combination of an effect's ChoiceSets, `[{picks: [{ruleIndex, value, label}, ...]}]` in set order: the product
+ * of each set's options after `restrictChoices`. `refine(picksSoFar)` (optional) re-reads the legal sets once earlier picks are known
+ * (pass `(picks) => legalChoices(source, actor, localize, config, picks)`), so a later set's own predicates apply; a refinement that
+ * changes the number of sets drops that branch. Empty when any set has no option.
+ */
+export function choiceCombinations(legal, config, refine = null) {
+  const setCount = legal?.length ?? 0;
+  if (!setCount) return [];
+  const walk = (view, i, picks) => {
+    if (i === setCount) return [{ picks }];
+    const set = view[i];
+    return restrictChoices(set.options, config, { flag: set.flag, setCount }).flatMap((o) => {
+      const next = [...picks, { ruleIndex: set.ruleIndex, value: o.value, label: o.label }];
+      const nextView = refine && i + 1 < setCount ? refine(next) : view;
+      return nextView && nextView.length === setCount ? walk(nextView, i + 1, next) : [];
+    });
+  };
+  return walk(legal, 0, []);
 }
