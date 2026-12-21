@@ -122,11 +122,11 @@ export function hazardToken(hazardActor, gx, gy, { id = `htok-${hazardActor.id}`
 }
 
 /** A pf2e chat message card (live shape: plain flags object, options an Array, speaker ids, outcome camelCase). */
-export function card({ type = "skill-check", outcome = "failure", options = [], sceneId = "scene1", tokenId, targetTokenUuid, statistic = "survival" } = {}) {
+export function card({ type = "skill-check", outcome = "failure", options = [], sceneId = "scene1", tokenId, targetTokenUuid, statistic = "survival", actorId } = {}) {
   return {
     id: `msg-${Math.random().toString(36).slice(2)}`,
     flags: { pf2e: { context: { type, outcome, options, statistic, ...(targetTokenUuid ? { target: { token: targetTokenUuid, actor: "Actor.x" } } : {}) } } },
-    speaker: { scene: sceneId, token: tokenId },
+    speaker: { scene: sceneId, ...(actorId ? { actor: actorId } : {}), token: tokenId },
     rolls: [{ total: 10 }],
   };
 }

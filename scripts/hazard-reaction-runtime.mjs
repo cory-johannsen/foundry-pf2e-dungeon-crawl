@@ -39,6 +39,7 @@ import { getRunState } from "./dungeon-runner.mjs";
 import { roomRect } from "./dungeon-layout.mjs";
 import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
 import { joinHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
+import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #3186
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
@@ -140,10 +141,22 @@ export async function handleHazardSkillCheck(message, deps = {}) {
     if (Array.from(context.options ?? []).includes("secret")) return;
     if (!isFailure(context.outcome)) return;
     const scene = sceneFor(message, deps);
-    const mover = scene?.tokens?.get?.(message.speaker?.token);
-    if (!mover?.actor || mover.actor.type === "hazard") return;
     const svc = services(deps);
-    const size = scene.grid?.size ?? 100;
+    const size = scene?.grid?.size ?? 100;
+    // #3186: an unlinked creature's roll names its actor, not a token; several tokens of one actor are told apart by the hazard footprint.
+    const hazardsHit = (token) => {
+      const fp = footprint(token, size);
+      return Array.from(scene.tokens).filter((hazardToken) => {
+        if (!isHazardToken(hazardToken) || hazardToken.actor.getFlag?.(MODULE_ID, "trapDisabled")) return false;
+        return entriesFor(hazardToken.actor, "skillCheckFailed", deps, svc).length > 0 && classifyTrapMove(footprint(hazardToken, size), fp) === "trigger";
+      });
+    };
+    const { token: mover, ambiguous } = findSceneTokenForSpeaker(message, scene, { triggers: (t) => t.actor?.type !== "hazard" && hazardsHit(t).length > 0 });
+    if (ambiguous.length > 1) {
+      const names = [...new Set(ambiguous.flatMap((t) => hazardsHit(t).map((h) => h.actor.name)))].join(", ");
+      return await svc.whisper(`${KEY}AmbiguousSpeakerChat`, { trap: names, name: ambiguous[0].actor?.name ?? ambiguous[0].name });
+    }
+    if (!mover?.actor || mover.actor.type === "hazard") return;
     const moverFp = footprint(mover, size);
     for (const hazardToken of Array.from(scene.tokens)) {
       const hazardActor = hazardToken.actor;
@@ -287,10 +300,14 @@ export async function handleHazardAttack(message, deps = {}) {
     if (context?.type !== "attack-roll") return;
     const scene = sceneFor(message, deps);
     const hazardToken = scene?.tokens?.get?.(lastSegment(context.target?.token));
-    const attacker = scene?.tokens?.get?.(message.speaker?.token);
-    if (!hazardToken || !isHazardToken(hazardToken) || !attacker?.actor || hazardToken.actor.type !== "hazard") return;
+    if (!hazardToken || !isHazardToken(hazardToken) || hazardToken.actor.type !== "hazard") return;
+    // #3186: an attacker's position is irrelevant to an attack on a hazard, so no footprint narrowing; several candidates are ambiguous.
+    const { token: attacker, ambiguous } = findSceneTokenForSpeaker(message, scene);
+    if (!attacker?.actor && ambiguous.length < 2) return;
     const svc = services(deps);
     if (!entriesFor(hazardToken.actor, "attackNotDestroyed", deps, svc).length) return;
+    if (ambiguous.length > 1) return await svc.whisper(`${KEY}AmbiguousSpeakerChat`, { trap: hazardToken.actor.name, name: ambiguous[0].actor?.name ?? ambiguous[0].name });
+    if (!attacker?.actor) return;
     if (isFailure(context.outcome)) return await topple(hazardToken, attacker, scene, deps, svc);
     if (context.outcome === "success" || context.outcome === "criticalSuccess") {
       await hazardToken.actor.setFlag(MODULE_ID, PENDING_HIT_FLAG, {
