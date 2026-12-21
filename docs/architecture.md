@@ -3709,6 +3709,7 @@ graph LR
   scripts_module_mjs --> scripts_module_actor_folder_mjs
   scripts_module_mjs --> scripts_form_state_mjs
   scripts_module_mjs --> scripts_npc_suspended_effects_mjs
+  scripts_module_mjs --> scripts_blood_engorged_mjs
   scripts_module_mjs --> scripts_agent_model_status_mjs
   scripts_module_mjs --> scripts_tracker_context_menu_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
