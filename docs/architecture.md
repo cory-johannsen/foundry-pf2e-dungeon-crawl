@@ -2974,6 +2974,8 @@ graph LR
   scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_4_mjs
   scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_mjs
   scripts_controlled_creature_turn_mjs --> scripts_combat_primitives_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_2_mjs
+  scripts_controlled_creature_turn_mjs --> scripts_agent_candidates_mjs
   scripts_controlled_creature_turn_mjs --> scripts_terrain_mjs
   scripts_controlled_creature_mjs --> scripts_clear_flag_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
