@@ -4302,6 +4302,7 @@ graph LR
   scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
   scripts_scratch_rewards_mjs --> scripts_encounter_loot_mjs
+  scripts_scratch_rewards_mjs --> scripts_force_loot_mjs
   scripts_scratch_rewards_mjs --> scripts_treasure_mjs
   scripts_set_loot_dialog_mjs --> scripts_encounter_loot_mjs
   scripts_set_loot_dialog_mjs --> scripts_force_hostility_mjs
