@@ -1,7 +1,7 @@
 // #1350: Nymolus's Extract Memory, the "target must be Grabbed, Paralyzed, Restrained or Unconscious" ended-by row (requires: "helplessTarget").
 // Real pf2e 8.7.2 item (pathfinder-monster-core-2/nymolus.json). Offering goes through the REAL getPendingAgentTurn, execution through the REAL
 // applyAgentDecision (save, degree applier and effect creator are the module's own; only the dice are scripted). Targets are built in BOTH shapes:
-// compendium-ish (`actor.conditions` an Array of { slug }) and live (a Collection of condition items). Willing creatures are NOT modelled (no signal).
+// compendium-ish (`actor.conditions` an Array of { slug }) and live (a Collection of condition items). A willing creature is the GM-set flag (#3244), tested in tests/willing-drain-readers.test.mjs.
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import Ajv from "ajv";

@@ -6,6 +6,7 @@
  * in dungeon-combat.mjs. Shaped like npc-drain.mjs (#1684), whose `drainStep` the executor reuses.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { isWilling } from "./willing-signal.mjs"; // #3244
 import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 import { GRASP_ABILITY, graspProblems, graspMatches, graspTargets, describeGraspOffer } from "./smothering-grasp.mjs"; // #2371
 import { GNAW_ABILITY, gnawProblems, gnawMatches, gnawTargets, describeGnawOffer } from "./npc-gnaw.mjs"; // #2730
@@ -343,7 +344,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
       if (!held.has(target.id)) return false;
       const slugs = entry.requires === "heldGrabbed" ? ["grabbed"] : HELD_CONDITIONS; // #2367: some texts say Grabbed only
       if (!slugs.some((slug) => deps.hasCondition(target.actor, slug))) return false;
-    } else if (!WIDE_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
+    } else if (!WIDE_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug)) && !isWilling(target.actor)) return false; // #3244: Suck Innards says "or willing"
     // #2367: "a living creature" (the Monster Core 2 Giant Leech); a missing or throwing reader fails closed.
     if (entry.livingTarget && !(typeof deps.isLiving === "function" && deps.isLiving(target.actor) === true)) return false;
     // #2739: "can't Suck Blood again while it is quickened in this way": not while the user carries the effect this ability made.

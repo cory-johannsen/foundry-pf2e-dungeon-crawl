@@ -11,6 +11,7 @@
  * reach (held or not), a Fortitude save, Drained that rises by 1 to a maximum of 4, and a restricted Quickened for the worm.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { isWilling } from "./willing-signal.mjs"; // #3244
 
 export const VARIANT_ABILITIES = Object.freeze(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain"]);
 
@@ -24,7 +25,7 @@ const SPEC = Object.freeze({
   middenwormDrain: { requires: "grabbedParalyzedRestrainedOrUnconscious", save: true, damage: false, living: false },
 });
 
-/** #2370: the conditions that make a creature a legal Middenworm victim ("A Grabbed, Paralyzed, Restrained, Unconscious, or willing creature"; willing is not modeled). */
+/** #2370: the conditions that make a creature a legal Middenworm victim ("A Grabbed, Paralyzed, Restrained, Unconscious, or willing creature"); "willing" is the GM-set flag (`isWilling`, #3244), tested beside these. */
 const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "unconscious"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -199,7 +200,7 @@ export function variantTargets({ combatant, entry, pool, deps }) {
     }
     if (entry.requires === "grabbedParalyzedRestrainedOrUnconscious") {
       // #2370 (Middenworm): any of the four conditions, held by anyone or no one, within reach (the tails'; the caller's `inReach`).
-      if (!WIDE_CONDITIONS.some((slug) => safe(deps.hasCondition, target.actor, slug))) return false;
+      if (!WIDE_CONDITIONS.some((slug) => safe(deps.hasCondition, target.actor, slug)) && !isWilling(target.actor)) return false; // #3244: or willing
       return safe(deps.inReach, combatant, target);
     }
     // adjacentRestrainedOrUnconscious

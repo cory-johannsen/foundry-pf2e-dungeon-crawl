@@ -274,6 +274,7 @@ import { registerOpkherabGrab } from "./opkherab-grab.mjs"; // #2763
 import { loadCursePassives, getCursePassives } from "./curse-passives.mjs"; // #2763
 import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2763
 import { registerAttachHooks } from "./attach-rider.mjs"; // #2738
+import { registerWillingHooks, setWilling } from "./willing-signal.mjs"; // #3244
 import { registerHpTierHooks } from "./hp-tier-effect.mjs"; // #2730
 import { registerWhileGrabbedHooks } from "./while-grabbed.mjs"; // #2371
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
@@ -677,6 +678,8 @@ Hooks.once("ready", async () => {
   const module = game.modules.get(MODULE_ID);
   module.api = {
     generateEncounter: (options) => generateEncounter(options),
+    // #3244: GM-only: mark a token's actor willing (true) or not (false); cleared at combat end.
+    setWilling: (token, value) => setWilling(token, value),
     // #1176: GM-only: clear a Tinker target's once-until-Repaired limit
     // (token or actor uuid), for a repair done off the system's Repair action.
     clearTinkerLimit: async (uuid) => {
@@ -1388,6 +1391,7 @@ Hooks.once("ready", async () => {
   }));
 });
 safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
+safeRegister("registerWillingHooks", () => registerWillingHooks(Hooks, { isModuleCombat, isActiveGm: isActiveGmClient })); // #3244: GM-only Willing HUD toggle; the flag is cleared at combat end
 safeRegister("registerHpTierHooks", () => registerHpTierHooks(Hooks)); // #2730: Shadow's Displeasure tiers follow the HP value (no socket)
 safeRegister("registerWhileGrabbedHooks", () => registerWhileGrabbedHooks(Hooks)); // #2371: whileGrabbed effects (Smothering Grasp, held-breath air) end when the last Grabbed or Restrained goes
 // #1156: remember the HP before an update (for the ostovite chariot detector).
