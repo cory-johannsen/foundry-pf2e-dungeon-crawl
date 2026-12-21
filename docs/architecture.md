@@ -4145,6 +4145,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_reaction_intercept_mjs --> scripts_save_speaker_combatant_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
