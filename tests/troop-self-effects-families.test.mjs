@@ -4,7 +4,7 @@ import {
 } from '../scripts/troop-segments.mjs';
 import { createTimedEffectFromRules } from '../scripts/save-outcome-effects.mjs';
 import { applyBestiaryEffect } from '../scripts/combat-leaves.mjs';
-import { applyNpcSelfEffect, applyTeleportExtras, settleTimedSelfState } from '../scripts/combat-leaves-2.mjs';
+import { applyNpcSelfEffect, applyTeleportExtras, settleTimedSelfState, applyNpcWeaponRider, applyNpcCorpseTempHp } from '../scripts/combat-leaves-2.mjs';
 import { cleanupAgentSelfEffectsPass } from '../scripts/combat-leaves-3.mjs';
 import { recheckOwnStateParry } from '../scripts/combat-leaves-4.mjs';
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
@@ -156,6 +156,26 @@ describe('families reach every segment (#3445)', () => {
     const r = await applyNpcSelfEffect(a.combatant, item({ system: { traits: { value: ['stance'] } } }), { params: { effectUuid: 'Compendium.x' } });
     expect(r.performed).toBe(true);
     for (const x of a.actors) expect(x.itemTypes.effect.map((e) => e.id), x.id).toEqual([x.created[0].id]);
+  });
+  it('applyNpcWeaponRider: every segment; performed false on an own drop', async () => {
+    globalThis.fromUuid = vi.fn(async () => effectDoc('Effect: Rider'));
+    const entry = { family: 'weaponRider', effectUuid: 'Compendium.x' };
+    const a = troop(3);
+    expect((await applyNpcWeaponRider({ round: 1 }, a.combatant, item(), entry)).performed).toBe(true);
+    for (const x of a.actors) expect(x.created, x.id).toHaveLength(1);
+    const b = troop(3, { immune: true });
+    expect((await applyNpcWeaponRider({ round: 1 }, b.combatant, item(), entry)).performed).toBe(false);
+  });
+  it('applyNpcCorpseTempHp: the effect on every segment, the earlier copy of this ability removed from every segment, performed false on an own drop', async () => {
+    globalThis.fromUuid = vi.fn(async () => effectDoc('Effect: Organ'));
+    const a = troop(3);
+    for (const x of a.actors) x.itemTypes.effect.push({ id: `${x.id}-old`, name: 'Effect: Organ', slug: 'effect-test', system: { context: { origin: { item: 'Actor.a0.Item.it1' } } } });
+    a.actors[0].update = vi.fn(async () => {});
+    const r = await applyNpcCorpseTempHp(a.combatant, item(), { params: { amount: 0, effectUuid: 'Compendium.x' } });
+    expect(r.performed).toBe(true);
+    for (const x of a.actors) expect(x.itemTypes.effect.map((e) => e.id), x.id).toEqual([x.created[0].id]);
+    const b = troop(3, { immune: true });
+    expect((await applyNpcCorpseTempHp(b.combatant, item(), { params: { amount: 0, effectUuid: 'Compendium.x' } })).performed).toBe(false);
   });
   it('applyTeleportExtras: the granted effect lands on every segment', async () => {
     globalThis.fromUuid = vi.fn(async () => effectDoc('Effect: Fly'));
