@@ -436,7 +436,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -450,8 +450,8 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "single interpretable ChoiceSet",
+   "allowlistOnly": true
   },
   {
    "name": "Effect: Apricot of Bestial Might",
@@ -2097,7 +2097,7 @@
     "Compendium.pf2e.feat-effects.Item.Effect: Emboldened with Glorious Purpose"
    ],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "days",
    "feats": [
     {
@@ -2124,7 +2124,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -2280,7 +2280,7 @@
     "Compendium.pf2e.conditionitems.Item.Off-Guard"
    ],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [],
    "source": "other",
@@ -2625,7 +2625,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "unlimited",
    "feats": [],
    "source": "other",
@@ -2893,7 +2893,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -3089,7 +3089,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "unlimited",
    "feats": [
     {
@@ -3458,7 +3458,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [],
    "source": "equipment",
@@ -3967,7 +3967,7 @@
    "choiceSets": 2,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -3981,7 +3981,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code); choices legalChoices cannot resolve (needs module support)",
+   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code)",
    "allowlistOnly": false
   },
   {
@@ -5642,7 +5642,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [
     {
@@ -5656,8 +5656,8 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "single interpretable ChoiceSet",
+   "allowlistOnly": true
   },
   {
    "name": "Effect: Hobbling Snare",
@@ -5820,7 +5820,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [],
    "source": "equipment",
@@ -5941,7 +5941,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -5955,8 +5955,8 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "single interpretable ChoiceSet",
+   "allowlistOnly": true
   },
   {
    "name": "Effect: Instinct Crown",
@@ -6259,7 +6259,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [],
    "source": "other",
@@ -6641,7 +6641,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [
     {
@@ -6655,8 +6655,8 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "single interpretable ChoiceSet",
+   "allowlistOnly": true
   },
   {
    "name": "Effect: Merchant's Bludgeon",
@@ -8161,7 +8161,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -8175,8 +8175,8 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "single interpretable ChoiceSet",
+   "allowlistOnly": true
   },
   {
    "name": "Effect: Rainbow Vinegar",
@@ -8928,7 +8928,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "hours",
    "feats": [],
    "source": "equipment",
@@ -8946,7 +8946,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [],
    "source": "equipment",
@@ -8965,7 +8965,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "hours",
    "feats": [],
    "source": "equipment",
@@ -8983,7 +8983,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [],
    "source": "equipment",
@@ -9267,7 +9267,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "days",
    "feats": [
     {
@@ -10216,7 +10216,7 @@
    "choiceSets": 2,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [],
    "source": "other",
@@ -10344,7 +10344,7 @@
    "choiceSets": 1,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "minutes",
    "feats": [],
    "source": "equipment",

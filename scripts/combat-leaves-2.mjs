@@ -63,7 +63,7 @@ import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { describeAgentAction } from "./agent-action-display.mjs";
 import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./self-effect-summary.mjs";
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
-import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices } from "./feat-effect-choices.mjs";
+import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
 import { KINETIC_SLUGS, auraEffectSource, kineticState, markAuraChannelled } from "./kinetic-state.mjs";
@@ -954,8 +954,24 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   if (raging && traits.includes("concentrate") && !traits.includes("rage")) return [];
   if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
   const legal = legalChoices(source, actor, localizeKey, config);
-  if (legal === null || legal.length > 1) return [];
-  const options = legal.length ? restrictChoices(legal[0].options, config).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
+  if (legal === null) return [];
+  // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
+  const combos =
+    legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks)) : null;
+  if (combos && combos.length > CHOICE_ENTRIES_PER_FEAT_CAP) {
+    console.debug(`pf2e-dungeon-crawl | ${item.slug}: ${combos.length} choice combinations exceed CHOICE_ENTRIES_PER_FEAT_CAP (${CHOICE_ENTRIES_PER_FEAT_CAP}); not offered`);
+    return [];
+  }
+  const options = combos
+    ? combos.map((c) => ({
+        value: c.picks.map((p) => p.value).join("+"),
+        label: c.picks.map((p) => p.label).join(" + "),
+        picks: c.picks.map(({ ruleIndex, value }) => ({ ruleIndex, value })),
+        ruleIndex: c.picks[0].ruleIndex,
+      }))
+    : legal.length
+      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1 }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      : [null];
   if (!options.length) return [];
   const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
   const summary = `${summarizeEffect(rules)} (${config.note})`;
@@ -964,7 +980,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
     entry: {
       itemId: item.id,
       slug: option ? `${item.slug}:${option.value}` : item.slug,
-      ...(option ? { baseSlug: item.slug, choice: { ruleIndex: legal[0].ruleIndex, value: option.value, label: option.label } } : {}),
+      ...(option ? { baseSlug: item.slug, choice: { ruleIndex: option.ruleIndex, value: option.value, label: option.label, ...(option.picks ? { picks: option.picks } : {}) } } : {}),
       name: item.name,
       cost,
       replacesStance,
