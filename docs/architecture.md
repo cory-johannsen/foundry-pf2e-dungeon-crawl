@@ -4385,6 +4385,7 @@ graph LR
   scripts_submerged_regions_mjs --> scripts_terrain_mjs
   scripts_submerged_regions_mjs --> scripts_save_outcome_effects_mjs
   scripts_submerged_regions_mjs --> scripts_npc_ability_parse_mjs
+  scripts_submerged_regions_mjs --> scripts_water_walking_mjs
   scripts_suspend_soul_mjs --> scripts_npc_prose_table_mjs
   scripts_suspend_soul_mjs --> scripts_combat_primitives_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_sustained_effects_mjs
