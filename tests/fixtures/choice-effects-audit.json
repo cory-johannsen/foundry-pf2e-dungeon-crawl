@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 18,
-   "candidate: list": 19,
+   "allowed": 19,
+   "candidate: list": 18,
    "candidate: query": 14,
    "out of scope": 594
   },
@@ -7963,9 +7963,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "3 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "precious-ammunition is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Predator's Claw",

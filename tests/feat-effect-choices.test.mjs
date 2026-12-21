@@ -208,8 +208,9 @@ describe("testPredicate size comparison (#3205)", () => {
     expect(() => testPredicate({ gte: ["self:size", 3] }, new Set())).toThrow();
   });
   it("any other atom, a non-numeric bound or a multi-key object still throws", () => {
-    expect(() => testPredicate({ gte: ["self:level", 3] }, new Set(["self:level:5"]))).toThrow();
-    expect(() => testPredicate({ gte: ["self:level", 3] }, sizeOptions("large"))).toThrow(); // a readable size must not let another atom through
+    expect(() => testPredicate({ gte: ["self:perception", 3] }, new Set(["self:perception:5", "self:level:5"]))).toThrow();
+    expect(() => testPredicate({ gte: ["self:level", 3] }, sizeOptions("large"))).toThrow(); // a readable size must not let the level atom through
+    expect(() => testPredicate({ gte: ["self:size", 3] }, new Set(["self:level:5"]))).toThrow(); // nor a readable level the size atom
     expect(() => testPredicate({ gte: ["self:size", "3"] }, sizeOptions("large"))).toThrow();
     expect(() => testPredicate({ gte: ["self:size", 3], lt: ["self:size", 5] }, sizeOptions("large"))).toThrow();
   });
@@ -323,5 +324,62 @@ describe("reviewed action-feat allow-list entries (#3210, #3211, #3212)", () => 
     expect(legalChoices(crash, actorStub({ rollOptions: ["skin-hard-as-horn:piercing"] }))[0].options.map((o) => o.value)).toEqual(["piercing"]);
     const ea = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "effect-elemental-assault.json"), "utf8"));
     expect(legalChoices(ea, actorStub({ rollOptions: ["feat:dualborn", "dualborn:earth"] }))[0].options.map((o) => o.value)).toEqual(["bludgeoning"]);
+  });
+});
+
+// #3211 self:level comparison and Precious Ammunition.
+// LIVE SHAPE (read-only, ops-verifier): actor.getRollOptions() is an Array of strings and exposes `self:level:<n>` beside
+// `self:size:<n>` (seen live for levels 1, 2, 3, 8 and 11). Levels 13 and 14 were NOT read live (UNVERIFIED; same pattern, the
+// parser takes any digit level). Pack text (feat-effects "Effect: Precious Ammunition"): ChoiceSet adamantine gated by
+// `{gte: ["self:level", 14]}`, then cold-iron and silver.
+const levelOptions = (n) => new Set([`self:level:${n}`, "self:size:2", "self:size:medium", "self:type:character"]);
+const liveLevelActor = (n) => actorStub({ rollOptions: [`self:level:${n}`, "self:size:2", "self:size:medium"] }); // an Array, as getRollOptions() returns
+describe("testPredicate level comparison (#3211)", () => {
+  it("gte/gt/lte/lt on self:level compare against the level, at the boundary (13 vs 14)", () => {
+    expect(testPredicate({ gte: ["self:level", 14] }, levelOptions(14))).toBe(true);
+    expect(testPredicate({ gte: ["self:level", 14] }, levelOptions(13))).toBe(false);
+    expect(testPredicate({ gt: ["self:level", 14] }, levelOptions(14))).toBe(false);
+    expect(testPredicate({ gt: ["self:level", 13] }, levelOptions(14))).toBe(true);
+    expect(testPredicate({ lte: ["self:level", 13] }, levelOptions(13))).toBe(true);
+    expect(testPredicate({ lte: ["self:level", 13] }, levelOptions(14))).toBe(false);
+    expect(testPredicate({ lt: ["self:level", 14] }, levelOptions(13))).toBe(true);
+    expect(testPredicate({ lt: ["self:level", 14] }, levelOptions(14))).toBe(false);
+  });
+  it("reads multi-digit levels as numbers, not strings (11 is below 14, 20 above)", () => {
+    expect(testPredicate({ gte: ["self:level", 14] }, levelOptions(11))).toBe(false);
+    expect(testPredicate({ gte: ["self:level", 14] }, levelOptions(20))).toBe(true);
+    expect(testPredicate({ gte: ["self:level", 2] }, levelOptions(11))).toBe(true);
+  });
+  it("an actor with no readable level throws, so the ChoiceSet is dropped", () => {
+    expect(() => testPredicate({ gte: ["self:level", 14] }, new Set())).toThrow();
+    expect(() => testPredicate({ gte: ["self:level", 14] }, new Set(["self:level:high"]))).toThrow();
+    expect(() => testPredicate({ gte: ["self:level", 14] }, new Set(["level:14"]))).toThrow();
+  });
+  it("the size atom still works beside a level option", () => {
+    expect(testPredicate({ gte: ["self:size", 3] }, new Set(["self:size:3", "self:level:1"]))).toBe(true);
+  });
+});
+describe("Precious Ammunition (#3211)", () => {
+  it("is allow-listed with no allowedChoices (the pack's own level predicate picks the legal set)", () => {
+    const e = CHOICE_EFFECT_ALLOWLIST["precious-ammunition"];
+    expect(e).toMatchObject({ allowDays: false, requiresRaging: false, endsWithCombat: false });
+    expect(e.allowedChoices).toBeUndefined();
+    expect(e.note).toMatch(/adamantine/i);
+  });
+  it("on the live-shaped effect item: cold iron and silver at level 13, all three at level 14, none dropped silently at an unreadable level", () => {
+    const eff = { name: "Effect: Precious Ammunition", flags: { pf2e: { rulesSelections: {} } }, system: { rules: [{ key: "ChoiceSet", flag: "material", choices: [{ label: "Adamantine", value: "adamantine", predicate: [{ gte: ["self:level", 14] }] }, { label: "Cold Iron", value: "cold-iron" }, { label: "Silver", value: "silver" }] }] } };
+    expect(legalChoices(eff, liveLevelActor(13))[0].options.map((o) => o.value)).toEqual(["cold-iron", "silver"]);
+    expect(legalChoices(eff, liveLevelActor(14))[0].options.map((o) => o.value)).toEqual(["adamantine", "cold-iron", "silver"]);
+    expect(legalChoices(eff, actorStub())).toBeNull();
+    expect(applyChoice(eff, liveLevelActor(13), { ruleIndex: 0, value: "adamantine" })).toBeNull();
+    expect(applyChoice(eff, liveLevelActor(14), { ruleIndex: 0, value: "adamantine" }).flags.pf2e.rulesSelections.material).toBe("adamantine");
+  });
+  it.skipIf(pf2e.missing)("against the real pack ChoiceSet: cold iron and silver at 13, all three at 14, null when the level is unreadable", () => {
+    const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "effect-precious-ammunition.json"), "utf8"));
+    expect(legalChoices(eff, liveLevelActor(13))[0].options.map((o) => o.value)).toEqual(["cold-iron", "silver"]);
+    expect(legalChoices(eff, liveLevelActor(14))[0].options.map((o) => o.value)).toEqual(["adamantine", "cold-iron", "silver"]);
+    expect(legalChoices(eff, actorStub())).toBeNull();
+    const link = JSON.parse(readFileSync(join(pf2e.packsDir, "feats/archetype/eldritch-archer/precious-ammunition.json"), "utf8")).system.selfEffect.uuid;
+    expect(link).toBe("Compendium.pf2e.feat-effects.Item.Effect: Precious Ammunition");
   });
 });

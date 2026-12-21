@@ -36,6 +36,7 @@ const REVIEWED = {
   "fulminating-shot": { effect: "Effect: Fulminating Shot", status: "supported" },
   "dueling-parry": { effect: "Effect: Parry", status: "supported" },
   "twin-parry": { effect: "Effect: Parry", status: "supported" },
+  "precious-ammunition": { effect: "Effect: Precious Ammunition", status: "supported" },
   "renewed-vigor": { effect: "Effect: Renewed Vigor", status: "supported" },
   "turn-aside-ambient-magic": { effect: "Effect: Turn Aside Ambient Magic", status: "supported" },
 };

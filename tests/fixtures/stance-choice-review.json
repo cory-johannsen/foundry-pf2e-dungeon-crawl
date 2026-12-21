@@ -107,6 +107,15 @@
     {
       "issue": null,
       "trackers": [3210, 3211, 3212],
+      "name": "Precious Ammunition",
+      "featSlugs": ["precious-ammunition"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Cold iron and silver, plus adamantine from level 14 (the pack's gte self:level 14 predicate, which testPredicate now compares from the numeric self:level:<n> roll option); an actor whose level is unreadable drops the ChoiceSet."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
       "name": "Renewed Vigor",
       "featSlugs": ["renewed-vigor"],
       "route": "allow",

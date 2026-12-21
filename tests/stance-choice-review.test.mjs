@@ -8,7 +8,7 @@ import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
 const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.json", import.meta.url), "utf8"));
 const rows = record.rows;
 const ROUTES = ["allow", "off"];
-const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
+const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "invoke-defense", "invoke-movement", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
 const TRIGGER = "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively.";
 const TRANCE = 'require Enter Spirit Trance; the #3124 requirement vocabulary has no "has this effect" predicate.';
@@ -66,7 +66,7 @@ describe("stance choice review record", () => {
     const reason = (slug) => rows.find((r) => r.featSlugs.includes(slug)).reason;
     for (const [slug, text] of Object.entries(OFF_REASONS)) expect(reason(slug), slug).toBe(text);
   });
-  it("the admitted action feats are the nine reviewed ones, each `allow` with the reviewed allowed values", () => {
+  it("the admitted action feats are the ten reviewed ones, each `allow` with the reviewed allowed values", () => {
     const allow = rows.filter((r) => r.issue === null && r.route === "allow");
     expect(allow.flatMap((r) => r.featSlugs).sort()).toEqual(ALLOWED_ACTION_FEATS);
     const vals = Object.fromEntries(allow.map((r) => [r.featSlugs[0], r.allowedValues]));
@@ -75,6 +75,7 @@ describe("stance choice review record", () => {
     expect(vals["dueling-parry"]).toEqual(["no"]);
     expect(vals["twin-parry"]).toEqual(["no"]);
     expect(vals["animalistic-brutality"]).toBeNull();
+    expect(vals["precious-ammunition"]).toBeNull();
   });
   it("Fane's Fourberie (#3206) is off, with its reason, and has no allow-list entry", () => {
     const row = rows.find((r) => r.issue === 3206);

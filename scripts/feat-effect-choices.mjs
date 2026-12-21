@@ -178,6 +178,14 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowedChoices: Object.freeze([2]),
     note: "temporary HP equal to half your level plus Constitution modifier until your rage ends (the larger full-level amount needs an attack action this turn, never chosen)",
   }),
+  // #3211: Precious Ammunition's pack ChoiceSet gates adamantine by `gte self:level 14` (testPredicate reads self:level:<n>), so cold iron
+  // and silver are legal below 14 and all three from 14; no allowedChoices.
+  "precious-ammunition": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose cold iron or silver (adamantine from 14th level): your next arrow or bolt shot before the end of your turn counts as that precious material",
+  }),
   "turn-aside-ambient-magic": Object.freeze({
     allowDays: false,
     requiresRaging: false,
@@ -193,7 +201,7 @@ export const restrictChoices = (options, config) =>
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
 
-const SIZE_COMPARISONS = Object.freeze({
+const NUMERIC_COMPARISONS = Object.freeze({
   gte: (a, b) => a >= b,
   gt: (a, b) => a > b,
   lte: (a, b) => a <= b,
@@ -201,18 +209,29 @@ const SIZE_COMPARISONS = Object.freeze({
 });
 
 /**
- * #3205: the actor's size rank (tiny 0, small 1, medium 2, large 3) from its roll options. Live (v0.134.424) getRollOptions()
- * exposes `self:size:<n>` beside the named `self:size:<name>`; actor.size and system.traits.size.value are string slugs, so the
- * rank is not read from them. Huge (4) and gargantuan (5) were not read live; any digit rank is parsed. Throws when no numeric
- * option exists, so the ChoiceSet is dropped rather than offered whole.
+ * The numeric atoms a comparison predicate (`{gte: [atom, n]}`) may read, each with its own reader over the actor's roll options.
+ * Any other atom is uninterpretable and throws. A reader throws when the option is not readable, so the ChoiceSet is dropped
+ * rather than offered whole.
+ *
+ * - `self:size` (#3205): the size rank (tiny 0, small 1, medium 2, large 3). Live (v0.134.424) getRollOptions() exposes
+ *   `self:size:<n>` beside the named `self:size:<name>`; actor.size and system.traits.size.value are string slugs, so the rank is
+ *   not read from them. Huge (4) and gargantuan (5) were not read live; any digit rank is parsed.
+ * - `self:level` (#3211): the actor level, from `self:level:<n>`. Live getRollOptions() exposes it (read live for levels 1, 2, 3, 8
+ *   and 11); levels 13 and 14 (Precious Ammunition's adamantine gate) were NOT read live (unverified, same pattern; any digit
+ *   level is parsed).
  */
-function actorSizeRank(options) {
+const numericOptionReader = (atom, what) => (options) => {
+  const re = new RegExp(`^${atom}:(\\d+)$`);
   for (const o of options) {
-    const m = /^self:size:(\d+)$/.exec(o);
+    const m = re.exec(o);
     if (m) return Number(m[1]);
   }
-  throw new Error("actor size rank unreadable");
-}
+  throw new Error(`actor ${what} unreadable`);
+};
+const COMPARABLE_ATOMS = Object.freeze({
+  "self:size": numericOptionReader("self:size", "size rank"),
+  "self:level": numericOptionReader("self:level", "level"),
+});
 
 /**
  * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
@@ -232,10 +251,9 @@ export function testPredicate(predicate, options) {
     if (op === "or") return arg.some((p) => testPredicate(p, options));
     if (op === "nor") return !arg.some((p) => testPredicate(p, options));
     if (op === "not") return !testPredicate(arg, options);
-    const compare = SIZE_COMPARISONS[op];
-    if (compare && Array.isArray(arg) && arg.length === 2 && arg[0] === "self:size" && typeof arg[1] === "number") {
-      return compare(actorSizeRank(options), arg[1]);
-    }
+    const compare = NUMERIC_COMPARISONS[op];
+    const read = Array.isArray(arg) && Object.hasOwn(COMPARABLE_ATOMS, arg[0]) ? COMPARABLE_ATOMS[arg[0]] : null;
+    if (compare && read && arg.length === 2 && typeof arg[1] === "number") return compare(read(options), arg[1]);
   }
   throw new Error("unsupported predicate");
 }
