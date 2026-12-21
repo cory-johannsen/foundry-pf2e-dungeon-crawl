@@ -3,11 +3,11 @@ import { describe, it, expect } from "vitest";
 import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
 
 // #3205-#3209: the reviewed record of the five stances from the #3147 audit. It and CHOICE_EFFECT_ALLOWLIST must agree: a stance
-// admitted without a reviewed row, or a row marked allow/off that contradicts the list, fails here. Mantle (#3205) waits on
-// the numeric self:size predicate (plan Task 2), so its row is `pending-task-2` and nothing else is accepted for it yet.
+// admitted without a reviewed row, or a row marked allow/off that contradicts the list, fails here. Mantle (#3205) is `allow` since
+// the numeric self:size predicate (plan Task 2).
 const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.json", import.meta.url), "utf8"));
 const rows = record.rows;
-const ROUTES = ["allow", "off", "pending-task-2"];
+const ROUTES = ["allow", "off"];
 
 describe("stance choice review record", () => {
   it("has exactly the five reviewed tickets, each with a route, allowed values and a reason", () => {
@@ -39,10 +39,11 @@ describe("stance choice review record", () => {
     expect(row.reason).toContain("matters only for a creature holding playing cards");
     expect(CHOICE_EFFECT_ALLOWLIST["fanes-fourberie"]).toBeUndefined();
   });
-  it("Assume Earth's Mantle (#3205) accepts only `pending-task-2` until Task 2, and is not allow-listed", () => {
+  it("Assume Earth's Mantle (#3205) is `allow` with no allowedChoices: exactly one size option is legal for any actor", () => {
     const row = rows.find((r) => r.issue === 3205);
-    expect(row.route).toBe("pending-task-2");
+    expect(row.route).toBe("allow");
     expect(row.featSlugs).toEqual(["assume-earths-mantle"]);
-    expect(CHOICE_EFFECT_ALLOWLIST["assume-earths-mantle"]).toBeUndefined();
+    expect(row.allowedValues).toBeNull();
+    expect(CHOICE_EFFECT_ALLOWLIST["assume-earths-mantle"]).toBeTruthy();
   });
 });

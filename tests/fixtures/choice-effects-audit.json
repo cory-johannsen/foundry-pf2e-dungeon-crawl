@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 9,
-   "candidate: list": 28,
+   "allowed": 10,
+   "candidate: list": 27,
    "candidate: query": 14,
    "out of scope": 594
   },
@@ -13775,9 +13775,9 @@
     }
    ],
    "source": "stance",
-   "status": "candidate: list",
-   "reason": "3 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "assume-earths-mantle is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Stance: Bullet Dancer Stance",

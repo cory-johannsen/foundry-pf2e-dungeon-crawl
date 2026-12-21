@@ -178,3 +178,62 @@ describe("reviewed stance allow-list entries (#3207, #3208, #3209)", () => {
     }
   });
 });
+
+// #3205 Assume Earth's Mantle: size comparison on `self:size`.
+// LIVE SHAPE (read-only, ops-verifier, live v0.134.424): actor.getRollOptions() is an Array of strings and exposes the size
+// rank as `self:size:<n>` (tiny `self:size:0`, small 1, medium 2, large 3) beside the named `self:size:<name>`. `actor.size` is a
+// string slug and `system.traits.size.value` is tiny|sm|med|lg, so the rank is NOT read from those. Huge and gargantuan were NOT
+// read live (unverified; the parser takes any digit rank). Pack text: the choice predicate is `{gte: ["self:size", 3]}`.
+const SIZE_RANKS = { tiny: 0, small: 1, medium: 2, large: 3 };
+const sizeOptions = (name) => new Set([`self:size:${SIZE_RANKS[name]}`, `self:size:${name}`, "self:type:character"]); // live Array, wrapped in a Set by the module
+const liveSizeActor = (name) => actorStub({ rollOptions: [`self:size:${SIZE_RANKS[name]}`, `self:size:${name}`, "self:level:5"] });
+describe("testPredicate size comparison (#3205)", () => {
+  it("gte/gt/lte/lt on self:size compare against the rank, at the boundary", () => {
+    const large = sizeOptions("large");
+    const medium = sizeOptions("medium");
+    expect(testPredicate({ gte: ["self:size", 3] }, large)).toBe(true);
+    expect(testPredicate({ gte: ["self:size", 3] }, medium)).toBe(false);
+    expect(testPredicate({ gt: ["self:size", 3] }, large)).toBe(false);
+    expect(testPredicate({ gt: ["self:size", 2] }, large)).toBe(true);
+    expect(testPredicate({ lte: ["self:size", 3] }, large)).toBe(true);
+    expect(testPredicate({ lte: ["self:size", 2] }, large)).toBe(false);
+    expect(testPredicate({ lt: ["self:size", 3] }, large)).toBe(false);
+    expect(testPredicate({ lt: ["self:size", 3] }, medium)).toBe(true);
+  });
+  it("reads any digit rank (huge 4 is untested live)", () => {
+    expect(testPredicate({ gte: ["self:size", 3] }, new Set(["self:size:4"]))).toBe(true);
+  });
+  it("an actor with no numeric size option throws, so the ChoiceSet is dropped", () => {
+    expect(() => testPredicate({ gte: ["self:size", 3] }, new Set(["self:size:large"]))).toThrow();
+    expect(() => testPredicate({ gte: ["self:size", 3] }, new Set())).toThrow();
+  });
+  it("any other atom, a non-numeric bound or a multi-key object still throws", () => {
+    expect(() => testPredicate({ gte: ["self:level", 3] }, new Set(["self:level:5"]))).toThrow();
+    expect(() => testPredicate({ gte: ["self:level", 3] }, sizeOptions("large"))).toThrow(); // a readable size must not let another atom through
+    expect(() => testPredicate({ gte: ["self:size", "3"] }, sizeOptions("large"))).toThrow();
+    expect(() => testPredicate({ gte: ["self:size", 3], lt: ["self:size", 5] }, sizeOptions("large"))).toThrow();
+  });
+});
+describe("Assume Earth's Mantle (#3205)", () => {
+  it("is allow-listed as a stance with no allowedChoices (exactly one option is legal for any size)", () => {
+    const e = CHOICE_EFFECT_ALLOWLIST["assume-earths-mantle"];
+    expect(e).toMatchObject({ allowDays: false, requiresRaging: false, endsWithCombat: false });
+    expect(e.allowedChoices).toBeUndefined();
+    expect(e.note).toMatch(/size/i);
+  });
+  it.skipIf(pf2e.missing)("against the real pack ChoiceSet and a live-shaped actor: one option for tiny, small, medium and large", () => {
+    const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "stance-assume-earths-mantle.json"), "utf8"));
+    const expected = { tiny: "tiny", small: "medium-or-small", medium: "medium-or-small", large: "large-or-larger" };
+    for (const [name, value] of Object.entries(expected)) {
+      const sets = legalChoices(eff, liveSizeActor(name));
+      expect(sets, name).not.toBeNull();
+      expect(sets, name).toHaveLength(1);
+      expect(sets[0].options.map((o) => o.value), name).toEqual([value]);
+    }
+  });
+  it.skipIf(pf2e.missing)("an actor whose size rank is unreadable drops the ChoiceSet (null), never offers all three", () => {
+    const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "stance-assume-earths-mantle.json"), "utf8"));
+    expect(legalChoices(eff, actorStub({ rollOptions: ["self:size:large"] }))).toBeNull();
+    expect(legalChoices(eff, actorStub())).toBeNull();
+  });
+});

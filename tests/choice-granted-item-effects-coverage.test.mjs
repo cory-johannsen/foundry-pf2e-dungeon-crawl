@@ -26,6 +26,8 @@ const REVIEWED = {
   "thermal-nimbus": { effect: "Stance: Thermal Nimbus", status: "supported" },
   "twinned-defense-fighter": { effect: "Stance: Twinned Defense", status: "supported" },
   "twinned-defense-swashbuckler": { effect: "Stance: Twinned Defense", status: "supported" },
+  // #3205: the size predicates pick exactly one option from the numeric self:size:<n> roll option.
+  "assume-earths-mantle": { effect: "Stance: Assume Earth's Mantle", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

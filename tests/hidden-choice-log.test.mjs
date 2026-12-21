@@ -75,12 +75,12 @@ describe.skipIf(needsData)("real effect rules", () => {
   let effect, scratch;
   beforeAll(async () => {
     scratch = mkdtempSync(join(tmpdir(), "hidden-choice-"));
-    effect = (await readPackDocs(data.packsDir, "feat-effects", { scratchDir: scratch })).find((d) => d.name === "Stance: Assume Earth's Mantle");
+    effect = (await readPackDocs(data.packsDir, "feat-effects", { scratchDir: scratch })).find((d) => d.name === "Stance: Fane's Fourberie");
   }, 120000);
   afterAll(() => { if (scratch) rmSync(scratch, { recursive: true, force: true }); });
-  it("the real Assume Earth's Mantle stance effect logs once with its list reason", () => {
+  it("the real Fane's Fourberie stance effect logs once with its list reason", () => {
     const { lines, deps } = fresh();
-    noteHiddenForChoice(actor("a1"), item("assume-earths-mantle", "Assume Earth's Mantle"), effect.system.rules, effect.system.duration, deps);
-    expect(lines).toEqual(["#3147: Vex has Assume Earth's Mantle hidden from the AI: its effect asks for a choice (ChoiceSet: list of 3 options)"]);
+    noteHiddenForChoice(actor("a1"), item("fanes-fourberie", "Fane's Fourberie"), effect.system.rules, effect.system.duration, deps);
+    expect(lines).toEqual(["#3147: Vex has Fane's Fourberie hidden from the AI: its effect asks for a choice (ChoiceSet: list of 2 options)"]);
   });
 });
