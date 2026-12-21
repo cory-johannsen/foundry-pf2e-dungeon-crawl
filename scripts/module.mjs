@@ -279,6 +279,7 @@ import { loadCursePassives, getCursePassives } from "./curse-passives.mjs"; // #
 import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2763
 import { registerAttachHooks } from "./attach-rider.mjs"; // #2738
 import { registerWillingHooks, setWilling } from "./willing-signal.mjs"; // #3244
+import { registerTroopMovementHooks } from "./troop-movement.mjs"; // #3512
 import { registerHpTierHooks } from "./hp-tier-effect.mjs"; // #2730
 import { registerWhileGrabbedHooks } from "./while-grabbed.mjs"; // #2371
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
@@ -1403,6 +1404,8 @@ Hooks.once("ready", async () => {
 });
 safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
 safeRegister("registerWillingHooks", () => registerWillingHooks(Hooks, { isModuleCombat, isActiveGm: isActiveGmClient })); // #3244: GM-only Willing HUD toggle; the flag is cleared at combat end
+// #3512: the other segments of a troop follow the segment that moved (AI hops, a player's or GM's drag); active GM only, in this module's combat only.
+Hooks.once("ready", () => safeRegister("registerTroopMovementHooks", () => registerTroopMovementHooks(Hooks, { isActiveGm: isActiveGmClient, isModuleCombat })));
 safeRegister("registerHpTierHooks", () => registerHpTierHooks(Hooks)); // #2730: Shadow's Displeasure tiers follow the HP value (no socket)
 safeRegister("registerWhileGrabbedHooks", () => registerWhileGrabbedHooks(Hooks)); // #2371: whileGrabbed effects (Smothering Grasp, held-breath air) end when the last Grabbed or Restrained goes
 // #1156: remember the HP before an update (for the ostovite chariot detector).

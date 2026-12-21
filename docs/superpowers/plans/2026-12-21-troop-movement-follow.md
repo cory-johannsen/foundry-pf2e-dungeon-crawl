@@ -61,11 +61,11 @@ The new tests give segments the live token-document shape (object flag, pixel `x
   - `planFollow({ segments, moverId, from, to, blocked }): { ok: boolean, moves: Array<{ id, gx, gy }>, reason?: "noLayout" }` where `segments` is `Array<{ id, gx, gy, gw, gh }>` (the mover included, already at `from`'s side), `from` and `to` are `{ gx, gy }` of the mover, and `blocked(cell: { gx, gy, gw, gh }, id): boolean` answers wall, occupant or off-map for a footprint. Every non-mover segment gets the mover's displacement `(to - from)`. A translated footprint that is `blocked` is re-seated by a search: a free footprint edge-adjacent to an already-placed segment, no farther (Chebyshev squares) from the segment's origin than the mover's displacement, minimising the total movement of the troop, with the whole result contiguous (`isContiguous`). When no legal layout exists: `{ ok: false, moves: [], reason: "noLayout" }`. A zero displacement returns `{ ok: true, moves: [] }`.
 - Consumes: nothing.
 
-- [ ] **Step 1: Write the failing tests** in `tests/troop-movement-plan.test.mjs`: (a) a 4-segment troop in a 2x2 block of 2x2 footprints, mover moves 3 squares east, nothing blocked: three `moves`, each `gx + 3`, `isContiguous` of the result true; (b) one translated cell blocked: that segment is re-seated edge-adjacent to a placed one, the layout is contiguous, and its move is no farther than 3 squares; (c) every candidate blocked: `{ ok: false, reason: "noLayout", moves: [] }`; (d) `isContiguous`: two footprints touching only at a corner is false, sharing an edge is true, an L of three is true, an empty list is true; (e) a re-seat that would only be diagonal-adjacent is rejected; (f) zero displacement: `{ ok: true, moves: [] }`; (g) determinism: the same input twice gives the same moves (ties broken by lowest id, then row-major).
-- [ ] **Step 2: Run** `npx vitest run tests/troop-movement-plan.test.mjs`. Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** `isContiguous` (flood fill over footprint edge-sharing) and `planFollow` (translate; for each blocked segment search candidates in rings out to the mover's distance, pick the placement minimising total movement subject to the contiguity of the whole result; bounded search, the troop is at most a handful of segments).
-- [ ] **Step 4: Run** the file. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3512): troop movement planner`.
+- [x] **Step 1: Write the failing tests** in `tests/troop-movement-plan.test.mjs`: (a) a 4-segment troop in a 2x2 block of 2x2 footprints, mover moves 3 squares east, nothing blocked: three `moves`, each `gx + 3`, `isContiguous` of the result true; (b) one translated cell blocked: that segment is re-seated edge-adjacent to a placed one, the layout is contiguous, and its move is no farther than 3 squares; (c) every candidate blocked: `{ ok: false, reason: "noLayout", moves: [] }`; (d) `isContiguous`: two footprints touching only at a corner is false, sharing an edge is true, an L of three is true, an empty list is true; (e) a re-seat that would only be diagonal-adjacent is rejected; (f) zero displacement: `{ ok: true, moves: [] }`; (g) determinism: the same input twice gives the same moves (ties broken by lowest id, then row-major).
+- [x] **Step 2: Run** `npx vitest run tests/troop-movement-plan.test.mjs`. Expected: FAIL (module missing).
+- [x] **Step 3: Implement** `isContiguous` (flood fill over footprint edge-sharing) and `planFollow` (translate; for each blocked segment search candidates in rings out to the mover's distance, pick the placement minimising total movement subject to the contiguity of the whole result; bounded search, the troop is at most a handful of segments).
+- [x] **Step 4: Run** the file. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3512): troop movement planner`.
 
 ### Task 2: The follow hook, wiring to the board
 
@@ -79,11 +79,11 @@ The new tests give segments the live token-document shape (object flag, pixel `x
   - `registerTroopMovementHooks(Hooks, deps)` registers `updateToken` (calls `followTroop`), `renderTokenHUD` (the toggle, Task 3) and `updateCombat` (the turn-end clear, Task 3).
 - Consumes: `planFollow`, `isContiguous` (Task 1); `troopTokens` (`troop-segments.mjs`); `combatantForToken`, `troopIdOf` (#3495); `sceneWallBlockedEdges`, `cellOccupied`, `tokenCell`, `isActiveGmClient` (`combat-primitives.mjs`); the destination helper of `token-destination.mjs` (read its API first).
 
-- [ ] **Step 1: Write the failing tests** (fake scene with Collection-like tokens, a token-less troop combatant): the mover (a 2x2 segment) moves 3 squares east: the other three tokens receive `update` calls with the translated pixel `x`/`y` and options `{ teleport: true, fromTroopFollow: true }`; the mover itself is never updated; a call carrying `fromTroopFollow` does nothing; a change with only `elevation`: nothing; a non-GM client: nothing; no combat on the scene: nothing; a non-troop token: nothing; a blocked translated cell: that follower is re-seated and the layout stays contiguous; `noLayout`: no update, one whisper to the GM; a defeated segment is not moved; a throwing `update` is swallowed and the remaining followers still move.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement** `followTroop` and `registerTroopMovementHooks`; in `module.mjs` add `Hooks.once("ready", () => safeRegister("registerTroopMovementHooks", () => registerTroopMovementHooks(Hooks, { isActiveGm: isActiveGmClient, ... })))` beside the other troop hook registration.
-- [ ] **Step 4: Run** the file, `tests/troop-*.test.mjs`, and the whole-`scripts/` scan guards. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3512): the other troop segments follow the mover`.
+- [x] **Step 1: Write the failing tests** (fake scene with Collection-like tokens, a token-less troop combatant): the mover (a 2x2 segment) moves 3 squares east: the other three tokens receive `update` calls with the translated pixel `x`/`y` and options `{ teleport: true, fromTroopFollow: true }`; the mover itself is never updated; a call carrying `fromTroopFollow` does nothing; a change with only `elevation`: nothing; a non-GM client: nothing; no combat on the scene: nothing; a non-troop token: nothing; a blocked translated cell: that follower is re-seated and the layout stays contiguous; `noLayout`: no update, one whisper to the GM; a defeated segment is not moved; a throwing `update` is swallowed and the remaining followers still move.
+- [x] **Step 2: Run** the file. Expected: FAIL.
+- [x] **Step 3: Implement** `followTroop` and `registerTroopMovementHooks`; in `module.mjs` add `Hooks.once("ready", () => safeRegister("registerTroopMovementHooks", () => registerTroopMovementHooks(Hooks, { isActiveGm: isActiveGmClient, ... })))` beside the other troop hook registration.
+- [x] **Step 4: Run** the file, `tests/troop-*.test.mjs`, and the whole-`scripts/` scan guards. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3512): the other troop segments follow the mover`.
 
 ### Task 3: The reshape toggle and architecture docs
 
@@ -95,12 +95,12 @@ The new tests give segments the live token-document shape (object flag, pixel `x
 - Produces: `isReshaping(combat, troopId): boolean` (a combat flag `troopReshape`: Array of troop ids); `async setReshaping(combat, troopId, value, { isGM }): boolean` (GM only, false for a non-GM); `handleReshapeHud(app, element)` (a GM-only `renderTokenHUD` button on a troop segment token, `aria-pressed` reflecting the state, the pattern of `handleWillingHud` in `willing-signal.mjs`); `async clearReshapeAtTurnEnd(combat, changes, deps): number` clears the flag when the turn or round changes (active GM, module combats only, never throws).
 - Consumes: `followTroop` reads `isReshaping` (Task 2).
 
-- [ ] **Step 1: Write the failing tests**: `setReshaping` as GM writes the flag and `isReshaping` reads true; non-GM returns false and writes nothing; `followTroop` with the flag on moves nobody; the HUD button appears only for a GM on a troop segment token, not on a non-troop token, and a click flips `aria-pressed`; a turn change clears the flag and the next move follows again.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement** the four functions and the lang key; `registerTroopMovementHooks` wires `renderTokenHUD` and `updateCombat` to them.
-- [ ] **Step 4: Run** the three new files, `tests/troop-*.test.mjs`, the lang-key guards, and the whole-`scripts/` scan guards. Expected: PASS.
-- [ ] **Step 5: Architecture docs.** Run the `update-architecture-docs` skill: add a `#3512` paragraph to `docs/architecture.md` (`troop-movement.mjs`, imported by `module.mjs`; it imports `troop-segments.mjs`, `troop-combatants.mjs`, `combat-primitives.mjs`, `token-destination.mjs`; the `GROUPS` entry). The Mermaid block and `docs/dungeon-combat-clusters.md` are generated: never edit them.
-- [ ] **Step 6: Commit** `feat(#3512): troop reshape toggle, architecture docs`.
+- [x] **Step 1: Write the failing tests**: `setReshaping` as GM writes the flag and `isReshaping` reads true; non-GM returns false and writes nothing; `followTroop` with the flag on moves nobody; the HUD button appears only for a GM on a troop segment token, not on a non-troop token, and a click flips `aria-pressed`; a turn change clears the flag and the next move follows again.
+- [x] **Step 2: Run** the file. Expected: FAIL.
+- [x] **Step 3: Implement** the four functions and the lang key; `registerTroopMovementHooks` wires `renderTokenHUD` and `updateCombat` to them.
+- [x] **Step 4: Run** the three new files, `tests/troop-*.test.mjs`, the lang-key guards, and the whole-`scripts/` scan guards. Expected: PASS.
+- [x] **Step 5: Architecture docs.** Run the `update-architecture-docs` skill: add a `#3512` paragraph to `docs/architecture.md` (`troop-movement.mjs`, imported by `module.mjs`; it imports `troop-segments.mjs`, `troop-combatants.mjs`, `combat-primitives.mjs`, `token-destination.mjs`; the `GROUPS` entry). The Mermaid block and `docs/dungeon-combat-clusters.md` are generated: never edit them.
+- [x] **Step 6: Commit** `feat(#3512): troop reshape toggle, architecture docs`.
 
 ## Gate
 
