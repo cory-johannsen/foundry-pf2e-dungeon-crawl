@@ -186,12 +186,13 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
     expect(/@Check\[will\|dc:(\d+)\]/.exec(dd.text)[1]).toBe("34");
     expect(/@Damage\[(\d+)\[healing\]\]/.exec(dd.text)[1]).toBe("32");
     expect(dd.e.frequency).toEqual({ max: 1, per: "round" });
+    expect(dd.text).toMatch(/for 1 week/);
     expect(dd.e.rider).toEqual({
       kind: "saveOutcomes", save: "will", dc: 34,
       outcomes: {
         success: {},
-        failure: { condition: { slug: "stupefied", value: 1 }, heal: "32", whenAlready: { slug: "stupefied", increaseBy: 1, max: 5, noHeal: true } },
-        criticalFailure: { condition: { slug: "stupefied", value: 2 }, heal: "32", whenAlready: { slug: "stupefied", increaseBy: 1, max: 5, noHeal: true } },
+        failure: { condition: { slug: "stupefied", value: 1, minutes: 10080 }, heal: "32", whenAlready: { slug: "stupefied", increaseBy: 1, max: 5, noHeal: true } },
+        criticalFailure: { condition: { slug: "stupefied", value: 2, minutes: 10080 }, heal: "32", whenAlready: { slug: "stupefied", increaseBy: 1, max: 5, noHeal: true } },
       },
     });
     expect(dd.text).toMatch(/Stupefied 5\}/);

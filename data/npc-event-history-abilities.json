@@ -358,7 +358,8 @@
           "failure": {
             "condition": {
               "slug": "stupefied",
-              "value": 1
+              "value": 1,
+              "minutes": 10080
             },
             "heal": "32",
             "whenAlready": {
@@ -371,7 +372,8 @@
           "criticalFailure": {
             "condition": {
               "slug": "stupefied",
-              "value": 2
+              "value": 2,
+              "minutes": 10080
             },
             "heal": "32",
             "whenAlready": {
@@ -387,7 +389,7 @@
         "max": 1,
         "per": "round"
       },
-      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Natbakh; previous action was a successful jaws Strike that damaged a creature, once per round; Will DC 34, Stupefied 1 (2 on a critical failure) for 1 week (left unexpired, which outlasts a dungeon session), regains @Damage[32[healing]] only if newly stupefied; an already-stupefied creature gives no healing and its value rises by 1 to a maximum of 5 (the text names +1 regardless of degree)",
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Natbakh; previous action was a successful jaws Strike that damaged a creature, once per round; Will DC 34, Stupefied 1 (2 on a critical failure) for 1 week (#2793: minutes 10080, a world-time expiry the combat-end settle leaves running and whispers to the GM), regains @Damage[32[healing]] only if newly stupefied; an already-stupefied creature gives no healing and its value rises by 1 to a maximum of 5 (the text names +1 regardless of degree)",
       "fixture": {
         "name": "Drain Dreams",
         "cost": 1,
