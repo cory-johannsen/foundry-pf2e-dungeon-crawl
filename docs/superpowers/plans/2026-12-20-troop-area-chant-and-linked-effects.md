@@ -59,12 +59,12 @@ Fixtures give a live troop with its segment tokens, damage tracked through `fini
 - Consumes: `effectIsLinked`, `linkedEffectSourceOf`, `linkedEffectKey` (`linked-effect.mjs`); the target actor's live `itemTypes.effect`.
 - Produces: `createLinkedEffect(target, source, { uuid, name, refresh = true }, deps) -> Promise<{ created: boolean, refreshed: boolean, effectId?: string, reason?: string }>`: re-reads `target`'s effects right now; when one is linked by `effectIsLinked(effect, uuid, name)` it is refreshed (duration restarted, `reason: "refreshed"`) and no second item is created; otherwise it creates the item via `deps.create` and verifies the item exists afterwards (the #3445 false-success: pf2e silently drops it for an immune actor, so `created` is false with `reason: "dropped"`); never throws.
 
-- [ ] **Step 1: Read** what #3445 and #3224 have merged on main since this plan (`git log origin/main -- scripts` for effect creation); extend an existing helper if one exists. Record the decision in the PR.
-- [ ] **Step 2: Write the failing tests:** an existing linked effect (matched by source and by name) is refreshed and no item is created; none present creates one; a create that leaves no item reports `created: false, reason: "dropped"`; two calls racing for one target leave one effect; a throwing dep returns a result, never throws; each moved family's existing test still passes, and one new test per moved family pins that a second use refreshes.
-- [ ] **Step 3: Run** `npx vitest run tests/linked-effect-create.test.mjs tests/linked-effect-id.test.mjs` and the moved families' tests. Expected: the new cases FAIL.
-- [ ] **Step 4: Implement** the funnel and move the families; refresh the architecture docs with the `update-architecture-docs` skill.
-- [ ] **Step 5: Run** the same files, every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3272): one funnel creates linked effects and refreshes a duplicate` (Refs #3272, stays open).
+- [x] **Step 1: Read** what #3445 and #3224 have merged on main since this plan (`git log origin/main -- scripts` for effect creation); extend an existing helper if one exists. Record the decision in the PR.
+- [x] **Step 2: Write the failing tests:** an existing linked effect (matched by source and by name) is refreshed and no item is created; none present creates one; a create that leaves no item reports `created: false, reason: "dropped"`; two calls racing for one target leave one effect; a throwing dep returns a result, never throws; each moved family's existing test still passes, and one new test per moved family pins that a second use refreshes.
+- [x] **Step 3: Run** `npx vitest run tests/linked-effect-create.test.mjs tests/linked-effect-id.test.mjs` and the moved families' tests. Expected: the new cases FAIL.
+- [x] **Step 4: Implement** the funnel and move the families; refresh the architecture docs with the `update-architecture-docs` skill.
+- [x] **Step 5: Run** the same files, every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3272): one funnel creates linked effects and refreshes a duplicate` (Refs #3272, stays open).
 
 ### Task 2 (#3270): Crush Skulls and Sacred Salvo
 

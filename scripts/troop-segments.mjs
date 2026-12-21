@@ -20,6 +20,7 @@
  */
 
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { createLinkedEffect, hasLinkedEffect, linkedIdentityOf } from "./linked-effect-create.mjs"; // #3272
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -133,9 +134,13 @@ export function segmentViews(combatant) {
  */
 export async function createOnEachSegment(combatant, makeSource) {
   const own = combatant.actor;
-  const made = await own.createEmbeddedDocuments("Item", [makeSource(own, combatant.token ?? null)]);
-  const ok = !Array.isArray(made) || made.length > 0;
-  if (!ok) return false;
+  // #3272: each actor gets its copy through the one funnel: a copy it already has is refreshed instead of duplicated, and an item pf2e drops
+  // is not a success. A parry-flagged source is swapped by its caller afterwards, so it is always created (refresh: false).
+  const give = (actor, token) => {
+    const source = makeSource(actor, token);
+    return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: !source?.flags?.[MODULE_ID]?.parry });
+  };
+  if (!hasLinkedEffect(await give(own, combatant.token ?? null))) return false;
   const seen = new Set([own.uuid ?? own]);
   for (const token of troopTokens(combatant)) {
     const actor = token?.actor;
@@ -143,7 +148,7 @@ export async function createOnEachSegment(combatant, makeSource) {
     if (!actor || seen.has(key)) continue;
     seen.add(key);
     try {
-      await actor.createEmbeddedDocuments("Item", [makeSource(actor, token)]);
+      await give(actor, token);
     } catch (err) {
       console.warn(`${MODULE_ID} | #3047: giving a troop segment its effect failed:`, err?.message ?? err);
     }
