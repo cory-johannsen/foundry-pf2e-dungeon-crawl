@@ -15,6 +15,7 @@ import { escapeAttachCandidates, attachOnPushed } from "./attach-rider.mjs"; // 
 import { escapeGrabCandidates } from "./escape-grab.mjs"; // #2968
 import { escapeBlockedThisRound, blockEscape } from "./escape-block.mjs"; // #2968
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #3289
 import { pendingInitiativeIds } from "./player-initiative.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary, npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
@@ -209,7 +210,7 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
   // uses: token disposition, or force hostility when the combat has a #1083
   // forces table), not "everyone outside the party": a friendly encounter
   // Friend or neutral NPC never notices/alarms.
-  const sneakerSides = new Set(sneakers.map((c) => c.token?.disposition));
+  const sneakerSides = new Set(sneakers.map((c) => sideCombatant(combat, c).token?.disposition));
   const hasForces = !!readForces(combat);
   const hostiles = combatants.filter(
     (c) =>
@@ -217,7 +218,7 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
       !partyIds.has(c.actor?.id) &&
       (hasForces
         ? sneakers.some((sn) => areHostile(combat, sn, c))
-        : [...sneakerSides].some((side) => c.token?.disposition !== side)),
+        : [...sneakerSides].some((side) => sideCombatant(combat, c).token?.disposition !== side)),
   );
   const hasObservedNonSneaker = partyCombatants.some(
     (c) => !sneakerIds.has(c.id) && !c.isDefeated,

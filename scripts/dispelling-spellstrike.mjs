@@ -15,7 +15,7 @@
  */
 import { chooseDispelTarget, effectCounteractDc, dispelEffect } from "./npc-dispel.mjs";
 import { counteractRank, rollCounteract as defaultRollCounteract } from "./counteract.mjs";
-import { dispelLine } from "./combat-primitives.mjs";
+import { dispelLine, sameSideAs } from "./combat-primitives.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const HIT = new Set(["success", "criticalSuccess"]);
@@ -23,7 +23,7 @@ const HIT = new Set(["success", "criticalSuccess"]);
 /** The actor uuids of every combatant sharing `combatant`'s token disposition (their own side). */
 export function sideActorUuids(combat, combatant) {
   return Array.from(combat?.combatants ?? [])
-    .filter((c) => c.token?.disposition === combatant?.token?.disposition)
+    .filter((c) => combatant && sameSideAs(combat, combatant, c)) // #3289
     .map((c) => c.actor?.uuid)
     .filter(Boolean);
 }

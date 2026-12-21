@@ -1614,7 +1614,7 @@ export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export function isFoeCorpse(combat, combatant, corpse) {
   const dead = combat.combatants.find((c) => c.id !== combatant.id && (c.token?.id ?? c.tokenId) === corpse.tokenId);
   if (!dead?.token) return false;
-  return readForces(combat) ? areHostile(combat, combatant, dead) : dead.token.disposition !== combatant.token?.disposition;
+  return readForces(combat) ? areHostile(combat, combatant, dead) : !sameSideAs(combat, combatant, dead); // #3289
 }
 
 /** #1064: how many dying targets one Drain Soul / Trap Soul offers. */

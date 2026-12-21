@@ -131,7 +131,7 @@ import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
 import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
 import { revealForFrighten } from "./natural-invisibility.mjs"; // #2874
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
-import { controlledTurnMode, announceControlledTurn, applyControlOutcome } from "./controlled-creature.mjs"; // #2965
+import { controlledTurnMode, announceControlledTurn, applyControlOutcome, sideCombatant } from "./controlled-creature.mjs"; // #2965
 import { withThrallOrders } from "./controlled-creature-turn.mjs"; // #2965
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -13806,7 +13806,7 @@ async function applyCreatureSummon(combat, combatant, item, descriptor, candidat
       { pack: ref.pack, id: ref.id },
       {
         nearActorId: combatant.actor.id,
-        disposition: combatant.token?.disposition ?? -1,
+        disposition: sideCombatant(combat, combatant).token?.disposition ?? -1, // #3289
         summonerCombatantId: combatant.id,
         summonerActorUuid: combatant.actor.uuid ?? null,
         itemId: item.id,
@@ -13866,7 +13866,7 @@ async function applyMountSummon(combat, combatant, item, descriptor) {
       { pack: ref.pack, id: ref.id },
       {
         nearActorId: combatant.actor.id,
-        disposition: combatant.token?.disposition ?? -1,
+        disposition: sideCombatant(combat, combatant).token?.disposition ?? -1, // #3289
         summonerCombatantId: combatant.id,
         summonerActorUuid: combatant.actor.uuid ?? null,
         itemId: item.id,

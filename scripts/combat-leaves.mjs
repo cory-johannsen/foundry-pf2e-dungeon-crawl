@@ -2197,7 +2197,7 @@ export async function reportMoveOverlap({
           x: c.token.x,
           y: c.token.y,
           cell: { gx: fp.gx, gy: fp.gy },
-          disposition: c.token.disposition,
+          disposition: sideCombatant(combat, c).token.disposition, // #3289
           isDefeated: !!c.isDefeated,
           width: c.token.width,
           height: c.token.height,
@@ -2225,7 +2225,7 @@ export async function reportMoveOverlap({
       mover: {
         id: combatant.id,
         name: combatant.name ?? combatant.token?.name ?? null,
-        disposition: combatant.token.disposition,
+        disposition: sideCombatant(combat, combatant).token.disposition, // #3289
         width: combatant.token.width,
         height: combatant.token.height,
       },

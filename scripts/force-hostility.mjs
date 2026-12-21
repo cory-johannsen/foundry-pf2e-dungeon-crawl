@@ -127,6 +127,15 @@ export function addGrudge(grudges, sideA, sideB) {
   return has ? grudges : [...grudges, [sideA, sideB]];
 }
 
+/** #3289: the same rule as combat-primitives' `sameSideAs` (forces when the combat has them, token disposition otherwise, a
+ * controlled creature counting on its controller's side, #2965), for a file that cannot import combat-primitives
+ * (icy-protection.mjs, a leaf under npc-own-event.mjs). Keep the two in step. */
+export function sameSide(combat, a, b) {
+  [a, b] = [sideCombatant(combat, a), sideCombatant(combat, b)];
+  if (readForces(combat)) return forceIdOf(a) === forceIdOf(b);
+  return a.token?.disposition === b.token?.disposition;
+}
+
 export function areHostile(combat, a, b) {
   if (!a || !b || a.id === b.id) return false;
   [a, b] = [sideCombatant(combat, a), sideCombatant(combat, b)]; // #2965: a controlled creature is on its controller's side
