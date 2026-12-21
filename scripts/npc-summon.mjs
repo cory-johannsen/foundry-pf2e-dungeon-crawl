@@ -13,6 +13,7 @@
  */
 
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
+import { combatantForToken, troopFlagFor, mergeFlags } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -88,13 +89,17 @@ export async function spawnSummonCreature(entry, opts, { api, combat }) {
   const spawned = created?.[0];
   if (!spawned) return null;
   try {
+    // #3495: a second segment of a troop already in the combat adds no combatant.
+    const spawnedToken = combat.scene?.tokens?.get?.(spawned.tokenId);
+    const existing = spawnedToken ? combatantForToken(combat, spawnedToken) : null;
+    if (existing) return { actorId: spawned.actorId, tokenId: spawned.tokenId, combatantId: existing.id };
     const [combatant] = await combat.createEmbeddedDocuments("Combatant", [
       {
         tokenId: spawned.tokenId,
         sceneId: combat.scene?.id,
         // Just below the summoner so the tracker lists it adjacent.
         ...(typeof summonerInitiative === "number" ? { initiative: summonerInitiative - 0.01 } : {}),
-        flags: { [MODULE_ID]: { agentControlled: true, minionOf: summonerCombatantId } },
+        flags: mergeFlags({ [MODULE_ID]: { agentControlled: true, minionOf: summonerCombatantId } }, spawnedToken ? troopFlagFor(spawnedToken) : {}),
       },
     ]);
     if (!combatant) throw new Error("combatant creation returned nothing");

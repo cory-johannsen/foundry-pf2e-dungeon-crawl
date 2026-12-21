@@ -509,6 +509,7 @@ const GROUPS = [
         "scripts/chant-rider.mjs", // #3271
         "scripts/tracker-scripted-moves.mjs", // #3492
         "scripts/troop-cover.mjs", // #2530
+        "scripts/troop-combatants.mjs", // #3495
         "scripts/warshard-weapon.mjs",
         "scripts/vool-stake-pick.mjs",
         "scripts/npc-ambush.mjs",

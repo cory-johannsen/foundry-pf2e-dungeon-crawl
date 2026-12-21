@@ -15,6 +15,7 @@ import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailu
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
+import { groupTroopTokens, troopFlagFor, mergeFlags } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -128,13 +129,14 @@ export async function createCombat(scene, flagKey, flagValue, { forces = null, l
   );
   const combatants = await combat.createEmbeddedDocuments(
     "Combatant",
-    tokens.map((t) => ({
-      tokenId: t.id,
-      sceneId: scene.id,
-      ...(isAgentEligible(t.actor?.id, partyIds, aiControlledIds)
-        ? { flags: { [MODULE_ID]: { agentControlled: true } } }
-        : {}),
-    })),
+    // #3495: a troop is one combatant, on its first segment token; its flag lets pf2e's combatant.tokens reach every segment.
+    groupTroopTokens(tokens, scene.id).map((t) => {
+      const flags = mergeFlags(
+        isAgentEligible(t.actor?.id, partyIds, aiControlledIds) ? { [MODULE_ID]: { agentControlled: true } } : {},
+        troopFlagFor(t),
+      );
+      return { tokenId: t.id, sceneId: scene.id, ...(Object.keys(flags).length ? { flags } : {}) };
+    }),
   );
   return { combat, combatants, partyIds };
 }
