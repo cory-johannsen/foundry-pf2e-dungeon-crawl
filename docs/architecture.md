@@ -1857,6 +1857,7 @@ graph LR
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
     scripts_false_foe_mjs["false-foe.mjs"]
+    scripts_fascinated_ends_mjs["fascinated-ends.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
     scripts_fated_duel_guards_mjs["fated-duel-guards.mjs"]
     scripts_fated_duel_hooks_mjs["fated-duel-hooks.mjs"]
@@ -2717,6 +2718,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_leaves_4_mjs --> scripts_sustained_effects_mjs
   scripts_combat_leaves_4_mjs --> scripts_ongoing_schedule_mjs
+  scripts_combat_leaves_4_mjs --> scripts_fascinated_ends_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_summon_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_prose_table_mjs
   scripts_combat_leaves_4_mjs --> scripts_afflictions_mjs
@@ -3555,6 +3557,7 @@ graph LR
   scripts_exit_stage_mjs --> scripts_change_characters_logic_mjs
   scripts_false_foe_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_false_foe_mjs --> scripts_npc_ongoing_execute_mjs
+  scripts_fascinated_ends_mjs --> scripts_ongoing_schedule_mjs
   scripts_fated_duel_feat_mjs --> scripts_fated_duel_mjs
   scripts_fated_duel_feat_mjs --> scripts_mythic_points_mjs
   scripts_fated_duel_feat_mjs --> scripts_combat_primitives_mjs
