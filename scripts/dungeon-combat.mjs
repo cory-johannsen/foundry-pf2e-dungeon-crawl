@@ -132,7 +132,7 @@ import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
 import { revealForFrighten } from "./natural-invisibility.mjs"; // #2874
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
 import { controlledTurnMode, announceControlledTurn, applyControlOutcome, sideCombatant } from "./controlled-creature.mjs"; // #2965
-import { withThrallOrders } from "./controlled-creature-turn.mjs"; // #2965
+import { withThrallOrders, endRefusedThrallTurn } from "./controlled-creature-turn.mjs"; // #2965, #3291
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { CORPSE_HEAL_EFFECT_FAMILY, applyCorpseHealEffect } from "./npc-corpse-heal-effect.mjs"; // #3041
@@ -2676,6 +2676,7 @@ export async function runAgentDecisionLoop(
       await endUnawareTurn(combat, combatant);
       return;
     }
+    if (!pending.candidates?.length && (await endRefusedThrallTurn(combat, combatant))) return; // #3291: a thrall offered nothing refuses and does not act
     // #909: once per turn, when there's a non-empty maneuver vocabulary and
     // no picks have been fetched yet this turn, ask the reasoning-model
     // endpoint which (if any) maneuvers to propose, persist the result onto
