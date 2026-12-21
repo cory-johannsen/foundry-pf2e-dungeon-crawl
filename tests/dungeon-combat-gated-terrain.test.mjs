@@ -130,7 +130,7 @@ describe('Rebuild (#1744)', () => {
     const w = world(item, { regions: [region('rubble', [[6, 6]])], hp: 10, max: 40 });
     const r = await executeNpcSelfCandidate(w.combat, w.npc, cand(item));
     expect(r).toMatchObject({ performed: true, healed: 28, attacks: 0 });
-    expect(w.actor.applyDamage).toHaveBeenCalledWith({ damage: -28, token: w.npc.token });
+    expect(w.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -28, token: w.npc.token }));
     expect(w.actor.system.attributes.hp.value).toBe(38);
     expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(item.toMessage).toHaveBeenCalledTimes(1);

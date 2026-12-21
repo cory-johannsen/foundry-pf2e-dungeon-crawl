@@ -6,6 +6,7 @@
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { SIZE_ORDER } from "./foundry-api.mjs";
+import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { areHostile, forceIdOf, readForces } from "./force-hostility.mjs";
 import { sideCombatant } from "./controlled-creature.mjs"; // #2965
 import { getRunState } from "./dungeon-runner.mjs";
@@ -3035,7 +3036,7 @@ async function applyNpcSelfHealMarked(combatant, item, descriptor, { target = co
     } catch (err) {
       console.warn(`#934: posting ${item.name}'s healing roll failed:`, err.message);
     }
-    await targetActor.applyDamage({ damage: -total, token: target.token });
+    await targetActor.applyDamage(healApplyArgs({ amount: total, token: target.token, item }));
   } catch (err) {
     console.error(`#934: applying ${item.name}'s healing failed:`, err.message);
     return { performed: false };

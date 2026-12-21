@@ -15,6 +15,7 @@ import { featActionCost, rollSkillAgainstDc } from "./combat-primitives.mjs";
 import { areHostile } from "./force-hostility.mjs";
 import { isLivingTarget } from "./npc-own-state-apply.mjs";
 import { tokensAdjacentDocs } from "./devoted-guardian.mjs";
+import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2588:`;
@@ -392,7 +393,7 @@ export async function executeBattleMedicine(combat, combatant, candidate, deps =
       amount = Math.max(0, Number(roll?.total) || 0);
       const before = hpOf(patient.actor);
       if (kind === "heal") {
-        await patient.actor.applyDamage({ damage: -amount, token: patient.token });
+        await patient.actor.applyDamage(healApplyArgs({ amount, token: patient.token, item: offer.item }));
         const after = hpOf(patient.actor).value;
         const healed = Number.isFinite(after) && after !== before.value ? Math.max(0, after - before.value) : Math.max(0, Math.min(amount, (Number.isFinite(before.max) ? before.max : Infinity) - before.value));
         detail = `restores ${healed} HP`;

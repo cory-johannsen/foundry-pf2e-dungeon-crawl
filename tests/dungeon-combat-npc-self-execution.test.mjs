@@ -157,7 +157,7 @@ describe("npcSelf: self-heals (#934)", () => {
     const item = ability("Adamant Sentinel", "Self-Repair");
     const { npc, combat } = setup({ item, hp: 70, maxHp: 80, picks: [{ type: "npcSelf", slug: "self-repair", targetId: null }] });
     await applyAgentDecision(combat, "npc", "npcSelf:ab1", "patch up");
-    expect(npc.actor.applyDamage).toHaveBeenCalledWith({ damage: -30, token: npc.token });
+    expect(npc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -30, token: npc.token }));
     expect(npc.actor.system.attributes.hp.value).toBe(80);
     const record = combat.getFlag(MODULE_ID, "agentLog").at(-1);
     expect(record).toMatchObject({ type: "npcSelf", result: { text: "heals 10 HP", tone: "success" } });

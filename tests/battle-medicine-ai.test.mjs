@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
+import { halveCursedHealing } from "../scripts/cursed-healing.mjs";
+import { deathGripEffect } from "../scripts/death-curse.mjs";
+import { makeActor as makeCurseActor } from "./helpers/curse-fixture.mjs";
 import { IMMUNITY_SLUG, chooseBattleMedicineTarget, battleMedicineOffer, battleMedicineEntries, executeBattleMedicine } from "../scripts/battle-medicine.mjs";
 
 // #2588 Task 3: the AI-controlled character's Battle Medicine. Each case runs against two actor shapes: the plain one (items an array, skills a
 // plain object, no itemTypes) and the live one (actor.items a Foundry Collection, itemTypes the prepared per-type arrays, skills.medicine a
 // Statistic with a derived rank, the toolkit's system.slug derived and equipped.carryType a string, combatant tokens with a flags store).
 const MODULE = "pf2e-dungeon-crawl";
+const makeCursed = () => { const a = makeCurseActor({ id: "aria", live: true }); a.createEmbeddedDocuments("Item", [deathGripEffect({ source: { actorId: "u1", tokenId: "t-u1", name: "Unrisen" }, halves: ["healing", "vitality"], dc: 30 })]); return a; };
 const REAL = JSON.parse(readFileSync(new URL("./fixtures/battle-medicine-real.json", import.meta.url), "utf8"));
 const collection = (arr) => Object.assign(new Map(arr.map((x) => [x.id, x])), { [Symbol.iterator]: () => arr[Symbol.iterator](), filter: (f) => arr.filter(f), find: (f) => arr.find(f), contents: arr });
 
@@ -135,11 +139,22 @@ describe.each([["plain", false], ["live", true]])("executeBattleMedicine (%s sha
   };
   const immunityWritten = (patient) => patient.actor.createEmbeddedDocuments.mock.calls.length === 1 && patient.actor.createEmbeddedDocuments.mock.calls[0][1][0].system.slug === IMMUNITY_SLUG;
 
+  it("the heal carries the real feat as its item and its traits (healing, manipulate: no vitality) as roll options, so a Death Grip creature is not halved (#3228, #3277)", async () => {
+    const { patient } = await run({ degree: "success" });
+    const args = patient.actor.applyDamage.mock.calls[0][0];
+    expect(args.item.name).toBe("Battle Medicine");
+    expect([...args.rollOptions].sort()).toEqual(REAL.feat.system.traits.value.map((t) => `item:trait:${t}`).sort());
+    expect(args.rollOptions.has("item:trait:vitality")).toBe(false);
+    const cursed = makeCursed();
+    const r = halveCursedHealing(cursed, args);
+    expect(r.args.damage).toBe(args.damage); // healing and manipulate only: the curse halves healing AND vitality
+    expect(r.note).toBeNull();
+  });
   it.each([["success", "2d8"], ["criticalSuccess", "4d8"]])("a %s rolls %s healing at DC 15, applies it as healing and puts the immunity on the patient", async (degree, dice) => {
     const { patient, deps, res } = await run({ degree });
     expect(deps.rollSkill).toHaveBeenCalledWith(expect.anything(), "medicine", 15);
     expect(deps.roll).toHaveBeenCalledWith(dice);
-    expect(patient.actor.applyDamage).toHaveBeenCalledWith({ damage: -10, token: patient.token });
+    expect(patient.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -10, token: patient.token, rollOptions: expect.any(Set) }));
     expect(immunityWritten(patient)).toBe(true);
     expect(res).toMatchObject({ performed: true, attacks: 0, tone: "success" });
     expect(res.text).toMatch(/Father Threepwood/);
@@ -158,7 +173,7 @@ describe.each([["plain", false], ["live", true]])("executeBattleMedicine (%s sha
   it("clamps what the card says was restored to the missing HP", async () => {
     const { res, patient } = await run({ degree: "criticalSuccess", rolled: 30, hp: 4, max: 20 });
     expect(res.text).toMatch(/16 HP/);
-    expect(patient.actor.applyDamage).toHaveBeenCalledWith({ damage: -30, token: patient.token });
+    expect(patient.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -30, token: patient.token, rollOptions: expect.any(Set) }));
   });
   it("a failure restores nothing but still applies the immunity", async () => {
     const { patient, deps, res } = await run({ degree: "failure" });

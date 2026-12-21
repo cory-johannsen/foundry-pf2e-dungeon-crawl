@@ -39,6 +39,7 @@ import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlight
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
 import { selfCheckCandidate } from "./npc-check-self.mjs"; // #3215
+import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs";
 import { ruptureFrees } from "./npc-swallow.mjs";
 import { getCarryTable, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -4543,7 +4544,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
       heal: async (target, total) => {
         const hp = target.actor.system?.attributes?.hp;
         const before = hp?.value;
-        await target.actor.applyDamage({ damage: -total, token: target.token, skipIWR: true });
+        await target.actor.applyDamage(healApplyArgs({ amount: total, token: target.token, item, skipIWR: true }));
         const after = target.actor.system?.attributes?.hp?.value;
         return typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : total;
       },

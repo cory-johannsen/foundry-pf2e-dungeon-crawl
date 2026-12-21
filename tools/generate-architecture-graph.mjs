@@ -217,6 +217,7 @@ const GROUPS = [
         "scripts/death-curse.mjs", // #2763
         "scripts/wasting-curse.mjs", // #2763
         "scripts/cursed-healing.mjs", // #2763
+        "scripts/heal-args.mjs", // #3228, #3277
         "scripts/curse-passives.mjs", // #2763
         "scripts/opkherab-grab.mjs", // #2763
         "scripts/curse-hooks.mjs", // #2763

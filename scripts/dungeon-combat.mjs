@@ -168,6 +168,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { applyNpcSelfCheck } from "./npc-check-self.mjs"; // #3215
+import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -11397,10 +11398,7 @@ async function castHealSpellAndApplyMarked(combatant, target, spellId, entryId) 
       createMessage: true,
     });
     if (healRoll?.total != null) {
-      await target.actor.applyDamage({
-        damage: -healRoll.total,
-        token: target.token,
-      });
+      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
       if (healRoll.total > 0) playHealSound(); // #2120
     }
     return healRoll?.total ?? null;
@@ -11498,10 +11496,7 @@ async function castDualHealAndApplyMarked(
       createMessage: true,
     });
     if (healRoll?.total != null) {
-      await target.actor.applyDamage({
-        damage: -(healRoll.total + bonus),
-        token: target.token,
-      });
+      await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total + bonus, token: target.token, item: spell }));
       if (healRoll.total + bonus > 0) playHealSound(); // #2120
     }
     return healRoll?.total != null ? healRoll.total + bonus : null;
@@ -11577,10 +11572,7 @@ async function castDualAreaAndApplyMarked(
         createMessage: true,
       });
       if (healRoll?.total != null) {
-        await target.actor.applyDamage({
-          damage: -healRoll.total,
-          token: target.token,
-        });
+        await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
       }
       outcomes.push({
         targetId: target.id,
@@ -11667,10 +11659,7 @@ async function castTargetCountSpellAndApplyMarked(
           createMessage: true,
         });
         if (healRoll?.total != null) {
-          await target.actor.applyDamage({
-            damage: -healRoll.total,
-            token: target.token,
-          });
+          await target.actor.applyDamage(healApplyArgs({ amount: healRoll.total, token: target.token, item: spell }));
         }
         outcomes.push({ targetId: target.id, healed: healRoll?.total ?? null });
       }
@@ -12571,7 +12560,7 @@ async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) 
     if (c.isDefeated) continue;
     const before = c.actor?.system?.attributes?.hp?.value;
     try {
-      await c.actor.applyDamage({ damage: -total, token: c.token });
+      await c.actor.applyDamage(healApplyArgs({ amount: total, token: c.token, item }));
     } catch (err) {
       console.error(`#1057: applying ${item.name}'s healing to ${nameOf(c)} failed:`, err.message);
       continue;

@@ -78,7 +78,7 @@ describe.each(["Skitterstitch", "Skinstitch"])("Stitch Skin: %s (#1672)", (name)
     await setAbilityMemory(combat, "npc", "flay", "succeeded");
     const result = await executeNpcSelfCandidate(combat, npc, CAND);
     expect(result).toMatchObject({ performed: true, healed: 4 });
-    expect(npc.actor.applyDamage).toHaveBeenCalledWith({ damage: -8, token: npc.token });
+    expect(npc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -8, token: npc.token }));
     expect(getAbilityMemory(combat, "npc", "flay")).toBeNull();
     npc.actor.system.attributes.hp.value = 5;
     expect(await offered(combat)).toEqual([]);

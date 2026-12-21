@@ -147,7 +147,7 @@ describe("Healing Pulse (#1758)", () => {
     expect(bear.actor.system.attributes.hp.value).toBe(25);
     expect(nearFull.actor.system.attributes.hp.value).toBe(20);
     expect(eel.actor.system.attributes.hp.value).toBe(21);
-    expect(eel.actor.applyDamage).toHaveBeenCalledWith({ damage: -20, token: eel.token, skipIWR: true });
+    expect(eel.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -20, token: eel.token, skipIWR: true, rollOptions: expect.any(Set) }));
     expect(windowOf(npc, "healing-pulse")).toBe(1060);
     expect(windowOf(bear, "healing-pulse")).toBeUndefined();
     expect(item.toMessage).toHaveBeenCalledTimes(1);
