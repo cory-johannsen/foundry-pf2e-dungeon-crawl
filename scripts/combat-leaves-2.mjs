@@ -7,6 +7,7 @@ import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-sp
 import { markFlew } from "./flyer-fall.mjs"; // #3256
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #3289
 import { blockEscape } from "./escape-block.mjs"; // #2968
 import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 import { getRunState } from "./dungeon-runner.mjs";
@@ -1210,7 +1211,7 @@ export function checkHealPool(combat, combatant) {
     if (c.id === combatant.id || c.isDefeated || !c.actor || !c.token) continue;
     pool.push({ c, side: allies.has(c.id) ? "ally" : enemies.has(c.id) ? "enemy" : null });
   }
-  const mine = combatant.token?.disposition;
+  const mine = sideCombatant(combat, combatant).token?.disposition; // #3289
   for (const token of Array.from(combat.scene?.tokens ?? [])) {
     if (!token?.actor || token.actor.type !== "hazard" || seenTokens.has(token.id)) continue;
     const theirs = token.disposition;
@@ -2422,7 +2423,7 @@ export function trampleParties(combat, combatant, maxSize, gridSize) {
   for (const c of combatantOpponents(combat, combatant)) {
     if (c.id === carriedId) continue;
     const fp = footprint(c.token, gridSize);
-    const hostile = forces || c.token.disposition !== 0;
+    const hostile = forces || sideCombatant(combat, c).token.disposition !== 0; // #3289
     if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
     else blockers.push(fp);
   }

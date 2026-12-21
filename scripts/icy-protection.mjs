@@ -6,7 +6,7 @@
  * injected deps; imports no combat-engine module (npc-own-event.mjs imports this file).
  */
 import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs";
-import { forceIdOf, readForces } from "./force-hostility.mjs";
+import { sameSide } from "./force-hostility.mjs"; // #3289
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const NOT_PERFORMED = Object.freeze({ performed: false });
@@ -25,7 +25,6 @@ export function spellHasTrait(spell, trait) {
 
 const flagOf = (token, key) => token?.getFlag?.(MODULE_ID, key) ?? token?.flags?.[MODULE_ID]?.[key];
 const unconscious = (actor) => (typeof actor?.hasCondition === "function" ? actor.hasCondition("unconscious") : (actor?.conditions ?? []).some((c) => c?.slug === "unconscious"));
-const sameSide = (combat, a, b) => (readForces(combat) ? forceIdOf(a) === forceIdOf(b) : a.token?.disposition === b.token?.disposition);
 
 /**
  * The bodyguards `reactor` can grant to: combatants on her side other than her, with a token, not defeated, not Unconscious,

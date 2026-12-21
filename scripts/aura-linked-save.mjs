@@ -9,6 +9,7 @@
  */
 
 import { counteractRank, rollCounteract as defaultRollCounteract } from "./counteract.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #3289
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SECONDS_PER_ROUND = 6;
@@ -296,16 +297,19 @@ export async function runCounteractStep({ source, target, counteract, deps = {} 
 // ---------------------------------------------------------------------------
 
 const dismissibleOf = (effect) => effect?.flags?.[MODULE_ID]?.dismissible ?? null;
-const dispositionOf = (combatant) => combatant?.token?.disposition ?? combatant?.token?.document?.disposition ?? 0;
+const dispositionOf = (combat, combatant) => {
+  const side = sideCombatant(combat, combatant); // #3289: a controlled creature is on its controller's side
+  return side?.token?.disposition ?? side?.token?.document?.disposition ?? 0;
+};
 const effectsOnCombatant = (combatant) => Array.from(combatant?.actor?.itemTypes?.effect ?? []);
 
 /** Whether `source` should Dismiss `effect` (on `targetCombatant`): the effect
  * is dismissible and came from `source`, and its holder is an ally or a
  * neutral creature -- ending an effect on an enemy would only help the enemy. */
-export function shouldDismiss(effect, source, targetCombatant) {
+export function shouldDismiss(effect, source, targetCombatant, combat = null) {
   const dismissible = dismissibleOf(effect);
   if (!dismissible || dismissible.sourceActorUuid !== source?.actor?.uuid) return false;
-  return dispositionOf(targetCombatant) * dispositionOf(source) >= 0;
+  return dispositionOf(combat, targetCombatant) * dispositionOf(combat, source) >= 0;
 }
 
 /** The Dismiss candidate (cost 1, concentrate) listing every live dismissible
@@ -315,7 +319,7 @@ export function dismissCandidates(combatant, combat) {
   for (const other of Array.from(combat?.combatants ?? [])) {
     if (other.id === combatant.id) continue;
     for (const effect of effectsOnCombatant(other)) {
-      if (shouldDismiss(effect, combatant, other)) found.push({ effect, holder: other });
+      if (shouldDismiss(effect, combatant, other, combat)) found.push({ effect, holder: other });
     }
   }
   if (!found.length) return [];

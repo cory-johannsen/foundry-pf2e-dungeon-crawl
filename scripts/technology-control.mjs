@@ -13,6 +13,7 @@
  * Who a creature's opponents are is injected (`opponentsOf`), defaulting to the token disposition.
  */
 import { footprint } from "./placement.mjs";
+import { sideCombatant } from "./controlled-creature.mjs"; // #3289: a leaf, so this file still imports no combat code
 import { footprintDistanceFeet } from "./trap-mechanics.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -41,9 +42,10 @@ function landSpeedFeet(actor) {
 }
 
 /** Disposition-based opponents of `combatant` in `combat` (the default for `opponentsOf`). */
-function dispositionOpponents(combat, combatant) {
-  const mine = docOf(combatant?.token)?.disposition;
-  return listOf(combat?.combatants).filter((c) => c.id !== combatant?.id && !c.isDefeated && c.token && docOf(c.token).disposition !== mine);
+export function dispositionOpponents(combat, combatant) {
+  const sideDisposition = (c) => docOf(sideCombatant(combat, c)?.token)?.disposition; // #3289: a controlled creature fights for its controller
+  const mine = sideDisposition(combatant);
+  return listOf(combat?.combatants).filter((c) => c.id !== combatant?.id && !c.isDefeated && c.token && sideDisposition(c) !== mine);
 }
 
 /**

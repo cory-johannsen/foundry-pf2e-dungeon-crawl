@@ -61,6 +61,16 @@ export function sideCombatant(combat, combatant) {
   return current;
 }
 
+/** #3289: the disposition of the side the token `tokenId` fights on: its combatant's side combatant in `combat` (its controller's, when
+ * controlled), else `fallback` (a token with no combatant, or no combat). A Collection or an Array of combatants. */
+export function sideTokenDisposition(combat, tokenId, fallback = 0) {
+  const list = combat?.combatants;
+  const all = list ? (list.contents ?? Array.from(list)) : [];
+  const found = all.find((c) => (c?.token?.id ?? c?.tokenId) === tokenId);
+  if (!found) return fallback;
+  return sideCombatant(combat, found)?.token?.disposition ?? fallback;
+}
+
 const hasCondition = (actor, slug) => !!(actor?.getCondition?.(slug) ?? actor?.hasCondition?.(slug));
 
 /**

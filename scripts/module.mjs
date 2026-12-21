@@ -268,7 +268,7 @@ import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
 import { registerNaturalInvisibilityHooks } from "./natural-invisibility.mjs"; // #2874
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
-import { registerControlledHooks } from "./controlled-creature.mjs"; // #2965
+import { registerControlledHooks, sideTokenDisposition } from "./controlled-creature.mjs"; // #2965
 import { registerSuspendHooks, installSuspendHealingWrapper } from "./suspend-soul.mjs"; // #2766
 import { repentMenuItem } from "./brand-of-impenitent.mjs"; // #2766
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
@@ -1668,7 +1668,7 @@ registerTechnologyControlHooks(Hooks); // #2340: Technology Control's pick ends 
       const ids = actor.items.filter((i) => regionIdOf(i) === regionId).map((i) => i.id);
       if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
     },
-    dispositionOf: (tokenId, scene) => scene?.tokens?.get?.(tokenId)?.disposition ?? 0,
+    dispositionOf: (tokenId, scene) => sideTokenDisposition(game.combat, tokenId, scene?.tokens?.get?.(tokenId)?.disposition ?? 0), // #3289
   };
   configureZoneEffects(zoneEffectDeps);
   setZoneEffectHandler((args) => onZoneEffectEvent(args, zoneEffectDeps));
