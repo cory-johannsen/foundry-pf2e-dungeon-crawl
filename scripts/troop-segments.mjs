@@ -124,31 +124,62 @@ export function segmentViews(combatant) {
 }
 
 /**
- * #3047: creates one effect on a combatant's own actor AND on the actor of every other segment of its troop. pf2e puts a troop
- * on the grid as several unlinked tokens, each with its own synthetic actor and its own items (pf2e.mjs ~28960 TokenDocumentPF2e
- * `_preCreate`; NPCPF2e `_onEmbeddedDocumentChange` only resets the other segments, it copies no item), and an attack on a segment
- * reads THAT segment's AC, so an effect on the combatant's actor alone never reaches the segment a foe attacks. `makeSource(actor, token)`
- * builds the creation data for one actor. A non-troop, a single-segment troop or a pseudo combatant gets exactly one create, on its own actor.
+ * #3047: every actor a troop's self-effect must reach, the combatant's own first. pf2e puts a troop on the grid as several unlinked tokens,
+ * each with its own synthetic actor and its own items (pf2e.mjs ~28960 TokenDocumentPF2e `_preCreate`; NPCPF2e `_onEmbeddedDocumentChange`
+ * only resets the other segments, it copies no item). LIVE (ops-verifier, Oprak Firestorm Battalion): `combatant.tokens` held ONE entry, so
+ * the other segments are reachable only through `actor.otherSegments` (pf2e.mjs ~37847, set in `prepareBaseData` from `TokenDocumentPF2e#segments`
+ * ~28707, which EXCLUDES the token itself: an Array of the other segments' npc actors, `[]` for a non-troop token, null with no active token).
+ * Also folds in the actors of any extra `troopTokens(combatant)` tokens. De-duplicated by identity and uuid/id; never throws.
+ * Entries are `{ actor, token }` (`token` is the actor's own token document, null when unknown).
+ */
+export function troopSegmentActors(combatant) {
+  const own = combatant?.actor;
+  if (!own) return [];
+  const seen = new Set();
+  const out = [];
+  const add = (actor, token) => {
+    if (!actor || typeof actor !== "object") return;
+    const key = actor.uuid ?? (actor.id != null ? `id:${actor.id}` : null);
+    if (seen.has(actor) || (key != null && seen.has(key))) return;
+    seen.add(actor);
+    if (key != null) seen.add(key);
+    out.push({ actor, token: token ?? actorToken(actor) });
+  };
+  let ownToken = null;
+  try { ownToken = combatant.token ?? null; } catch { /* a pseudo combatant */ }
+  add(own, ownToken);
+  try {
+    if (!isTroop(own)) return out;
+    for (const a of Array.from(own.otherSegments ?? [])) add(a, null);
+    for (const t of troopTokens(combatant)) add(t?.actor, t);
+  } catch { /* keep what was collected */ }
+  return out;
+}
+
+function actorToken(actor) {
+  try { return actor.token ?? null; } catch { return null; }
+}
+
+/**
+ * #3047: creates one effect on a combatant's own actor AND on every other segment actor of its troop (see troopSegmentActors): an attack
+ * on a segment reads THAT segment's AC, so an effect on the combatant's actor alone never reaches it. `makeSource(actor, token)` builds the
+ * creation data for one actor. A non-troop or a troop with no other segments gets exactly one create, on its own actor.
  * Returns true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an effect the actor is immune to);
- * another segment's failure is logged and never changes the result. Never throws for the other segments.
+ * another segment's failure (a throw or a drop) is logged and never changes the result. Never throws for the other segments.
  */
 export async function createOnEachSegment(combatant, makeSource) {
-  const own = combatant.actor;
   // #3272: each actor gets its copy through the one funnel: a copy it already has is refreshed instead of duplicated, and an item pf2e drops
   // is not a success. A parry-flagged source is swapped by its caller afterwards, so it is always created (refresh: false).
   const give = (actor, token) => {
     const source = makeSource(actor, token);
     return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: !source?.flags?.[MODULE_ID]?.parry });
   };
-  if (!hasLinkedEffect(await give(own, combatant.token ?? null))) return false;
-  const seen = new Set([own.uuid ?? own]);
-  for (const token of troopTokens(combatant)) {
-    const actor = token?.actor;
-    const key = actor?.uuid ?? actor;
-    if (!actor || seen.has(key)) continue;
-    seen.add(key);
+  const [first, ...rest] = troopSegmentActors(combatant);
+  if (!hasLinkedEffect(await give(first.actor, first.token))) return false;
+  for (const { actor, token } of rest) {
     try {
-      await give(actor, token);
+      const got = await give(actor, token);
+      if (!hasLinkedEffect(got)) console.warn(`${MODULE_ID} | #3047: a troop segment dropped the effect (immune?):`, actor.name ?? actor.id);
     } catch (err) {
       console.warn(`${MODULE_ID} | #3047: giving a troop segment its effect failed:`, err?.message ?? err);
     }
