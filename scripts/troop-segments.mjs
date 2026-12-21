@@ -584,7 +584,7 @@ export function handleTroopUpdate(actor, changes, options) {
 //     target is "1 creature", with a save, NO damage, whose effect is a
 //     condition; dungeon-combat isDebuffSpellInScope);
 //   - #3488: Brand of the Impenitent, Suspend Soul, Smothering Grasp's Blinded, marked
-//     targets and Battle Medicine (see TROOP_IMMUNE_NPC_FAMILIES below).
+//     targets, Battle Medicine (see TROOP_IMMUNE_NPC_FAMILIES below) and every single-target `npcAbility` (the generic save-based, no-damage ability offer).
 // Everything else is kept: Strikes and every damaging spell (damage is still
 // applied), area and multi-target candidates (an ability that can target 5 or
 // more creatures can target a segment), moves, Seek, and the kinds this rule
@@ -611,6 +611,10 @@ function singleCreatureNonDamaging(c) {
   if (c.type === "castDebuff") return true;
   if (c.type === "maneuver") return c.slug === "demoralize";
   if (c.type === "feat") return c.kind === "battleMedicine";
+  // #3488 (live: Suspend Soul offered against a troop): an `npcAbility` is a save-based, NO-damage special ability (npc-ability-parse.mjs; damage
+  // abilities are breath weapons and Strikes). One aimed at one creature (`targetId`, fewer than 5 affected) is a non-damaging single-creature effect;
+  // an area one (no `targetId`) is not "a single creature" and stays.
+  if (c.type === "npcAbility") return c.targetId != null && (Array.isArray(c.affectedIds) ? c.affectedIds.length : 1) < SEGMENT_TARGET_COUNT;
   if (c.type !== "npcSelf") return false;
   const reach = Array.isArray(c.affectedIds) ? c.affectedIds.length : 1;
   if (reach >= SEGMENT_TARGET_COUNT) return false;
