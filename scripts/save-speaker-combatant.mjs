@@ -7,6 +7,7 @@
  * nothing); with none the actor id decides, and only when exactly one
  * combatant across the combats holds that actor (two tokens of one actor
  * cannot be told apart, so nothing is guessed).
+ * #3186: `findSceneTokenForSpeaker` is the same rule over a scene's tokens, for hazard reactions that fire outside combat.
  */
 
 /** The `{ combat, combatant }` whose token id is `tokenId` among `combats`, or null. */
@@ -47,4 +48,30 @@ export function findSceneCombatantForSpeaker(message, isModuleCombat, combats = 
   if (!sceneId) return null;
   const scoped = Array.from(combats ?? []).filter((c) => c.scene?.id === sceneId && isModuleCombat(c));
   return findCombatantForSpeaker(message.speaker, scoped);
+}
+
+/**
+ * #3186: the token of `scene` that `message.speaker` belongs to, for a hazard reaction (which also fires outside
+ * combat, so no combatant is needed). A `speaker.token` decides on its own (a stale id matches nothing, no fallback to
+ * the actor). Otherwise the scene tokens whose actor id is `speaker.actor`: one is used; several (unlinked tokens of one
+ * base actor) are narrowed by the caller's optional `triggers(token)`, and one survivor is used. More than one survivor
+ * is returned as `ambiguous` (nothing is guessed); none left is `{ token: null, ambiguous: [] }`.
+ * Returns `{ token, ambiguous }`.
+ */
+export function findSceneTokenForSpeaker(message, scene, { triggers } = {}) {
+  const none = { token: null, ambiguous: [] };
+  const speaker = message?.speaker;
+  if (!scene?.tokens || !speaker) return none;
+  if (speaker.token) {
+    const token = scene.tokens.get?.(speaker.token) ?? null;
+    return { token, ambiguous: [] };
+  }
+  const actorId = speaker.actor;
+  if (!actorId) return none;
+  const matches = Array.from(scene.tokens).filter((t) => (t.actor?.id ?? t.actorId) === actorId);
+  if (matches.length === 1) return { token: matches[0], ambiguous: [] };
+  if (!matches.length) return none;
+  const narrowed = typeof triggers === "function" ? matches.filter((t) => triggers(t)) : matches;
+  if (narrowed.length === 1) return { token: narrowed[0], ambiguous: [] };
+  return { token: null, ambiguous: narrowed.length > 1 ? narrowed : [] };
 }
