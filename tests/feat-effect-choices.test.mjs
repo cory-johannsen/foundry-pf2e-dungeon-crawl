@@ -243,7 +243,8 @@ describe("Assume Earth's Mantle (#3205)", () => {
 // slugs as tests/fixtures/choice-effects-audit.json lists them. Parry resolution (pack 8.7.2, read-only): Dueling Parry AND Twin
 // Parry both link `system.selfEffect` to the shared `equipment-effects` "Effect: Parry" (ChoiceSet no/yes behind a `weapon-parry`
 // predicate, base FlatModifier +1). The feat-specific `effect-dueling-parry` exists but no feat links it, so Dueling Parry is not
-// already admitted: both feats get an entry (`allowedChoices: ["no"]`, the +1; the +2 needs a parry weapon, never chosen).
+// already admitted. Twin Parry gets an entry (`allowedChoices: ["no"]`, the +1; the +2 needs a parry weapon, never chosen); Dueling Parry (flat +2 in
+// its text) would be under-granted +1 by the shared effect, so it is held out as `off` in the record.
 // Live shape: getRollOptions() is an Array of strings; choice values are numbers for Extravagant Parry (2 yes / 1 no) and Renewed Vigor
 // (the divisor: 1 = made an attack action, 2 = not), strings elsewhere.
 const ACTION_FEATS = {
@@ -252,7 +253,6 @@ const ACTION_FEATS = {
   "elemental-assault": { pack: "feat-effects", effect: "effect-elemental-assault", values: ["electricity", "bludgeoning", "fire", "cold"] },
   "extravagant-parry": { pack: "feat-effects", effect: "effect-extravagant-parry", values: [2, 1], allowed: [1] },
   "fulminating-shot": { pack: "feat-effects", effect: "effect-fulminating-shot", values: ["acid", "cold", "electricity", "fire"] },
-  "dueling-parry": { pack: "equipment-effects", effect: "effect-parry", values: ["no", "yes"], allowed: ["no"], opts: ["weapon-parry"] },
   "twin-parry": { pack: "equipment-effects", effect: "effect-parry", values: ["no", "yes"], allowed: ["no"], opts: ["weapon-parry"] },
   "renewed-vigor": { pack: "feat-effects", effect: "effect-renewed-vigor", values: [1, 2], allowed: [2], raging: true, combat: true },
   "turn-aside-ambient-magic": { pack: "feat-effects", effect: "effect-turn-aside-ambient-magic", values: ["acid", "cold", "electricity", "fire", "sonic"] },
@@ -277,7 +277,7 @@ describe("reviewed action-feat allow-list entries (#3210, #3211, #3212)", () => 
   it("a string allowedChoices never matches a numeric option value (number-versus-string)", () => {
     expect(restrictChoices([{ value: 1 }, { value: 2 }], { allowedChoices: ["1"] })).toEqual([]);
     expect(restrictChoices([{ value: "no" }, { value: "yes" }], CHOICE_EFFECT_ALLOWLIST["twin-parry"])).toEqual([{ value: "no" }]);
-    expect(restrictChoices([{ value: "no" }, { value: "yes" }], CHOICE_EFFECT_ALLOWLIST["dueling-parry"])).toEqual([{ value: "no" }]);
+    expect(CHOICE_EFFECT_ALLOWLIST["dueling-parry"]).toBeUndefined(); // held out: the shared effect grants +1 where the feat says +2
   });
   it("the unrestricted feats keep every option", () => {
     for (const slug of ["animalistic-brutality", "crash-against-me", "elemental-assault", "fulminating-shot", "turn-aside-ambient-magic"]) {
@@ -312,7 +312,7 @@ describe("reviewed action-feat allow-list entries (#3210, #3211, #3212)", () => 
       expect(offered, slug).toEqual(f.allowed ?? f.values);
     }
   });
-  it.skipIf(pf2e.missing)("the real pack feat/action items link the effects the entries assume (Dueling and Twin Parry share Effect: Parry)", () => {
+  it.skipIf(pf2e.missing)("the real pack feat/action items link the effects the entries assume (Dueling and Twin Parry both link the shared Effect: Parry; only Twin Parry is listed)", () => {
     const link = (rel) => JSON.parse(readFileSync(join(pf2e.packsDir, rel), "utf8")).system.selfEffect.uuid;
     expect(link("feats/class/fighter/level-2/dueling-parry.json")).toBe("Compendium.pf2e.equipment-effects.Item.Effect: Parry");
     expect(link("feats/class/shared-class-feats/level-4/twin-parry.json")).toBe("Compendium.pf2e.equipment-effects.Item.Effect: Parry");

@@ -152,16 +152,9 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "choose acid, cold, electricity or fire: your next firearm or crossbow hit this turn deals 1d6 extra damage of that type (more at 12th and 18th level)",
   }),
-  // Dueling Parry and Twin Parry both link the SHARED equipment effect "Effect: Parry" (pf2e 8.7.2): ChoiceSet no/yes behind a
-  // `weapon-parry` predicate over a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry weapon. Note
-  // Dueling Parry's text is a flat +2, so the linked effect under-grants it by 1 (the unlinked effect-dueling-parry is not used).
-  "dueling-parry": Object.freeze({
-    allowDays: false,
-    requiresRaging: false,
-    endsWithCombat: false,
-    allowedChoices: Object.freeze(["no"]),
-    note: "+1 circumstance bonus to AC until your next turn while you keep wielding a single one-handed weapon with nothing else in hand (the linked Parry effect gives +1; the +2 variant needs a parry weapon, never chosen)",
-  }),
+  // Twin Parry links the SHARED equipment effect "Effect: Parry" (pf2e 8.7.2): ChoiceSet no/yes behind a `weapon-parry` predicate over
+  // a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry-trait weapon. Dueling Parry links the same
+  // effect but its text is a flat +2, so the effect under-grants it by 1: it is deliberately NOT listed (tests/fixtures/stance-choice-review.json).
   "twin-parry": Object.freeze({
     allowDays: false,
     requiresRaging: false,

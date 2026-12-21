@@ -28,13 +28,12 @@ const REVIEWED = {
   "twinned-defense-swashbuckler": { effect: "Stance: Twinned Defense", status: "supported" },
   // #3205: the size predicates pick exactly one option from the numeric self:size:<n> roll option.
   "assume-earths-mantle": { effect: "Stance: Assume Earth's Mantle", status: "supported" },
-  // #3210, #3211, #3212: reviewed action feats (tests/fixtures/stance-choice-review.json). Dueling Parry and Twin Parry share one effect.
+  // #3210, #3211, #3212: reviewed action feats (tests/fixtures/stance-choice-review.json). Dueling Parry is held out (shared Effect: Parry under-grants its +2).
   "animalistic-brutality": { effect: "Effect: Animalistic Brutality", status: "supported" },
   "crash-against-me": { effect: "Effect: Crash Against Me", status: "supported" },
   "elemental-assault": { effect: "Effect: Elemental Assault", status: "supported" },
   "extravagant-parry": { effect: "Effect: Extravagant Parry", status: "supported" },
   "fulminating-shot": { effect: "Effect: Fulminating Shot", status: "supported" },
-  "dueling-parry": { effect: "Effect: Parry", status: "supported" },
   "twin-parry": { effect: "Effect: Parry", status: "supported" },
   "precious-ammunition": { effect: "Effect: Precious Ammunition", status: "supported" },
   "renewed-vigor": { effect: "Effect: Renewed Vigor", status: "supported" },

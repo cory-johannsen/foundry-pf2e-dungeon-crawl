@@ -91,9 +91,9 @@
       "trackers": [3210, 3211, 3212],
       "name": "Dueling Parry",
       "featSlugs": ["dueling-parry"],
-      "route": "allow",
-      "allowedValues": ["no"],
-      "reason": "The pack links the shared equipment effect Effect: Parry (not the unlinked effect-dueling-parry): ChoiceSet no/yes behind a weapon-parry predicate; \"no\" is the always-correct +1 circumstance AC, \"yes\" (+2) needs a parry weapon and is never offered."
+      "route": "off",
+      "allowedValues": null,
+      "reason": "the feat's selfEffect is the shared Effect: Parry, which grants +1 where the feat text says +2 (an under-grant); needs a fixed +2 effect or owner approval"
     },
     {
       "issue": null,
