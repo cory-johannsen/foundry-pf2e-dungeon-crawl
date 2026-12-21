@@ -15,7 +15,8 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
  * `ctx.count` (#2033) is the live number of matching creatures, for an entry with `healPerMatch`.
  *  heal(formula) -> { performed, healed }; rollSave(target, descriptor) -> outcome | null;
  *  rollDamage(formula, damageType) -> roll; applyBasicSave(roll, outcome, target);
- *  raiseCondition(actor, slug, value) -> { applied }; createEffect(uuid) -> boolean; grantTempHp(actor, amount).
+ *  raiseCondition(actor, slug, value) -> { applied }; createEffect(uuid) -> boolean; grantTempHp(actor, amount);
+ *  endToggle(abilityName) -> boolean (#3234: turned a toggle off; only called for an entry with `endToggle`).
  * Returns `{ performed, healed?, text, tone, target?, gmNote? }`; `performed: false` means nothing was spent.
  */
 export async function applyNearbyCreature(ctx, deps) {
@@ -90,6 +91,15 @@ export async function applyNearbyCreature(ctx, deps) {
       } else {
         parts.push(`${nameOf(target)} saves (${outcome})`);
       }
+    }
+  }
+
+  // #3234: the named prose toggle (Go Dark) ends after the heal and the damage; its failure keeps both.
+  if (entry.endToggle) {
+    try {
+      if (await deps.endToggle(entry.endToggle.ability)) parts.push("its glow reactivates");
+    } catch {
+      notes.push(`${item.name}: could not switch ${entry.endToggle.ability} off; do it by hand.`);
     }
   }
 

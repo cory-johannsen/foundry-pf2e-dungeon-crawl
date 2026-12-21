@@ -285,7 +285,7 @@ import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs"; // #1979
 import { withRetchCandidates, executeRetch } from "./light-of-avarice-retch.mjs"; // #2353
-import { executeNpcProseCandidate, endForm, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
+import { executeNpcProseCandidate, endNamedToggle, endForm, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
 import { inlineDcBonus } from "./inline-dc-bonus.mjs"; // #2270
@@ -13425,6 +13425,7 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit, cou
       }
     },
     grantTempHp: writeLargerTempHp,
+    endToggle: async (name) => endNamedToggle(combatant.actor, name, await proseDeps()), // #3234
   };
   return applyNearbyCreature({ combatant, item, entry, hit, target, count }, deps);
 }

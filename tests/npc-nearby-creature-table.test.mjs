@@ -247,3 +247,37 @@ describe.skipIf(!existsSync(PACKS))("Feed on Sorrow matches the real pf2e items 
     for (const s of SORROW_SLUGS) expect(existsSync(`${PACKS}/conditions/${s}.json`), s).toBe(true);
   });
 });
+
+// #3234: endToggle is an ENTRY field (beside rider), validated by its own checker.
+describe('endToggle validation (#3234)', () => {
+  const base = () => JSON.parse(JSON.stringify(raw.entries.find((e) => e.key === 'nearby-creature|feed-on-despair')));
+  const problemsFor = (patch) => validateNearbyTable({ entries: [{ ...base(), ...patch }] }).problems;
+  it('{ ability: "Go Dark" } validates', () => {
+    expect(problemsFor({ endToggle: { ability: 'Go Dark' } })).toEqual([]);
+  });
+  it.each([
+    ['an extra field', { ability: 'Go Dark', turnOn: true }],
+    ['an empty ability', { ability: '' }],
+    ['a non-string ability', { ability: 3 }],
+    ['no ability', {}],
+    ['a string', 'Go Dark'],
+    ['an array', ['Go Dark']],
+    ['null', null],
+  ])('rejects %s', (_label, endToggle) => {
+    expect(problemsFor({ endToggle }).join('\n')).toMatch(/endToggle/);
+  });
+  it('endToggle alone does not satisfy the "entry must have..." rule', () => {
+    const e = base();
+    delete e.healFormula; delete e.rider; delete e.gmNote;
+    const { problems } = validateNearbyTable({ entries: [{ ...e, endToggle: { ability: 'Go Dark' } }] });
+    expect(problems.join('\n')).toMatch(/entry must have/);
+  });
+  it('the JSON schema carries the same field', () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const ok = { ...raw, entries: [{ ...base(), endToggle: { ability: 'Go Dark' } }] };
+    expect(validate(ok), JSON.stringify(validate.errors)).toBe(true);
+    for (const bad of [{ ability: '' }, { ability: 'Go Dark', x: 1 }, {}]) {
+      expect(validate({ ...raw, entries: [{ ...base(), endToggle: bad }] })).toBe(false);
+    }
+  });
+});

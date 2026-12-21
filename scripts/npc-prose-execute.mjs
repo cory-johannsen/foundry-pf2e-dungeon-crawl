@@ -658,6 +658,26 @@ async function runChooseControlTarget(step, ctx) {
 /** Zones and forms are the steps whose failure leaves the action unspent. */
 const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
 
+/**
+ * #3234: turns the actor's own prose toggle `abilityName` (Go Dark) off when it is on, the way the executor's own
+ * off path does (`toggleProseEntry`, then the module's active-toggle record cleared so the ability can be used
+ * again). `deps` is `{ table, actorActionItems }` (proseDeps). True when it turned a toggle off; false when there is
+ * no such item, no reviewed toggle entry, or it is already off; never throws.
+ */
+export async function endNamedToggle(actor, abilityName, deps) {
+  try {
+    const item = deps?.actorActionItems?.(actor)?.find((i) => i.name === abilityName);
+    const entry = item ? matchProseEntry(deps.table, item).entry : null;
+    if (!entry?.toggleVia || !isProseToggleOn(actor, entry)) return false;
+    await toggleProseEntry(actor, item, entry, false);
+    await setActiveToggleList(actor, activeToggleList(actor).filter((t) => t.stateKey !== entry.key));
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3234: ending ${abilityName} failed:`, err?.message);
+    return false;
+  }
+}
+
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;
   const item = deps.actorActionItems(actor).find((i) => i.id === candidate.itemId);
