@@ -2153,6 +2153,7 @@ graph LR
     scripts_wall_of_fire_mjs["wall-of-fire.mjs"]
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
     scripts_wasting_curse_mjs["wasting-curse.mjs"]
+    scripts_water_walking_mjs["water-walking.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
     scripts_willing_signal_mjs["willing-signal.mjs"]
@@ -2630,6 +2631,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_swallow_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_carry_mjs
   scripts_combat_leaves_4_mjs --> scripts_terrain_mjs
+  scripts_combat_leaves_4_mjs --> scripts_water_walking_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_trample_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_shapes_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_spell_riders_mjs
@@ -4376,6 +4378,7 @@ graph LR
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
   scripts_technology_control_mjs --> scripts_placement_mjs
   scripts_technology_control_mjs --> scripts_trap_mechanics_mjs
+  scripts_terrain_modes_mjs --> scripts_water_walking_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
   scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
   scripts_timed_fatigued_mjs --> scripts_condition_uuid_mjs
@@ -4511,6 +4514,7 @@ graph LR
   scripts_wall_of_fire_mjs --> scripts_prose_zones_mjs
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
   scripts_wasting_curse_mjs --> scripts_curse_common_mjs
+  scripts_water_walking_mjs --> scripts_npc_prose_table_mjs
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
   scripts_word_of_advice_mjs --> scripts_npc_prose_table_mjs
