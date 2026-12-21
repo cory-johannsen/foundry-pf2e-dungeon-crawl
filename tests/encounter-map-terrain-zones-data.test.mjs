@@ -24,7 +24,7 @@ describe("batch 0: alpine-meadow-tarn", () => {
     const f = byId("alpine-meadow-tarn").forbiddenZones;
     expect(f.some((z) => z.note === "Tarn")).toBe(false);
     expect(f.map((z) => z.note)).toContain("West rock ridge");
-    expect(f).toHaveLength(7);
+    expect(f.slice(0, 7).map((z) => z.note)).toContain("East rock ridge"); // the first seven are the originals; the second pass appended nine boulders
   });
 });
 
@@ -90,8 +90,8 @@ describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-pl
     expect(kinds("forest-stream-log")[0]).toBe("water");
     expect(byId("forest-stream-log").terrainZones[0].depth).toBe("shallow");
   });
-  it("the elemental plateau's lava, sand and ice are not terrain kinds here, so it carries no terrain zones", () => {
-    expect(byId("elemental-plateau").terrainZones).toEqual([]);
+  it("the elemental plateau's sand and open lava have no terrain kind; its basalt, roots and slick ice were added as difficult in the second pass", () => {
+    expect(byId("elemental-plateau").terrainZones.map((z) => z.zoneKind)).toEqual(["difficult", "difficult", "difficult"]);
   });
   it("the cliffs, tower wall, boulders, trunks and north walls the owner found missing are impassable forbidden zones (second look, owner review)", () => {
     const notes = (id) => byId(id).forbiddenZones.map((z) => z.note);
@@ -100,12 +100,12 @@ describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-pl
     expect(byId("ruined-tower-hill").forbiddenZones).toHaveLength(8);
     expect(notes("snowfield").filter((n) => /boulder/i.test(n)).length).toBeGreaterThanOrEqual(10);
     expect(byId("snowfield").forbiddenZones).toHaveLength(14);
-    expect(notes("forest-stream-log")).toEqual(["Great tree trunk, north", "Tree trunk, south"]);
+    expect(notes("forest-stream-log").slice(0, 2)).toEqual(["Great tree trunk, north", "Tree trunk, south"]); // the second pass appended the boulders and bushes
     expect(notes("elemental-plateau").filter((n) => /^North wall/.test(n))).toHaveLength(2);
-    expect(byId("elemental-plateau").forbiddenZones).toHaveLength(5);
+    expect(byId("elemental-plateau").forbiddenZones.slice(0, 5).map((z) => z.note)).toContain("Standing stone, south"); // first five are the originals
   });
   it("the fallen log across the forest stream is difficult terrain, a balance crossing, beside the shallow water", () => {
-    expect(kinds("forest-stream-log")).toEqual(["water", "difficult"]);
+    expect(kinds("forest-stream-log").slice(0, 2)).toEqual(["water", "difficult"]);
   });
 });
 
@@ -166,5 +166,27 @@ describe("batch 7: tavern-common-room, merchant-shop, temple-nave", () => {
     expect(notes("temple-nave")).toContain("Altar");
     expect(byId("temple-nave").forbiddenZones).toHaveLength(32);
     expect(byId("temple-nave").terrainZones).toEqual([]);
+  });
+});
+
+describe("second pass: forest-stream-log, elemental-plateau, alpine-meadow-tarn (#2740)", () => {
+  const f = (id) => byId(id).forbiddenZones.map((z) => z.note);
+  it("forest-stream-log marks its mossy boulders, rocks and dense bushes as forbidden and its ferns and mushrooms as difficult", () => {
+    expect(f("forest-stream-log").filter((n) => /boulder|rock/i.test(n))).toHaveLength(8);
+    expect(f("forest-stream-log").filter((n) => /bush/i.test(n))).toHaveLength(5);
+    expect(byId("forest-stream-log").forbiddenZones).toHaveLength(15);
+    expect(kinds("forest-stream-log").filter((k) => k === "difficult")).toHaveLength(9); // 8 undergrowth patches + the log
+  });
+  it("elemental-plateau marks crystals and east boulders forbidden; basalt/lava seams, roots and slick ice are difficult", () => {
+    expect(f("elemental-plateau").filter((n) => /crystal/i.test(n))).toHaveLength(5);
+    expect(f("elemental-plateau").filter((n) => /oulder/.test(n))).toHaveLength(4);
+    expect(kinds("elemental-plateau")).toEqual(["difficult", "difficult", "difficult"]);
+    expect(byId("elemental-plateau").terrainZones.map((z) => z.note)).toEqual([
+      "Cracked basalt and lava seams, north-west", "Tangled roots, north-east and east", "Frozen floor (slick ice), south-east",
+    ]);
+  });
+  it("alpine-meadow-tarn gains nine loose boulders and three difficult rubble zones", () => {
+    expect(byId("alpine-meadow-tarn").forbiddenZones).toHaveLength(16);
+    expect(kinds("alpine-meadow-tarn")).toEqual(["water", "water", "difficult", "difficult", "difficult", "difficult", "difficult"]);
   });
 });
