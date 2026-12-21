@@ -4,7 +4,7 @@ import { castSpellAndApplySave, executeOwnEventReaction, markReactionUsed, setOw
 import { REACTION_DEFS } from "../scripts/npc-reactions.mjs";
 import { installGlobals, makeCombatant, makeCombat } from "./helpers/feat-execution-fixture.mjs";
 import { applyAgentDecision, computeSpellstrikeVocabularyEntries } from "../scripts/dungeon-combat.mjs";
-import { scriptedStrike, spellDoc, magusSetup, targetFixture } from "./helpers/magus-fixture.mjs";
+import { scriptedStrike, spellDoc, magusSetup, targetFixture, preparedSlotsFor } from "./helpers/magus-fixture.mjs";
 
 // #1872: the cast context (spell, rank, slotCast) and Sustaining Steel's executor.
 //
@@ -147,7 +147,7 @@ describe("the cast context emitted by a real cast", () => {
   async function cast(entryKind, s, setup = {}) {
     const m = magus(setup);
     const { combat, t } = arenaOf(m);
-    m.a.spellcasting = { contents: [{ id: "entry1", system: { prepared: { value: entryKind }, tradition: { value: "arcane" } }, statistic: { dc: { value: 30 } }, cast: vi.fn(async () => {}), spells: { contents: [s] } }] };
+    m.a.spellcasting = { contents: [{ id: "entry1", system: { prepared: { value: entryKind }, slots: entryKind === "prepared" ? preparedSlotsFor([s]) : {}, tradition: { value: "arcane" } }, statistic: { dc: { value: 30 } }, cast: vi.fn(async () => {}), spells: { contents: [s] } }] };
     await castSpellAndApplySave(m.c, t, "spell1", "entry1", "reflex");
     return m;
   }

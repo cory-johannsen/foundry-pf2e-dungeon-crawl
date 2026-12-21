@@ -735,7 +735,7 @@ describe('hasSpellSlotRemaining', () => {
     expect(hasSpellSlotRemaining(spell, entry)).toBe(false);
   });
 
-  it('fails open (true) when a prepared entry\'s rank slot has no array instance matching this spell at all', () => {
+  it('is false (#3508) when a prepared entry has no array instance matching this spell in any slot', () => {
     const spell = { id: 'missingFromPreparedArray', system: { level: { value: 3 }, location: {} } };
     const entry = {
       system: {
@@ -743,7 +743,7 @@ describe('hasSpellSlotRemaining', () => {
         slots: { slot3: { value: 0, max: 2, prepared: [{ id: 'someOtherSpell', expended: true }] } },
       },
     };
-    expect(hasSpellSlotRemaining(spell, entry)).toBe(true);
+    expect(hasSpellSlotRemaining(spell, entry)).toBe(false);
   });
 
   it('is always true for a rank-0 cantrip on a spontaneous entry, even though slot0 carries max: 0', () => {

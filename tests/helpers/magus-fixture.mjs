@@ -46,12 +46,24 @@ export function spellDoc(slug, { rank = 1, over = {}, attackOutcome = null } = {
   return s;
 }
 
+/** Live shape (#3508): a prepared entry's `slots.slotN.prepared` is `[{ id, expended }]`; the fixture magus has every leveled spell prepared once. */
+export function preparedSlotsFor(spells) {
+  const slots = {};
+  for (const sp of spells) {
+    const rank = sp?.system?.level?.value ?? 0;
+    if (!rank) continue;
+    (slots[`slot${rank}`] ??= { value: 0, max: 0, prepared: [] }).prepared.push({ id: sp.id, expended: false });
+    slots[`slot${rank}`].max += 1;
+  }
+  return slots;
+}
+
 export function spellEntry(spells, { id = "e1" } = {}) {
   return {
     id,
     tradition: "arcane",
     statistic: { dc: { value: 20 } },
-    system: { prepared: { value: "prepared" }, slots: {} },
+    system: { prepared: { value: "prepared" }, slots: preparedSlotsFor(spells) },
     cast: vi.fn(async () => {}),
     spells: { contents: spells },
   };

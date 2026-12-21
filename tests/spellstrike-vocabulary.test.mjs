@@ -1,3 +1,4 @@
+import { preparedSlotsFor } from "./helpers/magus-fixture.mjs";
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { computeSpellstrikeVocabularyEntries } from "../scripts/dungeon-combat.mjs";
@@ -26,7 +27,9 @@ function strike(slug, { baseItem = slug, range = null, traits = [], label = slug
   return { type: "strike", ready: true, label, slug, item: { id: `w-${slug}`, slug, type: "weapon", system: { range, traits: { value: traits }, baseItem } } };
 }
 
-function entry(spells, { id = "e1", prepared = "prepared", slots = {} } = {}) {
+function entry(spells, { id = "e1", prepared = "prepared", slots = null } = {}) {
+  // live shape (#3508): a prepared entry lists its prepared spell ids per rank; unless a test sets slots, every leveled spell is prepared once
+  slots ??= prepared === "prepared" ? preparedSlotsFor(spells) : {};
   return { id, system: { prepared: { value: prepared }, slots }, spells: { contents: spells } };
 }
 
