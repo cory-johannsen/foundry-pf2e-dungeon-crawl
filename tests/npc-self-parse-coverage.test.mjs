@@ -550,7 +550,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities all have a recorded outcome: 41 are never offered, none is left with an owning ticket (#1586, #1684, #1686, #1687, #1688, #3041)', () => {
+  it('the requirementPredicate abilities all have a recorded outcome: 40 are never offered, none is left with an owning ticket (#1586, #1684, #1686, #1687, #1688, #3041)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
@@ -566,8 +566,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1687]).toBeUndefined(); // #1687: five built (nearbyCreature), the rest never offered
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toBeUndefined(); // #3041: Hunter's Onslaught is never offered
-    expect(never).toHaveLength(41); // #3225: +9 requirementPredicate abilities new in pf2e 8.7.2, recorded never offered (Mark for Death, Wear Skin, Knowledge from the Stars, Feast on Fear, Festive Rampage, Obvious Flattery, Steadfast Formation, Repair Ley Pylon, Impenetrable Scales, Feed on Sickness: ten names, one of which, Knowledge from the Stars, is a requirementPredicate row only for the Asterid); #3041: +7 (Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh, One for All, Restore My Masterpiece, Hunter's Onslaught)
-    expect(ranked).toHaveLength(41); // #3225: see above; #3041: There, There is modeled (-1); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
+    expect(never).toHaveLength(40); // #3233: Mark for Death is no longer a requirementPredicate row (three texts are marked-target entries, the two Hryngar rows are unmodeledTarget); #3225: +9 requirementPredicate abilities new in pf2e 8.7.2, recorded never offered (Mark for Death, Wear Skin, Knowledge from the Stars, Feast on Fear, Festive Rampage, Obvious Flattery, Steadfast Formation, Repair Ley Pylon, Impenetrable Scales, Feed on Sickness: ten names, one of which, Knowledge from the Stars, is a requirementPredicate row only for the Asterid); #3041: +7 (Drain Thoughts, Drain Qi, Absorb Memories, Consume Flesh, One for All, Restore My Masterpiece, Hunter's Onslaught)
+    expect(ranked).toHaveLength(40); // #3233: Mark for Death leaves the requirementPredicate remainder; #3225: see above; #3041: There, There is modeled (-1); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
     expect(by('Drain Qi').neverOffered).toMatch(/ki spells/); // #3041

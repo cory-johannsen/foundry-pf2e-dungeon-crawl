@@ -123,7 +123,7 @@ export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
  * fills it from the target's identificationDCs; what is missing is a Recall Knowledge check in the checkVsDc family. */
 export const NEVER_OFFERED_MARKED_TARGET = Object.freeze({
   "Hunt Prey": MARKED_LEFT_OUT, "Hunt Will": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
-  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT,
+  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT, "Mark for Death": MARKED_LEFT_OUT, // #3233: three of five texts are entries; the Hryngar Skull Collector and Executioner texts are LEFT_OUT
   "Conduct the Experiment": CHECK_LEFT_OUT, "Medical Malpractice": CHECK_LEFT_OUT, "Accelerating Inquest": CHECK_LEFT_OUT,
 });
 const SAGES_ANALYSIS_REASON = "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs";
@@ -265,7 +265,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Hypnotic Stare": Object.freeze({ neverOffered: "the -2 Will penalty lasts to the end of the jackal's next turn but the linked effect expires a turn short, and holding it on one opponent at a time with free-action dismissal is not expressible" }),
   "Triumphant Roar": Object.freeze({ neverOffered: "not modeled (new in pf2e 8.7.2): needs a demoralize against up to four foes and a temporary-HP gain per success, gated on the last action having reduced a foe to 0 HP" }),
   "(Nymph Queen) Inspiration": Object.freeze({ neverOffered: "a token of favor the creature carries while in good standing (a narrative relationship), as the Inspiration row of the ally-single table" }),
-  "Mark for Death": Object.freeze({ neverOffered: "owner #1760, ticket #3233 (the marked-target family; the requirementPredicate shape takes no owner, so it is recorded here): not modeled (new in pf2e 8.7.2): four texts (Siora Fallowglade, Paskis Nine-Knives, the Executioner and the Gray Gardener Assassin and Hryngar Skull Collector) that designate a mark with different bonuses (Seek/Feint, deadly, precision damage); the marked-target table (#1760) has no row for them" }),
   "Wear Skin": Object.freeze({ neverOffered: "requires holding the stolen skin of a Small, Medium or Large creature (an item state the module does not track), and the disguise ends on damage" }),
   "Knowledge from the Stars": Object.freeze({ neverOffered: "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)" }),
   "Feast on Fear": Object.freeze({ neverOffered: "requires an adjacent creature with a mushroom from Sprout Fear growing on it (a creature-borne effect the module does not track)" }),

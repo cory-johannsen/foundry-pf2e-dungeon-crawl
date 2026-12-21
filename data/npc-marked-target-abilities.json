@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1760: reviewed marked-target entries (the pf2e 8.7.2 texts of Hunt Prey (Ochiastis), Challenge Foe (3), Denounce, Guiding Words (4), Davai! and Magnificent…! in tests/fixtures/npc-marked-target-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. target.requires is the sight/hearing constraint (any, see, seeOrHear, seeAndHear), target.rangeFeet an optional range, target.pick 'highestWill' Hunt Will's pick (no entry uses it: Hunt Will is left out). Each effect carries exactly one TokenMark rule whose slug is markSlug; allyEffect.audience is who gets the shared mark (hear, see, hearOrSee; understand adds a shared language to hearing); selfGains false means the caster does not take the effect itself. The texts left out and why are LEFT_OUT in scripts/npc-marked-target.mjs. allyEffect's audienceRangeFeet is the hearing/sight radius from the caster (#1760 Task 2: the texts give none, so 30 feet where the target range is 30, else 60: a worker decision flagged for the owner).",
+  "note": "#1760: reviewed marked-target entries (the pf2e 8.7.2 texts of Hunt Prey (Ochiastis), Challenge Foe (3), Denounce, Guiding Words (4), Davai!, Magnificent…! and Mark for Death (3 entries, #3233) in tests/fixtures/npc-marked-target-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. target.requires is the sight/hearing constraint (any, see, seeOrHear, seeAndHear), target.rangeFeet an optional range, target.pick 'highestWill' Hunt Will's pick (no entry uses it: Hunt Will is left out). Each effect carries exactly one TokenMark rule whose slug is markSlug; allyEffect.audience is who gets the shared mark (hear, see, hearOrSee; understand adds a shared language to hearing); selfGains false means the caster does not take the effect itself. The texts left out and why are LEFT_OUT in scripts/npc-marked-target.mjs. allyEffect's audienceRangeFeet is the hearing/sight radius from the caster (#1760 Task 2: the texts give none, so 30 feet where the target range is 30, else 60: a worker decision flagged for the owner).",
   "entries": [
     {
       "key": "marked-target|hunt-prey-ochiastis",
@@ -291,6 +291,70 @@
         "name": "Magnificent…!",
         "cost": 1,
         "descriptionHash": "1dd240d4260a09"
+      }
+    },
+    {
+      "key": "marked-target|mark-for-death-paskis",
+      "name": "Mark for Death",
+      "abilitySlug": "mark-for-death",
+      "descriptionHash": "10dd8f5e22cf19",
+      "cost": 3,
+      "markSlug": "mark-for-death",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.fmV1sTpTeceqsX7j",
+      "heldBy": [
+        "Paskis Nine-Knives"
+      ],
+      "reviewer": "#3233 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-marked-target-slice.json). Effect: Mark for Death (bestiary-effects fmV1sTpTeceqsX7j) is a single unlimited TokenMark 'mark-for-death'; the item's own rules are predicated on target:mark:mark-for-death with no toggle. The mark lasts until the mark dies (the family's #946 defeat lifecycle removes it) or the ability is used again (the re-designation replaces it). Requirements: 'Paskis can observe the creature she intends to mark'; PF2e defines no 'observe' (RAW is perceiving by any sense), so it is read as sight only (`see`): a creature she can only hear is not offered. Limitation, fail-closed: it only under-offers, nothing is over-offered, so no owner approval is needed (dispatcher ruling). Benefits, each carried by the item's own rules: +2 circumstance to Seek the mark (perception, action:seek), +2 circumstance to Feint the mark (deception, action:feint), and +2 precision damage to her sneak attacks against the mark (strike-damage, predicated on the mark being off-guard).",
+      "fixture": {
+        "name": "Mark for Death",
+        "cost": 3,
+        "descriptionHash": "10dd8f5e22cf19"
+      }
+    },
+    {
+      "key": "marked-target|mark-for-death-gray-gardener",
+      "name": "Mark for Death",
+      "abilitySlug": "mark-for-death",
+      "descriptionHash": "0a9500dfaa3367",
+      "cost": 3,
+      "markSlug": "mark-for-death",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.fmV1sTpTeceqsX7j",
+      "heldBy": [
+        "Gray Gardener Assassin",
+        "Zintaya Calbieste"
+      ],
+      "reviewer": "#3233 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-marked-target-slice.json). Effect: Mark for Death (bestiary-effects fmV1sTpTeceqsX7j) is a single unlimited TokenMark 'mark-for-death'; the item's own rules are predicated on target:mark:mark-for-death with no toggle. The mark lasts until the mark dies (the family's #946 defeat lifecycle removes it) or the ability is used again (the re-designation replaces it). A creature 'they can see and hear' (seeAndHear). Benefits, each carried by the item's own rules: +2 circumstance to Seek the mark, +2 circumstance to Feint the mark, and deadly d8 on melee and ranged Strikes against the mark (one ItemAlteration with itemType melee: NPC ranged Strikes are melee-type items too, the Hand Crossbow strike included). Gray Gardener Assassin and Zintaya Calbieste carry the identical text and share this entry.",
+      "fixture": {
+        "name": "Mark for Death",
+        "cost": 3,
+        "descriptionHash": "0a9500dfaa3367"
+      }
+    },
+    {
+      "key": "marked-target|mark-for-death-siora",
+      "name": "Mark for Death",
+      "abilitySlug": "mark-for-death",
+      "descriptionHash": "1b5d7fda322966",
+      "cost": 2,
+      "markSlug": "mark-for-death",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.fmV1sTpTeceqsX7j",
+      "heldBy": [
+        "Siora Fallowglade"
+      ],
+      "reviewer": "#3233 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-marked-target-slice.json). Effect: Mark for Death (bestiary-effects fmV1sTpTeceqsX7j) is a single unlimited TokenMark 'mark-for-death'; the item's own rules are predicated on target:mark:mark-for-death with no toggle. The mark lasts until the mark dies (the family's #946 defeat lifecycle removes it) or the ability is used again (the re-designation replaces it). Requirements: 'Siora can see the target she intends to mark' (see). Benefits, each carried by the item's own rules: +2 circumstance to Seek the target and deadly d8 on her spectral hand Strikes against it (ItemAlteration on itemType melee, predicated on item:slug:shadow-hand: the slug is null in compiled pack data and derived from the name, shadow-hand, on a live item; her Shadow Hand is her only Strike).",
+      "fixture": {
+        "name": "Mark for Death",
+        "cost": 2,
+        "descriptionHash": "1b5d7fda322966"
       }
     }
   ]
