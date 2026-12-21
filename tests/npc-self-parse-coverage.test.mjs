@@ -320,8 +320,6 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       'Pinpoint Weakness': /no TokenMark/,
       'Conduct the Experiment': /ends on a critical hit/,
       'Medical Malpractice': /ends on a critical hit/,
-      "Sage's Analysis": /no Recall Knowledge check/,
-      'Accelerating Inquest': /no Step action/,
       'Stalk Prey': /two texts differ/, // #3043: both texts (Hungersome Wolf, Strix Hunter), a LEFT_OUT row of the marked-target table
     };
     for (const [ability, re] of Object.entries(missing)) {

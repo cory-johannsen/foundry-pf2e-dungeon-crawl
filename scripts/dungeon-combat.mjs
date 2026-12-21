@@ -163,6 +163,7 @@ import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedG
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
+import { runStepOutcome } from "./npc-step.mjs"; // #3267
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
 import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
@@ -171,7 +172,7 @@ import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { applyNpcSelfCheck } from "./npc-check-self.mjs"; // #3215
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
-import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
+import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, stepsOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
@@ -13498,6 +13499,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
       });
       text.push(made ? "marked" : "mark FAILED -- apply by hand");
     }
+    for (const step of stepsOf(outcomes)) text.push(await runStepOutcome(combat, combatant, target, step, STEP_CORE)); // #3267
     return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
   };
   const parts = [];
@@ -14343,6 +14345,7 @@ export const WALL_OF_FIRE_CORE = Object.freeze({
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
 const SELF_CHECK_HOST = Object.freeze({ rollSkillTotal, applyDegree: applyNpcAbilityDegree, setImmunity: setNpcAbilityImmunityUntil, findActiveStanceEffectId }); // #3215
+const STEP_CORE = Object.freeze({ strideByPosture, immobilized: (actor) => actorHasAnyConditionOf(actor, IMMOBILIZING_CONDITION_SLUGS) }); // #3267
 const RECALL_CHECK_HOST = Object.freeze({ recallKnowledge: runRecallKnowledge, applyDegree: applyNpcAbilityDegree, createMark: createNpcMarkEffect }); // #3266
 const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
 /** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */

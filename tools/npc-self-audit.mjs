@@ -118,15 +118,13 @@ export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
 ]);
 
 /** #3043: the #1760 abilities reviewed and recorded never offered. Each reason is the table's own LEFT_OUT row (one source of truth): the marked-target
- * rows for the first seven, the check table's for Conduct the Experiment, Medical Malpractice and Accelerating Inquest. Sage's Analysis has its own
- * reason below: the check table's LEFT_OUT row says the module computes no Recall Knowledge DC, but runRecallKnowledge (combat-leaves.mjs, #1874)
- * fills it from the target's identificationDCs; what is missing is a Recall Knowledge check in the checkVsDc family. */
+ * rows for the first seven, the check table's for Conduct the Experiment and Medical Malpractice. Sage's Analysis (#3266) and Accelerating Inquest
+ * (#3267) are check-table entries now and no longer listed. */
 export const NEVER_OFFERED_MARKED_TARGET = Object.freeze({
   "Hunt Prey": MARKED_LEFT_OUT, "Hunt Will": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
   "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT, "Mark for Death": MARKED_LEFT_OUT, // #3233: three of five texts are entries; the Hryngar Skull Collector and Executioner texts are LEFT_OUT
-  "Conduct the Experiment": CHECK_LEFT_OUT, "Medical Malpractice": CHECK_LEFT_OUT, "Accelerating Inquest": CHECK_LEFT_OUT,
+  "Conduct the Experiment": CHECK_LEFT_OUT, "Medical Malpractice": CHECK_LEFT_OUT,
 });
-const SAGES_ANALYSIS_REASON = "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs";
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -238,9 +236,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
     Object.values(UNMODELED_TARGET_GROUPS).flatMap((g) => g.abilities.map((a) => [a, g.owner])),
   ),
   // #3042: group B's never-offered abilities, each with its LEFT_OUT reason (one row per ability name in the ally-single table).
-  // #3043: the #1760 abilities reviewed and never offered, each with its table's LEFT_OUT reason (Sage's Analysis has its own).
+  // #3043: the #1760 abilities reviewed and never offered, each with its table's LEFT_OUT reason.
   ...Object.fromEntries(Object.entries(NEVER_OFFERED_MARKED_TARGET).map(([name, table]) => [name, Object.freeze({ neverOffered: table.find((l) => l.name === name).reason })])),
-  "Sage's Analysis": Object.freeze({ neverOffered: SAGES_ANALYSIS_REASON }),
   ...Object.fromEntries(NEVER_OFFERED_UNMODELED_TARGET.map((name) => [name, Object.freeze({ neverOffered: ALLY_SINGLE_LEFT_OUT.find((l) => l.name === name).reason })])),
   // #3041: the requirement-predicate abilities reviewed and correctly never offered (scripts/npc-corpse-table.mjs). Drink Blood stays with
   // #1684 above: 25 of its rows are modeled (the drain table), so only Zinogyvaz's row carries the mark. Consume Flesh's only unoffered row is

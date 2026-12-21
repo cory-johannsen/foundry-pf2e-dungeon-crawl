@@ -409,6 +409,53 @@
         "cost": 1,
         "descriptionHash": "127e40fa5ad857"
       }
+    },
+    {
+      "key": "check-vs-dc|accelerating-inquest",
+      "name": "Accelerating Inquest",
+      "descriptionHash": "082a410dbcb096",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "occultism",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 100
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.daNNIj1yrIL3Q4ys",
+            "markSlug": "accelerating-inquest",
+            "abilitySlug": "accelerating-inquest"
+          },
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ],
+        "success": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.daNNIj1yrIL3Q4ys",
+            "markSlug": "accelerating-inquest",
+            "abilitySlug": "accelerating-inquest"
+          },
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ]
+      },
+      "reviewer": "#3267 worker, read against the real pf2e 8.7.2 text (Raw Nerve and The Antediluvian share one hash): an occultism check against the Will DC of 'a creature within 100 feet'. 'On a success' (success and critical success) the creature 'can Step' and gains a +2 circumstance bonus to AC against it until the start of its next turn: Effect: Accelerating Inquest is one TokenMark 'accelerating-inquest' on the caster whose FlatModifier (+2 circumstance AC, predicated on the origin mark) expires at the start of its next turn, a #1760 mark; the Step is the new `step` outcome (one 5-foot square through the module's stride with reactions suppressed, toward the foe, else the first legal square away; skipped, with the mark still applied, when the Speed is under 10 feet, the creature is held or no square is legal). The traits are concentrate, detection and occult (no mental, emotion, fear, auditory or visual trait, so no immunity test); no immunity window is stated.",
+      "fixture": {
+        "name": "Accelerating Inquest",
+        "cost": 1,
+        "descriptionHash": "082a410dbcb096"
+      }
     }
   ]
 }
