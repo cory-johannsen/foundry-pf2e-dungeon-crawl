@@ -56,16 +56,16 @@ Tests give a player-client rest event, a GM client receiving the message with va
 - Consumes: `wastingCursesOn(actor)` (`wasting-curse.mjs`), `onRest(actor, deps)` (`curse-hooks.mjs`), `isActiveGmClient`.
 - Produces: `RELAY_TYPE = "curse-rest"`; `SOCKET = "module." + MODULE_ID`; `sendCurseRest(actor, deps) -> boolean` (player side: true when a message was emitted); `validateCurseRest(msg, { actor, sender, now, handledRecently }) -> { ok: boolean, reason?: string }` (pure); `handleCurseRest(msg, senderId, deps) -> Promise<{ ran: boolean }>` (GM side; applies the settle delay, re-reads the actor, calls `onRest`, never throws); `registerCurseRestSocket(socket = globalThis.game?.socket)`; `SETTLE_MS` (the value is set in Task 2, start at 1500 as a placeholder constant that Task 2 replaces).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `sendCurseRest`: a non-GM user with a cursed character emits one `{ type: "curse-rest", actorId }` on the module channel and returns true; a GM user, an actor with no curse, a non-character, or a missing socket emits nothing and returns false.
   - `validateCurseRest`: valid message and owner passes; an extra field in the message, a non-string `actorId`, an unknown actor, an NPC actor, a sender with only OBSERVER permission, an actor with no wasting curse, and a duplicate within `RECENT_MS` each fail with a reason.
   - `handleCurseRest`: not the active GM → `ran: false`, no `onRest`; valid → waits `SETTLE_MS` (fake timers), re-reads the actor, calls `onRest` once and marks it handled; the race (Drained removed by a `deleteItem` that arrives during the delay) ends with the save rolled, not the curse ended; a second identical message does nothing; an actor deleted during the delay does nothing; `onRest` throwing is swallowed.
   - The GM's own hook path: after `registerCurseHooks`' rest hook ran `onRest` for an actor, a relayed message for it within `RECENT_MS` is skipped.
   - `registerCurseRestSocket` registers exactly one listener that dispatches only `type === "curse-rest"`; with no socket it logs and returns.
-- [ ] **Step 2: Run** `npx vitest run tests/curse-rest-relay.test.mjs tests/socket-registration-ready.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces. The player-side hook is a second `pf2e.restForTheNight` listener registered in `module.mjs` (the existing GM handler stays as is). The settle delay is an injected async `deps.settle` defaulting to a `setTimeout` promise of `SETTLE_MS`. Refresh `docs/architecture.md` prose and GROUPS with the `update-architecture-docs` skill.
-- [ ] **Step 4: Run** the two files, `tests/curse-hooks*.test.mjs` (find with `ls tests | grep -i curse`), the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3229): relay a player's curse rest to the GM` (Refs #3229, stays open).
+- [x] **Step 2: Run** `npx vitest run tests/curse-rest-relay.test.mjs tests/socket-registration-ready.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces. The player-side hook is a second `pf2e.restForTheNight` listener registered in `module.mjs` (the existing GM handler stays as is). The settle delay is an injected async `deps.settle` defaulting to a `setTimeout` promise of `SETTLE_MS`. Refresh `docs/architecture.md` prose and GROUPS with the `update-architecture-docs` skill.
+- [x] **Step 4: Run** the two files, `tests/curse-hooks*.test.mjs` (find with `ls tests | grep -i curse`), the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3229): relay a player's curse rest to the GM` (Refs #3229, stays open).
 
 ### Task 2: Measure the settle delay and tune it
 

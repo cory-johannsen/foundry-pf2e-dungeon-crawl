@@ -570,6 +570,12 @@ which halves a heal on a cursed creature when the card's item traits (or `item:t
 `module.mjs` from `rollSaveWithReactions` and `applyConditionWithReactions`. `curse-hooks.mjs` (imports the three curse modules) registers `deleteItem` (Doomed
 gone ends the Death Grip curse; the baykok's temporary HP end with their effect), `createItem` (the unrisen GM note) and `pf2e.restForTheNight` (the
 wasting-curse save, which pf2e fires after it has already lowered Drained) through `safeRegister` beside the until-healed pair.
+#3229 adds `curse-rest-relay.mjs` (imports `curse-common.mjs`, `wasting-curse.mjs` and `curse-hooks.mjs`, never `dungeon-combat.mjs`): `pf2e.restForTheNight` fires
+only on the client that ran the rest, so a player's own Rest for the Night never reached the GM-only handler. A player-side `pf2e.restForTheNight` listener
+(`registerCurseRestHook`, through `safeRegister` from `module.mjs`) sends the closed message `{ type: "curse-rest", actorId }` on the module socket when the
+character carries a wasting curse; the active GM's receiver (`registerCurseRestSocket`, registered at `ready` through `safeRegister`) validates the sender's
+ownership, the actor type and the curse, skips a rest `curse-hooks.mjs` already handled (its new `handledRecently` / `markHandled` record, which the GM's own
+rest hook also writes), waits a settle delay so the rest's `deleteItem` for Drained reaches the GM client, then calls `onRest`.
 #2746 adds the Drainberry Bush's and the Strangleroot's Drain Blood riders: `blood-engorged.mjs` (imports `npc-prose-table.mjs`,
 `combat-primitives.mjs`, `mandible-frenzy.mjs`'s now-exported `enemiesInEmanation` and `npc-trample.mjs`, never `dungeon-combat.mjs`) holds the Blood Engorged
 effect (a 1-hour world-time module effect that carries `flags.iwrAdjustments`, which `iwr-adjustments.mjs`'s new `effectAdjustments` reads at damage time so
