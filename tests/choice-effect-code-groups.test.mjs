@@ -79,6 +79,25 @@ describe("applyChoice picks (#3214)", () => {
   });
 });
 
+describe("pick order and a later set that an earlier pick removes (#3214)", () => {
+  it("picks for sets with the same legal values must still be in rule order", () => {
+    const e = effect([set("a", [1, 2]), set("b", [1, 2])]);
+    expect(applyChoice(e, live(), { picks: [{ ruleIndex: 1, value: 1 }, { ruleIndex: 0, value: 1 }] })).toBeNull();
+    expect(applyChoice(e, live(), { picks: [{ ruleIndex: 0, value: 1 }, { ruleIndex: 1, value: 1 }] })).not.toBeNull();
+  });
+  // second set only exists while the first pick is not "a" (its own predicate reads the first set's roll option)
+  const dependent = () => effect([set("first", ["a", "b"], { rollOption: "r" }), set("second", ["z"], { predicate: [{ not: "r:a" }] })]);
+  it("a pick that removes a later set makes the pick list stale (null, no throw)", () => {
+    expect(applyChoice(dependent(), live(), { picks: [{ ruleIndex: 0, value: "a" }, { ruleIndex: 1, value: "z" }] })).toBeNull();
+    expect(applyChoice(dependent(), live(), { picks: [{ ruleIndex: 0, value: "b" }, { ruleIndex: 1, value: "z" }] })).not.toBeNull();
+  });
+  it("choiceCombinations with refine drops that branch", () => {
+    const e = dependent();
+    const combos = choiceCombinations(legalChoices(e, live()), null, (picks) => legalChoices(e, live(), undefined, null, picks));
+    expect(combos.map((c) => c.picks.map((p) => p.value))).toEqual([["b", "z"]]);
+  });
+});
+
 describe("restrictChoices ctx (#3214)", () => {
   const opts = [{ value: "x" }, { value: "y" }];
   it("keeps the two-argument array form and the no-config form", () => {
@@ -132,6 +151,13 @@ describe("choiceSelfEffectEntries with several ChoiceSets (#3214)", () => {
     expect(await build(eff)).toEqual([]);
     expect(dbg.mock.calls.flat().join(" ")).toMatch(/CHOICE_ENTRIES_PER_FEAT_CAP/);
     dbg.mockRestore();
+  });
+  it("the builder lists only combinations whose later set stays legal after the earlier pick (Inventive Offensive's second trait)", async () => {
+    const first = set("t1", ["a", "b"], { rollOption: "io" });
+    const second = { key: "ChoiceSet", flag: "t2", choices: ["a", "b"].map((v) => ({ label: v, value: v, predicate: [{ not: `io:${v}` }] })) };
+    const eff = { system: { rules: [first, second], duration: { unit: "rounds", value: 1 } } };
+    const entries = await build(eff);
+    expect(entries.map((e) => e.entry.choice.picks.map((p) => p.value))).toEqual([["a", "b"], ["b", "a"]]);
   });
   it("the single-set path is unchanged (one entry per option, choice without picks)", async () => {
     const eff = { system: { rules: [set("a", ["x", "y"])], duration: { unit: "rounds", value: 1 } } };

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -533,5 +533,76 @@ describe("owned-item feats against the real pack (#3213)", () => {
     expect(legalChoices(effectOf("effect-prayer-touched-weapon"), actor, undefined, cfg)[0].options.map((o) => o.value)).toEqual(["sword"]);
     const gs = applyChoice(effectOf("effect-ghost-strike"), actor, { ruleIndex: 0, value: "sword" }, undefined, CHOICE_EFFECT_ALLOWLIST["ghost-strike"]);
     expect(gs.flags.pf2e.rulesSelections).toEqual({ effectGhostStrike: "sword" });
+  });
+});
+
+// #3214 Task 3: the numeric atom `skill:<slug>:rank`. Live shape (read-only query on v0.134.428): a CHARACTER's getRollOptions() is an
+// Array that exposes `skill:<slug>:rank:<n>` (e.g. `skill:crafting:rank:1`, `skill:medicine:rank:2`) plus `perception:rank:<n>`; an NPC's
+// actor.skills entries have `rank: null` and its getRollOptions() has NO `skill:*` option at all. So the atom reads the numeric option and
+// an NPC throws (the ChoiceSet is dropped, never defaulted to untrained): NPC-owned feats using this atom are never offered (known limit).
+describe("testPredicate skill rank (#3214)", () => {
+  const character = (...ranks) => new Set(ranks.map(([slug, n]) => `skill:${slug}:rank:${n}`));
+  const npc = new Set(["self:level:3", "self:size:2", "self:trait:humanoid"]); // no skill:* options
+  it("gte/gt/lte/lt compare the character's rank at the boundary", () => {
+    const o = character(["crafting", 4], ["acrobatics", 2], ["arcana", 3]);
+    expect(testPredicate({ gte: ["skill:crafting:rank", 4] }, o)).toBe(true);
+    expect(testPredicate({ gte: ["skill:arcana:rank", 4] }, o)).toBe(false);
+    expect(testPredicate({ lte: ["skill:acrobatics:rank", 2] }, o)).toBe(true);
+    expect(testPredicate({ lte: ["skill:arcana:rank", 2] }, o)).toBe(false);
+    expect(testPredicate({ gt: ["skill:acrobatics:rank", 2] }, o)).toBe(false);
+    expect(testPredicate({ lt: ["skill:acrobatics:rank", 3] }, o)).toBe(true);
+  });
+  it("untrained (0) is read as a number, not as missing", () => {
+    expect(testPredicate({ lte: ["skill:stealth:rank", 0] }, character(["stealth", 0]))).toBe(true);
+    expect(testPredicate({ gte: ["skill:stealth:rank", 1] }, character(["stealth", 0]))).toBe(false);
+  });
+  it("an NPC (no skill options), an unknown slug or an unreadable rank throws, never defaulting to untrained", () => {
+    expect(() => testPredicate({ lte: ["skill:crafting:rank", 2] }, npc)).toThrow();
+    expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, character(["arcana", 4]))).toThrow();
+    expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, new Set(["skill:crafting:rank:expert", "skill:crafting:rank"]))).toThrow();
+    expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, new Set(["skill:crafting:rank:"]))).toThrow();
+  });
+  it("another atom shape still throws, and the size and level atoms still work", () => {
+    const o = new Set(["skill:crafting:rank:2", "self:level:5", "self:size:3", "perception:rank:2"]);
+    for (const atom of ["self:perception", "perception:rank", "skill::rank", "skill:Crafting:rank", "skill:crafting:rank:2", "skill:crafting", "skill:a b:rank", "skill:crafting:ranks"]) {
+      expect(() => testPredicate({ gte: [atom, 1] }, o), atom).toThrow();
+    }
+    expect(testPredicate({ gte: ["self:level", 5] }, o)).toBe(true);
+    expect(testPredicate({ gte: ["self:size", 3] }, o)).toBe(true);
+  });
+  it("the atom must be exactly skill:<slug>:rank (a longer atom does not borrow a shorter one's reader)", () => {
+    expect(() => testPredicate({ gte: ["skill:crafting:rank:rank", 1] }, new Set(["skill:crafting:rank:rank:3", "skill:crafting:rank:3"]))).toThrow();
+  });
+  it("is not confused by another skill's rank option sharing a prefix", () => {
+    expect(testPredicate({ gte: ["skill:lore:rank", 2] }, new Set(["skill:lore:rank:2", "skill:lore-x:rank:0"]))).toBe(true);
+  });
+});
+
+describe("skill rank against the real pack (#3214)", () => {
+  const packJson = (rel) => JSON.parse(readFileSync(join(pf2e.packsDir, rel), "utf8"));
+  const skills = Object.fromEntries(["acrobatics", "arcana", "athletics", "crafting"].map((s) => [s, { label: `PF2E.Skill.${s}` }]));
+  const withSkills = () => { globalThis.CONFIG = { PF2E: { skills } }; };
+  const stub = (type, rollOptions) => ({ type, getRollOptions: () => rollOptions, items: [] });
+  afterEach(() => { delete globalThis.CONFIG; });
+  it.skipIf(pf2e.missing)("Memory of Skill offers only skills at rank 2 or lower for a character (live shape: options Array)", () => {
+    withSkills();
+    const eff = packJson("feat-effects/effect-memory-of-skill.json");
+    const actor = stub("character", ["skill:acrobatics:rank:0", "skill:arcana:rank:2", "skill:athletics:rank:3", "skill:crafting:rank:1"]);
+    expect(legalChoices(eff, actor)[0].options.map((o) => o.value)).toEqual(["acrobatics", "arcana", "crafting"]);
+    expect(applyChoice(eff, actor, { ruleIndex: 0, value: "athletics" })).toBeNull();
+    expect(applyChoice(eff, actor, { ruleIndex: 0, value: "arcana" }).flags.pf2e.rulesSelections).toEqual({ skill: "arcana" });
+  });
+  it.skipIf(pf2e.missing)("Memory of Skill on an NPC (no skill options) drops the ChoiceSet: never offered", () => {
+    withSkills();
+    const eff = packJson("feat-effects/effect-memory-of-skill.json");
+    const npc = stub("npc", ["self:level:4", "self:size:2"]);
+    expect(legalChoices(eff, npc)).toBeNull();
+    expect(applyChoice(eff, npc, { ruleIndex: 0, value: "arcana" })).toBeNull();
+  });
+  it.skipIf(pf2e.missing)("Inventive Offensive's second-trait ChoiceSet is skipped below Crafting rank 4 (rule-level skill predicate)", () => {
+    const eff = packJson("feat-effects/effect-inventive-offensive.json");
+    const gate = eff.system.rules[2];
+    expect(testPredicate(gate.predicate, new Set(["skill:crafting:rank:4"]))).toBe(true);
+    expect(testPredicate(gate.predicate, new Set(["skill:crafting:rank:3"]))).toBe(false);
   });
 });

@@ -259,6 +259,10 @@ const NUMERIC_COMPARISONS = Object.freeze({
  * - `self:level` (#3211): the actor level, from `self:level:<n>`. Live getRollOptions() exposes it (read live for levels 1, 2, 3, 8
  *   and 11); levels 13 and 14 (Precious Ammunition's adamantine gate) were NOT read live (unverified, same pattern; any digit
  *   level is parsed).
+ * - `skill:<slug>:rank` (#3214): the skill's proficiency rank 0-4, from `skill:<slug>:rank:<n>`. Live (v0.134.428) a CHARACTER's
+ *   getRollOptions() exposes it (read live for crafting rank 1 and medicine rank 2); an NPC's skills have `rank: null` and its
+ *   getRollOptions() has NO `skill:*` option, so every NPC throws here and the ChoiceSet is dropped, never defaulted to untrained
+ *   (known limit: NPC-owned feats whose effect uses this atom are never offered).
  */
 const numericOptionReader = (atom, what) => (options) => {
   const re = new RegExp(`^${atom}:(\\d+)$`);
@@ -272,6 +276,14 @@ const COMPARABLE_ATOMS = Object.freeze({
   "self:size": numericOptionReader("self:size", "size rank"),
   "self:level": numericOptionReader("self:level", "level"),
 });
+const SKILL_RANK_ATOM = /^skill:([a-z][a-z0-9]*(?:-[a-z0-9]+)*):rank$/;
+/** The reader for a comparable atom, or null: a row of COMPARABLE_ATOMS, or (#3214) a skill rank atom over a plain skill slug. */
+const comparableReader = (atom) => {
+  if (typeof atom !== "string") return null;
+  if (Object.hasOwn(COMPARABLE_ATOMS, atom)) return COMPARABLE_ATOMS[atom];
+  const m = SKILL_RANK_ATOM.exec(atom);
+  return m ? numericOptionReader(atom, `${m[1]} skill rank`) : null;
+};
 
 /**
  * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
@@ -292,7 +304,7 @@ export function testPredicate(predicate, options) {
     if (op === "nor") return !arg.some((p) => testPredicate(p, options));
     if (op === "not") return !testPredicate(arg, options);
     const compare = NUMERIC_COMPARISONS[op];
-    const read = Array.isArray(arg) && Object.hasOwn(COMPARABLE_ATOMS, arg[0]) ? COMPARABLE_ATOMS[arg[0]] : null;
+    const read = Array.isArray(arg) ? comparableReader(arg[0]) : null;
     if (compare && read && arg.length === 2 && typeof arg[1] === "number") return compare(read(options), arg[1]);
   }
   throw new Error("unsupported predicate");
