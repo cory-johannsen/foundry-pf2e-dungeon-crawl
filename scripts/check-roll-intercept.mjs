@@ -125,7 +125,15 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
 function pushPreRollModifiers(check, modifiers, modifierClass) {
   if (!Array.isArray(modifiers) || !modifiers.length) return;
   try {
-    for (const m of modifiers) check.push(new modifierClass(m));
+    for (const m of modifiers) {
+      const mod = new modifierClass(m);
+      // #3506: pf2e's push keeps an existing same-slug modifier unless the new one is strictly larger. A reactor's own
+      // DISABLED item modifier (Nanite Surge's toggle, off) would win and the boost would roll disabled: drop it first.
+      // An ENABLED same-slug modifier stays (no double count).
+      const clash = Array.from(check.modifiers ?? []).find((x) => x?.slug === mod.slug && x.enabled === false);
+      if (clash && typeof check.delete === "function") check.delete(clash);
+      check.push(mod);
+    }
   } catch (err) {
     console.error(`${MODULE_ID} | #1403: adding the pre-roll modifier failed, rolling unchanged:`, err?.message ?? err);
   }
