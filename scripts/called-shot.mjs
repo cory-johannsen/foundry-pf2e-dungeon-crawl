@@ -18,6 +18,7 @@ import { actorSpeedsOf } from "./form-strikes.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { totalHitPoints } from "./stunning-blows.mjs";
 import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const CALLED_SHOT_KIND = "calledShot";
@@ -211,7 +212,9 @@ export async function executeCalledShot(combat, combatant, candidate, now, ctx, 
       else notes.push(`${now.item.name}: ${target.name} falls ${critical ? 40 : 20} feet (no fall damage); lower its token by hand.`);
     } else {
       try {
-        await target.actor.createEmbeddedDocuments("Item", calledShotEffectSources({ part, critical, gunslinger: combatant, target, item: now.item }));
+        for (const source of calledShotEffectSources({ part, critical, gunslinger: combatant, target, item: now.item })) {
+          if (!(await createCopiesOnEachSegment(target, source)).ok) throw new Error("the creature dropped the effect"); // #3479: every troop segment, none claimed when the own actor dropped it (immune)
+        }
         texts.push(`${now.item.name} (${part}): ${EFFECT_TEXT[part][0]} until the end of your next turn${critical ? `, and ${EFFECT_TEXT[part][1]} for 1 minute` : ""}`);
       } catch (err) {
         console.warn(`${MODULE_ID} | #2281: Called Shot's effect failed:`, err?.message ?? err);

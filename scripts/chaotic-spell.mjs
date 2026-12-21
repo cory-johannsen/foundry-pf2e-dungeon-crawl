@@ -9,6 +9,7 @@
  */
 import { CHAOTIC_FROM } from "./spellshape-pending.mjs";
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863: physical dice for a player-owned caster
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const warn = (what, err) => console.warn(`${MODULE_ID} | #2163: ${what}:`, err?.message ?? err);
@@ -217,8 +218,7 @@ export async function createChaoticSpeedEffect(combatant, target, plan) {
   const source = effect.toObject();
   const initiative = Number.isFinite(combatant?.initiative) ? combatant.initiative : null;
   source.system.start = { value: globalThis.game?.time?.worldTime ?? 0, initiative };
-  await target.actor.createEmbeddedDocuments("Item", [source]);
-  return true;
+  return (await createCopiesOnEachSegment(target, source)).ok; // #3479: every troop segment, false when the own actor dropped it (immune)
 }
 
 /** The default `core.applyPersistent`: the flat persistent roll through the system's own `applyDamage`, which creates the
