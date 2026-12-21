@@ -98,6 +98,36 @@ export async function renewEngorged(actor, { name, now = worldNow() } = {}) {
   }
 }
 
+const hasEngorgedRule = (rules) => rules.some((r) => isObj(r) && r.key === "Immunity" && r.mode === "remove" && Array.isArray(r.type) && r.type.includes("bleed"));
+
+/**
+ * #3237: adds the Immunity remove rule to every unexpired Blood Engorged effect that lacks it (one embedded-item update per effect, the existing
+ * rules kept), so a Strangleroot engorged before this change does not keep its bleed immunity for the rest of the hour. The rules are read from
+ * the effect's source (`_source.system.rules`: live `system.rules` holds RuleElement instances, not source objects). Active GM only; a failure is
+ * logged and skipped; resolves how many effects it updated. Idempotent.
+ */
+export async function sweepEngorgedRules(actors, { now = worldNow() } = {}) {
+  let updated = 0;
+  if (globalThis.game?.users?.activeGM?.isSelf !== true) return updated;
+  for (const actor of Array.from(actors ?? [])) {
+    if (!actor) continue;
+    for (const effect of engorgedEffects(actor)) {
+      try {
+        const at = effect.flags[MODULE_ID][ENGORGED_FLAG].expiresAtWorldTime;
+        if (!(typeof at === "number" && at > now)) continue;
+        const rules = effect._source?.system?.rules ?? effect.system?.rules;
+        const current = Array.isArray(rules) ? rules : [];
+        if (hasEngorgedRule(current)) continue;
+        await effect.update({ "system.rules": [...current.map((r) => (isObj(r) ? structuredClone(r) : r)), engorgedRule()] });
+        updated += 1;
+      } catch (err) {
+        console.warn(`${TAG} adding the bleed rule to ${actor?.name}'s Blood Engorged failed:`, err?.message ?? err);
+      }
+    }
+  }
+  return updated;
+}
+
 // --- the reviewed Blood Spray table -------------------------------------------------------------------------------------------------------
 
 const FORMULA_RE = /^\d+d\d+(\+\d+)?$/;

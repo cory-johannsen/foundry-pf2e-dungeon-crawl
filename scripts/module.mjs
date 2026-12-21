@@ -37,6 +37,7 @@ import { generateEncounter } from "./encounter-generator.mjs";
 import { registerModuleActorSweep } from "./module-actor-folder.mjs"; // #1650
 import { restoreStaleSuspensions } from "./form-state.mjs"; // #1556
 import { sweepStaleSuspended } from "./npc-suspended-effects.mjs"; // #1932
+import { sweepEngorgedRules } from "./blood-engorged.mjs"; // #3237
 import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
 import { registerTrackerContextMenu } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
@@ -916,6 +917,15 @@ Hooks.once("ready", async () => {
   await restoreStaleSuspensions(everyActor);
   await sweepStaleSuspended(everyActor); // #1932: effects Death Gasp suspended when the world was left mid-breath
 });
+// #3237: an engorged Strangleroot made before the bleed-immunity rule existed gains it (active GM only; the sweep checks).
+Hooks.once("ready", () => safeRegister("sweepEngorgedRules", async () => {
+  try {
+    const tokenActors = Array.from(game.scenes ?? []).flatMap((sc) => Array.from(sc.tokens ?? []).map((t) => t.actor)).filter((a) => a && !a.token?.actorLink);
+    await sweepEngorgedRules([...Array.from(game.actors ?? []), ...tokenActors]);
+  } catch (err) {
+    console.warn("pf2e-dungeon-crawl | #3237: the Blood Engorged rule sweep failed:", err?.message ?? err);
+  }
+}));
 Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).

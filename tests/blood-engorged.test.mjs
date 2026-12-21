@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { bloodEngorgedEffect, isEngorged, endEngorged, renewEngorged, ENGORGED_SECONDS } from "../scripts/blood-engorged.mjs";
+import { bloodEngorgedEffect, isEngorged, endEngorged, renewEngorged, sweepEngorgedRules, ENGORGED_SECONDS } from "../scripts/blood-engorged.mjs";
 import { applyDrainVariant } from "../scripts/npc-drain-variants-apply.mjs";
 import { validateGrabSaveTable } from "../scripts/npc-grab-save.mjs";
 import { actorOf, MODULE, pack } from "./helpers/drain-riders-world.mjs";
@@ -135,5 +135,82 @@ describe("the Strangleroot's Drain Blood engorges the user (apply level)", () =>
     const r = await applyDrainVariant({ combatant: mk("st"), item: { name: "Drain Blood" }, entry, target: v }, d);
     expect(v.actor.drained).toBe(1);
     expect(r.gmNote).toMatch(/engorged/);
+  });
+});
+
+describe("#3237 sweepEngorgedRules (ready-time: effects made before the rule existed)", () => {
+  // The effect as an older world stored it: the stamp and the (now unused) module bypass flag, no rules.
+  const legacy = (at = NOW + 3600, over = {}) => ({ name: "Blood Engorged", type: "effect", system: { rules: [{ key: "Other" }], duration: { value: 1, unit: "hours" } }, flags: { [MODULE]: { bloodEngorged: { expiresAtWorldTime: at }, iwrAdjustments: [{ kind: "immunityIgnore", types: ["bleed"] }] } }, ...over });
+  const gm = (is = true) => { globalThis.game = { users: { activeGM: { isSelf: is } }, time: { worldTime: NOW } }; };
+  const rulesOf = (a) => a.itemTypes.effect.map((e) => e.system.rules);
+  const calls = (a) => a.itemTypes.effect.reduce((n, e) => n + e.update.mock.calls.length, 0);
+  afterEach(() => { delete globalThis.game; });
+
+  it("adds the rule once to an unexpired effect (one update, existing rules kept) and a second sweep changes nothing", async () => {
+    gm();
+    const st = actorOf("st", { effects: [legacy()] });
+    expect(await sweepEngorgedRules([st], { now: NOW })).toBe(1);
+    expect(rulesOf(st)).toEqual([[{ key: "Other" }, RULE]]);
+    expect(calls(st)).toBe(1);
+    expect(st.itemTypes.effect).toHaveLength(1);
+    expect(await sweepEngorgedRules([st], { now: NOW })).toBe(0);
+    expect(rulesOf(st)).toEqual([[{ key: "Other" }, RULE]]);
+    expect(calls(st)).toBe(1);
+  });
+  it("leaves an effect that already carries the rule, an expired one (stamp <= now), and an actor with no engorged effect", async () => {
+    gm();
+    const fresh = actorOf("a", { effects: [bloodEngorgedEffect({ name: "S", now: NOW })] });
+    const expired = actorOf("b", { effects: [legacy(NOW)] });
+    const older = actorOf("c", { effects: [legacy(NOW - 5)] });
+    const none = actorOf("d", { effects: [{ name: "Other", type: "effect", system: { rules: [] }, flags: {} }] });
+    expect(await sweepEngorgedRules([fresh, expired, older, none, null], { now: NOW })).toBe(0);
+    expect(calls(fresh) + calls(expired) + calls(older) + calls(none)).toBe(0);
+    expect(rulesOf(expired)).toEqual([[{ key: "Other" }]]);
+  });
+  it("a failing update on one effect is logged and does not stop the next; the count is the successes", async () => {
+    gm();
+    const err = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bad = actorOf("bad", { effects: [legacy()] });
+    bad.itemTypes.effect[0].update = vi.fn(async () => { throw new Error("no"); });
+    const good = actorOf("good", { effects: [legacy()] });
+    expect(await sweepEngorgedRules([bad, good], { now: NOW })).toBe(1);
+    expect(rulesOf(good)).toEqual([[{ key: "Other" }, RULE]]);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+  it("live shape: reads the SOURCE rules (`_source.system.rules`), not the RuleElement instances on `system.rules`", async () => {
+    gm();
+    const st = actorOf("st", { effects: [legacy()] });
+    const fx = st.itemTypes.effect[0];
+    fx.system.rules = [{ key: "Other", constructorLike: true, extraDerived: 1 }]; // what live system.rules holds: instances
+    fx._source = { system: { rules: [{ key: "Other" }] } };
+    expect(await sweepEngorgedRules([st], { now: NOW })).toBe(1);
+    expect(fx.update).toHaveBeenCalledWith({ "system.rules": [{ key: "Other" }, RULE] });
+  });
+  it("does nothing on a client that is not the active GM", async () => {
+    gm(false);
+    const st = actorOf("st", { effects: [legacy()] });
+    expect(await sweepEngorgedRules([st], { now: NOW })).toBe(0);
+    expect(calls(st)).toBe(0);
+  });
+  it("defaults `now` to the world time and accepts no actors", async () => {
+    gm();
+    const st = actorOf("st", { effects: [legacy(NOW + 10)] });
+    expect(await sweepEngorgedRules([st])).toBe(1);
+    expect(await sweepEngorgedRules(undefined)).toBe(0);
+  });
+});
+
+describe("#3237 module.mjs registers the sweep at ready", () => {
+  const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+  it("imports it and runs it through safeRegister over game.actors and the unlinked token actors", () => {
+    expect(src).toMatch(/import \{ sweepEngorgedRules \} from "\.\/blood-engorged\.mjs";/);
+    const at = src.indexOf('safeRegister("sweepEngorgedRules"');
+    expect(at).toBeGreaterThan(0);
+    const block = src.slice(src.lastIndexOf('Hooks.once("ready"', at), at + 600);
+    expect(block).toMatch(/game\.actors/);
+    expect(block).toMatch(/\.tokens/);
+    expect(block).toMatch(/actorLink/);
+    expect(block).toMatch(/sweepEngorgedRules\(/);
   });
 });
