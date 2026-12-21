@@ -10782,7 +10782,7 @@ async function castMultiStrikeBundleAndApply(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false } = {}) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null, skipIWR = false, rollOptions = null } = {}) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -10799,6 +10799,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       token: target.token,
       outcome,
       ...(skipIWR ? { skipIWR: true } : {}), // #2981: the Pleroma's sphere damages "regardless of its normal immunities"
+      ...(rollOptions ? { rollOptions } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies
     }));
     await applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);

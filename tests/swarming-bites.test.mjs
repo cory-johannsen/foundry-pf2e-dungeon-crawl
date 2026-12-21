@@ -12,6 +12,9 @@ import { swarmItem } from "./helpers/swarm-pack.mjs";
 // deps bag, so these tests stand in for it (DEPS STUBS, disclosed): `opponents` is a disposition filter, `rollSave` answers a scripted degree per
 // creature, `applyBasicSaveDamage` scales a fake HP pool like the module's own (half on a success, double on a critical failure, none on a
 // critical success) so the executor's HP measurement is real, and the afflictions deps carry the real table with a scripted Fortitude degree.
+// #3248: the damage call passes the roll option `area-damage` (pf2e tests a weakness of type `area-damage` against that literal option;
+// from pf2e source, not live: applyDamage's `rollOptions` is spread into a Set, so an Array works). The fake below applies a live-shaped
+// weakness ({ type, value } objects in system.attributes.weaknesses) only when that option is passed, as pf2e's applyIWR does.
 // The REAL pipeline (computeNpcSelfEntries / executeNpcSelfCandidate, the real afflictions and Blood Drain) is tests/swarming-bites-wiring.test.mjs.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLE = validateSwarmingBitesTable(load("data/npc-swarming-bites.json")).entries;
@@ -65,12 +68,14 @@ function makeDeps(w, { saveAs = {}, exposures = null, bloodDrain = null } = {}) 
   const deps = {
     opponents: (combat, c) => combat.combatants.filter((o) => o.id !== c.id && o.token && o.token.disposition !== c.token.disposition),
     rollSave: vi.fn(async (_c, victim, _item, descriptor) => { calls.saves.push({ id: victim.id, descriptor }); return saveAs[victim.id] ?? "failure"; }),
-    applyBasicSaveDamage: vi.fn(async (roll, outcome, victim) => {
+    applyBasicSaveDamage: vi.fn(async (roll, outcome, victim, _attacker, options = {}) => {
       calls.applied.push({ id: victim.id, outcome });
       if (outcome === "criticalSuccess") return;
       const mult = { success: 0.5, failure: 1, criticalFailure: 2 }[outcome];
       const hp = victim.actor.system.attributes.hp;
-      hp.value = Math.max(0, hp.value - Math.floor(roll.total * mult));
+      const opts = new Set(options?.rollOptions ?? []);
+      const weak = (victim.actor.system.attributes.weaknesses ?? []).filter((w) => opts.has(w.type)).reduce((n, w) => n + w.value, 0);
+      hp.value = Math.max(0, hp.value - Math.floor(roll.total * mult) - weak);
       if (hp.value === 0) victim.isDefeated = true;
     }),
     afflictions: async () => ({
@@ -162,6 +167,21 @@ describe("executeSwarmingBites", () => {
     expect(result).toMatchObject({ performed: true, attacks: 0 });
     expect(w.item.toMessage).toHaveBeenCalledTimes(1);
     expect(w.who("out").actor.system.attributes.hp.value).toBe(100);
+  });
+  it("#3248: the damage call carries the area-damage roll option and the save descriptor keeps area-effect", async () => {
+    const w = world({ creatures: [{ id: "a", gx: 0, gy: 0 }] });
+    const { calls, deps } = await run(w, { saveAs: { a: "failure" } });
+    expect(deps.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+    expect(deps.applyBasicSaveDamage.mock.calls[0][4]).toEqual({ rollOptions: ["area-damage"] });
+    expect(calls.saves[0].descriptor.rollOptions).toEqual(["area-effect"]);
+  });
+  it("#3248: a creature with an area-damage weakness (live shape, Mandragora Swarm 15) takes it extra; one without takes the same as before", async () => {
+    const w = world({ creatures: [{ id: "plain", gx: 0, gy: 0 }, { id: "swarm2", gx: 1, gy: 0, type: "npc" }, { id: "fire", gx: 0, gy: 1 }] });
+    w.who("swarm2").actor.system.attributes.weaknesses = [{ type: "area-damage", value: 15 }];
+    w.who("fire").actor.system.attributes.weaknesses = [{ type: "fire", value: 15 }];
+    await run(w, { saveAs: { plain: "failure", swarm2: "failure", fire: "failure" } });
+    const hp = (id) => w.who(id).actor.system.attributes.hp.value;
+    expect([hp("plain"), hp("swarm2"), hp("fire")]).toEqual([60, 45, 60]);
   });
   it("each save degree: critical success none, success half, failure full, critical failure double", async () => {
     const w = world({ creatures: [{ id: "cs", gx: 0, gy: 0 }, { id: "s", gx: 1, gy: 0 }, { id: "f", gx: 0, gy: 1 }, { id: "cf", gx: 1, gy: 1 }] });

@@ -236,7 +236,7 @@ describe("the source wiring (#2981)", () => {
   });
   it("applyBasicSaveDamage hands skipIWR to the system's applyDamage only when asked", () => {
     const src = text("dungeon-combat.mjs");
-    expect(src).toMatch(/\{ bypass = null, skipIWR = false \} = \{\}\) \{/);
+    expect(src).toMatch(/\{ bypass = null, skipIWR = false, rollOptions = null \} = \{\}\) \{/); // #3248 added rollOptions
     expect(src).toMatch(/\.\.\.\(skipIWR \? \{ skipIWR: true \} : \{\}\)/);
   });
 });

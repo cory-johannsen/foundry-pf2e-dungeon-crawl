@@ -279,7 +279,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
         continue;
       }
       const before = hitPointsOf(victim.actor);
-      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant);
+      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant, { rollOptions: ["area-damage"] }); // #3248: it is area damage (pf2e tests a weakness against the option)
       const after = hitPointsOf(victim.actor);
       const lost = before !== null && after !== null ? before - after : 0;
       const damaged = outcome !== "criticalSuccess" && lost > 0;
