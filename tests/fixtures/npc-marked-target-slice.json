@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Hunt Prey, Hunt Will, Lawbringer, Challenge Foe, Engaging Duel, Sight Prey, Hunter's Onslaught, Denounce, Guiding Words, Davai!, Magnificent…!, Pinpoint Weakness and Evoke Fault on npc actors across all packs (#1760); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Hunt Prey, Hunt Will, Lawbringer, Challenge Foe, Engaging Duel, Sight Prey, Hunter's Onslaught, Denounce, Guiding Words, Davai!, Magnificent…!, Pinpoint Weakness, Evoke Fault, Stalk Prey and Mark for Death on npc actors across all packs (#1760); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
  "entries": [
   {
    "pack": "pathfinder-monster-core-2",
@@ -485,6 +485,192 @@
       "value": "<p>The globetrotting scholar enthusiastically describes certain features of whatever dread horror they are currently facing, pointing out the weaknesses of a creature within 30 feet. The globetrotting scholar and all allies that can hear or see them gain a +1 status bonus to attack and damage rolls against that creature until the beginning of the globetrotting scholar's next turn. The scholar deals an extra 3d6 precision damage with their weapon and unarmed Strikes that hit that creature during the same duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Magnificent…!]</p>"
      },
      "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-3-destroyers-doom",
+   "name": "Mark for Death",
+   "descriptionHash": "10dd8f5e22cf19",
+   "actors": [
+    "Paskis Nine-Knives"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Paskis can observe the creature she intends to mark</p><hr /><p><strong>Effect</strong> Paskis designates a single creature as her mark. This lasts until the mark dies or she uses Mark for Death again. She gains a +2 circumstance bonus to Perception checks to [[/act seek options=target:mark:mark-for-death]] the mark and on Deception checks to [[/act feint]] against the mark. In addition, her sneak attacks against her mark deal an additional 2 precision damage.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:seek",
+        "self:effect:mark-for-death",
+        "target:mark:mark-for-death"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:feint",
+        "target:mark:mark-for-death"
+       ],
+       "selector": "deception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "damageCategory": "precision",
+       "key": "FlatModifier",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "target:condition:off-guard"
+       ],
+       "selector": "strike-damage",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Mark for Death",
+   "descriptionHash": "0a9500dfaa3367",
+   "actors": [
+    "Gray Gardener Assassin",
+    "Zintaya Calbieste"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p>The Gray Gardener assassin designates a single creature they can see and hear as their mark. This effect lasts until the mark dies or the assassin uses Mark for Death again. The assassin gains a +2 circumstance bonus to Perception checks to [[/act seek options=target:mark:mark-for-death]] the mark and on Deception checks to [[/act feint]] against the mark. The assassin's melee and ranged Strikes gain the deadly d8 weapon traits when attacking the mark.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:seek",
+        "self:effect:mark-for-death",
+        "target:mark:mark-for-death"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:feint",
+        "target:mark:mark-for-death"
+       ],
+       "selector": "deception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "itemType": "melee",
+       "key": "ItemAlteration",
+       "mode": "add",
+       "predicate": [
+        "target:mark:mark-for-death"
+       ],
+       "property": "traits",
+       "value": "deadly-d8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-hands-of-the-devil",
+   "name": "Mark for Death",
+   "descriptionHash": "1b5d7fda322966",
+   "actors": [
+    "Siora Fallowglade"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Siora can see the target she intends to mark</p>\n<hr />\n<p><strong>Effect</strong> Siora designates a single target as her mark. She gains a +2 circumstance bonus to Perception checks to [[/act seek options=target:mark:mark-for-death]] her target, and her spectral hand Strikes against her target gain the deadly d8 weapon trait.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:seek",
+        "self:effect:mark-for-death",
+        "target:mark:mark-for-death"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "itemType": "melee",
+       "key": "ItemAlteration",
+       "mode": "add",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "item:slug:shadow-hand"
+       ],
+       "property": "traits",
+       "value": "deadly-d8"
+      }
+     ]
     }
    }
   }
@@ -3785,6 +3971,123 @@
      "rules": []
     }
    }
+  },
+  {
+   "pack": "book-3-heavy-is-the-crown",
+   "name": "Mark for Death",
+   "descriptionHash": "14adedf46ae20b",
+   "actors": [
+    "Hryngar Skull Collector"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals 1d12 additional precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
+     },
+     "rules": [
+      {
+       "disabledIf": [
+        {
+         "not": "self:effect:mark-for-death"
+        }
+       ],
+       "disabledValue": false,
+       "key": "RollOption",
+       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d12",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Mark for Death",
+   "descriptionHash": "01438e1e4f3b91",
+   "actors": [
+    "Executioner"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals an extra 1d12 precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
+     },
+     "rules": [
+      {
+       "disabledIf": [
+        {
+         "not": "self:effect:mark-for-death"
+        }
+       ],
+       "disabledValue": false,
+       "key": "RollOption",
+       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d12",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
   }
  ],
  "effects": {
@@ -4343,6 +4646,22 @@
      "value": 2
     }
    ]
+  },
+  "fmV1sTpTeceqsX7j": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Mark for Death",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "mark-for-death"
+    }
+   ]
   }
  },
  "effectsByName": {
@@ -4362,6 +4681,7 @@
   "bestiary-effects|Effect: Sight Prey (Speed Penalty)": "WK55ybwI2Tn5OW5x",
   "bestiary-effects|Effect: Sight Prey": "tuFMtIJXeI4yAXeD",
   "bestiary-effects|JYvPbu3G6OQHAKOq": "JYvPbu3G6OQHAKOq",
-  "bestiary-effects|Effect: Stalk Prey": "JYvPbu3G6OQHAKOq"
+  "bestiary-effects|Effect: Stalk Prey": "JYvPbu3G6OQHAKOq",
+  "bestiary-effects|Effect: Mark for Death": "fmV1sTpTeceqsX7j"
  }
 }

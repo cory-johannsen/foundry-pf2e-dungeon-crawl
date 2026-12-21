@@ -30,14 +30,14 @@ const marks = (rules) => rules.filter((r) => r?.key === "TokenMark");
 afterEach(() => setMarkedTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 11 built texts and the 48 left-out texts, each hashing to its recorded hash", () => {
-    expect(slice.entries).toHaveLength(11);
-    expect(slice.leftOut).toHaveLength(50);
+  it("holds the 14 built texts and the 52 left-out texts, each hashing to its recorded hash", () => {
+    expect(slice.entries).toHaveLength(14);
+    expect(slice.leftOut).toHaveLength(52);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Challenge Foe": 3, "Davai!": 2, Denounce: 1, "Guiding Words": 4, "Hunt Prey": 2, "Magnificent…!": 1 });
+    expect(counts).toEqual({ "Challenge Foe": 3, "Davai!": 2, Denounce: 1, "Guiding Words": 4, "Hunt Prey": 2, "Magnificent…!": 1, "Mark for Death": 4 });
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
-    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(61);
+    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(66);
   });
   it("every real name and effect link resolves: each name-form link in a text is an effect of the slice", () => {
     for (const f of [...slice.entries, ...slice.leftOut]) {
@@ -99,6 +99,10 @@ describe("each entry states the constraint, effects and audience its own text na
     "066e75ac5827c5": { name: "Guiding Words", slug: "guiding-words", mark: "guiding-words", target: { requires: "any", rangeFeet: 30 }, effect: [G, "uqjx1bwYduHwwC7d"], ally: { uuid: [G, "uqjx1bwYduHwwC7d"], audience: "hearOrSee", understand: false } },
     "1e88226f5a4899": { name: "Davai!", slug: "davai", mark: "guiding-words", target: { requires: "see" }, effect: [G, "uqjx1bwYduHwwC7d"], selfGains: false, ally: { uuid: [G, "uqjx1bwYduHwwC7d"], audience: "hearOrSee", understand: false } },
     "1dd240d4260a09": { name: "Magnificent…!", slug: "magnificent", mark: "magnificent", target: { requires: "any", rangeFeet: 30 }, effect: [G, "OBzvZ9LoZLiPyHEW"], ally: { uuid: [G, "OBzvZ9LoZLiPyHEW"], audience: "hearOrSee", understand: true } },
+    // #3233: Mark for Death (Paskis' text says "observe", read as the stricter see; Gray Gardener and Zintaya share one text)
+    "10dd8f5e22cf19": { name: "Mark for Death", slug: "mark-for-death", mark: "mark-for-death", target: { requires: "see" }, effect: [G, "fmV1sTpTeceqsX7j"], cost: 3 },
+    "0a9500dfaa3367": { name: "Mark for Death", slug: "mark-for-death", mark: "mark-for-death", target: { requires: "seeAndHear" }, effect: [G, "fmV1sTpTeceqsX7j"], cost: 3 },
+    "1b5d7fda322966": { name: "Mark for Death", slug: "mark-for-death", mark: "mark-for-death", target: { requires: "see" }, effect: [G, "fmV1sTpTeceqsX7j"], cost: 2 },
   };
   it("covers exactly the built texts", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -115,7 +119,7 @@ describe("each entry states the constraint, effects and audience its own text na
       expect(e.allyEffect, hash).toEqual(w.ally ? { ...w.ally, uuid: uuidOf(...w.ally.uuid) } : undefined);
       expect(e.riders, hash).toEqual(w.riders);
       expect(e.selfGains, hash).toBe(w.selfGains);
-      expect(e.cost, hash).toBe(1);
+      expect(e.cost, hash).toBe(w.cost ?? 1);
     }
   });
   it("the effect each text links (by name, in the pack it names) is the effect the entry stores by id", () => {
@@ -137,7 +141,10 @@ describe("each entry states the constraint, effects and audience its own text na
       const feet = /within (\d+) feet/.exec(t);
       expect(e.target.rangeFeet, e.key).toBe(feet ? Number(feet[1]) : undefined);
       const sees = /\b(?:they|he|she|it) can see\b|\bcan see\b(?! and hear)|able to see or hear/.test(t);
-      expect(e.target.requires === "see" || e.target.requires === "seeOrHear", e.key).toBe(sees);
+      // #3233: Paskis' text says "can observe", a verb the pack never defines; the stricter `see` is the reviewer's flagged call
+      const observes = /\bcan observe\b/.test(t);
+      expect(["see", "seeOrHear", "seeAndHear"].includes(e.target.requires), e.key).toBe(sees || observes);
+      expect(e.target.requires === "seeAndHear", e.key).toBe(/\bcan see and hear\b/.test(t));
     }
   });
   it("the ally audience follows the text: 'can hear or see' is hearOrSee, 'can hear the guiding words' is hear, and Denounce (auditory, no stated audience) needs hearing", () => {
@@ -283,7 +290,7 @@ describe("the linked effects and the items' own rules carry every benefit the te
 });
 
 describe("the left-out texts", () => {
-  const names = ["Hunt Prey", "Hunt Will", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault", "Stalk Prey"];
+  const names = ["Hunt Prey", "Hunt Will", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault", "Stalk Prey", "Mark for Death"];
   const leftOf = (name) => slice.leftOut.filter((f) => f.name === name);
   const effectNamed = (key) => slice.effects[slice.effectsByName[key]];
   it("are listed once per name with the real text and row counts and a reason naming the missing part", () => {
@@ -294,7 +301,7 @@ describe("the left-out texts", () => {
       expect(l.rows, l.name).toBe(leftOf(l.name).reduce((n, f) => n + f.actors.length, 0));
     }
     expect(Object.fromEntries(LEFT_OUT.map((l) => [l.name, [l.texts, l.rows]]))).toEqual({
-      "Hunt Prey": [40, 45], "Hunt Will": [1, 1], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1], "Stalk Prey": [2, 2],
+      "Hunt Prey": [40, 45], "Hunt Will": [1, 1], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1], "Stalk Prey": [2, 2], "Mark for Death": [2, 2],
     });
   });
   it("never have an entry, by name and hash or by hash alone", () => {
