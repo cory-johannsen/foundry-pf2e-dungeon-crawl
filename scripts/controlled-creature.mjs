@@ -207,16 +207,28 @@ export async function announceControlledTurn(combat, combatant, deps = {}) {
   }
 }
 
+/** #3291: the candidate `type`s that move the creature (agent-candidates.mjs: a Stride, the take-off Stride, and an NPC movement ability). */
+export const THRALL_MOVEMENT_TYPES = new Set(["stride", "npcMove"]);
+/** #3291: the candidate `type`s that place an area on the board (a spell burst, a tiered area, an auto-hit area, a breath weapon). */
+export const THRALL_AREA_TYPES = new Set(["castArea", "castAreaTier", "castAutoHitAreaTier", "breathWeapon"]);
+
+/** A candidate that deals damage (area spells carry `damageTypes`, a breath weapon its `damageFormula`/`damage`); a buff does not. */
+const dealsDamage = (c) => (Array.isArray(c?.damageTypes) && c.damageTypes.length > 0) || !!c?.damageFormula || !!c?.damage;
+
 /**
- * "A spectral thrall does not obey obviously self-destructive orders": a thrall's candidate list loses a Stride whose destination is
- * hazard terrain and any candidate aimed at the thrall itself. `deps.destinationOf(candidate) -> cell | null` and
- * `deps.isHazardCell(cell)`. The list itself comes back for a creature that is not a thrall; a dep that throws keeps the candidate.
+ * "A spectral thrall does not obey obviously self-destructive orders": a thrall's candidate list loses (a) any movement candidate
+ * (`THRALL_MOVEMENT_TYPES`) whose destination is hazard terrain, (b) a damaging area candidate (`THRALL_AREA_TYPES`) whose area covers
+ * the thrall's own cell, and (c) any candidate aimed at the thrall itself. "Obviously" stays these clear cases (#2965, #3291): Seek, a
+ * buff area, a strike and every area that misses the thrall are kept. `deps.destinationOf(candidate) -> cell | null`,
+ * `deps.isHazardCell(cell)`, `deps.thrallCell(thrall) -> cell`, `deps.areaCoversCell(candidate, cell) -> boolean`. The list itself comes
+ * back for a creature that is not a thrall; a dep that throws keeps the candidate. When the check dropped something and only End Turn
+ * is left, the result is `[]`: the thrall does not act (the caller ends the turn with a refusal card, never a fallback action).
  */
 export function thrallCandidateFilter(combat, thrall, candidates, deps = {}) {
   if (!Array.isArray(candidates) || !controllerOf(combat, thrall)) return candidates;
   const aimsAtSelf = (c) => c?.targetId === thrall.id || (Array.isArray(c?.targetIds) && c.targetIds.includes(thrall.id));
   const intoHazard = (c) => {
-    if (c?.type !== "stride") return false;
+    if (!THRALL_MOVEMENT_TYPES.has(c?.type)) return false;
     try {
       const cell = deps.destinationOf?.(c);
       return !!cell && deps.isHazardCell?.(cell) === true;
@@ -224,7 +236,43 @@ export function thrallCandidateFilter(combat, thrall, candidates, deps = {}) {
       return false;
     }
   };
-  return candidates.filter((c) => !aimsAtSelf(c) && !intoHazard(c));
+  const areaOnSelf = (c) => {
+    if (!THRALL_AREA_TYPES.has(c?.type) || !dealsDamage(c) || typeof deps.areaCoversCell !== "function") return false;
+    try {
+      return deps.areaCoversCell(c, deps.thrallCell?.(thrall) ?? null) === true;
+    } catch {
+      return false;
+    }
+  };
+  const kept = candidates.filter((c) => !aimsAtSelf(c) && !intoHazard(c) && !areaOnSelf(c));
+  if (kept.length === candidates.length) return candidates;
+  return kept.every((c) => c?.type === "endTurn") ? [] : kept;
+}
+
+const refused = new Set();
+
+/**
+ * #3291: a thrall whose every offer was refused (`thrallCandidateFilter` gave `[]`) does not act: one card per turn names the refusal and
+ * the turn ends (`deps.post(html)`, `deps.endTurn(combat, thrall)`), never a fallback to another action. Returns true when `thrall` is a
+ * thrall (the turn was ended), false for a creature that is not controlled. A failing card never keeps the turn from ending.
+ */
+export async function refuseThrallTurn(combat, thrall, deps = {}) {
+  if (!controllerOf(combat, thrall)) return false;
+  const key = `${combat?.id}:${combat?.round}:${combat?.turn}:${thrall.id}`;
+  if (!refused.has(key)) {
+    refused.add(key);
+    try {
+      await deps.post?.(`<p><strong>${escapeHtml(thrall.name)}</strong> refuses an obviously self-destructive order and does not act.</p>`);
+    } catch (err) {
+      console.warn(`${TAG} the refusal card failed:`, err?.message ?? err);
+    }
+  }
+  try {
+    await deps.endTurn?.(combat, thrall);
+  } catch (err) {
+    console.error(`${TAG} ending the refused turn failed:`, err?.message ?? err);
+  }
+  return true;
 }
 
 // --- the Spectral Corruption outcome -------------------------------------------
