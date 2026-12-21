@@ -7,6 +7,12 @@
 
 const asArray = (c) => (Array.isArray(c) ? c : c && typeof c[Symbol.iterator] === "function" ? Array.from(c) : []);
 
+/** `find` on an Array, a Foundry Collection or a bare `{ find }` mock; falls back to iteration. */
+function findIn(c, pred) {
+  if (c && typeof c.find === "function") return c.find(pred) ?? null;
+  return asArray(c).find(pred) ?? null;
+}
+
 function troopOf(token) {
   try {
     const t = token?.flags?.pf2e?.troop ?? (token?.flags ? undefined : token?.getFlag?.("pf2e", "troop"));
@@ -58,23 +64,35 @@ export function mergeFlags(...parts) {
   return out;
 }
 
+/** `combatantForToken` from a bare token id: resolves the token on the combat's scene (so a non-anchor segment id reaches the troop's combatant), falling back to a plain `tokenId` match. */
+export function combatantForTokenId(combat, tokenId) {
+  try {
+    if (!tokenId) return null;
+    const tokens = combat?.scene?.tokens;
+    const token = tokens?.get?.(tokenId) ?? asArray(tokens).find((t) => t?.id === tokenId) ?? { id: tokenId, parent: combat?.scene };
+    return combatantForToken(combat, token);
+  } catch {
+    return null;
+  }
+}
+
 /** The combatant for a token: by `tokenId`, else (troop token) by the combatant's troop flag string and scene. */
 export function combatantForToken(combat, token) {
   try {
     if (!token) return null;
-    const list = asArray(combat?.combatants);
-    const own = list.find((c) => c?.tokenId === token.id);
+    const list = combat?.combatants;
+    const own = findIn(list, (c) => c?.tokenId === token.id || c?.token?.id === token.id);
     if (own) return own;
     const id = troopIdOf(token);
     if (!id) return null;
     const sceneId = token.parent?.id ?? token.scene?.id ?? null;
     return (
-      list.find((c) => {
+      findIn(list, (c) => {
         const flag = c?.flags?.pf2e?.troop ?? c?.getFlag?.("pf2e", "troop");
         if (flag !== id) return false;
         const cs = c.sceneId ?? c.scene?.id ?? null;
         return !(cs && sceneId && cs !== sceneId);
-      }) ?? null
+      })
     );
   } catch {
     return null;

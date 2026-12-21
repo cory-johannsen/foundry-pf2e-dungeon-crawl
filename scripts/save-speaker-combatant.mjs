@@ -9,11 +9,12 @@
  * cannot be told apart, so nothing is guessed).
  * #3186: `findSceneTokenForSpeaker` is the same rule over a scene's tokens, for hazard reactions that fire outside combat.
  */
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 /** The `{ combat, combatant }` whose token id is `tokenId` among `combats`, or null. */
 function findInCombatsByToken(tokenId, combats) {
   for (const combat of combats) {
-    const combatant = Array.from(combat?.combatants ?? []).find((c) => c.tokenId === tokenId);
+    const combatant = combatantForTokenId(combat, tokenId); // #3495
     if (combatant) return { combat, combatant };
   }
   return null;

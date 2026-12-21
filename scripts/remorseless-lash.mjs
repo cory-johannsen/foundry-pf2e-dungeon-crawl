@@ -10,6 +10,7 @@
  */
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const REMORSELESS_LASH = Object.freeze({ slug: "remorseless-lash", descriptionHash: "1173ef5380b0e6" });
@@ -80,7 +81,7 @@ export async function handleStrikeForRemorselessLash(message, deps) {
       return;
     }
     const targetTokenId = deps.tokenIdOf(context.target?.token ?? "");
-    const target = targetTokenId ? Array.from(combat.combatants ?? []).find((c) => c.tokenId === targetTokenId) : null;
+    const target = targetTokenId ? Array.from(combat.combatants ?? []).find((c) => c === combatantForTokenId(combat, targetTokenId)) : null; // #3495
     if (!target?.actor) return;
     const hostile = deps.areHostile(combat, lash, target);
     const targetFrightened = !!target.actor.getCondition?.("frightened");

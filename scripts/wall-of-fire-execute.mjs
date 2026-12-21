@@ -18,6 +18,7 @@ import { MODULE_ID, SPELL_REGION_FLAG, SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS
 import { hasSpellUsesRemaining, hasSpellSlotRemaining } from "./agent-candidates.mjs";
 import { bestWallLine, wallEntryFor, wallDamageFormula, inWall, crossesWall } from "./wall-of-fire.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 export const WALL_FLAG = "wallOfFire";
 const DIRECTION_NAMES = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
@@ -254,7 +255,7 @@ export async function runWallTurnStart(combat, combatant, core) {
 export async function runWallCrossing(combat, tokenDoc, pre, core, options = {}) {
   try {
     if (!combat || !tokenDoc || !pre || options?.teleport || !core.isActiveGm() || !core.isModuleCombat(combat)) return;
-    const target = listOf(combat.combatants).find((c) => c.token?.id === tokenDoc.id || c.tokenId === tokenDoc.id);
+    const target = combatantForToken(combat, tokenDoc); // #3495
     if (!target || target.isDefeated) return;
     const gridSize = combat.scene?.grid?.size ?? 100;
     const size = { width: tokenDoc.width, height: tokenDoc.height };

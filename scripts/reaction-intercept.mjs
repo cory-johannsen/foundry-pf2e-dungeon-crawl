@@ -100,6 +100,7 @@ import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, re
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -248,7 +249,7 @@ export function interceptChatMessage(message, data) {
     const found = speakerCombatant(message, "attackCard");
     if (!found) return;
     const { combat, combatant: attacker } = found;
-    const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
+    const target = combatantForTokenId(combat, targetTokenId); // #3495
     if (attacker.isDefeated || !target || target.id === attacker.id) return;
     // Only a human-driven attacker: AI Strikes resolve their own reactions inline.
     if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
@@ -393,7 +394,7 @@ export function interceptSpellMessage(message) {
     const dc = Number(spell?.spellcasting?.statistic?.dc?.value);
     if (!spell || !Number.isFinite(dc)) return;
     const targetTokenIds = Array.from(game.user?.targets ?? []).map((t) => t?.document?.id ?? t?.id);
-    const targets = members.filter((c) => c.id !== caster.id && targetTokenIds.includes(c.tokenId));
+    const targets = members.filter((c) => c.id !== caster.id && targetTokenIds.some((id) => combatantForTokenId(combat, id) === c)); // #3495
     const tradition = message.flags.pf2e.casting?.tradition ?? spell.spellcasting?.tradition ?? null;
     const requiresSave = !!spell.system?.defense?.save;
     const options = collectPlayerSpellReactionOptions(combat, caster, targets, spell, dc, { tradition, requiresSave }).filter(
@@ -644,10 +645,11 @@ const damageTypesOf = (damage) => {
  * The token id wins; the actor id is the fallback. */
 function moduleCombatFor(actor, args) {
   const tokenId = args?.token?.id ?? args?.token?.document?.id ?? null;
-  const isTarget = (x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor?.id);
-  const combat = (game.combats?.contents ?? []).find((c) => isModuleCombat(c) && Array.from(c.combatants ?? []).some(isTarget));
+  const isTarget = (x) => x.actor?.id === actor?.id;
+  const targetIn = (c) => (tokenId ? combatantForTokenId(c, tokenId) : Array.from(c.combatants ?? []).find(isTarget)); // #3495: any troop segment
+  const combat = (game.combats?.contents ?? []).find((c) => isModuleCombat(c) && targetIn(c));
   if (!combat) return null;
-  const target = Array.from(combat.combatants).find(isTarget);
+  const target = targetIn(combat);
   return target ? { combat, target } : null;
 }
 

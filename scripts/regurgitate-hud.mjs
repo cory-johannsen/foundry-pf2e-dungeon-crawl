@@ -11,6 +11,7 @@
 import { getAgentTurnState, setAgentTurnState } from "./combat-leaves-2.mjs";
 import { isModuleCombat } from "./combat-leaves.mjs";
 import { canHold, readStolenRecord, releaseSelected } from "./stolen-items.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const REGURGITATE_ACTION = "pf2edc-regurgitate";
@@ -72,7 +73,7 @@ async function promptRegurgitate(rows) {
 function combatOf(token) {
   for (const combat of Array.from(game.combats?.contents ?? [])) {
     if (!isModuleCombat(combat)) continue;
-    const combatant = Array.from(combat.combatants ?? []).find((c) => c.tokenId === token?.id);
+    const combatant = combatantForToken(combat, token); // #3495
     if (combatant) return { combat, combatant };
   }
   return null;
