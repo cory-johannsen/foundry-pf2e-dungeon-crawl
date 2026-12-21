@@ -56,6 +56,7 @@ const noExtra = (o, keys, where, problems) => {
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const worldNow = (core) => (typeof core.worldTime === "function" ? core.worldTime() : (globalThis.game?.time?.worldTime ?? 0));
+const TAG = `${MODULE_ID} | #3295:`;
 const flagOf = (actor, key) => actor?.getFlag?.(MODULE_ID, key) ?? actor?.flags?.[MODULE_ID]?.[key];
 
 const ENTRY_KEYS = ["key", "name", "descriptionHash", "kind", "cost", "listenerBonusToggle", "followUp", "rangeFeet", "save", "immuneSeconds", "recordSeconds", "nameDcBonus", "gmNotes", "reviewer", "fixture"];
@@ -154,6 +155,63 @@ function willDcOf(actor) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The stored record when it is a well-formed object, else null. Read through `getFlag` only: an `unsetFlag` shows in an update diff as a truthy
+ * ForcedDeletion operator object (v14), never as the record, and a read of the live document is `undefined` once unset. */
+export function soundMimicryRecord(combat) {
+  const record = combat?.getFlag?.(MODULE_ID, SOUND_MIMICRY_FLAG);
+  return isObj(record) ? record : null;
+}
+
+/** #3295: the record is spent: deleted with `unsetFlag` (never a `null` written back). True when a record was removed, false when there was none or the
+ * write failed (logged). Never throws. `reason` is for the log. */
+export async function spendSoundMimicry(combat, reason) {
+  try {
+    if (!soundMimicryRecord(combat)) return false;
+    await combat.unsetFlag(MODULE_ID, SOUND_MIMICRY_FLAG);
+    return true;
+  } catch (err) {
+    console.error(`${TAG} spending the Sound Mimicry record (${reason}) failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Trigger 2: `combatantId` just took an action (the creature-event funnel's append). Anything but Luring Cry (which spends the record itself on resolution) or the
+ * Sound Mimicry that wrote it spends the caster's record. */
+export async function onCasterAction(combat, combatantId, event) {
+  if (!event || soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  if (event.name === FOLLOW_UP || event.name === SM_NAME) return false;
+  return spendSoundMimicry(combat, "the caster acted again");
+}
+
+/** Trigger 3: the end of `combatantId`'s turn. */
+export async function onCasterTurnEnd(combat, combatantId) {
+  if (soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  return spendSoundMimicry(combat, "the caster's turn ended");
+}
+
+/** Trigger 4: `combatantId` was defeated or left the combat. */
+export async function onCasterGone(combat, combatantId) {
+  if (soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  return spendSoundMimicry(combat, "the caster is gone");
+}
+
+/** The hooks for triggers 3 and 4 (module.mjs registers them; active GM only so two GM clients spend it once). `deps.isGm()`. */
+export function registerSoundMimicryHooks(Hooks, { isGm }) {
+  const combatOf = (c, enc) => enc ?? c?.parent ?? c?.combat ?? null;
+  const run = (label, fn) => async (...args) => {
+    try {
+      if (isGm()) await fn(...args);
+    } catch (err) {
+      console.error(`${TAG} ${label} hook failed:`, err?.message ?? err);
+    }
+  };
+  Hooks.on("pf2e.endTurn", run("endTurn", (c, enc) => onCasterTurnEnd(combatOf(c, enc), c?.id)));
+  Hooks.on("updateCombatant", run("updateCombatant", async (c, changes) => {
+    if (changes?.defeated === true) await onCasterGone(combatOf(c), c?.id);
+  }));
+  Hooks.on("deleteCombatant", run("deleteCombatant", (c) => onCasterGone(combatOf(c), c?.id)));
+}
+
 const gridOf = (combat) => [combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5];
 
 /** The creatures that hear `combatant`: foes with a token within `rangeFeet`, not defeated, not deafened, whose Will DC is readable. */
@@ -213,7 +271,10 @@ export async function executeSoundMimicry(combat, combatant, item, candidate, co
       const dc = willDcOf(c.actor);
       return { c, dc, deceived: core.degreeVsDc(total, dc, rolled.natural) >= 2 };
     });
-    await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, { casterId: combatant.id, round: combat.round ?? 0, deceivedIds: results.filter((r) => r.deceived).map((r) => r.c.id) });
+    const deceivedIds = results.filter((r) => r.deceived).map((r) => r.c.id);
+    // #3295: nobody deceived writes no record (and a new Sound Mimicry replaces any earlier one: spent, not left to a stale caster)
+    if (deceivedIds.length) await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, { casterId: combatant.id, round: combat.round ?? 0, deceivedIds });
+    else await spendSoundMimicry(combat, "a new Sound Mimicry deceived nobody");
     try {
       await item.toMessage?.();
     } catch (err) {
@@ -282,7 +343,7 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
     } catch (err) {
       console.error(`${MODULE_ID} | #2765: posting ${item.name} failed:`, err?.message ?? err);
     }
-    await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, null); // the record is spent: a Luring Cry needs a new Sound Mimicry
+    await spendSoundMimicry(combat, "Luring Cry resolved"); // #3295: the record is spent (deleted, not nulled): a Luring Cry needs a new Sound Mimicry
     const named = flagOf(combatant.actor, NAMES_FLAG) === true;
     const dc = entry.save.dc + (named ? entry.nameDcBonus : 0);
     const now = worldNow(core);

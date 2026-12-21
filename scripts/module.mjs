@@ -296,6 +296,7 @@ import { registerTechnologyControlHooks } from "./technology-control-combat.mjs"
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { bindInteractCard } from "./ended-by-gm-card.mjs"; // #2382
+import { registerSoundMimicryHooks } from "./sound-mimicry.mjs"; // #3295
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
@@ -1403,6 +1404,7 @@ Hooks.once("ready", async () => {
   }));
 });
 safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
+safeRegister("registerSoundMimicryHooks", () => registerSoundMimicryHooks(Hooks, { isGm: isActiveGmClient })); // #3295: the caster's turn end, defeat or removal spends its Sound Mimicry record
 safeRegister("registerWillingHooks", () => registerWillingHooks(Hooks, { isModuleCombat, isActiveGm: isActiveGmClient })); // #3244: GM-only Willing HUD toggle; the flag is cleared at combat end
 // #3512: the other segments of a troop follow the segment that moved (AI hops, a player's or GM's drag); active GM only, in this module's combat only.
 Hooks.once("ready", () => safeRegister("registerTroopMovementHooks", () => registerTroopMovementHooks(Hooks, { isActiveGm: isActiveGmClient, isModuleCombat })));

@@ -56,6 +56,7 @@ import { mountPartnerIds } from "./mount.mjs";
 import { formSharesSpaces, isRangedStrike } from "./form-state.mjs";
 import { getAbilityMemory, clearAbilityMemory } from "./ability-memory.mjs";
 import { buildEvent, appendEvent, getCreatureLog, setCreatureLog } from "./creature-events.mjs";
+import { onCasterAction } from "./sound-mimicry.mjs"; // #3295: the caster's next action spends its Sound Mimicry record
 import { actorMatchesNames } from "./npc-ally-area-table.mjs";
 import { hasLineOfSight as sightLineClear } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
@@ -1037,6 +1038,7 @@ export async function recordCreatureEvent(combat, combatant, candidate, executio
       spell: castSpellOf(combatant.actor, candidate), // #1700
     });
     if (event) await setCreatureLog(combat, combatant.id, appendEvent(log, event));
+    if (event) await onCasterAction(combat, combatant.id, event); // #3295 (never throws)
   } catch (err) {
     console.error(`${MODULE_ID} | #1688: recording the creature event failed:`, err?.message ?? err);
   }
