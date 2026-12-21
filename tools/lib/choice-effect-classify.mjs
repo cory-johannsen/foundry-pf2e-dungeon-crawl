@@ -93,7 +93,7 @@ export function classifyChoiceEffect(effectDoc, { feats = [], allowedSlugs = new
   else if (!choiceSets.length) done("out of scope", "Off-Guard GrantItem only (the Come and Get Me shape): no choice to list");
   else {
     const notes = [];
-    if (choiceSets.length > 1) notes.push(`${choiceSets.length} ChoiceSets (applyChoice takes exactly one: needs code)`);
+    if (choiceSets.length > 1) notes.push(`${choiceSets.length} ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)`);
     if (!interpretable) notes.push("choices legalChoices cannot resolve (needs module support)");
     if (unit === "days") notes.push("days duration (needs allowDays)");
     if (shape === "fixed-list" && choiceSets.length === 1) notes.push(`${choiceSets[0].choices.length} options`);

@@ -22,6 +22,17 @@ describe("classifyChoiceEffect (plain compendium shape)", () => {
     expect(r).toMatchObject({ name: "Effect: Foo", hide: ["ChoiceSet"], shape: "fixed-list", source: "action-feat", status: "candidate: list" });
     expect(r.reason).toBeTruthy();
   });
+  it("a two-ChoiceSet effect says applyChoice takes an ordered pick list, never `needs code` (#3361)", () => {
+    const r = classifyChoiceEffect(effect("Effect: Two", [cs(LIST), cs(LIST, { flag: "g" })]), { feats: [feat("Two")], allowedSlugs: ALLOWED, pack: "feat-effects" });
+    expect(r.status).toBe("candidate: list");
+    expect(r.reason).toMatch(/2 ChoiceSets \(applyChoice takes an ordered pick list, one pick per set/);
+    expect(r.reason).toMatch(/combination cap/);
+    expect(r.reason).not.toMatch(/needs code|exactly one/);
+  });
+  it("a two-ChoiceSet effect with an uninterpretable set keeps the module-support note after the pick-list note (#3361)", () => {
+    const r = classifyChoiceEffect(effect("Effect: Two", [cs(LIST), cs({ config: "other" }, { flag: "g" })]), { feats: [feat("Two")], allowedSlugs: ALLOWED, pack: "feat-effects" });
+    expect(r.reason).toMatch(/ordered pick list.*; choices legalChoices cannot resolve \(needs module support\)/);
+  });
   it("an owned-item query ChoiceSet is `candidate: query`", () => {
     const r = classifyChoiceEffect(effect("Effect: Bar", [cs({ ownedItems: true, types: ["weapon"] })]), { feats: [feat("Bar", { actions: null, type: "free" })], allowedSlugs: ALLOWED, pack: "feat-effects" });
     expect(r).toMatchObject({ shape: "query", source: "action-feat", status: "candidate: query" });
