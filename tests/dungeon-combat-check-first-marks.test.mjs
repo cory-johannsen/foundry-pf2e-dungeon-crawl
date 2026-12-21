@@ -132,8 +132,8 @@ describe('Unbelievable Connection (#1761)', () => {
 });
 
 describe('the other check-first marks are left out and listed (#1761)', () => {
-  it('Conduct the Experiment, Medical Malpractice and Accelerating Inquest have no entry and a recorded reason (Sage\'s Analysis has one since #3266)', () => {
-    for (const name of ['Conduct the Experiment', 'Medical Malpractice', 'Accelerating Inquest']) {
+  it('Conduct the Experiment and Medical Malpractice have no entry and a recorded reason (Sage\'s Analysis and Accelerating Inquest have one since #3266 and #3267)', () => {
+    for (const name of ['Conduct the Experiment', 'Medical Malpractice']) {
       expect(TABLE.find((e) => e.name === name), name).toBeUndefined();
       expect(LEFT_OUT.find((l) => l.name === name)?.reason.length, name).toBeGreaterThan(40);
     }

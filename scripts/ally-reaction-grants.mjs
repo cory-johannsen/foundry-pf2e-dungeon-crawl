@@ -25,15 +25,14 @@
  * actionItemSlug(item), featGatingTraits(item).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { STEP_FEET, STEP_MIN_SPEED_FEET, stepToward } from "./npc-step.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ALLY_REACTION_GRANT_FAMILY = "allyReactionGrant";
 const KINDS = ["strike", "step"];
 /** The reach, in squares, of an ally with no melee Strike when deciding whether a foe is "already in reach" (every creature threatens its adjacent squares). AI tuning or reading, dispatcher to accept. */
 const NO_STRIKE_REACH_SQUARES = 1;
-/** Step: "You carefully move 5 feet" and "Requirements: Your Speed is at least 10 feet", land Speed only (pf2e 8.7.2 actions/basic/step). */
-const STEP_FEET = 5;
-const STEP_MIN_SPEED_FEET = 10;
+/** Step: "You carefully move 5 feet" and "Requirements: Your Speed is at least 10 feet", land Speed only (pf2e 8.7.2 actions/basic/step); the constants and the one-square stride are npc-step.mjs's (#3267, shared with the check family). */
 const HITS = new Set(["success", "criticalSuccess"]);
 const OUTCOME_LABEL = { criticalSuccess: "critical hit", success: "hit", failure: "miss", criticalFailure: "critical miss" };
 
@@ -303,17 +302,13 @@ async function stepFor(combat, ally, item, core, lines, notes, gridSize, gridFee
     lines.push(`${nameOf(ally)} declines (a foe is in reach)`);
     return false;
   }
-  const cell = () => `${Math.round(ally.token.x / gridSize)},${Math.round(ally.token.y / gridSize)}`;
-  const before = cell();
-  let status = null;
-  try {
-    status = await core.strideByPosture(combat, ally, "approach", foe, { mode: "land", maxSquares: Math.max(1, Math.floor(STEP_FEET / gridFeet)), suppressReactions: true });
-  } catch (err) {
+  const { moved, status, error } = await stepToward(combat, ally, foe, core, { posture: "approach" });
+  if (error) {
     notes.push(`${nameOf(ally)}: the Step failed`);
-    console.error(`${MODULE_ID} | #1949: ${item.name} Step for ${nameOf(ally)} failed:`, err?.message ?? err);
+    console.error(`${MODULE_ID} | #1949: ${item.name} Step for ${nameOf(ally)} failed:`, error?.message ?? error);
     return false;
   }
-  if (!(status === "moved" || status === "disrupted") || cell() === before) {
+  if (!moved) {
     lines.push(`${nameOf(ally)} declines (${status === "moved" || status === "disrupted" || status === null ? "no room to Step" : status})`);
     return false;
   }

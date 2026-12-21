@@ -15,6 +15,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { degreeOfSuccess } from "./npc-reactions.mjs";
+import { STEP_FEET } from "./npc-step.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -29,7 +30,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Hypnotic Stare", reason: "the -2 Will penalty lasts 'until the end of the jackal's next turn' but Effect: Hypnotic Stare expires at the start of that turn (a turn short); the stare can also be held on one opponent at a time and be dismissed as a free action, neither of which the table expresses" },
   { name: "Conduct the Experiment", reason: "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry" },
   { name: "Medical Malpractice", reason: "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried" },
-  { name: "Accelerating Inquest", reason: "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -45,7 +45,7 @@ const LEVEL_STANDARD = "levelStandard"; // #3215: the DC is the standard-difficu
 const TRIGGERS = ["always", "critFailure"];
 /** The #987 outcome vocabulary this table may use: a timed condition, a granted compendium effect and (the check-first
  * marks) a #1760 mark of the foe on the caster. */
-const OUTCOME_KINDS = ["condition", "grantEffect", "mark"];
+const OUTCOME_KINDS = ["condition", "grantEffect", "mark", "step"]; // #3267: a Step the caster can take
 const CONDITION_SLUGS = ["frightened", "paralyzed", "stupefied"];
 const IMMUNITY_TRAITS = Object.freeze({ mental: "mental", emotion: "emotion", fear: "fear-effects", auditory: "auditory", visual: "visual" });
 
@@ -62,6 +62,10 @@ function outcomeProblems(o, where) {
     if (!CONDITION_SLUGS.includes(o.slug)) p.push(`${where}: slug must be one of ${CONDITION_SLUGS.join("/")}`);
     if (o.value !== undefined && !(Number.isInteger(o.value) && o.value >= 1 && o.value <= 4)) p.push(`${where}: value must be an integer 1-4`);
     if (o.durationSeconds !== undefined && !posInt(o.durationSeconds)) p.push(`${where}: durationSeconds must be a positive integer`);
+  } else if (o.kind === "step") {
+    // #3267: "can Step": one 5-foot Step (pf2e Step moves 5 feet), run after the degree's other outcomes.
+    noExtra(o, ["kind", "feet"], where, p);
+    if (o.feet !== STEP_FEET) p.push(`${where}: feet must be ${STEP_FEET} (a Step moves 5 feet)`);
   } else if (o.kind === "mark") {
     noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug", "replaces"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
@@ -310,6 +314,11 @@ export function marksOf(outcomes) {
   return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug, replaces }) => ({ uuid, markSlug, abilitySlug, ...(replaces === true ? { replaces: true } : {}) }));
 }
 
+/** #3267: the Step outcomes among `outcomes`: `[{ feet }]`, which the executor runs itself after the marks. */
+export function stepsOf(outcomes) {
+  return (outcomes ?? []).filter((o) => o.kind === "step").map(({ feet }) => ({ feet }));
+}
+
 /** The `applyNpcAbilityDegree` shape for a list of outcomes (marks are not part of it, see `marksOf`): `{ conditions, penalties: [], effects }`. */
 export function toDegree(outcomes) {
   const conditions = [];
@@ -322,7 +331,7 @@ export function toDegree(outcomes) {
 }
 
 const secondsLabel = (s) => (s >= 86400 ? `${Math.round(s / 86400)} day` : s >= 3600 ? `${Math.round(s / 3600)} hour` : s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
-const outcomeLabel = (o) => (o.kind === "mark" ? "marks the creature" : o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
+const outcomeLabel = (o) => (o.kind === "step" ? `Steps ${o.feet} feet` : o.kind === "mark" ? "marks the creature" : o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
 const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
 
 /** The vocabulary wording of one use: who it targets, the check and each degree's outcomes (or the debuff),

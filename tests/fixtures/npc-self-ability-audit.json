@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 228,
+    "handledElsewhere": 229,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 48,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 62
+    "unmodeledTarget": 61
   },
   "remainder": {
     "ranked": [
@@ -515,9 +515,8 @@
       {
         "ability": "Accelerating Inquest",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text"
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Accursed Breath",
@@ -1866,8 +1865,7 @@
         "ability": "Sage's Analysis",
         "creatureCount": 1,
         "shape": "handledElsewhere",
-        "blockedBy": null,
-        "neverOffered": "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs"
+        "blockedBy": null
       },
       {
         "ability": "Sanguine Rain",
@@ -2333,9 +2331,6 @@
     "Absorb Sin": {
       "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
     },
-    "Accelerating Inquest": {
-      "neverOffered": "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text"
-    },
     "All Are One": 1672,
     "Ancestral Response": {
       "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
@@ -2606,9 +2601,6 @@
       "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
     },
     "Ride the Moonbeams": 1743,
-    "Sage's Analysis": {
-      "neverOffered": "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs"
-    },
     "Sanguine Rain": 1762,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and gets a GM card; Self-Repair (regains 30 HP, then deactivates and resets at maximum HP) followed below maximum HP by Chromatic Eruption (20-foot emanation, 10d6 area damage of a type chosen by 1d4) needs capability I (a hazard healing itself and resetting) and a random damage type (#3061)"
@@ -3606,8 +3598,11 @@
       "ability": "Accelerating Inquest",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "checkVsDc"
+      ]
     },
     {
       "creature": "Relictner Eroder",
