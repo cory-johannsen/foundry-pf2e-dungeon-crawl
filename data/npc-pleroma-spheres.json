@@ -32,7 +32,7 @@
         "Matter created by a sphere of creation (normal, difficult or greater difficult terrain, or a cube of solid matter) is a GM note on the card: the AI never manifests terrain.",
         "Unattended objects destroyed by a sphere of oblivion (a 10-foot cube per round of contact) are a GM note: the module does not track objects.",
         "A critical success is treated as a success (the text lists success, failure and critical failure only).",
-        "The damage ignores the creature's immunities as the text says, through the system's skipIWR; pf2e 8.7.2 has no immunity-only bypass, so the creature's resistances and weaknesses are ignored too (a named deviation).",
+        "The damage ignores the creature's immunities as the text says, through the system's skipIWR; pf2e 8.7.2 has no immunity-only bypass, so the creature's resistances and weaknesses are ignored too (a named deviation from the ability text, approved by the owner on #2981).",
         "The push goes to the nearest open square (nearest by distance, then row-major), the GM's choice made deterministic; a creature entered mid-flight is pushed off the sphere's whole path.",
         "A diagonal flight covers one square (a second diagonal square would be 15 feet): the 10 feet are measured by pf2e's own diagonal rule."
       ],
