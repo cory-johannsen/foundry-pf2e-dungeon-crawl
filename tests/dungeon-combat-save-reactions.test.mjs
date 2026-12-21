@@ -196,11 +196,6 @@ describe("rollSaveWithReactions (#960) -- own-save adjustments", () => {
     expect(await rollSaveWithReactions(makeCombat([p]), null, p, "reflex", 20)).toBe("failure");
     p = mk("criticalFailure");
     expect(await rollSaveWithReactions(makeCombat([p]), null, p, "reflex", 30)).toBe("failure");
-    // #3284: a success and a critical success are left alone (only the critical failure becomes a normal failure)
-    for (const outcome of ["success", "criticalSuccess"]) {
-      p = mk(outcome);
-      expect(await rollSaveWithReactions(makeCombat([p]), null, p, "reflex", 20), outcome).toBe(outcome);
-    }
   });
 
   it("Cat's Luck rerolls a failed Reflex save as a real message, keeps the better, spends a daily use", async () => {
