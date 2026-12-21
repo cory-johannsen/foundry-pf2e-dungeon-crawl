@@ -103,7 +103,7 @@ function listProblems(list, where) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "extraTraits", "outcomes", "onUse", "immunity", "oncePerCreaturePerDay", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "effectOnTarget", "extraTraits", "outcomes", "onUse", "immunity", "oncePerCreaturePerDay", "reviewer", "fixture"], "entry", p);
   if (!/^check-vs-dc\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be check-vs-dc|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -171,6 +171,8 @@ function entryProblems(e) {
       }
     }
   }
+  // #3491: whether the effect lands ON the target (Demoralize, a condition, a penalty), read from the pack text; the troop filter's input. Absent: offered.
+  if (e.effectOnTarget !== undefined && typeof e.effectOnTarget !== "boolean") p.push("effectOnTarget must be a boolean (#3491: the effect lands on the target)");
   if (e.oncePerCreaturePerDay !== undefined && typeof e.oncePerCreaturePerDay !== "boolean") p.push("oncePerCreaturePerDay must be a boolean (#3268: \"no more than once per day\" per creature)");
   if (e.oncePerCreaturePerDay === true && (c === null || t?.mode === "self")) p.push("oncePerCreaturePerDay needs a check against a foe");
   if (!isStr(e.reviewer)) p.push("reviewer required");

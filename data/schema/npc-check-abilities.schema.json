@@ -99,6 +99,7 @@
             { "type": "object", "required": ["mode"], "additionalProperties": false, "properties": { "mode": { "const": "self" } } }
           ]
         },
+        "effectOnTarget": { "type": "boolean" },
         "extraTraits": { "type": "array", "items": { "enum": ["mental", "emotion", "fear", "auditory", "visual"] } },
         "outcomes": {
           "type": "object", "additionalProperties": false, "minProperties": 1,

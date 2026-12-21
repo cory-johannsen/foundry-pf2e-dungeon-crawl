@@ -17,6 +17,7 @@
         "rangeFeet": 30,
         "hear": true
       },
+      "effectOnTarget": true,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -70,6 +71,7 @@
         "hear": true,
         "understand": true
       },
+      "effectOnTarget": true,
       "extraTraits": [
         "auditory"
       ],
@@ -112,6 +114,7 @@
         "hear": true,
         "understand": true
       },
+      "effectOnTarget": true,
       "onUse": [
         {
           "kind": "grantEffect",
@@ -138,6 +141,7 @@
         "mode": "one",
         "rangeFeet": 30
       },
+      "effectOnTarget": true,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -176,6 +180,7 @@
         "rangeFeet": 30,
         "hear": true
       },
+      "effectOnTarget": true,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -226,6 +231,7 @@
         "rangeFeet": 30,
         "hear": true
       },
+      "effectOnTarget": true,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -278,6 +284,7 @@
       "targets": {
         "mode": "self"
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -329,6 +336,7 @@
       "targets": {
         "mode": "self"
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -383,6 +391,7 @@
         "mode": "one",
         "rangeFeet": 120
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -424,6 +433,7 @@
         "mode": "one",
         "rangeFeet": 100
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -473,6 +483,7 @@
         "living": true,
         "sees": true
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
@@ -519,6 +530,7 @@
         "living": true,
         "sees": true
       },
+      "effectOnTarget": false,
       "outcomes": {
         "criticalSuccess": [
           {
