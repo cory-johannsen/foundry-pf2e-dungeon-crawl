@@ -98,12 +98,12 @@ Fixtures use a live NPC actor holding the feat, a token pair at several distance
 - Consumes: `whileAdjacent` (Task 1), `userSeesAndHearsTarget` (Task 2).
 - Produces: the entry `key` of the form the other entries use for "Bodyguard's Defense" with a distinguishing suffix (the one-action entry already owns the plain name; pin the new one by `name` and `descriptionHash`, as the table's duplicate rule allows), `cost: 2`, `rangeFeet: 30`, `whileAdjacent: true`, `filters: [{ type: "userSeesAndHearsTarget" }]`, `effectUuid` the `Effect: Bodyguard's Defense` item (`IfUod2VxNmZMGGPq`), no `includeSelf`.
 
-- [ ] **Step 1: Compute the hash.** Take the Ninth Army Bodyguard's feature text from `~/pf2e-data` (`pfs-season-3-bestiary`, item "Bodyguard's Defense" of `3-11/ninth-army-bodyguard`) and compute `descriptionHash` with the helper the other entries use; confirm the 1-action entry's hash differs.
-- [ ] **Step 2: Write the failing tests:** the table validates and the entry matches only the Ninth Army text (the 1-action bodyguard still matches only its own entry); the descriptor carries `whileAdjacent` and the filter; the `LEFT_OUT` row is gone and the completeness test (every pack variant is in the table or in `LEFT_OUT`) still passes; an end-to-end case with a live-shaped bodyguard and two allies (one at 20 feet with line of sight, one behind a wall, one at 40 feet): only the first is offered, the effect is created with `active` false (not adjacent), and becomes true after a move to adjacency.
-- [ ] **Step 3: Run** the three files. Expected: FAIL.
-- [ ] **Step 4: Implement** the entry (`note`: the text says "creature" while only allies are offered, as #2270's note records; `reviewer`: the pf2e 8.7.2 text read, the +2 and one-round duration match the effect, the choice of a flag-driven RollOption) and remove the `LEFT_OUT` row.
-- [ ] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3224): Ninth Army Bodyguard's Defense entry` (Refs #3224, stays open).
+- [x] **Step 1: Compute the hash.** Take the Ninth Army Bodyguard's feature text from `~/pf2e-data` (`pfs-season-3-bestiary`, item "Bodyguard's Defense" of `3-11/ninth-army-bodyguard`) and compute `descriptionHash` with the helper the other entries use; confirm the 1-action entry's hash differs.
+- [x] **Step 2: Write the failing tests:** the table validates and the entry matches only the Ninth Army text (the 1-action bodyguard still matches only its own entry); the descriptor carries `whileAdjacent` and the filter; the `LEFT_OUT` row is gone and the completeness test (every pack variant is in the table or in `LEFT_OUT`) still passes; an end-to-end case with a live-shaped bodyguard and two allies (one at 20 feet with line of sight, one behind a wall, one at 40 feet): only the first is offered, the effect is created with `active` false (not adjacent), and becomes true after a move to adjacency.
+- [x] **Step 3: Run** the three files. Expected: FAIL.
+- [x] **Step 4: Implement** the entry (`note`: the text says "creature" while only allies are offered, as #2270's note records; `reviewer`: the pf2e 8.7.2 text read, the +2 and one-round duration match the effect, the choice of a flag-driven RollOption) and remove the `LEFT_OUT` row.
+- [x] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3224): Ninth Army Bodyguard's Defense entry` (Refs #3224, stays open).
 
 ### Gate
 

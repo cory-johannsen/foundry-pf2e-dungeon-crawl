@@ -10,6 +10,7 @@ import { registerTroopDefenceHooks } from "../scripts/troop-defence-hooks.mjs";
 import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { installGlobals, makeCombat, MODULE_ID, G } from "./helpers/feat-execution-fixture.mjs";
 import { liveItem, member, putTokensOnScene } from "./helpers/troop-defence-fixture.mjs";
+import { bonusOf, withUpdate } from "./helpers/while-adjacent-bonus.mjs";
 
 // #3042: Bodyguard's Defense (the 1-action Bodyguard, Veteran Bodyguard and Master Bodyguard text) and Activate Defenses (the Clockwork Soldier's
 // 8.7.2 text and the two clockwork vessels' older wording) as ally-single entries modelled on the Clockwork Infantry's Raise Defenses. Every item and
@@ -36,7 +37,7 @@ const PLATE_EFFECT = readPack("bestiary-effects/effect-activate-defenses.json");
 const GUARD_UUID = `Compendium.pf2e.bestiary-effects.Item.${GUARD_EFFECT._id}`;
 const PLATE_UUID = `Compendium.pf2e.bestiary-effects.Item.${PLATE_EFFECT._id}`;
 
-const KEYS = { guard: "ally-single|bodyguards-defense", soldier: "ally-single|activate-defenses-clockwork-soldier", vessel: "ally-single|activate-defenses-clockwork-vessel" };
+const KEYS = { guard: "ally-single|bodyguards-defense", ninth: "ally-single|bodyguards-defense-ninth-army", soldier: "ally-single|activate-defenses-clockwork-soldier", vessel: "ally-single|activate-defenses-clockwork-vessel" };
 const HASHES = { guard: "0e6e84f1cccbde", soldier: "14835f7e978a68", vessel: "050bb420d2f4d7", ninth: "0f752ba650f2d1" };
 const textOf = (actor, name) => actor.items.find((i) => i.name === name).system.description.value;
 const entryOf = (k) => entries.find((e) => e.key === KEYS[k]);
@@ -88,9 +89,11 @@ describe("the entries ship pinned to the real 8.7.2 texts (#3042)", () => {
         expect(allySingleEntryFor(item, entries), `${actor.name} ${name}`).toBe(entryOf(k));
         expect(parseSelfAbility(item), `${actor.name} ${name}`).toMatchObject({ family: "allyEffectSingle", allySingleEntryKey: KEYS[k] });
       }
+      // #3224: the Ninth Army Bodyguard's different text has its OWN entry, and the 1-action text still matches only the first
       const ninth = liveItem(NINTH, "Bodyguard's Defense");
-      expect(allySingleEntryFor(ninth, entries)).toBeNull();
-      expect(parseSelfAbility(ninth)?.allySingleEntryKey ?? null).toBeNull();
+      expect(allySingleEntryFor(ninth, entries)).toBe(entryOf("ninth"));
+      expect(allySingleEntryFor(ninth, entries)).not.toBe(entryOf("guard"));
+      expect(parseSelfAbility(ninth)).toMatchObject({ family: "allyEffectSingle", allySingleEntryKey: KEYS.ninth });
     } finally {
       setAllySingleTable(null);
     }
@@ -116,13 +119,28 @@ describe("the entries ship pinned to the real 8.7.2 texts (#3042)", () => {
     expect(g.params.includeSelf).toBeUndefined();
     expect(g.params).toMatchObject({ endsWhenNotAdjacent: true, effectUuid: GUARD_UUID });
   });
-  it("the Ninth Army Bodyguard's text is a reviewed LEFT_OUT row whose reason names the 30-foot, see-and-hear and 'as long as adjacent' parts", () => {
-    const row = LEFT_OUT.find((l) => l.name === "Bodyguard's Defense");
-    expect(row).toBeTruthy();
-    expect(row.reason).toMatch(/Ninth Army/);
-    expect(row.reason).toMatch(/30 feet/);
-    expect(row.reason).toMatch(/as long as/);
-    expect(slice.leftOut.some((f) => f.name === "Bodyguard's Defense" && f.descriptionHash === HASHES.ninth)).toBe(true);
+  it("#3224: the Ninth Army Bodyguard's 2-action text is an entry now: the LEFT_OUT row is gone and the slice holds it as a built text", () => {
+    expect(LEFT_OUT.find((l) => l.name === "Bodyguard's Defense")).toBeUndefined();
+    expect(slice.leftOut.some((f) => f.name === "Bodyguard's Defense")).toBe(false);
+    expect(slice.entries.some((f) => f.name === "Bodyguard's Defense" && f.descriptionHash === HASHES.ninth)).toBe(true);
+  });
+  it("#3224: the Ninth Army entry: two actions, 30 feet, whileAdjacent, the see-and-hear filter, the real effect, allies only, pinned to its own hash", () => {
+    expect(entryOf("ninth")).toMatchObject({
+      name: "Bodyguard's Defense", descriptionHash: HASHES.ninth, cost: 2, rangeFeet: 30, targetFilter: "creature", whileAdjacent: true,
+      filters: [{ type: "userSeesAndHearsTarget" }], effectUuid: GUARD_UUID,
+    });
+    expect(entryOf("ninth").includeSelf).toBeUndefined();
+    expect(entryOf("ninth").endsWhenNotAdjacent).toBeUndefined();
+    expect(entryOf("ninth").descriptionHash).not.toBe(entryOf("guard").descriptionHash);
+    const d = descriptorFromSingleEntry(entryOf("ninth"), liveItem(NINTH, "Bodyguard's Defense"));
+    expect(d.cost).toBe(2);
+    expect(d.params).toMatchObject({ rangeFeet: 30, whileAdjacent: true, effectUuid: GUARD_UUID, filters: [{ type: "userSeesAndHearsTarget" }] });
+    expect(d.params.endsWhenNotAdjacent).toBeUndefined();
+  });
+  it("#3224: a changed Ninth Army text disables its entry", () => {
+    const item = liveItem(NINTH, "Bodyguard's Defense");
+    item.system.description.value = item.system.description.value.replace("+2", "+3");
+    expect(allySingleEntryFor(item, entries)).toBeNull();
   });
 });
 
@@ -223,10 +241,6 @@ describe.each([[false], [true]])("Bodyguard's Defense through the real turn (liv
       expect((await offers(s.combat, "Bodyguard's Defense")).map((v) => v.targetId).sort(), actor.name).toEqual(["adj", "diag"]);
     }
   });
-  it("the Ninth Army Bodyguard's different text is never offered", async () => {
-    const s = scene({ actor: NINTH, itemName: "Bodyguard's Defense", target: "adj", live });
-    expect(await offers(s.combat, "Bodyguard's Defense")).toEqual([]);
-  });
 });
 
 describe.each([[false], [true]])("Activate Defenses through the real turn (live shape %s)", (live) => {
@@ -276,5 +290,104 @@ describe.each([[false], [true]])("Activate Defenses through the real turn (live 
     s.adj.token.x += 3 * G;
     for (const fn of handlers.updateToken) await fn(s.adj.token, { x: s.adj.token.x });
     expect(effects(s.adj)).toEqual([]);
+  });
+});
+
+// ---- #3224: the Ninth Army Bodyguard through the real turn ----------------------------------------------------------------------------------
+/** Effects created on `c` get a working `update` (dotted keys, as Foundry's), so the toggle really lands on the stored flags. */
+function updatable(c) {
+  const create = c.actor.createEmbeddedDocuments;
+  c.actor.createEmbeddedDocuments = vi.fn(async (...args) => (await create(...args)).map(withUpdate));
+}
+/** The bodyguard "grd" at (1,1); `near` (5,1) 20 ft; `adj` (2,1) touching; `behind` (1,4) 15 ft but behind a wall; `far` (9,1) 40 ft; `foe` hostile at (1,2). */
+function ninthScene({ live, conditions = [] }) {
+  const item = liveItem(NINTH, "Bodyguard's Defense", "ab1", "grd");
+  const grd = mk("grd", 1, 1, { name: NINTH.name, items: [item], level: 5, traits: ["humanoid"], conditions }, live);
+  grd.initiative = 12;
+  const near = mk("near", 5, 1, { name: "Near", traits: ["humanoid"] }, live);
+  const adj = mk("adj", 2, 1, { name: "Adjacent", traits: ["humanoid"] }, live);
+  const behind = mk("behind", 1, 4, { name: "Behind", traits: ["humanoid"] }, live);
+  const far = mk("far", 9, 1, { name: "Far", traits: ["humanoid"] }, live);
+  for (const c of [near, adj, behind, far]) updatable(c);
+  const combat = makeCombat(grd, [near, adj, behind, far], { picks: ["near", "adj"].map((targetId) => ({ type: "npcSelf", slug: "bodyguard-s-defense", targetId, rationale: "guard" })), actionsRemaining: 3, width: 24 });
+  combat.scene.height = 10 * G;
+  combat.scene.walls = { contents: [{ c: [0, 3 * G, 6 * G, 3 * G], move: 20, sight: 20, sound: 20, door: 0 }] }; // a wall on a grid line between rows 2 and 3: blocks (1,1) -> (1,4), not row 1
+  combat.turns = [grd, near, adj, behind, far];
+  putTokensOnScene(combat);
+  return { grd, near, adj, behind, far, combat, item };
+}
+const effectOn = (c) => c.actor.itemTypes.effect.find((e) => e.name === "Effect: Bodyguard's Defense");
+
+describe.each([[false], [true]])("the Ninth Army Bodyguard's Defense through the real turn (live shape %s, #3224)", (live) => {
+  it("offers it only for allies it can see and hear within 30 feet: 20 ft and touching yes; behind a wall and 40 ft away no; never itself", async () => {
+    const s = ninthScene({ live });
+    const found = await offers(s.combat, "Bodyguard's Defense");
+    expect(found.map((v) => v.targetId).sort()).toEqual(["adj", "near"]);
+    expect(found[0]).toMatchObject({ type: "npcSelf", cost: 2 });
+  });
+  it("a deafened or blinded bodyguard offers it to nobody", async () => {
+    for (const slug of ["deafened", "blinded"]) {
+      const s = ninthScene({ live, conditions: [slug] });
+      expect(await offers(s.combat, "Bodyguard's Defense"), slug).toEqual([]);
+    }
+  });
+  it("a silenced ally is not offered it", async () => {
+    const s = ninthScene({ live });
+    s.near.actor.itemTypes.effect.push({ slug: "silenced", system: {} });
+    expect((await offers(s.combat, "Bodyguard's Defense")).map((v) => v.targetId)).toEqual(["adj"]);
+  });
+  it("a creature 20 feet away gets the effect with the bonus OFF; moving it adjacent turns the +2 on; stepping away turns it off (the effect stays); back on again", async () => {
+    const s = ninthScene({ live });
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "grd", "npcSelf:ab1:near", "guard");
+    const eff = effectOn(s.near);
+    expect(eff, "created on the chosen creature").toBeTruthy();
+    expect(eff.flags[MODULE_ID].whileAdjacent).toEqual({ sourceTokenId: "grd", targetTokenId: "near", active: false, on: 0 });
+    expect(eff.flags[MODULE_ID].endsWhenNotAdjacent).toBeUndefined();
+    expect(eff.system.duration).toMatchObject({ expiry: "turn-start", unit: "rounds", value: 1 });
+    expect(s.item.toMessage).toHaveBeenCalledTimes(1);
+    expect(bonusOf(eff)).toBe(0); // not adjacent when picked: the effect exists, the bonus does not
+    const handlers = {};
+    registerTroopDefenceHooks({ on: (name, fn) => { (handlers[name] ??= []).push(fn); } }, { isActiveGm: () => true });
+    const move = async (gx) => {
+      s.near.token.x = gx * G; // the document already at the destination (the plain shape)
+      for (const fn of handlers.updateToken) await fn(s.near.token, { x: s.near.token.x });
+    };
+    await move(2 + 0); // (2,1) is the bodyguard's neighbour? the bodyguard is at (1,1): (2,1) touches
+    expect(bonusOf(eff)).toBe(2);
+    await move(6);
+    expect(bonusOf(eff)).toBe(0);
+    expect(effectOn(s.near)).toBe(eff); // never deleted
+    await move(2);
+    expect(bonusOf(eff)).toBe(2);
+  });
+  it("a creature already adjacent when picked has the +2 at once", async () => {
+    const s = ninthScene({ live });
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "grd", "npcSelf:ab1:adj", "guard");
+    const eff = effectOn(s.adj);
+    expect(eff.flags[MODULE_ID].whileAdjacent).toMatchObject({ active: true, on: 1 });
+    expect(bonusOf(eff)).toBe(2);
+  });
+  it("the bodyguard becoming Unconscious mid-duration turns it off, and ending the condition turns it back on while still adjacent", async () => {
+    const s = ninthScene({ live });
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "grd", "npcSelf:ab1:adj", "guard");
+    const eff = effectOn(s.adj);
+    const handlers = {};
+    registerTroopDefenceHooks({ on: (name, fn) => { (handlers[name] ??= []).push(fn); } }, { isActiveGm: () => true });
+    const cond = { id: "u1", type: "condition", slug: "unconscious", parent: s.grd.actor };
+    s.grd.actor.getActiveTokens = () => [s.grd.token];
+    s.grd.actor.conditions = { items: [{ slug: "unconscious", id: "u1" }], [Symbol.iterator]() { return this.items[Symbol.iterator](); } };
+    for (const fn of handlers.createItem) await fn(cond);
+    expect(bonusOf(eff)).toBe(0);
+    s.grd.actor.conditions = [];
+    for (const fn of handlers.deleteItem) await fn(cond);
+    expect(bonusOf(eff)).toBe(2);
+  });
+  it("an ally that already has the effect is not offered it again", async () => {
+    const s = ninthScene({ live });
+    s.near.actor.itemTypes.effect.push({ slug: "effect-bodyguards-defense", system: { context: { origin: { item: "x" } } } });
+    expect((await offers(s.combat, "Bodyguard's Defense")).map((v) => v.targetId)).toEqual(["adj"]);
   });
 });

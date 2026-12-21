@@ -25,8 +25,8 @@ describe("the single-ally audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(21); // #1949: + Artificer's Command; #3042: + Bodyguard's Defense and the two Activate Defenses texts
-    expect(rows.filter((r) => r.status === "left out")).toHaveLength(28); // #3042: Mend Soul is modeled (the grab-save table); + the never-offered texts and the Ninth Army Bodyguard's Defense
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(22); // #1949: + Artificer's Command; #3042: + Bodyguard's Defense and the two Activate Defenses texts; #3224: + the Ninth Army Bodyguard's Defense
+    expect(rows.filter((r) => r.status === "left out")).toHaveLength(27); // #3042: Mend Soul is modeled (the grab-save table); + the never-offered texts; #3224: the Ninth Army Bodyguard's Defense is an entry now
   });
   it("lists Serve Tea and Profane Gift with the part the table cannot express", () => {
     const rows = auditRows();

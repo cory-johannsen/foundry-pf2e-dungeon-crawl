@@ -28,15 +28,15 @@ const entryNamed = (hash) => entries.find((e) => e.descriptionHash === hash);
 afterEach(() => setAllySingleTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 21 built texts and the 28 left-out texts, each hashed as recorded", () => {
-    expect(slice.entries).toHaveLength(21); // #1949: + Artificer's Command; #3042: + Bodyguard's Defense and the two Activate Defenses texts
+  it("holds the 22 built texts and the 27 left-out texts, each hashed as recorded", () => {
+    expect(slice.entries).toHaveLength(22); // #1949: + Artificer's Command; #3042: + Bodyguard's Defense and the two Activate Defenses texts; #3224: + the Ninth Army Bodyguard's Defense
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + 1;
     expect(counts).toEqual({
-      "Activate Defenses": 2, "Artificer's Command": 1, "Bodyguard's Defense": 1, "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
+      "Activate Defenses": 2, "Artificer's Command": 1, "Bodyguard's Defense": 2, "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
       "Plunderer's Command": 1, "Raise Defenses": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
     });
-    expect(slice.leftOut).toHaveLength(28); // #3042: Mend Soul moved to the grab-save table; + the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration, Bond in Light and the Ninth Army Bodyguard's Defense
+    expect(slice.leftOut).toHaveLength(27); // #3042: Mend Soul moved to the grab-save table; + the never-offered texts of Living Shield, Fox's Wager, Gift of Hospitality, Pilgrim's Ward, Inspire Envoy, Inspiration and Bond in Light (#3224: the Ninth Army Bodyguard's Defense is an entry now, so it moved to slice.entries)
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
 });
@@ -134,7 +134,7 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
       const t = plain(fixtureOf(e));
       if (e.rangeFeet === "reach") expect(t, e.key).toMatch(/within (?:its |their )?reach/);
       else if (e.rangeFeet === 5) expect(t, e.key).toMatch(/adjacent/);
-      else if (/Word of|Display|Artificer/.test(e.name)) expect(t, e.key).toMatch(new RegExp(`within ${e.rangeFeet} feet`));
+      else if (/Word of|Display|Artificer|Bodyguard/.test(e.name)) expect(t, e.key).toMatch(new RegExp(`within ${e.rangeFeet} feet`));
       else expect(["Words of Encouragement", "Bosun's Command", "Leader's Command", "Plunderer's Command", "Captain's Command"], `${e.key}: a text with no range of its own`).toContain(e.name);
     }
   });

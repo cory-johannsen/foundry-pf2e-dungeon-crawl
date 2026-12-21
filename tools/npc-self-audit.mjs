@@ -80,11 +80,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Flight Commander of Dis", // #3225: new in pf2e 8.7.2 (Munagola): fly Speed bonus for itself and unholy allies within 30 feet, an ally-area effect
   ]) }),
   // #3042: Bodyguard's Defense (the 1-action text), Activate Defenses and Mend Soul are modeled, and fourteen abilities are reviewed and recorded never offered
-  // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group). What is left is Bodyguard's Defense (the Ninth Army
-  // Bodyguard's different text, awaiting the owner); I Am the Law! is modeled (#1949: the reviewed reaction-grant table, handledElsewhere).
-  B: Object.freeze({ owner: 1759, abilities: Object.freeze([
-    "Bodyguard's Defense",
-  ]) }),
+  // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group); I Am the Law! is modeled (#1949: the reviewed reaction-grant table, handledElsewhere).
+  // #3224: group B is gone: the Ninth Army Bodyguard's Defense is modeled (the single-ally table: whileAdjacent, userSeesAndHearsTarget); its abilityTickets echo stays in the golden.
     // #3225: Challenge Foe is gone from this group: the marked-target table pins the 8.7.2 text ([[/act demoralize]]), which the regenerated slice now carries, so every Challenge Foe row is handledElsewhere.
     // #3043: the other eleven (Hunt Prey, Hunt Will, Lawbringer, Engaging Duel, Sight Prey, Evoke Fault, Pinpoint Weakness, Conduct the Experiment, Medical Malpractice, Sage's Analysis, Accelerating Inquest)
     // are reviewed against their 8.7.2 text and never offered (NEVER_OFFERED_MARKED_TARGET below: one explicit `neverOffered` reason each, in no group).

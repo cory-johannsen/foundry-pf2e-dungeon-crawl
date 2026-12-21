@@ -4,6 +4,7 @@ import { withEndFlags, syncWhileAdjacent, WHILE_ADJACENT, WHILE_ADJACENT_OPTION 
 import { handleTokenMoved, handleTurnBoundary, handleConditionChanged, registerTroopDefenceHooks } from "../scripts/troop-defence-hooks.mjs";
 import { clearArrivals } from "../scripts/token-destination.mjs";
 import { ConditionsLike } from "./helpers/troop-defence-fixture.mjs";
+import { resolveRollOptionValue, bonusOf, withUpdate } from "./helpers/while-adjacent-bonus.mjs";
 
 // #3224: the Ninth Army Bodyguard's Defense: the +2 circumstance AC applies "as long as the bodyguard is adjacent to the chosen creature and can act",
 // so the created effect keeps its full duration and the module toggles the bonus with a flag-driven RollOption.
@@ -17,33 +18,6 @@ const MOD = "pf2e-dungeon-crawl";
 const G = 100;
 const gm = { isActiveGm: () => true };
 
-/** pf2e's resolveInjectedProperties for `{item|path}` (String of the value) plus the digit-string JSON.parse and RollOption's `!!value`. */
-function resolveRollOptionValue(template, item) {
-  const m = /^\{item\|(.+)\}$/.exec(template);
-  const get = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
-  const resolved = m ? String(get(item, m[1])) : template;
-  const value = /^-?\d+$/.test(resolved) ? JSON.parse(resolved) : resolved;
-  return !!value;
-}
-/** The circumstance bonus to AC the effect gives right now: the RollOption decides the option, the FlatModifier's predicate reads it. */
-function bonusOf(effect) {
-  const rules = effect.system.rules;
-  const options = new Set(rules.filter((r) => r.key === "RollOption" && resolveRollOptionValue(r.value, effect)).map((r) => r.option));
-  return rules.filter((r) => r.key === "FlatModifier" && r.selector === "ac").filter((r) => (r.predicate ?? []).every((o) => options.has(o))).reduce((n, r) => n + r.value, 0);
-}
-/** A mock item update that applies dotted-key changes to the stored flags (as Foundry's update would). */
-function withUpdate(effect) {
-  effect.update = vi.fn(async (changes) => {
-    for (const [path, value] of Object.entries(changes)) {
-      const keys = path.split(".");
-      const last = keys.pop();
-      let o = effect;
-      for (const k of keys) o = o[k] ??= {};
-      o[last] = value;
-    }
-  });
-  return effect;
-}
 const PACK_RULES = [{ key: "FlatModifier", selector: "ac", type: "circumstance", value: 2 }];
 const packSource = () => ({ name: "Effect: Bodyguard's Defense", type: "effect", system: { rules: structuredClone(PACK_RULES), duration: { value: 1, unit: "rounds", expiry: "turn-start" } }, flags: {} });
 const guard = { token: { id: "grd" } };
