@@ -634,6 +634,18 @@ export const REACTION_DEFS = Object.freeze([
     free: true,
     passiveAction: true,
   }),
+  // #3290: Censorious Lash (Exscinder), a passive on a binding chains Strike hit; its Will save and control outcome live in the same table.
+  Object.freeze({
+    id: "censorious-lash",
+    label: "Censorious Lash",
+    match: /^Censorious Lash\b/i,
+    triggers: ["ownStrikeHit"],
+    kind: "strikeSaveRider",
+    priority: 10,
+    policy: always,
+    free: true,
+    passiveAction: true,
+  }),
   Object.freeze({
     id: "warded-casting",
     label: "Warded Casting",

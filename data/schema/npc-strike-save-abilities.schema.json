@@ -33,7 +33,7 @@
           "required": ["kind"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["untilEndOfNextTurn", "unlimited"] },
+            "kind": { "enum": ["untilEndOfNextTurn", "unlimited", "firstActionNextTurn"] },
             "resave": {
               "type": "object",
               "required": ["save", "dc"],

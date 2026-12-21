@@ -11,6 +11,7 @@
 import { psycheProblems } from "./unleash-psyche.mjs"; // #2845
 import { descriptionHash, LINKED_EFFECT_UUID_RE } from "./npc-prose-table.mjs";
 import { selectChoice } from "./feat-effect-choices.mjs";
+import { applyControlOutcome } from "./controlled-creature.mjs"; // #3290: Censorious Lash's control outcome (a leaf: no combat import)
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -509,6 +510,19 @@ export async function executeStrikeSaveRider(args, deps) {
   } catch (err) {
     console.error(`${MOD} | #2379: applying ${item.name}'s ${degree} failed:`, err?.message ?? err);
     notes.push(`${item.name}: could not apply its ${degree} result to ${nameOf(target)}; apply it by hand.`);
+  }
+  if (spec?.control) {
+    // #3290: a control outcome (Censorious Lash): the thrall record is written by controlled-creature.mjs; the save's own traits ride on a re-save.
+    try {
+      const traits = [...new Set([...(entry.save.traits ?? []), ...(item.system?.traits?.value ?? [])])];
+      const controlSpec = { kind: spec.control.kind, resave: spec.control.resave ? { ...spec.control.resave, traits } : null };
+      const done = await (deps.control ?? applyControlOutcome)(combat, reactor, target, item, controlSpec);
+      if (done) applied = applied === "no effect" ? done : `${applied}; ${done}`;
+      else notes.push(`${item.name}: ${nameOf(target)} is controlled by ${nameOf(reactor)} but the control could not be recorded; rule it by hand.`);
+    } catch (err) {
+      console.error(`${MOD} | #3290: recording ${item.name}'s control failed:`, err?.message ?? err);
+      notes.push(`${item.name}: could not record ${nameOf(target)}'s control; rule it by hand.`);
+    }
   }
   const label = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" }[degree];
   return finish(args, deps, {

@@ -669,6 +669,56 @@
         "cost": 2,
         "descriptionHash": "19d06be9c12da3"
       }
+    },
+    {
+      "key": "strike-save|censorious-lash-13e977",
+      "name": "Censorious Lash",
+      "descriptionHash": "13e977a221f759",
+      "family": "trigger",
+      "limb": "binding-chains",
+      "trigger": "ownStrikeHit",
+      "save": {
+        "type": "will",
+        "dc": 30,
+        "traits": [
+          "divine",
+          "incapacitation",
+          "mental"
+        ]
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [],
+          "control": {
+            "kind": "firstActionNextTurn"
+          }
+        },
+        "criticalFailure": {
+          "conditions": [],
+          "control": {
+            "kind": "untilEndOfNextTurn"
+          }
+        }
+      },
+      "reviewer": "#3290 worker, read against the real pf2e 8.7.2 item text (pathfinder-monster-core-2/exscinder.json, an action with the divine, incapacitation and mental traits): \"When the exscinder hits a creature with a binding chains Strike, that creature must attempt a Will DC 30 save. On a failure, it's controlled by the exscinder for its frst action on its next turn (or controlled for its entire next turn on a critical failure).\" A binding chains Strike hit that dealt damage (the ownStrikeHit event; a hit that dealt none is a known limit); critical success and success: no effect; failure: Controlled for the first action of its next turn (firstActionNextTurn: armed at its next turn start, released after that first action with Stupefied 2 for 1 hour); critical failure: Controlled for its entire next turn (untilEndOfNextTurn, released at that turn's end with Stupefied 2 for 1 hour). The incapacitation shift is the engine's own (the item's traits are passed to the save). The Stupefied after a control ends is applied by controlled-creature.mjs, not by this row (the text is silent on it: the module applies the same Stupefied as Spectral Corruption, dispatcher to accept). Carried by: Exscinder.",
+      "limitations": [
+        "Obeying orders is the module's AI choosing for the exscinder: a thrall's movement never ends in hazard terrain, no damaging area covers the thrall and nothing is aimed at the thrall itself (controlled-creature-turn.mjs); any other 'obviously self-destructive' judgement is the GM's.",
+        "A player-driven character that becomes a thrall is played by the GM: the module posts a card and does not take its turn.",
+        "A binding chains hit that dealt no damage does not trigger it (the ownStrikeHit event needs damage dealt)."
+      ],
+      "fixture": {
+        "name": "Censorious Lash",
+        "cost": 0,
+        "descriptionHash": "13e977a221f759"
+      }
     }
   ]
 }

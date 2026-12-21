@@ -16,8 +16,8 @@ describe("npc-spell-equivalents.json (#1105)", () => {
     expect(validateSchema(raw), JSON.stringify(validateSchema.errors)).toBe(true);
     const { entries, problems } = validateSpellEquivalents(raw);
     expect(problems).toEqual([]);
-    expect(entries.map((e) => e.slug).sort()).toEqual(["calm", "charm", "sleep"]);
-    expect(loadSpellEquivalents(raw)).toHaveLength(3);
+    expect(entries.map((e) => e.slug).sort()).toEqual(["calm", "charm", "dominate", "sleep"]);
+    expect(loadSpellEquivalents(raw)).toHaveLength(4);
   });
 
   it("each textHash is the hash of the real 8.7.2 spell text it was reviewed against", () => {
@@ -50,7 +50,7 @@ describe("npc-spell-equivalents.json (#1105)", () => {
       expect(validateSchema(table)).toBe(false);
       const { entries, problems } = validateSpellEquivalents(table);
       expect(problems.length).toBeGreaterThan(0);
-      expect(entries.map((e) => e.slug).sort()).toEqual(["calm", "sleep"]);
+      expect(entries.map((e) => e.slug).sort()).toEqual(["calm", "dominate", "sleep"]);
     });
   }
 
