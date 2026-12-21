@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { validatePleromaTable, setPleromaTable, spheresOf, buildSphereRegionData, pleromaEntries, executePropelSphere, flightPath, bestPropel, pushOutCell, PROPEL_FAMILY, DIRECTIONS, pleromaEntryFor } from "../scripts/pleroma-spheres.mjs";
+import { squareLabel, pathSquares, validatePleromaTable, setPleromaTable, spheresOf, buildSphereRegionData, pleromaEntries, executePropelSphere, flightPath, bestPropel, pushOutCell, PROPEL_FAMILY, DIRECTIONS, pleromaEntryFor } from "../scripts/pleroma-spheres.mjs";
 import { makeWorld, makeDeps, installDamageRoll, GRID } from "./helpers/pleroma-world.mjs";
 
 // #2981 Task 3: Propel Sphere. Real pf2e 8.7.2 items; a live-shaped board. STUBS (disclosed): dice (a DamageRoll totals 70, so a critical failure is 140), saves (a
@@ -238,6 +238,52 @@ describe("the GM notes and the range limit", () => {
       expect(r.gmNote).toMatch(words);
       expect(r.text).toMatch(/enters no creature's space/);
     }
+  });
+  // #3282, #3283: the note lists the squares crossed (live cells are { gx, gy } integers) and oblivion names the combat round
+  it("squareLabel is the spreadsheet column letters of gx and the row gy + 1; the first square is A1, never A0", () => {
+    expect(squareLabel({ gx: 0, gy: 0 })).toBe("A1");
+    expect(squareLabel({ gx: 1, gy: 3 })).toBe("B4");
+    expect(squareLabel({ gx: 25, gy: 0 })).toBe("Z1");
+    expect(squareLabel({ gx: 26, gy: 0 })).toBe("AA1"); // a scene wider than 26 squares does not collide
+    expect(squareLabel({ gx: 27, gy: 9 })).toBe("AB10");
+    expect(squareLabel({ gx: 52, gy: 0 })).toBe("BA1");
+    expect(squareLabel(null)).toBe("");
+    expect(squareLabel({ gx: "x", gy: 1 })).toBe("");
+    expect(squareLabel({ gx: -1, gy: 0 })).toBe("");
+    expect(squareLabel({ gx: 0, gy: -1 })).toBe("");
+  });
+  it("pathSquares joins the labels in path order; an empty path is empty", () => {
+    expect(pathSquares([{ gx: 1, gy: 3 }, { gx: 1, gy: 4 }, { gx: 1, gy: 5 }])).toBe("B4, B5, B6");
+    expect(pathSquares([])).toBe("");
+    expect(pathSquares(undefined)).toBe("");
+  });
+  it("the creation note lists the squares crossed, keeps the cube and the four terrain forms, and names no round", async () => {
+    const w = makeWorld({ round: 3 });
+    await sphereAt(w, "creation", 12, 9);
+    const r = await fly(w, makeDeps(w), "creation");
+    expect(r.gmNote).toContain("Squares crossed this Propel: N10, O10.");
+    expect(r.gmNote).toMatch(/normal, difficult or greater difficult terrain, or a cube of solid matter/);
+    expect(r.gmNote).not.toMatch(/round/i);
+  });
+  it("the oblivion note lists the squares and the combat round of contact", async () => {
+    const w = makeWorld({ round: 3 });
+    await sphereAt(w, "oblivion", 12, 9);
+    const r = await fly(w, makeDeps(w), "oblivion");
+    expect(r.gmNote).toContain("Squares crossed this Propel: N10, O10.");
+    expect(r.gmNote).toContain("Round 3 of contact.");
+    expect(r.gmNote).toMatch(/destroys unattended objects it touches/);
+  });
+  it("before the first round (combat.round 0) the oblivion note says round 0", async () => {
+    const w = makeWorld({ round: 0 });
+    await sphereAt(w, "oblivion", 12, 9);
+    const r = await fly(w, makeDeps(w), "oblivion");
+    expect(r.gmNote).toContain("Round 0 of contact.");
+  });
+  it("a flight crossing a creature still lists the squares, and the creature's note stays", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "oblivion", 12, 9);
+    const r = await fly(w, makeDeps(w, { saves: { a: "success" } }), "oblivion");
+    expect(r.gmNote).toContain("Squares crossed this Propel: N10, O10.");
   });
   it("a sphere that ends more than 300 feet from the pleroma vanishes; a creation sphere explodes where it ended", async () => {
     const w = makeWorld({ creatures: [{ id: "a", gx: 71, gy: 9 }] });
