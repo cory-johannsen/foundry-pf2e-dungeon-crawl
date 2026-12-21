@@ -299,6 +299,41 @@
      }
     }
    }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Chant of Dominance",
+   "descriptionHash": "134dd25c06ced7",
+   "actors": [
+    "Orc Skullcrushers"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Chant of Dominance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "holy",
+       "spirit"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Chant of Dominance",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.yZTpWRNrg2jZMZpM"
+     },
+     "description": {
+      "value": "<p><strong>Effect</strong> Orc war drummers lead the other skullcrushers in a holy chant extolling their superiority in battle. Any creature damaged by the skullcrushers this turn also takes 1d6 persistent spirit damage.</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -977,41 +1012,6 @@
      }
     }
    }
-  },
-  {
-   "pack": "pathfinder-npc-core",
-   "name": "Chant of Dominance",
-   "descriptionHash": "134dd25c06ced7",
-   "actors": [
-    "Orc Skullcrushers"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Chant of Dominance",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "divine",
-       "holy",
-       "spirit"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": {
-      "name": "Effect: Chant of Dominance",
-      "uuid": "Compendium.pf2e.bestiary-effects.Item.yZTpWRNrg2jZMZpM"
-     },
-     "description": {
-      "value": "<p><strong>Effect</strong> Orc war drummers lead the other skullcrushers in a holy chant extolling their superiority in battle. Any creature damaged by the skullcrushers this turn also takes 1d6 persistent spirit damage.</p>"
-     }
-    }
-   }
   }
  ],
  "effects": {
@@ -1152,6 +1152,26 @@
      ],
      "type": "circumstance",
      "value": 2
+    }
+   ]
+  },
+  "yZTpWRNrg2jZMZpM": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Chant of Dominance",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "category": "persistent",
+     "damageType": "spirit",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "selector": "inline-damage"
     }
    ]
   }

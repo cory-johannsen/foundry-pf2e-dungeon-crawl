@@ -25,12 +25,12 @@ const bonuses = (id) => slice.effects[id].rules.filter((r) => r.key === "FlatMod
 afterEach(() => setOwnStateTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 10 built texts, the same-name texts left alone and the 15 left-out texts", () => {
-    expect(slice.entries).toHaveLength(10);
+  it("holds the 11 built texts, the same-name texts left alone and the 14 left-out texts", () => {
+    expect(slice.entries).toHaveLength(11); // #3271: + Chant of Dominance
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Dueling Dance": 1, "Aldori Parry": 1, "Twin Parry": 4, Chug: 1, "No Retreat": 1, "Overtake Soul": 1, "Close Ranks": 1 });
-    expect(slice.leftOut).toHaveLength(15);
+    expect(counts).toEqual({ "Dueling Dance": 1, "Aldori Parry": 1, "Twin Parry": 4, Chug: 1, "No Retreat": 1, "Overtake Soul": 1, "Close Ranks": 1, "Chant of Dominance": 1 });
+    expect(slice.leftOut).toHaveLength(14);
     expect(slice.leftOut.filter((f) => f.name === "Devour Soul")).toHaveLength(9);
     for (const f of [...slice.entries, ...slice.unaffected, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
@@ -57,7 +57,7 @@ describe("the shipped table", () => {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
       expect(hits, f.actors.join()).toHaveLength(1);
       expect(ownStateEntryFor(f.item, entries)).toBe(hits[0]);
-      const changed = textOf(f).replace(/\b(gains?|regains?|bonus|bonuses|wields?|wielding|holding|instantly|fewer|until|no longer|loses?|as long as)\b/i, "XXX");
+      const changed = textOf(f).replace(/\b(gains?|regains?|bonus|bonuses|wields?|wielding|holding|instantly|fewer|until|no longer|loses?|as long as|damaged)\b/i, "XXX");
       expect(changed, f.actors.join()).not.toBe(textOf(f));
       expect(ownStateEntryFor(withText(f, changed), entries), f.actors.join()).toBeNull();
       expect(ownStateEntryFor({ ...f.item, name: `${f.name}!` }, entries)).toBeNull();
@@ -173,7 +173,7 @@ describe("numbers, DCs and UUIDs equal the item's own text and effect", () => {
 });
 
 describe("the left-out items", () => {
-  const names = ["One for All", "Restore My Masterpiece", "Commanding Draw", "Black Cat Curse", "Devour Soul", "Consume Stone", "Chant of Dominance"];
+  const names = ["One for All", "Restore My Masterpiece", "Commanding Draw", "Black Cat Curse", "Devour Soul", "Consume Stone"]; // #3271: Chant of Dominance is built (the rider in scripts/chant-rider.mjs)
   it("are listed with a reason and never have an entry", () => {
     expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names].sort());
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(20);
@@ -184,16 +184,10 @@ describe("the left-out items", () => {
     }
     expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(names));
   });
-  it("Chant of Dominance (#3047) is recorded as never offered: the Skullcrushers have no Strike and deal area damage", () => {
-    const l = LEFT_OUT.find((x) => x.name === "Chant of Dominance");
-    expect(l).toMatchObject({ neverOffered: true });
-    expect(l.reason).toMatch(/no Strike/);
-    expect(l.reason).toMatch(/area/);
-  });
   it("Devour Soul and Consume Stone are recorded as never offered", () => {
     expect(LEFT_OUT.find((l) => l.name === "Devour Soul")).toMatchObject({ neverOffered: true });
     expect(LEFT_OUT.find((l) => l.name === "Consume Stone")).toMatchObject({ neverOffered: true });
-    expect(LEFT_OUT.filter((l) => l.neverOffered).map((l) => l.name).sort()).toEqual(["Chant of Dominance", "Consume Stone", "Devour Soul"]);
+    expect(LEFT_OUT.filter((l) => l.neverOffered).map((l) => l.name).sort()).toEqual(["Consume Stone", "Devour Soul"]);
   });
   it("the audit: no built item is unreviewed, an unseen variant is", () => {
     const unreviewed = (list) => list.filter((f) => !entries.some((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f))));

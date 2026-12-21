@@ -26,6 +26,7 @@ import { strikeSaveEntryFor } from "./npc-strike-save.mjs"; // #2379
 import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
 import { unleashPsycheOptions } from "./unleash-psyche.mjs"; // #2845
 import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
+import { runChantRider } from "./chant-rider.mjs"; // #3271
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -36,6 +37,12 @@ export function hpPool(actor) {
   const hp = actor?.system?.attributes?.hp;
   if (!hp || typeof hp.value !== "number") return null;
   return hp.value + (Number(hp.temp) || 0);
+}
+
+/** Hit Points alone (no temporary Hit Points), or null when unreadable. */
+export function hpValue(actor) {
+  const hp = actor?.system?.attributes?.hp;
+  return hp && typeof hp.value === "number" ? hp.value : null;
 }
 
 /** Whether `actor` currently has the Off-Guard condition. */
@@ -296,10 +303,11 @@ export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
  * own roll options may add that the attack saw the target Off-Guard.
  */
 export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null, limb = null, melee = null } = {}) {
-  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false, limb, melee }; // #1701: the Strike's slug
+  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, hpValueBefore: null, hpLost: 0, damaged: 0, offGuardBefore: false, limb, melee }; // #1701: the Strike's slug
   try {
     t.offGuardBefore = (offGuardBefore ?? hasOffGuard(target?.actor)) || attackSawOffGuard(attackMessage);
     t.hpBefore = hpPool(target?.actor);
+    t.hpValueBefore = hpValue(target?.actor); // #3271: Hit Points alone, temporary Hit Points excluded
     const targetId = target?.actor?.id;
     if (attacker?.id && targetId) {
       noteDamageSource(targetId, { attackerCombatantId: attacker.id, damageTypes, kind });
@@ -383,6 +391,8 @@ export async function applyTrackedDamage(t, applyFn) {
   } finally {
     const after = hpPool(t.target?.actor);
     t.damaged = t.hpBefore !== null && after !== null ? Math.max(0, t.hpBefore - after) : 0;
+    const valueAfter = hpValue(t.target?.actor);
+    t.hpLost = t.hpValueBefore !== null && valueAfter !== null ? Math.max(0, t.hpValueBefore - valueAfter) : 0; // #3271
     // #2088: before the caller's defeat step, so the killing blow's attacker is in the corpse record
     try {
       if (t.damaged > 0) await recordDamager(t.attacker?.parent ?? t.target?.parent, t.target, t.attacker);
@@ -402,6 +412,13 @@ export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
     abortOwnDamage(t);
     if (!(t.damaged > 0) || !t.attacker) return;
+    if (t.hpLost > 0) {
+      try {
+        await (deps?.chantRider ?? runChantRider)(combat, t.attacker, t.target, t.hpLost); // #3271: Chant of Dominance
+      } catch (err) {
+        console.error(`${MODULE_ID} | #3271: the Chant of Dominance rider failed:`, err?.message ?? err);
+      }
+    }
     const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome, ...(t.limb ? { limb: t.limb } : {}), ...(t.melee !== null ? { melee: t.melee } : {}) };
     if (t.kind === "strike") await emitOwnEvent(combat, t.attacker, "ownStrikeHit", ctx, deps);
     await emitOwnEvent(combat, t.attacker, "ownDamageDealt", ctx, deps);
