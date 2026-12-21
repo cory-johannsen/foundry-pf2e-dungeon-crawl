@@ -153,3 +153,38 @@ describe('applyNpcAllyHeal immunity mirror (#1210)', () => {
     expect(mirror.flags[MODULE_ID].endsWithCombat).toBeUndefined(); // #2906: a 1-hour window lasts its stated duration, not the encounter
   });
 });
+
+// #3479: a troop ally is several unlinked tokens, each with its own synthetic actor and items. LIVE (ops-verifier, Oprak Firestorm
+// Battalion): `combatant.tokens` holds ONE entry; the other segments' actors are only reachable as the Array `actor.otherSegments`.
+describe('applyNpcAllyHeal on a troop ally (#3479)', () => {
+  function segment(id) {
+    const seg = { id, uuid: `Actor.${id}`, type: 'npc', name: id, flags: {}, system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, otherSegments: [] };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s, i) => { const d = { ...structuredClone(s), id: `${id}-fx${seg.itemTypes.effect.length + i}`, parent: seg }; seg.itemTypes.effect.push(d); return d; }));
+    return seg;
+  }
+  function troopSetup({ dropOwn = false } = {}) {
+    const w = setup();
+    const own = w.ally.actor;
+    own.type = 'npc';
+    own.system.traits = { value: ['troop'] };
+    own.otherSegments = [segment('s1'), segment('s2')];
+    for (const o of own.otherSegments) o.otherSegments = [own, ...own.otherSegments.filter((x) => x !== o)];
+    if (dropOwn) own.createEmbeddedDocuments = vi.fn(async () => []);
+    return w;
+  }
+  it('the rider effect lands on every segment actor of a troop ally', async () => {
+    const { npc, ally, combat } = troopSetup();
+    const result = await executeNpcSelfCandidate(combat, npc, pick('ally'));
+    expect(result.performed).toBe(true);
+    expect(result.gmNote).toBeUndefined();
+    expect(ally.actor.itemTypes.effect.filter((e) => e.name === 'Effect: Dero Medicine')).toHaveLength(1);
+    for (const o of ally.actor.otherSegments) expect(o.itemTypes.effect.map((e) => e.name), o.id).toEqual(['Effect: Dero Medicine']);
+  });
+  it('the own segment dropping it (immune, resolves []) still heals but tells the GM; no other segment gets the effect', async () => {
+    const { npc, ally, combat } = troopSetup({ dropOwn: true });
+    const result = await executeNpcSelfCandidate(combat, npc, pick('ally'));
+    expect(result).toMatchObject({ performed: true, healed: 9 });
+    expect(result.gmNote).toMatch(/could not apply/);
+    for (const o of ally.actor.otherSegments) expect(o.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
