@@ -65,7 +65,8 @@ import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-a
 import { usedRecently } from "./npc-check-marks.mjs"; // #3268
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { entriesEndedByAttack } from "./sustained-effects.mjs";
-import { handleOngoingAttack } from "./ongoing-schedule.mjs"; // #2381
+import { handleOngoingAttack, endOngoingRecord, ongoingEntryLookup } from "./ongoing-schedule.mjs"; // #2381
+import { endFascinatedOnHostile } from "./fascinated-ends.mjs"; // #3297
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { cleanupPendingExposures } from "./afflictions.mjs";
@@ -5396,9 +5397,10 @@ export async function handleAttackEndsCompulsion(message) {
     if (!victim) return;
     for (const { actor, slug, entry } of entriesEndedByAttack(combat, victim.id)) {
       await endSustainedOnTarget(combat, actor, slug, entry, victim.id);
-      await victim.actor?.decreaseCondition?.("fascinated", { forceRemove: true });
     }
     const attacker = findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null; // #3154: no speaker.token for an unlinked rusalka
+    // #3297: the general rule (any Fascinated, the victim's or an ally's) replaces the inline removal above; the sustained loop already ended its effects
+    await endFascinatedOnHostile(combat, victim, attacker?.id ?? null, { alliesOf: (c) => combatantAllies(combat, c), removeFascinated: (actor) => actor.decreaseCondition?.("fascinated", { forceRemove: true }), endRecord: endOngoingRecord, entryByKey: await ongoingEntryLookup() });
     if (attacker) await handleOngoingAttack(combat, victim, attacker.id, { alliesOf: (c) => combatantAllies(combat, c) }); // #2381: Beckoning Call, Worm Trill; #2764: Spray Pollen
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);

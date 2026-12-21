@@ -202,6 +202,19 @@ describe("Haunting Melody (#1102)", () => {
     expect(expiries(s.flags)).toEqual([]);
   });
 
+  it("#3297: the same attack removes the victim's Fascinated exactly once and also frees a Fascinated ally (the unmatched attacker counts on the signal alone)", async () => {
+    const s = setup({ item: realItem("Nosoi", "Haunting Melody"), outcomes: { pc1: "criticalFailure", pc2: "criticalFailure" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    globalThis.game.combats.contents = [s.combat];
+    s.pcs[0].actor.decreaseCondition.mockClear();
+    s.pcs[1].actor.decreaseCondition.mockClear();
+    await handleAttackEndsCompulsion({ flags: { pf2e: { context: { type: "attack-roll", target: { token: "Scene.s.Token.tok-pc1" } } } }, speaker: { scene: "s" } });
+    const fascinatedCalls = (a) => a.decreaseCondition.mock.calls.filter(([slug]) => slug === "fascinated").length;
+    expect(fascinatedCalls(s.pcs[0].actor)).toBe(1);
+    expect(s.pcs[0].actor.getCondition("fascinated")).toBeNull();
+    expect(s.pcs[1].actor.getCondition("fascinated")).toBeNull(); // an ally of the attacked creature (#3297)
+  });
+
   it("combat end clears the record", async () => {
     const s = setup({ item: realItem("Nosoi", "Haunting Melody"), outcomes: { pc1: "failure" } });
     await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
