@@ -1920,6 +1920,7 @@ graph LR
     scripts_npc_cast_with_ability_mjs["npc-cast-with-ability.mjs"]
     scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
+    scripts_npc_check_self_mjs["npc-check-self.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_corpse_heal_effect_mjs["npc-corpse-heal-effect.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
@@ -2026,6 +2027,7 @@ graph LR
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
+    scripts_pleroma_spheres_mjs["pleroma-spheres.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
     scripts_quickened_minute_mjs["quickened-minute.mjs"]
     scripts_rage_temp_lockout_mjs["rage-temp-lockout.mjs"]
@@ -2479,6 +2481,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
+  scripts_combat_leaves_3_mjs --> scripts_pleroma_spheres_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_combat_leaves_3_mjs --> scripts_sound_mimicry_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ended_by_mjs
@@ -2593,6 +2596,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_spotlight_designation_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_abilities_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_check_self_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_fire_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_swallow_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_carry_mjs
@@ -3030,6 +3034,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_suspend_soul_mjs
   scripts_dungeon_combat_mjs --> scripts_brand_of_impenitent_mjs
   scripts_dungeon_combat_mjs --> scripts_swarming_bites_mjs
+  scripts_dungeon_combat_mjs --> scripts_pleroma_spheres_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
@@ -3040,6 +3045,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_check_self_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fire_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
@@ -3778,6 +3784,7 @@ graph LR
   scripts_module_mjs --> scripts_wall_of_fire_execute_mjs
   scripts_module_mjs --> scripts_wall_of_fire_mjs
   scripts_module_mjs --> scripts_spell_region_mjs
+  scripts_module_mjs --> scripts_pleroma_spheres_mjs
   scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_effect_start_stamp_mjs
   scripts_module_mjs --> scripts_strategic_assessment_mjs
@@ -3902,6 +3909,9 @@ graph LR
   scripts_npc_cast_with_ability_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_check_self_mjs --> scripts_skill_challenge_mechanics_mjs
+  scripts_npc_check_self_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_check_self_mjs --> scripts_npc_check_abilities_mjs
   scripts_npc_choose_one_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_choose_one_mjs --> scripts_creature_events_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
@@ -4146,6 +4156,11 @@ graph LR
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
+  scripts_pleroma_spheres_mjs --> scripts_npc_prose_table_mjs
+  scripts_pleroma_spheres_mjs --> scripts_combat_primitives_mjs
+  scripts_pleroma_spheres_mjs --> scripts_placement_mjs
+  scripts_pleroma_spheres_mjs --> scripts_spell_region_mjs
+  scripts_pleroma_spheres_mjs --> scripts_effect_trait_immunity_mjs
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
