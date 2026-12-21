@@ -3507,6 +3507,10 @@ export async function removeTrackedCondition(combat, entry) {
 
 export function npcAbilityConditionExpired(combat, entry) {
   if (entry?.expiry?.whileCondition) return whileConditionEnded(combat, entry);
+  // #1350: the world clock ends a timed condition too (a condition item carries no duration of its own, so "Confused for 1 minute" lives
+  // only in this entry): the round/turn limit counts rounds played, the clock counts the minute even when time advances with no round.
+  const end = entry?.expiresAtWorldTime;
+  if (typeof end === "number" && Number.isFinite(end) && (globalThis.game?.time?.worldTime ?? 0) >= end) return true;
   return maneuverRiderExpired(combat, entry?.expiry);
 }
 
