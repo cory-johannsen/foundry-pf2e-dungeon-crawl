@@ -60,8 +60,18 @@ describe("Flea Fever", () => {
     expect(def().stages[0].duration).toBeUndefined();
     expect(def().stages[0].durationDice).toEqual({ formula: "1d4", unitSeconds: 3600 });
   });
-  it("the card says the Drained can't be reduced or recovered naturally until cured (a note, not enforced)", () => {
-    expect(JSON.stringify(def().stages.map((s) => s.text))).toMatch(/can't be reduced or recovered from naturally/);
+  it("#3247: the card's Drained clause is enforced by the lock, so no stage text calls it a note", () => {
+    const texts = def().stages.slice(0, 4).map((s) => s.text);
+    for (const t of texts) {
+      expect(t).toMatch(/can't be reduced or recovered from naturally until the disease is cured/);
+      expect(t).not.toMatch(/does not enforce/);
+    }
+  });
+  it("#3247: each of the four condition stages locks Drained; the death stage locks nothing; the reviewed block is the pack's own", () => {
+    expect(def().stages.slice(0, 4).map((s) => s.lockedCondition)).toEqual(["drained", "drained", "drained", "drained"]);
+    expect(def().stages[4].lockedCondition).toBeUndefined();
+    expect(def().reviewed.textHash).toBe(hashOfItem(feverItem()));
+    expect(def().reviewed.sourceText).toBe(feverItem().system.description.value);
   });
 });
 

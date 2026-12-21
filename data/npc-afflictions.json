@@ -345,7 +345,8 @@
           "formula": "1d4",
           "unitSeconds": 3600
         },
-        "text": "Stage 1: Drained 1 (1d4 hours). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+        "text": "Stage 1: Drained 1 (1d4 hours). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.",
+        "lockedCondition": "drained"
       },
       {
         "conditions": [
@@ -359,7 +360,8 @@
           }
         ],
         "duration": 86400,
-        "text": "Stage 2: Drained 1 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+        "text": "Stage 2: Drained 1 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.",
+        "lockedCondition": "drained"
       },
       {
         "conditions": [
@@ -373,7 +375,8 @@
           }
         ],
         "duration": 86400,
-        "text": "Stage 3: Drained 2 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+        "text": "Stage 3: Drained 2 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.",
+        "lockedCondition": "drained"
       },
       {
         "conditions": [
@@ -387,7 +390,8 @@
           }
         ],
         "duration": 86400,
-        "text": "Stage 4: Drained 3 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured (a note: the module does not enforce it)."
+        "text": "Stage 4: Drained 3 and Sickened 1 (1 day). Drain from flea fever can't be reduced or recovered from naturally until the disease is cured.",
+        "lockedCondition": "drained"
       },
       {
         "conditions": [],
