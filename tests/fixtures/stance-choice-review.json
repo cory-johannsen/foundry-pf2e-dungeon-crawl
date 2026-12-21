@@ -1,5 +1,5 @@
 {
-  "note": "#3205-#3209: reviewed routes for the five stances #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not.",
+  "note": "#3205-#3209 (stances) and #3210-#3212 (action feats): reviewed routes for the feats #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not.",
   "rows": [
     {
       "issue": 3207,
@@ -40,6 +40,195 @@
       "route": "off",
       "allowedValues": null,
       "reason": "the effect has no rules beyond the dagger-or-dart choice and matters only for a creature holding playing cards; for any other NPC the stance would waste an action"
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Animalistic Brutality",
+      "featSlugs": ["animalistic-brutality"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "All five traits (backswing, forceful, parry, razing, sweep) are legal for the unarmed attack from bestial rage; rage-trait, so offered only while raging; the effect lasts until you stop raging."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Crash Against Me",
+      "featSlugs": ["crash-against-me"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Resistance equal to level to the chosen physical type; the options are already filtered by the actor's skin-hard-as-horn:* roll options (an actor with none gets none)."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Elemental Assault",
+      "featSlugs": ["elemental-assault"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Once per day: electricity (air), bludgeoning (earth), fire or cold (water); the Dualborn predicate already filters to the heritage's element."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Extravagant Parry",
+      "featSlugs": ["extravagant-parry"],
+      "route": "allow",
+      "allowedValues": [1],
+      "reason": "Value 1 (No) is the +1 circumstance AC and always correct; value 2 (Yes) is +2 only with a free hand or a parry weapon, so it is never offered. The value is a number."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Fulminating Shot",
+      "featSlugs": ["fulminating-shot"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Choose acid, cold, electricity or fire: extra damage of that type on the next firearm or crossbow hit this turn; all four legal."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Dueling Parry",
+      "featSlugs": ["dueling-parry"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "the feat's selfEffect is the shared Effect: Parry, which grants +1 where the feat text says +2 (an under-grant); needs a fixed +2 effect or owner approval"
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Twin Parry",
+      "featSlugs": ["twin-parry"],
+      "route": "allow",
+      "allowedValues": ["no"],
+      "reason": "Shared Effect: Parry (no/yes behind a weapon-parry predicate): \"no\" is the always-correct +1 circumstance AC; \"yes\" is +2 only with a parry-trait weapon, so it is never offered."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Precious Ammunition",
+      "featSlugs": ["precious-ammunition"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Cold iron and silver, plus adamantine from level 14 (the pack's gte self:level 14 predicate, which testPredicate now compares from the numeric self:level:<n> roll option); an actor whose level is unreadable drops the ChoiceSet."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Renewed Vigor",
+      "featSlugs": ["renewed-vigor"],
+      "route": "allow",
+      "allowedValues": [2],
+      "reason": "The value is the divisor of the temporary HP (half level plus Con): 2 is always correct, 1 (level plus Con) needs an attack action this turn, so it is never offered; rage-trait, offered only while raging; lasts until the rage ends. The value is a number."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Turn Aside Ambient Magic",
+      "featSlugs": ["turn-aside-ambient-magic"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Choose acid, cold, electricity, fire or sonic: resistance equal to half your level to that damage until the start of your next turn; all five legal."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Blade of the Heart",
+      "featSlugs": ["blade-of-the-heart"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "needs a willing adjacent ally and a Starlit Sentinel weapon; the GM adjudicates the first use per ally."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Furious Finish",
+      "featSlugs": ["furious-finish"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "the choice is the rounds left in Rage (module does not track it), and the feat ends Rage and fatigues, so the floor of 1 is pointless."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Guided by the Stars",
+      "featSlugs": ["guided-by-the-stars"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Living Fortification",
+      "featSlugs": ["living-fortification"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Recall Under Pressure",
+      "featSlugs": ["recall-under-pressure"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively. Recall Under Pressure also needs a harrow draw."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Invoke Defense",
+      "featSlugs": ["invoke-defense"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "require Enter Spirit Trance; the #3124 requirement vocabulary has no \"has this effect\" predicate."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Invoke Movement",
+      "featSlugs": ["invoke-movement"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "require Enter Spirit Trance; the #3124 requirement vocabulary has no \"has this effect\" predicate."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Kinetic Aura (Channel Elements)",
+      "featSlugs": ["channel-elements"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "needs the kinetic gate state and the free impulse."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Null Field",
+      "featSlugs": ["null-field"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "needs the energy types the creature took in the last minute, which is not recorded."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Spirit Guide Form",
+      "featSlugs": ["spirit-guide-form"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support."
+    },
+    {
+      "issue": null,
+      "trackers": [3210, 3211, 3212],
+      "name": "Worm Form",
+      "featSlugs": ["worm-form"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support."
     }
   ]
 }

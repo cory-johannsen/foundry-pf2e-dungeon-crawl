@@ -116,6 +116,75 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowedChoices: Object.freeze([1]),
     note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
   }),
+  // #3210, #3211, #3212: reviewed action feats (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md; record in
+  // tests/fixtures/stance-choice-review.json). Keys are the feat/action ITEM slugs. Usage limits (frequency, once per rage) stay with the
+  // feat-action gating; an entry only admits the choice and `allowedChoices` removes a choice the module cannot verify.
+  "animalistic-brutality": Object.freeze({
+    allowDays: false,
+    requiresRaging: true,
+    endsWithCombat: true,
+    note: "your bestial-rage unarmed attack gains the chosen trait (backswing, forceful, parry, razing or sweep) until you stop raging",
+  }),
+  "crash-against-me": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "resistance equal to your level to the chosen physical damage type until your next turn; an attacker it deflects is off-guard with a -2 attack penalty",
+  }),
+  // Once per day (the feat-action gating); the pack's Dualborn predicate keeps only the heritage's element for a Dualborn actor.
+  "elemental-assault": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "once per day: your Strikes deal an extra 1d6 of the chosen element's damage (air electricity, earth bludgeoning, fire, water cold) until the end of your next turn",
+  }),
+  // The pack stores Extravagant Parry's choice as a NUMBER: 2 = Yes, 1 = No. +2 needs a free hand or a parry weapon, +1 is always correct.
+  "extravagant-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze([1]),
+    note: "+1 circumstance bonus to AC until your next turn (the +2 needs a free hand or a parry weapon, never chosen); a miss against you gives panache",
+  }),
+  "fulminating-shot": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose acid, cold, electricity or fire: your next firearm or crossbow hit this turn deals 1d6 extra damage of that type (more at 12th and 18th level)",
+  }),
+  // Twin Parry links the SHARED equipment effect "Effect: Parry" (pf2e 8.7.2): ChoiceSet no/yes behind a `weapon-parry` predicate over
+  // a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry-trait weapon. Dueling Parry links the same
+  // effect but its text is a flat +2, so the effect under-grants it by 1: it is deliberately NOT listed (tests/fixtures/stance-choice-review.json).
+  "twin-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze(["no"]),
+    note: "+1 circumstance bonus to AC until your next turn while you wield two melee weapons (the +2 needs a parry-trait weapon, never chosen)",
+  }),
+  // The pack stores Renewed Vigor's choice as a NUMBER, the divisor of the temp HP: 1 = made an attack action this turn, 2 = not.
+  // 2 (half level plus Con) is always correct; the effect lasts until the rage ends.
+  "renewed-vigor": Object.freeze({
+    allowDays: false,
+    requiresRaging: true,
+    endsWithCombat: true,
+    allowedChoices: Object.freeze([2]),
+    note: "temporary HP equal to half your level plus Constitution modifier until your rage ends (the larger full-level amount needs an attack action this turn, never chosen)",
+  }),
+  // #3211: Precious Ammunition's pack ChoiceSet gates adamantine by `gte self:level 14` (testPredicate reads self:level:<n>), so cold iron
+  // and silver are legal below 14 and all three from 14; no allowedChoices.
+  "precious-ammunition": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose cold iron or silver (adamantine from 14th level): your next arrow or bolt shot before the end of your turn counts as that precious material",
+  }),
+  "turn-aside-ambient-magic": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose acid, cold, electricity, fire or sonic: resistance equal to half your level to it until the start of your next turn",
+  }),
 });
 
 /** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */
@@ -125,7 +194,7 @@ export const restrictChoices = (options, config) =>
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
 
-const SIZE_COMPARISONS = Object.freeze({
+const NUMERIC_COMPARISONS = Object.freeze({
   gte: (a, b) => a >= b,
   gt: (a, b) => a > b,
   lte: (a, b) => a <= b,
@@ -133,18 +202,29 @@ const SIZE_COMPARISONS = Object.freeze({
 });
 
 /**
- * #3205: the actor's size rank (tiny 0, small 1, medium 2, large 3) from its roll options. Live (v0.134.424) getRollOptions()
- * exposes `self:size:<n>` beside the named `self:size:<name>`; actor.size and system.traits.size.value are string slugs, so the
- * rank is not read from them. Huge (4) and gargantuan (5) were not read live; any digit rank is parsed. Throws when no numeric
- * option exists, so the ChoiceSet is dropped rather than offered whole.
+ * The numeric atoms a comparison predicate (`{gte: [atom, n]}`) may read, each with its own reader over the actor's roll options.
+ * Any other atom is uninterpretable and throws. A reader throws when the option is not readable, so the ChoiceSet is dropped
+ * rather than offered whole.
+ *
+ * - `self:size` (#3205): the size rank (tiny 0, small 1, medium 2, large 3). Live (v0.134.424) getRollOptions() exposes
+ *   `self:size:<n>` beside the named `self:size:<name>`; actor.size and system.traits.size.value are string slugs, so the rank is
+ *   not read from them. Huge (4) and gargantuan (5) were not read live; any digit rank is parsed.
+ * - `self:level` (#3211): the actor level, from `self:level:<n>`. Live getRollOptions() exposes it (read live for levels 1, 2, 3, 8
+ *   and 11); levels 13 and 14 (Precious Ammunition's adamantine gate) were NOT read live (unverified, same pattern; any digit
+ *   level is parsed).
  */
-function actorSizeRank(options) {
+const numericOptionReader = (atom, what) => (options) => {
+  const re = new RegExp(`^${atom}:(\\d+)$`);
   for (const o of options) {
-    const m = /^self:size:(\d+)$/.exec(o);
+    const m = re.exec(o);
     if (m) return Number(m[1]);
   }
-  throw new Error("actor size rank unreadable");
-}
+  throw new Error(`actor ${what} unreadable`);
+};
+const COMPARABLE_ATOMS = Object.freeze({
+  "self:size": numericOptionReader("self:size", "size rank"),
+  "self:level": numericOptionReader("self:level", "level"),
+});
 
 /**
  * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
@@ -164,10 +244,9 @@ export function testPredicate(predicate, options) {
     if (op === "or") return arg.some((p) => testPredicate(p, options));
     if (op === "nor") return !arg.some((p) => testPredicate(p, options));
     if (op === "not") return !testPredicate(arg, options);
-    const compare = SIZE_COMPARISONS[op];
-    if (compare && Array.isArray(arg) && arg.length === 2 && arg[0] === "self:size" && typeof arg[1] === "number") {
-      return compare(actorSizeRank(options), arg[1]);
-    }
+    const compare = NUMERIC_COMPARISONS[op];
+    const read = Array.isArray(arg) && Object.hasOwn(COMPARABLE_ATOMS, arg[0]) ? COMPARABLE_ATOMS[arg[0]] : null;
+    if (compare && read && arg.length === 2 && typeof arg[1] === "number") return compare(read(options), arg[1]);
   }
   throw new Error("unsupported predicate");
 }

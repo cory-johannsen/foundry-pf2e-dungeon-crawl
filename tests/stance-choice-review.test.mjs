@@ -8,15 +8,35 @@ import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
 const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.json", import.meta.url), "utf8"));
 const rows = record.rows;
 const ROUTES = ["allow", "off"];
+const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "elemental-assault", "extravagant-parry", "fulminating-shot", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
+const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "dueling-parry", "furious-finish", "guided-by-the-stars", "invoke-defense", "invoke-movement", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
+const TRIGGER = "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively.";
+const TRANCE = 'require Enter Spirit Trance; the #3124 requirement vocabulary has no "has this effect" predicate.';
+const FORM = "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support.";
+// The spec's per-feat reasons (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md), copied verbatim.
+const OFF_REASONS = {
+  "blade-of-the-heart": "needs a willing adjacent ally and a Starlit Sentinel weapon; the GM adjudicates the first use per ally.",
+  "furious-finish": "the choice is the rounds left in Rage (module does not track it), and the feat ends Rage and fatigues, so the floor of 1 is pointless.",
+  "guided-by-the-stars": TRIGGER,
+  "living-fortification": TRIGGER,
+  "recall-under-pressure": TRIGGER + " Recall Under Pressure also needs a harrow draw.",
+  "invoke-defense": TRANCE,
+  "invoke-movement": TRANCE,
+  "channel-elements": "needs the kinetic gate state and the free impulse.",
+  "dueling-parry": "the feat's selfEffect is the shared Effect: Parry, which grants +1 where the feat text says +2 (an under-grant); needs a fixed +2 effect or owner approval",
+  "null-field": "needs the energy types the creature took in the last minute, which is not recorded.",
+  "spirit-guide-form": FORM,
+  "worm-form": FORM,
+};
 
 describe("stance choice review record", () => {
-  it("has exactly the five reviewed tickets, each with a route, allowed values and a reason", () => {
-    expect(rows.map((r) => r.issue).sort()).toEqual([3205, 3206, 3207, 3208, 3209]);
+  it("has exactly the five reviewed stance tickets, each with a route, allowed values and a reason", () => {
+    expect(rows.filter((r) => r.issue !== null).map((r) => r.issue).sort()).toEqual([3205, 3206, 3207, 3208, 3209]);
     for (const r of rows) {
-      expect(ROUTES, String(r.issue)).toContain(r.route);
-      expect(Array.isArray(r.featSlugs), String(r.issue)).toBe(true);
-      expect(typeof r.reason, String(r.issue)).toBe("string");
-      expect(r.reason.length, String(r.issue)).toBeGreaterThan(20);
+      expect(ROUTES, String(r.name)).toContain(r.route);
+      expect(Array.isArray(r.featSlugs), r.name).toBe(true);
+      expect(typeof r.reason, r.name).toBe("string");
+      expect(r.reason.length, r.name).toBeGreaterThan(20);
     }
   });
   it("every allow-list entry for a stance has an `allow` row, and every `allow` row has an entry (feat slugs agree)", () => {
@@ -31,6 +51,31 @@ describe("stance choice review record", () => {
     for (const r of rows.filter((x) => x.route === "allow")) {
       for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s].allowedChoices ?? null, s).toEqual(r.allowedValues);
     }
+  });
+  it("the action-feat rows (#3210, #3211, #3212) have no stance ticket and name their trackers", () => {
+    for (const r of rows.filter((x) => x.issue === null)) expect(r.trackers, r.name).toEqual([3210, 3211, 3212]);
+  });
+  it("the 12 action feats that stay off are exactly the reviewed ones, each with a reason and no allow-list entry", () => {
+    const off = rows.filter((r) => r.issue === null && r.route === "off");
+    expect(off.flatMap((r) => r.featSlugs).sort()).toEqual(OFF_ACTION_FEATS);
+    for (const r of off) {
+      expect(r.reason.length, r.name).toBeGreaterThan(20);
+      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
+    }
+  });
+  it("the reasons are the spec's text, verbatim", () => {
+    const reason = (slug) => rows.find((r) => r.featSlugs.includes(slug)).reason;
+    for (const [slug, text] of Object.entries(OFF_REASONS)) expect(reason(slug), slug).toBe(text);
+  });
+  it("the admitted action feats are the nine reviewed ones, each `allow` with the reviewed allowed values", () => {
+    const allow = rows.filter((r) => r.issue === null && r.route === "allow");
+    expect(allow.flatMap((r) => r.featSlugs).sort()).toEqual(ALLOWED_ACTION_FEATS);
+    const vals = Object.fromEntries(allow.map((r) => [r.featSlugs[0], r.allowedValues]));
+    expect(vals["extravagant-parry"]).toEqual([1]);
+    expect(vals["renewed-vigor"]).toEqual([2]);
+    expect(vals["twin-parry"]).toEqual(["no"]);
+    expect(vals["animalistic-brutality"]).toBeNull();
+    expect(vals["precious-ammunition"]).toBeNull();
   });
   it("Fane's Fourberie (#3206) is off, with its reason, and has no allow-list entry", () => {
     const row = rows.find((r) => r.issue === 3206);
