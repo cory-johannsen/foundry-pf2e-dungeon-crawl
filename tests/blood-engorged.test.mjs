@@ -13,8 +13,10 @@ import { join } from "node:path";
 // confirms them live):
 //  (a) afterPrepareData with mode "remove" runs `for (type of this.type) this.property.findSplice(i => i.type === type)` on
 //      `actor.system.attributes.immunities`: bleed goes, the Strangleroot's unconscious and visual entries stay.
-//  (b) it removes by type but only the FIRST entry of that type per listed type (findSplice splices one element). A second source of
-//      bleed immunity (an effect or item granting it) therefore survives; which entry goes depends on rule order. Known limit.
+//  (b) it splices the first entry of each listed type from the immunities list, so which entry goes depends on rule order. The LIVE check
+//      (ops-verifier, v0.134.428, comment on #3237) found that a second effect granting bleed immunity does NOT survive the remove effect
+//      (immunities came out [unconscious, visual, mental]), so a second source is overridden while engorged. The helper below mirrors
+//      only the single-entry listing (the Strangleroot's own); it does not model the grant-ordering the live run observed.
 //  (c) every effect item on the actor prepares its rules; the creator does not matter. An EXPIRED effect that is still on the actor has
 //      its rules set `ignored` (EffectPF2e#prepareRuleElements), so an expired-but-undeleted effect stops removing at once.
 //  (d) NPC source immunities are `{ type, exceptions }` objects (the Strangleroot: bleed, unconscious, visual); prepareDerivedData maps
@@ -65,10 +67,6 @@ describe("#3237 the rule against a Strangleroot's immunities (pf2e remove semant
     const imm = raw.system.attributes.immunities;
     expect(imm.map((i) => i.type).sort()).toEqual(["bleed", "unconscious", "visual"]);
     expect(applyImmunityRemove(imm, rule).map((i) => i.type).sort()).toEqual(["unconscious", "visual"]);
-  });
-  it("a second source of bleed immunity survives (pf2e removes one entry per type): the known limit", () => {
-    const two = [{ type: "bleed", exceptions: [] }, { type: "unconscious", exceptions: [] }, { type: "bleed", exceptions: [], source: "Other" }];
-    expect(applyImmunityRemove(two, rule).map((i) => i.type)).toEqual(["unconscious", "bleed"]);
   });
   it("without the effect nothing is removed (the immunity comes back by itself)", () => {
     const imm = [{ type: "bleed" }, { type: "visual" }];
