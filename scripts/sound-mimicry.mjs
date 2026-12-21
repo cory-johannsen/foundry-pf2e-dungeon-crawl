@@ -56,6 +56,31 @@ const noExtra = (o, keys, where, problems) => {
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const worldNow = (core) => (typeof core.worldTime === "function" ? core.worldTime() : (globalThis.game?.time?.worldTime ?? 0));
+const TAG = `${MODULE_ID} | #3295:`;
+
+/**
+ * #3294: the seam to sound-mimicry-controls.mjs, which imports THIS file (the record reader, the failure applier), so this file cannot import it back.
+ * module.mjs registers `{ postCard(card), lastSaveRoll(target) -> { total, natural } | null }`; unregistered (a test, a load before module.mjs ran) both
+ * are no-ops: the cards are an extra, never needed for the abilities to work.
+ */
+let HOST = {};
+export function setSoundMimicryHost(host) {
+  HOST = host && typeof host === "object" ? host : {};
+}
+const postCard = async (card) => {
+  try {
+    await HOST.postCard?.(card);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3294: posting the ${card?.kind} card failed:`, err?.message ?? err);
+  }
+};
+const saveRollOf = (target) => {
+  try {
+    return HOST.lastSaveRoll?.(target) ?? null;
+  } catch {
+    return null;
+  }
+};
 const flagOf = (actor, key) => actor?.getFlag?.(MODULE_ID, key) ?? actor?.flags?.[MODULE_ID]?.[key];
 
 const ENTRY_KEYS = ["key", "name", "descriptionHash", "kind", "cost", "listenerBonusToggle", "followUp", "rangeFeet", "save", "immuneSeconds", "recordSeconds", "nameDcBonus", "gmNotes", "reviewer", "fixture"];
@@ -154,6 +179,63 @@ function willDcOf(actor) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The stored record when it is a well-formed object, else null. Read through `getFlag` only: an `unsetFlag` shows in an update diff as a truthy
+ * ForcedDeletion operator object (v14), never as the record, and a read of the live document is `undefined` once unset. */
+export function soundMimicryRecord(combat) {
+  const record = combat?.getFlag?.(MODULE_ID, SOUND_MIMICRY_FLAG);
+  return isObj(record) ? record : null;
+}
+
+/** #3295: the record is spent: deleted with `unsetFlag` (never a `null` written back). True when a record was removed, false when there was none or the
+ * write failed (logged). Never throws. `reason` is for the log. */
+export async function spendSoundMimicry(combat, reason) {
+  try {
+    if (!soundMimicryRecord(combat)) return false;
+    await combat.unsetFlag(MODULE_ID, SOUND_MIMICRY_FLAG);
+    return true;
+  } catch (err) {
+    console.error(`${TAG} spending the Sound Mimicry record (${reason}) failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Trigger 2: `combatantId` just took an action (the creature-event funnel's append). Anything but Luring Cry (which spends the record itself on resolution) or the
+ * Sound Mimicry that wrote it spends the caster's record. */
+export async function onCasterAction(combat, combatantId, event) {
+  if (!event || soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  if (event.name === FOLLOW_UP || event.name === SM_NAME) return false;
+  return spendSoundMimicry(combat, "the caster acted again");
+}
+
+/** Trigger 3: the end of `combatantId`'s turn. */
+export async function onCasterTurnEnd(combat, combatantId) {
+  if (soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  return spendSoundMimicry(combat, "the caster's turn ended");
+}
+
+/** Trigger 4: `combatantId` was defeated or left the combat. */
+export async function onCasterGone(combat, combatantId) {
+  if (soundMimicryRecord(combat)?.casterId !== combatantId) return false;
+  return spendSoundMimicry(combat, "the caster is gone");
+}
+
+/** The hooks for triggers 3 and 4 (module.mjs registers them; active GM only so two GM clients spend it once). `deps.isGm()`. */
+export function registerSoundMimicryHooks(Hooks, { isGm }) {
+  const combatOf = (c, enc) => enc ?? c?.parent ?? c?.combat ?? null;
+  const run = (label, fn) => async (...args) => {
+    try {
+      if (isGm()) await fn(...args);
+    } catch (err) {
+      console.error(`${TAG} ${label} hook failed:`, err?.message ?? err);
+    }
+  };
+  Hooks.on("pf2e.endTurn", run("endTurn", (c, enc) => onCasterTurnEnd(combatOf(c, enc), c?.id)));
+  Hooks.on("updateCombatant", run("updateCombatant", async (c, changes) => {
+    if (changes?.defeated === true) await onCasterGone(combatOf(c), c?.id);
+  }));
+  Hooks.on("deleteCombatant", run("deleteCombatant", (c) => onCasterGone(combatOf(c), c?.id)));
+}
+
 const gridOf = (combat) => [combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5];
 
 /** The creatures that hear `combatant`: foes with a token within `rangeFeet`, not defeated, not deafened, whose Will DC is readable. */
@@ -213,12 +295,19 @@ export async function executeSoundMimicry(combat, combatant, item, candidate, co
       const dc = willDcOf(c.actor);
       return { c, dc, deceived: core.degreeVsDc(total, dc, rolled.natural) >= 2 };
     });
-    await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, { casterId: combatant.id, round: combat.round ?? 0, deceivedIds: results.filter((r) => r.deceived).map((r) => r.c.id) });
+    const deceivedIds = results.filter((r) => r.deceived).map((r) => r.c.id);
+    // #3295: nobody deceived writes no record (and a new Sound Mimicry replaces any earlier one: spent, not left to a stale caster)
+    if (deceivedIds.length) await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, { casterId: combatant.id, round: combat.round ?? 0, deceivedIds });
+    else await spendSoundMimicry(combat, "a new Sound Mimicry deceived nobody");
     try {
       await item.toMessage?.();
     } catch (err) {
       console.error(`${MODULE_ID} | #2765: posting ${item.name} failed:`, err?.message ?? err);
     }
+    await postCard({
+      kind: "soundMimicry", combatId: combat.id ?? null, casterId: combatant.id, itemId: item.id ?? null, round: combat.round ?? 0, total, natural: rolled.natural ?? null,
+      listenedApplied: bonus > 0, nobodyDeceived: !deceivedIds.length, listeners: results.map((r) => ({ id: r.c.id, name: nameOf(r.c), dc: r.dc, deceived: r.deceived })), used: [],
+    });
     const said = results.map((r) => `${nameOf(r.c)} (Will DC ${r.dc}) ${r.deceived ? "is deceived" : "is not"}`).join("; ");
     return {
       performed: true, tone: "success",
@@ -269,6 +358,40 @@ export async function luringCryEntries(combat, combatant, item, actionsRemaining
 
 const conditionIds = (actor, slugs, before) => slugs.map((slug) => actor?.getCondition?.(slug)).filter((cond) => cond?.id && !before.has(cond.id)).map((cond) => cond.id);
 
+const FAILURE_SLUGS = ["fascinated", "off-guard"];
+
+/**
+ * Luring Cry's failure on `target` at save DC `dc`: Fascinated and Off-Guard, and the module effect holding the compulsion record (a critical failure is
+ * a failure: the text lists none). One place for the executor and the #3294 "name spoken" correction, so both apply exactly the same failure. Returns
+ * `{ notes }` (strings for the GM when the record could not be made). A write that throws propagates to the caller.
+ */
+export async function applyLuringFailure(combat, combatant, item, entry, target, dc, core) {
+  const notes = [];
+  const now = worldNow(core);
+  const traits = [...list(item.system?.traits?.value)];
+  const slugs = FAILURE_SLUGS;
+  const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
+  await core.applyDegree(combat, combatant, item, target, { none: false, conditions: slugs.map((slug) => ({ slug, durationSeconds: entry.recordSeconds ?? null })), penalties: [], immuneSeconds: null }, { dc });
+  const grantedIds = conditionIds(target.actor, slugs, before);
+  const record = {
+    key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
+    save: { stat: entry.save.stat, dc }, grants: slugs.map((slug) => ({ slug, value: null })), expiresAt: entry.recordSeconds == null ? null : now + entry.recordSeconds, nextSaveAt: null,
+    decay: null, maxValue: null, extendRounds: 0, immuneUntil: null, traits, outcome: "failure", grantedItemIds: grantedIds,
+    // the record carries its own rules (this row is not in the ongoing table): the compulsion toward the Leucrotta's voice, and "if the leucrotta
+    // attacks, the fascinated condition ends only for the creature that is attacked" (a critical failure is a failure: the text lists none)
+    compulsion: { kind: "moveToward" }, attacked: { failure: "free", criticalFailure: "free" }, round: combat.round ?? 0, itemId: item.id ?? null,
+    // the text has no duration: it lasts until the Leucrotta attacks the creature or the encounter ends (cleanupAgentSelfEffectsPass takes the granted conditions too)
+    endsWithCombat: true,
+  };
+  const effect = await core.createEffect(combatant, item, target, [], entry.recordSeconds ?? null, {
+    name: entry.name,
+    description: `<p>${entry.name}: Fascinated and Off-Guard (until it ends), compelled to move toward the sound of ${nameOf(combatant)}'s voice on its turn. It ends if ${nameOf(combatant)} attacks this creature.</p>`,
+    flags: { [MODULE_ID]: { agentSelfEffect: true, ongoing: record } },
+  });
+  if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
+  return { notes };
+}
+
 /** Runs Luring Cry against the deceived creatures in reach. Returns `{ performed, text?, tone?, gmNote? }`. Never throws. */
 export async function executeLuringCry(combat, combatant, item, candidate, core) {
   const noop = { performed: false };
@@ -282,13 +405,12 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
     } catch (err) {
       console.error(`${MODULE_ID} | #2765: posting ${item.name} failed:`, err?.message ?? err);
     }
-    await combat.setFlag(MODULE_ID, SOUND_MIMICRY_FLAG, null); // the record is spent: a Luring Cry needs a new Sound Mimicry
+    await spendSoundMimicry(combat, "Luring Cry resolved"); // #3295: the record is spent (deleted, not nulled): a Luring Cry needs a new Sound Mimicry
     const named = flagOf(combatant.actor, NAMES_FLAG) === true;
     const dc = entry.save.dc + (named ? entry.nameDcBonus : 0);
-    const now = worldNow(core);
     const traits = [...list(item.system?.traits?.value)];
-    const slugs = ["fascinated", "off-guard"];
     const lines = [];
+    const cardTargets = [];
     const notes = [];
     for (const target of targets) {
       try {
@@ -298,30 +420,15 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
           notes.push(`${nameOf(target)}: no save result; resolve ${item.name} by hand`);
           continue;
         }
+        const roll = saveRollOf(target); // #3294: the creature's save total and natural, so the "name spoken" correction can re-read it against DC +2
+        cardTargets.push({ id: target.id, name: nameOf(target), dc, outcome, total: Number.isFinite(roll?.total) ? roll.total : null, natural: Number.isFinite(roll?.natural) ? roll.natural : null });
         if (outcome === "success" || outcome === "criticalSuccess") {
           await core.applyDegree(combat, combatant, item, target, { none: true, conditions: [], penalties: [], immuneSeconds: entry.immuneSeconds }, { dc });
           lines.push(`${nameOf(target)} succeeds the Will DC ${dc} save (immune for ${durationWords(entry.immuneSeconds)})`);
           continue;
         }
-        const before = new Set(list(target.actor?.itemTypes?.condition).map((c) => c.id));
-        await core.applyDegree(combat, combatant, item, target, { none: false, conditions: slugs.map((slug) => ({ slug, durationSeconds: entry.recordSeconds ?? null })), penalties: [], immuneSeconds: null }, { dc });
-        const grantedIds = conditionIds(target.actor, slugs, before);
-        const record = {
-          key: entry.key, sourceAbility: entry.name, sourceCombatantId: combatant.id, sourceActorId: combatant.actor?.id ?? null,
-          save: { stat: entry.save.stat, dc }, grants: slugs.map((slug) => ({ slug, value: null })), expiresAt: entry.recordSeconds == null ? null : now + entry.recordSeconds, nextSaveAt: null,
-          decay: null, maxValue: null, extendRounds: 0, immuneUntil: null, traits, outcome: "failure", grantedItemIds: grantedIds,
-          // the record carries its own rules (this row is not in the ongoing table): the compulsion toward the Leucrotta's voice, and "if the leucrotta
-          // attacks, the fascinated condition ends only for the creature that is attacked" (a critical failure is a failure: the text lists none)
-          compulsion: { kind: "moveToward" }, attacked: { failure: "free", criticalFailure: "free" }, round: combat.round ?? 0, itemId: item.id ?? null,
-          // the text has no duration: it lasts until the Leucrotta attacks the creature or the encounter ends (cleanupAgentSelfEffectsPass takes the granted conditions too)
-          endsWithCombat: true,
-        };
-        const effect = await core.createEffect(combatant, item, target, [], entry.recordSeconds ?? null, {
-          name: entry.name,
-          description: `<p>${entry.name}: Fascinated and Off-Guard (until it ends), compelled to move toward the sound of ${nameOf(combatant)}'s voice on its turn. It ends if ${nameOf(combatant)} attacks this creature.</p>`,
-          flags: { [MODULE_ID]: { agentSelfEffect: true, ongoing: record } },
-        });
-        if (!effect) notes.push(`${nameOf(target)}: the ${entry.name} record could not be created; track it by hand`);
+        const failed = await applyLuringFailure(combat, combatant, item, entry, target, dc, core);
+        notes.push(...failed.notes);
         lines.push(`${nameOf(target)} fails the Will DC ${dc} save (Fascinated and Off-Guard until it ends, compelled to move toward ${nameOf(combatant)}'s voice)`);
       } catch (err) {
         console.error(`${MODULE_ID} | #2765: ${item.name} against ${nameOf(target)} failed:`, err?.message ?? err);
@@ -330,6 +437,7 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
     }
     if (!named) notes.push(`Speaking a creature's name gives it a -2 circumstance penalty to the save; set the flag ${NAMES_FLAG} on ${nameOf(combatant)} to apply it (DC ${entry.save.dc + entry.nameDcBonus}).`);
     notes.push(...entry.gmNotes);
+    if (cardTargets.length) await postCard({ kind: "luringCry", combatId: combat.id ?? null, casterId: combatant.id, itemId: item.id ?? null, round: combat.round ?? 0, named, nameDcBonus: entry.nameDcBonus, targets: cardTargets, used: [] });
     return { performed: true, tone: "success", text: `${item.name}: ${lines.join("; ")}${named ? ` (speaking their names: a -2 circumstance penalty to the saves, DC ${dc})` : ""}`, gmNote: notes.join("\n") };
   } catch (err) {
     console.error(`${MODULE_ID} | #2765: ${item?.name} failed:`, err?.message ?? err);

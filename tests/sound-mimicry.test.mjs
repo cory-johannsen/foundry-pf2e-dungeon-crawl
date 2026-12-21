@@ -39,6 +39,7 @@ function setup({ live = false, listeners = [{ id: "t1", gx: 1, will: 15 }, { id:
   const mimicry = itemOf(graul ? GRAUL : LEUCROTTA, "Sound Mimicry", "sm1", live);
   const cry = graul ? null : itemOf(LEUCROTTA, "Luring Cry", "lc1", live);
   const b = board({ live, targets: listeners.map(({ id, gx }) => ({ id, gx })), actions, degrees, makeItem: () => mimicry, extraItems: cry ? [cry] : [] });
+  b.combat.unsetFlag = async (_m, key) => { await b.combat.setFlag(MODULE_ID, key, undefined); }; // #3295: a spent record is unset (the live v14 document has unsetFlag)
   for (const l of listeners) {
     const actor = b.byId(l.id).actor;
     // live: the Statistic at actor.saves.will.dc.value; the source shape: `system.saves.will.dc` is a plain number (pf2e getTraceData)
@@ -149,12 +150,12 @@ describe.each([[false], [true]])("Sound Mimicry (live shape %s)", (live) => {
     expect(record(s).deceivedIds).toEqual(["t1", "t2", "t3"]); // 12 is a failure against DC 15, 17 and 18; a natural 20 makes each a success
     const one = setup({ live, roll: { total: 20, natural: 1 } });
     await mimic(one);
-    expect(record(one).deceivedIds).toEqual([]); // 20 beats DC 15, 17 and 18 (a success); a natural 1 drops each to a failure
+    expect(record(one)).toBeUndefined(); // 20 beats (#3295: nobody deceived writes no record) DC 15, 17 and 18 (a success); a natural 1 drops each to a failure
   });
   it("the Leucrotta's +4 (listened to the creature for 10 minutes) is a GM toggle, off by default", async () => {
     const off = setup({ live, roll: { total: 13, natural: 10 } });
     await mimic(off);
-    expect(record(off).deceivedIds).toEqual([]);
+    expect(record(off)).toBeUndefined(); // #3295
     const on = setup({ live, roll: { total: 13, natural: 10 } });
     on.b.src.actor.getFlag = (_m, key) => (key === "soundMimicryListened" ? true : undefined);
     const { r } = await mimic(on);
@@ -194,7 +195,7 @@ describe.each([[false], [true]])("Luring Cry (live shape %s)", (live) => {
   it("is not offered when the Sound Mimicry deceived no one", async () => {
     const s = setup({ live, roll: { total: 5, natural: 3 } });
     await mimic(s);
-    expect(record(s).deceivedIds).toEqual([]);
+    expect(record(s)).toBeUndefined(); // #3295
     expect(await s.offerLc()).toEqual([]);
   });
   it("is not offered once another action followed the Sound Mimicry, or in another round, and its record belongs to its caster", async () => {
