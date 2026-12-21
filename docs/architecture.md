@@ -2388,6 +2388,7 @@ graph LR
   scripts_called_shot_mjs --> scripts_condition_uuid_mjs
   scripts_called_shot_mjs --> scripts_stunning_blows_mjs
   scripts_called_shot_mjs --> scripts_combat_scoped_effect_mjs
+  scripts_called_shot_mjs --> scripts_troop_segments_mjs
   scripts_carry_landing_mjs --> scripts_terrain_mjs
   scripts_carry_landing_mjs --> scripts_placement_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
@@ -2396,6 +2397,7 @@ graph LR
   scripts_chant_rider_mjs --> scripts_linked_effect_mjs
   scripts_chaotic_spell_mjs --> scripts_spellshape_pending_mjs
   scripts_chaotic_spell_mjs --> scripts_roll_for_actor_mjs
+  scripts_chaotic_spell_mjs --> scripts_troop_segments_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
   scripts_character_reaction_feats_mjs --> scripts_feat_requirement_predicates_mjs
@@ -2959,6 +2961,7 @@ graph LR
   scripts_curse_rest_relay_mjs --> scripts_curse_hooks_mjs
   scripts_curse_mjs --> scripts_counteract_mjs
   scripts_curse_mjs --> scripts_npc_reactions_mjs
+  scripts_curse_mjs --> scripts_troop_segments_mjs
   scripts_cursed_healing_mjs --> scripts_curse_common_mjs
   scripts_cursed_healing_mjs --> scripts_death_curse_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
@@ -3983,6 +3986,7 @@ graph LR
   scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_cast_with_ability_apply_mjs
   scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_timed_self_state_mjs
   scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_innate_cast_mjs
+  scripts_npc_cast_with_ability_runtime_mjs --> scripts_troop_segments_mjs
   scripts_npc_cast_with_ability_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_cast_with_ability_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
@@ -4082,6 +4086,7 @@ graph LR
   scripts_npc_ongoing_execute_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_curse_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_npc_move_trailing_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
@@ -4217,6 +4222,7 @@ graph LR
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
   scripts_ongoing_schedule_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_ongoing_schedule_mjs --> scripts_curse_mjs
+  scripts_ongoing_schedule_mjs --> scripts_troop_segments_mjs
   scripts_opkherab_grab_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_opkherab_grab_mjs --> scripts_curse_passives_mjs
   scripts_opkherab_grab_mjs --> scripts_curse_common_mjs
