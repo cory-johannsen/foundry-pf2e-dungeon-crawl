@@ -133,11 +133,13 @@ describe("#839 triggerTrap basic-save branch: single target", () => {
     expect(alice.applyDamage).toHaveBeenCalledWith(
       expect.objectContaining({
         item,
-        rollOptions: expect.arrayContaining(["item:trait:trap", "item:trait:mechanical"]),
+        rollOptions: expect.any(Set),
       }),
     );
     const { rollOptions } = alice.applyDamage.mock.calls[0][0];
-    expect(rollOptions).not.toContain("damaging-effect");
+    expect(rollOptions.has("item:trait:trap") && rollOptions.has("item:trait:mechanical")).toBe(true);
+    expect(rollOptions.has("damaging-effect")).toBe(false);
+    expect(rollOptions.has("item:trait:death")).toBe(false); // what pf2e's 0-HP branch does with it (#3249)
   });
 
   it("#884: an empty traits/options list still calls applyDamage normally (no rollOptions key breaks anything)", async () => {
@@ -146,7 +148,7 @@ describe("#839 triggerTrap basic-save branch: single target", () => {
     const h = hazardActor({ items: [actionItem("Zap", ELECTRIC_LATCH_DESC)] });
     await triggerTrap(h, { actor: alice, token });
     expect(alice.applyDamage).toHaveBeenCalledWith(
-      expect.objectContaining({ damage: expect.anything(), token, rollOptions: [] }),
+      expect.objectContaining({ damage: expect.anything(), token, rollOptions: new Set() }),
     );
   });
 

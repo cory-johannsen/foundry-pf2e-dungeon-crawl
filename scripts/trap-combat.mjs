@@ -331,10 +331,10 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
             damage: multiplier === 1 ? damageRoll : damageRoll.alter(multiplier, 0),
             token,
             item: actionItem,
-            rollOptions: [
+            rollOptions: new Set([ // #3249: a Set, as pf2e's applyDamage requires (it calls .has at 0 HP)
               ...parsed.traits.map((t) => `item:trait:${t}`),
               ...parsed.options,
-            ],
+            ]),
           });
         }
         if (outcome === "criticalFailure" && parsed.proneOnCritFail) {
