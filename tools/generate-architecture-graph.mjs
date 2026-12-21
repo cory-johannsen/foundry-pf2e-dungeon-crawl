@@ -266,6 +266,7 @@ const GROUPS = [
         "scripts/ongoing-schedule.mjs", // #2381
         "scripts/sound-mimicry.mjs", // #2765
         "scripts/sound-mimicry-controls.mjs", // #3294
+        "scripts/fascinated-ends.mjs", // #3297
         "scripts/false-foe.mjs", // #2765
         "scripts/npc-area-degree.mjs", // #2846
         "scripts/npc-area-degree-execute.mjs", // #2846

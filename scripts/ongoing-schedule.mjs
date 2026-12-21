@@ -67,6 +67,19 @@ async function endOngoing(actor, effect, record, reason, deps) {
   }
 }
 
+/** #3297: ends one module record on a combatant the general Fascinated rule freed: its condition-expiry entries go first (as `onAttacked` does), then
+ * `endOngoing` with the world chat as `post`. `carrier` is the combatant. Throws as `endOngoing` does (the caller guards). */
+export async function endOngoingRecord(combat, carrier, effect, record, reason) {
+  await dropExpiry(combat, carrier.id, record.sourceAbility);
+  await endOngoing(carrier.actor, effect, record, reason, { post: (html) => globalThis.ChatMessage?.create?.({ content: html }) });
+}
+
+/** #3297: `entryByKey(key)` over the loaded ongoing table (loading it first); a table that cannot load answers null for every key. Never throws. */
+export async function ongoingEntryLookup() {
+  try { await loadOngoingTable(); } catch (err) { console.error(`${MODULE_ID} | #3297: the ongoing table did not load:`, err?.message ?? err); }
+  return (key) => list(getOngoingTable()).find((e) => e.key === key) ?? null;
+}
+
 /** Resolves one due save for `actor` (a creature `combatant` the module rolls for, or a whisper for a player character). */
 async function resolveDue(actor, combatant, { effect, record }, deps, now) {
   const entry = deps.entryByKey?.(record.key);
