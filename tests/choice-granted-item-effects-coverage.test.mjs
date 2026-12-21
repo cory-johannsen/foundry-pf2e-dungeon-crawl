@@ -21,6 +21,11 @@ const REVIEWED = {
   "divine-weapon": { effect: "Effect: Divine Weapon", status: "supported" },
   // #3134: the Magus stance, offered with its damage type restricted to force (allowedChoices).
   "arcane-cascade": { effect: "Stance: Arcane Cascade", status: "supported" },
+  // #3207, #3208, #3209: reviewed stances (tests/fixtures/stance-choice-review.json). Twinned Defense is one effect, two feats.
+  "masquerade-of-seasons-stance": { effect: "Stance: Masquerade of Seasons Stance", status: "supported" },
+  "thermal-nimbus": { effect: "Stance: Thermal Nimbus", status: "supported" },
+  "twinned-defense-fighter": { effect: "Stance: Twinned Defense", status: "supported" },
+  "twinned-defense-swashbuckler": { effect: "Stance: Twinned Defense", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 6,
-   "candidate: list": 31,
+   "allowed": 9,
+   "candidate: list": 28,
    "candidate: query": 14,
    "out of scope": 594
   },
@@ -14028,9 +14028,9 @@
     }
    ],
    "source": "stance",
-   "status": "candidate: list",
-   "reason": "4 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "masquerade-of-seasons-stance is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Stance: Strategist Stance",
@@ -14082,9 +14082,9 @@
     }
    ],
    "source": "stance",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "thermal-nimbus is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Stance: Twinned Defense",
@@ -14117,9 +14117,9 @@
     }
    ],
    "source": "stance",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "twinned-defense-fighter is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   }
  ]
 }

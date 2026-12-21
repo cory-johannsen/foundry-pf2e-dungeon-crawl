@@ -1,0 +1,45 @@
+{
+  "note": "#3205-#3209: reviewed routes for the five stances #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not, pending-task-2 = Assume Earth's Mantle, waits on the numeric self:size predicate.",
+  "rows": [
+    {
+      "issue": 3207,
+      "name": "Masquerade of Seasons Stance",
+      "featSlugs": ["masquerade-of-seasons-stance"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Choose water, fire, void or cold: resistance 5 (half level from 12th) to that trait, no downside; all four legal, the agent picks against the enemies' damage."
+    },
+    {
+      "issue": 3208,
+      "name": "Thermal Nimbus",
+      "featSlugs": ["thermal-nimbus"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Choose cold or fire: resistance to that damage for the creature and allies in its kinetic aura; with no kinetic aura it does nothing, a harmless offer."
+    },
+    {
+      "issue": 3209,
+      "name": "Twinned Defense (Fighter, Swashbuckler)",
+      "featSlugs": ["twinned-defense-fighter", "twinned-defense-swashbuckler"],
+      "route": "allow",
+      "allowedValues": [1],
+      "reason": "Value 1 (No) is Twin Parry's +1 circumstance AC and always correct; value 2 (Yes) is +2 only with a parry weapon, so it is never offered. Entering needs two melee weapons, one in each hand (data/stance-requirements.json rows already exist, #3124)."
+    },
+    {
+      "issue": 3205,
+      "name": "Assume Earth's Mantle",
+      "featSlugs": ["assume-earths-mantle"],
+      "route": "pending-task-2",
+      "allowedValues": null,
+      "reason": "Three options chosen by size predicates, exactly one legal for any actor, but testPredicate throws on gte so the ChoiceSet is dropped; waits on the numeric self:size predicate and a live roll-options check."
+    },
+    {
+      "issue": 3206,
+      "name": "Fane's Fourberie",
+      "featSlugs": ["fanes-fourberie"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "the effect has no rules beyond the dagger-or-dart choice and matters only for a creature holding playing cards; for any other NPC the stance would waste an action"
+    }
+  ]
+}
