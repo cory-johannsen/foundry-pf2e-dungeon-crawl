@@ -296,7 +296,8 @@ import { registerTechnologyControlHooks } from "./technology-control-combat.mjs"
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { bindInteractCard } from "./ended-by-gm-card.mjs"; // #2382
-import { registerSoundMimicryHooks } from "./sound-mimicry.mjs"; // #3295
+import { registerSoundMimicryHooks, setSoundMimicryHost } from "./sound-mimicry.mjs"; // #3295, #3294
+import { bindSoundMimicryCard, postMimicryCard, lastSaveRollOf } from "./sound-mimicry-controls.mjs"; // #3294
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
@@ -370,7 +371,9 @@ import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
 import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
-import { isActiveGmClient, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc } from "./combat-primitives.mjs"; // #2845, #2763
+import { isActiveGmClient, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc } from "./combat-primitives.mjs"; // #2845, #2763, #3294
+import { setNpcAbilityImmunityUntil } from "./combat-leaves-2.mjs"; // #3294: the "name spoken" correction removes the 24-hour immunity
+import { naturalD20 } from "./dungeon-critical-deck.mjs"; // #3294: the natural d20 of a stored save roll
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
@@ -1405,6 +1408,17 @@ Hooks.once("ready", async () => {
 });
 safeRegister("registerAttachHooks", () => registerAttachHooks(Hooks)); // #2738: an attacher follows its host, the host's Escape card, the record ends with the combat (no socket)
 safeRegister("registerSoundMimicryHooks", () => registerSoundMimicryHooks(Hooks, { isGm: isActiveGmClient })); // #3295: the caster's turn end, defeat or removal spends its Sound Mimicry record
+/** #3294: the GM's correction buttons on the Sound Mimicry and Luring Cry cards. The collaborators come from the exports the combat core already shares (dungeon-combat.mjs is frozen, #2388). */
+const SOUND_MIMICRY_CARD_DEPS = {
+  isGm: () => game.user?.isGM === true,
+  combatById: (id) => game.combats?.get?.(id) ?? null,
+  notify: (text) => ui.notifications?.info?.(text),
+  core: { degreeVsDc, applyDegree: ENDED_BY_CORE.applyDegree, createEffect: ENDED_BY_CORE.createEffect, setImmunity: setNpcAbilityImmunityUntil, worldTime: () => game.time?.worldTime ?? 0 },
+};
+safeRegister("setSoundMimicryHost", () => setSoundMimicryHost({ postCard: postMimicryCard, lastSaveRoll: (target) => lastSaveRollOf(game.messages?.contents, target?.actor, naturalD20) }));
+Hooks.on("renderChatMessageHTML", (message, html) =>
+  bindSoundMimicryCard(message, html, SOUND_MIMICRY_CARD_DEPS),
+);
 safeRegister("registerWillingHooks", () => registerWillingHooks(Hooks, { isModuleCombat, isActiveGm: isActiveGmClient })); // #3244: GM-only Willing HUD toggle; the flag is cleared at combat end
 // #3512: the other segments of a troop follow the segment that moved (AI hops, a player's or GM's drag); active GM only, in this module's combat only.
 Hooks.once("ready", () => safeRegister("registerTroopMovementHooks", () => registerTroopMovementHooks(Hooks, { isActiveGm: isActiveGmClient, isModuleCombat })));
