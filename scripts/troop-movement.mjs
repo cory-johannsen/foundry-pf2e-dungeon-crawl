@@ -9,7 +9,7 @@
  */
 import { troopTokens } from "./troop-segments.mjs";
 import { combatantForToken, troopIdOf } from "./troop-combatants.mjs";
-import { sceneWallBlockedEdges, sceneBounds, isActiveGmClient } from "./combat-primitives.mjs";
+import { sceneWallBlockedEdges, sceneBounds, isActiveGmClient, whisperGmContent } from "./combat-primitives.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 
@@ -135,4 +135,199 @@ export function planFollow({ segments, moverId, from, to, blocked } = {}) {
   } catch {
     return NO_LAYOUT();
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// The follow hook
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+/** Combat flag: an Array of troop ids whose follow is switched off (the GM's reshape toggle, cleared at the next turn or round change). */
+export const RESHAPE_FLAG = "troopReshape";
+
+/** Mover id -> the move the followers already took (`from`/`to` in pixels, `at` ms). See `effectiveOrigin`. */
+const applied = new Map();
+/** A re-fire of the same move lands within moments; an entry older than this is a stale record, never a re-fire. */
+const APPLIED_TTL_MS = 5000;
+/** Forgets every remembered follow (tests). */
+export const clearFollowState = () => applied.clear();
+
+const asArray = (c) => (Array.isArray(c) ? c : c && typeof c[Symbol.iterator] === "function" ? Array.from(c) : []);
+const samePoint = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y;
+const finitePoint = (p) => (p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null);
+
+/** Whether `troopId`'s follow is switched off on `combat`. Never throws. */
+export function isReshaping(combat, troopId) {
+  try {
+    if (!combat || !troopId) return false;
+    return asArray(combat.getFlag?.(MODULE_ID, RESHAPE_FLAG)).includes(troopId);
+  } catch {
+    return false;
+  }
+}
+
+const movesPosition = (changes) => !!changes && typeof changes === "object" && ("x" in changes || "y" in changes || !!changes._movement || Array.isArray(changes._movementHistory));
+
+/** A token the troop can no longer field: a dead creature (the actor's `statuses` is a Set live), or whatever `deps.isDefeated` says. */
+function defeated(token, deps) {
+  try {
+    if (typeof deps.isDefeated === "function") return !!deps.isDefeated(token);
+    const statuses = token?.actor?.statuses;
+    return !!(statuses?.has?.("dead") ?? (Array.isArray(statuses) && statuses.includes("dead")));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where the mover WAS (pixels). v14 fires updateToken at move START, so the document (and `_source`) still hold the old square unless the move
+ * already landed; the first source that differs from the destination wins: the movement's own origin when the payload carries one, `_source`,
+ * then the document. A source equal to the destination is a move that already landed, so it cannot be the origin.
+ */
+function originOf(tokenDoc, changes, dest) {
+  const movements = Object.values(changes?._movement && typeof changes._movement === "object" ? changes._movement : {});
+  const candidates = [finitePoint(movements.at(-1)?.origin), finitePoint(tokenDoc?._source), finitePoint(tokenDoc)];
+  return candidates.find((p) => p && !samePoint(p, dest)) ?? null;
+}
+
+/**
+ * A wall-constrained write can fire updateToken twice for one drag (the requested move, then the constrained one), both with the document still
+ * at the old square. The followers already took the first, so when this move starts from the same origin as a recent one the effective origin is
+ * where that move sent the mover: the followers then take only the difference (a zero difference, an identical re-fire, moves nobody).
+ */
+function effectiveOrigin(moverId, origin, now) {
+  const prior = applied.get(moverId);
+  if (prior && now - prior.at <= APPLIED_TTL_MS && samePoint(prior.from, origin)) return prior.to;
+  return origin;
+}
+
+/** True when moving a `gw x gh` footprint from `origin` to `target` crosses a wall on BOTH orthogonal routes (x then y, y then x): walls stop a follower, a corner does not. */
+function wallsBlock(isBlockedEdge, origin, target) {
+  const route = (xFirst) => {
+    let { gx, gy } = origin;
+    const leg = (axis) => {
+      const goal = axis === "x" ? target.gx : target.gy;
+      while ((axis === "x" ? gx : gy) !== goal) {
+        const step = Math.sign(goal - (axis === "x" ? gx : gy));
+        // only the leading edge of the footprint crosses into new squares
+        for (let k = 0; k < (axis === "x" ? origin.gh : origin.gw); k += 1) {
+          const a = axis === "x" ? { gx: step > 0 ? gx + origin.gw - 1 : gx, gy: gy + k } : { gx: gx + k, gy: step > 0 ? gy + origin.gh - 1 : gy };
+          const b = axis === "x" ? { gx: a.gx + step, gy: a.gy } : { gx: a.gx, gy: a.gy + step };
+          if (isBlockedEdge(a, b)) return true;
+        }
+        if (axis === "x") gx += step; else gy += step;
+      }
+      return false;
+    };
+    return xFirst ? leg("x") || leg("y") : leg("y") || leg("x");
+  };
+  return route(true) && route(false);
+}
+
+const nameOf = (combatant, tokens) => combatant?.name ?? tokens?.[0]?.actor?.name ?? tokens?.[0]?.name ?? "A troop";
+
+async function defaultWhisperGm(text) {
+  await whisperGmContent(`<p>${globalThis.foundry?.utils?.escapeHTML?.(text) ?? text}</p>`);
+}
+
+function defaultCombat(tokenDoc) {
+  const g = globalThis.game;
+  const sceneId = tokenDoc?.parent?.id ?? null;
+  const onScene = (c) => !sceneId || (c?.scene?.id ?? c?.sceneId) === sceneId;
+  if (g?.combat && onScene(g.combat)) return g.combat;
+  return asArray(g?.combats).find(onScene) ?? null;
+}
+
+/**
+ * updateToken: a troop segment that moved during this module's combat drags the other segments with it (#3512). One trigger for every driver:
+ * the AI's token.move hops, a player's drag and a GM's drag all end in one segment token's update. Active GM only; the mover's own move is never
+ * touched and any failure is logged, never thrown. Followers are written with `{ teleport: true, fromTroopFollow: true }` (#141: an ordinary
+ * update is wall-collision constrained; the flag keeps this hook from re-entering on its own writes).
+ * deps: { isActiveGm, isModuleCombat, getCombat(tokenDoc), whisperGm(text), isDefeated(token), now(), log }.
+ * Returns `{ moved, reason? }`, `moved` = followers written.
+ */
+export async function followTroop(tokenDoc, changes, options, deps = {}) {
+  const log = deps.log ?? console;
+  const skip = (reason) => ({ moved: 0, reason });
+  try {
+    if (options?.fromTroopFollow) return skip("fromTroopFollow");
+    if (!movesPosition(changes)) return skip("noMove");
+    if (!(deps.isActiveGm ?? isActiveGmClient)()) return skip("notGm");
+    const troopId = troopIdOf(tokenDoc);
+    if (!troopId) return skip("notTroop");
+    const combat = (deps.getCombat ?? defaultCombat)(tokenDoc);
+    if (!combat || combat.started === false || !deps.isModuleCombat?.(combat)) return skip("noCombat");
+    const combatant = combatantForToken(combat, tokenDoc);
+    if (!combatant) return skip("noCombatant");
+
+    const scene = tokenDoc.parent ?? combat.scene;
+    const size = scene?.grid?.size ?? combat.scene?.grid?.size ?? 100;
+    const cell = (p, t) => footprint({ x: p.x, y: p.y, width: t.width, height: t.height }, size);
+
+    noteArrival(tokenDoc, changes);
+    const dest = positionOf(tokenDoc);
+    const to = finitePoint(dest);
+    const rawOrigin = to ? originOf(tokenDoc, changes, to) : null;
+    if (!to || !rawOrigin) return skip("noMove");
+    const now = (deps.now ?? Date.now)();
+    const from = effectiveOrigin(tokenDoc.id, rawOrigin, now);
+
+    if (isReshaping(combat, troopId)) {
+      applied.delete(tokenDoc.id);
+      return skip("reshaping");
+    }
+
+    const tokens = troopTokens(combatant).filter((t) => t?.id === tokenDoc.id || !defeated(t, deps));
+    if (!tokens.some((t) => t.id === tokenDoc.id)) return skip("moverNotSegment");
+    const moverCell = cell(from, tokenDoc);
+    const toCell = cell(to, tokenDoc);
+    if (moverCell.gx === toCell.gx && moverCell.gy === toCell.gy) return skip("noMove");
+
+    const segments = tokens.map((t) => (t.id === tokenDoc.id ? { id: t.id, ...moverCell } : { id: t.id, ...cell(positionOf(t), t) }));
+    const origins = new Map(segments.map((s) => [s.id, s]));
+    const segmentIds = new Set(tokens.map((t) => t.id));
+    const occupants = asArray(scene?.tokens).filter((t) => t && !segmentIds.has(t.id)).map((t) => cell(positionOf(t), t));
+    const bounds = sceneBounds({ scene }, size);
+    let edge = null;
+    try { edge = sceneWallBlockedEdges({ scene }); } catch (err) { log.error?.(`${MODULE_ID} | #3512: reading the scene walls failed (the follow ignores walls):`, err?.message ?? err); }
+
+    const blocked = (c, id) => {
+      if (bounds && (c.gx < bounds.gx0 || c.gy < bounds.gy0 || c.gx + c.gw - 1 > bounds.gx1 || c.gy + c.gh - 1 > bounds.gy1)) return true;
+      if (occupants.some((o) => overlaps(c, o))) return true;
+      const own = origins.get(id);
+      return !!(edge && own && wallsBlock(edge, own, c));
+    };
+
+    const plan = planFollow({ segments, moverId: tokenDoc.id, from: moverCell, to: toCell, blocked });
+    if (!plan.ok) {
+      try {
+        await (deps.whisperGm ?? defaultWhisperGm)(`${nameOf(combatant, tokens)} moved, but no legal layout keeps its segments contiguous: the other segments stay where they were. Place them by hand (Reshape troop).`);
+      } catch (err) {
+        log.error?.(`${MODULE_ID} | #3512: the no-layout whisper failed:`, err?.message ?? err);
+      }
+      return skip("noLayout");
+    }
+
+    applied.set(tokenDoc.id, { from: rawOrigin, to, at: now });
+    let moved = 0;
+    for (const m of plan.moves) {
+      const follower = tokens.find((t) => t.id === m.id);
+      try {
+        await follower.update({ x: m.gx * size, y: m.gy * size }, { teleport: true, fromTroopFollow: true });
+        moved += 1;
+      } catch (err) {
+        log.error?.(`${MODULE_ID} | #3512: moving troop segment ${m.id} failed:`, err?.message ?? err);
+      }
+    }
+    return { moved };
+  } catch (err) {
+    try { (deps.log ?? console).error?.(`${MODULE_ID} | #3512: the troop follow failed:`, err?.message ?? err); } catch { /* never throws */ }
+    return skip("error");
+  }
+}
+
+/**
+ * Registers the hooks. `deps` as `followTroop`; `isModuleCombat` is injected because dungeon-combat.mjs (frozen, #2388) owns it.
+ */
+export function registerTroopMovementHooks(Hooks, deps = {}) {
+  Hooks.on("updateToken", (tokenDoc, changes, options) => followTroop(tokenDoc, changes, options, deps));
 }
