@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { collectEscapeCritFailOptions, handleEscapeCritFail } from "../scripts/dungeon-combat.mjs";
+import { collectEscapeCritFailOptions, handleEscapeCritFail, resolveReactions, executeCounterStrikeReaction } from "../scripts/dungeon-combat.mjs";
+import { executeEscapeGrab } from "../scripts/escape-grab.mjs";
+import { runEscapeCritFailReaction } from "../scripts/escape-crit-fail-reaction.mjs";
 import { recordGrab } from "../scripts/dungeon-strike-riders.mjs";
 
 // #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape. Every reactor here
@@ -347,5 +349,50 @@ describe("module.mjs wiring (#1893)", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src.match(/^\s*handleEscapeCritFail,$/gm) ?? []).toHaveLength(1);
     expect(src.match(/Hooks\.on\("createChatMessage", handleEscapeCritFail\);/g) ?? []).toHaveLength(1);
+  });
+});
+
+// #3505: the module's own (AI) Escape roll reaches the same reaction without a chat card. The real Barnacle Ghoul item, the real grab record,
+// the real collector / resolver / counter-Strike executor; only the dice are fixed.
+describe("an AI creature's own Escape critical failure (#3505)", () => {
+  beforeEach(() => installFoundryStubs());
+  const wire = (combat) => ({ onCritFail: (c) => runEscapeCritFailReaction(combat, c, { collect: collectEscapeCritFailOptions, resolve: resolveReactions, execute: executeCounterStrikeReaction }), say: async () => {} });
+  const aiEscape = async (hash, degree, extra = {}) => {
+    const sc = await scene(hash);
+    sc.roller.actor.skills = { athletics: { mod: 5 }, acrobatics: { mod: 8 } };
+    const result = await executeEscapeGrab(sc.combat, sc.roller, { type: "escapeGrab", grabberId: "holder" }, { rollSkill: async () => degree, ...wire(sc.combat), ...extra });
+    return { ...sc, result };
+  };
+
+  it("Tear Flesh: the grabber Strikes the creature that critically failed, and spends its reaction", async () => {
+    const { strike, combat, result } = await aiEscape("198c6539078429", "criticalFailure");
+    expect(result).toMatchObject({ performed: true, freed: false });
+    expect(strike.rollCalls).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ holder: 1 });
+    expect(ChatMessage.calls.at(-1).content).toContain("Tear Flesh");
+  });
+  it.each(SAVAGE_ITEMS)("Savage item %s (%s) does the same", async (hash) => {
+    const { strike } = await aiEscape(hash, "criticalFailure");
+    expect(strike.rollCalls).toHaveLength(1);
+  });
+  it.each(["failure", "success", "criticalSuccess"])("a %s Escape triggers nothing", async (degree) => {
+    const { strike } = await aiEscape("198c6539078429", degree);
+    expect(strike.rollCalls).toHaveLength(0);
+  });
+  it("the unarmed Escape (an attack roll, not a skill check) triggers nothing", async () => {
+    const sc = await scene("198c6539078429");
+    sc.roller.actor.skills = {}; // no skill: the unarmed Strike is the only statistic
+    sc.roller.actor.system = { actions: [{ type: "strike", slug: "fist", label: "Fist", totalModifier: 9, modifiers: [], weaponTraits: [{ name: "unarmed" }], item: { category: "unarmed", traits: new Set(["unarmed"]), system: { traits: { value: ["unarmed"] } } }, variants: [{ roll: async () => {} }] }] };
+    const rolled = [];
+    await executeEscapeGrab(sc.combat, sc.roller, { type: "escapeGrab", grabberId: "holder" }, { rollSkill: async (_c, slug) => { rolled.push(slug); return "criticalFailure"; }, ...wire(sc.combat) });
+    expect(rolled).toEqual(["unarmed"]);
+    expect(sc.strike.rollCalls).toHaveLength(0);
+  });
+  it("a reaction already spent this round does not fire again", async () => {
+    const sc = await scene("198c6539078429");
+    sc.roller.actor.skills = { athletics: { mod: 5 } };
+    sc.combat.flags.reactionUsed = { holder: 1 };
+    await executeEscapeGrab(sc.combat, sc.roller, { type: "escapeGrab", grabberId: "holder" }, { rollSkill: async () => "criticalFailure", ...wire(sc.combat) });
+    expect(sc.strike.rollCalls).toHaveLength(0);
   });
 });
