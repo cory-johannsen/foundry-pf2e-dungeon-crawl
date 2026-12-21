@@ -1856,6 +1856,8 @@ graph LR
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
+    scripts_hazard_area_mjs["hazard-area.mjs"]
+    scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
     scripts_heal_args_mjs["heal-args.mjs"]
@@ -3597,10 +3599,13 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
+  scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_trap_combat_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
@@ -3685,6 +3690,8 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
+  scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
