@@ -3,9 +3,29 @@ import { readFileSync } from "node:fs";
 import { bloodEngorgedEffect, isEngorged, endEngorged, renewEngorged, ENGORGED_SECONDS } from "../scripts/blood-engorged.mjs";
 import { applyDrainVariant } from "../scripts/npc-drain-variants-apply.mjs";
 import { validateGrabSaveTable } from "../scripts/npc-grab-save.mjs";
-import { actorOf, MODULE } from "./helpers/drain-riders-world.mjs";
+import { actorOf, MODULE, pack } from "./helpers/drain-riders-world.mjs";
+import { join } from "node:path";
 
 // #2746: the Blood Engorged effect (1 hour of world time, bleed immunity lost while it lasts).
+//
+// #3237: the immunity is removed with pf2e's own `Immunity` rule element (mode "remove", type ["bleed"]). Findings from the installed
+// pf2e 8.7.2 source (pf2e.mjs, IWRRuleElement ~line 43583, ImmunityRuleElement ~43654) -- FROM PF2E SOURCE, NOT LIVE (the ops-verifier
+// confirms them live):
+//  (a) afterPrepareData with mode "remove" runs `for (type of this.type) this.property.findSplice(i => i.type === type)` on
+//      `actor.system.attributes.immunities`: bleed goes, the Strangleroot's unconscious and visual entries stay.
+//  (b) it removes by type but only the FIRST entry of that type per listed type (findSplice splices one element). A second source of
+//      bleed immunity (an effect or item granting it) therefore survives; which entry goes depends on rule order. Known limit.
+//  (c) every effect item on the actor prepares its rules; the creator does not matter. An EXPIRED effect that is still on the actor has
+//      its rules set `ignored` (EffectPF2e#prepareRuleElements), so an expired-but-undeleted effect stops removing at once.
+//  (d) NPC source immunities are `{ type, exceptions }` objects (the Strangleroot: bleed, unconscious, visual); prepareDerivedData maps
+//      them to `Immunity` objects with `.type` (line ~33726).
+const RULE = { key: "Immunity", mode: "remove", type: ["bleed"] };
+/** The system's `remove` semantics (IWRRuleElement#afterPrepareData): per listed type, splice the first entry of that type. */
+function applyImmunityRemove(immunities, rule) {
+  const out = [...immunities];
+  for (const type of rule.type) { const i = out.findIndex((x) => x.type === type); if (i >= 0) out.splice(i, 1); }
+  return out;
+}
 const NOW = 5000;
 const TABLE = validateGrabSaveTable(JSON.parse(readFileSync(new URL("../data/npc-grab-save-abilities.json", import.meta.url), "utf8"))).entries;
 
@@ -19,8 +39,40 @@ describe("bloodEngorgedEffect", () => {
     expect(f.bloodEngorged).toEqual({ expiresAtWorldTime: NOW + 3600 });
     expect(f.agentSelfEffect).toBe(true);
     expect(f.endsWithCombat).toBeUndefined();
-    expect(f.iwrAdjustments).toEqual([{ source: "Blood Engorged", stackKey: "blood-engorged", kind: "immunityIgnore", types: ["bleed"], appliesTo: "creatures" }]);
-    expect(e.system.rules).toEqual([]);
+    expect(f.iwrAdjustments).toBeUndefined();
+    expect(e.system.rules).toEqual([RULE]);
+  });
+  it("#3237: the module's own bypass export is gone (one mechanism)", async () => {
+    const mod = await import("../scripts/blood-engorged.mjs");
+    expect(mod.ENGORGED_ADJUSTMENT).toBeUndefined();
+  });
+  it("#3237: every call gets its own rules array (no shared mutable state between effects)", () => {
+    const a = bloodEngorgedEffect({ name: "S", now: NOW });
+    const b = bloodEngorgedEffect({ name: "S", now: NOW });
+    a.system.rules.push({ key: "x" });
+    expect(b.system.rules).toEqual([RULE]);
+  });
+});
+
+describe("#3237 the rule against a Strangleroot's immunities (pf2e remove semantics)", () => {
+  const rule = bloodEngorgedEffect({ name: "S", now: NOW }).system.rules[0];
+  it("live shape (derived Immunity-like objects): drops bleed, keeps unconscious and visual", () => {
+    const live = [{ type: "bleed", exceptions: [], source: null }, { type: "unconscious", exceptions: [] }, { type: "visual", exceptions: [] }];
+    expect(applyImmunityRemove(live, rule).map((i) => i.type)).toEqual(["unconscious", "visual"]);
+  });
+  it("compendium shape (the real Strangleroot's source immunities): same result", () => {
+    const raw = JSON.parse(readFileSync(join(pack.packsDir, "vaultlines-bestiary/adventure-toolbox/strangleroot.json"), "utf8"));
+    const imm = raw.system.attributes.immunities;
+    expect(imm.map((i) => i.type).sort()).toEqual(["bleed", "unconscious", "visual"]);
+    expect(applyImmunityRemove(imm, rule).map((i) => i.type).sort()).toEqual(["unconscious", "visual"]);
+  });
+  it("a second source of bleed immunity survives (pf2e removes one entry per type): the known limit", () => {
+    const two = [{ type: "bleed", exceptions: [] }, { type: "unconscious", exceptions: [] }, { type: "bleed", exceptions: [], source: "Other" }];
+    expect(applyImmunityRemove(two, rule).map((i) => i.type)).toEqual(["unconscious", "bleed"]);
+  });
+  it("without the effect nothing is removed (the immunity comes back by itself)", () => {
+    const imm = [{ type: "bleed" }, { type: "visual" }];
+    expect(applyImmunityRemove(imm, { ...rule, type: [] }).map((i) => i.type)).toEqual(["bleed", "visual"]);
   });
 });
 
@@ -42,6 +94,7 @@ describe("isEngorged / endEngorged / renewEngorged", () => {
     const fx = st.itemTypes.effect;
     expect(fx).toHaveLength(1);
     expect(fx[0].flags[MODULE].bloodEngorged.expiresAtWorldTime).toBe(NOW + 1000 + 3600);
+    expect(fx[0].system.rules).toEqual([RULE]);
   });
   it("a failing create is false, never thrown", async () => {
     const st = actorOf("st");
