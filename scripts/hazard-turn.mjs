@@ -1,5 +1,6 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
+import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
 // (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
@@ -89,7 +90,8 @@ function rowProblems(e) {
   if (!isObj(f) || f.name !== e.name || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, descriptionHash } equal to the row's own");
   if (!Array.isArray(e.steps) || e.steps.length === 0) p.push("steps must be a non-empty array");
   else e.steps.forEach((s, i) => {
-    if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
+    if (isObj(s) && s.action === "save") p.push(...validateSaveStep(s, ROUTINE_TARGETS).map((m) => `steps[${i}]: ${m}`)); // #3251
+    else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
   });
   return p;
 }
@@ -165,6 +167,10 @@ export async function runRoutine(combat, combatant, row, deps) {
   if (row.steps.some((s) => s.targets === "hazardArea" && routineTargets(combat, combatant, "hazardArea", deps) === null)) return null;
   let n = 0;
   for (const step of row.steps) {
+    if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
+      n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, targets: routineTargets(combat, combatant, step.targets, deps) });
+      continue;
+    }
     for (const target of routineTargets(combat, combatant, step.targets, deps)) {
       try {
         await deps.trigger(combatant.actor, { actor: target.actor, token: target.token?.object ?? target.token }, { hazardToken: combatant.token, scene: combat.scene, combat });
@@ -179,13 +185,14 @@ export async function runRoutine(combat, combatant, row, deps) {
 
 /**
  * The hazard's turn. A reviewed routine runs and the turn ends; otherwise a GM card carries the routine text and the turn is left to
- * the GM to end, or ended at once when no GM is active (offline play). `deps = { trigger, whisper, gmActive, endTurn, table?, random? }`.
+ * the GM to end, or ended at once when no GM is active (offline play). `deps = { trigger, whisper, gmActive, endTurn, saveCore?, table?, random? }`.
  * Never throws.
  */
 export async function hazardTurn(combat, combatant, deps) {
   try {
     const actor = combatant.actor;
-    const row = routineFor(actor, deps.table ?? TABLE);
+    const found = routineFor(actor, deps.table ?? TABLE);
+    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") ? found : null; // #3251: no save core wired, so a GM card
     const ran = row ? await runRoutine(combat, combatant, row, deps) : null;
     if (row && ran !== null) {
       await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);
