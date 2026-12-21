@@ -601,6 +601,7 @@ describe('Consume Thoughts (#1688)', () => {
 
 describe('Drain Dreams (#1688)', () => {
   const jaws = ev({ limb: 'jaws', name: 'jaws' });
+  const expiryOf = (w) => w.flags.npcAbilityExpiry ?? [];
   const setup = (foeConds = {}, freq = 1) => {
     const item = realItem('Drain Dreams', 0, { system: { frequency: { max: 1, per: 'round', value: freq } } });
     const w = world(item, { log: logOf(jaws), npcActor: { hp: 10, max: 100 }, foes: [{ id: 'f1', opts: { conds: foeConds } }] });
@@ -622,6 +623,25 @@ describe('Drain Dreams (#1688)', () => {
       expect(target.getCondition('stupefied').value).toBe(value);
       expect(w.actor.system.attributes.hp.value).toBe(42);
     }
+  });
+  it('the Stupefied it applies lasts 1 week of world time (#2793)', async () => {
+    for (const [degree, value] of [[1, 1], [0, 2]]) {
+      saveDegree = degree;
+      const { item, w, target } = setup();
+      await run(w, item);
+      expect(target.getCondition('stupefied').value).toBe(value);
+      expect(expiryOf(w)).toEqual([expect.objectContaining({ targetId: 'f1', conditionSlug: 'stupefied', expiresAtWorldTime: NOW + 604800, source: 'Drain Dreams' })]);
+    }
+  });
+  it('a successful save records no expiry; raising an existing Stupefied records no new one (#2793)', async () => {
+    saveDegree = 2;
+    const a = setup();
+    await run(a.w, a.item);
+    expect(expiryOf(a.w)).toEqual([]);
+    saveDegree = 1;
+    const b = setup({ stupefied: 2 });
+    await run(b.w, b.item);
+    expect(expiryOf(b.w)).toEqual([]);
   });
   it('an already Stupefied target gets no healing and rises by 1', async () => {
     for (const degree of [1, 0]) {
