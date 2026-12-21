@@ -41,7 +41,8 @@ const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|feat|equipment|other)-eff
 
 export const DEGREES = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
 const DC_STATS = ["will", "fortitude", "reflex"];
-const MODES = ["one", "two", "area"];
+const MODES = ["one", "two", "area", "self"]; // #3215: "self" rolls for the creature itself (a stance), no foe
+const LEVEL_STANDARD = "levelStandard"; // #3215: the DC is the standard-difficulty DC of the creature's own level
 const TRIGGERS = ["always", "critFailure"];
 /** The #987 outcome vocabulary this table may use: a timed condition, a granted compendium effect and (the check-first
  * marks) a #1760 mark of the foe on the caster. */
@@ -100,7 +101,13 @@ function entryProblems(e) {
   if (c === undefined) p.push("check required (null for a debuff with no roll)");
   else if (c !== null) {
     if (!isObj(c)) p.push("check must be an object or null");
-    else if (c.kind === "skill") {
+    else if (c.kind === "skill" && c.dc === LEVEL_STANDARD) {
+      // #3215: a self check, the better of a list of skills against the level-standard DC.
+      noExtra(c, ["kind", "skills", "dc"], "check", p);
+      if (!(Array.isArray(c.skills) && c.skills.length > 0)) p.push("check: levelStandard needs a non-empty skills list");
+      else if (!c.skills.every((k) => SLUG_RE.test(String(k)))) p.push("check: every entry of skills must be a skill slug");
+      if (e.targets?.mode !== "self") p.push("check: the levelStandard DC needs targets.mode self");
+    } else if (c.kind === "skill") {
       noExtra(c, ["kind", "skill", "dc"], "check", p);
       if (!SLUG_RE.test(String(c.skill))) p.push("check: skill must be a skill slug");
       if (!DC_STATS.includes(c.dc)) p.push(`check: dc must be one of ${DC_STATS.join("/")} (the target's defence)`);
@@ -110,11 +117,17 @@ function entryProblems(e) {
   const t = e.targets;
   if (!isObj(t)) p.push("targets must be an object");
   else {
-    noExtra(t, ["mode", "rangeFeet", "hear", "understand"], "targets", p);
+    noExtra(t, t.mode === "self" ? ["mode"] : ["mode", "rangeFeet", "hear", "understand"], "targets", p);
     if (!MODES.includes(t.mode)) p.push(`targets: mode must be one of ${MODES.join("/")}`);
-    if (!posInt(t.rangeFeet)) p.push("targets: rangeFeet must be a positive integer");
-    for (const k of ["hear", "understand"]) if (t[k] !== undefined && typeof t[k] !== "boolean") p.push(`targets: ${k} must be a boolean`);
-    if (t.understand === true && t.hear !== true) p.push("targets: understand needs hear");
+    if (t.mode === "self") {
+      // #3215: a self entry rolls for the creature itself against the level-standard DC; it never reaches a foe.
+      if (c === null || c?.kind !== "skill" || c?.dc !== LEVEL_STANDARD) p.push("targets: a self entry needs a skill check against the levelStandard DC");
+      if (e.immunity !== undefined && !(isObj(e.immunity) && e.immunity.trigger === "critFailure")) p.push("a self entry's immunity must be the critFailure lockout");
+    } else {
+      if (!posInt(t.rangeFeet)) p.push("targets: rangeFeet must be a positive integer");
+      for (const k of ["hear", "understand"]) if (t[k] !== undefined && typeof t[k] !== "boolean") p.push(`targets: ${k} must be a boolean`);
+      if (t.understand === true && t.hear !== true) p.push("targets: understand needs hear");
+    }
   }
   if (e.extraTraits !== undefined && !(Array.isArray(e.extraTraits) && e.extraTraits.every((x) => Object.keys(IMMUNITY_TRAITS).includes(x)))) p.push(`extraTraits must list traits among ${Object.keys(IMMUNITY_TRAITS).join("/")}`);
   if (c === null) {
@@ -310,7 +323,7 @@ const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", 
 export function describeCheckEntry(entry, names = []) {
   const who = names.length ? names.join(", ") : "foes";
   if (entry.check === null) return `${entry.name}: debuffs ${who} (${(entry.onUse ?? []).map(outcomeLabel).join(", ")}; no roll)`;
-  const roll = entry.check.kind === "demoralize" ? `attempts to Demoralize ${who}` : `rolls ${entry.check.skill} against ${who}'s ${entry.check.dc} DC`;
+  const roll = entry.check.kind === "demoralize" ? `attempts to Demoralize ${who}` : entry.targets?.mode === "self" ? `rolls ${entry.check.skills.join(" or ")} against the level-standard DC` : `rolls ${entry.check.skill} against ${who}'s ${entry.check.dc} DC`; // #3215: a self entry names its skills
   const by = DEGREES.filter((d) => entry.outcomes?.[d]?.length).map((d) => `${DEGREE_WORDS[d]}: ${entry.outcomes[d].map(outcomeLabel).join(" and ")}`);
   const im = entry.immunity ? `; ${entry.immunity.trigger === "always" ? "each target" : "a target on a critical failure"} is immune for ${secondsLabel(entry.immunity.seconds)}` : "";
   return `${entry.name}: ${roll} (${by.join("; ")})${im}`;

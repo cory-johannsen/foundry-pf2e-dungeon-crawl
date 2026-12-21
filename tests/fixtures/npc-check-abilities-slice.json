@@ -536,6 +536,96 @@
      "rules": []
     }
    }
+  },
+  {
+   "pack": "feats-srd",
+   "name": "Devrin's Cunning Stance",
+   "descriptionHash": "06495ed0d37da2",
+   "actors": [
+    "(Marshal archetype feat, no bestiary carrier)"
+   ],
+   "item": {
+    "type": "feat",
+    "name": "Devrin's Cunning Stance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "uncommon",
+      "value": [
+       "archetype",
+       "stance"
+      ]
+     },
+     "description": {
+      "value": "<p>You've learned Devrin Arlos's guileful ways, and his sly teachings help you remind your allies to keep their wits about them. When you use this action, attempt a @Check[deception|dc:@self.level] check. The DC is usually a standard-difficulty DC of your level, but the GM can assign a different DC based on the circumstances. The effect depends on the result of your check.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Stance: Devrin's Cunning Stance]</p>\n<hr />\n<p><strong>Critical Success</strong> Your marshal's aura increases to a @Template[emanation|distance:20], and it grants you and your allies a +1 status bonus to skill checks. When you or an ally in the aura successfully Strike an @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] enemy, that enemy can't use reactions until the beginning of its next turn.</p>\n<p><strong>Success</strong> As critical success, but your aura's size doesn't increase.</p>\n<p><strong>Failure</strong> You fail to enter the stance.</p>\n<p><strong>Critical Failure</strong> You fail to enter the stance and can't take this action again for 1 minute.</p>"
+     },
+     "rules": [],
+     "level": {
+      "value": 4
+     },
+     "category": "class",
+     "prerequisites": {
+      "value": [
+       {
+        "value": "Marshal Dedication"
+       },
+       {
+        "value": "trained in Deception"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "pack": "feats-srd",
+   "name": "Strategist Stance",
+   "descriptionHash": "159b445a9dba13",
+   "actors": [
+    "(Marshal archetype feat, no bestiary carrier)"
+   ],
+   "item": {
+    "type": "feat",
+    "name": "Strategist Stance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "archetype",
+       "stance"
+      ]
+     },
+     "description": {
+      "value": "<p>You find the most strategic options for you and your allies. When you use this action, attempt a @Check[society|dc:@self.level|roller:self] or @Check[warfare-lore|dc:@self.level|roller:self] check. The DC is usually a standard-difficulty DC of your level, but the GM can assign a different DC based on the circumstances.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Stance: Strategist Stance]</p><hr /><p><strong>Critical Success</strong> Your marshal's aura increases to a @Template[type:emanation|distance:20], and it grants you and allies a +1 status bonus to Reflex saving throws. Once per turn, when you succeed or critically succeed at a Recall Knowledge check to gain information about an enemy creature, the target of the Recall Knowledge check becomes @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] to the next attack made against it by you or an ally in your aura.</p>\n<p><strong>Success</strong> As critical success, but your aura's size doesn't increase.</p>\n<p><strong>Failure</strong> You fail to enter the stance.</p>\n<p><strong>Critical Failure</strong> You fail to enter the stance and can't take this action again for 1 minute.</p>"
+     },
+     "rules": [],
+     "level": {
+      "value": 4
+     },
+     "category": "class",
+     "prerequisites": {
+      "value": [
+       {
+        "value": "Marshal Dedication"
+       },
+       {
+        "value": "trained in Society or Warfare Lore"
+       }
+      ]
+     }
+    }
+   }
   }
  ],
  "effects": {
@@ -941,6 +1031,96 @@
      "uuid": "Compendium.pf2e.conditionitems.Item.Off-Guard"
     }
    ]
+  },
+  "kyrvZfZfzKK1vx9b": {
+   "pack": "feat-effects",
+   "name": "Stance: Devrin's Cunning Stance",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "choices": [
+      {
+       "label": "PF2E.Check.Result.Degree.Check.criticalSuccess",
+       "value": 20
+      },
+      {
+       "label": "PF2E.Check.Result.Degree.Check.success",
+       "value": 15
+      }
+     ],
+     "flag": "auraRadius",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.UI.RuleElements.ChoiceSet.Prompt"
+    },
+    {
+     "effects": [
+      {
+       "affects": "allies",
+       "events": [
+        "enter"
+       ],
+       "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Devrin's Cunning Stance"
+      }
+     ],
+     "key": "Aura",
+     "mergeExisting": false,
+     "radius": "@item.flags.system.rulesSelections.auraRadius",
+     "slug": "marshals-aura",
+     "traits": [
+      "emotion",
+      "mental",
+      "visual"
+     ]
+    }
+   ]
+  },
+  "z6oLNlBs724PCcR6": {
+   "pack": "feat-effects",
+   "name": "Stance: Strategist Stance",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "encounter",
+    "value": -1
+   },
+   "rules": [
+    {
+     "choices": [
+      {
+       "label": "PF2E.Check.Result.Degree.Check.criticalSuccess",
+       "value": 20
+      },
+      {
+       "label": "PF2E.Check.Result.Degree.Check.success",
+       "value": 15
+      }
+     ],
+     "flag": "auraRadius",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.UI.RuleElements.ChoiceSet.Prompt"
+    },
+    {
+     "effects": [
+      {
+       "affects": "allies",
+       "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Strategist Stance"
+      }
+     ],
+     "key": "Aura",
+     "radius": "@item.flags.system.rulesSelections.auraRadius",
+     "slug": "marshals-aura",
+     "traits": [
+      "emotion",
+      "visual",
+      "mental"
+     ]
+    }
+   ]
   }
  },
  "effectsByName": {
@@ -962,6 +1142,8 @@
   "bestiary-effects|Effect: Pyre's Mercy": "u3Qy9t7RuE4wKV0O",
   "bestiary-effects|Effect: Remember, You're Under Oath": "ESvcHy4CQbYLaZVu",
   "bestiary-effects|Effect: Sage's Analysis": "pdEXnJrIHIEX9NM4",
-  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo"
+  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo",
+  "feat-effects|Stance: Devrin's Cunning Stance": "kyrvZfZfzKK1vx9b",
+  "feat-effects|Stance: Strategist Stance": "z6oLNlBs724PCcR6"
  }
 }
