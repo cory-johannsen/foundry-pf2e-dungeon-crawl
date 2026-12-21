@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2230: reviewed cost-scaled area saves (an ability whose damage depends on the actions spent, each enemy in an emanation saving). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the actor's name is in heldBy; changed text disables it. Numbers are from the real pf2e 8.7.2 text in tests/fixtures/npc-cost-scaled-area-save-slice.json. emanationFeet is the emanation from the creature's edge; costs has one row per action count (1, 2 and 3): formula and type are the damage, recordsFailures is whether the creatures that fail the save are recorded for Grasping Mandibles (#2229).",
+  "note": "#2230: reviewed cost-scaled area saves (an ability whose damage depends on the actions spent, each enemy in an emanation saving). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the actor's name is in heldBy; changed text disables it. Numbers are from the real pf2e 8.7.2 text in tests/fixtures/npc-cost-scaled-area-save-slice.json. emanationFeet is the emanation from the creature's edge; costs has one row per action count (1, 2 and 3): formula and type are the damage, recordsFailures is whether the creatures that fail the save are recorded for Grasping Mandibles (#2229); oncePerRound (default false) is the text's Frequency once per round, kept as a per-round stamp on the actor (#3270). The Orc Skullcrushers' Crush Skulls numbers are from tests/fixtures/orc-skullcrushers-crush-skulls.json (pf2e 8.7.2).",
   "entries": [
     {
       "name": "Mandible Frenzy",
@@ -14,6 +14,20 @@
         { "actions": 3, "formula": "2d8+11", "type": "slashing", "recordsFailures": false }
       ],
       "heldBy": ["Giant Ant Army"]
+    },
+    {
+      "name": "Crush Skulls",
+      "descriptionHash": "026adef0d93ecf",
+      "emanationFeet": 5,
+      "save": "reflex",
+      "dc": 22,
+      "oncePerRound": true,
+      "costs": [
+        { "actions": 1, "formula": "1d12", "type": "bludgeoning", "recordsFailures": false },
+        { "actions": 2, "formula": "1d12+8", "type": "bludgeoning", "recordsFailures": false },
+        { "actions": 3, "formula": "2d12+8", "type": "bludgeoning", "recordsFailures": false }
+      ],
+      "heldBy": ["Orc Skullcrushers"]
     }
   ]
 }

@@ -1,7 +1,7 @@
 /**
  * #2230: the reviewed table of cost-scaled area saves (data/npc-cost-scaled-area-saves.json, schema in data/schema/):
  * an ability whose damage depends on the actions spent on it and that every enemy in an emanation saves against
- * (the Giant Ant Army's Mandible Frenzy: 1 action 1d8, 2 actions 2d8+6, 3 actions 2d8+11, basic Reflex DC 22). The
+ * (the Giant Ant Army's Mandible Frenzy and, #3270, the Orc Skullcrushers' once-per-round Crush Skulls: 1 action 1d8, 2 actions 2d8+6, 3 actions 2d8+11, basic Reflex DC 22). The
  * compendium text is prose and the "1 to 3" cost is in the description, not in `system.actions`, so each entry is
  * reviewed by hand and pinned to its item by `descriptionHash`; a changed text disables only that entry (the
  * npc-swallow.mjs pattern). Pure apart from the table load.
@@ -39,6 +39,7 @@ function entryProblems(e) {
   if (!posInt(e.emanationFeet)) p.push("emanationFeet must be a positive integer");
   if (!SAVES.includes(e.save)) p.push(`save must be one of ${SAVES.join("/")}`);
   if (!posInt(e.dc)) p.push("dc must be a positive integer");
+  if (e.oncePerRound !== undefined && typeof e.oncePerRound !== "boolean") p.push("oncePerRound must be true or false"); // #3270
   p.push(...costProblems(e.costs));
   if (!Array.isArray(e.heldBy) || !e.heldBy.length || !e.heldBy.every((h) => typeof h === "string" && h)) p.push("heldBy must be a non-empty list of creature names");
   return p;
@@ -104,9 +105,35 @@ export function costScaledEntryFor(actor, table) {
   return null;
 }
 
-/** The cost rows a creature with `actionsRemaining` actions can afford, cheapest first. */
-export function costScaledOffers(entry, actionsRemaining) {
+/** #3270: the actor flag holding the round number an area action with `oncePerRound` last ran in. */
+export const AREA_USED_ROUND_FLAG = "areaUsedRound";
+
+/** #3270: whether the actor's per-round area stamp equals `round` (read through `getFlag`, else the plain flags object). Never throws. */
+export function usedThisRound(actor, round) {
+  try {
+    if (!Number.isFinite(round)) return false;
+    const stamp = typeof actor?.getFlag === "function" ? actor.getFlag(MODULE_ID, AREA_USED_ROUND_FLAG) : actor?.flags?.[MODULE_ID]?.[AREA_USED_ROUND_FLAG];
+    return stamp === round;
+  } catch {
+    return false;
+  }
+}
+
+/** #3270: stamps `round` on the actor so a `oncePerRound` area action is not offered again that round. Never throws. */
+export async function stampRound(actor, round) {
+  try {
+    if (!Number.isFinite(round)) return;
+    await actor?.setFlag?.(MODULE_ID, AREA_USED_ROUND_FLAG, round);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3270: stamping the area action's round failed:`, err?.message ?? err);
+  }
+}
+
+/** The cost rows a creature with `actionsRemaining` actions can afford, cheapest first. An entry with `oncePerRound` offers
+ * none once `usedRound` (the actor's stamp) equals `round` (#3270). */
+export function costScaledOffers(entry, actionsRemaining, { round = null, usedRound = null } = {}) {
   if (!Array.isArray(entry?.costs) || !(actionsRemaining >= 1)) return [];
+  if (entry.oncePerRound === true && round !== null && usedRound === round) return [];
   return entry.costs.filter((row) => row.actions <= actionsRemaining).sort((a, b) => a.actions - b.actions);
 }
 
