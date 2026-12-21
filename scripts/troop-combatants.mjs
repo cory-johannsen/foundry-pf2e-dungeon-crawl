@@ -100,39 +100,30 @@ export function combatantForToken(combat, token) {
 }
 
 /**
- * #3495 re-anchor: when the token that anchors a troop's combatant is deleted while other segments of that troop remain on
- * the scene, the combatant must move to a survivor (Foundry deletes a combatant whose own token goes). Pure.
- * `{ combatant, survivor }` or null (non-troop, not the anchor, or the last segment: pf2e's own delete path then applies).
- * Called from `preDeleteToken`, where the deleted token is still in `scene.tokens`, so it is skipped by id.
+ * The creation data of one combatant. A troop's combatant is TOKEN-LESS like pf2e's own
+ * (`EncounterPF2e.createCombatants`: `{ sceneId, hidden, flags: { pf2e: { troop: id } } }`): with no `tokenId`
+ * Foundry's cascade has no token to delete the combatant with when one segment dies, and pf2e's getters
+ * (`token` / `actor` = first troop token, `tokens` = every segment) resolve it. Anything else keeps `tokenId`.
+ * `extra` (e.g. `initiative`) and `flags` (the module's own, merged with the troop flag) ride along.
  */
-export function reanchorTarget(combat, deletedToken) {
+export function combatantCreationData(token, sceneId, { flags = {}, extra = {}, tokenId = token?.id } = {}) {
+  const merged = mergeFlags(flags, troopFlagFor(token));
+  const out = troopIdOf(token) ? { sceneId, ...(token?.hidden ? { hidden: true } : {}) } : { tokenId, sceneId };
+  return { ...out, ...extra, ...(Object.keys(merged).length ? { flags: merged } : {}) };
+}
+
+/** A combatant's own (first) token id: pf2e's `token` getter resolves a token-less troop combatant, `tokenId` covers old anchored ones. */
+export function combatantTokenId(combatant) {
+  return combatant?.token?.id ?? combatant?.tokenId ?? null;
+}
+
+/** Every token id a combatant stands for: all troop segments (`tokens`) plus its own; deduped, never throws. */
+export function combatantTokenIds(combatant) {
   try {
-    const sceneTokens = deletedToken?.parent?.tokens;
-    const sceneId = deletedToken?.parent?.id;
-    const key = troopKeyOf(deletedToken, sceneId);
-    if (key === null) return null;
-    const combatant = asArray(combat?.combatants).find((c) => c?.tokenId === deletedToken.id && (c?.flags?.pf2e?.troop ?? c?.getFlag?.("pf2e", "troop")));
-    if (!combatant) return null;
-    const survivor = asArray(sceneTokens).find((t) => t?.id !== deletedToken.id && troopKeyOf(t, sceneId) === key);
-    return survivor ? { combatant, survivor } : null;
+    const ids = [...asArray(combatant?.tokens).map((t) => t?.id), combatantTokenId(combatant)].filter(Boolean);
+    return [...new Set(ids)];
   } catch {
-    return null;
+    return [];
   }
 }
 
-/** Moves the combatant's `tokenId` to a surviving segment (payload exactly `{ tokenId }`). Active GM only; never throws. */
-export async function reanchorTroopCombatant(deletedToken, deps = {}) {
-  try {
-    const isActiveGm = deps.isActiveGm ?? (() => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false);
-    if (!isActiveGm()) return { moved: false };
-    const combatOn = deps.combatOn ?? ((scene) => asArray(globalThis.game?.combats).find((c) => c.scene?.id === scene?.id && c.combatants?.size !== 0) ?? null);
-    const combat = combatOn(deletedToken?.parent);
-    const target = reanchorTarget(combat, deletedToken);
-    if (!target) return { moved: false };
-    await target.combatant.update({ tokenId: target.survivor.id });
-    return { moved: true, combatantId: target.combatant.id };
-  } catch (err) {
-    console.warn("pf2e-dungeon-crawl | #3495: re-anchoring the troop combatant failed:", err?.message ?? err);
-    return { moved: false };
-  }
-}

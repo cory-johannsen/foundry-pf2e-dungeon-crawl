@@ -39,6 +39,7 @@ import {
 } from "./flurry-of-blows-logic.mjs";
 
 import { resolveStunningBlows, stunningBlowsActive, totalHitPoints } from "./stunning-blows.mjs"; // #1751
+import { combatantForTokenId, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
@@ -174,7 +175,7 @@ export async function onFlurryCard(message, deps = {}) {
       (c) => c.scene?.id === sceneId && d.isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return debug("no started module combat on the card's scene");
-    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    const mover = combatantForTokenId(combat, message.speaker?.token);
     if (!mover || mover.isDefeated) return debug("acting combatant missing or defeated");
     if (mover.getFlag(MODULE_ID, "agentControlled")) return debug("combatant is AI-controlled");
     if (combat.combatant?.id !== mover.id) return debug("not this combatant's turn");
@@ -192,7 +193,7 @@ export async function onFlurryCard(message, deps = {}) {
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     const distanceOf = (entry) => d.chebyshevSquares(mover.token, entry.combatant.token, gridSize);
     const eligible = eligibleFlurryTargets({
-      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat,
+      targets: d.game.user?.targets, actorTokenId: combatantTokenId(mover), combat,
       isHostile: (c) => d.areHostile(combat, mover, c),
     });
     if (!eligible.length) {

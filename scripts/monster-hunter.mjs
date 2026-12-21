@@ -15,6 +15,7 @@ import { runRecallKnowledge, createNpcMarkEffect } from "./combat-leaves.mjs";
 import { knowledgeSkillFor } from "./spellstrike.mjs";
 import { markedTokenUuids } from "./targeted-feat-actions.mjs";
 import { areHostile } from "./force-hostility.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2593:`;
@@ -174,7 +175,7 @@ function defaultDeps() {
     pickAllies: defaultPickAllies,
     combatOf: (message) => {
       const combat = Array.from(game?.combats ?? []).find((c) => c.scene?.id === message?.speaker?.scene && (c.started ?? c.round > 0));
-      const combatant = combat ? Array.from(combat.combatants ?? []).find((c) => c.tokenId === message?.speaker?.token) : null;
+      const combatant = combat ? combatantForTokenId(combat, message?.speaker?.token) : null;
       return { combat, combatant };
     },
     combatOfActor: (actor) => {

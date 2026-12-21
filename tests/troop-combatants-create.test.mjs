@@ -37,11 +37,12 @@ function setup(tokens, { collectionTokens = true } = {}) {
 const data = () => combat.createEmbeddedDocuments.mock.calls[0][1];
 
 describe("createCombat groups a troop (#3495)", () => {
-  it("4 Oprak segments + a goblin -> 2 combatants; the troop's is the first segment with the troop id string and agentControlled", async () => {
+  it("4 Oprak segments + a goblin -> 2 combatants; the troop's is TOKEN-LESS with the troop id string and agentControlled", async () => {
     const scene = setup([...oprakSegs(), tok("g", actor("gob"), { encounterId: "e1" })]);
     await createCombat(scene, "encounterId", "e1");
     expect(data()).toHaveLength(2);
-    expect(data()[0].tokenId).toBe("seg1");
+    expect("tokenId" in data()[0]).toBe(false);
+    expect(data()[0].sceneId).toBe("sc");
     expect(data()[0].flags.pf2e.troop).toBe("oprak-1");
     expect(data()[0].flags[MOD].agentControlled).toBe(true);
     expect(data()[1].tokenId).toBe("g");
@@ -59,12 +60,14 @@ describe("createCombat groups a troop (#3495)", () => {
   it("party subset path (#3078) still drops left-out members", async () => {
     const scene = setup([...oprakSegs(), ...PARTY.map((id, i) => tok(`pc${i}`, actor(id)))]);
     await createCombat(scene, "encounterId", "e1", { participants: [PARTY[0]] });
-    expect(data().map((d) => d.tokenId)).toEqual(["seg1", "pc0"]);
+    expect(data().map((d) => d.tokenId)).toEqual([undefined, "pc0"]);
+    expect(data()[0].flags.pf2e.troop).toBe("oprak-1");
   });
   it("a plain-Array-filter scene works too", async () => {
     const scene = setup(oprakSegs(), { collectionTokens: false });
     await createCombat(scene, "encounterId", "e1");
-    expect(data().map((d) => d.tokenId)).toEqual(["seg1"]);
+    expect(data().map((d) => d.tokenId)).toEqual([undefined]);
+    expect(data()[0].flags.pf2e.troop).toBe("oprak-1");
   });
 });
 
@@ -94,6 +97,12 @@ describe("spawnSummonCreature with a troop segment (#3495)", () => {
     const f = c.createEmbeddedDocuments.mock.calls[0][1][0].flags;
     expect(f.pf2e.troop).toBe("oprak-9");
     expect(f[MOD]).toEqual({ agentControlled: true, minionOf: "cb1" });
+    expect("tokenId" in c.createEmbeddedDocuments.mock.calls[0][1][0]).toBe(false);
+    expect(c.createEmbeddedDocuments.mock.calls[0][1][0].sceneId).toBe("sc");
+  });
+  it("a non-troop summon keeps tokenId and the initiative offset", async () => {
+    const { c } = await run(collection([]), {});
+    expect(c.createEmbeddedDocuments.mock.calls[0][1][0].tokenId).toBe("newseg");
   });
   it("a non-troop summon is unchanged", async () => {
     const { c } = await run(collection([anchor]), {});

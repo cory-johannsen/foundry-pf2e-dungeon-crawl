@@ -15,6 +15,7 @@ import { noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs"
 import { conditionValue } from "./combat-primitives.mjs";
 import { pf2eDistanceFeet, raiseDoomed } from "./combat-leaves.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
+import { combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 
 export const TAG = `${MODULE_ID} | #2175:`;
 /** The update option the preUpdateActor half stashes the HP in (the Ostovite detector's pattern), and the option that marks this module's own revert. */
@@ -63,7 +64,7 @@ export function handleDuelTokenUpdate(tokenDoc, changes, _options, userId, deps 
     const duels = readDuels(combat);
     if (!duels.length) return undefined;
     const members = membersOf(combat);
-    const mine = members.find((c) => c.tokenId === tokenDoc.id);
+    const mine = members.find((c) => combatantTokenIds(c).includes(tokenDoc.id));
     const duel = mine ? duelOf(duels, mine.id) : null;
     if (!duel) return undefined;
     const other = members.find((c) => c.id === otherOf(duel, mine.id));
@@ -127,7 +128,7 @@ export async function handleDuelHpChange({ actor, changes, options, deps = {} } 
     const hpBefore = isNum(stashedHp) ? stashedHp : hpAfter + taken;
     const tempBefore = stashedTemp ?? tempAfter;
     const members = membersOf(combat);
-    const tokenIds = new Set([...Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id), ...members.filter((c) => c.actorId === actor.id).map((c) => c.tokenId)].filter(Boolean));
+    const tokenIds = new Set([...Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id), ...members.filter((c) => c.actorId === actor.id).flatMap((c) => combatantTokenIds(c))].filter(Boolean));
     const messages = (deps.messages ?? (() => Array.from(globalThis.game?.messages?.contents ?? []).slice(-50)))();
     const source = attributeDamage({ noted: peekSource(actor.id, deps), messages, victim: { actorId: actor.id, tokenIds: [...tokenIds] }, now: (deps.now ?? Date.now)() });
     if (!source || damageAllowed({ duels, victimId: actor.id, sourceId: source.id })) return { handled: true, reverted: false };

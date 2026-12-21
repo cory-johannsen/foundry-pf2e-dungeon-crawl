@@ -13,7 +13,7 @@
  */
 
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
-import { combatantForToken, troopFlagFor, mergeFlags } from "./troop-combatants.mjs"; // #3495
+import { combatantForToken, combatantCreationData } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -93,15 +93,10 @@ export async function spawnSummonCreature(entry, opts, { api, combat }) {
     const spawnedToken = combat.scene?.tokens?.get?.(spawned.tokenId);
     const existing = spawnedToken ? combatantForToken(combat, spawnedToken) : null;
     if (existing) return { actorId: spawned.actorId, tokenId: spawned.tokenId, combatantId: existing.id };
-    const [combatant] = await combat.createEmbeddedDocuments("Combatant", [
-      {
-        tokenId: spawned.tokenId,
-        sceneId: combat.scene?.id,
-        // Just below the summoner so the tracker lists it adjacent.
-        ...(typeof summonerInitiative === "number" ? { initiative: summonerInitiative - 0.01 } : {}),
-        flags: mergeFlags({ [MODULE_ID]: { agentControlled: true, minionOf: summonerCombatantId } }, spawnedToken ? troopFlagFor(spawnedToken) : {}),
-      },
-    ]);
+    const data = spawnedToken
+      ? combatantCreationData(spawnedToken, combat.scene?.id, { tokenId: spawned.tokenId, flags: { [MODULE_ID]: { agentControlled: true, minionOf: summonerCombatantId } }, extra: typeof summonerInitiative === "number" ? { initiative: summonerInitiative - 0.01 } : {} })
+      : { tokenId: spawned.tokenId, sceneId: combat.scene?.id, ...(typeof summonerInitiative === "number" ? { initiative: summonerInitiative - 0.01 } : {}), flags: { [MODULE_ID]: { agentControlled: true, minionOf: summonerCombatantId } } };
+    const [combatant] = await combat.createEmbeddedDocuments("Combatant", [data]);
     if (!combatant) throw new Error("combatant creation returned nothing");
     return { actorId: spawned.actorId, tokenId: spawned.tokenId, combatantId: combatant.id };
   } catch (err) {

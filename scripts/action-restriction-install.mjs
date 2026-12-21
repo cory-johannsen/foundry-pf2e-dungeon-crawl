@@ -10,6 +10,7 @@ import { classifyRoll, decideRoll, decideSpeech } from "./action-restriction.mjs
 import { speechMarkerOf } from "./steal-breath.mjs";
 import { restrictionFor } from "./save-outcome-hooks.mjs";
 import { isExcludedFromAutoPlay, isModuleCombat, partyActorIds, isActiveGmClient } from "./dungeon-combat.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG_PATH = `flags.${MODULE_ID}.saveOutcome.allowOnce`;
@@ -44,7 +45,7 @@ export function createRestrictionHandlers(deps) {
     if (!sceneId || (!tokenId && !actorId)) return null;
     const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && moduleCombat(c));
     if (!combat) return null;
-    const combatant = combat.combatants.find((c) => (tokenId ? c.tokenId === tokenId : c.actor?.id === actorId));
+    const combatant = (tokenId ? combatantForTokenId(combat, tokenId) : combat.combatants.find((c) => c.actor?.id === actorId));
     if (!combatant || combatant.isDefeated || !combatant.actor) return null;
     if (!excluded(combatant, partyIds())) return null;
     return { combat, combatant };

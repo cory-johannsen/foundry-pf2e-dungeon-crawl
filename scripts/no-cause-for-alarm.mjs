@@ -15,6 +15,7 @@ import { degreeOfSuccess } from "./npc-reactions.mjs";
 import { pf2eDistanceFeet, rollSkillTotal } from "./combat-leaves.mjs";
 import { featActionCost } from "./combat-primitives.mjs";
 import { areHostile } from "./force-hostility.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2589:`;
@@ -230,7 +231,7 @@ function defaultDeps() {
     warnDrift: defaultWarnDrift,
     combatOf: (message) => {
       const combat = Array.from(game?.combats ?? []).find((c) => c.scene?.id === message?.speaker?.scene && (c.started ?? c.round > 0));
-      const combatant = combat ? Array.from(combat.combatants ?? []).find((c) => c.tokenId === message?.speaker?.token) : null;
+      const combatant = combat ? combatantForTokenId(combat, message?.speaker?.token) : null;
       return { combat, combatant };
     },
   };

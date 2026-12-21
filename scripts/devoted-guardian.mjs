@@ -15,6 +15,7 @@ import { isPositionChange } from "./placement.mjs";
 import { clearArrivals, forgetArrival, movementDestination, recordArrival, withArrivals } from "./token-destination.mjs";
 import { areHostile } from "./force-hostility.mjs";
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
+import { combatantForTokenId, combatantTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2586:`;
@@ -121,7 +122,7 @@ export async function applyWard(combat, guardianCombatant, wardCombatant, deps =
     if (!guardianActor || !wardActor || guardianActor === wardActor || guardianActor.id === wardActor.id) return { applied: false, reason: "no-ward" };
     if (!shield || !shield.isRaised || shield.isBroken || shield.isDestroyed) return { applied: false, reason: "shield-not-raised" };
     await deleteEffects(wardEffectsOf(combat?.scene, guardianActor.id));
-    const guardian = { name: guardianCombatant.name ?? guardianActor.name, tokenId: guardianCombatant.tokenId, actor: guardianActor };
+    const guardian = { name: guardianCombatant.name ?? guardianActor.name, tokenId: combatantTokenId(guardianCombatant), actor: guardianActor };
     const ward = { name: wardCombatant.name ?? wardActor.name, actor: wardActor };
     await wardActor.createEmbeddedDocuments("Item", [buildWardEffect({ guardian, ward, shield })]);
     const bonus = wardBonus(shield);
@@ -258,7 +259,7 @@ export async function onDevotedGuardianCard(message, deps = {}) {
       (c) => c.scene?.id === message.speaker?.scene && d.isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return;
-    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    const mover = combatantForTokenId(combat, message.speaker?.token);
     if (!mover || mover.isDefeated || mover.getFlag(MODULE_ID, "agentControlled") || combat.combatant?.id !== mover.id) return;
     const offer = devotedGuardianOffer(combat, mover);
     if (!offer.ok) {
@@ -375,7 +376,7 @@ function endReason(effect, ctx) {
   const gone = new Set(ctx.goneCombatantIds);
   const inCombat = ctx.combats.some((c) => {
     const members = Array.from(c?.combatants ?? []).filter((m) => !gone.has(m.id));
-    return members.some((m) => m.tokenId === guardianToken.id) && wardTokens.some((t) => members.some((m) => m.tokenId === t.id));
+    return members.some((m) => combatantTokenIds(m).includes(guardianToken.id)) && wardTokens.some((t) => members.some((m) => combatantTokenIds(m).includes(t.id)));
   });
   if (!inCombat) return "the combat ended or they left it";
   const shield = guardianActor.heldShield;

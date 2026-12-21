@@ -28,7 +28,7 @@ import {
   EXTRA_DICE_OPTION, isViciousSwingMessage, extraDiceCount, weaponDieSize,
   buildExtraDiceEffectData, costFixUpdates, findStrikeMessageId, sweepableEffectIds,
 } from "./vicious-swing-logic.mjs";
-import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { combatantForToken, combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.ViciousSwing";
@@ -123,7 +123,7 @@ export async function onViciousSwingCard(message, deps = {}) {
       (c) => c.scene?.id === sceneId && d.isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return;
-    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    const mover = combatantForTokenId(combat, message.speaker?.token);
     if (!mover || mover.isDefeated) return;
     if (mover.getFlag(MODULE_ID, "agentControlled")) return;
     if (combat.combatant?.id !== mover.id) return;

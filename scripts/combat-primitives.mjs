@@ -2880,7 +2880,7 @@ export function resolveBreathSubject(c) {
   let tokenDoc = null;
   if (c.tokenUuid && typeof fromUuidSync === "function") tokenDoc = fromUuidSync(c.tokenUuid);
   tokenDoc ??= tokenId ? game.scenes?.viewed?.tokens?.get?.(tokenId) ?? canvas?.scene?.tokens?.get?.(tokenId) : null;
-  const combatant = tokenId ? game.combat?.combatants?.find?.((x) => x.tokenId === tokenId) : null;
+  const combatant = tokenId ? combatantForTokenId(game.combat, tokenId) : null;
   if (combatant?.actor) return combatant;
   const actor = tokenDoc?.actor ?? (c.actorId ? game.actors?.get?.(c.actorId) : null);
   return actor ? { actor, name: tokenDoc?.name ?? actor.name, token: tokenDoc } : null;

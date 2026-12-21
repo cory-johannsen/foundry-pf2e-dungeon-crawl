@@ -15,6 +15,7 @@
  */
 
 import { getRunState, getAssessmentReveals, setAssessmentReveals } from "./dungeon-runner.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const FEAT_SLUG = "strategic-assessment";
 const SAVES = ["fortitude", "reflex", "will"];
@@ -470,8 +471,8 @@ function liveDeps() {
     investigatorInfo: (message, actor) => {
       const tokenId = message?.speaker?.token;
       const sceneId = message?.speaker?.scene;
-      const combat = (game.combats?.contents ?? []).find((c) => c.scene?.id === sceneId && c.combatants?.some?.((x) => x.tokenId === tokenId));
-      const combatant = combat?.combatants?.find?.((x) => x.tokenId === tokenId);
+      const combat = (game.combats?.contents ?? []).find((c) => c.scene?.id === sceneId && combatantForTokenId(c, tokenId));
+      const combatant = combatantForTokenId(combat, tokenId);
       const isAi = combatant?.getFlag?.(MODULE_FLAG, "agentControlled") === true;
       const humanOwnerIds = isAi
         ? []
