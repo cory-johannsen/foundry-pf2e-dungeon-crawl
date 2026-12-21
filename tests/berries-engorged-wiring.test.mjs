@@ -130,14 +130,16 @@ describe.runIf(hasPack)("Strangleroot: engorged, bleed immunity, Blood Spray, ho
     await drainIt(w, drain);
     expect(isEngorged(actor, 1001)).toBe(true);
   });
-  it("while engorged the combat's IWR adjustment drops the bleed immunity; deleting the effect restores it", async () => {
+  it("#3237: Drain Blood's effect carries pf2e's Immunity remove rule (no module IWR adjustment); deleting the effect removes the rule's source", async () => {
     const { drain, actor } = root();
     const w = worldOf(actor, { victims: [restrained()] });
     await drainIt(w, drain);
     const adj = () => adjustmentsFor(w.combat, w.who("c1"), { worldTime: 1001 });
-    expect(adj()).toEqual([expect.objectContaining({ kind: "immunityIgnore", types: ["bleed"] })]);
-    await actor.itemTypes.effect.find((e) => e.name === "Blood Engorged").delete();
+    const fx = actor.itemTypes.effect.find((e) => e.name === "Blood Engorged");
+    expect(fx.system.rules).toEqual([{ key: "Immunity", mode: "remove", type: ["bleed"] }]);
     expect(adj()).toEqual([]);
+    await fx.delete();
+    expect(actor.itemTypes.effect.some((e) => e.name === "Blood Engorged")).toBe(false);
   });
   it("Blood Spray is NOT offered unengorged, offered while engorged with an enemy in 20 feet (cost 2), not with none or out of reach", async () => {
     const { actor } = root();

@@ -8,9 +8,20 @@ import { actorOf, MODULE } from "./helpers/drain-riders-world.mjs";
 const NOW = 5000;
 const combatOf = (...actors) => ({ scene: { grid: { size: 100, distance: 5 } }, combatants: actors.map((a, i) => ({ id: `c${i}`, actor: a, token: { x: i * 100, y: 0, width: 1, height: 1 } })) });
 const target = (combat, i = 0) => combat.combatants[i];
-const engorged = (now = NOW) => bloodEngorgedEffect({ name: "Strangleroot", now });
+// #3237: Blood Engorged no longer carries this bypass (it removes the immunity with pf2e's own rule), so the generic mechanism is
+// exercised with a stand-in effect that carries the same flags the engorged effect used to.
+const engorged = (now = NOW) => {
+  const e = bloodEngorgedEffect({ name: "Strangleroot", now });
+  e.flags[MODULE].iwrAdjustments = [{ source: "Blood Engorged", stackKey: "blood-engorged", kind: "immunityIgnore", types: ["bleed"], appliesTo: "creatures" }];
+  return e;
+};
 
 describe("adjustmentsFor with effect-carried adjustments", () => {
+  it("#3237: the real Blood Engorged effect adds no adjustment (the Immunity rule does the work)", () => {
+    const st = actorOf("st", { immunities: ["bleed", "visual"], effects: [bloodEngorgedEffect({ name: "Strangleroot", now: NOW })] });
+    const combat = combatOf(st);
+    expect(adjustmentsFor(combat, target(combat), { worldTime: NOW + 10 })).toEqual([]);
+  });
   it("returns the bleed immunityIgnore while the unexpired effect is on the target's own actor", () => {
     const st = actorOf("st", { immunities: ["bleed", "visual"], effects: [engorged()] });
     const combat = combatOf(st);

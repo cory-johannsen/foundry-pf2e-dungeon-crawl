@@ -7,8 +7,10 @@
  *    no longer blood engorged."
  *
  * The state is one module effect `Blood Engorged` on the Strangleroot: a 1-hour world-time duration (pf2e's own expiry) plus
- * `flags[MODULE].bloodEngorged.expiresAtWorldTime`, and `flags[MODULE].iwrAdjustments`, which iwr-adjustments.mjs reads at damage time (an
- * `immunityIgnore` for bleed), so deleting or expiring the effect restores the immunity at once. NOT flagged `endsWithCombat`: the text
+ * `flags[MODULE].bloodEngorged.expiresAtWorldTime`, and pf2e's own `Immunity` rule element (`mode: "remove"`, `type: ["bleed"]`, #3237), which
+ * takes bleed out of the derived `system.attributes.immunities` on every path (a player's persistent bleed, a spell, the module's own damage),
+ * so deleting or expiring the effect brings the immunity back by itself. (pf2e removes one entry per listed type, so a second source of bleed
+ * immunity would survive.) The module-only `iwrAdjustments` bypass this effect used to carry is gone. NOT flagged `endsWithCombat`: the text
  * gives it a world-time hour, which outlasts the fight (#2878/#2905). Blood Spray is a reviewed table entry (data/npc-blood-spray.json)
  * pinned by `descriptionHash`, offered only while the effect is unexpired and an enemy is in the emanation, and it always ends the state.
  *
@@ -30,8 +32,8 @@ const worldNow = () => globalThis.game?.time?.worldTime ?? 0;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const failedSave = (o) => o === "failure" || o === "criticalFailure";
 
-/** The bleed-immunity adjustment the effect carries (the shape iwr-adjustments.mjs `immunityIgnore` takes). */
-export const ENGORGED_ADJUSTMENT = Object.freeze({ source: "Blood Engorged", stackKey: "blood-engorged", kind: "immunityIgnore", types: Object.freeze(["bleed"]), appliesTo: "creatures" });
+/** #3237: a fresh copy of the rule that removes the bleed immunity while the effect lasts. */
+const engorgedRule = () => ({ key: "Immunity", mode: "remove", type: ["bleed"] });
 
 /** The effect source for `name` (the Strangleroot) becoming blood engorged at world time `now`. */
 export function bloodEngorgedEffect({ name, now }) {
@@ -43,12 +45,11 @@ export function bloodEngorgedEffect({ name, now }) {
       slug: "blood-engorged",
       description: { value: `<p>${esc(name ?? "The strangleroot")} is blood engorged for 1 hour or until it uses Blood Spray: it turns red and loses its immunity to bleed damage. Blood Spray is available while this lasts.</p>` },
       duration: { value: 1, unit: "hours", expiry: null, sustained: false },
-      rules: [],
+      rules: [engorgedRule()],
     },
     flags: { [MODULE_ID]: {
       agentSelfEffect: true,
       [ENGORGED_FLAG]: { expiresAtWorldTime: now + ENGORGED_SECONDS },
-      iwrAdjustments: [{ ...ENGORGED_ADJUSTMENT, types: [...ENGORGED_ADJUSTMENT.types] }],
     } },
   };
 }
@@ -95,6 +96,36 @@ export async function renewEngorged(actor, { name, now = worldNow() } = {}) {
     console.error(`${TAG} making ${actor?.name} blood engorged failed:`, err?.message ?? err);
     return false;
   }
+}
+
+const hasEngorgedRule = (rules) => rules.some((r) => isObj(r) && r.key === "Immunity" && r.mode === "remove" && Array.isArray(r.type) && r.type.includes("bleed"));
+
+/**
+ * #3237: adds the Immunity remove rule to every unexpired Blood Engorged effect that lacks it (one embedded-item update per effect, the existing
+ * rules kept), so a Strangleroot engorged before this change does not keep its bleed immunity for the rest of the hour. The rules are read from
+ * the effect's source (`_source.system.rules`: live `system.rules` holds RuleElement instances, not source objects). Active GM only; a failure is
+ * logged and skipped; resolves how many effects it updated. Idempotent.
+ */
+export async function sweepEngorgedRules(actors, { now = worldNow() } = {}) {
+  let updated = 0;
+  if (globalThis.game?.users?.activeGM?.isSelf !== true) return updated;
+  for (const actor of Array.from(actors ?? [])) {
+    if (!actor) continue;
+    for (const effect of engorgedEffects(actor)) {
+      try {
+        const at = effect.flags[MODULE_ID][ENGORGED_FLAG].expiresAtWorldTime;
+        if (!(typeof at === "number" && at > now)) continue;
+        const rules = effect._source?.system?.rules ?? effect.system?.rules;
+        const current = Array.isArray(rules) ? rules : [];
+        if (hasEngorgedRule(current)) continue;
+        await effect.update({ "system.rules": [...current.map((r) => (isObj(r) ? structuredClone(r) : r)), engorgedRule()] });
+        updated += 1;
+      } catch (err) {
+        console.warn(`${TAG} adding the bleed rule to ${actor?.name}'s Blood Engorged failed:`, err?.message ?? err);
+      }
+    }
+  }
+  return updated;
 }
 
 // --- the reviewed Blood Spray table -------------------------------------------------------------------------------------------------------

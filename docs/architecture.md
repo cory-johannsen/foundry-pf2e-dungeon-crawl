@@ -578,8 +578,10 @@ ownership, the actor type and the curse, skips a rest `curse-hooks.mjs` already 
 rest hook also writes), waits a settle delay so the rest's `deleteItem` for Drained reaches the GM client, then calls `onRest`.
 #2746 adds the Drainberry Bush's and the Strangleroot's Drain Blood riders: `blood-engorged.mjs` (imports `npc-prose-table.mjs`,
 `combat-primitives.mjs`, `mandible-frenzy.mjs`'s now-exported `enemiesInEmanation` and `npc-trample.mjs`, never `dungeon-combat.mjs`) holds the Blood Engorged
-effect (a 1-hour world-time module effect that carries `flags.iwrAdjustments`, which `iwr-adjustments.mjs`'s new `effectAdjustments` reads at damage time so
-deleting the effect restores the bleed immunity), the reviewed Blood Spray table `data/npc-blood-spray.json` (schema `data/schema/npc-blood-spray.schema.json`,
+effect (a 1-hour world-time module effect that carries pf2e's own `Immunity` rule element, `mode: "remove"` / `type: ["bleed"]` (#3237), so the derived immunities lose
+bleed on every damage path and regain it when the effect ends; the old `flags.iwrAdjustments` bypass is gone, though `iwr-adjustments.mjs`'s `effectAdjustments` still serves
+other effects) and `sweepEngorgedRules`, which `module.mjs` imports and runs at ready through `safeRegister` (active GM only) to add that rule to an effect made before it
+existed, the reviewed Blood Spray table `data/npc-blood-spray.json` (schema `data/schema/npc-blood-spray.schema.json`,
 pinned by `descriptionHash` and the holder's name) and the Blood Spray offer and executor (a `bloodSpray` family `dungeon-combat.mjs` offers beside the cost-scaled
 area save and dispatches in `executeNpcSelfCandidate`, through the same deps bag); `drain-decay.mjs` (no imports) holds the `Drained decays hourly` marker and the
 `updateWorldTime` hook `module.mjs` registers through `safeRegister` beside the until-healed pair; `drain-blood-riders.mjs` (imports `npc-heal-records.mjs`,
