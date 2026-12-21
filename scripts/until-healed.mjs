@@ -10,6 +10,7 @@
  * Imports no combat module (#2388); every Foundry call is on the actor passed in, and `deps` defaults to the live world.
  */
 import { conditionItemUuid } from "./condition-uuid.mjs";
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3489
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const UNTIL_HEALED_FLAG = "untilHealed";
@@ -94,8 +95,9 @@ export async function applyUntilHealed(target, { source, value, conditionSlug = 
     const actor = actorOfTarget(target);
     if (typeof actor?.createEmbeddedDocuments !== "function") return "failed";
     if (untilHealedOn(actor, source, conditionSlug).length) return "present";
-    await actor.createEmbeddedDocuments("Item", [untilHealedEffect({ source, value, conditionSlug })]);
-    return "applied";
+    // #3489: every segment of a troop (pf2e mirrors an HP change to each, so each ends its own copy on healing); a drop is not a success
+    const { ok } = await createCopiesOnEachSegment(target?.actor ? target : { actor }, untilHealedEffect({ source, value, conditionSlug }));
+    return ok ? "applied" : "failed";
   } catch (err) {
     console.error(`${TAG} applying ${conditionSlug} until healed failed:`, err?.message ?? err);
     return "failed";

@@ -204,6 +204,29 @@ describe("applyAgentDecision maneuver execution (#909)", () => {
     ]);
   });
 
+  // #3489: the Disarm effect persists on the target, so every segment of a troop target gets it (live shape: itemTypes.effect an Array a
+  // create pushes into, the other segments only through actor.otherSegments, own excluded).
+  it("puts the Disarm (Success) effect on every segment of a troop target, and once on a plain one (#3489)", async () => {
+    const segment = (id) => {
+      const effects = [];
+      const a = {
+        id, uuid: `Actor.${id}`, type: "npc", itemTypes: { effect: effects }, otherSegments: [],
+        system: { traits: { value: ["troop"] }, attributes: { hp: { value: 20, max: 20 } } },
+        createEmbeddedDocuments: vi.fn(async (_t, src) => { const made = src.map((x, i) => ({ ...x, id: `${id}-${effects.length + i}` })); effects.push(...made); return made; }),
+      };
+      return a;
+    };
+    const { opponent, combat } = setup({ slug: "disarm", outcome: "success" });
+    const segs = [segment("s0"), segment("s1"), segment("s2")];
+    for (const a of segs) a.otherSegments = segs.filter((x) => x !== a);
+    Object.assign(opponent.actor, { ...segs[0], items: opponent.actor.items, itemTypes: { ...segs[0].itemTypes, weapon: opponent.actor.itemTypes.weapon }, system: { ...opponent.actor.system, traits: { ...opponent.actor.system.traits, value: ["troop"] } } });
+    segs[0] = opponent.actor;
+    for (const a of segs) a.otherSegments = segs.filter((x) => x !== a);
+    await applyAgentDecision(combat, "atk", "maneuver:disarm:opp");
+    expect(segs.map((a) => a.createEmbeddedDocuments.mock.calls.length)).toEqual([1, 1, 1]);
+    for (const a of segs) expect(a.createEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ name: "Effect: Disarm (Success)" }]);
+  });
+
   it("drops the target's held item on a critical success Disarm", async () => {
     const { opponent, combat } = setup({ slug: "disarm", outcome: "criticalSuccess" });
     await applyAgentDecision(combat, "atk", "maneuver:disarm:opp");

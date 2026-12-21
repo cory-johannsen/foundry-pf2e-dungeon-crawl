@@ -232,6 +232,7 @@ const GROUPS = [
         "scripts/escape-grab.mjs", // #2968
         "scripts/clear-flag.mjs", // #3517
         "scripts/escape-crit-fail-reaction.mjs", // #3505
+        "scripts/troop-effect-verdicts.mjs", // #3489
         "scripts/escape-block.mjs", // #2968
         "scripts/escape-map.mjs", // #3161
         "scripts/unarmed-escape.mjs", // #2968

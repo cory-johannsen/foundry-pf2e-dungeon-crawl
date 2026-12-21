@@ -1301,7 +1301,7 @@ export async function applyRevealingLight(reactor, attacker, item) {
       },
       flags: { [MODULE_ID]: { championRevealingLight: true } },
     });
-    await attacker.actor.createEmbeddedDocuments("Item", [source]);
+    await createCopiesOnEachSegment(attacker, source); // #3489: every segment of a troop attacker (the effect persists; an attack reads the segment it lands on)
     return true;
   } catch (err) {
     console.error(`${MODULE_ID} | #962: Revealing Light failed:`, err?.message ?? err);

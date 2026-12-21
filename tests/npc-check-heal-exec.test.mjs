@@ -166,6 +166,26 @@ describe('applyNpcCheckHeal (#1176)', () => {
     expect(npc.actor.skills.crafting.roll).toHaveBeenCalledWith({ dc: { value: 18 }, createMessage: true });
   });
 
+  // #3489: the +1 attack effect persists on the repaired construct, so a troop construct's other segments get it too (live shape: the
+  // other segments only through the Array actor.otherSegments, itemTypes.effect an Array a create pushes into).
+  it('critical success: the +1 effect reaches every segment of a troop construct (#3489)', async () => {
+    const ally = neighbour('golem', 2, 1);
+    const segment = (id) => {
+      const effects = [];
+      return { id, uuid: `Actor.${id}`, type: 'npc', itemTypes: { effect: effects }, otherSegments: [],
+        createEmbeddedDocuments: vi.fn(async (_t, src) => { const made = src.map((x, i) => ({ ...x, id: `${id}-${effects.length + i}` })); effects.push(...made); return made; }) };
+    };
+    const others = [segment('g1'), segment('g2')];
+    ally.actor.itemTypes.effect = [];
+    ally.actor.createEmbeddedDocuments = vi.fn(async (_t, src) => { const made = src.map((x, i) => ({ ...x, id: `g0-${i}` })); ally.actor.itemTypes.effect.push(...made); return made; });
+    ally.actor.system.traits = { value: ['construct', 'troop'] };
+    ally.actor.otherSegments = others;
+    const { npc, combat } = setup({ extra: [ally] });
+    await executeNpcSelfCandidate(combat, npc, pick('golem'));
+    expect([ally.actor, ...others].map((a) => a.createEmbeddedDocuments.mock.calls.length)).toEqual([1, 1, 1]);
+    for (const a of others) expect(a.createEmbeddedDocuments.mock.calls[0][1][0].flags[MODULE_ID].agentSelfEffect).toBe(true);
+  });
+
   it('success heals without the Instinctual effect; failure does nothing; the action is still spent', async () => {
     const ally = neighbour('golem', 2, 1);
     const { npc, combat } = setup({ extra: [ally] });
