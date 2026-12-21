@@ -1940,6 +1940,7 @@ graph LR
     scripts_npc_cast_with_ability_mjs["npc-cast-with-ability.mjs"]
     scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
+    scripts_npc_check_recall_mjs["npc-check-recall.mjs"]
     scripts_npc_check_self_mjs["npc-check-self.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_corpse_heal_effect_mjs["npc-corpse-heal-effect.mjs"]
@@ -2704,6 +2705,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_check_recall_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_4_mjs --> scripts_hidden_choice_log_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_action_sequences_mjs
@@ -3071,6 +3073,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_check_recall_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
@@ -3956,6 +3959,9 @@ graph LR
   scripts_npc_cast_with_ability_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_check_recall_mjs --> scripts_npc_check_self_mjs
+  scripts_npc_check_recall_mjs --> scripts_npc_check_abilities_mjs
+  scripts_npc_check_recall_mjs --> scripts_npc_marked_target_mjs
   scripts_npc_check_self_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_npc_check_self_mjs --> scripts_npc_reactions_mjs
   scripts_npc_check_self_mjs --> scripts_npc_check_abilities_mjs
