@@ -2375,6 +2375,7 @@ graph LR
   scripts_attach_rider_mjs --> scripts_unarmed_escape_mjs
   scripts_attach_rider_mjs --> scripts_troop_combatants_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
+  scripts_aura_linked_save_mjs --> scripts_controlled_creature_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
   scripts_aura_source_mjs --> scripts_clear_flag_mjs
@@ -2468,6 +2469,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_flyer_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
+  scripts_combat_leaves_2_mjs --> scripts_controlled_creature_mjs
   scripts_combat_leaves_2_mjs --> scripts_escape_block_mjs
   scripts_combat_leaves_2_mjs --> scripts_unarmed_escape_mjs
   scripts_combat_leaves_2_mjs --> scripts_dungeon_runner_mjs
@@ -2655,6 +2657,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_escape_grab_mjs
   scripts_combat_leaves_4_mjs --> scripts_escape_block_mjs
   scripts_combat_leaves_4_mjs --> scripts_force_hostility_mjs
+  scripts_combat_leaves_4_mjs --> scripts_controlled_creature_mjs
   scripts_combat_leaves_4_mjs --> scripts_player_initiative_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_candidates_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_regeneration_mjs
@@ -4497,6 +4500,7 @@ graph LR
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
   scripts_technology_control_combat_mjs --> scripts_clear_flag_mjs
   scripts_technology_control_mjs --> scripts_placement_mjs
+  scripts_technology_control_mjs --> scripts_controlled_creature_mjs
   scripts_technology_control_mjs --> scripts_trap_mechanics_mjs
   scripts_terrain_modes_mjs --> scripts_water_walking_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
