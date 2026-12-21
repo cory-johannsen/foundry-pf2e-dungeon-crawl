@@ -2471,6 +2471,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_agent_action_display_mjs
   scripts_combat_leaves_2_mjs --> scripts_self_effect_summary_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_toggle_effects_mjs
+  scripts_combat_leaves_2_mjs --> scripts_arcane_cascade_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_action_shapes_mjs
   scripts_combat_leaves_2_mjs --> scripts_spellshape_state_mjs
