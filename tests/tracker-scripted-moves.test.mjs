@@ -40,10 +40,36 @@ describe("isScriptedMove", () => {
   });
 });
 
+// LIVE capture (#3492, ops-verifier, v0.134.465): the AI's Step arrives as changes { x, y, _id } with no history, options { teleport: true, diff: false }.
+const LIVE_STEP = { changes: { x: 600, y: 400, _id: "t1" }, options: { teleport: true, diff: false } };
+describe("the live Step payload (teleport option, no movement history in the changes)", () => {
+  it("is a scripted move", () => {
+    expect(isScriptedMove(LIVE_STEP.changes, LIVE_STEP.options)).toBe(true);
+  });
+  it("a player's drag (no teleport option, even with the same changes) is not", () => {
+    expect(isScriptedMove(LIVE_STEP.changes, { diff: false })).toBe(false);
+    expect(isScriptedMove(LIVE_STEP.changes, { teleport: false })).toBe(false);
+    expect(isScriptedMove(LIVE_STEP.changes, undefined)).toBe(false);
+    expect(isScriptedMove(LIVE_STEP.changes, null)).toBe(false);
+  });
+  it("the wrapped tracker hook never runs for it, and runs for a player's move (control)", () => {
+    const { hooks, entries } = makeHooks();
+    guardTrackerMoveHooks(hooks);
+    trackerFn.mockClear();
+    entries[1].fn({ id: "t1" }, LIVE_STEP.changes, LIVE_STEP.options, "gm1");
+    expect(trackerFn).not.toHaveBeenCalled();
+    entries[1].fn({ id: "t1" }, LIVE_STEP.changes, { diff: false }, "p1");
+    expect(trackerFn).toHaveBeenCalledTimes(1);
+    expect(trackerFn.mock.calls[0][2]).toEqual({ diff: false });
+    expect(trackerFn.mock.calls[0][3]).toBe("p1");
+  });
+});
+
 describe("guardTrackerMoveHooks", () => {
   it("skips the tracker's handler for a scripted move and runs it for a player's (control)", () => {
     const { hooks, entries } = makeHooks();
     expect(guardTrackerMoveHooks(hooks)).toBe(1);
+    trackerFn.mockClear();
     const tracker = entries[1].fn;
     tracker({ id: "t1" }, payload("displace"), {}, "u1");
     expect(trackerFn).not.toHaveBeenCalled();
