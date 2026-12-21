@@ -37,7 +37,7 @@ describe("LEFT_OUT records the fourteen never-offered abilities (#3042)", () => 
     }
     for (const [name, re] of Object.entries(REASON)) expect(LEFT_OUT.find((l) => l.name === name).reason, name).toMatch(re);
     expect(LEFT_OUT.some((l) => l.name === "Mend Soul")).toBe(false);
-    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...NEVER, "Bodyguard's Defense", "Restore My Masterpiece"].sort());
+    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...NEVER, "Restore My Masterpiece"].sort()); // #3224: Bodyguard's Defense (the Ninth Army text) is an entry now, not a LEFT_OUT row
     expect(new Set(LEFT_OUT.map((l) => l.name)).size).toBe(LEFT_OUT.length);
   });
   it("the three bargain reasons say why: nothing in the module tracks the social condition, and combat end sweeps the effect", () => {
@@ -101,16 +101,16 @@ describe("the audit tool and the golden (#3042)", () => {
       expect(isOwned(golden.abilityTickets[name])).toBe(true);
     }
   });
-  it("group B keeps only the ability not yet decided: Bodyguard's Defense (the Ninth Army text); I Am the Law! is modeled (#1949: the reaction-grant table)", () => {
-    expect(UNMODELED_TARGET_GROUPS.B.abilities).toEqual(["Bodyguard's Defense"]);
-    expect(golden.abilityTickets["Bodyguard's Defense"]).toBe(1759);
+  it("group B is gone (#3224: the Ninth Army Bodyguard's Defense is modeled); I Am the Law! is modeled (#1949: the reaction-grant table)", () => {
+    expect(UNMODELED_TARGET_GROUPS.B).toBeUndefined();
+    expect(golden.abilityTickets["Bodyguard's Defense"]).toBeUndefined(); // #3224: no unmodeledTarget row is left to carry the ticket
     expect(golden.abilityTickets["I Am the Law!"]).toBe(1759); // the ticket echo stays with the ability (as Word of Advice's does); its row is handledElsewhere
     expect(golden.rows.filter((r) => r.ability === "I Am the Law!").map((r) => [r.shape, r.handlers])).toEqual([["handledElsewhere", ["allyReactionGrant"]]]);
   });
   it("the modeled rows are offered or handled, the left-out rows stay unmodeledTarget", () => {
     const row = (creature, ability) => golden.rows.find((r) => r.creature === creature && r.ability === ability);
     expect(row("Bodyguard", "Bodyguard's Defense")).toMatchObject({ family: "allyEffectSingle" });
-    expect(row("Ninth Army Bodyguard", "Bodyguard's Defense")).toMatchObject({ family: null, shape: "unmodeledTarget" });
+    expect(row("Ninth Army Bodyguard", "Bodyguard's Defense")).toMatchObject({ family: "allyEffectSingle" }); // #3224
     expect(row("Clockwork Soldier", "Activate Defenses")).toMatchObject({ family: "allyEffectSingle" });
     expect(row("Eseneth", "Mend Soul")).toMatchObject({ family: null, shape: "handledElsewhere", handlers: ["grabSave"] });
     for (const name of NEVER) for (const r of golden.rows.filter((x) => x.ability === name && x.family === null)) expect(r.shape, `${r.creature}: ${name}`).not.toBe("handledElsewhere");

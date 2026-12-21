@@ -33,6 +33,7 @@ import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
 import { applyAllyArea } from "./npc-ally-area-apply.mjs";
 import { withEndFlags } from "./troop-defence.mjs"; // #2270
+import { syncWhileAdjacentNow } from "./troop-defence-hooks.mjs"; // #3224
 import { withForcedStrikeFlag, withRolledDuration, withBadge, withExpiry } from "./forced-strike.mjs"; // #2835
 import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
@@ -4555,6 +4556,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
       },
     },
   );
+  if (params.whileAdjacent && applied.performed) await syncWhileAdjacentNow(combat.scene, combatant.token?.id); // #3224: on at once when the pair is already adjacent
   const lossText = designator && applied.performed ? spotlightLossText(lost, targets[0]?.actor?.id) : "";
   return lossText ? { ...applied, text: `${applied.text}; ${lossText}` } : applied;
 }

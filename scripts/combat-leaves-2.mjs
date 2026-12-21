@@ -1075,6 +1075,26 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       return false;
     }
   }
+  // #3224: "one creature they can see and hear" (the Ninth Army Bodyguard's Defense): the USER sees the ally (line of sight, the user not Blinded) and hears it
+  // (hearsAndUnderstands with the roles swapped: the ally is the speaker, so `userSilenced` is the ALLY's silence, and the user is the listener, so
+  // `allyDeafened` is the USER's Deafened; the distance is the entry's own range). Unreadable data (a missing token or condition list) -> false.
+  if (filter?.type === "userSeesAndHearsTarget") {
+    try {
+      if (!ctx?.combat || !ctx.combatant?.token || !ctx.ally?.token) return false;
+      if (actor?.conditions == null || allyActor?.conditions == null) return false;
+      if (actorHasCondition(actor, "blinded")) return false;
+      if (!hasLineOfSight(ctx.combat, ctx.combatant.token, ctx.ally.token)) return false;
+      return hearsAndUnderstands({
+        distanceFeet: pf2eDistanceFeet(ctx.combatant.token, ctx.ally.token, ctx.gridSize, ctx.gridDistanceFt),
+        rangeFeet: ctx.rangeFeet,
+        understand: false,
+        userSilenced: actorIsSilenced(allyActor),
+        allyDeafened: actorHasCondition(actor, "deafened"),
+      });
+    } catch {
+      return false;
+    }
+  }
   if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   // #2270: the PF2e auditory trait (an auditory effect "has its effect only if the target can hear it"; Deafened: "immune to auditory effects"). Unreadable conditions -> false.
   if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorHasCondition(allyActor, "deafened");

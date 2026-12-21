@@ -58,18 +58,18 @@ Fixtures use a live NPC actor holding the feat, a token pair at several distance
 - Consumes: `positionOf(tokenDoc)`, `noteArrival(tokenDoc, changes)` (`token-destination.mjs`); `cannotActNow(actor)` (`combat-leaves.mjs`); `isAdjacent` as injected today.
 - Produces: constant `WHILE_ADJACENT = "whileAdjacent"`; the effect flag `flags.pf2e-dungeon-crawl.whileAdjacent = { sourceTokenId, targetTokenId, active: boolean }`; `withEndFlags(source, params, combatant, target)` additionally, when `params.whileAdjacent === true` and the target is another token, stamps that flag (`active` computed by the caller's adjacency and `cannotActNow` at creation) and adds a `RollOption` rule `{ key: "RollOption", domain: "all", option: "bodyguard-defence-active", value: "{item|flags.pf2e-dungeon-crawl.whileAdjacent.active}" }` and the predicate `["bodyguard-defence-active"]` on the +2 `FlatModifier` (the exact option name is the builder's, kept in one constant); `syncWhileAdjacent(scene, { isAdjacent, cannotAct, tokenId = null }) -> Promise<number>` (number of effects whose flag changed, never throws, idempotent, removes the effect when either token is gone).
 
-- [ ] **Step 1: Live check, read-only (ops-verifier).** In the zz scratch scope, confirm that pf2e 8.7.2 resolves a `RollOption` `value` of `{item|flags.pf2e-dungeon-crawl.<path>}` from an item flag (build a throwaway effect with the rule; read `actor.getRollOptions()` before and after the flag is updated). Record the answer in the test header. If it does not resolve, the fallback is: `syncWhileAdjacent` rewrites the effect's rules (`system.rules`: enable or remove the predicate or the modifier) on each change instead of flipping a flag, and the flag stays as the module's own record; the tests below hold either way (they assert the effective bonus, not the mechanism).
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Live check, read-only (ops-verifier).** *(Settled from the pf2e 8.7.2 source instead: a boolean flag resolves to the truthy string "false"; the flag carries a numeric `on` (0/1) that the RollOption reads. Live confirmation is left to the ops-verifier's toggling check.)* In the zz scratch scope, confirm that pf2e 8.7.2 resolves a `RollOption` `value` of `{item|flags.pf2e-dungeon-crawl.<path>}` from an item flag (build a throwaway effect with the rule; read `actor.getRollOptions()` before and after the flag is updated). Record the answer in the test header. If it does not resolve, the fallback is: `syncWhileAdjacent` rewrites the effect's rules (`system.rules`: enable or remove the predicate or the modifier) on each change instead of flipping a flag, and the flag stays as the module's own record; the tests below hold either way (they assert the effective bonus, not the mechanism).
+- [x] **Step 2: Write the failing tests.**
   - `withEndFlags` with `whileAdjacent: true` stamps the flag with both token ids and adds the RollOption rule and the predicate; without it the source is unchanged; a self-targeted effect (target === combatant) gets nothing.
   - `syncWhileAdjacent` (live-shaped tokens, `isAdjacent` and `cannotAct` injected): adjacent and able → `active` true; separated → false and the effect still exists; re-adjoined → true again; bodyguard unable to act → false; able again and adjacent → true; a missing token → effect removed; `tokenId` limits the check to records naming it; a second run changes nothing (idempotent).
   - Destination: a move payload that starts adjacent and ends away sets `active` false through `handleTokenMoved` (`positionOf` reads the pending destination).
   - Turn boundary: `handleTurnBoundary` re-syncs every record.
   - Condition hook: creating or deleting a can't-act condition on the bodyguard re-syncs that bodyguard's records.
   - Table: `whileAdjacent` is accepted only as `true`, rejected with `endsWhenNotAdjacent` on the same entry, and `descriptorFromSingleEntry` copies it into `params`.
-- [ ] **Step 3: Run** `npx vitest run tests/troop-defence-while-adjacent.test.mjs tests/troop-defence-destination.test.mjs tests/raise-defenses-table.test.mjs tests/npc-bodyguard-activate-defenses-3042.test.mjs`. Expected: the new cases FAIL.
-- [ ] **Step 4: Implement** per Interfaces. In `troop-defence-hooks.mjs`: `handleTokenMoved` and `handleTurnBoundary` call `syncWhileAdjacent` after `endAdjacencyEffects`; add one handler on `createItem`/`deleteItem` for `condition` items on the bodyguard's actor that calls it (register through the existing `registerTroopDefenceHooks`); `cannotAct` defaults to `cannotActNow(token.actor)` of the effect's source token. Mirror the new parameter in the schema. If an import edge was added, refresh `docs/architecture.md` prose and GROUPS with the `update-architecture-docs` skill.
-- [ ] **Step 5: Run** the four files, `tests/dungeon-combat-raise-defenses.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3224): whileAdjacent conditional effect` (Refs #3224, stays open).
+- [x] **Step 3: Run** `npx vitest run tests/troop-defence-while-adjacent.test.mjs tests/troop-defence-destination.test.mjs tests/raise-defenses-table.test.mjs tests/npc-bodyguard-activate-defenses-3042.test.mjs`. Expected: the new cases FAIL.
+- [x] **Step 4: Implement** per Interfaces. In `troop-defence-hooks.mjs`: `handleTokenMoved` and `handleTurnBoundary` call `syncWhileAdjacent` after `endAdjacencyEffects`; add one handler on `createItem`/`deleteItem` for `condition` items on the bodyguard's actor that calls it (register through the existing `registerTroopDefenceHooks`); `cannotAct` defaults to `cannotActNow(token.actor)` of the effect's source token. Mirror the new parameter in the schema. If an import edge was added, refresh `docs/architecture.md` prose and GROUPS with the `update-architecture-docs` skill.
+- [x] **Step 5: Run** the four files, `tests/dungeon-combat-raise-defenses.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3224): whileAdjacent conditional effect` (Refs #3224, stays open).
 
 ### Task 2: The `userSeesAndHearsTarget` filter
 
@@ -81,12 +81,12 @@ Fixtures use a live NPC actor holding the feat, a token pair at several distance
 - Consumes: `hasLineOfSight(combat, userToken, allyToken)`, `actorHasCondition`, `actorIsSilenced` (`combat-leaves.mjs`), and the existing `canHear` definition (`hearsAndUnderstands`, used by `checkAbilityCandidates` in `combat-leaves-4.mjs`).
 - Produces: parameterless filter `{ type: "userSeesAndHearsTarget" }`: true only when the user has line of sight to the ally, the user is neither blinded nor deafened, and the ally is not silenced; unreadable conditions give false.
 
-- [ ] **Step 1: Read the existing `canHear` code** (`hearsAndUnderstands` and its callers) and reuse its definition of hearing; record in the test header how silence and deafness are read.
-- [ ] **Step 2: Write the failing tests** (live-shaped combatants and conditions): a clear ally in range passes; no line of sight fails; a blinded user fails; a deafened user fails; a silenced ally fails; an ally with unreadable conditions fails; `perceivesUser` behaves as before (the two filters are not interchangeable: a hearing-only ally perceives the user but the user must still see it).
-- [ ] **Step 3: Run** the filter test file. Expected: FAIL.
-- [ ] **Step 4: Implement** the branch and the table/schema acceptance (parameterless, in `PARAMETERLESS_FILTERS`).
-- [ ] **Step 5: Run** the filter test file, `tests/raise-defenses-table.test.mjs`, and the scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3224): userSeesAndHearsTarget filter` (Refs #3224, stays open).
+- [x] **Step 1: Read the existing `canHear` code** (`hearsAndUnderstands` and its callers) and reuse its definition of hearing; record in the test header how silence and deafness are read.
+- [x] **Step 2: Write the failing tests** (live-shaped combatants and conditions): a clear ally in range passes; no line of sight fails; a blinded user fails; a deafened user fails; a silenced ally fails; an ally with unreadable conditions fails; `perceivesUser` behaves as before (the two filters are not interchangeable: a hearing-only ally perceives the user but the user must still see it).
+- [x] **Step 3: Run** the filter test file. Expected: FAIL.
+- [x] **Step 4: Implement** the branch and the table/schema acceptance (parameterless, in `PARAMETERLESS_FILTERS`).
+- [x] **Step 5: Run** the filter test file, `tests/raise-defenses-table.test.mjs`, and the scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3224): userSeesAndHearsTarget filter` (Refs #3224, stays open).
 
 ### Task 3: The hash-pinned entry
 
@@ -98,12 +98,12 @@ Fixtures use a live NPC actor holding the feat, a token pair at several distance
 - Consumes: `whileAdjacent` (Task 1), `userSeesAndHearsTarget` (Task 2).
 - Produces: the entry `key` of the form the other entries use for "Bodyguard's Defense" with a distinguishing suffix (the one-action entry already owns the plain name; pin the new one by `name` and `descriptionHash`, as the table's duplicate rule allows), `cost: 2`, `rangeFeet: 30`, `whileAdjacent: true`, `filters: [{ type: "userSeesAndHearsTarget" }]`, `effectUuid` the `Effect: Bodyguard's Defense` item (`IfUod2VxNmZMGGPq`), no `includeSelf`.
 
-- [ ] **Step 1: Compute the hash.** Take the Ninth Army Bodyguard's feature text from `~/pf2e-data` (`pfs-season-3-bestiary`, item "Bodyguard's Defense" of `3-11/ninth-army-bodyguard`) and compute `descriptionHash` with the helper the other entries use; confirm the 1-action entry's hash differs.
-- [ ] **Step 2: Write the failing tests:** the table validates and the entry matches only the Ninth Army text (the 1-action bodyguard still matches only its own entry); the descriptor carries `whileAdjacent` and the filter; the `LEFT_OUT` row is gone and the completeness test (every pack variant is in the table or in `LEFT_OUT`) still passes; an end-to-end case with a live-shaped bodyguard and two allies (one at 20 feet with line of sight, one behind a wall, one at 40 feet): only the first is offered, the effect is created with `active` false (not adjacent), and becomes true after a move to adjacency.
-- [ ] **Step 3: Run** the three files. Expected: FAIL.
-- [ ] **Step 4: Implement** the entry (`note`: the text says "creature" while only allies are offered, as #2270's note records; `reviewer`: the pf2e 8.7.2 text read, the +2 and one-round duration match the effect, the choice of a flag-driven RollOption) and remove the `LEFT_OUT` row.
-- [ ] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3224): Ninth Army Bodyguard's Defense entry` (Refs #3224, stays open).
+- [x] **Step 1: Compute the hash.** Take the Ninth Army Bodyguard's feature text from `~/pf2e-data` (`pfs-season-3-bestiary`, item "Bodyguard's Defense" of `3-11/ninth-army-bodyguard`) and compute `descriptionHash` with the helper the other entries use; confirm the 1-action entry's hash differs.
+- [x] **Step 2: Write the failing tests:** the table validates and the entry matches only the Ninth Army text (the 1-action bodyguard still matches only its own entry); the descriptor carries `whileAdjacent` and the filter; the `LEFT_OUT` row is gone and the completeness test (every pack variant is in the table or in `LEFT_OUT`) still passes; an end-to-end case with a live-shaped bodyguard and two allies (one at 20 feet with line of sight, one behind a wall, one at 40 feet): only the first is offered, the effect is created with `active` false (not adjacent), and becomes true after a move to adjacency.
+- [x] **Step 3: Run** the three files. Expected: FAIL.
+- [x] **Step 4: Implement** the entry (`note`: the text says "creature" while only allies are offered, as #2270's note records; `reviewer`: the pf2e 8.7.2 text read, the +2 and one-round duration match the effect, the choice of a flag-driven RollOption) and remove the `LEFT_OUT` row.
+- [x] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3224): Ninth Army Bodyguard's Defense entry` (Refs #3224, stays open).
 
 ### Gate
 

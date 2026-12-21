@@ -5,9 +5,10 @@
  * tokens are no longer adjacent, using the module's footprint-aware one-square test (chebyshevSquares <= 1, as bondedOrAdjacentToWard). Registered by
  * module.mjs through safeRegister; `deps` (`isActiveGm`, `isAdjacent`) default to the live world. Active GM only, idempotent, never throws.
  */
-import { endsWhenDeafenedIds, endAdjacencyEffects } from "./troop-defence.mjs";
+import { endsWhenDeafenedIds, endAdjacencyEffects, syncWhileAdjacent } from "./troop-defence.mjs";
 import { isActiveGmClient } from "./combat-primitives.mjs";
-import { chebyshevSquares } from "./combat-leaves.mjs";
+import { chebyshevSquares, cannotActNow } from "./combat-leaves.mjs";
+import { CANNOT_ACT_CONDITIONS } from "./npc-timed-self-state.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -30,6 +31,9 @@ export async function handleDeafenedCreated(item, deps = {}) {
 /** #3178: the default test reads each token where it WILL be (positionOf: the pending move destination over the document, which keeps the old position until the animation lands). */
 const adjacencyTest = (scene, deps) => deps.isAdjacent ?? ((a, b) => chebyshevSquares(positionOf(a), positionOf(b), scene?.grid?.size ?? 100) <= 1);
 
+/** #3224: the `syncWhileAdjacent` inputs: the same adjacency test, and "can't act" read from the bodyguard's token's actor (`deps.cannotAct(token)` overrides). */
+const whileAdjacentDeps = (scene, deps, tokenId = null) => ({ isAdjacent: adjacencyTest(scene, deps), cannotAct: deps.cannotAct ?? ((token) => cannotActNow(token?.actor)), tokenId });
+
 /** updateToken: a token that changed position or elevation re-checks the adjacency records that name it. */
 export async function handleTokenMoved(tokenDoc, changes, deps = {}) {
   try {
@@ -38,6 +42,7 @@ export async function handleTokenMoved(tokenDoc, changes, deps = {}) {
     noteArrival(tokenDoc, changes);
     const scene = tokenDoc?.parent;
     if (scene) await endAdjacencyEffects(scene, { isAdjacent: adjacencyTest(scene, deps), tokenId: tokenDoc.id });
+    if (scene) await syncWhileAdjacent(scene, whileAdjacentDeps(scene, deps, tokenDoc.id)); // #3224
   } catch (err) {
     console.error(`${MODULE_ID} | #2270: the adjacency check after a token move failed:`, err?.message ?? err);
   }
@@ -50,13 +55,49 @@ export async function handleTurnBoundary(combat, changes, deps = {}) {
     if (!changes || !("turn" in changes || "round" in changes)) return;
     const scene = combat?.scene;
     if (scene) await endAdjacencyEffects(scene, { isAdjacent: adjacencyTest(scene, deps) });
+    if (scene) await syncWhileAdjacent(scene, whileAdjacentDeps(scene, deps)); // #3224
   } catch (err) {
     console.error(`${MODULE_ID} | #2270: the adjacency check at a turn boundary failed:`, err?.message ?? err);
   }
 }
 
+/** #3224: syncs the while-adjacent records naming `tokenId` right now (a just-created effect starts off; this turns it on when the pair is already adjacent). Never throws. */
+export async function syncWhileAdjacentNow(scene, tokenId, deps = {}) {
+  try {
+    if (scene && tokenId) await syncWhileAdjacent(scene, whileAdjacentDeps(scene, deps, tokenId));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3224: the while-adjacent check at creation failed:`, err?.message ?? err);
+  }
+}
+
+/** Whether `actor` has a can't-act condition other than the one item `ignoreId` (deleteItem can fire while the deleted condition still reads on the actor). */
+const cannotActIgnoring = (actor, ignoreId) => CANNOT_ACT_CONDITIONS.some((slug) => Array.from(actor?.conditions ?? []).some((c) => c.slug === slug && (ignoreId == null || c.id !== ignoreId)));
+
+/**
+ * #3224: createItem / deleteItem of a condition that stops the bodyguard acting (CANNOT_ACT_CONDITIONS, as cannotActNow reads): re-syncs the
+ * while-adjacent records that name its token(s). `deps.deleted` marks a deleteItem (the deleted condition is then ignored).
+ */
+export async function handleConditionChanged(item, deps = {}) {
+  try {
+    if (!(deps.isActiveGm ?? isActiveGmClient)()) return;
+    if (item?.type !== "condition" || !CANNOT_ACT_CONDITIONS.includes(item.slug)) return;
+    const actor = item.parent;
+    const tokens = Array.from(actor?.getActiveTokens?.(false, true) ?? (actor?.token ? [actor.token] : []));
+    for (const token of tokens) {
+      const scene = token?.parent;
+      if (!scene) continue;
+      const cannotAct = deps.cannotAct ?? (deps.deleted ? (t) => cannotActIgnoring(t?.actor, item.id) : (t) => cannotActNow(t?.actor));
+      await syncWhileAdjacent(scene, { ...whileAdjacentDeps(scene, deps, token.id), cannotAct });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3224: the while-adjacent check after a condition change failed:`, err?.message ?? err);
+  }
+}
+
 export function registerTroopDefenceHooks(hooks = globalThis.Hooks, deps = {}) {
   hooks.on("createItem", (item) => handleDeafenedCreated(item, deps));
+  hooks.on("createItem", (item) => handleConditionChanged(item, deps)); // #3224
+  hooks.on("deleteItem", (item) => handleConditionChanged(item, { ...deps, deleted: true })); // #3224
   hooks.on("updateToken", (tokenDoc, changes) => handleTokenMoved(tokenDoc, changes, deps));
   hooks.on("updateCombat", (combat, changes) => handleTurnBoundary(combat, changes, deps));
 }

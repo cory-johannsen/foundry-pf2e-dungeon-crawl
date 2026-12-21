@@ -37,6 +37,28 @@ describe("the validator (#2270)", () => {
   });
 });
 
+describe("whileAdjacent in the validator, the schema and the descriptor (#3224)", () => {
+  it("is accepted only as true and never beside endsWhenNotAdjacent", () => {
+    expect(check({ whileAdjacent: true })).toBe("");
+    expect(check({ whileAdjacent: false })).toMatch(/whileAdjacent must be true/);
+    expect(check({ whileAdjacent: "yes" })).toMatch(/whileAdjacent must be true/);
+    expect(check({ whileAdjacent: true, endsWhenNotAdjacent: true })).toMatch(/whileAdjacent.*endsWhenNotAdjacent|endsWhenNotAdjacent.*whileAdjacent/);
+  });
+  it("the JSON schema names it and rejects it beside endsWhenNotAdjacent", async () => {
+    const { default: Ajv } = await import("ajv");
+    expect(JSON.stringify(schema)).toContain("whileAdjacent");
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const entry = (patch) => ({ version: 1, entries: [{ ...structuredClone(raw.entries.find((e) => e.key === "ally-single|medic")), ...patch }] });
+    expect(validate(entry({ whileAdjacent: true })), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate(entry({ whileAdjacent: false }))).toBe(false);
+    expect(validate(entry({ whileAdjacent: true, endsWhenNotAdjacent: true }))).toBe(false);
+  });
+  it("descriptorFromSingleEntry copies it into params (and omits it otherwise)", () => {
+    expect(descriptorFromSingleEntry({ ...base(), whileAdjacent: true }).params.whileAdjacent).toBe(true);
+    expect(descriptorFromSingleEntry(base()).params.whileAdjacent).toBeUndefined();
+  });
+});
+
 describe("the Raise Defenses entry (#2270)", () => {
   it("ships clean, pinned to the real item text and its facts", () => {
     expect(problems).toEqual([]);

@@ -193,6 +193,15 @@
   "key": "ally-single|bodyguards-defense"
  },
  {
+  "name": "Bodyguard's Defense",
+  "descriptionHash": "0f752ba650f2d1",
+  "actors": [
+   "Ninth Army Bodyguard"
+  ],
+  "status": "accepted",
+  "key": "ally-single|bodyguards-defense-ninth-army"
+ },
+ {
   "name": "Artificer's Command",
   "descriptionHash": "063ef904640999",
   "actors": [
@@ -312,15 +321,6 @@
   ],
   "status": "left out",
   "missing": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
- },
- {
-  "name": "Bodyguard's Defense",
-  "descriptionHash": "0f752ba650f2d1",
-  "actors": [
-   "Ninth Army Bodyguard"
-  ],
-  "status": "left out",
-  "missing": "ONLY the Ninth Army Bodyguard's 2-action text (the 1-action Bodyguard's is a reviewed entry): 'selects one creature they can see and hear within 30 feet. That creature gains a +2 circumstance bonus to AC as long as the bodyguard is adjacent to the chosen creature and can act'; the chosen creature need not be adjacent when it is picked and the bonus applies only while the bodyguard is adjacent and able to act, which the table (a creature within reach, an effect that ends for good when the pair separates) cannot hold whole; left out: needs a conditional while-adjacent effect and a sight-and-hearing filter (capability, ticket #3224)"
  },
  {
   "name": "Bond in Light",

@@ -745,6 +745,34 @@
    }
   },
   {
+   "pack": "pfs-season-3-bestiary",
+   "name": "Bodyguard's Defense",
+   "descriptionHash": "0f752ba650f2d1",
+   "actors": [
+    "Ninth Army Bodyguard"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bodyguard's Defense",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bodyguard selects one creature they can see and hear within 30 feet. That creature gains a +2 circumstance bonus to AC as long as the bodyguard is adjacent to the chosen creature and can act; this bonus lasts until the start of the bodyguard's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bodyguard's Defense]</p>"
+     }
+    }
+   }
+  },
+  {
    "pack": "lost-omens-bestiary",
    "name": "Artificer's Command",
    "descriptionHash": "063ef904640999",
@@ -1179,34 +1207,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The splinter officer mentally commands its undead allies to strengthen their defenses. For 1 round, each undead that shares the officer's splintered soul gains a +1 circumstance bonus to AC.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Raise Defenses]</p>"
-     }
-    }
-   }
-  },
-  {
-   "pack": "pfs-season-3-bestiary",
-   "name": "Bodyguard's Defense",
-   "descriptionHash": "0f752ba650f2d1",
-   "actors": [
-    "Ninth Army Bodyguard"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Bodyguard's Defense",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 2
-     },
-     "traits": {
-      "value": []
-     },
-     "rules": [],
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The bodyguard selects one creature they can see and hear within 30 feet. That creature gains a +2 circumstance bonus to AC as long as the bodyguard is adjacent to the chosen creature and can act; this bonus lasts until the start of the bodyguard's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bodyguard's Defense]</p>"
      }
     }
    }

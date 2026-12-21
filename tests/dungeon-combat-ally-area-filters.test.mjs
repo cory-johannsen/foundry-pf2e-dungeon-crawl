@@ -354,6 +354,44 @@ describe("allyMatchesBuffFilter: lowerLevelThanSelf and perceivesUser (#1949)", 
   });
 });
 
+// #3224: userSeesAndHearsTarget, the Ninth Army Bodyguard's Defense ("one creature they can see and hear within 30 feet"). The existing `hears` filter reads
+// hearsAndUnderstands with the USER as the speaker and the ally as the listener; here the roles swap (the ally is heard, the bodyguard listens), so the
+// definition is reused as `userSilenced` = the ALLY is silenced (actorIsSilenced) and `allyDeafened` = the USER is deafened (null when unreadable).
+// Sight is line of sight (hasLineOfSight) and the user not Blinded. `perceivesUser` runs the other way (the ally perceiving the user, any sense) and is not interchangeable.
+describe("allyMatchesBuffFilter: userSeesAndHearsTarget (#3224)", () => {
+  const liveConditions = (...slugs) => { const m = new (class extends Map { *[Symbol.iterator]() { yield* this.values(); } })(); for (const s of slugs) m.set(s, { slug: s }); return m; };
+  const plain = (...slugs) => slugs.map((slug) => ({ slug }));
+  const wall = { c: [200, -500, 200, 500], move: 20, sight: 20, sound: 20, door: 0 }; // on a grid line, so it really blocks sight
+  const ctxFor = ({ walls = [], ally = { id: "c1", token: at(3, 0) } } = {}) => ({ combat: { scene: { grid: { size: 100, distance: 5 }, walls: { contents: walls } }, getFlag: () => undefined }, combatant: { id: "grd", token: at(0, 0) }, ally, gridSize: 100, gridDistanceFt: 5, rangeFeet: 30 });
+  const passes = (ally, user, ctx = ctxFor()) => allyMatchesBuffFilter({ type: "userSeesAndHearsTarget" }, ally, user, ctx);
+  it.each([["plain conditions", plain], ["live (Collection-shaped) conditions", liveConditions]])("a clear ally in range passes; a blinded or a deafened user fails; a silenced ally fails (%s)", (_n, make) => {
+    expect(passes(actorOf(), actorOf({ conditions: make() }))).toBe(true);
+    expect(passes(actorOf(), actorOf({ conditions: make("dazzled", "frightened") }))).toBe(true);
+    expect(passes(actorOf(), actorOf({ conditions: make("blinded") }))).toBe(false);
+    expect(passes(actorOf(), actorOf({ conditions: make("deafened") }))).toBe(false);
+    expect(passes(actorOf({ conditions: make("silenced") }), actorOf({ conditions: make() }))).toBe(false);
+    expect(passes(actorOf({ effects: [{ slug: "silenced" }] }), actorOf({ conditions: make() }))).toBe(false);
+  });
+  it("no line of sight fails (a wall between them), even though a hearing-only ally would still perceive the user", () => {
+    const user = actorOf();
+    expect(passes(actorOf(), user, ctxFor({ walls: [wall] }))).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "perceivesUser" }, actorOf(), user, { ...ctxFor({ walls: [wall] }), combatant: { id: "grd", token: at(0, 0) } })).toBe(true);
+  });
+  it("is not interchangeable with perceivesUser: a user blind to a perceiving ally still fails, and a Blinded-only ally that perceives the user is irrelevant to it", () => {
+    const ally = actorOf({ conditions: plain("blinded") }); // the ALLY blinded: the bodyguard still sees and hears it
+    expect(passes(ally, actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter({ type: "perceivesUser" }, actorOf(), actorOf({ conditions: plain("blinded") }), ctxFor())).toBe(true); // perceivesUser never reads the user's own senses
+    expect(passes(actorOf(), actorOf({ conditions: plain("blinded") }))).toBe(false);
+  });
+  it("is false when the data is unreadable: no ctx, no tokens, unreadable conditions on either actor", () => {
+    expect(passes(actorOf(), actorOf(), null)).toBe(false);
+    expect(passes(actorOf(), actorOf(), { ...ctxFor(), combatant: { id: "grd" } })).toBe(false);
+    expect(passes(actorOf(), actorOf(), ctxFor({ ally: { id: "c1" } }))).toBe(false);
+    expect(passes(actorOf(), { ...actorOf(), conditions: null })).toBe(false);
+    expect(passes({ ...actorOf(), conditions: null }, actorOf())).toBe(false);
+  });
+});
+
 describe("Artificer's Command is offered to a lower-level construct that perceives her (#1949)", () => {
   const ulistul = load("tests/fixtures/npc-ally-single-slice.json");
   const hash = "063ef904640999";

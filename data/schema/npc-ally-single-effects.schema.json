@@ -16,6 +16,7 @@
       "required": ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "reviewer", "fixture"],
       "additionalProperties": false,
       "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
+      "not": { "required": ["whileAdjacent", "endsWhenNotAdjacent"] },
       "if": { "properties": { "targetFilter": { "const": "bond-target" } }, "required": ["targetFilter"] },
       "then": { "properties": { "rangeFeet": { "type": "null" } }, "required": ["requirements"] },
       "else": { "properties": { "rangeFeet": { "not": { "type": "null" } } } },
@@ -26,6 +27,7 @@
         "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
         "includeSelf": { "const": true },
         "endsWhenNotAdjacent": { "const": true },
+        "whileAdjacent": { "const": true },
         "onceEachRound": { "const": true },
         "note": { "type": "string", "minLength": 1 },
         "effectTraits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["emotion", "mental"] } },
@@ -36,7 +38,7 @@
           "items": {
             "oneOf": [
               { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } },
-              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["lowerLevelThanSelf", "perceivesUser"] } } }
+              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["lowerLevelThanSelf", "perceivesUser", "userSeesAndHearsTarget"] } } }
             ]
           }
         },

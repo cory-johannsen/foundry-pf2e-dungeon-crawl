@@ -1,9 +1,9 @@
 {
-  "offeredCount": 237,
-  "notOfferedCount": 507,
+  "offeredCount": 238,
+  "notOfferedCount": 506,
   "familyCounts": {
     "allyEffectArea": 27,
-    "allyEffectSingle": 25,
+    "allyEffectSingle": 26,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 65
+    "unmodeledTarget": 64
   },
   "remainder": {
     "ranked": [
@@ -655,13 +655,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Bodyguard's Defense",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Bond in Light",
@@ -2365,7 +2358,6 @@
     "Body Shield": {
       "neverOffered": "the text is a Stride that must end adjacent to one of two named creatures (Ilnaphrae or Xarbaene) and then a +1 circumstance AC and cover adjustment for the vampires adjacent at that moment, ending when they are not, which no module family does (a Stride to a named creature followed by a neighbours buff), and it serves one creature in one adventure"
     },
-    "Bodyguard's Defense": 1759,
     "Bond in Light": {
       "neverOffered": "links one living creature (it glows, fast healing 10) and lets the gliminal 'substitute their own AC or corresponding save bonus if it's higher' and divert any amount of the target's damage to itself, until the target is more than 120 feet away, the gliminal falls unconscious or it uses Bond in Light again: the module has no AC or save substitution and no damage diversion, so offering only the opening effect would hand out a benefit that does not end where the text says"
     },
@@ -7111,10 +7103,8 @@
     {
       "creature": "Ninth Army Bodyguard",
       "ability": "Bodyguard's Defense",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Pelagastr Tail",
