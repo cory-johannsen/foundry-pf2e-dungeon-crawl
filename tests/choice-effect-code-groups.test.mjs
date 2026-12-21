@@ -98,6 +98,26 @@ describe("pick order and a later set that an earlier pick removes (#3214)", () =
   });
 });
 
+describe("restrictChoices choicesFrom lastSpellCast (#3146)", () => {
+  const cfg = { choicesFrom: "lastSpellCast" };
+  const opts = ["weapon-damage", "fire", "cold", "force", "acid"].map((value) => ({ value, label: value }));
+  it("keeps force first, then the spell's types that are options of the set, never weapon damage", () => {
+    expect(restrictChoices(opts, cfg, { setCount: 1, spellTypes: ["cold", "fire", "weapon-damage", "banana"] }).map((o) => o.value)).toEqual(["force", "fire", "cold"]);
+  });
+  it("without a cast (no ctx, no types, or types that are not an array) it is force only; with several sets nothing", () => {
+    for (const ctx of [null, {}, { spellTypes: [] }, { spellTypes: "fire" }]) expect(restrictChoices(opts, cfg, ctx).map((o) => o.value)).toEqual(["force"]);
+    expect(restrictChoices(opts, cfg, { setCount: 2, spellTypes: ["fire"] })).toEqual([]);
+  });
+  it("applyChoice threads the context: a type is accepted only while it is offered", () => {
+    const source = { system: { rules: [{ key: "ChoiceSet", flag: "x", choices: [{ value: "fire", label: "fire" }, { value: "force", label: "force" }] }] } };
+    const pick = (value, ctx) => applyChoice(source, { getRollOptions: () => [] }, { ruleIndex: 0, value, label: value }, (k) => k, cfg, ctx);
+    expect(pick("fire", { spellTypes: ["fire"] })).not.toBeNull();
+    expect(pick("fire", { spellTypes: [] })).toBeNull();
+    expect(pick("fire")).toBeNull();
+    expect(pick("force")).not.toBeNull();
+  });
+});
+
 describe("restrictChoices ctx (#3214)", () => {
   const opts = [{ value: "x" }, { value: "y" }];
   it("keeps the two-argument array form and the no-config form", () => {

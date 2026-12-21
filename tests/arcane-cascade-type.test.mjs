@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { stampSpellCast, recordStanceType, clearStanceType, registerArcaneCascadeTypeHooks, isArcaneCascadeEffect } from "../scripts/arcane-cascade-type.mjs";
+import { stampSpellCast, recordStanceType, clearStanceType, registerArcaneCascadeTypeHooks, isArcaneCascadeEffect, freshSpellTypes } from "../scripts/arcane-cascade-type.mjs";
 import { readMeteoricType } from "../scripts/meteoric-spellstrike.mjs";
 import { spellDoc } from "./helpers/magus-fixture.mjs";
 
@@ -37,7 +37,7 @@ describe("stampSpellCast", () => {
   it("stamps the caster with the spell's first damage type, round and turn", async () => {
     const actor = actorFixture();
     await stampSpellCast(castMessage(fireSpell()), { combat: combat(), actorOf: () => actor });
-    expect(actor.store.lastSpellCast).toEqual({ round: 2, turn: 1, type: "fire" });
+    expect(actor.store.lastSpellCast).toEqual({ round: 2, turn: 1, type: "fire", types: ["fire"] });
   });
   it("ignores a message that is not a spell cast, a spell with no damage type, and a missing combat or actor", async () => {
     const actor = actorFixture();
@@ -128,5 +128,89 @@ describe("registration", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/import \{ registerArcaneCascadeTypeHooks \} from "\.\/arcane-cascade-type\.mjs"/);
     expect(src).toMatch(/safeRegister\("registerArcaneCascadeTypeHooks", \(\) => registerArcaneCascadeTypeHooks\(Hooks, \{[^}]*activeCombat: \(\) => game\.combat/);
+  });
+});
+
+// #3146: every damage type of the cast spell is kept, and the trail follows the type the stance carries.
+const fireAndCold = (kinds = () => new Set(["damage"])) => {
+  const s = spellDoc("ray-of-frost", { rank: 3 });
+  s.system.damage = { d0: { formula: "2d6", type: "fire", kinds: kinds() }, d1: { formula: "2d6", type: "cold", kinds: kinds() }, d2: { formula: "1d6", type: "fire", kinds: kinds() } };
+  return s;
+};
+// the stance as a live effect carries the ChoiceSet pick in flags.pf2e.rulesSelections.stanceArcaneCascade (the system's own record)
+const picked = (actor, value) => stance(actor, { flags: { pf2e: { rulesSelections: { stanceArcaneCascade: value } } } });
+
+describe("stampSpellCast keeps every damage type (#3146)", () => {
+  it.each([["live (Set kinds)", () => new Set(["damage"])], ["compendium (Array kinds)", () => ["damage"]]])("a fire-and-cold spell stores both, de-duplicated, with type the first: %s", async (_n, kinds) => {
+    const actor = actorFixture();
+    await stampSpellCast(castMessage(fireAndCold(kinds)), { combat: combat(), actorOf: () => actor });
+    expect(actor.store.lastSpellCast).toEqual({ round: 2, turn: 1, type: "fire", types: ["fire", "cold"] });
+  });
+  it("a spell with no damage type still stores nothing", async () => {
+    const actor = actorFixture();
+    const s = spellDoc("ray-of-frost", { rank: 1 });
+    s.system.damage = {};
+    await stampSpellCast(castMessage(s), { combat: combat(), actorOf: () => actor });
+    expect(actor.setFlag).not.toHaveBeenCalled();
+  });
+});
+
+describe("freshSpellTypes (#3146)", () => {
+  const stamp = { round: 2, turn: 1, type: "fire", types: ["fire", "cold"] };
+  it("returns the types for the same round and turn", () => {
+    expect(freshSpellTypes(actorFixture({ lastSpellCast: stamp }), combat())).toEqual(["fire", "cold"]);
+  });
+  it.each([["another turn", combat(2, 0)], ["another round", combat(3, 1)], ["no combat", null]])("is empty for %s", (_n, c) => {
+    expect(freshSpellTypes(actorFixture({ lastSpellCast: stamp }), c)).toEqual([]);
+  });
+  it("is empty with no stamp, and for a stamp from before `types` existed it falls back to its single type", () => {
+    expect(freshSpellTypes(actorFixture(), combat())).toEqual([]);
+    expect(freshSpellTypes(actorFixture({ lastSpellCast: { round: 2, turn: 1, type: "cold" } }), combat())).toEqual(["cold"]);
+  });
+  it("drops anything that is not a non-empty string, and never throws", () => {
+    expect(freshSpellTypes(actorFixture({ lastSpellCast: { ...stamp, types: ["fire", 7, "", null] } }), combat())).toEqual(["fire"]);
+    const bad = actorFixture();
+    bad.getFlag = () => { throw new Error("x"); };
+    expect(freshSpellTypes(bad, combat())).toEqual([]);
+    expect(freshSpellTypes(null, combat())).toEqual([]);
+  });
+});
+
+describe("recordStanceType follows the type the stance carries (#3146)", () => {
+  const stamp = { round: 2, turn: 1, type: "fire", types: ["fire", "cold"] };
+  it("a player who picked cold from a fire-and-cold spell records cold, not fire", async () => {
+    const actor = actorFixture({ lastSpellCast: stamp });
+    await recordStanceType(picked(actor, "cold"), { combat: combat() });
+    expect(actor.store.arcaneCascadeType).toBe("cold");
+    actor.itemTypes.effect = [picked(actor, "cold")];
+    expect(readMeteoricType(actor)).toEqual({ type: "cold", note: null });
+  });
+  it("force picked after a fresh cast is recorded as force (the stance carries force)", async () => {
+    const actor = actorFixture({ lastSpellCast: stamp });
+    await recordStanceType(picked(actor, "force"), { combat: combat() });
+    expect(actor.store.arcaneCascadeType).toBe("force");
+  });
+  it("no selection keeps today's behaviour: the stamp's first type", async () => {
+    const actor = actorFixture({ lastSpellCast: stamp });
+    await recordStanceType(stance(actor), { combat: combat() });
+    expect(actor.store.arcaneCascadeType).toBe("fire");
+  });
+  it("a selection the spell could not deal (or weapon damage) falls back to the stamp's first type", async () => {
+    for (const value of ["acid", "weapon-damage", 7, ""]) {
+      const actor = actorFixture({ lastSpellCast: stamp });
+      await recordStanceType(picked(actor, value), { combat: combat() });
+      expect(actor.store.arcaneCascadeType).toBe("fire");
+    }
+  });
+  it("a stale stamp clears the record whatever was picked", async () => {
+    const actor = actorFixture({ lastSpellCast: { ...stamp, turn: 0 }, arcaneCascadeType: "cold" });
+    await recordStanceType(picked(actor, "cold"), { combat: combat() });
+    expect(actor.store.arcaneCascadeType).toBeUndefined();
+  });
+  it("an effect with no flags or no rulesSelections object does not throw", async () => {
+    const actor = actorFixture({ lastSpellCast: stamp });
+    await recordStanceType(stance(actor, { flags: undefined }), { combat: combat() });
+    await recordStanceType(stance(actor, { flags: { pf2e: {} } }), { combat: combat() });
+    expect(actor.store.arcaneCascadeType).toBe("fire");
   });
 });

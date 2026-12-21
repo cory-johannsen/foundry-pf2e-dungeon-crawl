@@ -170,8 +170,9 @@ describe("Arcane Cascade offer: vocabulary coverage and null actor (#3134)", () 
     expect(await api.computeSelfEffectVocabularyEntries(null, 3)).toEqual([]);
   });
 
-  it("the allowlist keeps its restriction to force", () => {
-    expect(CHOICE_EFFECT_ALLOWLIST["arcane-cascade"].allowedChoices).toEqual(["force"]);
+  it("the allowlist entry takes its choices from the spell cast this turn (#3146), not a fixed list", () => {
+    expect(CHOICE_EFFECT_ALLOWLIST["arcane-cascade"].choicesFrom).toBe("lastSpellCast");
+    expect(CHOICE_EFFECT_ALLOWLIST["arcane-cascade"].allowedChoices).toBeUndefined();
   });
 });
 
@@ -186,5 +187,66 @@ describe("Arcane Cascade against the pinned pf2e data (#3134)", () => {
     expect(action.system.selfEffect).toEqual(real.action.system.selfEffect);
     expect(effect.system.rules).toEqual(real.effect.system.rules);
     expect(action.system.traits.value).toContain("stance");
+  });
+});
+
+// #3146: the types offered are force plus each damage type of the spell cast this very round and turn. The actor is the live shape: the
+// stamp is an actor flag, and the combat the actor sits in is reached through `actor.combatant.combat`.
+describe.each(SHAPES)("Arcane Cascade offered in each type the cast spell could deal (#3146), %s shape", (_n, live) => {
+  beforeEach(() => { globalThis.__live = live; });
+  const withStamp = (stamp, opts = {}) => {
+    const made = setup({ live, ...opts });
+    made.attacker.actor.getFlag = (_m, k) => (k === "lastSpellCast" ? stamp : undefined);
+    made.attacker.actor.combatant = { combat: made.combat };
+    return made;
+  };
+  const fresh = (types) => ({ round: 1, turn: 0, type: types[0], types });
+
+  it("a fire-and-cold spell cast this turn offers force, fire and cold", async () => {
+    const { attacker } = withStamp(fresh(["fire", "cold"]));
+    const entries = await api.computeSelfEffectVocabularyEntries(attacker.actor, 3);
+    expect(entries.map((e) => e.slug).sort()).toEqual(["arcane-cascade:cold", "arcane-cascade:fire", "arcane-cascade:force"]);
+    expect(entries.find((e) => e.slug === "arcane-cascade:cold")).toMatchObject({ choice: { value: "cold" } });
+  });
+  it("force is offered first, so a model that takes the first option keeps today's behaviour", async () => {
+    const { attacker } = withStamp(fresh(["fire"]));
+    const entries = await api.computeSelfEffectVocabularyEntries(attacker.actor, 3);
+    expect(entries[0].slug).toBe("arcane-cascade:force");
+  });
+  it.each([["a spell cast last turn", { round: 1, turn: 1, type: "fire", types: ["fire"] }], ["a spell cast last round", { round: 0, turn: 0, type: "fire", types: ["fire"] }], ["no spell", undefined]])("%s offers force only", async (_name, stamp) => {
+    const { attacker } = withStamp(stamp);
+    expect((await api.computeSelfEffectVocabularyEntries(attacker.actor, 3)).map((e) => e.slug)).toEqual(["arcane-cascade:force"]);
+  });
+  it("a type outside the effect's own options (an invented one, or weapon damage) is dropped", async () => {
+    const { attacker } = withStamp(fresh(["fire", "banana", "weapon-damage"]));
+    expect((await api.computeSelfEffectVocabularyEntries(attacker.actor, 3)).map((e) => e.slug).sort()).toEqual(["arcane-cascade:fire", "arcane-cascade:force"]);
+  });
+  it("the offer is still capped per feat", async () => {
+    const { attacker } = withStamp(fresh(["acid", "cold", "electricity", "fire", "sonic", "mental", "poison", "spirit", "vitality", "void"]));
+    expect((await api.computeSelfEffectVocabularyEntries(attacker.actor, 3)).length).toBeLessThanOrEqual(8);
+  });
+  it("applyAgentDecision bakes the chosen type into the ChoiceSet and the effect's selection", async () => {
+    const { attacker, combat } = withStamp(fresh(["fire", "cold"]), { picks: [{ type: "feat", slug: "arcane-cascade:cold", targetId: null, rationale: "r" }] });
+    await api.applyAgentDecision(combat, "mag", "feat:ac-id:cold", "r");
+    const [, [source]] = attacker.actor.createEmbeddedDocuments.mock.calls[0];
+    expect(source.system.rules[0]).toMatchObject({ key: "ChoiceSet", selection: "cold" });
+    expect(source.flags.pf2e.rulesSelections.stanceArcaneCascade).toBe("cold");
+  });
+  it("a stale or forged pick (a type not currently offered) is refused and spends nothing", async () => {
+    for (const stamp of [undefined, fresh(["fire"]), { round: 1, turn: 1, type: "cold", types: ["cold"] }]) {
+      const { attacker, combat } = withStamp(stamp, { picks: [{ type: "feat", slug: "arcane-cascade:cold", targetId: null, rationale: "r" }] });
+      await api.applyAgentDecision(combat, "mag", "feat:ac-id:cold", "r");
+      expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+      expect(turnState(combat).actionsRemaining).toBe(3);
+    }
+  });
+  it("the executor re-validates against the stamp when it runs, not when it was offered", async () => {
+    const { executeSelfEffectFeat } = await import("../scripts/combat-leaves-2.mjs");
+    const { attacker, combat } = withStamp(fresh(["fire", "cold"]));
+    attacker.combat = combat;
+    const candidate = (value) => ({ itemId: "ac-id", choice: { ruleIndex: 0, value, label: value }, replacesStance: null });
+    expect((await executeSelfEffectFeat(attacker, candidate("cold"))).performed).toBe(true);
+    attacker.actor.getFlag = () => undefined;
+    expect((await executeSelfEffectFeat(attacker, candidate("cold"))).performed).toBe(false);
   });
 });
