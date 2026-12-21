@@ -510,6 +510,7 @@ const GROUPS = [
         "scripts/tracker-scripted-moves.mjs", // #3492
         "scripts/npc-condition-clock.mjs", // #1350
         "scripts/troop-cover.mjs", // #2530
+        "scripts/troop-combatants.mjs", // #3495
         "scripts/warshard-weapon.mjs",
         "scripts/vool-stake-pick.mjs",
         "scripts/npc-ambush.mjs",

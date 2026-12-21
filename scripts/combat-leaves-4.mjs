@@ -142,6 +142,7 @@ import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs";
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 /** Starts a combat that was waiting on player initiative. Idempotent and
  * safe to call concurrently: resolves true only for the call that started it. */
@@ -698,7 +699,7 @@ export async function handleAttackRollForReactions(message) {
   const found = findSceneCombatantForSpeaker(message, isModuleCombat); // #3154: an unlinked player's Strike has no speaker.token
   if (!found) return;
   const { combat, combatant: attacker } = found;
-  const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
+  const target = combatantForTokenId(combat, targetTokenId); // #3495
   if (!attacker || attacker.isDefeated || !target) return;
   if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
 
@@ -4412,7 +4413,7 @@ export async function handleAntagonizeHostileMessage(message) {
     if (!actorTokenId || !victimTokenId || actorTokenId === victimTokenId) return;
     const found = findCombatantByTokenId(actorTokenId);
     if (!found) return;
-    const victim = Array.from(found.combat.combatants ?? []).find((c) => c.tokenId === victimTokenId);
+    const victim = combatantForTokenId(found.combat, victimTokenId); // #3495
     if (!victim) return;
     await clearAntagonizeOnHostileAction(found.combat, found.combatant, [victim.id]);
   } catch (err) {
@@ -5390,7 +5391,7 @@ export async function handleAttackEndsCompulsion(message) {
     const targetTokenId = context.target?.token?.split(".").pop();
     if (!sceneId || !targetTokenId) return;
     const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-    const victim = combat?.combatants?.find((c) => c.tokenId === targetTokenId);
+    const victim = combatantForTokenId(combat, targetTokenId); // #3495
     if (!victim) return;
     for (const { actor, slug, entry } of entriesEndedByAttack(combat, victim.id)) {
       await endSustainedOnTarget(combat, actor, slug, entry, victim.id);

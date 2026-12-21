@@ -15,6 +15,7 @@ import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailu
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
+import { groupTroopTokens, troopFlagFor, mergeFlags } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -88,6 +89,7 @@ import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
 import { canTargetState, hostileAwareness, stateFor, afterAttack, DETECTION } from "./stealth-detection.mjs";
 import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 /**
  * #1386: whether `reactor` (a combatant) may be offered a reaction by a
@@ -128,13 +130,14 @@ export async function createCombat(scene, flagKey, flagValue, { forces = null, l
   );
   const combatants = await combat.createEmbeddedDocuments(
     "Combatant",
-    tokens.map((t) => ({
-      tokenId: t.id,
-      sceneId: scene.id,
-      ...(isAgentEligible(t.actor?.id, partyIds, aiControlledIds)
-        ? { flags: { [MODULE_ID]: { agentControlled: true } } }
-        : {}),
-    })),
+    // #3495: a troop is one combatant, on its first segment token; its flag lets pf2e's combatant.tokens reach every segment.
+    groupTroopTokens(tokens, scene.id).map((t) => {
+      const flags = mergeFlags(
+        isAgentEligible(t.actor?.id, partyIds, aiControlledIds) ? { [MODULE_ID]: { agentControlled: true } } : {},
+        troopFlagFor(t),
+      );
+      return { tokenId: t.id, sceneId: scene.id, ...(Object.keys(flags).length ? { flags } : {}) };
+    }),
   );
   return { combat, combatants, partyIds };
 }
@@ -918,7 +921,7 @@ export async function handleAttackForRetaliationInner(message) {
   const combat = foundAttacker?.combat;
   if (!combat || !readForces(combat)) return;
   const attacker = foundAttacker.combatant;
-  const victim = combat.combatants.find((c) => c.tokenId === targetTokenId);
+  const victim = combatantForTokenId(combat, targetTokenId); // #3495
   if (!attacker || !victim) return;
   await recordAttack(combat, attacker, victim);
 }

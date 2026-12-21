@@ -93,6 +93,7 @@ import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
 import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-target.mjs"; // #2944
 import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 /** #616: true when every sneaker is unnoticed by this hostile (it takes no offensive action). */
 export function isUnawareHostile(combat, combatant) {
@@ -2447,7 +2448,7 @@ export async function handleDemoralizeForAntagonize(message) {
     const found = findCombatantForSpeaker(message.speaker); // #3154: an unlinked actor's check has no speaker.token
     if (!found) return;
     const targetTokenId = tokenIdFromUuid(context.target?.token);
-    const target = Array.from(found.combat.combatants ?? []).find((c) => c.tokenId === targetTokenId);
+    const target = combatantForTokenId(found.combat, targetTokenId); // #3495
     if (!target) return;
     if (await recordAntagonizeFloor(found.combatant, target)) {
       await whisperAntagonize(

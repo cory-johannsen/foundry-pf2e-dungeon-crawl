@@ -25,6 +25,7 @@ import {
   degreeToOutcome, summarizeTrackerLog, describeChatMessage, staleRaiseEffectIds,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.DefensiveAdvance";
@@ -279,7 +280,7 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
       return exit("keyboard step with no single target; Strike stays armed", { targets: targeted.reason });
     }
     const targetDoc = targeted.token.document ?? targeted.token;
-    const target = combat.combatants.find((c) => c.tokenId === targetDoc.id);
+    const target = combatantForToken(combat, targetDoc); // #3495
     const verdict = validateTarget({
       targetCombatant: target,
       moverCombatant: mover,

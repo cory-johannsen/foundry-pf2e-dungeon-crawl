@@ -14,6 +14,7 @@
 import { footprintGapSquares, sameSideAs } from "./combat-primitives.mjs";
 import { GLOW_FLAG, LOA, MODULE_ID, asArray, glowFlag, immunityOn, isDemon, isGlowing, isHolding, isPhysical, readFlag } from "./light-of-avarice.mjs";
 import { reconcileActor } from "./light-of-avarice-conditions.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const TAG = `${MODULE_ID} | #2353:`;
 const EPSILON = 1e-6;
@@ -65,7 +66,7 @@ export function eligibleItems(combat, demon, { rangeFeet = 60, now = globalThis.
         continue;
       }
       if (NON_HOLDERS.includes(actor.type)) continue;
-      const holder = combatants.find((c) => c.token === token || (token.id != null && c.token?.id === token.id));
+      const holder = combatants.find((c) => c.token === token) ?? combatantForToken({ combatants }, token); // #3495
       if (!holder || holder.isDefeated || sameSideAs(combat, demon, holder)) continue;
       for (const item of items) {
         if (!isHolding(item)) continue;

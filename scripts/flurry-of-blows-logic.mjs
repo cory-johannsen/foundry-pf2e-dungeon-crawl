@@ -8,6 +8,7 @@
 import {
   mapVariantIndex, logHasMessage,
 } from "./defensive-advance-logic.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const FLURRY_SLUG = "flurry-of-blows";
 
@@ -35,7 +36,7 @@ export function eligibleFlurryTargets({ targets, actorTokenId, combat, isHostile
   for (const token of [...(targets ?? [])]) {
     const tokenId = token?.document?.id ?? token?.id;
     if (!tokenId || tokenId === actorTokenId) continue;
-    const combatant = combat?.combatants?.find?.((c) => c.tokenId === tokenId);
+    const combatant = combatantForTokenId(combat, tokenId); // #3495
     if (!combatant || combatant.isDefeated || !isHostile?.(combatant)) continue;
     out.push({ token, combatant });
   }

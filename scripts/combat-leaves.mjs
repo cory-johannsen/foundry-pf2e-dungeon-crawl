@@ -103,6 +103,7 @@ import { MODULE_ID, partyActorIds, isAgentEligible, DISPLAY_CONDITIONS, stealthD
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { devourModifiers } from "./last-strike-followups.mjs"; // #2794
 import { filterPartyTokens } from "./encounter-participants.mjs"; // #3078
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -1876,7 +1877,7 @@ export async function freeFromRuneHold(tokenOrCombatant) {
 export function resolveRuneContext({ rune, tokenDocument }) {
   const combat = game.combat ?? null;
   if (!combat) return null;
-  const target = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenDocument.id || c.token?.id === tokenDocument.id);
+  const target = combatantForToken(combat, tokenDocument); // #3495: any troop segment
   if (!target?.actor) return null;
   let source = Array.from(combat.combatants ?? []).find((c) => c.tokenId === rune.sourceTokenId || c.token?.id === rune.sourceTokenId || c.id === rune.sourceCombatantId);
   let actor = source?.actor ?? game.actors?.get?.(rune.sourceActorId) ?? null;

@@ -22,6 +22,7 @@ import { findPath, blockedEdgesFromWalls, wallBlocksMovement } from "./pathfindi
 import { grabEscapeDc, whisperGmContent } from "./combat-primitives.mjs";
 import { blockEscape } from "./escape-block.mjs"; // #2968
 import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ATTACH_OFF_GUARD_FLAG = "attachOffGuard";
@@ -367,11 +368,11 @@ export async function endAttachesOfLeaver(combat, combatantId, deps = liveAttach
 
 /** Registers the hooks (GM client only); called once from module.mjs through safeRegister. No socket. */
 export function registerAttachHooks(Hooks, { isActiveGM = isActiveGm } = {}) {
-  const moduleCombatOf = (tokenDoc) => Array.from(globalThis.game?.combats?.contents ?? []).find((c) => c.scene?.id === tokenDoc?.parent?.id && Array.from(c.combatants ?? []).some((x) => x.tokenId === tokenDoc.id));
+  const moduleCombatOf = (tokenDoc) => Array.from(globalThis.game?.combats?.contents ?? []).find((c) => c.scene?.id === tokenDoc?.parent?.id && Array.from(c.combatants ?? []).some((x) => x === combatantForToken(c, tokenDoc)));
   Hooks.on("updateToken", (tokenDoc, changes) => {
     if (!isActiveGM() || (changes?.x === undefined && changes?.y === undefined)) return;
     const combat = moduleCombatOf(tokenDoc);
-    const host = combat ? Array.from(combat.combatants).find((x) => x.tokenId === tokenDoc.id) : null;
+    const host = combat ? combatantForToken(combat, tokenDoc) : null; // #3495
     if (!host || !attachersOf(combat, host.id).length) return;
     const position = { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y };
     void followHost(combat, host, position);

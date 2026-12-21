@@ -12,6 +12,7 @@ import { rollContextFromCheck } from "./mythic-points.mjs";
 import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
 import { preRollPhysicalRanged } from "./blast-reactions.mjs"; // #2919
 import { SKILL_REACTION_HANDLED_OPTION, acBonusAfterHit, isMeleeAttackOptions } from "./npc-reactions.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -246,8 +247,8 @@ export function acBonusIntercept({ getCombat, collectOptions, commit }) {
     if (!combat) return null;
     const targetTokenId = idOf(context.target?.token);
     const attackerTokenId = idOf(context.token);
-    const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
-    const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+    const target = combatantForTokenId(combat, targetTokenId); // #3495: any troop segment
+    const attacker = combatantForTokenId(combat, attackerTokenId);
     if (!target || !attacker) return null;
     const rollOptions = context.options ? Array.from(context.options) : [];
     const options = collectOptions(combat, target, attacker, {
@@ -287,7 +288,7 @@ export function skillCheckReactionIntercept({ getCombat, collectOptions, commit 
     if (!combat) return null;
     const tokenId = idOf(context.token);
     const actorId = context.actor?.id ?? null;
-    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c === combatantForTokenId(combat, tokenId)) || (!tokenId && actorId && c.actor?.id === actorId)); // #3495
     if (!roller || roller.isDefeated) return null;
     const offered = collectOptions(combat, roller, { type: context.type, options, action: context.action ?? null, slug: check?.slug ?? null });
     const perReactor = new Map();
@@ -335,7 +336,7 @@ export function skillBoostIntercept({ getCombat, collectOptions, commit }) {
     if (!combat) return null;
     const tokenId = idOf(context.token);
     const actorId = context.actor?.id ?? null;
-    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c === combatantForTokenId(combat, tokenId)) || (!tokenId && actorId && c.actor?.id === actorId)); // #3495
     if (!roller || roller.isDefeated) return null;
     const perReactor = new Map();
     for (const o of collectOptions(combat, roller, { type: context.type, slug: check?.slug ?? null, dc, options }) ?? []) {
@@ -423,7 +424,7 @@ export function rerollDeciderFor(
     if (chosen || !(unveilSecret || skillReroll)) return chosen;
     const tokenId = idOf(context?.token);
     const actorId = context?.actor?.id ?? null;
-    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c === combatantForTokenId(combat, tokenId)) || (!tokenId && actorId && c.actor?.id === actorId)); // #3495
     if (!roller || roller.isDefeated) return null;
     // #1893: the luck rerolls (Halfling Luck, Fate's Threads) on a skill check or a saving throw.
     const luck = skillReroll ? skillRerollDecision(combat, roller, check, context, skillReroll, randomId) : null;
@@ -442,7 +443,7 @@ function existingRerollDecider(combat, { collectOptions, reserve, randomId, rewr
     if (isSave && !saveSlug && typeof collectOptions === "function") return null;
     const tokenId = idOf(context.token);
     const actorId = context.actor?.id ?? null;
-    const saver = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    const saver = Array.from(combat.combatants ?? []).find((c) => (tokenId && c === combatantForTokenId(combat, tokenId)) || (!tokenId && actorId && c.actor?.id === actorId)); // #3495
     if (!saver || saver.isDefeated) return null;
     const reactionRows = isSave && saveSlug && typeof collectOptions === "function";
     const rewrite = () => (rewriteFate ? rewriteFateDecision(combat, saver, check, context, rewriteFate, randomId) : null);

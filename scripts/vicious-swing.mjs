@@ -28,6 +28,7 @@ import {
   EXTRA_DICE_OPTION, isViciousSwingMessage, extraDiceCount, weaponDieSize,
   buildExtraDiceEffectData, costFixUpdates, findStrikeMessageId, sweepableEffectIds,
 } from "./vicious-swing-logic.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.ViciousSwing";
@@ -132,7 +133,7 @@ export async function onViciousSwingCard(message, deps = {}) {
     const targeted = resolveTargetToken(d.game.user?.targets);
     if (!targeted.ok) return d.notify(REASON_KEYS[targeted.reason]);
     const targetDoc = targeted.token.document ?? targeted.token;
-    const target = combat.combatants.find((c) => c.tokenId === targetDoc.id);
+    const target = combatantForToken(combat, targetDoc); // #3495
     const verdict = validateTarget({
       targetCombatant: target,
       moverCombatant: mover,

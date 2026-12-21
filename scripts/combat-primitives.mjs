@@ -58,6 +58,7 @@ import { isPickBrokenItem, loadStakePickTable, cachedStakePickTable } from "./vo
 import { GO_DARK_TOGGLE } from "./go-dark-reveal.mjs";
 import { degreeName } from "./npc-check-heal.mjs";
 import { DETECTION, avoidingNoticeActorIds } from "./stealth-detection.mjs";
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 // #361 revert of #141's own fix -- see dungeon-follow.mjs's own matching
@@ -2901,7 +2902,7 @@ export function combatantById(combat, id) {
 export function findCombatantByTokenId(tokenId) {
   if (!tokenId) return null;
   for (const combat of game.combats?.contents ?? []) {
-    const combatant = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenId);
+    const combatant = combatantForTokenId(combat, tokenId); // #3495
     if (combatant) return { combat, combatant };
   }
   return null;

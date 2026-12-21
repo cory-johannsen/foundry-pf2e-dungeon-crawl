@@ -18,6 +18,7 @@
  * actionItemSlug(item), featGatingTraits(item), postUsage(item), whisperGm(html), actionItems(actor).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "blindheimLight";
@@ -238,7 +239,7 @@ const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", 
 const IN_FLIGHT = new Set();
 
 const isCreatureToken = (t) => !!t?.actor && CREATURE_TYPES.has(t.actor.type);
-const combatantOfToken = (combat, tokenDoc) => Array.from(combat?.combatants ?? []).find((c) => (c.tokenId ?? c.token?.id) === tokenDoc?.id) ?? null;
+const combatantOfToken = (combat, tokenDoc) => combatantForToken(combat, tokenDoc); // #3495
 const pseudoCombatant = (tokenDoc) => ({ id: tokenDoc.id, tokenId: tokenDoc.id, name: tokenDoc.name ?? tokenDoc.actor?.name, actor: tokenDoc.actor, token: tokenDoc, isDefeated: false, combat: null });
 const asCombatant = (combat, tokenDoc) => combatantOfToken(combat, tokenDoc) ?? pseudoCombatant(tokenDoc);
 

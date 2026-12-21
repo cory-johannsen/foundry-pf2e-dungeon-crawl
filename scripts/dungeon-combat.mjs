@@ -1617,6 +1617,7 @@ import {
   pushReportingObstacle,
   handleAttackEndsCompulsion,
 } from "./combat-leaves-4.mjs"; // #2388
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -3810,7 +3811,7 @@ export async function handleAttackRollForOtherReactions(message) {
   const { combat, combatant: attacker } = found0;
   if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
   const targetTokenId = context.target?.token?.split(".").pop();
-  const target = targetTokenId ? combat.combatants.find((c) => c.tokenId === targetTokenId) : null;
+  const target = targetTokenId ? combatantForTokenId(combat, targetTokenId) : null; // #3495
 
   const prior = message.id ? attackReactionsInFlight.get(message.id) : null;
   const work = (async () => {
@@ -4480,7 +4481,7 @@ export async function handleManualStrikeDamage(message) {
   const targetTokenUuid = context.target?.token;
   if (!targetTokenUuid) return;
   const targetTokenId = targetTokenUuid.split(".").pop();
-  const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
+  const target = combatantForTokenId(combat, targetTokenId); // #3495
   if (!target) return;
 
   const damageRoll = message.rolls?.[0];
@@ -4894,7 +4895,7 @@ export async function handleTokenMoveForReactions(tokenDoc, movement) {
       (c) => c.scene?.id === scene?.id && isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return;
-    const mover = combat.combatants.find((c) => c.tokenId === tokenDoc.id);
+    const mover = combatantForTokenId(combat, tokenDoc.id); // #3495
     if (!mover || mover.isDefeated) return;
     if (mover.getFlag(MODULE_ID, "agentControlled")) return;
     if (combat.combatant?.id !== mover.id) return;
@@ -6195,7 +6196,7 @@ export async function handlePersistentBleedForBloodletting(message) {
     const bleed = persistentBleedFrom(message);
     if (!bleed) return;
     const combat = game.combats.contents.find((c) => (!bleed.sceneId || c.scene?.id === bleed.sceneId) && isModuleCombat(c));
-    const damaged = combat?.combatants.find((c) => (bleed.targetTokenId && c.tokenId === bleed.targetTokenId) || (!bleed.targetTokenId && c.actorId === bleed.targetActorId));
+    const damaged = combat?.combatants.find((c) => (bleed.targetTokenId && c === combatantForTokenId(combat, bleed.targetTokenId)) || (!bleed.targetTokenId && c.actorId === bleed.targetActorId));
     if (!damaged?.token) return;
     const ctx = { target: damaged, damageTypes: ["bleed"], damaged: bleed.amount };
     for (const reactor of combat.combatants) {

@@ -8,6 +8,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { creatureAllowed, inAura, auraOn } from "./npc-aura-save.mjs";
 import { immunitySourceKey, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
+import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -283,7 +284,7 @@ export async function runAuraEntry(combat, movedToken, before, deps) {
     const table = deps.table ?? getAuraEnterTable();
     if (!table.length) return;
     const all = Array.from(combat.combatants ?? []);
-    const mover = all.find((c) => (c.token?.id ?? c.tokenId) === movedToken.id);
+    const mover = combatantForToken({ combatants: all }, movedToken); // #3495: any troop segment
     if (!mover) return;
     const auras = [];
     for (const bearer of all) {
