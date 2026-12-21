@@ -164,10 +164,11 @@ function actorToken(actor) {
  * #3047: creates one effect on a combatant's own actor AND on every other segment actor of its troop (see troopSegmentActors): an attack
  * on a segment reads THAT segment's AC, so an effect on the combatant's actor alone never reaches it. `makeSource(actor, token)` builds the
  * creation data for one actor. A non-troop or a troop with no other segments gets exactly one create, on its own actor.
- * Returns true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an effect the actor is immune to);
- * another segment's failure (a throw or a drop) is logged and never changes the result. Never throws for the other segments.
+ * Resolves `{ ok, created }`: `ok` is true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an
+ * effect the actor is immune to), `created` is what the own actor's create resolved (the #3272 funnel result `{ created, refreshed, effectId?, reason? }`).
+ * Another segment's failure (a throw or a drop) is logged and never changes the result. An own-actor throw propagates, as a plain create did.
  */
-export async function createOnEachSegment(combatant, makeSource) {
+export async function createOnEachSegmentDetailed(combatant, makeSource) {
   // #3272: each actor gets its copy through the one funnel: a copy it already has is refreshed instead of duplicated, and an item pf2e drops
   // is not a success. A parry-flagged source is swapped by its caller afterwards, so it is always created (refresh: false).
   const give = (actor, token) => {
@@ -175,7 +176,8 @@ export async function createOnEachSegment(combatant, makeSource) {
     return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: !source?.flags?.[MODULE_ID]?.parry });
   };
   const [first, ...rest] = troopSegmentActors(combatant);
-  if (!hasLinkedEffect(await give(first.actor, first.token))) return false;
+  const created = await give(first.actor, first.token);
+  if (!hasLinkedEffect(created)) return { ok: false, created };
   for (const { actor, token } of rest) {
     try {
       const got = await give(actor, token);
@@ -184,7 +186,49 @@ export async function createOnEachSegment(combatant, makeSource) {
       console.warn(`${MODULE_ID} | #3047: giving a troop segment its effect failed:`, err?.message ?? err);
     }
   }
-  return true;
+  return { ok: true, created };
+}
+
+/** #3047: `createOnEachSegmentDetailed` reduced to whether the combatant's own actor got the effect. */
+export async function createOnEachSegment(combatant, makeSource) {
+  return (await createOnEachSegmentDetailed(combatant, makeSource)).ok;
+}
+
+/**
+ * #3047: one ready-made effect `source` (plain creation data) onto the combatant's own actor and every other segment, each from its own
+ * copy (the own actor gets `source` itself). Same result as createOnEachSegmentDetailed.
+ */
+export function createCopiesOnEachSegment(combatant, source) {
+  let first = true;
+  return createOnEachSegmentDetailed(combatant, () => {
+    if (first) { first = false; return source; }
+    try { return structuredClone(source); } catch { return { ...source }; }
+  });
+}
+
+const effectSignature = (e) =>
+  JSON.stringify([e?.name ?? null, e?.system?.context?.origin?.item ?? null, e?.sourceId ?? e?._stats?.compendiumSource ?? e?.flags?.core?.sourceId ?? null]);
+
+/**
+ * #3047: deletes the effects `ids` (ids on the combatant's own actor) there AND the matching copies on every other segment actor: a copy
+ * matches on name, origin item and source (ids differ per actor, the copies carry no link). The own delete comes first and propagates its
+ * failure as a plain delete did; a failure on another segment is logged and never fatal.
+ */
+export async function deleteOnEachSegment(combatant, ids) {
+  const [first, ...rest] = troopSegmentActors(combatant);
+  if (!first || !ids?.length) return;
+  const effectsOf = (actor) => Array.from(actor.itemTypes?.effect ?? []);
+  const signatures = new Set(effectsOf(first.actor).filter((e) => ids.includes(e.id)).map(effectSignature));
+  await first.actor.deleteEmbeddedDocuments("Item", ids);
+  if (!signatures.size) return;
+  for (const { actor } of rest) {
+    try {
+      const copies = effectsOf(actor).filter((e) => signatures.has(effectSignature(e))).map((e) => e.id);
+      if (copies.length) await actor.deleteEmbeddedDocuments("Item", copies);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3047: removing a troop segment's effect failed:`, err?.message ?? err);
+    }
+  }
 }
 
 /** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */
