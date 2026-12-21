@@ -178,7 +178,7 @@ describe("heals", () => {
     const r = await run(combat, npc, item, "hurt");
     expect(r).toMatchObject({ performed: true, tone: "success" });
     expect(globalThis.__rolls).toEqual(["5d8+20"]);
-    expect(hurt.actor.applyDamage).toHaveBeenCalledWith({ damage: -60, token: hurt.token, skipIWR: true });
+    expect(hurt.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -60, token: hurt.token, skipIWR: true, rollOptions: expect.any(Set) }));
     expect(hurt.actor.system.attributes.hp.value).toBe(40);
     expect(r.text).toContain("hurt 30");
     expect(windowOf(hurt, "medic")).toBe(1000 + 86400);

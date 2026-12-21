@@ -48,7 +48,7 @@ describe("through applyAgentDecision", () => {
     await applyAgentDecision(combat, "hl", "feat:f1", "r");
     expect(healer.actor.skills.medicine.roll).toHaveBeenCalledTimes(1);
     expect(healer.actor.skills.medicine.roll.mock.calls[0][0].dc).toEqual({ value: 15 });
-    expect(patient.actor.applyDamage).toHaveBeenCalledWith({ damage: -7, token: patient.token });
+    expect(patient.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -7, token: patient.token, rollOptions: expect.any(Set) }));
     const [, [src]] = patient.actor.createEmbeddedDocuments.mock.calls[0];
     expect(src.system.slug).toBe("effect-battle-medicine-immunity");
     expect(src.flags["pf2e-dungeon-crawl"].battleMedicine).toEqual({ healerActorId: "hl" });

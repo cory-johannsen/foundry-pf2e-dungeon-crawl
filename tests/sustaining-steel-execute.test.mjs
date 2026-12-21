@@ -67,7 +67,7 @@ describe("the executor", () => {
     const r = await run(combat, m, ctxFor(m.item, spell()));
     expect(r.performed).toBe(true);
     expect(m.a.system.attributes.hp.value).toBe(13);
-    expect(m.a.applyDamage).toHaveBeenCalledWith({ damage: -3, token: m.c.token });
+    expect(m.a.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -3, token: m.c.token }));
     expect(m.item.toMessage).toHaveBeenCalledTimes(1);
   });
   it("heals double in Arcane Cascade", async () => {
@@ -80,7 +80,7 @@ describe("the executor", () => {
     const m = magus({ hp: 19 });
     const { combat } = arenaOf(m);
     await run(combat, m, ctxFor(m.item, spell({ rank: 5 })));
-    expect(m.a.applyDamage).toHaveBeenCalledWith({ damage: -1, token: m.c.token });
+    expect(m.a.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: -1, token: m.c.token }));
     expect(m.a.system.attributes.hp.value).toBe(20);
   });
   it("spends no reaction", async () => {

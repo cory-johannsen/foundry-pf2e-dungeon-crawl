@@ -74,6 +74,7 @@ import { eligibilityModifiers } from "./maneuver-feat-modifiers.mjs";
 import { renderAgentTurnCardHtml } from "./agent-action-display.mjs";
 import { bindTokenMarkEffect } from "./targeted-feat-actions.mjs";
 import { persistentConditions, sustainingSteelPlan } from "./sustaining-steel.mjs";
+import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { doubleSpellstrikePairs, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { reloadNpcFirearm, npcFirearmById } from "./stat-block-firearm.mjs"; // #2744
 import { HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, headshotMemoryToFlag, rememberDamage, findReloadAmmo, firearmFunctional, hasEmptyChamber, isJammed, JAMMED_FLAG, maxRangeFeet, misfireOutcome, reloadCost, wieldedWeapons } from "./firearm-state.mjs";
@@ -2492,7 +2493,7 @@ async function executeSustainingSteelMarked(combat, { reactor, ctx }) {
   const heal = Math.min(plan.heal, room);
   if (heal > 0) {
     try {
-      await actor.applyDamage({ damage: -heal, token: reactor.token });
+      await actor.applyDamage(healApplyArgs({ amount: heal, token: reactor.token, item: ctx.item }));
       const after = actor.system?.attributes?.hp?.value;
       const healed = typeof after === "number" && after !== hp.value ? Math.max(0, after - hp.value) : heal;
       if (healed > 0) {

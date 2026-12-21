@@ -60,6 +60,15 @@ function setup({ allyHps = [10, 20], enemyHps = [30], radius = 40 } = {}) {
 const restoration = { type: 'npcSelf', family: 'areaHeal', itemId: 'hp1', effect: 'Restoration', targetId: null };
 
 describe('applyNpcAreaHeal -- Restoration (#1057)', () => {
+  it('each recipient\'s heal carries the ability item and its trait roll options (#3228, #3277)', async () => {
+    const { drg, allies, item, combat } = setup();
+    await executeNpcSelfCandidate(combat, drg, restoration);
+    const args = allies[0].actor.applyDamage.mock.calls[0][0];
+    expect(args.item.name).toBe(item.name);
+    const traits = item.system.traits.value;
+    expect(traits.length).toBeGreaterThan(0);
+    expect([...args.rollOptions].sort()).toEqual(traits.map((t) => `item:trait:${t}`).sort());
+  });
   it('rolls once and heals every recipient, enemies included', async () => {
     const { drg, allies, enemies, combat } = setup();
     const result = await executeNpcSelfCandidate(combat, drg, restoration);
