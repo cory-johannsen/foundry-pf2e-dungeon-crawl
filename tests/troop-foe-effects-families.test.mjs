@@ -12,6 +12,7 @@ import { removeCurse } from '../scripts/curse.mjs';
 import { onAttacked } from '../scripts/ongoing-schedule.mjs';
 import { board } from './helpers/ongoing-fixture.mjs';
 import { cleanupAgentSelfEffectsPass } from '../scripts/combat-leaves-3.mjs';
+import { createNpcMarkEffect, removeMarksTargeting } from '../scripts/combat-leaves.mjs';
 
 // #3479: the foe/victim effect creators of #3445's follow-up. pf2e puts a troop on the grid as several unlinked tokens, each with its own
 // synthetic actor and its own items. LIVE (ops-verifier, Oprak Firestorm Battalion): `combatant.tokens` holds ONE entry; the other segments'
@@ -308,5 +309,47 @@ describe('ongoing grantEffect on a troop target (Wrath of Fate)', () => {
     t.own.itemTypes.effect.push({ id: 'rec', name: 'Wrath of Fate (cursed)', system: { duration: { unit: 'rounds' } }, flags: { [MOD]: { agentSelfEffect: true, endsWithCombat: true, ongoing: { endsWithCombat: true, grantedItemIds: ['a0-grant'] } } } });
     await cleanupAgentSelfEffectsPass({ combatants: [t.combatant] });
     for (const a of t.actors) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// (5) the mark effect an ability puts on a recipient, bound to a marked foe's token (createNpcMarkEffect / removeMarksTargeting)
+describe('mark effect on a troop recipient (createNpcMarkEffect, removeMarksTargeting)', () => {
+  const FOE_TOKEN = 'Scene.s.Token.prey';
+  const markDoc = { toObject: () => ({ name: 'Effect: Prey', type: 'effect', system: { rules: [{ key: 'TokenMark', slug: 'prey' }], duration: { value: 1, unit: 'rounds', expiry: 'turn-start', sustained: false } }, flags: {} }) };
+  const user = { id: 'u1', name: 'Ranger', actor: { uuid: 'Actor.ranger' }, token: { uuid: 'Scene.s.Token.ranger' } };
+  const item = { name: 'Hunt Prey', uuid: 'Actor.ranger.Item.hp', system: { traits: { value: [] } }, getOriginData: () => ({ rollOptions: [] }) };
+  const prey = { id: 'p1', name: 'Prey', token: { uuid: FOE_TOKEN } };
+  beforeEach(() => {
+    globalThis.fromUuid = vi.fn(async () => markDoc);
+    globalThis.foundry = { utils: { mergeObject: (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' ? { ...out[k], ...v } : v; return out; } } };
+  });
+  const make = (recipient) => createNpcMarkEffect(user, item, recipient, prey, { effectUuid: 'Compendium.x.Item.y', markSlug: 'prey' });
+  const marks = (a) => a.itemTypes.effect.filter((e) => e.flags?.[MOD]?.markTargetTokenUuid === FOE_TOKEN);
+
+  it('a troop recipient: every segment actor carries the mark; the own actor\'s document is returned', async () => {
+    const t = troopOf(4);
+    const created = await make(t.combatant);
+    expect(created?.id).toBe(marks(t.own)[0].id);
+    for (const a of t.actors) expect(marks(a), a.id).toHaveLength(1);
+  });
+  it('plain shape: a one-actor recipient gets exactly one', async () => {
+    const t = troopOf(1, { type: 'character' });
+    expect(await make(t.combatant)).toBeTruthy();
+    expect(marks(t.own)).toHaveLength(1);
+  });
+  it('the own actor dropping it (resolves []) gives null (not applied) and no other segment gets one', async () => {
+    const t = troopOf(3);
+    t.own.createEmbeddedDocuments = vi.fn(async () => []);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await make(t.combatant)).toBeNull();
+    for (const a of t.actors.slice(1)) expect(a.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it('removal (the marked foe defeated or left): the mark ends on every segment of a troop recipient', async () => {
+    const t = troopOf(4);
+    await make(t.combatant);
+    for (const a of t.actors) a.itemTypes.effect.push({ id: `${a.id}-keep`, name: 'Other', flags: {} });
+    await removeMarksTargeting({ combatants: [t.combatant] }, FOE_TOKEN);
+    for (const a of t.actors) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual(['Other']);
   });
 });
