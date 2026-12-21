@@ -218,6 +218,7 @@ import {
   decayFrightenedAtEndOfTurn,
   runGigglesAtEndOfTurn,
   runGlideFallAtEndOfTurn, // #2316
+  runFlyerFallAtEndOfTurn, // #3256
   handleDemoralizeForAntagonize,
   handleAntagonizeHostileMessage,
   sweepAntagonizeFloors,
@@ -1935,6 +1936,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   runGigglesAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #2316: a Desmohund aloft that did not Glide this turn falls (combat-glide.mjs).
   runGlideFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
+  // #3256: any other airborne flyer that used no Fly action this round falls (flyer-fall.mjs).
+  runFlyerFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
   // #2321: a party member returned to its player during its own turn is released now that the turn is over.

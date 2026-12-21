@@ -151,7 +151,7 @@ export function liveExtraActions(extraActions, { round = 0, turn = 0 } = {}) {
  * `candidate` (only cost-1 candidates spend one: Strike or Stride). #1967: and its `restrictToActions` names. */
 export function extraActionPermits(extra, candidate) {
   if (!extra || candidate?.cost !== 1) return false;
-  if (candidate.posture === 'takeoff') return false; // #2917: a Fly is not a Stride
+  if (candidate.posture === 'takeoff' || candidate.posture === 'hover' || candidate.posture === 'land') return false; // #2917, #3256: a Fly is not a Stride
   // #1967: a named restriction (Chaotic Spawning: Ravenous Bites only) is a second check on the candidate's name;
   // when `restrictTo` is present too, both must permit.
   if (Array.isArray(extra.restrictToActions) && extra.restrictToActions.length && !extra.restrictToActions.includes(candidate.name)) return false;

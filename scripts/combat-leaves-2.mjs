@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
+import { markFlew } from "./flyer-fall.mjs"; // #3256
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
 import { blockEscape } from "./escape-block.mjs"; // #2968
@@ -2356,6 +2357,7 @@ export function forbiddenSpotAccept(combat, token) {
 export async function setMoverElevation(combatant, mode) {
   const token = combatant?.token;
   if (!token) return;
+  if (mode === "fly") await markFlew(combatant.actor, combatant.combat ?? globalThis.game?.combat); // #3256: a Fly action this turn, so the end-of-turn fall does not apply
   const current = Number(token.elevation) || 0;
   const wanted = moveElevationFor(mode, current);
   if (wanted === current) return;

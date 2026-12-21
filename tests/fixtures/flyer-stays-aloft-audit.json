@@ -1,0 +1,49 @@
+{
+ "note": "#3256 Task 3 audit (pf2e 8.7.2 NPC packs): every NPC with a fly Speed whose action/melee/equipment/effect text matches `pattern` was read. None says the creature stays aloft or does not fall without a Fly action, so `exceptions` is empty: the Fly action's fall (pf2e actions/basic/fly) applies to every flyer. `reviewedNotExceptions` are the hits that were read and are not exceptions, with why. The test rescans the pack, so new pack text that matches fails until it is read and filed here.",
+ "pattern": "(hover|aloft|doesn'?t fall|does not fall|can'?t fall|cannot fall|never fall|won'?t fall|without falling|stay(s)? (in the air|airborne|flying|afloat)|remain(s)? (airborne|flying|in the air|afloat)|keep(s)? flying|(is|are) always flying|float)",
+ "itemTypes": [
+  "action",
+  "melee",
+  "equipment",
+  "effect"
+ ],
+ "checked": 710,
+ "exceptions": [],
+ "reviewedNotExceptions": [
+  {
+   "actor": "Zombie Giant Bat",
+   "item": "Clumsy Flier",
+   "reason": "the opposite: its wings barely keep it aloft and it crashes on a critical hit or slashing damage"
+  },
+  {
+   "actor": "Shulsaga",
+   "item": "Disk Rider",
+   "reason": "a floating disk it rides adds to its fly Speed; the creature still needs Fly to stay up"
+  },
+  {
+   "actor": "Majordomo Cizoboseth",
+   "item": "Personal Archive",
+   "reason": "the floating objects are a collection of ledgers, not the creature"
+  },
+  {
+   "actor": "Uthul",
+   "item": "Whirlwind Form",
+   "reason": "says it falls unless it can fly or otherwise remain aloft: the standard rule"
+  },
+  {
+   "actor": "Akhana",
+   "item": "Sprout Life",
+   "reason": "floating plants in the sky, not the creature"
+  },
+  {
+   "actor": "Pleroma",
+   "item": "Generate Sphere",
+   "reason": "a sphere that hovers above its hand, not the creature"
+  },
+  {
+   "actor": "Drake Skeleton",
+   "item": "Fragile Wings",
+   "reason": "crashes when its wings are torn, the opposite of staying aloft"
+  }
+ ]
+}
