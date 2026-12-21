@@ -86,7 +86,12 @@ describe("troopImmune", () => {
   });
   it("leaves the other maneuvers and the unclassified ones to the GM (not filtered)", () => {
     expect(troopImmune({ type: "maneuver", slug: "trip", targetId: "cT" }, troopActor())).toBe(false);
-    expect(troopImmune({ type: "npcAbility", slug: "grasping-mandibles", targetId: "cT" }, troopActor())).toBe(false);
+    expect(troopImmune({ type: "npcStrike", slug: "grasping-mandibles", targetId: "cT" }, troopActor())).toBe(false);
+  });
+  it("#3488: a single-target npcAbility (a save-based, no-damage ability) is filtered; an area one is not", () => {
+    // was left to the GM under #2231; the live Suspend Soul offer against a troop (v0.134.467) made it part of the rule
+    expect(troopImmune({ type: "npcAbility", slug: "grasping-mandibles", targetId: "cT" }, troopActor())).toBe(true);
+    expect(troopImmune({ type: "npcAbility", slug: "grasping-mandibles", targetId: null, affectedIds: ["cT"] }, troopActor())).toBe(false);
   });
   it("fails open for an unresolvable target or an empty candidate", () => {
     expect(troopImmune(demoralize, null)).toBe(false);
