@@ -1896,6 +1896,7 @@ graph LR
     scripts_light_of_avarice_conditions_mjs["light-of-avarice-conditions.mjs"]
     scripts_light_of_avarice_retch_mjs["light-of-avarice-retch.mjs"]
     scripts_light_of_avarice_mjs["light-of-avarice.mjs"]
+    scripts_linked_effect_create_mjs["linked-effect-create.mjs"]
     scripts_liquid_items_mjs["liquid-items.mjs"]
     scripts_loot_to_stash_mjs["loot-to-stash.mjs"]
     scripts_maelstrom_flow_mjs["maelstrom-flow.mjs"]
@@ -3687,6 +3688,7 @@ graph LR
   scripts_light_of_avarice_mjs --> scripts_treasure_mjs
   scripts_light_of_avarice_mjs --> scripts_condition_uuid_mjs
   scripts_light_of_avarice_mjs --> scripts_npc_prose_table_mjs
+  scripts_linked_effect_create_mjs --> scripts_linked_effect_mjs
   scripts_loot_to_stash_mjs --> scripts_dungeon_combat_mjs
   scripts_loot_to_stash_mjs --> scripts_corpses_mjs
   scripts_loot_to_stash_mjs --> scripts_corpse_cleanup_mjs
@@ -4431,6 +4433,7 @@ graph LR
   scripts_troop_defence_hooks_mjs --> scripts_npc_timed_self_state_mjs
   scripts_troop_defence_hooks_mjs --> scripts_token_destination_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
+  scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
