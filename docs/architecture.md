@@ -1782,6 +1782,7 @@ graph LR
     scripts_choice_resolvers_mjs["choice-resolvers.mjs"]
     scripts_clear_as_air_feat_mjs["clear-as-air-feat.mjs"]
     scripts_clear_as_air_mjs["clear-as-air.mjs"]
+    scripts_clear_flag_mjs["clear-flag.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
     scripts_combat_leaves_3_mjs["combat-leaves-3.mjs"]
@@ -2346,6 +2347,7 @@ graph LR
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
   scripts_arcane_cascade_type_mjs --> scripts_meteoric_spellstrike_mjs
+  scripts_arcane_cascade_type_mjs --> scripts_clear_flag_mjs
   scripts_arcane_consumption_item_mjs --> scripts_counteract_mjs
   scripts_arcane_consumption_item_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_arcane_consumption_item_mjs --> scripts_npc_counteract_targets_mjs
@@ -2372,6 +2374,7 @@ graph LR
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
+  scripts_aura_source_mjs --> scripts_clear_flag_mjs
   scripts_battle_medicine_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_medicine_mjs --> scripts_combat_primitives_mjs
   scripts_battle_medicine_mjs --> scripts_force_hostility_mjs
@@ -2396,6 +2399,8 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_placement_mjs
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_bond_lifecycle_mjs --> scripts_share_life_mjs
+  scripts_bond_lifecycle_mjs --> scripts_clear_flag_mjs
+  scripts_bond_mjs --> scripts_clear_flag_mjs
   scripts_bore_into_brain_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_bore_into_brain_mjs --> scripts_effect_trait_immunity_mjs
   scripts_brand_of_impenitent_mjs --> scripts_combat_primitives_mjs
@@ -2414,6 +2419,7 @@ graph LR
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_logic_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_mjs --> scripts_change_characters_logic_mjs
+  scripts_change_characters_mjs --> scripts_clear_flag_mjs
   scripts_chant_rider_mjs --> scripts_linked_effect_mjs
   scripts_chaotic_spell_mjs --> scripts_spellshape_pending_mjs
   scripts_chaotic_spell_mjs --> scripts_roll_for_actor_mjs
@@ -2454,6 +2460,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
+  scripts_combat_glide_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_2_mjs --> scripts_flyer_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
@@ -2541,6 +2548,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_3_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_3_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_3_mjs --> scripts_warshard_weapon_mjs
@@ -2873,6 +2881,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_last_strike_followups_mjs
   scripts_combat_leaves_mjs --> scripts_encounter_participants_mjs
   scripts_combat_leaves_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_leaves_mjs --> scripts_clear_flag_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
@@ -2953,6 +2962,7 @@ graph LR
   scripts_controlled_creature_turn_mjs --> scripts_combat_leaves_mjs
   scripts_controlled_creature_turn_mjs --> scripts_combat_primitives_mjs
   scripts_controlled_creature_turn_mjs --> scripts_terrain_mjs
+  scripts_controlled_creature_mjs --> scripts_clear_flag_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
@@ -2961,6 +2971,7 @@ graph LR
   scripts_corpselight_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_corpselight_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_corpselight_hooks_mjs --> scripts_corpselight_mjs
+  scripts_corpselight_hooks_mjs --> scripts_clear_flag_mjs
   scripts_corpselight_mjs --> scripts_npc_prose_table_mjs
   scripts_corpses_mjs --> scripts_pending_damagers_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
@@ -3362,6 +3373,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_3_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_4_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_combatants_mjs
+  scripts_dungeon_combat_mjs --> scripts_clear_flag_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
@@ -3582,6 +3594,7 @@ graph LR
   scripts_flyer_fall_mjs --> scripts_carry_landing_mjs
   scripts_flyer_fall_mjs --> scripts_npc_glide_mjs
   scripts_flyer_fall_mjs --> scripts_npc_prose_table_mjs
+  scripts_flyer_fall_mjs --> scripts_clear_flag_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_primitives_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_leaves_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_leaves_2_mjs
@@ -3606,6 +3619,7 @@ graph LR
   scripts_form_giggles_mjs --> scripts_placement_mjs
   scripts_form_state_mjs --> scripts_agent_candidates_mjs
   scripts_form_state_mjs --> scripts_form_strikes_mjs
+  scripts_form_state_mjs --> scripts_clear_flag_mjs
   scripts_foundry_api_mjs --> scripts_placement_mjs
   scripts_foundry_api_mjs --> scripts_encounter_roster_mjs
   scripts_foundry_api_mjs --> scripts_prng_mjs
@@ -3639,6 +3653,7 @@ graph LR
   scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_go_dark_reveal_mjs --> scripts_clear_flag_mjs
   scripts_grab_limb_holds_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_guardian_defenses_mjs --> scripts_bond_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
@@ -3666,6 +3681,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
@@ -3701,6 +3717,7 @@ graph LR
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_flag_write_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
+  scripts_inhabit_body_mjs --> scripts_clear_flag_mjs
   scripts_instant_backup_mjs --> scripts_npc_reactions_mjs
   scripts_instant_backup_mjs --> scripts_firearm_state_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
@@ -3761,6 +3778,7 @@ graph LR
   scripts_meteoric_spellstrike_mjs --> scripts_cover_items_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_spellstrike_mjs
   scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
+  scripts_mist_escape_runtime_mjs --> scripts_clear_flag_mjs
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
@@ -3949,9 +3967,11 @@ graph LR
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
+  scripts_mount_mjs --> scripts_clear_flag_mjs
   scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
   scripts_mundane_item_restore_mjs --> scripts_arcane_consumption_item_mjs
   scripts_natural_invisibility_mjs --> scripts_npc_prose_table_mjs
+  scripts_natural_invisibility_mjs --> scripts_clear_flag_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_npc_prose_table_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_npc_reactions_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_combat_leaves_mjs
@@ -4034,6 +4054,7 @@ graph LR
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_step_mjs
+  scripts_npc_check_heal_mjs --> scripts_clear_flag_mjs
   scripts_npc_check_marks_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_check_marks_mjs --> scripts_npc_marked_target_mjs
   scripts_npc_check_marks_mjs --> scripts_npc_check_abilities_mjs
@@ -4130,6 +4151,7 @@ graph LR
   scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_npc_move_trailing_mjs
+  scripts_npc_opportune_dodge_mjs --> scripts_clear_flag_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_npc_own_event_mjs --> scripts_corpses_mjs
@@ -4164,6 +4186,7 @@ graph LR
   scripts_npc_prose_abilities_mjs --> scripts_arcane_consumption_item_mjs
   scripts_npc_prose_abilities_mjs --> scripts_light_of_avarice_cast_mjs
   scripts_npc_prose_abilities_mjs --> scripts_technology_control_mjs
+  scripts_npc_prose_abilities_mjs --> scripts_clear_flag_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_execute_mjs --> scripts_linked_effect_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_toggle_mjs
@@ -4187,6 +4210,7 @@ graph LR
   scripts_npc_rage_execute_mjs --> scripts_form_state_mjs
   scripts_npc_rage_execute_mjs --> scripts_npc_reactions_death_mjs
   scripts_npc_rage_execute_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_npc_rage_execute_mjs --> scripts_clear_flag_mjs
   scripts_npc_rage_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_rage_mjs --> scripts_condition_uuid_mjs
   scripts_npc_random_table_mjs --> scripts_npc_spell_outcome_mjs
@@ -4209,6 +4233,7 @@ graph LR
   scripts_npc_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_reactions_mjs --> scripts_npc_fire_abilities_mjs
   scripts_npc_reactions_mjs --> scripts_character_reaction_feats_mjs
+  scripts_npc_regeneration_mjs --> scripts_clear_flag_mjs
   scripts_npc_save_overrides_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_save_overrides_table_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ability_parse_mjs
@@ -4276,6 +4301,7 @@ graph LR
   scripts_ostovite_chariot_mjs --> scripts_npc_prose_table_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_migration_mjs
+  scripts_ostovite_chariot_mjs --> scripts_clear_flag_mjs
   scripts_paired_shots_mjs --> scripts_firearm_state_mjs
   scripts_paired_shots_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_panic_the_dead_mjs
@@ -4334,6 +4360,7 @@ graph LR
   scripts_remorseless_lash_mjs --> scripts_save_speaker_combatant_mjs
   scripts_remorseless_lash_mjs --> scripts_npc_prose_table_mjs
   scripts_remorseless_lash_mjs --> scripts_troop_combatants_mjs
+  scripts_remorseless_lash_mjs --> scripts_clear_flag_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_stat_block_firearm_mjs
@@ -4437,6 +4464,7 @@ graph LR
   scripts_stolen_items_mjs --> scripts_treasure_mjs
   scripts_stolen_items_mjs --> scripts_module_actor_folder_mjs
   scripts_stolen_items_mjs --> scripts_firearm_state_mjs
+  scripts_stolen_items_mjs --> scripts_clear_flag_mjs
   scripts_strategic_assessment_mjs --> scripts_dungeon_runner_mjs
   scripts_strategic_assessment_mjs --> scripts_troop_combatants_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
@@ -4463,6 +4491,7 @@ graph LR
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
+  scripts_technology_control_combat_mjs --> scripts_clear_flag_mjs
   scripts_technology_control_mjs --> scripts_placement_mjs
   scripts_technology_control_mjs --> scripts_trap_mechanics_mjs
   scripts_terrain_modes_mjs --> scripts_water_walking_mjs
@@ -4470,6 +4499,7 @@ graph LR
   scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
   scripts_timed_fatigued_mjs --> scripts_condition_uuid_mjs
   scripts_timed_fatigued_mjs --> scripts_save_outcome_effects_mjs
+  scripts_timed_setup_flags_mjs --> scripts_clear_flag_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
@@ -4609,6 +4639,7 @@ graph LR
   scripts_water_walking_mjs --> scripts_npc_prose_table_mjs
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
+  scripts_willing_signal_mjs --> scripts_clear_flag_mjs
   scripts_word_of_advice_mjs --> scripts_npc_prose_table_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_env_mjs
