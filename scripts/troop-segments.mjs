@@ -533,17 +533,45 @@ export function handleTroopUpdate(actor, changes, options) {
 //   - `maneuver` with slug `demoralize` (one creature, no damage);
 //   - `castDebuff` (agent-candidates buildDebuffSpellCandidates: a spell whose
 //     target is "1 creature", with a save, NO damage, whose effect is a
-//     condition; dungeon-combat isDebuffSpellInScope).
+//     condition; dungeon-combat isDebuffSpellInScope);
+//   - #3488: Brand of the Impenitent, Suspend Soul, Smothering Grasp's Blinded, marked
+//     targets and Battle Medicine (see TROOP_IMMUNE_NPC_FAMILIES below).
 // Everything else is kept: Strikes and every damaging spell (damage is still
 // applied), area and multi-target candidates (an ability that can target 5 or
 // more creatures can target a segment), moves, Seek, and the kinds this rule
 // does not name (the other maneuvers, NPC abilities), which stay the GM's call.
 
+// #3488: the same rule for the NPC abilities and feats the AI is offered. Each is a reviewed, one-creature, non-damaging effect
+// (a saved condition or a mark, never damage, so there is no damage-then-rest part to keep):
+//   - `npcSelf` families `brand` (Brand of the Impenitent), `suspendSoul` and `markedTarget`;
+//   - `npcSelf` family `grabSave` named Smothering Grasp (Blinded; the table's other grab-save abilities are not named here);
+//   - the `battleMedicine` feat (the patient is `patientId`, not `targetId`: it is a non-damaging effect on one creature).
+// `checkVsDc` is NOT here: its candidate does not say which check it is, and a Recall Knowledge check is not an effect on
+// the creature. Everything that deals damage stays offered (the damage lands, then the rest does not apply).
+const TROOP_IMMUNE_NPC_FAMILIES = new Set(["brand", "suspendSoul", "markedTarget"]);
+const TROOP_IMMUNE_GRAB_SAVE_SLUGS = new Set(["smothering-grasp"]);
+/** An ability that can target 5 or more creatures can target a whole segment (10+ two, 20+ the whole troop): it is not "a single creature". */
+const SEGMENT_TARGET_COUNT = 5;
+
+/** The combatant id a candidate's non-damaging effect lands on: the Battle Medicine patient, else the target. */
+export function troopEffectTargetId(candidate) {
+  return candidate?.patientId ?? candidate?.targetId ?? null;
+}
+
+function singleCreatureNonDamaging(c) {
+  if (c.type === "castDebuff") return true;
+  if (c.type === "maneuver") return c.slug === "demoralize";
+  if (c.type === "feat") return c.kind === "battleMedicine";
+  if (c.type !== "npcSelf") return false;
+  const reach = Array.isArray(c.affectedIds) ? c.affectedIds.length : 1;
+  if (reach >= SEGMENT_TARGET_COUNT) return false;
+  return TROOP_IMMUNE_NPC_FAMILIES.has(c.family) || (c.family === "grabSave" && TROOP_IMMUNE_GRAB_SAVE_SLUGS.has(c.slug));
+}
+
 /** Whether `candidate` is a single-target non-damaging effect a troop `targetActor` is immune to. */
 export function troopImmune(candidate, targetActor) {
   if (!candidate || !targetActor || !isTroop(targetActor)) return false;
-  if (candidate.type === "castDebuff") return true;
-  return candidate.type === "maneuver" && candidate.slug === "demoralize";
+  return singleCreatureNonDamaging(candidate);
 }
 
 /** `candidates` without the pairs a troop is immune to; `resolveTargetActor(candidate)` gives the target's actor (null keeps the candidate). Same array when nothing is removed; never mutates. */
@@ -560,9 +588,9 @@ export function filterTroopImmune(candidates, resolveTargetActor) {
  */
 export function dropTroopImmune(candidates, combat) {
   try {
-    if (!Array.isArray(candidates) || !candidates.some((c) => c?.type === "castDebuff" || c?.type === "maneuver")) return candidates;
+    if (!Array.isArray(candidates) || !candidates.some((c) => c && singleCreatureNonDamaging(c))) return candidates;
     const byId = new Map(Array.from(combat?.combatants ?? []).map((c) => [c?.id, c]));
-    return filterTroopImmune(candidates, (c) => (c?.targetId == null ? null : byId.get(c.targetId)?.actor ?? null));
+    return filterTroopImmune(candidates, (c) => { const id = troopEffectTargetId(c); return id == null ? null : byId.get(id)?.actor ?? null; });
   } catch (err) {
     console.warn(`${MODULE_ID} | #2231: troop immunity filter failed:`, err?.message ?? err);
     return candidates;
