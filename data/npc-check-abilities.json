@@ -363,6 +363,52 @@
         "cost": 1,
         "descriptionHash": "159b445a9dba13"
       }
+    },
+    {
+      "key": "check-vs-dc|sages-analysis",
+      "name": "Sage's Analysis",
+      "descriptionHash": "127e40fa5ad857",
+      "cost": 1,
+      "check": {
+        "kind": "recallKnowledge",
+        "skills": [
+          "arcana",
+          "nature",
+          "occultism",
+          "religion",
+          "society"
+        ]
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 120
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.pdEXnJrIHIEX9NM4",
+            "markSlug": "sages-analysis",
+            "abilitySlug": "sages-analysis",
+            "replaces": true
+          }
+        ],
+        "success": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.pdEXnJrIHIEX9NM4",
+            "markSlug": "sages-analysis",
+            "abilitySlug": "sages-analysis",
+            "replaces": true
+          }
+        ]
+      },
+      "reviewer": "#3266 worker, read against the real pf2e 8.7.2 text (Sage, pathfinder-npc-core): an Arcana, Nature, Occultism, Religion or Society check against the creature's Recall Knowledge DC (the module rolls the listed skill with the highest modifier through the system's own Recall Knowledge action, which fills the DC from the target's identification DCs; a target with none is not offered). 'On a success' (success and critical success): Effect: Sage's Analysis is one TokenMark 'sages-analysis' on the sage (+2 circumstance to attack rolls and AC against the creature, 2d6 extra weapon damage, 1 minute), a #1760 mark that replaces the sage's earlier mark ('or until the sage uses this ability again'). The text names no range; rangeFeet 120 is a module cap (the creature must be in line of sight) so a foe the sage cannot plausibly study is not offered. No immunity is stated.",
+      "fixture": {
+        "name": "Sage's Analysis",
+        "cost": 1,
+        "descriptionHash": "127e40fa5ad857"
+      }
     }
   ]
 }

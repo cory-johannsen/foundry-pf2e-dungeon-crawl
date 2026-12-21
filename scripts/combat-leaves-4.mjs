@@ -121,6 +121,7 @@ import { easyDcForLevel } from "./skill-challenge-mechanics.mjs"; // #2251
 import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
+import { bestRecallSkill, recallDcOf } from "./npc-check-recall.mjs"; // #3266
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
 import { noteHiddenForChoice } from "./hidden-choice-log.mjs";
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
@@ -2714,6 +2715,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const uses = item.system?.frequency?.value;
   if (typeof uses === "number" && uses <= 0) return [];
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  if (entry.check?.kind === "recallKnowledge" && !bestRecallSkill(actor, entry.check.skills)) return []; // #3266: none of the listed skills is readable
   if (entry.targets.mode === "self") return [selfCheckCandidate({ entry, item, combatant, now: globalThis.game?.time?.worldTime ?? 0, immunityUntil: getNpcAbilityImmunityUntil(combat, item.id, combatant.id) })].filter(Boolean); // #3215: a stance rolled for the marshal itself, no foe
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -2732,7 +2734,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
       allyLanguages: c.actor.system?.details?.languages?.value ?? null,
     };
     const demoralize = entry.check?.kind === "demoralize";
-    const dc = entry.check?.kind === "skill" ? c.actor.saves?.[entry.check.dc]?.dc?.value : null;
+    const dc = entry.check?.kind === "skill" ? c.actor.saves?.[entry.check.dc]?.dc?.value : entry.check?.kind === "recallKnowledge" ? recallDcOf(c) : null; // #3266: the target's Recall Knowledge DC (null: not offered)
     return {
       id: c.id, defeated: c.isDefeated === true, distanceFeet,
       hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),

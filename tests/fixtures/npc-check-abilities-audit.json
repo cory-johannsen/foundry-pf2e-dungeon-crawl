@@ -133,8 +133,8 @@
   "actors": [
    "Sage"
   ],
-  "status": "left out",
-  "missing": "the check is against the creature's Recall Knowledge DC (a level-based standard DC adjusted by rarity) with a choice of five skills; the module computes no Recall Knowledge DC"
+  "status": "accepted",
+  "key": "check-vs-dc|sages-analysis"
  },
  {
   "name": "Unbelievable Connection",

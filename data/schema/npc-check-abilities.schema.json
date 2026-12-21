@@ -28,7 +28,8 @@
             "kind": { "const": "mark" },
             "uuid": { "$ref": "#/definitions/effectUuid" },
             "markSlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-            "abilitySlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+            "abilitySlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+            "replaces": { "type": "boolean" }
           }
         },
         {
@@ -63,6 +64,10 @@
               "properties": { "kind": { "const": "skill" }, "skill": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "dc": { "enum": ["will", "fortitude", "reflex"] } }
             },
             { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "demoralize" } } },
+            {
+              "type": "object", "required": ["kind", "skills"], "additionalProperties": false,
+              "properties": { "kind": { "const": "recallKnowledge" }, "skills": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } } }
+            },
             {
               "type": "object", "required": ["kind", "skills", "dc"], "additionalProperties": false,
               "properties": { "kind": { "const": "skill" }, "skills": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } }, "dc": { "const": "levelStandard" } }
