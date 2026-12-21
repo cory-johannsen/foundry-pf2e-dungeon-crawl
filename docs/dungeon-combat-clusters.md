@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,911 |
+| file size (lines) | 33,050 | 16,912 |
 | top-level symbols | 1,236 | 349 |
 | exported symbols (declaration lines starting `export`) | 437 | 151 |
 | module-level state bindings | 48 | 11 |
@@ -62,17 +62,17 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 4 | 47 | 870 | 23 | 10 | 13% |
 | 5 | 57 | 1007 | 31 | 10 | 16% |
 | 6 | 61 | 1137 | 32 | 10 | 17% |
-| 7 | 130 | 3238 | 61 | 10 | 37% |
-| 8 | 230 | 5999 | 89 | 10 | 66% |
-| 9 | 293 | 7956 | 112 | 11 | 84% |
-| 10 | 318 | 8725 | 128 | 11 | 91% |
-| 11 | 329 | 9861 | 135 | 11 | 94% |
-| 12 | 336 | 11448 | 141 | 11 | 96% |
-| 13 | 338 | 11484 | 142 | 11 | 97% |
-| 14 | 347 | 12650 | 149 | 11 | 99% |
-| 15 | 349 | 12723 | 151 | 11 | 100% |
+| 7 | 130 | 3239 | 61 | 10 | 37% |
+| 8 | 230 | 6000 | 89 | 10 | 66% |
+| 9 | 293 | 7957 | 112 | 11 | 84% |
+| 10 | 318 | 8726 | 128 | 11 | 91% |
+| 11 | 329 | 9862 | 135 | 11 | 94% |
+| 12 | 336 | 11449 | 141 | 11 | 96% |
+| 13 | 338 | 11485 | 142 | 11 | 97% |
+| 14 | 347 | 12651 | 149 | 11 | 99% |
+| 15 | 349 | 12724 | 151 | 11 | 100% |
 
-The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 288 symbols and 11586 lines, the orchestration the component ties together.
+The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 288 symbols and 11587 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -85,7 +85,7 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols
 | vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 63 | 1083 | 30 | 6 | 18 | 26 |
 | other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1261 | 5 | 0 | 20 | 3 |
 | agent-turns | external agent-controlled turn decisions, Swallow Whole | 29 | 1055 | 8 | 0 | 18 | 15 |
-| strike-move-planning | strike and move planning, carry, stride, trample, posture | 35 | 1123 | 5 | 1 | 12 | 9 |
+| strike-move-planning | strike and move planning, carry, stride, trample, posture | 35 | 1124 | 5 | 1 | 12 | 9 |
 | executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 37 | 1050 | 18 | 0 | 15 | 18 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 22 | 1244 | 3 | 1 | 37 | 3 |
 | summoning-own-state | summoning, own-state, purge, corpses and souls | 60 | 1143 | 21 | 1 | 25 | 41 |
@@ -94,14 +94,14 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **61 symbols
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **272 symbols, 11258 lines** (78% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **272 symbols, 11259 lines** (78% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
 | foundation-timed-self-effects | 21 | 1241 | 5-12 | 1 |
 | foundation-other-reactions | 5 | 1170 | 8-14 | 0 |
 | foundation-feat-executors | 16 | 1159 | 3-13 | 0 |
-| foundation-strike-move-planning | 33 | 1112 | 0-11 | 1 |
+| foundation-strike-move-planning | 33 | 1113 | 0-11 | 1 |
 | foundation-agent-turns | 27 | 1036 | 5-10 | 0 |
 | foundation-summoning-own-state | 53 | 1026 | 0-14 | 1 |
 | foundation-executors | 31 | 973 | 7-12 | 0 |
@@ -188,18 +188,18 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 | moduleSaveRollDepth | let | vocabulary-entries | 6237 | feat-executors, vocabulary-entries **(shared)** |
 | moduleConditionDepth | let | vocabulary-entries | 6238 | executors, vocabulary-entries **(shared)** |
 | coverFallbackLogged | let | vocabulary-entries | 6824 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10809 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12197 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13658 | summoning-own-state |
+| spellshapeDeps | let | strike-move-planning | 10810 | executors, strike-move-planning **(shared)** |
+| timedStrikeSeam | let | timed-self-effects | 12198 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13659 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
 - line 6173: `registerTurnStartFeatDeps(() => ({`
 - line 6930: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14369: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14370: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 14370: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14371: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1933-line import block, plus 20 percent: **under 2,350 lines** (from 16,911 now). The foundation's 272 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1933-line import block, plus 20 percent: **under 2,350 lines** (from 16,912 now). The foundation's 272 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
