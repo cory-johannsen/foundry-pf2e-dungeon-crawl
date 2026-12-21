@@ -19,7 +19,7 @@ const deps = (over = {}) => ({
 
 let rollSpy;
 function makeCtx({ level = 1, create } = {}) {
-  const createEmbeddedDocuments = create ?? vi.fn(async (_t, data) => data.map((d, i) => ({ id: `e${i}`, ...d })));
+  const createEmbeddedDocuments = create ?? vi.fn(async function (_t, data) { const docs = data.map((d, i) => ({ id: `e${i}`, ...d })); this?.itemTypes?.effect?.push?.(...docs); return docs; }); // live shape: the created effect is on the actor
   const target = {
     name: "Pc",
     token: { uuid: "Token.pc", id: "tokPc" },
