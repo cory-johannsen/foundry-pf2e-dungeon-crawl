@@ -1839,6 +1839,7 @@ graph LR
     scripts_flash_web_mjs["flash-web.mjs"]
     scripts_flurry_of_blows_logic_mjs["flurry-of-blows-logic.mjs"]
     scripts_flurry_of_blows_mjs["flurry-of-blows.mjs"]
+    scripts_flyer_fall_mjs["flyer-fall.mjs"]
     scripts_flyer_takeoff_mjs["flyer-takeoff.mjs"]
     scripts_forced_strike_mjs["forced-strike.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
@@ -2408,6 +2409,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_combat_leaves_2_mjs --> scripts_flyer_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_2_mjs --> scripts_escape_block_mjs
@@ -3024,6 +3026,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_optional_end_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_takeoff_mjs
+  scripts_dungeon_combat_mjs --> scripts_flyer_fall_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
@@ -3502,6 +3505,11 @@ graph LR
   scripts_flurry_of_blows_mjs --> scripts_strike_damage_mjs
   scripts_flurry_of_blows_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_flurry_of_blows_mjs --> scripts_stunning_blows_mjs
+  scripts_flyer_fall_mjs --> scripts_area_move_mjs
+  scripts_flyer_fall_mjs --> scripts_cat_fall_mjs
+  scripts_flyer_fall_mjs --> scripts_carry_landing_mjs
+  scripts_flyer_fall_mjs --> scripts_npc_glide_mjs
+  scripts_flyer_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_primitives_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_leaves_mjs
   scripts_flyer_takeoff_mjs --> scripts_combat_leaves_2_mjs
