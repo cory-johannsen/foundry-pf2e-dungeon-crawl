@@ -65,10 +65,10 @@ describe("the optional end Strike, end to end", () => {
     expect(result.moveStatus).toBe("moved");
     expect(result.riders.join(" ")).toMatch(/mid/);
   });
-  it("Water Sprint is still not a movement ability (fail-closed, see the parse pin tests)", () => {
+  it("Water Sprint is a reviewed movement ability since #3258 (a required end Strike over smooth water; see tests/water-sprint.test.mjs)", () => {
     const { combat, mover } = setup(beak());
     const sprint = moveSlice.find((e) => e.actor === "Bog Strider" && e.name === "Water Sprint");
-    expect(npcMoveDescriptorFor(combat, mover, { name: "Water Sprint", id: "ws", ...sprint.item })).toBeNull();
+    expect(npcMoveDescriptorFor(combat, mover, { name: "Water Sprint", id: "ws", ...sprint.item }).plan).toMatchObject({ overWaterOnly: true, strike: { limbs: [], timing: "end" } });
   });
 });
 

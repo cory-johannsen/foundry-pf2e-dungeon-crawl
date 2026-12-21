@@ -73,11 +73,11 @@ Fixtures give a live Bog Strider with Water Stride, one whose Water Stride text 
 - Consumes: Task 1's `walksOnWater`; the existing `repeat`, `straightLine` and end-Strike grammar.
 - Produces: a reviewed, hash-pinned Water Sprint entry (name "Water Sprint", cost 3, the pack text's `descriptionHash`, `modes: ["land"]`, `speedFactor: 1`, `repeat: 3`, `straightLine: true`, an end-of-move Strike, `overWaterOnly: true`); the field validated as a boolean wherever the move object is validated (default false, so no other entry changes); `lineIsAllWater(terrainContext, cells) -> boolean` (true only when every cell is water with no difficult terrain), used when planning the line.
 
-- [ ] **Step 1: Write the failing tests:** the entry loads with no validation problems and matches the live-shaped Bog Strider item by name and hash (a changed text matches nothing); `overWaterOnly` rejects a non-boolean; `lineIsAllWater` is false for any land, difficult or blocked cell and true for a clean water line; the ability is offered to a Bog Strider with a foe at the end of a clean water line and not otherwise (no water, a land square in the line, no foe, fewer than 3 actions); the move runs three Strides then one Strike through the existing executor; every other entry's behaviour is unchanged (existing tests stay green).
-- [ ] **Step 2: Run** the four files. Expected: the new cases FAIL.
-- [ ] **Step 3: Implement** the field, the validation, the line check and the row.
-- [ ] **Step 4: Run** the four files, the whole-`scripts/` scan guards, and every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, through the flock. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3258): Bog Strider's Water Sprint` (Refs #3258, #2809, stay open).
+- [x] **Step 1: Write the failing tests:** the entry loads with no validation problems and matches the live-shaped Bog Strider item by name and hash (a changed text matches nothing); `overWaterOnly` rejects a non-boolean; `lineIsAllWater` is false for any land, difficult or blocked cell and true for a clean water line; the ability is offered to a Bog Strider with a foe at the end of a clean water line and not otherwise (no water, a land square in the line, no foe, fewer than 3 actions); the move runs three Strides then one Strike through the existing executor; every other entry's behaviour is unchanged (existing tests stay green).
+- [x] **Step 2: Run** the four files. Expected: the new cases FAIL.
+- [x] **Step 3: Implement** the field, the validation, the line check and the row.
+- [x] **Step 4: Run** the four files, the whole-`scripts/` scan guards, and every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, through the flock. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3258): Bog Strider's Water Sprint` (Refs #3258, #2809, stay open).
 
 ### Gate
 

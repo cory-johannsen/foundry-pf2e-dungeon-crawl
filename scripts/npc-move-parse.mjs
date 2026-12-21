@@ -66,6 +66,8 @@ export const REVIEWED_RIDER_HASHES = Object.freeze({
   "186c453d936572": Object.freeze({ id: "terrifying-charge", cost: 2 }),
   "1264c1411a12d6": Object.freeze({ id: "terrifying-charge", cost: 2 }),
   "07dfa77590be09": Object.freeze({ id: "terrifying-charge", cost: 2 }),
+  // #3258: the Bog Strider's Water Sprint (pf2e 8.7.2, 3 actions): three Strides in a straight line across smooth water, then one Strike.
+  "15ce36722e559f": Object.freeze({ id: "water-sprint", cost: 3 }),
 });
 
 const PRON = "(?:its|their|his|her)";
@@ -224,6 +226,28 @@ function parseMoveStrikesOpening(sentence, reviewed = null) {
     // (the plan then allows a repeat target: both named Strikes may hit the one creature in reach).
     distinct: !!semi || !!unnamed || !!(g.diffA || g.diffB),
   };
+}
+
+/**
+ * #3258 (Water Sprint, the reviewed text only): "The bog strider Strides up to three times in a straight line across smooth water.
+ * They can make a single Strike against a creature at the end of this movement." The ordinary move plan (three Strides, straight
+ * line, a required melee Strike at the end) plus `overWaterOnly: true`, which planNpcMove reads as "every square of the line is
+ * smooth water". Both sentences must match exactly, and the item must carry the pinned name.
+ */
+const WATER_SPRINT_MOVE = /^The [\w'’ -]+? Strides up to three times in a straight line across smooth water\.$/;
+const WATER_SPRINT_STRIKE = /^(?:They|It) can make a single Strike against a creature at the end of this movement\.$/;
+const WATER_SPRINT_NAME = "Water Sprint";
+function parseWaterSprint(item, sentences) {
+  if (item?.name !== WATER_SPRINT_NAME || sentences.length !== 2) return null;
+  if (!WATER_SPRINT_MOVE.test(sentences[0]) || !WATER_SPRINT_STRIKE.test(sentences[1])) return null;
+  const move = parseMoveSentence("It Strides three times in a straight line");
+  if (!move) return null;
+  const plan = {
+    kind: "move", strikeDamageBonus: null, ...move, strike: { limbs: [], timing: "end" }, suppressReactions: false, charge: null, pushOnHit: null,
+    pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
+    overWaterOnly: true,
+  };
+  return baseDescriptor(item, plan, null);
 }
 
 /** A flavor-only first sentence ("The avarek curls into a ball and rolls
@@ -883,6 +907,8 @@ function parseMovementAbilityUnsafe(item) {
   if (/\[\[(?!\/gmr \d+d\d+ #Recharge)/.test(html)) return null;
   const sentences = splitSentences(plainText(html));
   if (!sentences.length) return null;
+  // #3258: the reviewed Water Sprint text reads only through its own two sentences.
+  if (reviewed?.id === "water-sprint") return parseWaterSprint(item, sentences);
   // #1037: a path-damage ability opens with flavor before its movement verb.
   if (sentences.slice(1).some((s) => parsePathDamage(s))) sentences[0] = sentences[0].replace(PATH_DAMAGE_LEAD_IN, "$1 ");
 
@@ -1077,7 +1103,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   const strikesText = multiStrikes ? ` and ${multiStrikes.ranged ? `make one ${multiStrikes.limb} Strike` : `Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.strikes ? multiStrikes.strikes.join(", then ") : multiStrikes.limb ?? "melee"}`}` : "";
   const parts = [`${verb}${times}${strikesText}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
   if (feet != null) parts.push(`${feet} ft in all`);
-  if (plan.straightLine) parts.push("straight line");
+  if (plan.straightLine) parts.push(plan.overWaterOnly ? "straight line over smooth water only" : "straight line"); // #3258
   let direction;
   if (posture === "retreat") direction = `away from ${who}`;
   else if (posture === "hitAndRun") direction = `to ${who}, Strike, then away`;

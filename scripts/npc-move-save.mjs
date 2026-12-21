@@ -46,12 +46,13 @@ function degreeProblems(d, where) {
 function moveProblems(m) {
   const p = [];
   if (!isObj(m)) return ["move must be an object"];
-  noExtra(m, ["modes", "speedFactor", "repeat", "straightLine", "suppressReactions", "passThroughMaxSize"], "move", p);
+  noExtra(m, ["modes", "speedFactor", "repeat", "straightLine", "suppressReactions", "passThroughMaxSize", "overWaterOnly"], "move", p);
   if (!Array.isArray(m.modes) || !m.modes.length || !m.modes.every((x) => MODES.includes(x))) p.push(`move.modes must be a non-empty subset of ${MODES.join("/")}`);
   if (!(typeof m.speedFactor === "number" && m.speedFactor > 0)) p.push("move.speedFactor must be a positive number");
   if (!posInt(m.repeat)) p.push("move.repeat must be a positive integer");
   if (typeof m.straightLine !== "boolean") p.push("move.straightLine must be a boolean");
   if (typeof m.suppressReactions !== "boolean") p.push("move.suppressReactions must be a boolean");
+  if (m.overWaterOnly !== undefined && typeof m.overWaterOnly !== "boolean") p.push("move.overWaterOnly must be a boolean (default false)"); // #3258
   if (m.passThroughMaxSize !== undefined && !SIZES.includes(m.passThroughMaxSize)) p.push(`move.passThroughMaxSize must be one of ${SIZES.join("/")}`);
   return p;
 }
@@ -204,6 +205,7 @@ export function moveSaveDescriptor(combatant, item) {
       elevationNote: null, strike: entry.endStrike ? { limbs: [entry.endStrike.limb], timing: "end", optional: true } : null, jump: false, suppressReactions: m.suppressReactions, // #2809: the optional end Strike
       charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null,
       strikeDamageBonus: null, passThroughEnemies: false, passThroughMaxSize: m.passThroughMaxSize ?? null, moveSave: { entry },
+      ...(m.overWaterOnly === true ? { overWaterOnly: true } : {}), // #3258: absent, never false
     },
   };
 }
