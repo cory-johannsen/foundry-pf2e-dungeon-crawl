@@ -2145,6 +2145,7 @@ graph LR
     scripts_wasting_curse_mjs["wasting-curse.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
+    scripts_willing_signal_mjs["willing-signal.mjs"]
     scripts_word_of_advice_mjs["word-of-advice.mjs"]
     scripts_zone_effect_region_behavior_mjs["zone-effect-region-behavior.mjs"]
   end
@@ -3764,6 +3765,7 @@ graph LR
   scripts_module_mjs --> scripts_curse_passives_mjs
   scripts_module_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_module_mjs --> scripts_attach_rider_mjs
+  scripts_module_mjs --> scripts_willing_signal_mjs
   scripts_module_mjs --> scripts_hp_tier_effect_mjs
   scripts_module_mjs --> scripts_while_grabbed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
@@ -3951,6 +3953,7 @@ graph LR
   scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_drain_variants_apply_mjs --> scripts_hear_and_understand_mjs
   scripts_npc_drain_variants_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_drain_variants_mjs --> scripts_willing_signal_mjs
   scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_dying_abilities_mjs --> scripts_pack_links_mjs
   scripts_npc_ended_by_execute_mjs --> scripts_npc_ended_by_mjs
@@ -3987,6 +3990,7 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_wasting_curse_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_last_strike_followups_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_grab_save_mjs --> scripts_willing_signal_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_gnaw_mjs
@@ -4001,6 +4005,7 @@ graph LR
   scripts_npc_held_heal_apply_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_held_heal_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_held_heal_mjs --> scripts_combat_primitives_mjs
+  scripts_npc_helpless_target_mjs --> scripts_willing_signal_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
