@@ -2601,6 +2601,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_helpless_target_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
   scripts_combat_leaves_4_mjs --> scripts_guardian_defenses_mjs
@@ -2739,6 +2740,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_leaves_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_mjs --> scripts_guardian_defenses_mjs
@@ -4280,6 +4282,7 @@ graph LR
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
+  scripts_save_outcome_effects_mjs --> scripts_troop_segments_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_save_outcome_effects_mjs --> scripts_breath_math_mjs
   scripts_save_outcome_effects_mjs --> scripts_curse_mjs
@@ -4446,6 +4449,7 @@ graph LR
   scripts_troop_defence_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_troop_defence_hooks_mjs --> scripts_npc_timed_self_state_mjs
   scripts_troop_defence_hooks_mjs --> scripts_token_destination_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_troop_segments_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
