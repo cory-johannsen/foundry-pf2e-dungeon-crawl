@@ -196,6 +196,17 @@ describe("the Mandragora Swarm end to end", () => {
     await logResult(w, candidate, result);
     expect(getCreatureLog(w.combat, "swarm").current.at(-1)).toMatchObject({ name: "Swarming Bites", targetIds: ["lucky"], damagedIds: [] });
   });
+  it("#3249: a player character the bite drops to 0 HP (dying) is still exposed and Blood Drained, and the temp HP is the plain larger-of write", async () => {
+    const w = world({ creatures: [{ id: "pc", gx: 0, gy: 0, hp: 30, traits: ["demon"], reflex: "failure", fort: "failure" }] });
+    const { result } = await bite(w);
+    expect(result.damagedIds).toEqual(["pc"]);
+    expect(w.who("pc").isDefeated).toBe(false);
+    expect(w.who("pc").actor.getCondition("dying")).toBeTruthy();
+    expect(POISON_MARKERS(w, "pc")).toEqual(["mandragora-swarm-venom"]);
+    expect(effectFlags(w, "pc", "untilHealed")).toHaveLength(1);
+    expect(w.actor.system.attributes.hp.temp).toBe(31);
+    expect(result.gmNote ?? "").not.toMatch(/by hand/);
+  });
   it("an immune creature (poison) takes the damage but is not exposed", async () => {
     const w = world({ creatures: [{ id: "golem", gx: 0, gy: 0, immune: [{ type: "poison" }] }] });
     const { result } = await bite(w);

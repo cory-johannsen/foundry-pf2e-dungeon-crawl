@@ -15,6 +15,11 @@ import { swarmItem } from "./helpers/swarm-pack.mjs";
 // #3248: the damage call passes the roll option `area-damage` (pf2e tests a weakness of type `area-damage` against that literal option;
 // from pf2e source, not live: applyDamage's `rollOptions` is spread into a Set, so an Array works). The fake below applies a live-shaped
 // weakness ({ type, value } objects in system.attributes.weaknesses) only when that option is passed, as pf2e's applyIWR does.
+// #3249, from pf2e source and module code, not live (the ops-verifier checks live): applyDefeatIfReducedToZero (dungeon-combat.mjs) toggles
+// `isDefeated` for an NPC at 0 HP (so an NPC at 0 HP is defeated, and gets pf2e's `dead` status through toggleDefeated), but for a character
+// it only raises `dying` and leaves `isDefeated` false ("a downed PC deliberately never gets isDefeated", combat-leaves.mjs); a character
+// is dead when `actor.statuses` (a live Set of slugs) has `dead` (pf2e's base `isDead`), or it holds the `dead` condition. A character whose
+// combatant is flagged defeated while still dying is NOT dead (combat-primitives isDyingDefeatedCharacter), so only the `dead` status counts.
 // The REAL pipeline (computeNpcSelfEntries / executeNpcSelfCandidate, the real afflictions and Blood Drain) is tests/swarming-bites-wiring.test.mjs.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const TABLE = validateSwarmingBitesTable(load("data/npc-swarming-bites.json")).entries;
@@ -36,7 +41,7 @@ const ROLLS = [];
 
 class Coll { constructor(l) { this.contents = l; } [Symbol.iterator]() { return this.contents[Symbol.iterator](); } find(f) { return this.contents.find(f); } filter(f) { return this.contents.filter(f); } }
 
-function actorOf(id, { hp = 100, immune = [], type = "character", traits = [], shape = "live" } = {}) {
+function actorOf(id, { hp = 100, immune = [], type = "character", traits = [], shape = "live", conds = [], statuses = [], weaknesses = [] } = {}) {
   const pool = { value: hp, max: 100, temp: 0 };
   return {
     id: `actor-${id}`, name: id, type, items: new Coll([]), itemTypes: { effect: [] },
@@ -45,7 +50,9 @@ function actorOf(id, { hp = 100, immune = [], type = "character", traits = [], s
     system: { attributes: { hp: pool, immunities: immune }, traits: { value: traits } },
     attributes: { hp: pool, immunities: immune },
     ...(shape === "live" ? { traits: new Set(traits) } : {}),
-    getCondition: () => null,
+    getCondition: (slug) => (conds.includes(slug) ? { slug } : null),
+    conditions: { [Symbol.iterator]: () => conds.map((slug) => ({ slug }))[Symbol.iterator]() },
+    statuses: new Set(statuses),
   };
 }
 
@@ -76,7 +83,7 @@ function makeDeps(w, { saveAs = {}, exposures = null, bloodDrain = null } = {}) 
       const opts = new Set(options?.rollOptions ?? []);
       const weak = (victim.actor.system.attributes.weaknesses ?? []).filter((w) => opts.has(w.type)).reduce((n, w) => n + w.value, 0);
       hp.value = Math.max(0, hp.value - Math.floor(roll.total * mult) - weak);
-      if (hp.value === 0) victim.isDefeated = true;
+      if (hp.value === 0 && victim.actor.type !== "character") victim.isDefeated = true; // as applyDefeatIfReducedToZero: an NPC is defeated, a character goes dying
     }),
     afflictions: async () => ({
       table: AFFLICTIONS, hashOf: descriptionHash, worldTime: () => 1000, round: () => 2,
@@ -228,11 +235,63 @@ describe("executeSwarmingBites", () => {
     expect(result.results.find((r) => r.targetId === "f").exposure).toMatch(/flea fever/i);
     expect(calls.applied).toEqual([{ id: "s", outcome: "success" }, { id: "f", outcome: "failure" }]);
   });
-  it("an immune creature is reported unaffected; a creature that dies is not exposed", async () => {
-    const w = world({ creatures: [{ id: "imm", gx: 0, gy: 0, immune: [{ type: "poison" }] }, { id: "weak", gx: 1, gy: 0, hp: 10 }] });
+  it("an immune creature is reported unaffected; an NPC reduced to 0 HP (defeated) is not exposed", async () => {
+    const w = world({ creatures: [{ id: "imm", gx: 0, gy: 0, immune: [{ type: "poison" }] }, { id: "weak", gx: 1, gy: 0, hp: 10, type: "npc" }] });
     const { result } = await run(w, { saveAs: { imm: "failure", weak: "failure" } });
     expect(result.results.find((r) => r.targetId === "imm").exposure).toMatch(/unaffected/i);
     expect(result.results.find((r) => r.targetId === "weak").exposure).toBeUndefined();
+  });
+  describe("#3249: a victim at 0 HP", () => {
+    const dyingPc = { id: "pc", gx: 0, gy: 0, hp: 10, conds: ["dying", "unconscious"] };
+    it("a dying player character that fails the save is exposed and Blood Drained, with no by-hand note", async () => {
+      const w = world({ creatures: [dyingPc] });
+      const { result, calls } = await run(w, { saveAs: { pc: "failure" } });
+      expect(w.who("pc").isDefeated).toBe(false);
+      expect(w.who("pc").actor.system.attributes.hp.value).toBe(0);
+      expect(result.results[0].exposure).toMatch(/Mandragora Swarm Venom/);
+      expect(calls.drains).toEqual(["pc"]);
+      expect(result.gmNote).toBeUndefined();
+    });
+    it("the same when the PC's combatant is flagged defeated but is only dying (no dead status): still alive", async () => {
+      const w = world({ creatures: [dyingPc] });
+      const { deps, calls } = makeDeps(w);
+      w.who("pc").isDefeated = false;
+      const base = deps.applyBasicSaveDamage.getMockImplementation();
+      deps.applyBasicSaveDamage = vi.fn(async (...args) => { await base(...args); w.who("pc").isDefeated = true; });
+      const result = await executeSwarmingBites(w.combat, w.swarm, candidate(w), w.item, deps);
+      expect(result.results[0].exposure).toMatch(/Mandragora Swarm Venom/);
+      expect(calls.drains).toEqual(["pc"]);
+      expect(result.gmNote).toBeUndefined();
+    });
+    it("a defeated NPC keeps the GM note and neither the exposure nor Blood Drain runs", async () => {
+      const w = world({ creatures: [{ id: "npc", gx: 0, gy: 0, hp: 10, type: "npc" }] });
+      const { result, calls } = await run(w, { saveAs: { npc: "failure" } });
+      expect(w.who("npc").isDefeated).toBe(true);
+      expect(result.results[0].exposure).toBeUndefined();
+      expect(calls.drains).toEqual([]);
+      expect(result.gmNote).toMatch(/npc was reduced to 0 HP; if it is still alive, expose it to .* by hand/);
+      expect(result.gmNote).toMatch(/Blood Drain triggers for it; resolve it by hand/);
+    });
+    it.each([
+      ["statuses Set (live)", { statuses: ["dead"] }],
+      ["the dead condition in actor.conditions only", { conds: ["dead"], noGetCondition: true }],
+      ["the dead condition via getCondition only", { conds: ["dead"], noIterable: true }],
+    ])("a dead player character (%s) is treated like a defeated NPC: noted, neither runs", async (_l, { noGetCondition, noIterable, ...extra }) => {
+      const w = world({ creatures: [{ id: "pc", gx: 0, gy: 0, hp: 10, ...extra }] });
+      if (noGetCondition) w.who("pc").actor.getCondition = () => null;
+      if (noIterable) w.who("pc").actor.conditions = [];
+      const { result, calls } = await run(w, { saveAs: { pc: "failure" } });
+      expect(result.results[0].exposure).toBeUndefined();
+      expect(calls.drains).toEqual([]);
+      expect(result.gmNote).toMatch(/pc was reduced to 0 HP/);
+    });
+    it("living victims are unchanged: a PC with HP left is exposed and drained", async () => {
+      const w = world({ creatures: [{ id: "pc", gx: 0, gy: 0 }] });
+      const { result, calls } = await run(w, { saveAs: { pc: "failure" } });
+      expect(result.results[0].exposure).toMatch(/Mandragora Swarm Venom/);
+      expect(calls.drains).toEqual(["pc"]);
+      expect(result.gmNote).toBeUndefined();
+    });
   });
   it("a failing step for one enemy never stops the others (a throwing save, a null save)", async () => {
     const w = world({ creatures: [{ id: "boom", gx: 0, gy: 0 }, { id: "none", gx: 1, gy: 0 }, { id: "ok", gx: 0, gy: 1 }] });

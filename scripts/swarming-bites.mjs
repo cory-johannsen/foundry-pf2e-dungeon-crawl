@@ -224,6 +224,23 @@ export async function runFollowUp(combatant, followUp, victim, apply) {
 }
 
 /**
+ * #3249: whether a victim at 0 HP is dead (so nothing more can be done to it) rather than alive and dying. An NPC at 0 HP is defeated
+ * (applyDefeatIfReducedToZero toggles `isDefeated` for it). A player character goes dying instead: its combatant is normally not flagged
+ * defeated, and one that is flagged but still dying is alive, so a character is dead only with pf2e's `dead` status (a live Set of slugs
+ * on `actor.statuses`) or the `dead` condition. A dying character is exposed and Blood Drained like any living creature.
+ */
+export function isDeadVictim(victim) {
+  const actor = victim?.actor;
+  if (actor?.type !== "character") return victim?.isDefeated === true;
+  try {
+    if (actor.statuses?.has?.("dead")) return true;
+    return Array.from(actor.conditions ?? []).some((c) => c?.slug === "dead") || !!actor.getCondition?.("dead");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Executes a chosen Swarming Bites. Re-resolves the row and the enemies in the swarm's space from the live board; `{ performed: false }` (nothing
  * spent) when the row drifted or no enemy is in the space. Otherwise the item card is posted, the damage rolled once, and each enemy saves and takes
  * that degree's share independently (one failure never stops the others); a creature that failed (per the row) is exposed; then the follow-up runs once
@@ -286,7 +303,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
       if (damaged) damagedIds.push(victim.id);
       const row = { targetId: victim.id, outcome, text: `${who} ${outcome.replace(/([A-Z])/g, " $1").toLowerCase()}s the save${damaged ? `, takes ${lost} damage` : ", takes no damage"}`, tone: damaged ? "success" : "failure" };
       if (entry.exposure.on.includes(outcome)) {
-        if (victim.isDefeated) notes.push(`${who} was reduced to 0 HP; if it is still alive, expose it to ${entry.exposure.affliction} by hand.`);
+        if (isDeadVictim(victim)) notes.push(`${who} was reduced to 0 HP; if it is still alive, expose it to ${entry.exposure.affliction} by hand.`);
         else {
           try {
             afflictionDeps ??= await deps.afflictions(combat);
@@ -313,7 +330,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
     for (const id of damagedIds) {
       const victim = victims.find((v) => v.id === id);
       if (!victim) continue;
-      if (victim.isDefeated) {
+      if (isDeadVictim(victim)) {
         notes.push(`${nameOf(victim)} was reduced to 0 HP by ${item.name}: ${entry.followUp.name} triggers for it; resolve it by hand if it is still alive.`);
         continue;
       }
