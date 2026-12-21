@@ -2655,7 +2655,7 @@ export async function riderCandidate(combat, combatant, item) {
  * spent, or the caster has no active token on the viewed canvas -- the system ignores a TokenMark then). Foe
  * facts are read live: sight from the wall-aware line, hearing from the CASTER (the texts say "see or hear the
  * prey": a deafened or unreadable caster hears nothing), distance footprint-aware, the foe's token uuid must
- * resolve. The foe this ability already marks is not offered again. Re-resolved live by the executor.
+ * resolve; a Blinded caster sees no foe (#3374). The foe this ability already marks is not offered again. Re-resolved live by the executor.
  */
 export async function markedTargetCandidates(combat, combatant, item) {
   const entry = markedEntryFor(item, await loadMarkedTable());
@@ -2668,6 +2668,7 @@ export async function markedTargetCandidates(combat, combatant, item) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const casterHears = actor.conditions != null && !actorHasCondition(actor, "deafened");
+  const casterSees = actor.conditions != null && !actorHasCondition(actor, "blinded"); // #3374: "see" is the caster's own sight, fail-closed like hearing
   const pool = detectableOpponents(combat, combatant).filter((c) => c.actor && c.token?.uuid);
   const current = markEffectsToRemove(actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id)
     .map((e) => e.flags?.[MODULE_ID]?.markTargetTokenUuid);
@@ -2679,7 +2680,7 @@ export async function markedTargetCandidates(combat, combatant, item) {
     byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
     return {
       id: c.id, defeated: c.isDefeated === true,
-      hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),
+      hasLineOfSight: casterSees && hasLineOfSight(combat, combatant.token, c.token),
       canHear: casterHears,
       distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
       willMod: c.actor.saves?.will?.mod, living: !traits.includes("undead") && !traits.includes("construct"),

@@ -176,6 +176,28 @@ describe('Mark for Death through the engine (#3233)', () => {
       expect(entries.map((e) => [e.cost, e.targetId])).toEqual([[2, 'seen']]);
     });
   }
+  // #3374: "see" is the caster's own sight. A Blinded caster observes nothing, so it is not offered the mark, even for a
+  // foe in the open. Conditions: the array shape the other tests use, and the live shape (a Foundry Collection whose
+  // iterator yields the condition documents, each with a slug).
+  const liveConditions = (...slugs) => new (class extends Map { [Symbol.iterator]() { return this.values(); } })(slugs.map((slug, i) => [`c${i}`, { id: `c${i}`, slug }]));
+  for (const [shape, mk] of [['array', (...s) => s.map((slug) => ({ slug }))], ['live Collection', liveConditions]]) {
+    for (const [who, f] of [['Paskis', paskis], ['Siora', siora], ['Gray Gardener', gray]]) {
+      it(`${who}, ${shape}: a Blinded caster is not offered Mark for Death for a foe in the open; a sighted one is`, async () => {
+        const item = realItem(f, { live: true });
+        const blind = world(item, { foes: [{ id: 'f', square: 2 }], casterConditions: mk('blinded') });
+        expect(await markedTargetCandidates(blind.combat, blind.npc, item)).toEqual([]);
+        expect((await computeNpcSelfEntries(blind.combat, blind.npc, 3)).filter((e) => e.family === 'markedTarget')).toEqual([]);
+        const sighted = world(item, { foes: [{ id: 'f', square: 2 }], casterConditions: mk('frightened') });
+        expect((await markedTargetCandidates(sighted.combat, sighted.npc, item)).map((c) => c.target.id)).toEqual(['f']);
+      });
+    }
+  }
+  it('Paskis: an unreadable condition list fails closed (no sight is assumed)', async () => {
+    const item = realItem(paskis, { live: true });
+    const w = world(item, { foes: [{ id: 'f', square: 2 }] });
+    w.actor.conditions = undefined;
+    expect(await markedTargetCandidates(w.combat, w.npc, item)).toEqual([]);
+  });
   it('a second use replaces the first mark (new created, old deleted) and flags the caster and ability', async () => {
     const item = realItem(paskis, { live: true });
     const w = world(item, { foes: [{ id: 'a', square: 2 }, { id: 'b', square: 3 }] });
