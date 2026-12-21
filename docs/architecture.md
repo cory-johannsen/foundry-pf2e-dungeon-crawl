@@ -3698,6 +3698,8 @@ graph LR
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_mandible_frenzy_mjs --> scripts_combat_primitives_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_cost_scaled_area_save_mjs
+  scripts_mandible_frenzy_mjs --> scripts_combat_leaves_2_mjs
+  scripts_mandible_frenzy_mjs --> scripts_troop_segments_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_skill_reactions_mjs
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
