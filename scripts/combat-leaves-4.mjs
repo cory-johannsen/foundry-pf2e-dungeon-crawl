@@ -60,6 +60,7 @@ import { restoreCursesOf } from "./curse.mjs";
 import { escapeWebCandidates } from "./flash-web.mjs";
 import { endedByInteractCandidates } from "./npc-ended-by-execute.mjs"; // #2382
 import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
+import { usedRecently } from "./npc-check-marks.mjs"; // #3268
 import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { entriesEndedByAttack } from "./sustained-effects.mjs";
 import { handleOngoingAttack } from "./ongoing-schedule.mjs"; // #2381
@@ -2724,6 +2725,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const traits = [...(item.system?.traits?.value ?? []), ...(entry.extraTraits ?? [])];
   const now = globalThis.game?.time?.worldTime ?? 0;
   const silenced = actorIsSilenced(actor);
+  const casterSees = actor.conditions != null && !actorHasCondition(actor, "blinded"); // #3268
   const byId = new Map();
   const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
     const hp = c.actor.system?.attributes?.hp;
@@ -2742,9 +2744,11 @@ export async function checkAbilityCandidates(combat, combatant, item) {
       canHear: hearsAndUnderstands({ ...hearing, understand: false }),
       understands: hearsAndUnderstands({ ...hearing, understand: true }),
       dc: Number.isFinite(dc) ? dc : null,
+      living: isLivingActor(c.actor), // #3268: "one living creature"
+      casterSees, // #3268: a Blinded (or unreadable) caster sees no creature
       immune: demoralize
         ? now < getDemoralizeImmunityUntil(combat, combatant.id, c.id)
-        : entry.check !== null && now < getNpcAbilityImmunityUntil(combat, item.id, c.id),
+        : (entry.check !== null && now < getNpcAbilityImmunityUntil(combat, item.id, c.id)) || (entry.oncePerCreaturePerDay === true && usedRecently(actor, c, entry.key, now)), // #3268
       immuneToTraits: demoralize ? immuneToDemoralize(c.actor) : immuneToTraits(traits, c.actor.attributes?.immunities),
     };
   });

@@ -34,8 +34,8 @@
    "Fleshwarper",
    "Palace Fleshwarper"
   ],
-  "status": "left out",
-  "missing": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
+  "status": "accepted",
+  "key": "check-vs-dc|conduct-the-experiment"
  },
  {
   "name": "Fickle Prophecy",
@@ -106,8 +106,8 @@
   "actors": [
    "Surgeon"
   ],
-  "status": "left out",
-  "missing": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
+  "status": "accepted",
+  "key": "check-vs-dc|medical-malpractice"
  },
  {
   "name": "Pyre's Mercy",

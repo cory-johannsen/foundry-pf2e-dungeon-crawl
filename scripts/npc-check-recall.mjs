@@ -14,7 +14,7 @@
  */
 import { bestSkillMod } from "./npc-check-self.mjs";
 import { marksOf, outcomesFor, toDegree, allOutcomes } from "./npc-check-abilities.mjs";
-import { markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs";
+import { applyMarkOutcomes } from "./npc-check-marks.mjs"; // #3268: the shared mark creation
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
@@ -55,22 +55,7 @@ export async function applyNpcRecallCheck({ combat, combatant, item, entry, targ
   if (allOutcomes({ outcomes: { [outcome]: outcomes } }).some((o) => o.kind !== "mark")) {
     parts.push(await host.applyDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null }));
   }
-  const earlier = [...(actor.itemTypes?.effect ?? [])];
-  for (const mark of marksOf(outcomes)) {
-    const made = await host.createMark(combatant, item, combatant, target, {
-      effectUuid: mark.uuid, markSlug: mark.markSlug, flags: { [MARKED_BY_FLAG]: mark.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
-    });
-    parts.push(made ? "marked" : "mark FAILED -- apply by hand");
-    if (made && mark.replaces) {
-      const old = markEffectsToRemove(earlier, mark.abilitySlug, combatant.id).map((e) => e.id).filter(Boolean);
-      try {
-        if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #3266: ending ${item.name}'s earlier mark failed:`, err?.message ?? err);
-        parts.push("the earlier mark was not removed -- remove it by hand");
-      }
-    }
-  }
+  parts.push(...(await applyMarkOutcomes({ combatant, item, target, outcomes }, host)));
   const text = parts.filter((t) => t && t !== "no effect").join(", ") || "no effect";
   return { performed: true, text: `${item.name} (${skill} vs ${name}'s Recall Knowledge DC): ${DEGREE_WORDS[outcome] ?? outcome}, ${text}`, tone: HIT.has(outcome) ? "success" : "failure" };
 }

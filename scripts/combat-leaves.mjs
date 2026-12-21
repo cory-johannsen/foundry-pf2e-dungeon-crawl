@@ -73,6 +73,7 @@ import { withDialogsSuppressed } from "./trap-combat.mjs";
 import { eligibilityModifiers } from "./maneuver-feat-modifiers.mjs";
 import { renderAgentTurnCardHtml } from "./agent-action-display.mjs";
 import { bindTokenMarkEffect } from "./targeted-feat-actions.mjs";
+import { selectChoice } from "./feat-effect-choices.mjs"; // #3268
 import { persistentConditions, sustainingSteelPlan } from "./sustaining-steel.mjs";
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
 import { doubleSpellstrikePairs, spellstrikeSpellRank } from "./spellstrike.mjs";
@@ -3924,12 +3925,17 @@ export async function handlePersistentFireEnded(item) {
  * #1761's check-first marks. The created effect, or null when refused (an unresolvable or unbindable effect, a
  * mark the system dropped); never throws.
  */
-export async function createNpcMarkEffect(combatant, item, recipient, target, { effectUuid, markSlug, flags = {}, ticket = "#1761" }) {
+export async function createNpcMarkEffect(combatant, item, recipient, target, { effectUuid, markSlug, flags = {}, selection = null, ticket = "#1761" }) {
   const actor = combatant.actor;
   try {
     const effect = await fromUuid(effectUuid);
     if (typeof effect?.toObject !== "function") return null;
-    const bound = bindTokenMarkEffect(effect.toObject(), markSlug, target.token?.uuid);
+    let bound = bindTokenMarkEffect(effect.toObject(), markSlug, target.token?.uuid);
+    if (bound && selection) {
+      // #3268: the effect's ChoiceSet pick (Medical Malpractice's 1d6 or 2d6), baked in the way the system's own choice dialog would.
+      const index = (bound.system?.rules ?? []).findIndex((r) => r?.key === "ChoiceSet" && r.flag === selection.flag);
+      bound = index >= 0 ? selectChoice(bound, index, selection.value) : null;
+    }
     if (!bound) {
       console.error(`${MODULE_ID} | ${ticket}: ${item.name}'s effect has no bindable ${markSlug} mark -- not applied to ${recipient.name}.`);
       return null;

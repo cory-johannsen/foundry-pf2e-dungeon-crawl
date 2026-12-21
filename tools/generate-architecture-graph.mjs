@@ -310,6 +310,7 @@ const GROUPS = [
         "scripts/npc-check-self.mjs", // #3215
         "scripts/npc-check-recall.mjs", // #3266
         "scripts/npc-step.mjs", // #3267
+        "scripts/npc-check-marks.mjs", // #3268
         "scripts/npc-fungal-possession.mjs",
         "scripts/npc-ally-single-table.mjs",
         "scripts/bond.mjs",
