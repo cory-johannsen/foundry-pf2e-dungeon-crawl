@@ -334,3 +334,154 @@ describe("every movement driver reaches the hook as one segment token's updateTo
     expect(w.byId("seg3").update).toHaveBeenCalledTimes(1);
   });
 });
+
+// #3512 live failure: an AI move reaches updateToken as `{ x, y, _id }` + `{ teleport: true, diff: false }`, NO movement history, NO origin, and the
+// document ALREADY at the destination. The only trace of the origin is the preUpdateToken stash. Dispatch in the real order: pre, apply, post.
+describe("an AI / teleport move: the origin comes from the preUpdateToken stash (#3512 live)", () => {
+  const AI_OPTS = () => ({ teleport: true, diff: false });
+  function hooked(w) {
+    const handlers = {};
+    registerTroopMovementHooks({ on: (name, fn) => { (handlers[name] ??= []).push(fn); } }, w.deps);
+    return handlers;
+  }
+  /** Applies one live-shaped write to `doc`: pre hooks (doc old), the doc lands, post hooks (doc new). */
+  async function liveWrite(h, doc, changes, options) {
+    for (const fn of h.preUpdateToken ?? []) await fn(doc, changes, options, "gm");
+    Object.assign(doc, { x: changes.x ?? doc.x, y: changes.y ?? doc.y });
+    for (const fn of h.updateToken ?? []) await fn(doc, changes, options, "gm");
+  }
+  const displaced = (w) => ["seg1", "seg2", "seg3", "seg4"].map((id) => ({ id, ...cellOf(w.byId(id)) }));
+  const SQ = { seg1: [5, 5], seg2: [7, 5], seg3: [5, 7], seg4: [7, 7] };
+  const equallyDisplaced = (w, dx, dy) => Object.entries(SQ).every(([id, [gx, gy]]) => { const c = cellOf(w.byId(id)); return c.gx === gx + dx && c.gy === gy + dy; });
+
+  it("registers a preUpdateToken handler beside updateToken", () => {
+    const h = hooked(world());
+    expect(h.preUpdateToken).toHaveLength(1);
+    expect(h.updateToken).toHaveLength(1);
+  });
+
+  it("a stride-style teleport update (5,5 -> 10,3): all four segments end contiguous and equally displaced; the stash is cleared", async () => {
+    const w = world();
+    const h = hooked(w);
+    await liveWrite(h, w.byId("seg1"), { x: 10 * G, y: 3 * G, _id: "seg1" }, AI_OPTS());
+    expect(equallyDisplaced(w, 5, -2)).toBe(true);
+    expect(isContiguous(displaced(w))).toBe(true);
+    expect(w.byId("seg1").update).not.toHaveBeenCalled();
+    // the stash was consumed: the same destination again (doc already there, no stash) has no origin and moves nobody
+    const before = w.docs.map((d) => d.update.mock.calls.length);
+    await h.updateToken[0](w.byId("seg1"), { x: 10 * G, y: 3 * G, _id: "seg1" }, AI_OPTS(), "gm");
+    expect(w.docs.map((d) => d.update.mock.calls.length)).toEqual(before);
+  });
+
+  it("walkTokenThroughSteps (token.move displace, 3 hops): each hop's pre/post pair drags the others; end state contiguous and equally displaced", async () => {
+    const w = world();
+    const h = hooked(w);
+    const mover = w.byId("seg1");
+    mover.move = vi.fn(async ({ x, y }) => liveWrite(h, mover, { x, y, _id: mover.id }, AI_OPTS()));
+    await walkTokenThroughSteps(mover, [{ gx: 6, gy: 5 }, { gx: 7, gy: 5 }, { gx: 7, gy: 4 }], G, undefined, 0);
+    expect(mover.move).toHaveBeenCalledTimes(3);
+    expect(equallyDisplaced(w, 2, -1)).toBe(true);
+    expect(isContiguous(displaced(w))).toBe(true);
+  });
+
+  it("a teleport move with no stash and no origin skips cleanly: nothing moves, nothing throws, one log", async () => {
+    const w = world();
+    const mover = w.byId("seg1");
+    Object.assign(mover, { x: 10 * G, y: 3 * G }); // already landed, nobody saw the old square
+    const r = await followTroop(mover, { x: 10 * G, y: 3 * G, _id: "seg1" }, AI_OPTS(), w.deps);
+    expect(r).toMatchObject({ moved: 0, reason: "noMove" });
+    expect(w.docs.some((d) => d.update.mock.calls.length)).toBe(false);
+    expect(w.deps.log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("followers (fromTroopFollow) neither stash nor re-follow", async () => {
+    const w = world();
+    const h = hooked(w);
+    for (const d of w.docs) d.update.mockImplementation(async function (data, opts) { await liveWrite(h, this, data, opts); });
+    await liveWrite(h, w.byId("seg1"), { x: 8 * G, y: 5 * G, _id: "seg1" }, AI_OPTS());
+    for (const id of ["seg2", "seg3", "seg4"]) expect(w.byId(id).update).toHaveBeenCalledTimes(1);
+    expect(equallyDisplaced(w, 3, 0)).toBe(true);
+    // a follower write alone leaves no stash: replaying its landed position as a plain teleport (no fromTroopFollow) finds no origin
+    const seg2 = w.byId("seg2");
+    h.preUpdateToken[0](seg2, { x: 11 * G }, { teleport: true, fromTroopFollow: true }, "gm"); // doc still at 10
+    Object.assign(seg2, { x: 11 * G });
+    const r = await followTroop(seg2, { x: 11 * G }, { teleport: true }, w.deps);
+    expect(r.moved).toBe(0);
+    expect(w.byId("seg1").x).toBe(8 * G);
+  });
+
+  it("the stash is consumed by the follow: a later teleport with no pre-update (no origin) does not reuse it", async () => {
+    const w = world();
+    const h = hooked(w);
+    await liveWrite(h, w.byId("seg1"), { x: 10 * G, y: 3 * G, _id: "seg1" }, AI_OPTS());
+    const before = w.docs.map((d) => d.update.mock.calls.length);
+    Object.assign(w.byId("seg1"), { x: 12 * G, y: 3 * G }); // landed, no preUpdateToken seen
+    await h.updateToken[0](w.byId("seg1"), { x: 12 * G, y: 3 * G, _id: "seg1" }, AI_OPTS(), "gm");
+    expect(w.docs.map((d) => d.update.mock.calls.length)).toEqual(before);
+  });
+
+  it("the stash is keyed by scene as well as token id: another scene's token with the same id never inherits it", async () => {
+    const w = world();
+    const h = hooked(w);
+    const mover = w.byId("seg1");
+    await h.preUpdateToken[0](mover, { x: 10 * G }, AI_OPTS(), "gm");
+    const twin = { ...mover, parent: { id: "other-scene", grid: { size: G } }, x: 10 * G };
+    await h.updateToken[0](twin, { x: 10 * G }, AI_OPTS(), "gm");
+    expect(w.docs.some((d) => d.update.mock.calls.length)).toBe(false);
+  });
+
+  it("the stash is ignored when stale (older than the TTL) and replaced by the next stash for the same token", async () => {
+    const w = world();
+    const h = hooked(w);
+    let t = 1000;
+    w.deps.now = () => t;
+    const mover = w.byId("seg1");
+    await h.preUpdateToken[0](mover, { x: 9 * G }, AI_OPTS(), "gm"); // stashes 5,5 at t=1000
+    t += 60000;
+    Object.assign(mover, { x: 9 * G });
+    expect((await followTroop(mover, { x: 9 * G, _id: "seg1" }, AI_OPTS(), w.deps)).moved).toBe(0);
+    // replaced: two pre's in a row, the later one wins (the mover was hand-placed at 5,2 in between)
+    Object.assign(mover, { x: 5 * G, y: 5 * G });
+    await h.preUpdateToken[0](mover, { y: 2 * G }, AI_OPTS(), "gm"); // stashes 5,5
+    Object.assign(mover, { x: 5 * G, y: 2 * G });
+    await h.preUpdateToken[0](mover, { y: 1 * G }, AI_OPTS(), "gm"); // stashes 5,2
+    Object.assign(mover, { y: 1 * G });
+    expect((await followTroop(mover, { y: 1 * G, _id: "seg1" }, AI_OPTS(), w.deps)).moved).toBe(3);
+    expect(w.byId("seg3").y).toBe(6 * G); // one square north (origin 5,2), not four (origin 5,5)
+  });
+
+  it("the stash is only taken on the GM client, for troop segments in a module combat that move x/y", async () => {
+    const w = world();
+    const h = hooked(w);
+    const mover = w.byId("seg1");
+    const go = async (deps, changes) => {
+      w.deps.isActiveGm = deps.isActiveGm ?? (() => true);
+      w.deps.getCombat = deps.getCombat ?? (() => w.combat);
+      await h.preUpdateToken[0](mover, changes, AI_OPTS(), "x");
+      w.deps.isActiveGm = () => true;
+      w.deps.getCombat = () => w.combat;
+      Object.assign(mover, { x: 10 * G, y: 5 * G });
+      const r = await followTroop(mover, { x: 10 * G, y: 5 * G }, AI_OPTS(), w.deps);
+      Object.assign(mover, { x: 5 * G, y: 5 * G });
+      return r.moved;
+    };
+    expect(await go({ isActiveGm: () => false }, { x: 10 * G })).toBe(0); // player client: no stash
+    expect(await go({ getCombat: () => null }, { x: 10 * G })).toBe(0); // no combat
+    expect(await go({}, { elevation: 5 })).toBe(0); // not an x/y move
+    expect(await go({}, { x: 10 * G })).toBe(3); // GM, module combat, x move
+  });
+
+  it("the stash handler never throws (junk token, throwing deps)", () => {
+    const w = world();
+    const h = hooked(w);
+    expect(() => h.preUpdateToken[0](null, null, null)).not.toThrow();
+    w.deps.getCombat = () => { throw new Error("boom"); };
+    expect(() => h.preUpdateToken[0](w.byId("seg1"), { x: 1 }, {})).not.toThrow();
+  });
+
+  it("a plain GM move (document still old, movement history, no stash on a player's client) still follows", async () => {
+    const w = world();
+    const r = await followTroop(w.byId("seg1"), payload(8 * G, 5 * G), {}, w.deps);
+    expect(r.moved).toBe(3);
+  });
+});
