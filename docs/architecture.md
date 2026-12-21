@@ -2416,6 +2416,7 @@ graph LR
   scripts_chaotic_spell_mjs --> scripts_spellshape_pending_mjs
   scripts_chaotic_spell_mjs --> scripts_roll_for_actor_mjs
   scripts_chaotic_spell_mjs --> scripts_troop_segments_mjs
+  scripts_chaotic_spell_mjs --> scripts_combat_scoped_effect_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
   scripts_character_reaction_feats_mjs --> scripts_feat_requirement_predicates_mjs
