@@ -731,7 +731,7 @@
       },
       "limitations": [
         "The Fortitude save is not a basic save: a failure or critical failure makes the victim Drained 1, and an already-drained victim's Drained rises by 1 to a maximum of Drained 4 (never above 4, never kills); a success changes nothing.",
-        "Offered against opponents only. The text's \"willing creature\" is not modeled: the module never drains an ally or a willing creature, so the GM resolves that by hand.",
+        "Offered against opponents only. The text's \"willing creature\" is the GM-set willing mark (the token HUD toggle or the module api setWilling, #3244, cleared when combat ends): an opponent so marked is offered like a Grabbed, Paralyzed, Restrained or Unconscious one. The module never drains an ally.",
         "The requirement is read as any Grabbed, Paralyzed, Restrained or Unconscious opponent within the worm's longest melee reach (its tails, 10 feet), held by anyone or no one.",
         "\"Becomes Quickened until the end of its next turn\" is read as one restricted extra action on the worm's NEXT turn (the combat round after the use, as Extract Bones and #2369 do), granted whatever the save's outcome, and once however many times the ability is used in a turn (Quickened does not stack). Owner-review reading.",
         "The extra action may be used to Stride, Climb, Swim or Strike; the module plans only Strike and Stride, so Climb and Swim are not offered."

@@ -1,15 +1,18 @@
 // #2944: the "helpless victim in reach" predicate behind the drain family (drainCandidates) and the
 // Requirements gate (npcSelfRequirementHolds' `helplessTargetInReach`). Pure: the condition reader, the
-// footprint-aware distance and the opponent list are injected, so this imports nothing from the combat core.
+// footprint-aware distance and the opponent list are injected, so this imports nothing from the combat core (only the
+// leaf `willing-signal.mjs`, #3244).
+import { isWilling } from "./willing-signal.mjs";
 
 /** The conditions that make a creature a legal victim: Grabbed, Paralyzed, Restrained or Unconscious. A
- *  "willing" creature (Extract Memory's text) has no live signal and is never an opponent, so is not covered. */
+ *  "willing" creature (the text's last alternative) is the GM-set flag read by `isWilling` (#3244), not a condition. */
 export const HELPLESS_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "unconscious"]);
 
-/** True when `actor` has any helpless condition. `hasCondition(actor, slug)` is injected; a missing actor is false. */
+/** True when `actor` has any helpless condition, or is willing (#3244: every caller's text reads "Grabbed, Paralyzed,
+ *  Restrained, Unconscious, or willing"). `hasCondition(actor, slug)` is injected; a missing actor is false. */
 export function isHelplessTarget(actor, hasCondition) {
   if (!actor) return false;
-  return HELPLESS_CONDITIONS.some((slug) => hasCondition(actor, slug));
+  return HELPLESS_CONDITIONS.some((slug) => hasCondition(actor, slug)) || isWilling(actor);
 }
 
 /**

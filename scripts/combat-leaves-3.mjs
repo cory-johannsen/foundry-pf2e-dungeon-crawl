@@ -2115,8 +2115,8 @@ export async function nearbyCandidate(combat, combatant, item) {
  * `[{ entry, target, grabbed, dc }]` (empty when the item has no table entry, its frequency is spent or nothing
  * qualifies). An opponent within the user's footprint-aware melee reach that the entry's targetRule accepts:
  * `helpless` (Grabbed, Paralyzed, Restrained or Unconscious), `bleeding` (a persistent bleed) or `lastFangsStrike`
- * (the target of this turn's last action, a fangs Strike that hit). A willing creature is never an opponent, so
- * never drained. The user's HP does not gate (temporary HP is useful at full HP). Re-resolved live by the executor.
+ * (the target of this turn's last action, a fangs Strike that hit). A willing creature counts only when the GM marked it
+ * willing (#3244, `isWilling`); an ally is never an opponent, so never drained. The user's HP does not gate (temporary HP is useful at full HP). Re-resolved live by the executor.
  */
 export async function drainCandidates(combat, combatant, item) {
   const entry = drainEntryFor(item, await loadDrainTable());
