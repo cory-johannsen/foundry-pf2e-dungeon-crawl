@@ -313,6 +313,15 @@ describe("#1949: the lowerLevelThanSelf and perceivesUser filters", () => {
     expect(problemsOf((e) => { e.filters.push({ type: "living" }); })).toMatch(/reviewed filter/);
     expect(problemsOf((e) => { e.filters.push({ type: "hears", understand: false }); })).toBe("");
   });
+  it("#3224: userSeesAndHearsTarget is a reviewed parameterless filter (an extra key is rejected, in the validator and the schema)", () => {
+    expect(problemsOf((e) => { e.filters.push({ type: "userSeesAndHearsTarget" }); })).toBe("");
+    expect(problemsOf((e) => { e.filters.push({ type: "userSeesAndHearsTarget", understand: true }); })).toMatch(/userSeesAndHearsTarget/);
+    expect(problemsOf((e) => { e.filters.push({ type: "living" }); })).toMatch(/userSeesAndHearsTarget/); // the message names the filter
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const mutated = (mutate) => { const t = structuredClone(raw); const e = t.entries.find((x) => x.key === "ally-single|artificers-command"); mutate(e); return validate(t); };
+    expect(mutated((e) => { e.filters.push({ type: "userSeesAndHearsTarget" }); })).toBe(true);
+    expect(mutated((e) => { e.filters.push({ type: "userSeesAndHearsTarget", understand: true }); })).toBe(false);
+  });
   it("the JSON schema rejects the same shapes", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     const mutated = (mutate) => { const t = structuredClone(raw); const e = t.entries.find((x) => x.key === "ally-single|artificers-command"); expect(e, "the Artificer's Command entry exists").toBeTruthy(); mutate(e); return validate(t); };

@@ -81,12 +81,12 @@ Fixtures use a live NPC actor holding the feat, a token pair at several distance
 - Consumes: `hasLineOfSight(combat, userToken, allyToken)`, `actorHasCondition`, `actorIsSilenced` (`combat-leaves.mjs`), and the existing `canHear` definition (`hearsAndUnderstands`, used by `checkAbilityCandidates` in `combat-leaves-4.mjs`).
 - Produces: parameterless filter `{ type: "userSeesAndHearsTarget" }`: true only when the user has line of sight to the ally, the user is neither blinded nor deafened, and the ally is not silenced; unreadable conditions give false.
 
-- [ ] **Step 1: Read the existing `canHear` code** (`hearsAndUnderstands` and its callers) and reuse its definition of hearing; record in the test header how silence and deafness are read.
-- [ ] **Step 2: Write the failing tests** (live-shaped combatants and conditions): a clear ally in range passes; no line of sight fails; a blinded user fails; a deafened user fails; a silenced ally fails; an ally with unreadable conditions fails; `perceivesUser` behaves as before (the two filters are not interchangeable: a hearing-only ally perceives the user but the user must still see it).
-- [ ] **Step 3: Run** the filter test file. Expected: FAIL.
-- [ ] **Step 4: Implement** the branch and the table/schema acceptance (parameterless, in `PARAMETERLESS_FILTERS`).
-- [ ] **Step 5: Run** the filter test file, `tests/raise-defenses-table.test.mjs`, and the scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3224): userSeesAndHearsTarget filter` (Refs #3224, stays open).
+- [x] **Step 1: Read the existing `canHear` code** (`hearsAndUnderstands` and its callers) and reuse its definition of hearing; record in the test header how silence and deafness are read.
+- [x] **Step 2: Write the failing tests** (live-shaped combatants and conditions): a clear ally in range passes; no line of sight fails; a blinded user fails; a deafened user fails; a silenced ally fails; an ally with unreadable conditions fails; `perceivesUser` behaves as before (the two filters are not interchangeable: a hearing-only ally perceives the user but the user must still see it).
+- [x] **Step 3: Run** the filter test file. Expected: FAIL.
+- [x] **Step 4: Implement** the branch and the table/schema acceptance (parameterless, in `PARAMETERLESS_FILTERS`).
+- [x] **Step 5: Run** the filter test file, `tests/raise-defenses-table.test.mjs`, and the scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3224): userSeesAndHearsTarget filter` (Refs #3224, stays open).
 
 ### Task 3: The hash-pinned entry
 
