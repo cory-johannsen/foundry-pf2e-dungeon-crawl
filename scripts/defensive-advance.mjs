@@ -25,7 +25,7 @@ import {
   degreeToOutcome, summarizeTrackerLog, describeChatMessage, staleRaiseEffectIds,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
-import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { combatantForToken, combatantForTokenId, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.DefensiveAdvance";
@@ -136,14 +136,14 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
       (c) => c.scene?.id === sceneId && d.isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return;
-    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    const mover = combatantForTokenId(combat, message.speaker?.token);
     if (!mover || mover.isDefeated) return;
     if (mover.getFlag(MODULE_ID, "agentControlled")) return;
     if (combat.combatant?.id !== mover.id) return;
 
     // Arm first so a fast drag during the tracker wait still finds it armed.
     armPending(pendingDefensiveAdvance, {
-      tokenId: mover.tokenId, combatId: combat.id, combatantId: mover.id,
+      tokenId: combatantTokenId(mover), combatId: combat.id, combatantId: mover.id,
       round: combat.round, featMessageId: message.id,
     });
 
@@ -174,7 +174,7 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
       const stale = staleRaiseEffectIds(mover.actor);
       if (stale.length) await d.deleteItems(mover.actor, stale);
       await d.raiseAShield({ actors: [mover.actor] });
-      const who = { tokenId: mover.tokenId, actorId: mover.actor?.id };
+      const who = { tokenId: combatantTokenId(mover), actorId: mover.actor?.id };
       // The tracker's chain is raise THEN stride: with no raise card from pf2e it would never see
       // the raise and every later step would be charged again, so post the card pf2e did not.
       if (mover.actor?.heldShield?.isRaised && !seen.some((m) => isShieldRaiseCard(m, who))) {

@@ -16,6 +16,7 @@ import { areHostile } from "./force-hostility.mjs";
 import { isLivingTarget } from "./npc-own-state-apply.mjs";
 import { tokensAdjacentDocs } from "./devoted-guardian.mjs";
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
+import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2588:`;
@@ -173,7 +174,7 @@ function defaultDeps() {
     resolveTarget: (tokenId, sceneId) => (game?.scenes?.get?.(sceneId) ?? globalThis.canvas?.scene)?.tokens?.get?.(tokenId)?.actor ?? null,
     isAgentControlled: (message) => {
       for (const combat of Array.from(game?.combats ?? [])) {
-        const c = Array.from(combat?.combatants ?? []).find((m) => m.tokenId === message?.speaker?.token);
+        const c = combatantForTokenId(combat, message?.speaker?.token);
         if (c) return !!c.getFlag?.(MODULE_ID, "agentControlled");
       }
       return false;

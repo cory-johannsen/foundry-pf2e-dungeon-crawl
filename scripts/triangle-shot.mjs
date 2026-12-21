@@ -32,6 +32,7 @@ import {
   isTriangleShotMessage, inMonasticArcherStance, pickBowStrike, triangleShotVariant, allThreeHit, hasTriangleShot,
   wouldDefeatHeld, TRIANGLE_SHOT_OPTION, isStanding, applyBleedWith,
 } from "./triangle-shot-logic.mjs";
+import { combatantForTokenId, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.TriangleShot";
@@ -112,7 +113,7 @@ export async function onTriangleShotCard(message, deps = {}) {
       (c) => c.scene?.id === sceneId && d.isModuleCombat(c) && (c.started ?? c.round > 0),
     );
     if (!combat) return debug("no started module combat on the card's scene");
-    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    const mover = combatantForTokenId(combat, message.speaker?.token);
     if (!mover || mover.isDefeated) return debug("acting combatant missing or defeated");
     if (mover.getFlag(MODULE_ID, "agentControlled")) return debug("combatant is AI-controlled");
     if (combat.combatant?.id !== mover.id) return debug("not this combatant's turn");
@@ -122,7 +123,7 @@ export async function onTriangleShotCard(message, deps = {}) {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     const eligible = eligibleFlurryTargets({
-      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat,
+      targets: d.game.user?.targets, actorTokenId: combatantTokenId(mover), combat,
       isHostile: (c) => d.areHostile(combat, mover, c),
     });
     if (!eligible.length) {

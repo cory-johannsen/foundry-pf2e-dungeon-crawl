@@ -1617,7 +1617,7 @@ import {
   pushReportingObstacle,
   handleAttackEndsCompulsion,
 } from "./combat-leaves-4.mjs"; // #2388
-import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -2209,7 +2209,7 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   const otherNpcCombatants = npcCombatants.filter(
     (c) => !defeatedHostileCombatants.includes(c),
   );
-  const npcTokenIds = otherNpcCombatants.map((c) => c.tokenId).filter(Boolean);
+  const npcTokenIds = otherNpcCombatants.flatMap((c) => combatantTokenIds(c));
   const npcActorIds = [...new Set(otherNpcCombatants.map((c) => c.actor.id))];
   const coverTokens = coverItemTokensForCombat(combat);
   const coverTokenIds = coverTokens.map((t) => t.id);
@@ -2295,7 +2295,7 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
       lootItems.length > 0 ||
       Object.values(coinsObj).some((v) => Number(v) > 0);
     if (!isDungeonRunCombat || !hasLoot || encScene) {
-      if (combatant.tokenId) emptyDefeatedTokenIds.push(combatant.tokenId);
+      emptyDefeatedTokenIds.push(...combatantTokenIds(combatant));
       if (originalActorId) emptyDefeatedActorIds.push(originalActorId);
       continue;
     }
@@ -11918,7 +11918,7 @@ function saveOutcomeDeps() {
         whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
         flags: { [MODULE_ID]: { suffocationCard: card } },
       }),
-    findCombatant: (card) => game.combats?.get?.(card.combatId)?.combatants?.find?.((x) => x.tokenId === card.tokenId || x.actor?.id === card.actorId) ?? null,
+    findCombatant: (card) => game.combats?.get?.(card.combatId)?.combatants?.find?.((x) => combatantTokenIds(x).includes(card.tokenId) || x.actor?.id === card.actorId) ?? null,
     resolveSuffocationRoll,
     resolveCard: async (message, text) => {
       await message.setFlag(MODULE_ID, "suffocationCard", { ...message.getFlag(MODULE_ID, "suffocationCard"), resolved: true });

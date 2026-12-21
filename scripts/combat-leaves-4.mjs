@@ -142,7 +142,7 @@ import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs";
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
-import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
 
 /** Starts a combat that was waiting on player initiative. Idempotent and
  * safe to call concurrently: resolves true only for the call that started it. */
@@ -3154,7 +3154,7 @@ export async function handleSwallowRuptureActorUpdate(actor, changes, options, d
     if (!held.length) return none;
     const now = deps.now?.() ?? Date.now();
     const tokenIds = Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
-    if (combatant.tokenId) tokenIds.push(combatant.tokenId);
+    tokenIds.push(...combatantTokenIds(combatant));
     const list = Array.from(deps.messages?.() ?? game.messages?.contents ?? []);
     let found = null;
     for (let i = list.length - 1; i >= 0 && !found; i -= 1) {
@@ -3227,7 +3227,7 @@ export function handleSwallowCorpseHud(app, element, overrides = {}) {
     let found = null;
     for (const combat of Array.from(game.combats?.contents ?? [])) {
       if (!isModuleCombat(combat)) continue;
-      const swallower = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenId);
+      const swallower = combatantForTokenId(combat, tokenId);
       if (!swallower) continue;
       const dead = swallower.isDefeated || swallower.actor?.system?.attributes?.hp?.value <= 0;
       if (dead && Object.values(readSwallows(combat)).some((r) => r?.swallowerId === swallower.id)) found = { combat, swallower };
@@ -4400,7 +4400,7 @@ export async function handleAntagonizeHostileMessage(message) {
     let actorTokenId;
     let victimTokenId;
     // #3154: an unlinked actor's roll has no speaker.token; its combatant is found by the actor id.
-    const speakerTokenId = findCombatantForSpeaker(message.speaker)?.combatant?.tokenId;
+    const speakerTokenId = message.speaker?.token ?? combatantTokenId(findCombatantForSpeaker(message.speaker)?.combatant) ?? undefined;
     if (context.type === "saving-throw") {
       actorTokenId = tokenIdFromUuid(context.origin?.token);
       victimTokenId = speakerTokenId;

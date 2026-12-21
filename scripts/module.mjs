@@ -1,6 +1,5 @@
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
-import { loadRoutineTable, moduleCombatOn } from "./hazard-turn.mjs"; // #2664, #3495
-import { reanchorTroopCombatant } from "./troop-combatants.mjs"; // #3495
+import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
@@ -1642,8 +1641,6 @@ Hooks.on("deleteCombatant", (combatant) => handleSwallowCombatantGone(combatant,
 /** #1979: a defeated creature vomits up what Claim Wealth stole, as a loot token on its square. */
 Hooks.on("updateCombatant", (combatant, changes) => handleStolenItemsOnDefeat(combatant, changes ?? {}));
 Hooks.on("deleteToken", (tokenDoc) => handleSwallowerTokenDeleted(tokenDoc));
-/** #3495: a troop is one combatant anchored on a segment token; Foundry deletes a combatant whose token goes, so move the anchor to a surviving segment first (active GM only, not awaited). */
-Hooks.on("preDeleteToken", (tokenDoc) => { reanchorTroopCombatant(tokenDoc, { isActiveGm: isActiveGmClient, combatOn: moduleCombatOn }); });
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
 registerPlayerInitiativeHooks(Hooks);

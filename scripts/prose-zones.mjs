@@ -17,6 +17,7 @@ import { roundTurnReached } from "./aura-linked-save.mjs";
 import { TRIGGER_BEHAVIOR_TYPE } from "./trigger-rune.mjs";
 import { ZONE_EFFECT_BEHAVIOR_TYPE } from "./zone-effect-region-behavior.mjs"; // #1762
 import { benefitsFromBlood } from "./blood-drinkers.mjs"; // #1965
+import { combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TERRAIN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
@@ -448,7 +449,7 @@ export async function removeZonesOfDefeatedSource(combatant, changes) {
   try {
     if (changes?.defeated !== true) return;
     const scene = combatant?.combat?.scene ?? combatant?.parent?.scene ?? combatant?.token?.parent;
-    if (combatant?.tokenId) await removeNonPersistentZonesOfSource(scene, combatant.tokenId);
+    for (const id of combatantTokenIds(combatant)) await removeNonPersistentZonesOfSource(scene, id);
   } catch (err) {
     console.warn(`${MODULE_ID} | #984: cleaning up zones of a defeated combatant failed:`, err?.message);
   }
