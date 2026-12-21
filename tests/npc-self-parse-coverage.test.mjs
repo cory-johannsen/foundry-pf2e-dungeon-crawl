@@ -318,8 +318,6 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       'Sight Prey': /no on-hit effect application/,
       'Evoke Fault': /no TokenMark/,
       'Pinpoint Weakness': /no TokenMark/,
-      'Conduct the Experiment': /ends on a critical hit/,
-      'Medical Malpractice': /ends on a critical hit/,
       'Stalk Prey': /two texts differ/, // #3043: both texts (Hungersome Wolf, Strix Hunter), a LEFT_OUT row of the marked-target table
     };
     for (const [ability, re] of Object.entries(missing)) {

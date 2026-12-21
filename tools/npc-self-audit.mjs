@@ -38,7 +38,6 @@ import { LEFT_OUT as AREA_LEFT_OUT } from "../scripts/npc-ally-area-table.mjs"; 
 import { NEVER_OFFERED_REQUIREMENT_ABILITIES, LEFT_OUT_CORPSE_ABILITIES, neverOfferedRecord } from "../scripts/npc-corpse-table.mjs"; // #3041
 import { LEFT_OUT as ALLY_SINGLE_LEFT_OUT } from "../scripts/npc-ally-single-table.mjs"; // #3042
 import { LEFT_OUT as MARKED_LEFT_OUT } from "../scripts/npc-marked-target.mjs"; // #3043
-import { LEFT_OUT as CHECK_LEFT_OUT } from "../scripts/npc-check-abilities.mjs"; // #3043
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -83,7 +82,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // (NEVER_OFFERED_UNMODELED_TARGET below: an explicit `neverOffered` reason each, in no group); I Am the Law! is modeled (#1949: the reviewed reaction-grant table, handledElsewhere).
   // #3224: group B is gone: the Ninth Army Bodyguard's Defense is modeled (the single-ally table: whileAdjacent, userSeesAndHearsTarget); its abilityTickets echo stays in the golden.
     // #3225: Challenge Foe is gone from this group: the marked-target table pins the 8.7.2 text ([[/act demoralize]]), which the regenerated slice now carries, so every Challenge Foe row is handledElsewhere.
-    // #3043: the other eleven (Hunt Prey, Hunt Will, Lawbringer, Engaging Duel, Sight Prey, Evoke Fault, Pinpoint Weakness, Conduct the Experiment, Medical Malpractice, Sage's Analysis, Accelerating Inquest)
+    // #3043: the other eleven (Hunt Prey, Hunt Will, Lawbringer, Engaging Duel, Sight Prey, Evoke Fault, Pinpoint Weakness, Conduct the Experiment, Medical Malpractice, Sage's Analysis, Accelerating Inquest; the last four are check-table entries since #3266-#3268)
     // are reviewed against their 8.7.2 text and never offered (NEVER_OFFERED_MARKED_TARGET below: one explicit `neverOffered` reason each, in no group).
     // #3043: Stalk Prey (Hungersome Wolf, Strix Hunter) joins them (two texts, LEFT_OUT in scripts/npc-marked-target.mjs), so group C is gone.
   D: Object.freeze({ owner: 1761, abilities: Object.freeze([
@@ -118,12 +117,11 @@ export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
 ]);
 
 /** #3043: the #1760 abilities reviewed and recorded never offered. Each reason is the table's own LEFT_OUT row (one source of truth): the marked-target
- * rows for the first seven, the check table's for Conduct the Experiment and Medical Malpractice. Sage's Analysis (#3266) and Accelerating Inquest
- * (#3267) are check-table entries now and no longer listed. */
+ * rows. Sage's Analysis (#3266), Accelerating Inquest (#3267), Conduct the Experiment and Medical Malpractice (#3268) are check-table entries
+ * now and no longer listed. */
 export const NEVER_OFFERED_MARKED_TARGET = Object.freeze({
   "Hunt Prey": MARKED_LEFT_OUT, "Hunt Will": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
   "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT, "Mark for Death": MARKED_LEFT_OUT, // #3233: three of five texts are entries; the Hryngar Skull Collector and Executioner texts are LEFT_OUT
-  "Conduct the Experiment": CHECK_LEFT_OUT, "Medical Malpractice": CHECK_LEFT_OUT,
 });
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec

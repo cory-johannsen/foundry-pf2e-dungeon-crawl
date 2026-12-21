@@ -29,7 +29,12 @@
             "uuid": { "$ref": "#/definitions/effectUuid" },
             "markSlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
             "abilitySlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-            "replaces": { "type": "boolean" }
+            "replaces": { "type": "boolean" },
+            "endsOnCritHit": { "type": "boolean" },
+            "selection": {
+              "type": "object", "required": ["flag", "value"], "additionalProperties": false,
+              "properties": { "flag": { "type": "string", "minLength": 1 }, "value": { "type": "number" } }
+            }
           }
         },
         {
@@ -86,7 +91,9 @@
                 "mode": { "enum": ["one", "two", "area"] },
                 "rangeFeet": { "type": "integer", "minimum": 1 },
                 "hear": { "type": "boolean" },
-                "understand": { "type": "boolean" }
+                "understand": { "type": "boolean" },
+                "living": { "type": "boolean" },
+                "sees": { "type": "boolean" }
               }
             },
             { "type": "object", "required": ["mode"], "additionalProperties": false, "properties": { "mode": { "const": "self" } } }
@@ -107,6 +114,7 @@
           "type": "object", "required": ["trigger", "seconds"], "additionalProperties": false,
           "properties": { "trigger": { "enum": ["always", "critFailure"] }, "seconds": { "type": "integer", "minimum": 1 } }
         },
+        "oncePerCreaturePerDay": { "type": "boolean" },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
           "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,

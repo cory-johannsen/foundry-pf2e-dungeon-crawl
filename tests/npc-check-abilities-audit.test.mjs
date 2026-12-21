@@ -26,8 +26,8 @@ describe("the check-ability audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(10); // #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode); #3266: + Sage's Analysis; #3267: + Accelerating Inquest
-    expect(rows.filter((r) => r.status === "left out")).toHaveLength(8);
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(12); // #3268: + Conduct the Experiment and Medical Malpractice; #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode); #3266: + Sage's Analysis; #3267: + Accelerating Inquest
+    expect(rows.filter((r) => r.status === "left out")).toHaveLength(6);
   });
   it("lists the aura-style, uncovered-benefit and unmodelable abilities with the part the table cannot express", () => {
     const rows = auditRows();
@@ -39,8 +39,8 @@ describe("the check-ability audit", () => {
     expect(row("Hypnotic Stare").missing).toMatch(/turn short/);
     expect(row("Sage's Analysis")).toMatchObject({ status: "accepted", key: "check-vs-dc|sages-analysis" }); // #3266
     expect(row("Accelerating Inquest")).toMatchObject({ status: "accepted", key: "check-vs-dc|accelerating-inquest" }); // #3267
-    expect(row("Conduct the Experiment").missing).toMatch(/critically hits/);
-    expect(row("Medical Malpractice").missing).toMatch(/links no effect/);
+    expect(row("Conduct the Experiment")).toMatchObject({ status: "accepted", key: "check-vs-dc|conduct-the-experiment" }); // #3268
+    expect(row("Medical Malpractice")).toMatchObject({ status: "accepted", key: "check-vs-dc|medical-malpractice" }); // #3268
     expect(row("Fickle Prophecy").missing).toMatch(/rebuk/);
   });
   it("fails on a new unreviewed variant: a changed text of an accepted ability, or an unknown ability", () => {

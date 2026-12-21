@@ -33,7 +33,7 @@ describe('the wording of each entry names its targets (#1761)', () => {
         actor: {
           id: fid, uuid: `Actor.${fid}`, type: 'npc', conditions: [], itemTypes: { action: [], effect: [] },
           system: { attributes: { hp: { value: 20, max: 20 } }, traits: { value: [] }, details: { languages: { value: ['common'] } } },
-          attributes: { immunities: [] }, saves: { will: { dc: { value: 20 } } },
+          attributes: { immunities: [] }, saves: { will: { dc: { value: 20 } }, fortitude: { dc: { value: 20 } } }, // #3268: Conduct the Experiment and Medical Malpractice check Fortitude
           identificationDCs: { skills: ['arcana'], standard: { dc: 20 } }, // #3266: the Recall Knowledge DC of a recall entry
         },
         token: { id: `t-${fid}`, uuid: `Scene.s.Token.${fid}`, x: square * 100, y: 0, width: 1, height: 1, disposition: 1 },

@@ -25,6 +25,7 @@ import { rollBreachType, breachEffectSource, mergeExtraRules, describeBreachTabl
 import { describeDrainOffer } from "./npc-drain-apply.mjs";
 import { describeGrabSaveOffer } from "./npc-grab-save.mjs";
 import { markEffectsToRemove } from "./npc-marked-target.mjs";
+import { endMarksOnCritHit } from "./npc-check-marks.mjs"; // #3268
 import { gateFactsFromItems, describeGate, roomTagsFromFlag, ownEffectLive, liveStacks } from "./npc-gated-self.mjs";
 import { describeOption } from "./npc-cast-with-ability.mjs";
 import { describeCheckEntry } from "./npc-check-abilities.mjs";
@@ -1021,6 +1022,7 @@ export function heldCreaturesOf(combat, combatantId) {
 /** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
  * Never throws (the log is advisory; a failed write must not stall the turn). */
 export async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
+  await endMarksOnCritHit(combat, combatant, strikeRecords); // #3268: a critical hit ends the caster's endsOnCritHit mark on that creature (never throws)
   try {
     const log = getCreatureLog(combat, combatant.id);
     const item = candidate.itemId ? Array.from(combatant.actor?.items ?? []).find((i) => i.id === candidate.itemId) : null;

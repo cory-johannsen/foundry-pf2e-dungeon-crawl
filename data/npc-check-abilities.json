@@ -456,6 +456,106 @@
         "cost": 1,
         "descriptionHash": "082a410dbcb096"
       }
+    },
+    {
+      "key": "check-vs-dc|conduct-the-experiment",
+      "name": "Conduct the Experiment",
+      "descriptionHash": "057e89e250117d",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "medicine",
+        "dc": "fortitude"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 60,
+        "living": true,
+        "sees": true
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.m3bDBF65IMjaUlo1",
+            "markSlug": "conduct-the-experiment",
+            "abilitySlug": "conduct-the-experiment",
+            "replaces": true,
+            "endsOnCritHit": true
+          }
+        ],
+        "success": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.m3bDBF65IMjaUlo1",
+            "markSlug": "conduct-the-experiment",
+            "abilitySlug": "conduct-the-experiment",
+            "replaces": true,
+            "endsOnCritHit": true
+          }
+        ]
+      },
+      "oncePerCreaturePerDay": true,
+      "reviewer": "#3268 worker, read against the real pf2e 8.7.2 text (Fleshwarper and Palace Fleshwarper share one hash): a Medicine check against the Fortitude DC of 'one living creature they can see within 60 feet' (targets.living: the foe is neither undead nor a construct; targets.sees: the caster is not Blinded and has line of sight). On a success (success and critical success) the fleshwarper's melee Strikes deal an extra 2d8 precision damage against that creature 'for 1 minute or until the fleshwarper critically hits that creature': Effect: Conduct the Experiment is one TokenMark 'conduct-the-experiment' with the 2d8 DamageDice predicated on the mark (1 minute from the effect), and the mark's endsOnCritHit flag ends it when the caster critically hits that creature (the creature-event funnel). 'Using this action again designates a new target and ends the effect for any previous target' is the mark's replaces flag. 'No more than once per day' per creature is oncePerCreaturePerDay: recorded on the caster per scene token for 24 hours of world time whatever the result, so a different token of the same monster is a different individual.",
+      "fixture": {
+        "name": "Conduct the Experiment",
+        "cost": 1,
+        "descriptionHash": "057e89e250117d"
+      }
+    },
+    {
+      "key": "check-vs-dc|medical-malpractice",
+      "name": "Medical Malpractice",
+      "descriptionHash": "1e23e77a7e0e5a",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "medicine",
+        "dc": "fortitude"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 60,
+        "living": true,
+        "sees": true
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.m8RWVvhQ3LCMGQzs",
+            "markSlug": "medical-malpractice",
+            "abilitySlug": "medical-malpractice",
+            "replaces": true,
+            "endsOnCritHit": true,
+            "selection": {
+              "flag": "medicalMalpractice",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.m8RWVvhQ3LCMGQzs",
+            "markSlug": "medical-malpractice",
+            "abilitySlug": "medical-malpractice",
+            "replaces": true,
+            "endsOnCritHit": true,
+            "selection": {
+              "flag": "medicalMalpractice",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "oncePerCreaturePerDay": true,
+      "reviewer": "#3268 worker, read against the real pf2e 8.7.2 text (Surgeon): a Medicine check against the Fortitude DC of 'one living creature they can see within 60 feet' (targets.living and targets.sees as for Conduct the Experiment). On a success the surgeon's melee Strikes deal an extra 1d6 precision damage against that creature (2d6 on a critical success) 'until 1 minute passes or the surgeon critically hits that creature'. The item links no effect, but the pack has Effect: Medical Malpractice (one TokenMark 'medical-malpractice', and a ChoiceSet flag medicalMalpractice, 2 = critical success and 1 = success, feeding the DamageDice); the module creates that effect itself with the pick baked in by degree (the mark outcome's selection). endsOnCritHit ends it on the surgeon's critical hit, replaces covers 'Using this action again ends any previous one', and oncePerCreaturePerDay is the 'no more than once per day' per creature (see Conduct the Experiment).",
+      "fixture": {
+        "name": "Medical Malpractice",
+        "cost": 1,
+        "descriptionHash": "1e23e77a7e0e5a"
+      }
     }
   ]
 }

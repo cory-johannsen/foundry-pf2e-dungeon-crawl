@@ -28,8 +28,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Fickle Prophecy", reason: "the target is 'someone' (no ally or foe is named) and the 1d8+4 temporary HP last 'until the false priest removes them by rebuking the target', a rebuke the module has no action for; Effect: Fickle Prophecy's badge value is a number the table cannot supply" },
   { name: "Kharnas's Blessing", reason: "the sigil's -2 status penalty applies only to saves against 'any creature that previously served Kharnas' (Effect: Kharna's Blessing predicates on a `serves-kharnas` roll option the module never sets) and the hazard-bypass benefit has no hazard hook; applying the effect would be inert" },
   { name: "Hypnotic Stare", reason: "the -2 Will penalty lasts 'until the end of the jackal's next turn' but Effect: Hypnotic Stare expires at the start of that turn (a turn short); the stare can also be held on one opponent at a time and be dismissed as a free action, neither of which the table expresses" },
-  { name: "Conduct the Experiment", reason: "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry" },
-  { name: "Medical Malpractice", reason: "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -67,10 +65,19 @@ function outcomeProblems(o, where) {
     noExtra(o, ["kind", "feet"], where, p);
     if (o.feet !== STEP_FEET) p.push(`${where}: feet must be ${STEP_FEET} (a Step moves 5 feet)`);
   } else if (o.kind === "mark") {
-    noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug", "replaces"], where, p);
+    noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug", "replaces", "endsOnCritHit", "selection"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
     if (!SLUG_RE.test(String(o.markSlug))) p.push(`${where}: markSlug must be the slug of the linked effect's TokenMark rule`);
     if (!SLUG_RE.test(String(o.abilitySlug))) p.push(`${where}: abilitySlug must be a slug (the family's markedBy flag)`);
+    if (o.endsOnCritHit !== undefined && typeof o.endsOnCritHit !== "boolean") p.push(`${where}: endsOnCritHit must be a boolean (#3268: the caster critically hitting the marked creature ends the mark)`);
+    if (o.selection !== undefined) {
+      // #3268: the effect's ChoiceSet pick the module bakes in (Medical Malpractice's 1d6 or 2d6), `{ flag, value }`.
+      if (!isObj(o.selection)) p.push(`${where}: selection must be { flag, value }`);
+      else {
+        noExtra(o.selection, ["flag", "value"], `${where}.selection`, p);
+        if (!isStr(o.selection.flag) || typeof o.selection.value !== "number") p.push(`${where}: selection needs a flag (the ChoiceSet flag) and a numeric value`);
+      }
+    }
     if (o.replaces !== undefined && typeof o.replaces !== "boolean") p.push(`${where}: replaces must be a boolean (#3266: the new mark ends the caster's earlier marks of this ability)`);
   } else {
     noExtra(o, ["kind", "uuid", "name", "preset"], where, p);
@@ -96,7 +103,7 @@ function listProblems(list, where) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "extraTraits", "outcomes", "onUse", "immunity", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "check", "targets", "extraTraits", "outcomes", "onUse", "immunity", "oncePerCreaturePerDay", "reviewer", "fixture"], "entry", p);
   if (!/^check-vs-dc\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be check-vs-dc|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -128,7 +135,7 @@ function entryProblems(e) {
   const t = e.targets;
   if (!isObj(t)) p.push("targets must be an object");
   else {
-    noExtra(t, t.mode === "self" ? ["mode"] : ["mode", "rangeFeet", "hear", "understand"], "targets", p);
+    noExtra(t, t.mode === "self" ? ["mode"] : ["mode", "rangeFeet", "hear", "understand", "living", "sees"], "targets", p);
     if (!MODES.includes(t.mode)) p.push(`targets: mode must be one of ${MODES.join("/")}`);
     if (t.mode === "self") {
       // #3215: a self entry rolls for the creature itself against the level-standard DC; it never reaches a foe.
@@ -136,7 +143,7 @@ function entryProblems(e) {
       if (e.immunity !== undefined && !(isObj(e.immunity) && e.immunity.trigger === "critFailure")) p.push("a self entry's immunity must be the critFailure lockout");
     } else {
       if (!posInt(t.rangeFeet)) p.push("targets: rangeFeet must be a positive integer");
-      for (const k of ["hear", "understand"]) if (t[k] !== undefined && typeof t[k] !== "boolean") p.push(`targets: ${k} must be a boolean`);
+      for (const k of ["hear", "understand", "living", "sees"]) if (t[k] !== undefined && typeof t[k] !== "boolean") p.push(`targets: ${k} must be a boolean`);
       if (t.understand === true && t.hear !== true) p.push("targets: understand needs hear");
     }
   }
@@ -164,6 +171,8 @@ function entryProblems(e) {
       }
     }
   }
+  if (e.oncePerCreaturePerDay !== undefined && typeof e.oncePerCreaturePerDay !== "boolean") p.push("oncePerCreaturePerDay must be a boolean (#3268: \"no more than once per day\" per creature)");
+  if (e.oncePerCreaturePerDay === true && (c === null || t?.mode === "self")) p.push("oncePerCreaturePerDay needs a check against a foe");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
@@ -271,6 +280,8 @@ export function legalCheckTargets(entry, foes) {
     if (f.hasLineOfSight !== true) return false;
     if (t.hear === true && f.canHear !== true) return false;
     if (t.understand === true && f.understands !== true) return false;
+    if (t.living === true && f.living !== true) return false; // #3268: "one living creature"
+    if (t.sees === true && f.casterSees !== true) return false; // #3268: "they can see"; a Blinded caster sees nothing
     if (needsDc && !finite(f.dc)) return false;
     return true;
   });
@@ -311,7 +322,9 @@ export function immunityToWrite(entry, degree) {
 
 /** The #1760 marks among `outcomes`: `[{ uuid, markSlug, abilitySlug }]`, which the executor creates itself. */
 export function marksOf(outcomes) {
-  return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug, replaces }) => ({ uuid, markSlug, abilitySlug, ...(replaces === true ? { replaces: true } : {}) }));
+  return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug, replaces, endsOnCritHit, selection }) => ({
+    uuid, markSlug, abilitySlug, ...(replaces === true ? { replaces: true } : {}), ...(endsOnCritHit === true ? { endsOnCritHit: true } : {}), ...(selection ? { selection: { ...selection } } : {}),
+  }));
 }
 
 /** #3267: the Step outcomes among `outcomes`: `[{ feet }]`, which the executor runs itself after the marks. */

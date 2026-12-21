@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 229,
+    "handledElsewhere": 231,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 48,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 61
+    "unmodeledTarget": 59
   },
   "remainder": {
     "ranked": [
@@ -818,9 +818,8 @@
       {
         "ability": "Conduct the Experiment",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Conductive Downpour",
@@ -1523,9 +1522,8 @@
       {
         "ability": "Medical Malpractice",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Mend Soul",
@@ -2388,9 +2386,6 @@
     "Commanding Draw": {
       "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
     },
-    "Conduct the Experiment": {
-      "neverOffered": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
-    },
     "Conductive Downpour": 1762,
     "Consume Confusion": {
       "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
@@ -2521,9 +2516,6 @@
     "Magnificent…!": 1760,
     "Mark for Death": {
       "neverOffered": "the Hryngar Skull Collector and Executioner texts add 1d12 precision damage the first time each round the creature Strikes the mark, behind a toggleable `first-attack` roll option nothing in the module flips (the same reason Hunt Will is left out); a first-hit driver is its own ticket. The other three Mark for Death texts are entries"
-    },
-    "Medical Malpractice": {
-      "neverOffered": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
     },
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
@@ -6622,8 +6614,11 @@
       "ability": "Conduct the Experiment",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "checkVsDc"
+      ]
     },
     {
       "creature": "Fleshwarper",
@@ -6842,8 +6837,11 @@
       "ability": "Medical Malpractice",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "checkVsDc"
+      ]
     },
     {
       "creature": "Tripkee Fiend-Keeper",

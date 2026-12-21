@@ -163,6 +163,7 @@ import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedG
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
+import { applyMarkOutcomes, recordUse as recordDayUse } from "./npc-check-marks.mjs"; // #3268
 import { runStepOutcome } from "./npc-step.mjs"; // #3267
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
@@ -13493,12 +13494,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
   // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
   const apply = async (target, outcomes) => {
     const text = [await applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null })];
-    for (const mark of marksOf(outcomes)) {
-      const made = await createNpcMarkEffect(combatant, item, combatant, target, {
-        effectUuid: mark.uuid, markSlug: mark.markSlug, flags: { [MARKED_BY_FLAG]: mark.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
-      });
-      text.push(made ? "marked" : "mark FAILED -- apply by hand");
-    }
+    text.push(...(await applyMarkOutcomes({ combatant, item, target, outcomes }, MARK_HOST))); // #3268: replaces / endsOnCritHit / selection
     for (const step of stepsOf(outcomes)) text.push(await runStepOutcome(combat, combatant, target, step, STEP_CORE)); // #3267
     return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
   };
@@ -13532,6 +13528,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
       console.error(`${MODULE_ID} | #1761: applying ${item.name} to ${nameOf(target)} failed:`, err?.message);
       text = "FAILED -- apply by hand";
     }
+    if (entry.oncePerCreaturePerDay) await recordDayUse(combatant.actor, target, entry.key, now()); // #3268: the day's use, whatever the result
     const window = immunityToWrite(entry, degree);
     if (window) await setNpcAbilityImmunityUntil(combat, item.id, target.id, now() + window.seconds);
     parts.push(`${nameOf(target)} (DC ${dcOf.get(target.id)}): ${CHECK_DEGREE_WORDS[degree]}, ${text}${window ? ", temporarily immune" : ""}`);
@@ -14346,6 +14343,7 @@ const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, acti
 /** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
 const SELF_CHECK_HOST = Object.freeze({ rollSkillTotal, applyDegree: applyNpcAbilityDegree, setImmunity: setNpcAbilityImmunityUntil, findActiveStanceEffectId }); // #3215
 const STEP_CORE = Object.freeze({ strideByPosture, immobilized: (actor) => actorHasAnyConditionOf(actor, IMMOBILIZING_CONDITION_SLUGS) }); // #3267
+const MARK_HOST = Object.freeze({ createMark: createNpcMarkEffect }); // #3268
 const RECALL_CHECK_HOST = Object.freeze({ recallKnowledge: runRecallKnowledge, applyDegree: applyNpcAbilityDegree, createMark: createNpcMarkEffect }); // #3266
 const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
 /** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */
