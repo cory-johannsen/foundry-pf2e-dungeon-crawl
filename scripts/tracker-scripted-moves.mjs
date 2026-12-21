@@ -20,11 +20,14 @@ export const TRACKER_HOOK_MARK = "__pf2edcTrackerGuard";
 const lastOf = (list) => (Array.isArray(list) && list.length ? list[list.length - 1] : null);
 
 /**
- * Whether the updateToken payload `changes` is a scripted move: the last entry of its `_movementHistory`, or the last waypoint of the
+ * Whether an updateToken is a scripted move: `options.teleport` is true (the live shape), or the last entry of its `_movementHistory`, or the last waypoint of the
  * last `_movement` entry, carries the `displace` or `blink` action. Live shape: `{ x, y, _movementHistory: [{ x, y, action, movementId }], _id }`.
  */
-export function isScriptedMove(changes) {
+export function isScriptedMove(changes, options) {
   if (!changes || typeof changes !== "object") return false;
+  // Live (#3492, v0.134.465): token.move({ action: "displace" }) reaches updateToken as changes { x, y, _id } with NO movement history in
+  // the payload, and options { teleport: true, diff: false }. The teleport option is the marker; a player's drag or key move never carries it.
+  if (options && typeof options === "object" && options.teleport === true) return true;
   const history = lastOf(changes._movementHistory);
   if (history && SCRIPTED_ACTIONS.has(history.action)) return true;
   const moves = changes._movement && typeof changes._movement === "object" ? Object.values(changes._movement) : [];
@@ -48,11 +51,11 @@ export function guardTrackerMoveHooks(hooks) {
     for (const entry of entries) {
       if (!entry || !isTrackerMoveHook(entry.fn)) continue;
       const original = entry.fn;
-      const guarded = function (changesOwner, changes, ...rest) {
+      const guarded = function (changesOwner, changes, options, ...rest) {
         let scripted = false;
-        try { scripted = isScriptedMove(changes); } catch { scripted = false; }
+        try { scripted = isScriptedMove(changes, options); } catch { scripted = false; }
         if (scripted) return undefined;
-        return original.call(this, changesOwner, changes, ...rest);
+        return original.call(this, changesOwner, changes, options, ...rest);
       };
       guarded[TRACKER_HOOK_MARK] = true;
       guarded.toString = () => String(original);
