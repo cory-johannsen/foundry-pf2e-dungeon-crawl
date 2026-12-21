@@ -797,7 +797,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code); choices legalChoices cannot resolve (needs module support)",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); choices legalChoices cannot resolve (needs module support)",
    "allowlistOnly": false
   },
   {
@@ -3981,7 +3981,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code)",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
    "allowlistOnly": false
   },
   {
@@ -4193,7 +4193,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code)",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
    "allowlistOnly": false
   },
   {
@@ -4344,7 +4344,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code)",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
    "allowlistOnly": false
   },
   {
@@ -6057,7 +6057,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "3 ChoiceSets (applyChoice takes exactly one: needs code)",
+   "reason": "3 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
    "allowlistOnly": false
   },
   {
@@ -6757,7 +6757,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code); options gated by roll-option predicates",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
    "allowlistOnly": false
   },
   {
@@ -6870,7 +6870,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code); options gated by roll-option predicates",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
    "allowlistOnly": false
   },
   {
@@ -8531,7 +8531,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code); options gated by roll-option predicates",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
    "allowlistOnly": false
   },
   {
@@ -8738,7 +8738,7 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes exactly one: needs code)",
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
    "allowlistOnly": false
   },
   {
