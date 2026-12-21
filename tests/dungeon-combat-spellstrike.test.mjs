@@ -320,12 +320,12 @@ describe("executing Double Spellstrike", () => {
   const arc = (rank = 4) => spellDoc("telekinetic-projectile", { rank });
 
   /** A level-19 magus with `spells`, the Double Spellstrike action, and an orc one square away. */
-  function dsetup({ spells = [ray(), daze()], strikeOutcomes = ["success"], saveOutcome = "failure", freq = 1, slots = {}, mapIncrement = 0, pairFilter = () => true } = {}) {
+  function dsetup({ spells = [ray(), daze()], strikeOutcomes = ["success"], saveOutcome = "failure", freq = 1, slots = null, mapIncrement = 0, pairFilter = () => true } = {}) {
     const strike = scriptedStrike("longsword", strikeOutcomes);
     const orc = targetFixture({ id: "orc", gx: 1, gy: 0, saveOutcome });
     const action = doubleAction(freq);
     const base = magusSetup({ strikes: [strike], spells, feats: [action], foes: [orc], picks: [], mapIncrement });
-    base.entry.system.slots = slots;
+    if (slots) base.entry.system.slots = slots;
     base.magus.actor.level = 19;
     base.magus.actor.system.details = { level: { value: 19 } };
     const entries = computeSpellstrikeVocabularyEntries(base.magus.actor, [{ id: "orc", name: "orc", hasLineOfSight: true, distanceSquares: 1, distanceFeet: 5, token: orc.token, actor: orc.actor }], 3, {

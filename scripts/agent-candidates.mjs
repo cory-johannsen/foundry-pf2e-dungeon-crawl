@@ -808,11 +808,17 @@ export function hasSpellSlotRemaining(spell, entry) {
   if (castingType !== "prepared" && castingType !== "spontaneous") return true;
   const rank = spell.system?.location?.heightenedLevel ?? spell.system?.level?.value ?? 0;
   if (!rank) return true;
+  // #3508: a real cantrip item carries level 1 (not 0) and the `cantrip` trait; it needs no slot, and sits in no prepared slot.
+  if (spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip")) return true;
   const slot = entry.system?.slots?.[`slot${rank}`];
-  if (!slot) return true;
-  if (castingType === "spontaneous") return (slot.value ?? 0) > 0;
-  const instances = (slot.prepared ?? []).filter((p) => p.id === spell.id);
-  if (!instances.length) return true;
+  if (castingType === "spontaneous") return !slot || (slot.value ?? 0) > 0;
+  // #3508: a prepared caster casts only what sits in a prepared slot (pf2e throws "Slot not given for prepared spell"
+  // otherwise, and RAW an unprepared spell cannot be cast). Look in the spell's own rank first, then in every rank (a spell
+  // prepared into a higher slot); no instance anywhere = not castable. Expended instances do not count.
+  const own = (slot?.prepared ?? []).filter((p) => p?.id === spell.id);
+  const instances = own.length
+    ? own
+    : Object.values(entry.system?.slots ?? {}).flatMap((sl) => (sl?.prepared ?? []).filter((p) => p?.id === spell.id));
   return instances.some((p) => !p.expended);
 }
 
