@@ -11,11 +11,11 @@
  * NOT agent-tagged and NOT `endsWithCombat`: a day or an unlimited duration is world time. A 1 round duration is `rounds` with a null expiry (the world clock).
  *
  * "Only after a failed attempt to convince the creature to repent": the module does not play social attempts, so the GM sets a toggle on the TARGET's
- * combatant (the combat tracker's context menu entry, `repentMenuItem`); Brand is offered only against a toggled creature it can touch, and every use
+ * combatant (the combat tracker's context menu entry, `repentMenuItem`); Brand is offered only against a toggled creature in the aura, and every use
  * clears the toggle. Once per day is the item's own `system.frequency` (spent on use; the system refills it at daily preparation).
  *
- * NAMED LIMITS: "touched" is taken as within the balisse's reach (5 feet unless its sheet says more), inside the confessor's aura (20 feet); the
- * module has no touch attack to roll. Imports no combat module (#2388); the save roll comes in through `deps`.
+ * NAMED LIMITS: "touched" is flavour (#3278): the text has no touch attack and no reach, so the target is any creature in the confessor's aura (the entry's
+ * `auraFeet`, 20 feet) in line of effect; the module rolls no touch attack. Imports no combat module (#2388); the save roll and the line of effect come in through `deps`.
  */
 import { actionItemSlug, FEAT_TURN_GATING_TRAITS } from "./combat-primitives.mjs";
 import { loadSuspendBrandTable, suspendBrandEntryFor, effectsOf, gapFeet, MODULE_ID } from "./suspend-soul.mjs";
@@ -27,7 +27,6 @@ export const REPENT_FLAG = "repentFailed";
 const BRAND_SLUG = "effect-brand-of-the-impenitent";
 const TAG = `${MODULE_ID} | #2766:`;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const worldNow = () => globalThis.game?.time?.worldTime ?? 0;
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id;
 const SECONDS = { rounds: 6, minutes: 60, hours: 3600, days: 86400 };
@@ -112,31 +111,38 @@ export function repentMenuItem() {
 
 // --- offer and execution -----------------------------------------------------------------------------------------------------------------
 
-const reachFeetOf = (actor) => {
-  const r = actor?.attributes?.reach ?? actor?.system?.attributes?.reach;
-  const v = r?.manipulate ?? r?.base;
-  return isNum(v) && v > 0 ? v : 5;
-};
-
-/** The combatants Brand can target: not the user, with an actor and a token, marked as having refused to repent, not already branded, within reach and the aura. */
-export function brandTargets(combat, combatant, entry) {
-  const reach = Math.min(reachFeetOf(combatant?.actor), entry.auraFeet);
-  return Array.from(combat?.combatants ?? []).filter((c) => c?.id !== combatant?.id && c?.actor && c?.token && !c.isDefeated && repentFailed(c) && !isBranded(c.actor) && gapFeet(combat, combatant.token, c.token) <= reach + 1e-6);
+/**
+ * The combatants Brand can target (#3278): not the user, with an actor and a token, marked as having refused to repent, not already branded, within the
+ * entry's `auraFeet` (edge to edge) and in line of effect. The text has no reach: "a creature within their confessor's aura". `deps.lineOfSight(combat,
+ * userToken, targetToken)` is the module's aura sight line (`hasLineOfSight`, passed in because this file imports no combat module); absent, no wall
+ * check is made, and a throwing helper means the target is not in line of effect.
+ */
+export function brandTargets(combat, combatant, entry, deps = {}) {
+  const inLine = (c) => {
+    if (typeof deps?.lineOfSight !== "function") return true;
+    try {
+      return deps.lineOfSight(combat, combatant.token, c.token) === true;
+    } catch (err) {
+      console.error(`${TAG} the line of effect to ${nameOf(c)} could not be read:`, err?.message ?? err);
+      return false;
+    }
+  };
+  return Array.from(combat?.combatants ?? []).filter((c) => c?.id !== combatant?.id && c?.actor && c?.token && !c.isDefeated && repentFailed(c) && !isBranded(c.actor) && gapFeet(combat, combatant.token, c.token) <= entry.auraFeet && inLine(c));
 }
 
-const describeOffer = (entry, target) => `${entry.name} (${entry.cost} actions, once per day): ${nameOf(target)} refused to repent and is within reach; it rolls a Will DC ${entry.save.dc} save: critical success unaffected, success ${durationText(brandDuration(entry, "success"))}, failure ${durationText(brandDuration(entry, "failure"))}, critical failure ${durationText(brandDuration(entry, "criticalFailure"))}; branded, it takes a -1 status penalty to AC and saves, gains weakness 2 to holy and has all its resistances reduced by ${entry.resistanceReduction}`;
+const describeOffer = (entry, target) => `${entry.name} (${entry.cost} actions, once per day): ${nameOf(target)} refused to repent and is in the aura; it rolls a Will DC ${entry.save.dc} save: critical success unaffected, success ${durationText(brandDuration(entry, "success"))}, failure ${durationText(brandDuration(entry, "failure"))}, critical failure ${durationText(brandDuration(entry, "criticalFailure"))}; branded, it takes a -1 status penalty to AC and saves, gains weakness 2 to holy and has all its resistances reduced by ${entry.resistanceReduction}`;
 
 /**
  * The vocabulary entries for `item` when it is the reviewed Brand of the Impenitent, else null. `[]` when reviewed but not offered now (fewer than 2
- * actions, the daily use is spent, no creature the GM marked as having refused to repent is within reach and not already branded).
+ * actions, the daily use is spent, no creature the GM marked as having refused to repent is in the aura and not already branded).
  */
-export async function brandEntries(combat, combatant, item, actionsRemaining) {
+export async function brandEntries(combat, combatant, item, actionsRemaining, deps = {}) {
   const table = await loadSuspendBrandTable();
   const entry = suspendBrandEntryFor(combatant?.actor, item, table);
   if (!entry || entry.ability !== "brand") return null;
   if (!(actionsRemaining >= entry.cost) || !(usesLeft(item) > 0)) return [];
   const traits = (item.system?.traits?.value ?? []).filter((t) => FEAT_TURN_GATING_TRAITS.includes(t));
-  return brandTargets(combat, combatant, entry).map((t) => ({
+  return brandTargets(combat, combatant, entry, deps).map((t) => ({
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: BRAND_FAMILY, cost: entry.cost, traits,
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: "1 round, 1 day or unlimited by the save", frequencyLabel: "1/day",
     targetId: t.id, affectedIds: [t.id], effect: BRAND_FAMILY, summary: describeOffer(entry, t),
@@ -163,7 +169,7 @@ export async function executeBrand(combat, combatant, candidate, item, deps = {}
   try {
     const entry = suspendBrandEntryFor(combatant?.actor, item, await loadSuspendBrandTable());
     if (!entry || entry.ability !== "brand" || candidate?.cost !== entry.cost || !(usesLeft(item) > 0)) return { performed: false };
-    const target = brandTargets(combat, combatant, entry).find((c) => c.id === candidate.targetId);
+    const target = brandTargets(combat, combatant, entry, deps).find((c) => c.id === candidate.targetId);
     if (!target) return { performed: false };
     const pack = await packEffectObject(entry, deps);
     if (!pack) return { performed: false };

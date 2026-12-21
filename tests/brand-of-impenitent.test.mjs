@@ -122,7 +122,7 @@ describe.runIf(pack.ok)("the offer (real Balisse Brand of the Impenitent)", () =
     return { item, b, t, ...w, remaining };
   };
   const offer = (w) => brandEntries(w.combat, w.who("b"), w.item, w.remaining, {});
-  it.each([false, true])("is offered only with the repent toggle on, to a creature it can touch (live shape %s)", async (live) => {
+  it.each([false, true])("is offered only with the repent toggle on, to a creature in the confessor's aura (live shape %s)", async (live) => {
     const [e, ...rest] = await offer(world({ live }));
     expect(rest).toEqual([]);
     expect(e).toMatchObject({ family: BRAND_FAMILY, cost: 2, targetId: "t", affectedIds: ["t"] });
@@ -135,8 +135,8 @@ describe.runIf(pack.ok)("the offer (real Balisse Brand of the Impenitent)", () =
   it("is not offered without the toggle", async () => {
     expect(await offer(world({ repent: false }))).toEqual([]);
   });
-  it("is not offered to a creature it cannot touch, one already branded, with no use left or fewer than 2 actions", async () => {
-    expect(await offer(world({ squares: 2 }))).toEqual([]);
+  it("is not offered to a creature outside the aura, one already branded, with no use left or fewer than 2 actions", async () => {
+    expect(await offer(world({ squares: 5 }))).toEqual([]); // 25 ft, past the 20 ft aura
     const fx = brandEffectSource(brandPackEffect(), { entry, outcome: "failure", now: NOW, sourceActorId: "b" });
     expect(await offer(world({ effects: [fx] }))).toEqual([]);
     expect(await offer(world({ uses: 0 }))).toEqual([]);
@@ -147,6 +147,70 @@ describe.runIf(pack.ok)("the offer (real Balisse Brand of the Impenitent)", () =
     const other = world();
     other.b.name = "Vanth";
     expect(await offer(other)).toBeNull();
+  });
+});
+
+// #3278: Brand marks "a creature within their confessor's aura" (pf2e 8.7.2, Balisse; Confessor's Aura is 20 ft); the text has no touch attack and no reach.
+// The aura distance is the reviewed entry's auraFeet, and the wall check is the module's aura sight line (`hasLineOfSight`, the same `sightLineClear`
+// over `sceneWallBlockedEdges` that `haloBoard` hands the aura helpers as `lineOfEffect`), which dungeon-combat passes as `deps.lineOfSight`.
+// UNVERIFIED LIVE (plan Task 1 Step 1, the ops-verifier's read-only query): that helper's answer between two zz tokens with and without a wall.
+describe.runIf(pack.ok)("#3278: the whole aura, not only reach", () => {
+  const real = () => liveItem(packItem("Balisse", "Brand of the Impenitent"));
+  const world = ({ squares = 3, repent = true, defeated = false, branded = false } = {}) => {
+    const item = real();
+    item.system.frequency.value = 1;
+    const fx = branded ? [brandEffectSource(brandPackEffect(), { entry, outcome: "failure", now: NOW, sourceActorId: "b" })] : [];
+    const b = actorOf("b", { name: "Balisse", items: [item] });
+    const t = actorOf("t", { type: "character", effects: fx });
+    const w = combatOf([{ id: "b", square: 0, actor: b }, { id: "t", square: squares, actor: t, disposition: 1, flags: repent ? { [MODULE]: { [REPENT_FLAG]: true } } : {} }]);
+    if (defeated) w.who("t").isDefeated = true;
+    return { item, ...w };
+  };
+  const offered = async (w, deps = {}) => (await brandEntries(w.combat, w.who("b"), w.item, 3, deps)).map((e) => e.targetId);
+  it("15 ft (outside the 5 ft reach, inside the aura) is offered, exactly auraFeet is offered, 25 ft is not", async () => {
+    expect(await offered(world({ squares: 3 }))).toEqual(["t"]);
+    expect(await offered(world({ squares: 4 }))).toEqual(["t"]); // 20 ft = entry.auraFeet
+    expect(await offered(world({ squares: 5 }))).toEqual([]);
+  });
+  it("the boundary is the entry's auraFeet, nothing hard-coded: a 30 ft entry offers 25 ft and refuses 35 ft", async () => {
+    setSuspendBrandTable(table.map((e) => (e.ability === "brand" ? { ...e, auraFeet: 30 } : e)));
+    expect(await offered(world({ squares: 6 }))).toEqual(["t"]);
+    expect(await offered(world({ squares: 7 }))).toEqual([]);
+  });
+  it("a creature in the aura behind a wall (no line of effect) is not offered; the helper is asked with the combat and both tokens", async () => {
+    const w = world({ squares: 3 });
+    const lineOfSight = vi.fn(() => false);
+    expect(await offered(w, { lineOfSight })).toEqual([]);
+    expect(lineOfSight).toHaveBeenCalledWith(w.combat, w.who("b").token, w.who("t").token);
+    expect(await offered(w, { lineOfSight: () => true })).toEqual(["t"]);
+  });
+  it("a helper that answers nothing (not a clear yes) does not put the target in line of effect", async () => {
+    expect(await offered(world(), { lineOfSight: () => undefined })).toEqual([]);
+  });
+  it("a throwing helper treats the target as out of line of effect and never throws", async () => {
+    expect(await offered(world(), { lineOfSight: () => { throw new Error("boom"); } })).toEqual([]);
+  });
+  it("still excludes an untoggled, an already branded and a defeated creature, and the user", async () => {
+    expect(await offered(world({ repent: false }))).toEqual([]);
+    expect(await offered(world({ branded: true }))).toEqual([]);
+    expect(await offered(world({ defeated: true }))).toEqual([]);
+    const w = world();
+    await w.who("b").setFlag(MODULE, REPENT_FLAG, true);
+    expect(await offered(w)).toEqual(["t"]);
+  });
+  it("the offer says the creature is in the aura, not within reach", async () => {
+    const [e] = await brandEntries(...(() => { const w = world(); return [w.combat, w.who("b"), w.item, 3, {}]; })());
+    expect(e.summary).toMatch(/in the aura/);
+    expect(e.summary).not.toMatch(/within reach/);
+  });
+  it("executeBrand re-reads at execution: a target outside reach but inside the aura is branded; a wall refuses it and spends nothing", async () => {
+    const w = world({ squares: 3 });
+    const cand = { family: BRAND_FAMILY, itemId: w.item.id, cost: 2, targetId: "t" };
+    const walled = await executeBrand(w.combat, w.who("b"), cand, w.item, { rollSave: vi.fn(async () => "failure"), worldTime: () => NOW, lineOfSight: () => false });
+    expect(walled.performed).toBe(false);
+    expect(w.item.system.frequency.value).toBe(1);
+    const ok = await executeBrand(w.combat, w.who("b"), cand, w.item, { rollSave: vi.fn(async () => "failure"), worldTime: () => NOW, lineOfSight: () => true });
+    expect(ok.performed).toBe(true);
   });
 });
 
@@ -190,7 +254,7 @@ describe.runIf(pack.ok)("executeBrand", () => {
     expect(repentFailed(w.who("t"))).toBe(false);
     expect(await brandEntries(w.combat, w.who("b"), w.item, 3, {})).toEqual([]);
   });
-  it("re-checks live: no toggle, out of reach or already branded is not performed and spends nothing", async () => {
+  it("re-checks live: no toggle, outside the aura or already branded is not performed and spends nothing", async () => {
     const w = world();
     await w.who("t").unsetFlag(MODULE, REPENT_FLAG);
     expect((await run(w, "failure")).performed).toBe(false);

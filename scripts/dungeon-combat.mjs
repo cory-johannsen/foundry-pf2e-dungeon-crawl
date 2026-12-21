@@ -5153,7 +5153,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...suspendSoul);
         continue;
       }
-      const brandOffers = await brandEntries(combat, combatant, item, actionsRemaining);
+      const brandOffers = await brandEntries(combat, combatant, item, actionsRemaining, costScaledDeps()); // #3278: the aura line of effect
       if (brandOffers) {
         entries.push(...brandOffers);
         continue;
