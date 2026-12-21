@@ -121,7 +121,8 @@ import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #23
 import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
 import { takeOptionalEndStrike } from "./npc-optional-end-strike.mjs"; // #2809
 import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
-import { takeoffFor, takeOff } from "./flyer-takeoff.mjs"; // #2917
+import { takeoffFor, takeOff, hoverPreferred } from "./flyer-takeoff.mjs"; // #2917, #3256
+import { hoverLandFor, executeHoverOrLand, flyerFallAtEndOfTurn } from "./flyer-fall.mjs"; // #3256
 import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
 import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
@@ -1149,6 +1150,7 @@ import {
   forbiddenCellChecker,
   straightLineWalk,
   moverSpeedsOf,
+  isPartyMarkedAi, // #3256
   sceneInMoonlight,
   npcMoveGmNote,
   rollStrikeDamageOverride,
@@ -8187,7 +8189,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withTechnologyControl(withCompulsion(withForcedStrike(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant, turnState, readyActions, allies), combat, combatant), combat, combatant); // #2340, #2353: Retch joins; #2835: the forced Strike
-  const takeoff = takeoffFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining, targets: rawOpponents }); // #2917: the take-off Fly that sets up a Powerful Dive
+  const takeoff = takeoffFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining, targets: rawOpponents }) ?? hoverLandFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining, targets: rawOpponents }, FLYER_CORE); // #2917: the take-off Fly that sets up a Powerful Dive; #3256: an airborne flyer hovers or lands (never both with a take-off: grounded vs airborne)
   const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
@@ -14370,6 +14372,18 @@ const GLIDE_CORE = Object.freeze({
 installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #2290: applyMisfire's reaction (it never imports this file, #2388)
 installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Strike (the module never imports this file, #2388)
 
+/** #3256: the collaborators flyer-fall.mjs gets (it never imports this file, #2388). */
+const FLYER_CORE = Object.freeze({
+  applyFallToCombatant, postNote: (text) => whisperGmContent(`<p>${text}</p>`), rollSave: rollSaveWithReactions, moverSpeedsOf, hoverPreferred,
+  isPlayerControlled: (c) => !isAgentEligible(c?.actor?.id, partyActorIds(), new Set([...(getRunState(c?.parent?.scene?.id)?.aiControlledActorIds ?? []), ...(isPartyMarkedAi(c) && c?.actor?.id ? [c.actor.id] : [])])),
+});
+
+/** #3256: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): an airborne flyer that used no Fly action this round falls. Never throws. */
+export async function runFlyerFallAtEndOfTurn(combatant, combat = combatant?.combat) {
+  await loadGlideTable(); // a Glide creature keeps its own rule, so the reviewed table must be loaded
+  return flyerFallAtEndOfTurn(combatant, combat, FLYER_CORE);
+}
+
 /** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
 export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {
   await loadGlideTable(); // the turn may end before any offer loaded the reviewed table
@@ -16354,6 +16368,9 @@ export async function applyAgentDecision(
     executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal ?? rageRefusal };
   } else if (candidate.type === "stride" && candidate.posture === "takeoff") {
     executionResult = await takeOff(combatant); // #2917: Fly straight up; one action, and none when nothing changed
+    if (!executionResult.performed) applied = { ...candidate, cost: 0 };
+  } else if (candidate.type === "stride" && (candidate.posture === "hover" || candidate.posture === "land")) {
+    executionResult = await executeHoverOrLand(combat, combatant, candidate, FLYER_CORE); // #3256: Fly 0 feet or Fly to the ground; none when nothing changed
     if (!executionResult.performed) applied = { ...candidate, cost: 0 };
   } else if (candidate.type === "stride") {
     let target = candidate.targetId

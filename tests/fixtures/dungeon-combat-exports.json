@@ -397,6 +397,7 @@
     "runCounteractCurseMessage": null,
     "runCreatureEventsTurnChange": "combat-leaves-3.mjs",
     "runDispellingStrikeRider": null,
+    "runFlyerFallAtEndOfTurn": null,
     "runGigglesAtEndOfTurn": null,
     "runGlideFallAtEndOfTurn": null,
     "runImprisonedTurnStart": null,

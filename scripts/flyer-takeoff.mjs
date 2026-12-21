@@ -10,9 +10,7 @@
  * Reactive Strike's trigger is "uses a ... move action ... or leaves a square during a move action", and Fly has the move
  * trait, so a take-off inside an enemy's reach WOULD draw a Reactive Strike. The module models no such in-place trigger
  * and the AI never walks into one: a take-off is not offered while any enemy could react to a move there (read through the
- * module's own move-reaction collector). Named limits: no landing rule (the flyer stays at the fly height until a land move
- * lowers it; RAW would drop a flyer that ends a turn airborne without a Fly action that round, and the module has no fall
- * rule), and no generic Fly candidate.
+ * module's own move-reaction collector). Named limit: no generic Fly candidate (the landing, hovering and falling rule is flyer-fall.mjs, #3256).
  */
 import { FLY_ELEVATION_FT, actorActionItems, actorHasAnyConditionOf, IMMOBILIZING_CONDITION_SLUGS, actionItemSlug } from "./combat-primitives.mjs";
 import { moverSpeedsOf } from "./combat-leaves.mjs";
@@ -30,7 +28,7 @@ const elevationOf = (token) => Number(token?.elevation) || 0;
 /** Whether the take-off is offered: grounded, a fly Speed that covers the climb, a reviewed dive entry, the take-off action
  * plus the dive's actions left, a legal dive from the air, and nothing holding the creature or reacting to its move. */
 export function takeoffOffered({ grounded, hasFlySpeed, hasDiveEntry, actionsRemaining, diveActions = 2, diveLegalFromAir, unhindered } = {}) {
-  return grounded === true && hasFlySpeed === true && hasDiveEntry === true && diveLegalFromAir === true && unhindered === true && Number(actionsRemaining) >= 1 + diveActions;
+  return grounded === true && hasFlySpeed === true && hasDiveEntry === true && diveLegalFromAir === true && unhindered === true && Number(actionsRemaining) >= Math.max(2, 1 + diveActions); // #3256: never fewer than 2, so a take-off cannot force a fall the same turn
 }
 
 /** The one candidate: a one-action Fly straight up (type `stride`, posture `takeoff`, no target). */
@@ -55,6 +53,35 @@ function hindered(combat, combatant) {
   }
 }
 
+/** The first reviewed Powerful Dive the creature can use now (frequency left, recharged), as its move descriptor, or null. */
+function usableDiveDescriptor(combat, combatant) {
+  const actor = combatant?.actor;
+  for (const item of actorActionItems(actor)) {
+    if (!diveEntryFor(item)) continue;
+    const d = npcMoveDescriptorFor(combat, combatant, item, actor);
+    const uses = d?.frequency?.value;
+    if (!d?.plan?.dive || (d.frequency && !(typeof uses === "number" && uses > 0)) || !isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) continue;
+    return d;
+  }
+  return null;
+}
+
+/**
+ * #3256: whether an airborne flyer should Hover (rather than Land): it holds a usable reviewed Powerful Dive, the dive
+ * is legal from its current height against some target, and the dive's actions are left after the one Hover. Reads only;
+ * an unreadable answer is false (land).
+ */
+export function hoverPreferred(combat, combatant, { actionsRemaining, targets = [] } = {}) {
+  try {
+    const descriptor = usableDiveDescriptor(combat, combatant);
+    if (!descriptor || !(Number(actionsRemaining) >= 1 + descriptor.cost)) return false;
+    const start = Math.max(elevationOf(combatant.token), FLY_ELEVATION_FT);
+    return targets.some((target) => planNpcMove(combat, combatant, descriptor, "approach", target, { startElevation: start }).ok === true);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The take-off candidate for `combatant`, or null. `actionsRemaining` and `targets` (the enemy combatants) come from the
  * caller; the dive table must be loaded. Reads only: asks the dive planner (`planNpcMove`, `startElevation` the fly height)
@@ -66,15 +93,7 @@ export function takeoffFor(combat, combatant, { actionsRemaining, targets = [] }
     if (actor?.type !== "npc" || !combatant.token) return null;
     const grounded = elevationOf(combatant.token) === 0;
     const hasFlySpeed = (moverSpeedsOf(actor).fly ?? 0) >= TAKEOFF_SPEED_FT;
-    let descriptor = null;
-    for (const item of actorActionItems(actor)) {
-      if (!diveEntryFor(item)) continue;
-      const d = npcMoveDescriptorFor(combat, combatant, item, actor);
-      const uses = d?.frequency?.value;
-      if (!d?.plan?.dive || (d.frequency && !(typeof uses === "number" && uses > 0)) || !isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) continue;
-      descriptor = d;
-      break;
-    }
+    const descriptor = usableDiveDescriptor(combat, combatant);
     const hasDiveEntry = descriptor !== null;
     if (!grounded || !hasFlySpeed || !hasDiveEntry) return null;
     if (!(Number(actionsRemaining) >= 1 + descriptor.cost)) return null;
