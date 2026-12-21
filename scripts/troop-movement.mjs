@@ -148,8 +148,28 @@ export const RESHAPE_FLAG = "troopReshape";
 const applied = new Map();
 /** A re-fire of the same move lands within moments; an entry older than this is a stale record, never a re-fire. */
 const APPLIED_TTL_MS = 5000;
-/** Forgets every remembered follow (tests). */
-export const clearFollowState = () => applied.clear();
+/**
+ * `preUpdateToken` stash (GM client): `sceneId:tokenId` -> the token's position BEFORE an x/y update, `{ x, y, at }`. An AI `displace` move (and any
+ * `{ teleport: true, diff: false }` write) reaches updateToken with the document already at the destination and no movement origin in the payload,
+ * so the pre-update position is the only origin there is. Consumed (deleted) by the follow, replaced by the next stash for the same token and
+ * ignored after STASH_TTL_MS, so it never leaks into a later move.
+ */
+const stash = new Map();
+const STASH_TTL_MS = 5000;
+const stashKey = (tokenDoc) => `${tokenDoc?.parent?.id ?? ""}:${tokenDoc?.id}`;
+/** Forgets every remembered follow and pre-update stash (tests). */
+export const clearFollowState = () => { applied.clear(); stash.clear(); };
+/** The stashed pre-update position of `tokenDoc` (fresh only), removing the entry. Never throws. */
+function takeStash(tokenDoc, now) {
+  try {
+    const key = stashKey(tokenDoc);
+    const entry = stash.get(key);
+    stash.delete(key);
+    return entry && now - entry.at <= STASH_TTL_MS ? finitePoint(entry) : null;
+  } catch {
+    return null;
+  }
+}
 
 const asArray = (c) => (Array.isArray(c) ? c : c && typeof c[Symbol.iterator] === "function" ? Array.from(c) : []);
 const samePoint = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y;
@@ -179,13 +199,13 @@ function defeated(token, deps) {
 }
 
 /**
- * Where the mover WAS (pixels). v14 fires updateToken at move START, so the document (and `_source`) still hold the old square unless the move
+ * Where the mover WAS (pixels). The `preUpdateToken` stash is the origin an AI/teleport move has no other trace of (#3512 live). v14 fires updateToken at move START, so the document (and `_source`) still hold the old square unless the move
  * already landed; the first source that differs from the destination wins: the movement's own origin when the payload carries one, `_source`,
  * then the document. A source equal to the destination is a move that already landed, so it cannot be the origin.
  */
-function originOf(tokenDoc, changes, dest) {
+function originOf(tokenDoc, changes, dest, stashed = null) {
   const movements = Object.values(changes?._movement && typeof changes._movement === "object" ? changes._movement : {});
-  const candidates = [finitePoint(movements.at(-1)?.origin), finitePoint(tokenDoc?._source), finitePoint(tokenDoc)];
+  const candidates = [finitePoint(movements.at(-1)?.origin), stashed, finitePoint(tokenDoc?._source), finitePoint(tokenDoc)];
   return candidates.find((p) => p && !samePoint(p, dest)) ?? null;
 }
 
@@ -266,9 +286,13 @@ export async function followTroop(tokenDoc, changes, options, deps = {}) {
     noteArrival(tokenDoc, changes);
     const dest = positionOf(tokenDoc);
     const to = finitePoint(dest);
-    const rawOrigin = to ? originOf(tokenDoc, changes, to) : null;
-    if (!to || !rawOrigin) return skip("noMove");
     const now = (deps.now ?? Date.now)();
+    const stashed = takeStash(tokenDoc, now);
+    const rawOrigin = to ? originOf(tokenDoc, changes, to, stashed) : null;
+    if (!to || !rawOrigin) {
+      if (to) log.warn?.(`${MODULE_ID} | #3512: troop segment ${tokenDoc.id} moved with no readable origin (no movement origin, no pre-update stash); the other segments stay.`);
+      return skip("noMove");
+    }
     const from = effectiveOrigin(tokenDoc.id, rawOrigin, now);
 
     if (isReshaping(combat, troopId)) {
@@ -322,6 +346,29 @@ export async function followTroop(tokenDoc, changes, options, deps = {}) {
   } catch (err) {
     try { (deps.log ?? console).error?.(`${MODULE_ID} | #3512: the troop follow failed:`, err?.message ?? err); } catch { /* never throws */ }
     return skip("error");
+  }
+}
+
+/**
+ * preUpdateToken (GM client only): remembers where a troop segment is BEFORE an update that moves it, for `followTroop` (see `stash`). A player's
+ * drag fires this only on the player's client, so the GM has no stash for it and the follow falls back to the payload/document. Ignores the
+ * follower writes (`fromTroopFollow`, never `teleport`: the AI move is a teleport and must follow). Never throws.
+ */
+export function stashPreUpdate(tokenDoc, changes, options, deps = {}) {
+  try {
+    if (options?.fromTroopFollow) return false;
+    if (!changes || typeof changes !== "object" || !("x" in changes || "y" in changes)) return false;
+    if (!(deps.isActiveGm ?? isActiveGmClient)()) return false;
+    if (!troopIdOf(tokenDoc)) return false;
+    const combat = (deps.getCombat ?? defaultCombat)(tokenDoc);
+    if (!combat || combat.started === false || !deps.isModuleCombat?.(combat)) return false;
+    const at = finitePoint(tokenDoc);
+    if (!at) return false;
+    stash.set(stashKey(tokenDoc), { ...at, at: (deps.now ?? Date.now)() });
+    return true;
+  } catch (err) {
+    try { (deps.log ?? console).error?.(`${MODULE_ID} | #3512: stashing the pre-update position failed:`, err?.message ?? err); } catch { /* never throws */ }
+    return false;
   }
 }
 
@@ -409,6 +456,7 @@ export async function clearReshapeAtTurnEnd(combat, changes, deps = {}) {
  * Also the reshape toggle: the HUD button and the turn-end clear.
  */
 export function registerTroopMovementHooks(Hooks, deps = {}) {
+  Hooks.on("preUpdateToken", (tokenDoc, changes, options) => { stashPreUpdate(tokenDoc, changes, options, deps); });
   Hooks.on("updateToken", (tokenDoc, changes, options) => followTroop(tokenDoc, changes, options, deps));
   Hooks.on("renderTokenHUD", (app, element) => handleReshapeHud(app, element, deps));
   Hooks.on("updateCombat", (combat, changes) => clearReshapeAtTurnEnd(combat, changes, deps));
