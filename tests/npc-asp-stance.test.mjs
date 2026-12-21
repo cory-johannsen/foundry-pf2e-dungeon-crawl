@@ -111,6 +111,18 @@ describe("the real decision path executes Asp Stance", () => {
     expect(turnState(s.combat).actionsRemaining).toBe(2);
     expect(s.items.stance.toMessage).toHaveBeenCalledTimes(1);
   });
+  it("#3445: on a troop the other stance ends on every segment (live shape: otherSegments) and the new effect lands on each", async () => {
+    const s = irabelSetup({ picks: [PICK], effects: [OTHER_STANCE()] });
+    s.actor.system.traits.value = [...(s.actor.system.traits.value ?? []), "troop"];
+    s.actor.type = "npc";
+    const seg = { id: "seg2", uuid: "Scene.s.Token.seg2.Actor.seg2", type: "npc", system: { traits: { value: ["troop"] } }, itemTypes: { effect: [OTHER_STANCE()] } };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, src) => src.map((x, i) => { const d = { ...x, id: `seg-new${i}` }; seg.itemTypes.effect.push(d); return d; }));
+    seg.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { seg.itemTypes.effect = seg.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    s.actor.otherSegments = [seg];
+    await pending(api, s);
+    await decide(s);
+    expect(seg.itemTypes.effect.map((e) => e.id)).toEqual(["seg-new0"]);
+  });
   it("entering ends exactly the other stance's effect, before the new one exists", async () => {
     const other = OTHER_STANCE();
     const s = irabelSetup({ picks: [PICK], effects: [other, { id: "buff", name: "Effect: Bless", slug: "bless", system: { traits: { value: [] } }, flags: {} }] });
