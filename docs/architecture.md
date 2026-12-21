@@ -1838,6 +1838,7 @@ graph LR
     scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_escape_block_mjs["escape-block.mjs"]
+    scripts_escape_crit_fail_reaction_mjs["escape-crit-fail-reaction.mjs"]
     scripts_escape_grab_mjs["escape-grab.mjs"]
     scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
@@ -2305,6 +2306,7 @@ graph LR
   scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
   scripts_action_restriction_install_mjs --> scripts_save_outcome_hooks_mjs
   scripts_action_restriction_install_mjs --> scripts_dungeon_combat_mjs
+  scripts_action_restriction_install_mjs --> scripts_troop_combatants_mjs
   scripts_afflictions_mjs --> scripts_flag_write_mjs
   scripts_afflictions_mjs --> scripts_curse_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
@@ -2372,6 +2374,7 @@ graph LR
   scripts_battle_medicine_mjs --> scripts_npc_own_state_apply_mjs
   scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
   scripts_battle_medicine_mjs --> scripts_heal_args_mjs
+  scripts_battle_medicine_mjs --> scripts_troop_combatants_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
@@ -3000,6 +3003,7 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_token_destination_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
+  scripts_devoted_guardian_mjs --> scripts_troop_combatants_mjs
   scripts_diabolic_impalement_mjs --> scripts_npc_carry_mjs
   scripts_diabolic_impalement_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_diabolic_impalement_mjs --> scripts_dungeon_strike_riders_mjs
@@ -3105,6 +3109,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_escape_grab_mjs
+  scripts_dungeon_combat_mjs --> scripts_escape_crit_fail_reaction_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_combat_mjs --> scripts_demoralize_on_hit_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_degree_effect_item_mjs
@@ -3503,6 +3508,7 @@ graph LR
   scripts_escape_grab_mjs --> scripts_area_move_mjs
   scripts_escape_grab_mjs --> scripts_escape_map_mjs
   scripts_escape_grab_mjs --> scripts_unarmed_escape_mjs
+  scripts_escape_grab_mjs --> scripts_escape_crit_fail_reaction_mjs
   scripts_escape_grab_mjs --> scripts_escape_block_mjs
   scripts_escape_map_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_exit_stage_core_mjs --> scripts_placement_mjs
@@ -3525,6 +3531,7 @@ graph LR
   scripts_fated_duel_guards_mjs --> scripts_combat_primitives_mjs
   scripts_fated_duel_guards_mjs --> scripts_combat_leaves_mjs
   scripts_fated_duel_guards_mjs --> scripts_damage_delta_mjs
+  scripts_fated_duel_guards_mjs --> scripts_troop_combatants_mjs
   scripts_fated_duel_hooks_mjs --> scripts_fated_duel_guards_mjs
   scripts_fated_duel_mjs --> scripts_npc_prose_table_mjs
   scripts_feat_action_allowlist_mjs --> scripts_kinetic_requires_mjs
@@ -3564,6 +3571,7 @@ graph LR
   scripts_flurry_of_blows_mjs --> scripts_strike_damage_mjs
   scripts_flurry_of_blows_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_flurry_of_blows_mjs --> scripts_stunning_blows_mjs
+  scripts_flurry_of_blows_mjs --> scripts_troop_combatants_mjs
   scripts_flyer_fall_mjs --> scripts_area_move_mjs
   scripts_flyer_fall_mjs --> scripts_cat_fall_mjs
   scripts_flyer_fall_mjs --> scripts_carry_landing_mjs
@@ -3751,7 +3759,6 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
-  scripts_module_mjs --> scripts_troop_combatants_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
@@ -3929,6 +3936,7 @@ graph LR
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs
   scripts_monster_hunter_mjs --> scripts_targeted_feat_actions_mjs
   scripts_monster_hunter_mjs --> scripts_force_hostility_mjs
+  scripts_monster_hunter_mjs --> scripts_troop_combatants_mjs
   scripts_mortal_reflection_live_mjs --> scripts_mortal_reflection_mjs
   scripts_mortal_reflection_mjs --> scripts_npc_drain_variants_mjs
   scripts_mortal_reflection_mjs --> scripts_npc_counteract_targets_mjs
@@ -3944,6 +3952,7 @@ graph LR
   scripts_no_cause_for_alarm_mjs --> scripts_combat_leaves_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_combat_primitives_mjs
   scripts_no_cause_for_alarm_mjs --> scripts_force_hostility_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_troop_combatants_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_4_mjs
   scripts_npc_ability_gates_mjs --> scripts_combat_leaves_3_mjs
   scripts_npc_ability_gates_mjs --> scripts_agent_candidates_mjs
@@ -4289,6 +4298,7 @@ graph LR
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
   scripts_prose_zones_mjs --> scripts_blood_drinkers_mjs
+  scripts_prose_zones_mjs --> scripts_troop_combatants_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
@@ -4423,6 +4433,7 @@ graph LR
   scripts_stolen_items_mjs --> scripts_module_actor_folder_mjs
   scripts_stolen_items_mjs --> scripts_firearm_state_mjs
   scripts_strategic_assessment_mjs --> scripts_dungeon_runner_mjs
+  scripts_strategic_assessment_mjs --> scripts_troop_combatants_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
   scripts_strike_equipment_riders_mjs --> scripts_metal_items_mjs
   scripts_strike_equipment_riders_mjs --> scripts_combat_primitives_mjs
@@ -4483,6 +4494,7 @@ graph LR
   scripts_triangle_shot_mjs --> scripts_flurry_of_blows_mjs
   scripts_triangle_shot_mjs --> scripts_stunning_blows_mjs
   scripts_triangle_shot_mjs --> scripts_triangle_shot_logic_mjs
+  scripts_triangle_shot_mjs --> scripts_troop_combatants_mjs
   scripts_trick_shot_mjs --> scripts_firearm_state_mjs
   scripts_trick_shot_mjs --> scripts_scene_marker_mjs
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
