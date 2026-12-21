@@ -251,3 +251,36 @@ describe("(f) a deleted refused or duplicate stance takes its companion with it"
     expect(await promise).toBe("refused");
   });
 });
+
+// #3215: the marshal stances (Devrin's Cunning Stance, Strategist Stance) are granted by the module's own check path, which ends the previous stance
+// itself; the guard must leave that grant alone, and still treat a player entering one of them like any other stance.
+describe("(e) the marshal stances (#3215)", () => {
+  const marshalEffect = (slug, { flags } = {}) => {
+    const raw = read(`feat-effects/stance-${slug}.json`);
+    return { id: `eff${++seq}`, type: "effect", name: raw.name, slug: `stance-${slug}`, flags: flags ?? {}, system: { ...structuredClone(raw.system), traits: { rarity: "common", value: ["stance"] }, context: { origin: { item: `Compendium.pf2e.feats-srd.Item.${slug}`, actor: "Actor.a1" } } } };
+  };
+  it("an effect the module granted (agentSelfEffect) is skipped, even with another stance present", async () => {
+    const other = marshalEffect("devrins-cunning-stance");
+    const granted = marshalEffect("strategist-stance", { flags: { "pf2e-dungeon-crawl": { agentSelfEffect: true } } });
+    const actor = actorWith({ effects: [other] });
+    const { promise } = run(actor, granted);
+    expect(await promise).toBe("skipped");
+    expect(deletedIds(actor)).toEqual([]);
+  });
+  it("a player entering Strategist Stance while in Devrin's Cunning Stance ends the first", async () => {
+    const first = marshalEffect("devrins-cunning-stance");
+    const entered = marshalEffect("strategist-stance");
+    const actor = actorWith({ effects: [first] });
+    const { promise } = run(actor, entered);
+    expect(await promise).toBe("replaced");
+    expect(deletedIds(actor)).toEqual([first.id]);
+  });
+  it("entering the same marshal stance twice keeps the first", async () => {
+    const first = marshalEffect("strategist-stance");
+    const dup = marshalEffect("strategist-stance");
+    const actor = actorWith({ effects: [first] });
+    const { promise } = run(actor, dup);
+    expect(await promise).toBe("duplicate");
+    expect(deletedIds(actor)).toEqual([dup.id]);
+  });
+});

@@ -850,6 +850,12 @@ matched item as `handledElsewhere`.
 `createNpcMarkEffect`, and the per-target immunity window; a Demoralize-kind entry runs the existing
 Demoralize check. `save-outcome-effects.mjs` now imports `feat-effect-choices.mjs` to preset a granted
 effect's ChoiceSet. The audit tool counts a matched item as `handledElsewhere`.
+#3215 adds the self check of that family: `npc-check-self.mjs` (imports `skill-challenge-mechanics.mjs`'s `simpleDcForLevel`, `degreeOfSuccess` from `npc-reactions.mjs`
+and the pure rules of `npc-check-abilities.mjs`; it imports no combat file, its host functions come in as an argument) serves an entry whose `targets.mode` is `self`
+and whose check is `{ kind: "skill", skills, dc: "levelStandard" }` (Devrin's Cunning Stance and Strategist Stance). It holds `levelStandardDc`, `bestSkillMod`,
+`selfCheckCandidate` (the marshal itself as the one target; not offered while the critical-failure lockout window is live, when the stance is already on it or when no
+listed skill is readable), `resolveSelfCheck` and `applyNpcSelfCheck` (rolls once, grants the degree's stance effect on the marshal, ends the stance it was in, writes the
+lockout). `combat-leaves-4.mjs` (`checkAbilityCandidates`) and `dungeon-combat.mjs` (`applyNpcCheckVsDc`, with the frozen `SELF_CHECK_HOST`) call in with one line each.
 #3122 adds `effect-trait-immunity.mjs` (pure, imports nothing): `immuneToEffectTraits(actor, traits)` answers whether an actor's immunities (live `Immunity`
 objects through `test()`, or plain `{ type, exceptions }` rows; an unreadable list is immune) cover an effect with those emotion / mental traits. It gates There, There
 (above) and, through the reviewed `effectTraits` field of the single-ally table (`npc-ally-single-table.mjs` imports its trait list; `resolveAllyBuffTargets` in

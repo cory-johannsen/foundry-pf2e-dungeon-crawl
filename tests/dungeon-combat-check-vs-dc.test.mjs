@@ -251,3 +251,118 @@ describe('executing a check (#1761)', () => {
     expect(w.roll).toHaveBeenCalledTimes(1);
   });
 });
+
+// #3215: Devrin's Cunning Stance and Strategist Stance as self check entries, through the real executor. The feats are the real
+// pf2e 8.7.2 texts (the slice) and the effects carry their real rules (the ChoiceSet flag auraRadius, the numbers 20 and 15).
+describe('the marshal stances: a self check against the level-standard DC (#3215)', () => {
+  const EFFECT_ID = { "Devrin's Cunning Stance": 'kyrvZfZfzKK1vx9b', 'Strategist Stance': 'z6oLNlBs724PCcR6' };
+  const SLICE_FX = load('tests/fixtures/npc-check-abilities-slice.json').effects;
+
+  function marshalWorld(item, { skills, level = 4, foes = [{ id: 'f1', square: 2 }], effects = [] } = {}) {
+    const rollOf = (skill) => vi.fn(async () => ({ total: rollResult.total, dice: [{ faces: 20, total: rollResult.natural }], skill }));
+    const rolls = {};
+    const sk = Object.fromEntries(Object.entries(skills).map(([slug, mod]) => [slug, { mod, roll: (rolls[slug] = rollOf(slug)) }]));
+    const w = world(item, { foes, skill: 'unused' });
+    Object.assign(w.actor, { level, skills: sk, itemTypes: { action: [item], effect: effects } });
+    w.actor.createEmbeddedDocuments = vi.fn(async (_t, sources) => sources.map((s, i) => { const d = { ...s, id: `m${effects.length + i}` }; effects.push(d); return d; }));
+    w.actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { w.actor.itemTypes.effect = w.actor.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    globalThis.fromUuid = vi.fn(async (uuid) => {
+      const id = uuid.split('.').at(-1);
+      const fx = SLICE_FX[id];
+      return { slug: `stance-${id}`, name: fx.name, toObject() { return { _id: 'o', name: fx.name, type: 'effect', flags: {}, system: { traits: { value: ['stance'] }, duration: fx.duration, rules: structuredClone(fx.rules) } }; } };
+    });
+    return { ...w, rolls, effects };
+  }
+  const offered = async (w) => (await computeNpcSelfEntries(w.combat, w.npc, 3)).filter((e) => e.family === 'checkVsDc');
+
+  it('is offered as one entry for the marshal itself, with no foe, costing one action', async () => {
+    const item = realItem("Devrin's Cunning Stance");
+    const w = marshalWorld(item, { skills: { deception: 8 } });
+    const entries = await offered(w);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ name: "Devrin's Cunning Stance", cost: 1, targetId: 'c1', affectedIds: ['c1'] });
+    expect(entries[0].summary).toMatch(/level-standard DC/);
+  });
+  it('rolls Deception once; a total of 29 vs the level-4 DC 19 is a critical success: the effect with aura 20, on the marshal only', async () => {
+    const item = realItem("Devrin's Cunning Stance");
+    rollResult = { total: 29, natural: 10 };
+    const w = marshalWorld(item, { skills: { deception: 8, society: 20 } });
+    const r = await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'c1'));
+    expect(r).toMatchObject({ performed: true, attacks: 0 });
+    expect(w.rolls.deception).toHaveBeenCalledTimes(1);
+    expect(w.rolls.society).not.toHaveBeenCalled();
+    const [, [source]] = w.actor.createEmbeddedDocuments.mock.calls[0];
+    expect(source.name).toBe("Stance: Devrin's Cunning Stance");
+    expect(source.system.rules.find((x) => x.key === 'ChoiceSet').selection).toBe(20);
+    expect(source.flags.system.rulesSelections.auraRadius).toBe(20);
+    expect(w.foe('f1').actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(w.foe('f1').actor.increaseCondition).not.toHaveBeenCalled();
+    expect(windowOf(item, 'c1')).toBeUndefined();
+    expect(item.toMessage).toHaveBeenCalledTimes(1);
+  });
+  it('a success (19 vs 19) grants aura 15; a failure (12) nothing; a critical failure (8) nothing and a 60 s lockout', async () => {
+    const run = async (total, natural = 10) => {
+      const item = realItem("Devrin's Cunning Stance");
+      rollResult = { total, natural };
+      const w = marshalWorld(item, { skills: { deception: 8 } });
+      const r = await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'c1'));
+      return { item, w, r };
+    };
+    const ok = await run(19);
+    expect(ok.w.actor.createEmbeddedDocuments.mock.calls[0][1][0].flags.system.rulesSelections.auraRadius).toBe(15);
+    const fail = await run(12);
+    expect(fail.r.performed).toBe(true);
+    expect(fail.w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(windowOf(fail.item, 'c1')).toBeUndefined();
+    const crit = await run(8);
+    expect(crit.r.performed).toBe(true);
+    expect(crit.w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(windowOf(crit.item, 'c1')).toBe(1060);
+  });
+  it('after a critical failure the stance is not offered for 60 seconds of world time and is offered again after', async () => {
+    const item = realItem("Devrin's Cunning Stance");
+    rollResult = { total: 8, natural: 10 };
+    const w = marshalWorld(item, { skills: { deception: 8 } });
+    await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'c1'));
+    expect(await offered(w)).toEqual([]);
+    globalThis.game.time.worldTime = 1059;
+    expect(await offered(w)).toEqual([]);
+    globalThis.game.time.worldTime = 1060;
+    expect(await offered(w)).toHaveLength(1);
+    globalThis.game.time.worldTime = 1000;
+  });
+  it('Strategist Stance rolls Warfare Lore when it beats Society, and Society alone when there is no Lore', async () => {
+    const item = realItem('Strategist Stance');
+    rollResult = { total: 25, natural: 10 };
+    const w = marshalWorld(item, { skills: { society: 5, 'warfare-lore': 9 } });
+    await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'c1'));
+    expect(w.rolls['warfare-lore']).toHaveBeenCalledTimes(1);
+    expect(w.rolls.society).not.toHaveBeenCalled();
+    expect(w.actor.createEmbeddedDocuments.mock.calls[0][1][0].name).toBe('Stance: Strategist Stance');
+    const item2 = realItem('Strategist Stance');
+    const w2 = marshalWorld(item2, { skills: { society: 5 } });
+    await executeNpcSelfCandidate(w2.combat, w2.npc, cand(item2, 'c1'));
+    expect(w2.rolls.society).toHaveBeenCalledTimes(1);
+  });
+  it('a marshal with neither skill, or one already in the stance, is not offered it', async () => {
+    const item = realItem('Strategist Stance');
+    expect(await offered(marshalWorld(item, { skills: { athletics: 5 } }))).toEqual([]);
+    const item2 = realItem("Devrin's Cunning Stance");
+    const inIt = [{ id: 'e1', name: "Stance: Devrin's Cunning Stance", system: { context: { origin: { item: item2.uuid } } } }];
+    expect(await offered(marshalWorld(item2, { skills: { deception: 8 }, effects: inIt }))).toEqual([]);
+  });
+  it('entering a stance ends the one the marshal was in', async () => {
+    const item = realItem('Strategist Stance');
+    rollResult = { total: 29, natural: 10 };
+    const old = { id: 'old1', name: "Stance: Devrin's Cunning Stance", type: 'effect', system: { traits: { value: ['stance'] } } };
+    const w = marshalWorld(item, { skills: { society: 8 }, effects: [old] });
+    await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'c1'));
+    expect(w.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith('Item', ['old1']);
+    expect(w.actor.itemTypes.effect.map((e) => e.name)).toEqual(['Stance: Strategist Stance']);
+  });
+  it('a changed feat text offers nothing', async () => {
+    const item = realItem("Devrin's Cunning Stance");
+    item.system.description.value += '<p>Extra.</p>';
+    expect(await offered(marshalWorld(item, { skills: { deception: 8 } }))).toEqual([]);
+  });
+});

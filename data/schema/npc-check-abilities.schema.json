@@ -62,17 +62,26 @@
               "type": "object", "required": ["kind", "skill", "dc"], "additionalProperties": false,
               "properties": { "kind": { "const": "skill" }, "skill": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "dc": { "enum": ["will", "fortitude", "reflex"] } }
             },
-            { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "demoralize" } } }
+            { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "demoralize" } } },
+            {
+              "type": "object", "required": ["kind", "skills", "dc"], "additionalProperties": false,
+              "properties": { "kind": { "const": "skill" }, "skills": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } }, "dc": { "const": "levelStandard" } }
+            }
           ]
         },
         "targets": {
-          "type": "object", "required": ["mode", "rangeFeet"], "additionalProperties": false,
-          "properties": {
-            "mode": { "enum": ["one", "two", "area"] },
-            "rangeFeet": { "type": "integer", "minimum": 1 },
-            "hear": { "type": "boolean" },
-            "understand": { "type": "boolean" }
-          }
+          "oneOf": [
+            {
+              "type": "object", "required": ["mode", "rangeFeet"], "additionalProperties": false,
+              "properties": {
+                "mode": { "enum": ["one", "two", "area"] },
+                "rangeFeet": { "type": "integer", "minimum": 1 },
+                "hear": { "type": "boolean" },
+                "understand": { "type": "boolean" }
+              }
+            },
+            { "type": "object", "required": ["mode"], "additionalProperties": false, "properties": { "mode": { "const": "self" } } }
+          ]
         },
         "extraTraits": { "type": "array", "items": { "enum": ["mental", "emotion", "fear", "auditory", "visual"] } },
         "outcomes": {

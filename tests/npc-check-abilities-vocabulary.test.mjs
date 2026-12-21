@@ -15,7 +15,7 @@ afterEach(() => { setCheckTable(null); vi.restoreAllMocks(); });
 
 describe('the wording of each entry names its targets (#1761)', () => {
   it('the pure wording names every foe it is given, for a single foe, the pair and the area', () => {
-    for (const e of TABLE) {
+    for (const e of TABLE.filter((x) => x.targets.mode !== "self")) { // #3215: a self entry names no foe (tests/npc-check-self.test.mjs, tests/dungeon-combat-check-vs-dc.test.mjs)
       const names = { one: ['Orc'], two: ['Orc', 'Ogre'], area: ['Orc', 'Ogre', 'Goblin'] }[e.targets.mode];
       const text = describeCheckEntry(e, names);
       for (const n of names) expect(text, e.key).toContain(n);
@@ -24,7 +24,7 @@ describe('the wording of each entry names its targets (#1761)', () => {
   });
   it('the vocabulary entry of every table item carries those names, the affected ids and the cost, by target mode', async () => {
     let nextId = 0;
-    for (const e of TABLE) {
+    for (const e of TABLE.filter((x) => x.targets.mode !== "self")) { // #3215: a self entry names no foe (tests/npc-check-self.test.mjs, tests/dungeon-combat-check-vs-dc.test.mjs)
       const f = SLICE.find((x) => x.name === e.name && x.descriptionHash === e.descriptionHash);
       const id = `item${nextId++}`;
       const item = { ...structuredClone(f.item), id, uuid: `Actor.c1.Item.${id}`, slug: null, toMessage: vi.fn(), update: vi.fn(), getOriginData: () => ({ rollOptions: [] }) };

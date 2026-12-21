@@ -167,6 +167,7 @@ import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate,
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
+import { applyNpcSelfCheck } from "./npc-check-self.mjs"; // #3215
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -13491,6 +13492,7 @@ async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, au
  * `live` is a `checkAbilityCandidates` item.
  */
 async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
+  if (entry.targets.mode === "self") return applyNpcSelfCheck({ combat, combatant, item, entry }, SELF_CHECK_HOST); // #3215
   const now = () => globalThis.game?.time?.worldTime ?? 0;
   const nameOf = (t) => t.name ?? t.actor?.name ?? t.id;
   // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
@@ -14346,6 +14348,7 @@ export const WALL_OF_FIRE_CORE = Object.freeze({
 });
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
+const SELF_CHECK_HOST = Object.freeze({ rollSkillTotal, applyDegree: applyNpcAbilityDegree, setImmunity: setNpcAbilityImmunityUntil, findActiveStanceEffectId }); // #3215
 const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
 /** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */
 const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSkillTotal, degreeVsDc });

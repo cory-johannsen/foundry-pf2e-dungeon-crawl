@@ -37,6 +37,7 @@ import { withForcedStrikeFlag, withRolledDuration, withBadge, withExpiry } from 
 import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
+import { selfCheckCandidate } from "./npc-check-self.mjs"; // #3215
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs";
 import { ruptureFrees } from "./npc-swallow.mjs";
 import { getCarryTable, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -2710,6 +2711,7 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const uses = item.system?.frequency?.value;
   if (typeof uses === "number" && uses <= 0) return [];
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  if (entry.targets.mode === "self") return [selfCheckCandidate({ entry, item, combatant, now: globalThis.game?.time?.worldTime ?? 0, immunityUntil: getNpcAbilityImmunityUntil(combat, item.id, combatant.id) })].filter(Boolean); // #3215: a stance rolled for the marshal itself, no foe
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const rangeFeet = entry.targets.rangeFeet;
