@@ -214,7 +214,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Unbelievable Connection": 1744,
   "Wallow": 1744,
   "Jury-Rig": 1744,
-  "Self-Repair": { neverOffered: "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets" },
+  "Self-Repair": { neverOffered: "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and gets a GM card; Self-Repair (regains 30 HP, then deactivates and resets at maximum HP) followed below maximum HP by Chromatic Eruption (20-foot emanation, 10d6 area damage of a type chosen by 1d4) needs capability I (a hazard healing itself and resetting) and a random damage type (#3061)" },
   // #1589: the selfEffectOutsideGrammar screen (spec
   // docs/superpowers/specs/2026-12-07-self-effect-outside-grammar-screen-design.md).
   "Death Gasp": 1743,

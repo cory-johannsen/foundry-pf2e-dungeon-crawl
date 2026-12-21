@@ -241,6 +241,15 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t.Swig).toBe(1744);
     expect(t['Jury-Rig']).toBe(1744);
     expect(t['Self-Repair']).toHaveProperty('neverOffered');
+    // #3061: Aethusa's Prison is recorded as correctly never offered, with the whole reason (two places in the golden: the ability map and the ranked remainder).
+    for (const reason of [t['Self-Repair'].neverOffered, golden.remainder.ranked.find((g) => g.shape === 'multiStep' && g.ability === 'Self-Repair').neverOffered]) {
+      expect(reason).toMatch(/Revenge of the Runelords/);
+      expect(reason).toMatch(/not .*pf2e\.hazards/);
+      expect(reason).toMatch(/GM-placed one joins the combat \(isComplex\) and gets a GM card/);
+      expect(reason).toMatch(/regains 30 HP/);
+      expect(reason).toMatch(/Chromatic Eruption \(20-foot emanation, 10d6 area damage of a type chosen by 1d4\)/);
+      expect(reason).toMatch(/capability I/);
+    }
     const gapRepair = golden.remainder.ranked.find((g) => g.shape === 'multiStep' && g.ability === 'Self-Repair');
     expect(gapRepair).not.toHaveProperty('ticket');
     expect(typeof gapRepair.neverOffered).toBe('string');

@@ -36,6 +36,13 @@ describe('collectDescriptionHashes', () => {
     expect(byName.size).toBe(0);
     expect(all.size).toBe(0);
   });
+  it('hashes a hazard\'s routine text under the hazard\'s name (#3251: the hazard routine table pins it)', () => {
+    const hazard = { name: 'Gravehall Trap', type: 'hazard', system: { description: { value: '<p>Desc.</p>' }, details: { isComplex: true, routine: '<p>(1 action) Fists.</p>' } } };
+    const { byName, all } = collectDescriptionHashes([hazard]);
+    expect([...byName.get('Gravehall Trap')].sort()).toEqual([H('<p>Desc.</p>'), H('<p>(1 action) Fists.</p>')].sort());
+    expect(all.has(H('<p>(1 action) Fists.</p>'))).toBe(true);
+    expect(collectDescriptionHashes([{ name: 'Empty', system: { details: { routine: '' } } }]).all.size).toBe(0); // an empty routine (Summoning Rune) adds nothing
+  });
   it('gathers two texts of one name into a two-element set', () => {
     const { byName } = collectDescriptionHashes([
       { name: 'Rage', system: { description: { value: '<p>Version one.</p>' } } },

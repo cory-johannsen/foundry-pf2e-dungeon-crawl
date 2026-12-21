@@ -1,11 +1,65 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { validateRoutineTable } from "../scripts/hazard-turn.mjs";
+import { validateRoutineTable, routineFor } from "../scripts/hazard-turn.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #2664: the shipped table validates whole (rows are added by review, each with a fixture pinned to name + hash).
+// #3028 (via #3251): the first two rows, Confounding Betrayal and Gravehall Trap, each pinned to the pf2e 8.7.2 routine text's hash.
+const table = JSON.parse(readFileSync(new URL("../data/hazard-routines.json", import.meta.url), "utf8"));
+const { entries, problems } = validateRoutineTable(table);
+const pack = checkPf2eDataDir();
+const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855" };
+
 describe("data/hazard-routines.json", () => {
   it("every shipped row validates", () => {
-    const { problems } = validateRoutineTable(JSON.parse(readFileSync(new URL("../data/hazard-routines.json", import.meta.url), "utf8")));
     expect(problems).toEqual([]);
+  });
+  it("the shipped rows are exactly the two reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
+    expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual(ROWS);
+    const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
+    for (const e of entries) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
+    expect(readFileSync(new URL("../data/hazard-reactions.json", import.meta.url), "utf8")).not.toMatch(/Unmask|Lunging Dead/); // if a row is ever added, this note must change
+  });
+  it("Confounding Betrayal: the Will DC 26 step over the hazard's room, with the pack's four degrees", () => {
+    const e = entries.find((x) => x.name === "Confounding Betrayal");
+    expect(e.steps).toEqual([{
+      action: "save", targets: "hazardArea", save: { type: "will", dc: 26 }, traits: ["illusion", "incapacitation", "occult"],
+      degrees: {
+        criticalSuccess: { damageMultiplier: 0, immuneSeconds: 60 },
+        success: { damageMultiplier: 0 },
+        failure: { conditions: [{ slug: "confused", rounds: 1 }] },
+        criticalFailure: { conditions: [{ slug: "confused", minutes: 1 }] },
+      },
+    }]);
+  });
+  it("Gravehall Trap: the Reflex DC 21 step, 4d6 bludgeoning rolled once, Speeds -10 ft (the system floors Speed at 5) for 1 round, Immobilized on a critical failure", () => {
+    const e = entries.find((x) => x.name === "Gravehall Trap");
+    expect(e.steps).toEqual([{
+      action: "save", targets: "hazardArea", save: { type: "reflex", dc: 21 }, damage: { formula: "4d6", type: "bludgeoning" },
+      degrees: {
+        criticalSuccess: { damageMultiplier: 0 },
+        success: { damageMultiplier: 0.5 },
+        failure: { damageMultiplier: 1, penalties: [{ type: "untyped", value: -10, selectors: ["all-speeds"], rounds: 1 }] },
+        criticalFailure: { damageMultiplier: 2, conditions: [{ slug: "immobilized", rounds: 1 }] },
+      },
+    }]);
+  });
+
+  // The hazard actor as the pack and the live world carry it: type hazard, isComplex, `system.details.routine` an HTML string, traits a Set live / an array in the pack.
+  const liveActor = (pk) => ({ name: pk.name, type: "hazard", system: { details: { isComplex: pk.system.details.isComplex, routine: pk.system.details.routine }, traits: { value: new Set(pk.system.traits.value) } } });
+  it.skipIf(!pack.ok)("routineFor finds each row from the pf2e pack item and from a live-shaped actor; a one-character change matches nothing", () => {
+    requirePf2eDataDir();
+    for (const [name, hash] of Object.entries(ROWS)) {
+      const file = `${pack.packsDir}/hazards/${name.toLowerCase().replace(/ /g, "-")}.json`;
+      const packItem = JSON.parse(readFileSync(file, "utf8"));
+      expect(descriptionHash(packItem.system.details.routine), name).toBe(hash);
+      expect(routineFor(packItem, entries)?.name, `${name} (pack shape)`).toBe(name);
+      expect(routineFor(liveActor(packItem), entries)?.name, `${name} (live shape)`).toBe(name);
+      const changed = liveActor(packItem);
+      changed.system.details.routine = changed.system.details.routine.replace("creature", "creatur");
+      expect(routineFor(changed, entries), `${name} changed`).toBeNull();
+      expect(routineFor({ ...liveActor(packItem), name: "Other Hazard" }, entries)).toBeNull();
+    }
   });
 });

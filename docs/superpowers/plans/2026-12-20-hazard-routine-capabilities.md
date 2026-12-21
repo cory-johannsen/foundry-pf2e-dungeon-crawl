@@ -57,12 +57,12 @@ Fixtures give a live-shaped hazard actor and token inside a module room, a token
 - Consumes: the combat's live combatants (`routineTargets` filtering), the scene's room data.
 - Produces: `hazardAreaFor(scene, token, { combatants }) -> Combatant[] | null`: the non-hazard, living combatants whose tokens stand in the room containing the hazard token's centre; null when the scene has no module room at that point.
 
-- [ ] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a generated dungeon scene report where a room's rect lives (scene flags or the layout data), in what units, and whether a hazard token's centre can be tested against it; also what a non-dungeon scene reports. Record in the test header; if no room data is readable from a scene, stop and message the planner.
-- [ ] **Step 2: Write the failing tests.** `hazardAreaFor` returns exactly the living, non-hazard combatants inside the room; excludes a neighbouring room's creatures, a defeated one and a hazard combatant; a token standing exactly on a wall edge resolves to one room or null, never two; a scene with no rooms returns null. `routineTargets(combat, hazard, "hazardArea")` returns that list; a step with `targets: "hazardArea"` on a no-room scene runs nothing and `hazardTurn` falls back to the GM card. `validateRoutineTable` accepts `"hazardArea"`.
-- [ ] **Step 3: Run** `npx vitest run tests/hazard-area.test.mjs tests/hazard-turn-routine.test.mjs tests/hazard-routines-data.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** `hazardAreaFor` (pure; takes the scene and token as data) and the `hazard-turn.mjs` edits. Refresh the architecture docs with the `update-architecture-docs` skill.
-- [ ] **Step 5: Run** the three files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3251): a hazard routine step can target the hazard's room` (Refs #3251, stays open).
+- [x] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a generated dungeon scene report where a room's rect lives (scene flags or the layout data), in what units, and whether a hazard token's centre can be tested against it; also what a non-dungeon scene reports. Record in the test header; if no room data is readable from a scene, stop and message the planner.
+- [x] **Step 2: Write the failing tests.** `hazardAreaFor` returns exactly the living, non-hazard combatants inside the room; excludes a neighbouring room's creatures, a defeated one and a hazard combatant; a token standing exactly on a wall edge resolves to one room or null, never two; a scene with no rooms returns null. `routineTargets(combat, hazard, "hazardArea")` returns that list; a step with `targets: "hazardArea"` on a no-room scene runs nothing and `hazardTurn` falls back to the GM card. `validateRoutineTable` accepts `"hazardArea"`.
+- [x] **Step 3: Run** `npx vitest run tests/hazard-area.test.mjs tests/hazard-turn-routine.test.mjs tests/hazard-routines-data.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** `hazardAreaFor` (pure; takes the scene and token as data) and the `hazard-turn.mjs` edits. Refresh the architecture docs with the `update-architecture-docs` skill.
+- [x] **Step 5: Run** the three files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3251): a hazard routine step can target the hazard's room` (Refs #3251, stays open).
 
 ### Task 2 (B): a routine step's own save with degrees
 
@@ -75,12 +75,12 @@ Fixtures give a live-shaped hazard actor and token inside a module room, a token
 - Consumes: Task 1's `"hazardArea"` targets; `applyNpcAbilityDegree`; the NPC save roller used by the other table-driven abilities (`rollNpcAbilitySave`); the damage roller.
 - Produces: `validateDegrees(degrees) -> string[]` (problems; empty when valid); `runSaveStep(combat, combatant, step, deps) -> Promise<number>` (rolls the damage once if `step.damage`, each target rolls its own save, the target's degree row is applied: damage scaled by `damageMultiplier` (0, 0.5, 1 or 2), `conditions` and `penalties` through `applyDegree`, `immuneSeconds` recorded as the routine's temporary immunity so a target within it is skipped on later runs; returns the number of targets handled; never throws).
 
-- [ ] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** Confirm (a) how the existing NPC degree applier records a temporary immunity (and what key a hazard routine should use so a second run within the minute skips the creature), and (b) whether `penalties` supports a Speed reduction of 10 feet with a minimum of 5 for 1 round (the Chaotic spell's `createSpeedEffect` is the nearest model). If a Speed penalty is not expressible, stop and message the planner before Task 3: Gravehall Trap is then whole-or-nothing out and only Confounding Betrayal is entered.
-- [ ] **Step 2: Write the failing tests.** `validateDegrees` rejects a missing degree, an unknown condition slug, a negative or non-numeric multiplier and a non-numeric `immuneSeconds`; a row with a bad table is dropped and the rest load. `runSaveStep` with a fake roller: each of the four degrees applies exactly its row (damage scaled 0, 0.5, 1, 2 from one rolled damage; the listed conditions with their durations; the immunity recorded on critical success only); a target inside its immunity window is skipped; a failing save roll on one target does not stop the next; zero targets returns 0.
-- [ ] **Step 3: Run** the four files. Expected: FAIL.
-- [ ] **Step 4: Implement** `validateDegrees` and `runSaveStep` and the two edits; the damage is applied through the same `applyBasicSaveDamage` path other routine damage uses so resistances and the defeat seam apply.
-- [ ] **Step 5: Run** the four files, every test that `readFileSync`s `dungeon-combat.mjs` (if it was touched), the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3251): a hazard routine step can roll its own save with reviewed degrees` (Refs #3251, stays open).
+- [x] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** Confirm (a) how the existing NPC degree applier records a temporary immunity (and what key a hazard routine should use so a second run within the minute skips the creature), and (b) whether `penalties` supports a Speed reduction of 10 feet with a minimum of 5 for 1 round (the Chaotic spell's `createSpeedEffect` is the nearest model). If a Speed penalty is not expressible, stop and message the planner before Task 3: Gravehall Trap is then whole-or-nothing out and only Confounding Betrayal is entered.
+- [x] **Step 2: Write the failing tests.** `validateDegrees` rejects a missing degree, an unknown condition slug, a negative or non-numeric multiplier and a non-numeric `immuneSeconds`; a row with a bad table is dropped and the rest load. `runSaveStep` with a fake roller: each of the four degrees applies exactly its row (damage scaled 0, 0.5, 1, 2 from one rolled damage; the listed conditions with their durations; the immunity recorded on critical success only); a target inside its immunity window is skipped; a failing save roll on one target does not stop the next; zero targets returns 0.
+- [x] **Step 3: Run** the four files. Expected: FAIL.
+- [x] **Step 4: Implement** `validateDegrees` and `runSaveStep` and the two edits; the damage is applied through the same `applyBasicSaveDamage` path other routine damage uses so resistances and the defeat seam apply.
+- [x] **Step 5: Run** the four files, every test that `readFileSync`s `dungeon-combat.mjs` (if it was touched), the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3251): a hazard routine step can roll its own save with reviewed degrees` (Refs #3251, stays open).
 
 ### Task 3 (#3028, #3061): the two rows and the records
 
@@ -94,11 +94,11 @@ Fixtures give a live-shaped hazard actor and token inside a module room, a token
   - **Confounding Betrayal** (hash `16a02764351735`): one step `{ action: "save", targets: "hazardArea", save: { type: "will", dc: 26 }, degrees }` with: criticalSuccess `{ damageMultiplier: 0, immuneSeconds: 60 }`; success `{ damageMultiplier: 0 }`; failure `{ conditions: [{ slug: "confused", rounds: 1 }] }`; criticalFailure `{ conditions: [{ slug: "confused", minutes: 1 }] }`. No damage.
   - **Gravehall Trap** (hash `0262eec6791855`): one step `{ action: "save", targets: "hazardArea", save: { type: "reflex", dc: 21 }, damage: { formula: "4d6", type: "bludgeoning" }, degrees }` with: criticalSuccess `{ damageMultiplier: 0 }`; success `{ damageMultiplier: 0.5 }`; failure `{ damageMultiplier: 1, penalties: [Speed -10 feet, minimum 5, rounds 1] }`; criticalFailure `{ damageMultiplier: 2, conditions: [{ slug: "immobilized", rounds: 1 }] }`.
 
-- [ ] **Step 1: Write the failing tests:** both rows load with no validation problems and `routineFor` finds each from a live-shaped hazard actor (name plus `system.details.routine` hash); the audit test sees exactly 2 of 16 `entered` and the other 14 `gmCard` each with a reason; the self-ability audit's Aethusa's Prison rows carry the recorded reason; a one-character change to either routine text matches no row.
-- [ ] **Step 2: Run** the three files. Expected: FAIL.
-- [ ] **Step 3: Implement** the data and fixture edits (reviewer field: the planner/worker session name and "Unmask / Lunging Dead reactions stay in hazard-reactions.json").
-- [ ] **Step 4: Run** the three files and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3028,#3061): Confounding Betrayal and Gravehall Trap routines; Aethusa's Prison recorded` (Refs #3028, #3061, stay open).
+- [x] **Step 1: Write the failing tests:** both rows load with no validation problems and `routineFor` finds each from a live-shaped hazard actor (name plus `system.details.routine` hash); the audit test sees exactly 2 of 16 `entered` and the other 14 `gmCard` each with a reason; the self-ability audit's Aethusa's Prison rows carry the recorded reason; a one-character change to either routine text matches no row.
+- [x] **Step 2: Run** the three files. Expected: FAIL.
+- [x] **Step 3: Implement** the data and fixture edits (reviewer field: the planner/worker session name and "Unmask / Lunging Dead reactions stay in hazard-reactions.json").
+- [x] **Step 4: Run** the three files and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3028,#3061): Confounding Betrayal and Gravehall Trap routines; Aethusa's Prison recorded` (Refs #3028, #3061, stay open).
 
 ### Gate
 

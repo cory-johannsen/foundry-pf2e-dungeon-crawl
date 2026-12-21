@@ -73,3 +73,39 @@ describe("hazardTurn", () => {
     warn.mockRestore();
   });
 });
+
+// #3251: a save step runs through hazardTurn with the saveCore the runtime hands over (the live shape of the pieces is in hazard-routine-save.test.mjs).
+describe("hazardTurn with a save step (#3251)", () => {
+  const saveRow = (steps) => row(steps);
+  const degrees = { criticalSuccess: { damageMultiplier: 0, immuneSeconds: 60 }, success: { damageMultiplier: 0 }, failure: { conditions: [{ slug: "confused", rounds: 1 }] }, criticalFailure: { conditions: [{ slug: "confused", minutes: 1 }] } };
+  const step = { action: "save", targets: "allCreatures", save: { type: "will", dc: 26 }, degrees };
+  it("rolls each target's save, applies its row, ends the turn, and counts as a run", async () => {
+    const applyDegree = vi.fn(async () => "ok");
+    const rollSave = vi.fn(async (_c, t) => (t.id === "1" ? "failure" : "criticalSuccess"));
+    const deps = mkDeps({ table: [saveRow([step])], saveCore: { rollSave, applyDegree, applyBasicSaveDamage: vi.fn(), getImmunityUntil: () => 0 } });
+    expect(await hazardTurn(combat, me, deps)).toEqual({ ran: true });
+    expect(rollSave).toHaveBeenCalledTimes(2);
+    expect(applyDegree.mock.calls.map((c) => [c[3].id, c[4].conditions.length, c[4].immuneSeconds])).toEqual([["1", 1, null], ["2", 0, 60]]);
+    expect(deps.trigger).not.toHaveBeenCalled();
+    expect(deps.endTurn).toHaveBeenCalledTimes(1);
+  });
+  it("a second run inside the 1 minute immunity skips the creature that critically succeeded", async () => {
+    const until = new Map();
+    const applyDegree = vi.fn(async (_cb, _c, item, t, d) => { if (d.immuneSeconds) until.set(`${item.id}|${t.id}`, 1000 + d.immuneSeconds); return "ok"; });
+    const rollSave = vi.fn(async () => "criticalSuccess");
+    const saveCore = { rollSave, applyDegree, applyBasicSaveDamage: vi.fn(), getImmunityUntil: (_c, itemId, id) => until.get(`${itemId}|${id}`) ?? 0, worldTime: () => 1010 };
+    const t = [saveRow([step])];
+    await hazardTurn(combat, me, mkDeps({ table: t, saveCore }));
+    expect(rollSave).toHaveBeenCalledTimes(2);
+    await hazardTurn(combat, me, mkDeps({ table: t, saveCore })); // 1010 < 1060: both immune now
+    expect(rollSave).toHaveBeenCalledTimes(2);
+    await hazardTurn(combat, me, mkDeps({ table: t, saveCore: { ...saveCore, worldTime: () => 1061 } })); // the minute is over
+    expect(rollSave).toHaveBeenCalledTimes(4);
+  });
+  it("a save step with no saveCore wired falls back to the GM card (never a silent no-op that ends the turn)", async () => {
+    const deps = mkDeps({ table: [saveRow([step])] });
+    expect(await hazardTurn(combat, me, deps)).toEqual({ ran: false, reason: "gmCard" });
+    expect(deps.endTurn).not.toHaveBeenCalled();
+    expect(deps.whisper).toHaveBeenCalledTimes(1);
+  });
+});

@@ -34,3 +34,27 @@ describe("hazard routine audit (#2664)", () => {
       .toEqual(live.sort((a, b) => a.name.localeCompare(b.name)));
   });
 });
+
+// #3251: two rows entered (capabilities A and B), fourteen stay GM cards, each with its reason; the ranked capability list is recorded in the note.
+describe("hazard routine audit after #3251", () => {
+  const file = JSON.parse(readFileSync(new URL("./fixtures/hazard-routine-audit.json", import.meta.url), "utf8"));
+  it("exactly 2 of 16 are entered: Confounding Betrayal and Gravehall Trap", () => {
+    expect(audit).toHaveLength(16);
+    expect(audit.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Gravehall Trap"]);
+    expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(14);
+    for (const a of audit.filter((x) => x.decision === "gmCard")) expect(a.reason.length, a.name).toBeGreaterThan(20);
+  });
+  it("an entered row's reason says what the row models; Eternal Flame and Summoning Rune stay GM cards with the recorded reasons", () => {
+    const by = Object.fromEntries(audit.map((a) => [a.name, a]));
+    expect(by["Eternal Flame"].decision).toBe("gmCard");
+    expect(by["Eternal Flame"].reason).toMatch(/undead fire infusion has no model/);
+    expect(by["Summoning Rune"]).toMatchObject({ decision: "gmCard", reason: "the pack's routine text is empty" });
+    expect(by["Confounding Betrayal"].reason).toMatch(/hazardArea/);
+    expect(by["Gravehall Trap"].reason).toMatch(/hazardArea/);
+    expect(by["Poisoned Dart Gallery"].reason).toMatch(/capability C/);
+  });
+  it("the note carries the ranked capability list A to I and which hazards each unlocks", () => {
+    for (const letter of "ABCDEFGHI") expect(file.note, letter).toMatch(new RegExp(`\\b${letter}\\b[^\\n]*?:`));
+    for (const hazard of ["Confounding Betrayal", "Gravehall Trap", "Poisoned Dart Gallery", "Spinning Blade Pillar", "Drowning Pit", "Wheel of Misery", "Dance of Death", "Malevolent Mannequins", "Aethusa's Prison"]) expect(file.note, hazard).toContain(hazard);
+  });
+});

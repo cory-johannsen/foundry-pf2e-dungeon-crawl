@@ -1,0 +1,174 @@
+import { CONDITION_IDS } from "./condition-uuid.mjs";
+
+// #3251 capability B: a hazard routine step with its own save and a reviewed per-degree table (`degrees`), e.g. Confounding Betrayal and
+// Gravehall Trap. Never imports dungeon-combat.mjs (#2388): the save roller, the degree applier, the damage applier and the immunity reader
+// arrive in `deps` (hazard-turn-runtime.mjs setHazardSaveCore, wired from module.mjs).
+const MODULE_ID = "pf2e-dungeon-crawl";
+const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
+const DEGREE_FIELDS = new Set(["damageMultiplier", "conditions", "penalties", "immuneSeconds"]);
+const SAVE_TYPES = new Set(["fortitude", "reflex", "will"]);
+const PENALTY_TYPES = new Set(["status", "circumstance", "item", "untyped"]);
+// The FlatModifier selectors of npc-ability-parse.mjs PENALTY_SELECTORS (its values; that file is not imported, it pulls in the whole NPC parser).
+const PENALTY_SELECTORS = new Set(["all", "attack-roll", "saving-throw", "skill-check", "fortitude", "reflex", "will", "perception", "ac", "all-speeds"]);
+const CONDITION_SLUGS = new Set(Object.keys(CONDITION_IDS));
+const SECONDS_PER_ROUND = 6;
+const SECONDS_PER_MINUTE = 60;
+
+/** The scale applyBasicSaveDamage applies for each save outcome (x0.5 success, x1 failure, x2 critical failure); a x0 degree takes nothing. */
+export const SAVE_OUTCOME_FOR_MULTIPLIER = Object.freeze({ 0.5: "success", 1: "failure", 2: "criticalFailure" });
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
+const posNum = (n) => typeof n === "number" && Number.isFinite(n) && n > 0;
+
+function durationProblems(o, where) {
+  const has = ["rounds", "minutes"].filter((k) => o[k] !== undefined);
+  if (has.length > 1) return [`${where}: give rounds or minutes, not both`];
+  if (has.length === 1 && !posNum(o[has[0]])) return [`${where}: ${has[0]} must be a positive number`];
+  return [];
+}
+
+function degreeProblems(d, where, { durationRequired = false } = {}) {
+  if (!isObj(d)) return [`${where} must be an object`];
+  const p = [];
+  const keys = Object.keys(d);
+  if (keys.length === 0) p.push(`${where} must not be empty`);
+  for (const k of keys) if (!DEGREE_FIELDS.has(k)) p.push(`${where}.${k} is not a degree field`);
+  if (d.damageMultiplier !== undefined && ![0, 0.5, 1, 2].includes(d.damageMultiplier)) p.push(`${where}.damageMultiplier must be 0, 0.5, 1 or 2`);
+  if (d.immuneSeconds !== undefined && !posNum(d.immuneSeconds)) p.push(`${where}.immuneSeconds must be a positive number`);
+  if (d.conditions !== undefined) {
+    if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
+    else d.conditions.forEach((c, i) => {
+      const w = `${where}.conditions[${i}]`;
+      if (!isObj(c)) return p.push(`${w} must be an object`);
+      if (!CONDITION_SLUGS.has(c.slug)) p.push(`${w}.slug is not a known condition`);
+      if (c.value !== undefined && !(Number.isInteger(c.value) && c.value > 0)) p.push(`${w}.value must be a positive integer`);
+      p.push(...durationProblems(c, w));
+      if (durationRequired && c.rounds === undefined && c.minutes === undefined) p.push(`${w}: rounds or minutes required`);
+    });
+  }
+  if (d.penalties !== undefined) {
+    if (!Array.isArray(d.penalties)) p.push(`${where}.penalties must be an array`);
+    else d.penalties.forEach((pen, i) => {
+      const w = `${where}.penalties[${i}]`;
+      if (!isObj(pen)) return p.push(`${w} must be an object`);
+      if (!PENALTY_TYPES.has(pen.type)) p.push(`${w}.type must be status, circumstance, item or untyped`);
+      if (!(typeof pen.value === "number" && Number.isFinite(pen.value) && pen.value !== 0)) p.push(`${w}.value must be a non-zero number`);
+      if (!Array.isArray(pen.selectors) || pen.selectors.length === 0 || !pen.selectors.every((s) => PENALTY_SELECTORS.has(s))) p.push(`${w}.selectors must be a non-empty list of known selectors`);
+      p.push(...durationProblems(pen, w));
+      if (pen.rounds === undefined && pen.minutes === undefined) p.push(`${w}: rounds or minutes required`);
+    });
+  }
+  return p;
+}
+
+/** The problems with a `degrees` table (empty when valid): all four degrees present, each a known, non-empty shape. */
+export function validateDegrees(degrees) {
+  if (!isObj(degrees)) return ["degrees must be an object"];
+  const p = [];
+  for (const k of DEGREE_KEYS) p.push(...(Object.hasOwn(degrees, k) ? degreeProblems(degrees[k], `degrees.${k}`) : [`degrees.${k} is required`]));
+  for (const k of Object.keys(degrees)) if (!DEGREE_KEYS.includes(k)) p.push(`degrees.${k} is not a degree`);
+  return p;
+}
+
+/** The problems with a `{ action: "save", targets, save, damage?, traits?, degrees }` step; `allowedTargets` is hazard-turn's ROUTINE_TARGETS. */
+export function validateSaveStep(step, allowedTargets = null) {
+  if (!isObj(step)) return ["step must be an object"];
+  const p = [];
+  if (allowedTargets ? !allowedTargets.includes(step.targets) : !nonEmpty(step.targets)) p.push("targets must be a known target");
+  if (!isObj(step.save) || !SAVE_TYPES.has(step.save.type) || !(Number.isInteger(step.save.dc) && step.save.dc > 0)) p.push("save must be { type: fortitude | reflex | will, dc: a positive integer }");
+  if (step.damage !== undefined && !(isObj(step.damage) && /^[\dd+\-() ]+$/.test(String(step.damage.formula ?? "")) && /\d/.test(String(step.damage.formula ?? "")) && nonEmpty(step.damage.type))) p.push("damage must be { formula, type }");
+  if (step.traits !== undefined && !(Array.isArray(step.traits) && step.traits.every(nonEmpty))) p.push("traits must be an array of strings");
+  const d = validateDegrees(step.degrees);
+  p.push(...d);
+  if (step.damage !== undefined && d.length === 0) for (const k of DEGREE_KEYS) if (step.degrees[k].damageMultiplier === undefined) p.push(`degrees.${k}.damageMultiplier is required when the step has damage`);
+  return p;
+}
+
+const secondsOf = (o) => (o.rounds !== undefined ? o.rounds * SECONDS_PER_ROUND : o.minutes * SECONDS_PER_MINUTE);
+
+/** One table degree in the shape applyNpcAbilityDegree reads (durations in seconds; a 1 round duration is 6 s). */
+export function degreeFor(d) {
+  return {
+    none: false,
+    conditions: (d.conditions ?? []).map((c) => ({ slug: c.slug, ...(c.value !== undefined ? { value: c.value } : {}), durationSeconds: secondsOf(c) })),
+    penalties: (d.penalties ?? []).map((pen) => ({ type: pen.type, value: pen.value, selectors: [...pen.selectors], durationSeconds: secondsOf(pen) })),
+    effects: [],
+    immuneSeconds: d.immuneSeconds ?? null,
+  };
+}
+
+const slugOf = (s) => String(s ?? "hazard").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** The stand-in ability item a hazard routine hands the degree applier: a hazard has no ability item, so the id keys the temporary immunity by the hazard's name. */
+export function routineItemFor(combatant, step) {
+  const name = combatant?.name ?? combatant?.actor?.name ?? "Hazard";
+  return { id: `hazard-routine:${slugOf(name)}`, name, img: combatant?.actor?.img ?? "icons/svg/trap.svg", system: { traits: { value: [...(step?.traits ?? [])] } } };
+}
+
+/** Rolls `formula` as a pf2e DamageRoll of `type` (one roll, posted once). Throws when the system's DamageRoll is unavailable. */
+export async function rollHazardDamage(formula, type, { combatant = null, flavor = "" } = {}) {
+  const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
+  if (!DamageRollClass) throw new Error("no DamageRoll class");
+  const roll = new DamageRollClass(`(${formula})[${type}]`);
+  await roll.evaluate();
+  try {
+    await roll.toMessage?.({ flavor, speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: combatant?.actor, token: combatant?.token }) });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3251: posting the hazard's damage roll failed:`, err?.message ?? err);
+  }
+  return roll;
+}
+
+/**
+ * Runs a save step: damage (when the step has any) is rolled once, each target in `deps.targets` rolls its own save, and its degree row is
+ * applied (damage scaled by `damageMultiplier` through applyBasicSaveDamage, then the conditions, penalties and immunity through
+ * applyDegree). A target inside its temporary-immunity window is skipped. One target's failure never stops the next; never throws.
+ * `deps = { targets, rollSave, applyDegree, applyBasicSaveDamage, getImmunityUntil, worldTime, rollDamage?, post? }`; resolves to the number
+ * of targets whose degree was applied.
+ */
+export async function runSaveStep(combat, combatant, step, deps = {}) {
+  let handled = 0;
+  try {
+    const item = routineItemFor(combatant, step);
+    const now = deps.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
+    const targets = (deps.targets ?? []).filter((t) => !(now < (deps.getImmunityUntil?.(combat, item.id, t.id) ?? 0)));
+    if (!targets.length) return 0;
+    let damageRoll = null;
+    if (step.damage) {
+      try {
+        damageRoll = await (deps.rollDamage ?? rollHazardDamage)(step.damage.formula, step.damage.type, { combatant, flavor: `${item.name} (${step.damage.formula} ${step.damage.type})` });
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #3251: rolling ${item.name}'s damage failed:`, err?.message ?? err);
+      }
+    }
+    const lines = [];
+    for (const target of targets) {
+      try {
+        const outcome = await deps.rollSave(combatant, target, null, { save: step.save.type, dc: step.save.dc, traits: [...(step.traits ?? [])], rollOptions: [] });
+        const row = step.degrees[outcome];
+        if (!row) {
+          console.warn(`${MODULE_ID} | #3251: ${item.name}: no save result for ${target.name}`);
+          continue;
+        }
+        const scale = SAVE_OUTCOME_FOR_MULTIPLIER[row.damageMultiplier];
+        if (damageRoll && scale) {
+          try {
+            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant);
+          } catch (err) {
+            console.warn(`${MODULE_ID} | #3251: ${item.name}'s damage to ${target.name} failed:`, err?.message ?? err);
+          }
+        }
+        const applied = await deps.applyDegree(combat, combatant, item, target, degreeFor(row));
+        handled += 1;
+        lines.push(`${target.name}: ${outcome} (${applied})`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #3251: ${item.name} against ${target.name} failed:`, err?.message ?? err);
+      }
+    }
+    if (lines.length) await deps.post?.(`<p>${lines.join("</p><p>")}</p>`);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3251: the save step failed:`, err?.message ?? err);
+  }
+  return handled;
+}

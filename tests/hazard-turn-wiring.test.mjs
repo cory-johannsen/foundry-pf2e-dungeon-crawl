@@ -25,3 +25,18 @@ describe("hazard turn seams", () => {
     expect(src("module.mjs")).toMatch(/Hooks\.once\("ready", \(\) => loadRoutineTable\(\)\)/);
   });
 });
+
+// #3251: a routine step's own save gets the combat core's roller, degree applier, damage applier and immunity reader through one setter
+// (dungeon-combat.mjs is frozen, #2388, and cannot be imported by the runtime that it imports).
+describe("hazard save core wiring (#3251)", () => {
+  it("module.mjs hands the core over once at load, from the combat core's own executors", () => {
+    const s = src("module.mjs");
+    expect(s).toMatch(/import \{ setHazardSaveCore \} from "\.\/hazard-turn-runtime\.mjs";/);
+    expect(s).toMatch(/setHazardSaveCore\(\{ rollSave: ENDED_BY_CORE\.rollSave, applyDegree: ENDED_BY_CORE\.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil \}\)/);
+  });
+  it("the runtime passes the core to hazardTurn, and dungeon-combat.mjs is still only the one call-through", () => {
+    expect(src("hazard-turn-runtime.mjs")).toMatch(/saveCore,\n/);
+    for (const f of ["hazard-turn-runtime.mjs", "hazard-turn.mjs", "hazard-routine-save.mjs"]) expect(src(f)).not.toMatch(/^import .*dungeon-combat/m);
+    expect(src("hazard-area.mjs")).not.toMatch(/^import /m);
+  });
+});
