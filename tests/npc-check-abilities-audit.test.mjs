@@ -26,8 +26,8 @@ describe("the check-ability audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(8); // #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode)
-    expect(rows.filter((r) => r.status === "left out")).toHaveLength(10);
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(9); // #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode); #3266: + Sage's Analysis
+    expect(rows.filter((r) => r.status === "left out")).toHaveLength(9);
   });
   it("lists the aura-style, uncovered-benefit and unmodelable abilities with the part the table cannot express", () => {
     const rows = auditRows();
@@ -37,7 +37,7 @@ describe("the check-ability audit", () => {
     expect(row("Cite Precedent").missing).toMatch(/legal-argument/);
     expect(row("Kharnas's Blessing").missing).toMatch(/serves-kharnas/);
     expect(row("Hypnotic Stare").missing).toMatch(/turn short/);
-    expect(row("Sage's Analysis").missing).toMatch(/Recall Knowledge DC/);
+    expect(row("Sage's Analysis")).toMatchObject({ status: "accepted", key: "check-vs-dc|sages-analysis" }); // #3266
     expect(row("Accelerating Inquest").missing).toMatch(/Step/);
     expect(row("Conduct the Experiment").missing).toMatch(/critically hits/);
     expect(row("Medical Malpractice").missing).toMatch(/links no effect/);

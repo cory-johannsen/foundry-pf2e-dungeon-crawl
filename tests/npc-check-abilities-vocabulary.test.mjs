@@ -34,12 +34,14 @@ describe('the wording of each entry names its targets (#1761)', () => {
           id: fid, uuid: `Actor.${fid}`, type: 'npc', conditions: [], itemTypes: { action: [], effect: [] },
           system: { attributes: { hp: { value: 20, max: 20 } }, traits: { value: [] }, details: { languages: { value: ['common'] } } },
           attributes: { immunities: [] }, saves: { will: { dc: { value: 20 } } },
+          identificationDCs: { skills: ['arcana'], standard: { dc: 20 } }, // #3266: the Recall Knowledge DC of a recall entry
         },
         token: { id: `t-${fid}`, uuid: `Scene.s.Token.${fid}`, x: square * 100, y: 0, width: 1, height: 1, disposition: 1 },
       });
       const actor = {
         id: 'c1', uuid: 'Actor.c1', type: 'npc', flags: {}, conditions: [], items: [item], itemTypes: { action: [item], effect: [] },
         system: { attributes: { hp: { value: 10, max: 20 } }, traits: { value: [] }, details: { languages: { value: ['common'] } } },
+        skills: { arcana: { mod: 5 } }, // #3266
         getActiveTokens: () => [{}],
       };
       const npc = { id: 'c1', name: 'Caster', isDefeated: false, actor, token: { id: 't-c1', uuid: 'Scene.s.Token.c1', x: 0, y: 0, width: 1, height: 1, disposition: -1 } };

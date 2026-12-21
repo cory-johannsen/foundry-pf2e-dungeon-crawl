@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 227,
+    "handledElsewhere": 228,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 48,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 63
+    "unmodeledTarget": 62
   },
   "remainder": {
     "ranked": [
@@ -1865,8 +1865,8 @@
       {
         "ability": "Sage's Analysis",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "neverOffered": "the check is against the creature's Recall Knowledge DC with a choice of five skills (Arcana, Nature, Occultism, Religion, Society); the checkVsDc family rolls one skill against a Will, Fortitude or Reflex DC and has no Recall Knowledge check, although runRecallKnowledge can already fill that DC from identificationDCs"
       },
       {
@@ -6816,8 +6816,11 @@
       "ability": "Sage's Analysis",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "checkVsDc"
+      ]
     },
     {
       "creature": "Sibyl",

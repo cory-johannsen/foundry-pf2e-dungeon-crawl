@@ -29,7 +29,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Hypnotic Stare", reason: "the -2 Will penalty lasts 'until the end of the jackal's next turn' but Effect: Hypnotic Stare expires at the start of that turn (a turn short); the stare can also be held on one opponent at a time and be dismissed as a free action, neither of which the table expresses" },
   { name: "Conduct the Experiment", reason: "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry" },
   { name: "Medical Malpractice", reason: "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried" },
-  { name: "Sage's Analysis", reason: "the check is against the creature's Recall Knowledge DC (a level-based standard DC adjusted by rarity) with a choice of five skills; the module computes no Recall Knowledge DC" },
   { name: "Accelerating Inquest", reason: "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text" },
 ]);
 
@@ -64,10 +63,11 @@ function outcomeProblems(o, where) {
     if (o.value !== undefined && !(Number.isInteger(o.value) && o.value >= 1 && o.value <= 4)) p.push(`${where}: value must be an integer 1-4`);
     if (o.durationSeconds !== undefined && !posInt(o.durationSeconds)) p.push(`${where}: durationSeconds must be a positive integer`);
   } else if (o.kind === "mark") {
-    noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug"], where, p);
+    noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug", "replaces"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
     if (!SLUG_RE.test(String(o.markSlug))) p.push(`${where}: markSlug must be the slug of the linked effect's TokenMark rule`);
     if (!SLUG_RE.test(String(o.abilitySlug))) p.push(`${where}: abilitySlug must be a slug (the family's markedBy flag)`);
+    if (o.replaces !== undefined && typeof o.replaces !== "boolean") p.push(`${where}: replaces must be a boolean (#3266: the new mark ends the caster's earlier marks of this ability)`);
   } else {
     noExtra(o, ["kind", "uuid", "name", "preset"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
@@ -112,7 +112,14 @@ function entryProblems(e) {
       if (!SLUG_RE.test(String(c.skill))) p.push("check: skill must be a skill slug");
       if (!DC_STATS.includes(c.dc)) p.push(`check: dc must be one of ${DC_STATS.join("/")} (the target's defence)`);
     } else if (c.kind === "demoralize") noExtra(c, ["kind"], "check", p);
-    else p.push('check: kind must be "skill" or "demoralize"');
+    else if (c.kind === "recallKnowledge") {
+      // #3266: a Recall Knowledge check (Sage's Analysis): the best of the listed skills against the target's Recall Knowledge DC, which the system fills.
+      noExtra(c, ["kind", "skills"], "check", p);
+      if (!(Array.isArray(c.skills) && c.skills.length > 0)) p.push("check: recallKnowledge needs a non-empty skills list");
+      else if (!c.skills.every((k) => SLUG_RE.test(String(k)))) p.push("check: every entry of skills must be a skill slug");
+      else if (new Set(c.skills).size !== c.skills.length) p.push("check: skills must be distinct");
+      if (e.targets?.mode === "self") p.push("check: a recallKnowledge check needs a foe target, not a self entry");
+    } else p.push('check: kind must be "skill", "demoralize" or "recallKnowledge"');
   }
   const t = e.targets;
   if (!isObj(t)) p.push("targets must be an object");
@@ -253,7 +260,7 @@ export function immuneToTraits(traits, immunities) {
 export function legalCheckTargets(entry, foes) {
   if (!entry || !Array.isArray(foes)) return [];
   const t = entry.targets ?? {};
-  const needsDc = entry.check?.kind === "skill";
+  const needsDc = entry.check?.kind === "skill" || entry.check?.kind === "recallKnowledge"; // #3266: a recall check's DC is the target's Recall Knowledge DC (no readable DC: not a target)
   return foes.filter((f) => {
     if (!f || f.defeated || f.immune === true || f.immuneToTraits === true) return false;
     if (!(finite(f.distanceFeet) && f.distanceFeet <= t.rangeFeet)) return false;
@@ -300,7 +307,7 @@ export function immunityToWrite(entry, degree) {
 
 /** The #1760 marks among `outcomes`: `[{ uuid, markSlug, abilitySlug }]`, which the executor creates itself. */
 export function marksOf(outcomes) {
-  return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug }) => ({ uuid, markSlug, abilitySlug }));
+  return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug, replaces }) => ({ uuid, markSlug, abilitySlug, ...(replaces === true ? { replaces: true } : {}) }));
 }
 
 /** The `applyNpcAbilityDegree` shape for a list of outcomes (marks are not part of it, see `marksOf`): `{ conditions, penalties: [], effects }`. */
@@ -323,7 +330,7 @@ const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", 
 export function describeCheckEntry(entry, names = []) {
   const who = names.length ? names.join(", ") : "foes";
   if (entry.check === null) return `${entry.name}: debuffs ${who} (${(entry.onUse ?? []).map(outcomeLabel).join(", ")}; no roll)`;
-  const roll = entry.check.kind === "demoralize" ? `attempts to Demoralize ${who}` : entry.targets?.mode === "self" ? `rolls ${entry.check.skills.join(" or ")} against the level-standard DC` : `rolls ${entry.check.skill} against ${who}'s ${entry.check.dc} DC`; // #3215: a self entry names its skills
+  const roll = entry.check.kind === "demoralize" ? `attempts to Demoralize ${who}` : entry.check.kind === "recallKnowledge" ? `rolls ${entry.check.skills.slice(0, -1).join(", ")}${entry.check.skills.length > 1 ? " or " : ""}${entry.check.skills.at(-1)} against ${who}'s Recall Knowledge DC` : entry.targets?.mode === "self" ? `rolls ${entry.check.skills.join(" or ")} against the level-standard DC` : `rolls ${entry.check.skill} against ${who}'s ${entry.check.dc} DC`; // #3215: a self entry names its skills
   const by = DEGREES.filter((d) => entry.outcomes?.[d]?.length).map((d) => `${DEGREE_WORDS[d]}: ${entry.outcomes[d].map(outcomeLabel).join(" and ")}`);
   const im = entry.immunity ? `; ${entry.immunity.trigger === "always" ? "each target" : "a target on a critical failure"} is immune for ${secondsLabel(entry.immunity.seconds)}` : "";
   return `${entry.name}: ${roll} (${by.join("; ")})${im}`;

@@ -162,6 +162,7 @@ import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMI
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
+import { applyNpcRecallCheck } from "./npc-check-recall.mjs"; // #3266
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
 import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
@@ -13485,6 +13486,7 @@ async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, au
  */
 async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
   if (entry.targets.mode === "self") return applyNpcSelfCheck({ combat, combatant, item, entry }, SELF_CHECK_HOST); // #3215
+  if (entry.check?.kind === "recallKnowledge") return applyNpcRecallCheck({ combat, combatant, item, entry, target: targets[0] }, RECALL_CHECK_HOST); // #3266
   const now = () => globalThis.game?.time?.worldTime ?? 0;
   const nameOf = (t) => t.name ?? t.actor?.name ?? t.id;
   // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
@@ -14341,6 +14343,7 @@ export const WALL_OF_FIRE_CORE = Object.freeze({
 const ONGOING_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, curseApplied: (effect, target) => postCurseCard(effect, target, curseCardDeps()), computeConePlacements, combatantAllies, fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 /** #2765: the core collaborators sound-mimicry.mjs gets (it never imports this file, #2388). */
 const SELF_CHECK_HOST = Object.freeze({ rollSkillTotal, applyDegree: applyNpcAbilityDegree, setImmunity: setNpcAbilityImmunityUntil, findActiveStanceEffectId }); // #3215
+const RECALL_CHECK_HOST = Object.freeze({ recallKnowledge: runRecallKnowledge, applyDegree: applyNpcAbilityDegree, createMark: createNpcMarkEffect }); // #3266
 const MIMICRY_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, actorHasCondition, rollSkillTotal, degreeVsDc, getNpcAbilityImmunityUntil, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules });
 /** #2765: false-foe.mjs's core: the ongoing core plus the Deception roll and the target's own enemies. */
 const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSkillTotal, degreeVsDc });
