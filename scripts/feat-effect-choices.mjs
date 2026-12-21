@@ -1,3 +1,5 @@
+import { isResolvableChoices, resolveChoiceSource } from "./choice-resolvers.mjs";
+
 /**
  * #991: pure helpers for the self-effect feats whose linked effect carries a
  * `ChoiceSet` (Hunt Runelord's school, Intensified Element Stance's element,
@@ -297,14 +299,16 @@ export function testPredicate(predicate, options) {
 }
 
 /** Whether a ChoiceSet rule's shape is one `legalChoices` can resolve:
- * a static array of `{value}` choices, or the `ownedItems` + `types` form. */
+ * a static array of `{value}` choices, the `ownedItems` + `types` form, or (#3214) one entry of the closed resolver table
+ * (`config` skills/ranks/energyDamageTypes, `attacks: true`; see choice-resolvers.mjs). */
 export function isInterpretableChoiceSet(rule) {
   const choices = rule?.choices;
   if (Array.isArray(choices)) {
     return choices.length > 0 && choices.every((c) => c && typeof c === "object" && (typeof c.value === "string" || typeof c.value === "number"));
   }
   if (choices && typeof choices === "object") {
-    return choices.ownedItems === true && Array.isArray(choices.types) && choices.types.length > 0;
+    if (choices.ownedItems === true) return Array.isArray(choices.types) && choices.types.length > 0;
+    return isResolvableChoices(choices);
   }
   return false;
 }
@@ -353,6 +357,14 @@ export function legalChoices(effectSource, actor, localize = (s) => s, config = 
         options = rule.choices
           .filter((c) => testPredicate(c.predicate, rollOptions))
           .map((c) => ({ value: c.value, label: localize(String(c.label ?? c.value)) }));
+      } else if (rule.choices.ownedItems !== true) {
+        // #3214: the closed resolver table. A choice's own predicate, else the set's, with `{choice|value}` replaced by that choice's
+        // value; the value is the system's own config key or Strike slug and must be a plain slug to substitute at all.
+        const source = resolveChoiceSource(rule.choices, actor, localize);
+        if (source === null) throw new Error("unresolvable ChoiceSet source");
+        options = source
+          .filter((o) => testPredicate(substituteChoiceValue(rule.choices.predicate ?? [], o.value), new Set([...rollOptions, ...(o.itemOptions ?? [])])))
+          .map(({ value, label }) => ({ value, label }));
       } else {
         const predicate = rule.choices.predicate ?? [];
         options = Array.from(actor?.items ?? [])
@@ -371,6 +383,22 @@ export function legalChoices(effectSource, actor, localize = (s) => s, config = 
     return null;
   }
   return result;
+}
+
+const SLUG_VALUE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** #3214: a predicate with every `{choice|value}` replaced by `value`. Throws unless `value` is a plain slug, so a key from the
+ * resolver's list cannot carry a path or operator into a predicate atom. A predicate without the placeholder is returned as is. */
+function substituteChoiceValue(predicate, value) {
+  const walk = (node) => {
+    if (typeof node === "string") return node.includes("{choice|value}") ? node.replaceAll("{choice|value}", String(value)) : node;
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === "object") return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, walk(v)]));
+    return node;
+  };
+  if (!JSON.stringify(predicate ?? null).includes("{choice|value}")) return predicate;
+  if (typeof value !== "string" || !SLUG_VALUE.test(value)) throw new Error("choice value is not a plain slug");
+  return walk(predicate);
 }
 
 /** #3213: whether an item counts as equipped: `system.equipped.value` true, or `carryType` held or worn (live shape: carryType a

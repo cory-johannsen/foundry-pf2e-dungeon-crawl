@@ -388,6 +388,7 @@ const GROUPS = [
         "scripts/self-effect-denylist.mjs",
         "scripts/self-effect-summary.mjs",
         "scripts/feat-effect-choices.mjs",
+        "scripts/choice-resolvers.mjs",
         "scripts/hidden-choice-log.mjs", // #3147
         "scripts/targeted-feat-actions.mjs",
         "scripts/strategic-assessment.mjs",
