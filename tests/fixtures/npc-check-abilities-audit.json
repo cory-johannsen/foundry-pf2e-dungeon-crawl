@@ -144,5 +144,23 @@
   ],
   "status": "accepted",
   "key": "check-vs-dc|unbelievable-connection"
+ },
+ {
+  "name": "Devrin's Cunning Stance",
+  "descriptionHash": "06495ed0d37da2",
+  "actors": [
+   "(Marshal archetype feat, no bestiary carrier)"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|devrins-cunning-stance"
+ },
+ {
+  "name": "Strategist Stance",
+  "descriptionHash": "159b445a9dba13",
+  "actors": [
+   "(Marshal archetype feat, no bestiary carrier)"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|strategist-stance"
  }
 ]
