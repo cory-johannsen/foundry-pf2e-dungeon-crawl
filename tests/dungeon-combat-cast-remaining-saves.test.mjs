@@ -485,16 +485,34 @@ describe("castTargetCountSpellAndApply save branch basic-save damage scaling (#8
     expect(target.applyDamageCalls).toEqual([{ damage: -12, token: {} }]);
   });
 
-  // #3248. From pf2e source, not live (pf2e 8.7.2 pf2e.mjs; the ops-verifier does the live check): ActorPF2e#applyDamage takes
-  // `rollOptions` (default `new Set()`), applyIWR spreads it (`new Set([...formalDescription, ...rollOptions])`), so an Array
-  // or a Set both work, and a weakness of type `area-damage` is tested against the literal option `area-damage`.
-  it("#3248: rollOptions is handed to applyDamage as given (an Array, the same list) when asked", async () => {
+  // #3248, corrected by #3249. ActorPF2e#applyDamage takes `rollOptions` as a SET (default `new Set()`): applyIWR spreads it, but the
+  // 0-HP branch calls `rollOptions.has("item:trait:death")` (pf2e 8.7.2 pf2e.mjs ~33926), so an Array threw "r.has is not a function"
+  // the moment the damage left HP at 0 (live v0.134.460: a dying character bitten by a Flea Swarm). A weakness of type `area-damage`
+  // is tested against the literal option `area-damage`.
+  it("#3249: rollOptions is handed to applyDamage as a Set (pf2e calls .has on it when the damage leaves HP at 0)", async () => {
     installFoundryStubs();
     const target = makeTarget("t1", "failure");
     await applyBasicSaveDamage(makeDamageRoll([]), "failure", target, null, { rollOptions: ["area-damage"] });
     expect(target.applyDamageCalls).toHaveLength(1);
-    expect(target.applyDamageCalls[0].rollOptions).toEqual(["area-damage"]);
+    const given = target.applyDamageCalls[0].rollOptions;
+    expect(given).toBeInstanceOf(Set);
+    expect([...given]).toEqual(["area-damage"]);
+    expect(given.has("item:trait:death")).toBe(false); // what pf2e's 0-HP branch does with it
     expect(target.applyDamageCalls[0]).toMatchObject({ outcome: "failure", token: target.token });
+  });
+  // #3249 (live v0.134.460): a character at 0 HP and Dying 1 bitten again. LIVE shape: actor.type "character", `statuses` a Set
+  // (unconscious), HP 0. pf2e's applyDamage reads `rollOptions.has(...)` once the damage leaves HP at 0 (and an Array has no `.has`).
+  it("#3249: damage that leaves a dying character at 0 HP does not throw 'r.has is not a function' (area-damage option)", async () => {
+    installFoundryStubs();
+    const target = makeTarget("pc", "failure");
+    target.actor.type = "character";
+    target.actor.statuses = new Set(["unconscious", "prone"]);
+    target.actor.system = { attributes: { hp: { value: 0, max: 40 } } };
+    Object.assign(target.actor, { increaseCondition: async () => {}, getCondition: () => null, conditions: [], items: [] });
+    target.actor.applyDamage = async ({ rollOptions = new Set() } = {}) => {
+      if (target.actor.system.attributes.hp.value === 0) rollOptions.has("item:trait:death"); // pf2e 8.7.2's 0-HP branch
+    };
+    await expect(applyBasicSaveDamage(makeDamageRoll([]), "failure", target, null, { rollOptions: ["area-damage"] })).resolves.toBeUndefined();
   });
   it("#3248: with no rollOptions (or null/empty not given) the applyDamage argument has no rollOptions key: every other caller is unchanged", async () => {
     installFoundryStubs();
@@ -511,6 +529,6 @@ describe("castTargetCountSpellAndApply save branch basic-save damage scaling (#8
     installFoundryStubs();
     const target = makeTarget("t1", "success");
     await applyBasicSaveDamage(makeDamageRoll([]), "success", target, null, { skipIWR: true, rollOptions: ["area-damage"] });
-    expect(target.applyDamageCalls[0]).toMatchObject({ skipIWR: true, rollOptions: ["area-damage"], outcome: "success", damage: { altered: true } });
+    expect(target.applyDamageCalls[0]).toMatchObject({ skipIWR: true, rollOptions: new Set(["area-damage"]), outcome: "success", damage: { altered: true } });
   });
 });

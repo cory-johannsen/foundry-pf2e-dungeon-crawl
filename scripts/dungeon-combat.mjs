@@ -10807,7 +10807,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       token: target.token,
       outcome,
       ...(skipIWR ? { skipIWR: true } : {}), // #2981: the Pleroma's sphere damages "regardless of its normal immunities"
-      ...(rollOptions ? { rollOptions } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies
+      ...(rollOptions ? { rollOptions: new Set(rollOptions) } : {}), // #3248: e.g. ["area-damage"] so an area-damage weakness applies; #3249: pf2e wants a Set (it calls .has at 0 HP)
     }));
     await applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
