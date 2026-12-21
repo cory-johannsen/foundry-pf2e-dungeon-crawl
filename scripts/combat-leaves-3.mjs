@@ -82,7 +82,7 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
-import { troopTokens, troopSegmentActors, createOnEachSegment, deleteOnEachSegment } from "./troop-segments.mjs"; // #2530, #3445
+import { troopTokens, troopSegmentActors, createOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
@@ -1287,7 +1287,7 @@ export function resolveHearCommandTargets(combat, combatant, descriptor) {
         rangeFeet: params.rangeFeet,
         userSilenced: actorIsSilenced(user),
         userLanguages,
-        allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+        allyDeafened: c.actor.conditions == null ? null : actorIsDeafened(c.actor),
         allyLanguages: c.actor.system?.details?.languages?.value ?? null,
       });
     });

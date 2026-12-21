@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  troopSegmentActors, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState,
+  troopSegmentActors, actorIsDeafened, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState,
 } from '../scripts/troop-segments.mjs';
 import { createTimedEffectFromRules } from '../scripts/save-outcome-effects.mjs';
 import { applyBestiaryEffect } from '../scripts/combat-leaves.mjs';
 import { applyNpcSelfEffect, applyTeleportExtras, settleTimedSelfState, applyNpcWeaponRider, applyNpcCorpseTempHp } from '../scripts/combat-leaves-2.mjs';
 import { cleanupAgentSelfEffectsPass } from '../scripts/combat-leaves-3.mjs';
 import { recheckOwnStateParry } from '../scripts/combat-leaves-4.mjs';
+import { allyMatchesBuffFilter } from '../scripts/combat-leaves-2.mjs';
+import { handleDeafenedCreated } from '../scripts/troop-defence-hooks.mjs';
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
 
 // #3445: a troop is several unlinked tokens, each with its own synthetic actor and its own items. LIVE (ops-verifier, Oprak Firestorm
@@ -39,7 +41,7 @@ function fakeActor(id, { troop = true, effects = [], immune = false } = {}) {
 function troop(n = 4, opts = {}) {
   const actors = Array.from({ length: n }, (_, i) => fakeActor(`a${i}`, opts));
   const own = actors[0];
-  own.otherSegments = actors.slice(1);
+  for (const a of actors) a.otherSegments = actors.filter((x) => x !== a); // live: each segment actor lists the OTHERS
   const token = { id: 't0', uuid: 'Scene.s.Token.t0', actor: own };
   const combatant = { id: 'c1', name: 'Troop', actor: own, token, tokens: [token], initiative: 12, getFlag: () => undefined };
   return { combatant, actors, own };
@@ -259,5 +261,39 @@ describe('createOnEachSegment is shared by Close Ranks too (#3445)', () => {
     const seen = [];
     await createOnEachSegment(combatant, (a, t) => { seen.push(a.id); return { name: 'N', type: 'effect', t: t?.id ?? null }; });
     expect(seen).toEqual(actors.map((a) => a.id));
+  });
+});
+
+describe('a Deafened troop segment (#3402 / #3445)', () => {
+  const deafen = (a) => { a.conditions = [{ slug: 'deafened', id: `${a.id}-d` }]; };
+  const plain = (a) => { a.conditions = []; };
+  it('actorIsDeafened reads every segment: the condition lives on one segment actor only', () => {
+    const { actors } = troop(3);
+    actors.forEach(plain);
+    expect(actors.map(actorIsDeafened)).toEqual([false, false, false]);
+    deafen(actors[2]);
+    expect(actors.map(actorIsDeafened)).toEqual([true, true, true]); // from whichever segment actor the reader holds
+  });
+  it('a non-troop only reads its own conditions; an unreadable one is not deafened', () => {
+    const lone = fakeActor('x', { troop: false });
+    lone.otherSegments = [Object.assign(fakeActor('y'), { conditions: [{ slug: 'deafened' }] })];
+    lone.conditions = [];
+    expect(actorIsDeafened(lone)).toBe(false);
+    expect(actorIsDeafened(null)).toBe(false);
+  });
+  it("the Call Dancers 'notDeafened' filter excludes a troop deafened on another segment", () => {
+    const { actors } = troop(3);
+    actors.forEach(plain);
+    expect(allyMatchesBuffFilter({ type: 'notDeafened' }, actors[0], {})).toBe(true);
+    deafen(actors[1]);
+    expect(allyMatchesBuffFilter({ type: 'notDeafened' }, actors[0], {})).toBe(false);
+  });
+  it('becoming Deafened ends the earshot effects on every segment, not only the deafened one', async () => {
+    const { actors } = troop(3);
+    const earshot = (a) => ({ id: `${a.id}-e`, name: 'Effect: Shout', flags: { [MOD]: { endsWhenDeafened: true } }, system: { context: { origin: { item: 'Actor.z.Item.1' } } } });
+    for (const a of actors) { a.itemTypes.effect.push(earshot(a)); a.conditions = []; }
+    deafen(actors[1]);
+    await handleDeafenedCreated({ type: 'condition', slug: 'deafened', parent: actors[1] }, { isActiveGm: () => true });
+    for (const a of actors) expect(a.itemTypes.effect, a.id).toHaveLength(0);
   });
 });

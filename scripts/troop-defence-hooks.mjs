@@ -10,6 +10,7 @@ import { isActiveGmClient } from "./combat-primitives.mjs";
 import { chebyshevSquares, cannotActNow } from "./combat-leaves.mjs";
 import { CANNOT_ACT_CONDITIONS } from "./npc-timed-self-state.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
+import { deleteOnEachSegment } from "./troop-segments.mjs"; // #3445
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -22,7 +23,7 @@ export async function handleDeafenedCreated(item, deps = {}) {
     const actor = item.parent;
     if (!actor || typeof actor.deleteEmbeddedDocuments !== "function") return;
     const ids = endsWhenDeafenedIds(actor);
-    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    if (ids.length) await deleteOnEachSegment({ actor, token: null }, ids); // #3445: a troop hears as one creature, so its other segments' copies end too
   } catch (err) {
     console.error(`${MODULE_ID} | #2270: ending a Deafened creature's earshot effect failed:`, err?.message ?? err);
   }

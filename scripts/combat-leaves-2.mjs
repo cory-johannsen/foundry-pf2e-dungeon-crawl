@@ -14,7 +14,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies } from "./troop-segments.mjs"; // #2530, #3445
+import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -1071,7 +1071,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       understand: filter.understand !== false,
       userSilenced: actorIsSilenced(actor),
       userLanguages: actor?.system?.details?.languages?.value ?? null,
-      allyDeafened: allyActor?.conditions == null ? null : actorHasCondition(allyActor, "deafened"),
+      allyDeafened: allyActor?.conditions == null ? null : actorIsDeafened(allyActor),
       allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
     });
   }
@@ -1092,7 +1092,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       if (!userId || !allyId || allyActor?.conditions == null) return false;
       const state = stateFor(ctx.combat?.getFlag?.(MODULE_ID, "detection"), userId, allyId);
       if (state !== DETECTION.OBSERVED && state !== DETECTION.HIDDEN) return false; // unnoticed / undetected, or a value the module does not know
-      return !(actorHasCondition(allyActor, "blinded") && actorHasCondition(allyActor, "deafened"));
+      return !(actorHasCondition(allyActor, "blinded") && actorIsDeafened(allyActor));
     } catch {
       return false;
     }
@@ -1111,7 +1111,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
         rangeFeet: ctx.rangeFeet,
         understand: false,
         userSilenced: actorIsSilenced(allyActor),
-        allyDeafened: actorHasCondition(actor, "deafened"),
+        allyDeafened: actorIsDeafened(actor),
       });
     } catch {
       return false;
@@ -1119,7 +1119,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
   }
   if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   // #2270: the PF2e auditory trait (an auditory effect "has its effect only if the target can hear it"; Deafened: "immune to auditory effects"). Unreadable conditions -> false.
-  if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorHasCondition(allyActor, "deafened");
+  if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorIsDeafened(allyActor);
   // #1946: the ally carries an aura effect of the user's own aura (`flags.pf2e.aura = { slug, origin }`, origin the aura source actor's uuid, read live). Unreadable -> false.
   if (filter?.type === "hasAuraEffect") {
     if (typeof filter.slug !== "string" || !filter.slug || typeof actor?.uuid !== "string" || !actor.uuid) return false;
@@ -2005,7 +2005,7 @@ export function markedAllyFacts(combat, combatant, entry) {
     const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
     const base = {
       distanceFeet, rangeFeet, userSilenced: actorIsSilenced(caster), userLanguages: caster?.system?.details?.languages?.value ?? null,
-      allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+      allyDeafened: c.actor.conditions == null ? null : actorIsDeafened(c.actor),
       allyLanguages: c.actor.system?.details?.languages?.value ?? null,
     };
     return {

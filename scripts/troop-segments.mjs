@@ -263,6 +263,22 @@ export async function deleteSegmentCopies(copies) {
   }
 }
 
+/**
+ * #3402/#3445: whether the creature is Deafened, read across a troop's segments. A condition is an item on ONE segment actor (pf2e copies no
+ * item between segments), but a troop is one creature that hears or does not: Deafened on any segment actor (the reader's own or one of its
+ * `otherSegments`) counts. A non-troop reads its own conditions only. Never throws.
+ */
+export function actorIsDeafened(actor) {
+  const has = (a) => Array.from(a?.conditions ?? []).some((c) => c?.slug === "deafened");
+  try {
+    if (has(actor)) return true;
+    if (!isTroop(actor)) return false;
+    return Array.from(actor.otherSegments ?? []).some(has);
+  } catch {
+    return false;
+  }
+}
+
 /** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */
 export function segmentLabel(view) {
   try {

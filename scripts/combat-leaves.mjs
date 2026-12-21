@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3445
+import { createCopiesOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #3445
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -2032,7 +2032,7 @@ export function targetedActionUsable(actor, item, descriptor, turnState) {
  * unless it's deafened; null when it can perceive neither. */
 export function senseTraitAgainst(targetActor) {
   if (!actorHasCondition(targetActor, "blinded")) return "visual";
-  if (!actorHasCondition(targetActor, "deafened")) return "auditory";
+  if (!actorIsDeafened(targetActor)) return "auditory";
   return null;
 }
 
