@@ -13,12 +13,15 @@
  *    (actorDoesNotBreathe, #1395); a creature already holding a Remaining Air
  *    effect (e.g. from Drown) is left alone, and on leaving ONLY an effect this
  *    module created (`saveOutcome.submerged`) is removed -- a Drown effect never is.
+ *  - #3463: a creature that walks on the surface of water (`walksOnWater`, water-walking.mjs) is not submerged
+ *    and starts no air; one forced under holds the Remaining Air its own effect (Drown) already gave it.
  *  - An unreadable Region/terrain result means "not known": nothing changes.
  *  - Overlapping submerged Regions count as one (any zone submerged).
  */
 import { terrainAt as defaultTerrainAt } from "./terrain.mjs";
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
 import { actorDoesNotBreathe } from "./npc-ability-parse.mjs";
+import { walksOnWater } from "./water-walking.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #1201:`;
@@ -77,7 +80,7 @@ export async function reconcileSubmersion(tokenDoc, deps) {
     const airEffects = findSaveOutcomeEffects(actor, "remainingAir");
     const plan = planSubmersion({
       inside,
-      breathes: breathesAir(actor),
+      breathes: breathesAir(actor) && !walksOnWater(actor),
       hasAir: airEffects.length > 0,
       hasRegionAir: airEffects.some((e) => e.flags?.[MODULE_ID]?.saveOutcome?.submerged === true),
     });
