@@ -448,3 +448,137 @@ describe("#2311 wiring and lang keys", () => {
     for (const k of keys) expect(lang[k], k).toEqual(expect.any(String));
   });
 });
+
+// #3186: pf2e's speaker.token names only a linked token. An unlinked creature's roll (and a base-actor script roll) carries
+// speaker.actor and no speaker.token; tokens of one base actor share its id. Live shape: speaker ids are strings, scene.tokens is
+// a Map-like collection, token.actor.id is the base actor id.
+describe("#3186 hazard reactions find an unlinked creature's token", () => {
+  const AMBIGUOUS = `${REACTION}AmbiguousSpeakerChat`;
+
+  describe("Steam Jet (skill check)", () => {
+    function setup({ second = null } = {}) {
+      const hz = liveHazard("steam-jet-5-6");
+      const hzTok = hazardToken(hz, 5, 5);
+      const pc = creature("pc1", "Goblin");
+      const inTok = tokenDoc(pc, 5, 5, { id: "gob-in" });
+      const toks = [hzTok, inTok];
+      let other = null;
+      if (second) {
+        other = tokenDoc(pc, ...second, { id: "gob-2" });
+        toks.push(other);
+      }
+      const scene = makeScene(toks);
+      return { hz, pc, inTok, other, scene };
+    }
+    const unlinked = (extra = {}) => card({ tokenId: undefined, actorId: "pc1", ...extra });
+
+    it("an unlinked actor's failed check (speaker.actor only, one scene token) in the footprint fires once", async () => {
+      const { pc } = setup();
+      await runtime.handleHazardSkillCheck(unlinked());
+      expect(pc.saves.reflex.roll).toHaveBeenCalledOnce();
+    });
+
+    it("two unlinked tokens of one actor, only one in the footprint: fires once, for that token, and never whispers", async () => {
+      const { pc } = setup({ second: [20, 5] });
+      await runtime.handleHazardSkillCheck(unlinked());
+      expect(pc.saves.reflex.roll).toHaveBeenCalledOnce();
+      expect(keysOf(g.created)).not.toContain(AMBIGUOUS);
+      expect(g.created.some((m) => String(m.content).includes("gob-2"))).toBe(false);
+    });
+
+    it("two unlinked tokens both in the footprint: nothing fires, one whisper, and no latch (a later unambiguous check fires)", async () => {
+      const { pc, other, hz } = setup({ second: [5, 5] });
+      await runtime.handleHazardSkillCheck(unlinked());
+      expect(pc.saves.reflex.roll).not.toHaveBeenCalled();
+      const w = whispers(g.created).filter((x) => x.key === AMBIGUOUS);
+      expect(w).toHaveLength(1);
+      expect(w[0].data).toMatchObject({ trap: hz.name, name: "Goblin" });
+      expect(hz.getFlag(MODULE_ID, "hazardReactionLatch")).toBeUndefined();
+      other.x = 2000; // one steps out: the check is now unambiguous
+      await runtime.handleHazardSkillCheck(unlinked());
+      expect(pc.saves.reflex.roll).toHaveBeenCalledOnce();
+    });
+
+    it("two matching tokens, none in a footprint: silent", async () => {
+      const { pc, inTok, other } = setup({ second: [20, 5] });
+      inTok.x = 2000;
+      await runtime.handleHazardSkillCheck(unlinked());
+      expect(pc.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(keysOf(g.created)).toEqual([]);
+      expect(other).toBeTruthy();
+    });
+
+    it("a stale speaker.token fires nothing and whispers nothing, even though the actor matches a token", async () => {
+      const { pc } = setup();
+      await runtime.handleHazardSkillCheck(card({ tokenId: "deleted-token", actorId: "pc1" }));
+      expect(pc.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(g.created).toEqual([]);
+    });
+
+    it("a linked token (speaker.token set) is unchanged", async () => {
+      const { pc } = setup();
+      await runtime.handleHazardSkillCheck(card({ tokenId: "gob-in", actorId: "pc1" }));
+      expect(pc.saves.reflex.roll).toHaveBeenCalledOnce();
+    });
+
+    it("a hazard actor's own roll never fires, found by actor id", async () => {
+      const { hz, pc } = setup();
+      await runtime.handleHazardSkillCheck(card({ tokenId: undefined, actorId: hz.id }));
+      expect(pc.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(g.created).toEqual([]);
+    });
+  });
+
+  describe("Toppling Shelves (attack)", () => {
+    const TARGET = "Scene.scene1.Token.shelf1";
+    function setup({ second = false } = {}) {
+      const shelf = liveHazard("topple-toppling-shelves");
+      shelf.system.attributes = { hp: { value: 30, max: 30 } };
+      const shelfTok = hazardToken(shelf, 5, 5, { id: "shelf1" });
+      const attacker = creature("pc1", "Goblin");
+      const aTok = tokenDoc(attacker, 3, 5, { id: "gob-1" });
+      const inside = creature("pc2", "Seoni");
+      const insideTok = tokenDoc(inside, 6, 5);
+      const toks = [shelfTok, aTok, insideTok];
+      if (second) toks.push(tokenDoc(attacker, 3, 6, { id: "gob-2" }));
+      makeScene(toks);
+      return { shelf, inside };
+    }
+    const attack = (outcome) => card({ type: "attack-roll", outcome, tokenId: undefined, actorId: "pc1", targetTokenUuid: TARGET });
+
+    it("an unlinked attacker's miss topples the shelf", async () => {
+      const { inside } = setup();
+      await runtime.handleHazardAttack(attack("failure"));
+      expect(inside.saves.reflex.roll).toHaveBeenCalledOnce();
+    });
+
+    it("an unlinked attacker's hit sets the pending-hit flag with that token's id", async () => {
+      const { shelf } = setup();
+      await runtime.handleHazardAttack(attack("success"));
+      expect(shelf.getFlag(MODULE_ID, "hazardPendingHit")).toMatchObject({ attackerTokenId: "gob-1", tokenId: "shelf1" });
+    });
+
+    it("two matching attacker tokens: no topple, no flag, one whisper", async () => {
+      const { shelf, inside } = setup({ second: true });
+      await runtime.handleHazardAttack(attack("failure"));
+      await runtime.handleHazardAttack(attack("success"));
+      expect(inside.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(shelf.getFlag(MODULE_ID, "hazardPendingHit")).toBeUndefined();
+      expect(keysOf(g.created).filter((k) => k === AMBIGUOUS).length).toBeGreaterThanOrEqual(1);
+      expect(whispers(g.created).find((x) => x.key === AMBIGUOUS).data).toMatchObject({ trap: shelf.name, name: "Goblin" });
+    });
+
+    it("a miss by two matching tokens whispers exactly once", async () => {
+      setup({ second: true });
+      await runtime.handleHazardAttack(attack("failure"));
+      expect(keysOf(g.created).filter((k) => k === AMBIGUOUS)).toHaveLength(1);
+    });
+
+    it("a stale speaker.token fires nothing and whispers nothing", async () => {
+      const { inside } = setup();
+      await runtime.handleHazardAttack(card({ type: "attack-roll", outcome: "failure", tokenId: "deleted", actorId: "pc1", targetTokenUuid: TARGET }));
+      expect(inside.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(g.created).toEqual([]);
+    });
+  });
+});
