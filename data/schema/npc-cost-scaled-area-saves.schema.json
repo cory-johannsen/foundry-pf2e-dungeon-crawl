@@ -31,6 +31,7 @@
         "emanationFeet": { "type": "integer", "minimum": 1 },
         "save": { "enum": ["fortitude", "reflex", "will"] },
         "dc": { "type": "integer", "minimum": 1 },
+        "oncePerRound": { "type": "boolean" },
         "costs": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/definitions/cost" } },
         "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
       }

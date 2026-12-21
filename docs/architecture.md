@@ -447,7 +447,7 @@ for the `drain` handler.
 table `data/npc-cost-scaled-area-saves.json`, schema `data/schema/npc-cost-scaled-area-saves.schema.json`, pinned by
 `descriptionHash` and the holder's name) holds the validator, loader and `costScaledEntryFor`; `mandible-frenzy.mjs` offers one
 vocabulary entry per affordable action count and executes it (damage rolled once, a basic save per enemy in the emanation,
-via a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core) and `mandible-frenzy-record.mjs` keeps the
+via a deps bag `dungeon-combat.mjs` builds; #3270 adds the emanation geometry from `combat-leaves-2.mjs`'s `creaturesInEmanation`, measured from every segment of a troop, and `troop-segments.mjs`'s `segmentLabel`, never `dungeon-combat.mjs`; a row with `oncePerRound` (the Orc Skullcrushers' Crush Skulls) is stamped with the round it ran in through `usedThisRound` / `stampRound`) and `mandible-frenzy-record.mjs` keeps the
 combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn.
 #2799 adds Swarming Bites (the Mandragora Swarm and the Flea Swarm): `swarming-bites.mjs` (reviewed table `data/npc-swarming-bites.json`,
 schema `data/schema/npc-swarming-bites.schema.json`, pinned by `descriptionHash` and the holder's name) holds the validator, loader,

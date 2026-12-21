@@ -1,0 +1,43 @@
+{
+ "source": "pf2e 8.7.2 packs/pathfinder-npc-core/ancestry-npcs/orc/orc-skullcrushers.json: the Orc Skullcrushers (a troop with no Strike item, HP 120, Thresholds 80 (3 segments), 40 (2 segments)) and its Crush Skulls item",
+ "actor": "Orc Skullcrushers",
+ "hp": {
+  "details": "",
+  "max": 120,
+  "temp": 0,
+  "value": 120
+ },
+ "hpDetails": "(4 segments); Thresholds 80 (3 segments), 40 (2 segments)",
+ "name": "Crush Skulls",
+ "descriptionHash": "026adef0d93ecf",
+ "item": {
+  "name": "Crush Skulls",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The skullcrushers smash their mauls and clubs against each enemy in a @Template[type:emanation|distance:5], with a @Check[reflex|dc:22|basic|options:area-effect] save. The damage depends on the number of actions.</p>\n<p><span class=\"action-glyph\">1</span> @Damage[1d12[bludgeoning]|options:area-damage] damage</p>\n<p><span class=\"action-glyph\">2</span> @Damage[(1d12+8)[bludgeoning]|options:area-damage] damage</p>\n<p><span class=\"action-glyph\">3</span> @Damage[(2d12+8)[bludgeoning]|options:area-damage] damage</p>"
+   },
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "traits": {
+    "value": []
+   }
+  }
+ },
+ "strikeItems": 0,
+ "itemNames": [
+  "Troop Defenses",
+  "Troop Movement",
+  "Chant of Dominance",
+  "Crush Skulls",
+  "Sacred Salvo"
+ ]
+}

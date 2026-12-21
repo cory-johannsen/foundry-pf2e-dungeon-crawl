@@ -7,15 +7,18 @@
  * entry per action count the creature can afford (family `costScaledAreaSave`, the count in `effect` and `cost`), and
  * `executeCostScaledAreaSave` runs the chosen one: the damage is rolled once, each enemy in the emanation makes its
  * own basic save, and the creatures that fail the 1- and 2-action uses are recorded for #2229's Grasping Mandibles
- * (mandible-frenzy-record.mjs). The module's combat machinery comes in through `deps` (dungeon-combat.mjs builds them),
- * so this file imports nothing from the core.
+ * (mandible-frenzy-record.mjs). The module's combat machinery comes in through `deps` (dungeon-combat.mjs builds them);
+ * #3270: the emanation geometry is `creaturesInEmanation` (combat-leaves-2.mjs), which measures from every segment of a troop
+ * and catches each segment of a troop enemy, and an entry with `oncePerRound` (Crush Skulls) is stamped with the round it ran in.
  *
- * `deps`: opponents(combat, combatant) -> combatants hostile to it; lineOfSight(combat, fromToken, toToken) -> boolean;
+ * `deps`: opponents(combat, combatant) -> combatants hostile to it; lineOfSight(combat, fromToken, toToken) -> boolean (the cost-scaled path's sight check is creaturesInEmanation's own since #3270);
  * rollSave(combatant, target, item, descriptor) -> outcome | null (the NPC-ability save funnel);
  * applyBasicSaveDamage(roll, outcome, target, attacker); areaOriginFor(shape, { casterCell }) -> cell | null.
  */
 import { actionItemSlug, whisperGmContent, tokenCell, footprintGapSquares, REACH_EPSILON, FEAT_TURN_GATING_TRAITS, FREQUENCY_PER_LABELS } from "./combat-primitives.mjs";
-import { loadCostScaledTable, costScaledEntryFor, costScaledOffers, describeCostScaledOffer } from "./npc-cost-scaled-area-save.mjs";
+import { loadCostScaledTable, costScaledEntryFor, costScaledOffers, describeCostScaledOffer, usedThisRound, stampRound } from "./npc-cost-scaled-area-save.mjs";
+import { creaturesInEmanation } from "./combat-leaves-2.mjs"; // #3270: the emanation reaches from every segment of a troop (#2530)
+import { segmentLabel } from "./troop-segments.mjs"; // #3270
 import { usesLeft, spendUse } from "./npc-skill-reactions.mjs";
 import { recordMandibleFrenzyFailures, clearMandibleFrenzyFailures } from "./mandible-frenzy-record.mjs";
 import { trampleMultiplier, describeTrampleResult } from "./npc-trample.mjs";
@@ -41,6 +44,17 @@ export function enemiesInEmanation(combat, combatant, entry, deps) {
 }
 
 /**
+ * #3270: `enemiesInEmanation` for a reviewed cost-scaled area save run by a creature that may be a troop. `creaturesInEmanation`
+ * (#2530) measures the emanation from every segment token of a troop user and returns each segment of a troop enemy on its own
+ * (a segment view that reads as its combatant); a non-troop pair measures as before. Only the opponents (`deps.opponents`) count.
+ */
+export function segmentEnemiesInEmanation(combat, combatant, entry, deps) {
+  const enemyIds = new Set(deps.opponents(combat, combatant).map((c) => c.id));
+  return creaturesInEmanation(combat, combatant, { area: { distanceFeet: entry.emanationFeet } })
+    .filter((c) => enemyIds.has(c.id) && c.actor && c.token && !c.isDefeated && c.id !== combatant.id);
+}
+
+/**
  * The vocabulary entries for `item` when it is a reviewed cost-scaled area save, else null (the caller then treats the
  * item as any other). `[]` when it is reviewed but not offered now (the use is spent, no enemy is in the emanation, no
  * action is left); never falls through to the parser, so a drifted text is simply not offered.
@@ -51,9 +65,10 @@ export async function costScaledAreaSaveEntries(combat, combatant, item, actions
   if (!found) return null;
   const { entry } = found;
   if (!(usesLeft(item) > 0)) return [];
-  const rows = costScaledOffers(entry, actionsRemaining);
+  const round = combat?.round ?? null;
+  const rows = costScaledOffers(entry, actionsRemaining, { round, usedRound: usedThisRound(combatant?.actor, round) ? round : null }); // #3270
   if (!rows.length) return [];
-  const enemies = enemiesInEmanation(combat, combatant, entry, deps);
+  const enemies = segmentEnemiesInEmanation(combat, combatant, entry, deps);
   if (!enemies.length) return [];
   const traits = (item.system?.traits?.value ?? []).filter((t) => FEAT_TURN_GATING_TRAITS.includes(t));
   const frequency = item.system?.frequency;
@@ -79,14 +94,19 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
   const { entry } = found;
   const row = entry.costs.find((r) => r.actions === candidate.cost && String(r.actions) === String(candidate.effect));
   if (!row) return { performed: false };
+  if (entry.oncePerRound === true && usedThisRound(combatant?.actor, combat?.round ?? null)) { // #3270
+    await whisperGmContent(`<p>${esc(item.name)}: already used this round (once per round); it is available again next round.</p>`);
+    return { performed: false };
+  }
   if (!(usesLeft(item) > 0)) {
     await whisperGmContent(`<p>${esc(item.name)}: already used this round (once per round); it is available again at the start of ${esc(combatant.name ?? combatant.actor?.name)}'s next turn.</p>`);
     return { performed: false };
   }
-  const victims = enemiesInEmanation(combat, combatant, entry, deps);
+  const victims = segmentEnemiesInEmanation(combat, combatant, entry, deps);
   if (!victims.length) return { performed: false };
 
   await spendUse(item);
+  if (entry.oncePerRound === true) await stampRound(combatant.actor, combat?.round ?? null); // #3270: the stamp, not the item's count, is the once-per-round gate
   try {
     await item.toMessage?.();
   } catch (err) {
@@ -136,7 +156,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
       }
       await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant);
       const amount = Math.floor((Number(damageRoll.total) || 0) * trampleMultiplier(outcome));
-      const text = describeTrampleResult({ name: nameOf(victim), outcome, amount: Number.isFinite(damageRoll.total) ? amount : null });
+      const text = describeTrampleResult({ name: `${segmentLabel(victim)}${nameOf(victim)}`, outcome, amount: Number.isFinite(damageRoll.total) ? amount : null });
       if (failedSave(outcome)) failedIds.push(victim.id);
       described.push(text);
       results.push({ targetId: victim.id, outcome, text, tone: failedSave(outcome) ? "success" : "failure" });
@@ -147,7 +167,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
     }
   }
   // Grasping Mandibles reads which creatures failed; the 3-action use has no such follow-up, so it records an empty list.
-  await recordMandibleFrenzyFailures(combat, combatant.id, row.recordsFailures ? failedIds : []);
+  if (entry.costs.some((r) => r.recordsFailures)) await recordMandibleFrenzyFailures(combat, combatant.id, row.recordsFailures ? failedIds : []); // #3270: an entry with no Grasping Mandibles follow-up records nothing
   const failedNames = victims.filter((v) => failedIds.includes(v.id)).map(nameOf);
   const text = [`${label}: ${described.join("; ") || "no creature resolved"}`, failedNames.length ? `Failed the save: ${failedNames.join(", ")}` : "No creature failed the save"].join(". ");
   return { performed: true, attacks: 0, text, tone: failedIds.length ? "success" : "neutral", results, failedIds, gmNote: lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation` };

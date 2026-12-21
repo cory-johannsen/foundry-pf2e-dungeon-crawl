@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
   validateCostScaledTable, loadCostScaledTable, getCostScaledTable, setCostScaledTable, costScaledEntryFor, costScaledOffers, describeCostScaledOffer,
+  usedThisRound, stampRound,
 } from "../scripts/npc-cost-scaled-area-save.mjs";
 
 // #2230: the reviewed cost-scaled area save table (Mandible Frenzy), pinned by descriptionHash against the real pf2e 8.7.2 items.
@@ -20,6 +21,13 @@ const ARMY_ENTRY = { name: "Mandible Frenzy", descriptionHash: "112dcb2de30053",
   { actions: 2, formula: "2d8+6", type: "slashing", recordsFailures: true },
   { actions: 3, formula: "2d8+11", type: "slashing", recordsFailures: false },
 ], heldBy: ["Giant Ant Army"] };
+// #3270: the Orc Skullcrushers' Crush Skulls, the second reviewed row: once per round (the text's Frequency), no Grasping Mandibles record.
+const SKULL = load("tests/fixtures/orc-skullcrushers-crush-skulls.json");
+const SKULL_ENTRY = { name: "Crush Skulls", descriptionHash: "026adef0d93ecf", emanationFeet: 5, save: "reflex", dc: 22, oncePerRound: true, costs: [
+  { actions: 1, formula: "1d12", type: "bludgeoning", recordsFailures: false },
+  { actions: 2, formula: "1d12+8", type: "bludgeoning", recordsFailures: false },
+  { actions: 3, formula: "2d12+8", type: "bludgeoning", recordsFailures: false },
+], heldBy: ["Orc Skullcrushers"] };
 const actorWith = (f, name = f.actor) => ({ name, items: [{ name: f.name, system: { description: { value: f.item.system.description.value } } }] });
 afterEach(() => setCostScaledTable(null));
 
@@ -44,11 +52,11 @@ describe("the live pack", () => {
 });
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator and holds the Giant Ant Army entry only", () => {
+  it("validates against its JSON schema and the runtime validator and holds the Mandible Frenzy and Crush Skulls entries", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toEqual([ARMY_ENTRY]);
+    expect(entries).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
   });
   it("its numbers are the item's own text: the 5-foot emanation, the Reflex DC 22 and the three damage formulas", () => {
     const text = ANT.item.system.description.value;
@@ -57,6 +65,74 @@ describe("the shipped table", () => {
     for (const row of ARMY_ENTRY.costs) expect(text, `${row.actions}`).toContain(`@Damage[${row.formula.includes("+") ? `(${row.formula})` : row.formula}[${row.type}]`);
     expect(text.match(/plus Grasping Mandibles/g)).toHaveLength(2);
     expect(ARMY_ENTRY.costs.map((r) => r.recordsFailures)).toEqual([true, true, false]);
+  });
+});
+
+describe("the Crush Skulls row (#3270)", () => {
+  it("is the real pf2e 8.7.2 item: the hash of its text, its numbers and its once-per-round Frequency", () => {
+    const text = SKULL.item.system.description.value;
+    expect(descriptionHash(text)).toBe(SKULL_ENTRY.descriptionHash);
+    expect(SKULL.descriptionHash).toBe(SKULL_ENTRY.descriptionHash);
+    expect(text).toContain("@Template[type:emanation|distance:5]");
+    expect(text).toContain("@Check[reflex|dc:22|basic|options:area-effect]");
+    for (const row of SKULL_ENTRY.costs) expect(text, `${row.actions}`).toContain(`@Damage[${row.formula.includes("+") ? `(${row.formula})` : row.formula}[${row.type}]`);
+    expect(text).not.toMatch(/Grasping Mandibles/);
+    expect(SKULL.item.system.frequency).toEqual({ max: 1, per: "round" });
+    expect(SKULL.strikeItems).toBe(0);
+  });
+  it("matches the real item by name, hash and heldBy, and no other holder", () => {
+    const actor = (name) => ({ name, items: [{ name: SKULL.name, system: { description: { value: SKULL.item.system.description.value } } }] });
+    expect(costScaledEntryFor(actor("Orc Skullcrushers"), entries)?.entry).toEqual(SKULL_ENTRY);
+    expect(costScaledEntryFor(actor("Orc Skullcrusher"), entries)).toBeNull();
+    expect(costScaledEntryFor(actor("Giant Ant Army"), entries)).toBeNull();
+  });
+});
+
+describe("oncePerRound (#3270)", () => {
+  const withFlag = (v) => validateCostScaledTable({ version: 1, entries: [{ ...ARMY_ENTRY, oncePerRound: v }] });
+  it("is a boolean, absent meaning false; anything else drops the entry", () => {
+    expect(withFlag(true).problems).toEqual([]);
+    expect(withFlag(false).problems).toEqual([]);
+    expect(validateCostScaledTable({ version: 1, entries: [ARMY_ENTRY] }).problems).toEqual([]);
+    for (const v of ["yes", 1, null, []]) {
+      const r = withFlag(v);
+      expect(r.entries, String(v)).toEqual([]);
+      expect(r.problems.join(), String(v)).toMatch(/oncePerRound/);
+    }
+  });
+  it("the JSON schema accepts it as a boolean and refuses anything else", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate({ version: 1, entries: [SKULL_ENTRY] })).toBe(true);
+    expect(validate({ version: 1, entries: [{ ...SKULL_ENTRY, oncePerRound: "yes" }] })).toBe(false);
+  });
+  it("costScaledOffers offers every affordable row until the stamp equals this round, then none; the next round offers again", () => {
+    expect(costScaledOffers(SKULL_ENTRY, 3, { round: 2, usedRound: null }).map((r) => r.actions)).toEqual([1, 2, 3]);
+    expect(costScaledOffers(SKULL_ENTRY, 3, { round: 2, usedRound: 1 }).map((r) => r.actions)).toEqual([1, 2, 3]);
+    expect(costScaledOffers(SKULL_ENTRY, 3, { round: 2, usedRound: 2 })).toEqual([]);
+    expect(costScaledOffers(SKULL_ENTRY, 1, { round: 2, usedRound: 2 })).toEqual([]);
+    expect(costScaledOffers(SKULL_ENTRY, 3, { round: 3, usedRound: 2 }).map((r) => r.actions)).toEqual([1, 2, 3]);
+  });
+  it("an entry without the flag ignores the stamp (Mandible Frenzy is unchanged)", () => {
+    expect(costScaledOffers(ARMY_ENTRY, 3, { round: 2, usedRound: 2 }).map((r) => r.actions)).toEqual([1, 2, 3]);
+    expect(costScaledOffers(ARMY_ENTRY, 3).map((r) => r.actions)).toEqual([1, 2, 3]);
+  });
+  it("usedThisRound reads the stamp from either flag shape and stampRound writes it, neither ever throwing", async () => {
+    const stored = {};
+    const live = { getFlag: (m, k) => (m === "pf2e-dungeon-crawl" ? stored[k] : undefined), setFlag: vi.fn(async (m, k, v) => { stored[k] = v; }) };
+    expect(usedThisRound(live, 2)).toBe(false);
+    await stampRound(live, 2);
+    expect(live.setFlag).toHaveBeenCalledWith("pf2e-dungeon-crawl", "areaUsedRound", 2);
+    expect(usedThisRound(live, 2)).toBe(true);
+    expect(usedThisRound(live, 3)).toBe(false);
+    expect(usedThisRound({ flags: { "pf2e-dungeon-crawl": { areaUsedRound: 4 } } }, 4)).toBe(true);
+    const broken = { getFlag: () => { throw new Error("x"); }, setFlag: async () => { throw new Error("y"); } };
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(usedThisRound(broken, 2)).toBe(false);
+    await expect(stampRound(broken, 2)).resolves.toBeUndefined();
+    await expect(stampRound(null, 2)).resolves.toBeUndefined();
+    expect(usedThisRound(null, 2)).toBe(false);
+    expect(usedThisRound(live, undefined)).toBe(false);
+    vi.restoreAllMocks();
   });
 });
 
@@ -124,11 +200,11 @@ describe("the table cache", () => {
   it("loads the shipped file once, validates it and never rejects", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => raw }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY]);
-    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY]);
+    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
+    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/npc-cost-scaled-area-saves.json");
-    expect(getCostScaledTable()).toEqual([ARMY_ENTRY]);
+    expect(getCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
     setCostScaledTable(null);
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404 })));
     vi.spyOn(console, "error").mockImplementation(() => {});
