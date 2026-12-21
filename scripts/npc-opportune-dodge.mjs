@@ -10,6 +10,7 @@
  * hands in everything that needs the scene. A dependency of dungeon-combat.mjs, never the other way round.
  */
 import { runMoveStrikes } from "./npc-move-trailing.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MAP_CARRY_FLAG = "mapCarry";
 
@@ -55,7 +56,7 @@ export async function consumeMapCarry(combat, combatantId, moduleId) {
   try {
     const carry = readCarry(combat, combatantId, moduleId);
     if (!mapCarryApplies(carry, combat)) return false;
-    await findCombatant(combat, combatantId).actor.unsetFlag(moduleId, MAP_CARRY_FLAG);
+    await clearFlag(findCombatant(combat, combatantId).actor, moduleId, MAP_CARRY_FLAG);
     return true;
   } catch (err) {
     console.error(`${moduleId} | #1898: clearing the carried multiple attack penalty failed:`, err?.message ?? err);

@@ -25,6 +25,7 @@ import { catFallReduction } from "./cat-fall.mjs";
 import { landingOccupant, landOnCreature, softLandingReduction, landingKinds } from "./carry-landing.mjs";
 import { glideItemOf, glideFlagValid } from "./npc-glide.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -79,7 +80,7 @@ export async function flyerFallAtEndOfTurn(combatant, combat, core) {
     const flag = actor.getFlag?.(MODULE_ID, FLEW_FLAG);
     if (flag !== undefined) {
       try {
-        await actor.unsetFlag?.(MODULE_ID, FLEW_FLAG);
+        await clearFlag(actor, MODULE_ID, FLEW_FLAG);
       } catch (err) {
         console.warn(`${MODULE_ID} | #3256: clearing ${combatant.name}'s Fly record failed:`, err?.message ?? err);
       }

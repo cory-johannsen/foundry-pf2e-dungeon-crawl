@@ -12,6 +12,7 @@ import { gapSquares } from "./iwr-adjustments.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs";
 import { handsHeldOf } from "./firearm-state.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STOLEN_ITEMS_FLAG = "stolenItems";
@@ -277,7 +278,7 @@ export async function releaseStolenItems(actor, token, { reason = "death", at = 
       const { placed } = await buildVomitToken(actor, token, items, at);
       const name = actor.name ?? token.name ?? "The creature";
       try {
-        await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+        await clearFlag(actor, MODULE_ID, STOLEN_ITEMS_FLAG, []);
       } catch (err) {
         console.error(`${MODULE_ID} | #1979: clearing ${name}'s stolen-items record failed (the items are on the ground):`, err?.message ?? err);
       }
@@ -422,7 +423,7 @@ async function regurgitateChosen(actor, token, selections, createOnActor, out) {
       const rest = readRecord(actor).filter((r) => !released.has(r?.item?._id));
       try {
         if (rest.length) await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, rest);
-        else await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+        else await clearFlag(actor, MODULE_ID, STOLEN_ITEMS_FLAG, []);
       } catch (err) {
         console.error(`${MODULE_ID} | #2354: rewriting the stolen-items record failed (the items are out):`, err?.message ?? err);
         out.error = `the stolen-items record could not be rewritten: ${err?.message ?? err}`;

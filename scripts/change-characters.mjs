@@ -23,6 +23,7 @@ import {
   isChangeCharactersItem, isSecondActItem, masksOf, itemList, normalizeRecord, startingMask, personaOfMask,
   personaItemNames, cyclePlan, nextMask, chooseMask, countUsableOptions, healedHp, secondActAvailable, markMaskBroken, MASK_NAMES,
 } from "./change-characters-logic.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 /** The actor flag holding the record. */
@@ -217,7 +218,7 @@ export async function changeCharacters(actor, deps = {}) {
     const undone = [];
     if (done.flag) {
       try {
-        if (previousFlag === undefined) await actor.unsetFlag(MODULE_ID, CHANGE_CHARACTERS_FLAG);
+        if (previousFlag === undefined) await clearFlag(actor, MODULE_ID, CHANGE_CHARACTERS_FLAG);
         else await actor.setFlag(MODULE_ID, CHANGE_CHARACTERS_FLAG, previousFlag);
       } catch (e) { undone.push(`the Change Characters record`); console.error(`${MODULE_ID} | #2130: restoring the record failed:`, e?.message ?? e); }
     }

@@ -10,6 +10,7 @@
  *   deps.announce(html)                 a public chat line
  */
 import { buildMistEscapeRecord, mistEscapeRecord, mistEscapeExpired } from "./mist-escape.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -28,7 +29,7 @@ export async function useMistEscape(combat, combatant, offer, deps) {
   } catch (err) {
     console.error(`${MODULE_ID} | #2127: Mist Escape failed:`, err?.message ?? err);
     try {
-      await actor.unsetFlag?.(MODULE_ID, "mistEscape");
+      await clearFlag(actor, MODULE_ID, "mistEscape");
       await deps.endForm(actor, "mist-escape-failed");
     } catch {
       // best effort: the creature falls normally either way

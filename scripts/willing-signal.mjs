@@ -4,6 +4,8 @@
 // A leaf module: it imports nothing from the combat core (the combat predicate and GM check are injected), so
 // npc-helpless-target.mjs and the grab-save builders can import `isWilling` without a cycle (#2388).
 
+import { clearFlag } from "./clear-flag.mjs"; // #3517
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const WILLING_FLAG = "willing";
 export const WILLING_ACTION = "pf2edc-willing-toggle";
@@ -30,7 +32,7 @@ export async function setWilling(token, value, { isGM = gmNow, log = console } =
     const actor = token?.actor;
     if (!actor) return false;
     if (value === true) await actor.setFlag(MODULE_ID, WILLING_FLAG, true);
-    else await actor.unsetFlag(MODULE_ID, WILLING_FLAG);
+    else await clearFlag(actor, MODULE_ID, WILLING_FLAG, false);
     return true;
   } catch (err) {
     log.error(`${MODULE_ID} | #3244: setting willing failed:`, err?.message ?? err);
@@ -86,7 +88,7 @@ export async function clearWillingAtCombatEnd(combat, { isModuleCombat, isActive
     for (const actor of actors) {
       if (!isWilling(actor)) continue;
       try {
-        await actor.unsetFlag(MODULE_ID, WILLING_FLAG);
+        await clearFlag(actor, MODULE_ID, WILLING_FLAG, false);
         cleared += 1;
       } catch (err) {
         log.error(`${MODULE_ID} | #3244: clearing willing failed:`, err?.message ?? err);

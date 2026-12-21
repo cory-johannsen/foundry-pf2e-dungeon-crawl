@@ -8,6 +8,7 @@
  * Every function never throws.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2874:`;
@@ -146,7 +147,7 @@ export async function restoreInvisibility(combatant) {
   try {
     const actor = combatant?.actor;
     if (!actor || !flagOf(actor, REVEALED_FLAG)) return null;
-    await actor.unsetFlag(MODULE_ID, REVEALED_FLAG);
+    await clearFlag(actor, MODULE_ID, REVEALED_FLAG);
     if (combatant.isDefeated || isInvisible(actor)) return null;
     await actor.increaseCondition("invisible");
     return `${combatant.name ?? combatant.id} fades from sight`;

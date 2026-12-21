@@ -9,6 +9,8 @@
  * the record began starts, so "the end of the thrall's next turn" is the first turn end that follows it. Every function that
  * writes never throws.
  */
+import { clearFlag } from "./clear-flag.mjs"; // #3517
+
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const CONTROLLED_FLAG = "controlled";
 export const KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited"]);
@@ -126,7 +128,7 @@ export async function endControl(combat, thrall, reason, { stupefied = false, fo
     if (!rec) return;
     const controller = combatantById(combat, rec.controllerId);
     try {
-      await thrall.unsetFlag(MODULE_ID, CONTROLLED_FLAG);
+      await clearFlag(thrall, MODULE_ID, CONTROLLED_FLAG);
     } catch (err) {
       console.error(`${TAG} clearing the control record failed (${reason}):`, err?.message ?? err);
       if (!force) return; // `force` (the combat is over) takes the condition back even when the combatant can no longer be written

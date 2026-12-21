@@ -13,6 +13,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const GO_DARK_REVEAL_FLAG = "goDarkReveal";
@@ -168,7 +169,7 @@ export async function revealGoDark({ actor, token, grid } = {}, deps = {}) {
     if (readFlag(actor)) {
       // The flag outlived its Hidden (removed by something else): drop it and reveal afresh.
       try {
-        await actor.unsetFlag?.(MODULE_ID, GO_DARK_REVEAL_FLAG);
+        await clearFlag(actor, MODULE_ID, GO_DARK_REVEAL_FLAG);
       } catch (err) {
         console.warn(`${MODULE_ID} | #1394: clearing a stale reveal flag failed:`, err?.message ?? err);
       }
@@ -230,7 +231,7 @@ export async function clearGoDarkReveal({ actor } = {}) {
       }
     }
     try {
-      await actor.unsetFlag(MODULE_ID, GO_DARK_REVEAL_FLAG);
+      await clearFlag(actor, MODULE_ID, GO_DARK_REVEAL_FLAG);
     } catch (err) {
       console.error(`${MODULE_ID} | #1394: clearing the reveal flag failed:`, err?.message ?? err);
       return false;

@@ -14,6 +14,7 @@
  */
 import { isAttackCandidate } from "./agent-candidates.mjs";
 import { strikeReplaced } from "./form-strikes.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "form";
@@ -91,7 +92,7 @@ export async function restoreStaleSuspensions(actors) {
       }
       if (!pending.length && !record) continue;
       await restoreSuspended(actor, pending);
-      if (record) await actor.unsetFlag?.(MODULE_ID, FLAG);
+      if (record) await clearFlag(actor, MODULE_ID, FLAG);
       if (pending.length || record) restored += 1;
     } catch (err) {
       console.warn(`${MODULE_ID} | #1556: sweeping ${actor?.name}'s suspended fast healing failed:`, err?.message ?? err);
@@ -125,7 +126,7 @@ export function currentForm(actor) {
   try {
     // #1556: a suspension is given back before the record that names it is cleared.
     const hasSuspended = Array.isArray(record.suspended) && record.suspended.length;
-    Promise.resolve(hasSuspended ? restoreSuspendedSafely(actor, record.suspended).then(() => actor.unsetFlag?.(MODULE_ID, FLAG)) : actor.unsetFlag?.(MODULE_ID, FLAG)).catch(() => {});
+    Promise.resolve(hasSuspended ? restoreSuspendedSafely(actor, record.suspended).then(() => clearFlag(actor, MODULE_ID, FLAG)) : clearFlag(actor, MODULE_ID, FLAG)).catch(() => {});
   } catch {
     // Cleaning is best-effort; the read is already "not in form".
   }
@@ -204,7 +205,7 @@ export async function leaveForm(actor, { reason = null } = {}) {
   try {
     // #1556: fast healing comes back first, so a crash later cannot leave the creature without it.
     await restoreSuspendedSafely(actor, record.suspended);
-    await actor.unsetFlag?.(MODULE_ID, FLAG);
+    await clearFlag(actor, MODULE_ID, FLAG);
     await restoreTokenFootprint(actor, record);
     const id = formEffectId(record);
     if (id && actor.items?.get?.(id)) {

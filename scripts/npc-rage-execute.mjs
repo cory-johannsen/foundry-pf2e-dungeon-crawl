@@ -15,6 +15,7 @@ import {
 import { CANDIDATE_TYPE_CLASS, FEAT_KIND_CLASS } from "./form-state.mjs";
 import { isLivingActor } from "./npc-reactions-death.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -152,7 +153,7 @@ export async function endRage(actor, deps, { reason = "duration" } = {}) {
   const record = rageRecordOf(actor);
   if (!record) return null;
   try {
-    await actor.unsetFlag(MODULE_ID, RAGE_FLAG);
+    await clearFlag(actor, MODULE_ID, RAGE_FLAG);
   } catch (err) {
     warn("clearing the rage record", err);
   }

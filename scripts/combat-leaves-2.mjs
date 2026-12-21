@@ -90,6 +90,7 @@ import { canTargetState, hostileAwareness, stateFor, afterAttack, DETECTION } fr
 import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 /**
  * #1386: whether `reactor` (a combatant) may be offered a reaction by a
@@ -2728,9 +2729,9 @@ export async function removeAntagonizeEntries(combat, frightened, ids, reason) {
   if (!removing.length) return;
   try {
     if (removing.length === Object.keys(map).length) {
-      await actor.unsetFlag(MODULE_ID, "antagonize");
+      await clearFlag(actor, MODULE_ID, "antagonize");
     } else {
-      for (const id of removing) await actor.unsetFlag(MODULE_ID, `antagonize.${id}`);
+      for (const id of removing) await clearFlag(actor, MODULE_ID, `antagonize.${id}`);
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #920: clearing an Antagonize floor failed:`, err?.message);
@@ -3016,7 +3017,7 @@ export async function settleTimedSelfState(effect, { reason, combat = null }) {
   if (entry) {
     for (const name of Object.keys(entry.setup?.flags ?? {})) {
       try {
-        await actor.unsetFlag(systemFlagScope(), name);
+        await clearFlag(actor, systemFlagScope(), name);
       } catch (err) {
         console.error(`${MODULE_ID} | #1743: clearing flag ${name} failed:`, err?.message ?? err);
       }

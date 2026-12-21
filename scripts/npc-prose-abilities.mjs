@@ -15,6 +15,7 @@ import { creatureReachFeet, fireOutcomeFor, fireSideOf, resolvableFire } from ".
 import { consumableItemRow } from "./arcane-consumption-item.mjs"; // #2334
 import { lightOfAvariceOffer, lightOfAvariceSummary } from "./light-of-avarice-cast.mjs"; // #2353
 import { pickControlPair } from "./technology-control.mjs"; // #2340
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -27,7 +28,7 @@ export function getActiveToggle(actor, stateKey) {
 }
 
 export function setActiveToggleList(actor, list) {
-  return list.length ? actor.setFlag(MODULE_ID, TOGGLES_FLAG, list) : actor.unsetFlag(MODULE_ID, TOGGLES_FLAG);
+  return list.length ? actor.setFlag(MODULE_ID, TOGGLES_FLAG, list) : clearFlag(actor, MODULE_ID, TOGGLES_FLAG, []);
 }
 
 export function activeToggleList(actor) {

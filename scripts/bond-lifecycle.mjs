@@ -26,6 +26,7 @@ import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRA
 import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs";
 import { findPath } from "./pathfinding.mjs";
 import { stashShareLifeHp, handleShareLifeHpChange } from "./share-life.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 /** The actor flag a GM sets on a player character to make it a legal host/ward: the guardian's token id. */
@@ -214,7 +215,7 @@ async function rollback(actor, token, { record, x, y, hidden }) {
       warn(`bond rollback (${what}) failed`, err);
     }
   };
-  await attempt(() => (record ? actor.setFlag(MODULE_ID, "bond", record) : actor.unsetFlag(MODULE_ID, "bond")), "record");
+  await attempt(() => (record ? actor.setFlag(MODULE_ID, "bond", record) : clearFlag(actor, MODULE_ID, "bond")), "record");
   if (token.x !== x || token.y !== y) await attempt(() => moveToken(token, x, y), "position");
   await attempt(() => token.update({ hidden }), "hidden flag");
 }
@@ -382,7 +383,7 @@ export async function clearBondOfGoneHost(scene, hostTokenId) {
         if (spot) await moveToken(guardian, spot.gx * grid, spot.gy * grid);
       }
       await guardian.update({ hidden: false });
-      await guardian.actor.unsetFlag(MODULE_ID, "bond");
+      await clearFlag(guardian.actor, MODULE_ID, "bond");
     } catch (err) {
       warn(`freeing ${guardian.name ?? "a bonded guardian"} from its gone host failed`, err);
       await whisperGmContent(`<p>${esc(guardian.name ?? "A bonded guardian")} could not be freed from its host: unhide it by hand.</p>`).catch(() => {});

@@ -5,6 +5,8 @@
 // the engineer, damage). No imports: it never forms a cycle with the parser
 // or dungeon-combat.
 
+import { clearFlag } from "./clear-flag.mjs"; // #3517
+
 const BESTIARY_EFFECT_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\./;
 const DICE_RE = /^\d+d\d+(?:[+-]\d+)?$/;
 
@@ -314,7 +316,7 @@ export async function clearTinkerLimit(actorOrToken, moduleId = TINKER_MODULE_ID
   try {
     const actor = actorOrToken?.actor ?? actorOrToken;
     if (!actor || !isTinkerRepaired(actor, moduleId)) return false;
-    await actor.unsetFlag(moduleId, TINKER_FLAG);
+    await clearFlag(actor, moduleId, TINKER_FLAG);
     return true;
   } catch (err) {
     console.error(`${moduleId} | #1176: clearing the Tinker repair limit failed:`, err?.message);

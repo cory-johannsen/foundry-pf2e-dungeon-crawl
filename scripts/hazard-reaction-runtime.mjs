@@ -40,6 +40,7 @@ import { roomRect } from "./dungeon-layout.mjs";
 import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
 import { joinHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #3186
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
@@ -330,7 +331,7 @@ export async function handleHazardHpChange(actor, changes, deps = {}) {
     if (typeof hp !== "number" || actor?.type !== "hazard") return;
     const pending = actor.getFlag?.(MODULE_ID, PENDING_HIT_FLAG);
     if (!pending || !(hp < pending.hpBefore)) return;
-    await actor.unsetFlag?.(MODULE_ID, PENDING_HIT_FLAG);
+    await clearFlag(actor, MODULE_ID, PENDING_HIT_FLAG);
     if (hp <= 0) return;
     const scene = (deps.getScene ?? ((id) => globalThis.game?.scenes?.get(id)))(pending.sceneId);
     const hazardToken = scene?.tokens?.get?.(pending.tokenId);

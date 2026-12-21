@@ -1619,6 +1619,7 @@ import {
   handleAttackEndsCompulsion,
 } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -12292,7 +12293,7 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
     if (arm) await arm.setFlag(MODULE_ID, DEACTIVATED_FLAG, true);
   } catch (err) {
     console.error(`${MODULE_ID} | #1743: applying ${item.name} failed:`, err?.message ?? err);
-    for (const name of set) await actor.unsetFlag?.(systemFlagScope(), name).catch(() => {});
+    for (const name of set) await clearFlag(actor, systemFlagScope(), name).catch(() => {});
     return { performed: false };
   }
   if (previousStance) {

@@ -4,6 +4,7 @@
  * that creature. Everything here reads flags and never throws; the callers are dungeon-combat.mjs's seams.
  */
 import { TECHNOLOGY_CONTROL_FLAG, controlModifier, markerLive } from "./technology-control.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
@@ -81,7 +82,7 @@ export async function sweepControlMarkers(scene, combat, { ended = false, worldT
       if (!marker) continue;
       const live = !ended && markerLive(marker, { combatId: combat?.id ?? null, round: combat?.round ?? null, turn: combat?.turn ?? 0, worldTime: Number(worldTime) });
       if (live) continue;
-      await actor.unsetFlag(MODULE_ID, TECHNOLOGY_CONTROL_FLAG);
+      await clearFlag(actor, MODULE_ID, TECHNOLOGY_CONTROL_FLAG);
       cleared += 1;
     } catch (err) {
       console.warn(`${MODULE_ID} | #2340: clearing a Technology Control marker failed:`, err?.message);
