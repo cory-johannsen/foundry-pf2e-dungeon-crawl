@@ -484,4 +484,33 @@ describe("castTargetCountSpellAndApply save branch basic-save damage scaling (#8
     expect(outcomes).toEqual([{ targetId: "t1", healed: 12 }]);
     expect(target.applyDamageCalls).toEqual([{ damage: -12, token: {} }]);
   });
+
+  // #3248. From pf2e source, not live (pf2e 8.7.2 pf2e.mjs; the ops-verifier does the live check): ActorPF2e#applyDamage takes
+  // `rollOptions` (default `new Set()`), applyIWR spreads it (`new Set([...formalDescription, ...rollOptions])`), so an Array
+  // or a Set both work, and a weakness of type `area-damage` is tested against the literal option `area-damage`.
+  it("#3248: rollOptions is handed to applyDamage as given (an Array, the same list) when asked", async () => {
+    installFoundryStubs();
+    const target = makeTarget("t1", "failure");
+    await applyBasicSaveDamage(makeDamageRoll([]), "failure", target, null, { rollOptions: ["area-damage"] });
+    expect(target.applyDamageCalls).toHaveLength(1);
+    expect(target.applyDamageCalls[0].rollOptions).toEqual(["area-damage"]);
+    expect(target.applyDamageCalls[0]).toMatchObject({ outcome: "failure", token: target.token });
+  });
+  it("#3248: with no rollOptions (or null/empty not given) the applyDamage argument has no rollOptions key: every other caller is unchanged", async () => {
+    installFoundryStubs();
+    for (const options of [undefined, {}, { bypass: null }, { rollOptions: null }, { skipIWR: true }]) {
+      const target = makeTarget("t1", "failure");
+      await applyBasicSaveDamage(makeDamageRoll([]), "failure", target, null, options);
+      expect(Object.keys(target.applyDamageCalls[0]), JSON.stringify(options)).not.toContain("rollOptions");
+    }
+    const target = makeTarget("t1", "failure");
+    await applyBasicSaveDamage(makeDamageRoll([]), "failure", target);
+    expect(Object.keys(target.applyDamageCalls[0]).sort()).toEqual(["damage", "outcome", "token"]);
+  });
+  it("#3248: rollOptions rides along with skipIWR and the scaled roll, on a success too", async () => {
+    installFoundryStubs();
+    const target = makeTarget("t1", "success");
+    await applyBasicSaveDamage(makeDamageRoll([]), "success", target, null, { skipIWR: true, rollOptions: ["area-damage"] });
+    expect(target.applyDamageCalls[0]).toMatchObject({ skipIWR: true, rollOptions: ["area-damage"], outcome: "success", damage: { altered: true } });
+  });
 });
