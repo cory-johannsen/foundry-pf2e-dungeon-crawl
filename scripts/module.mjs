@@ -267,6 +267,7 @@ import { registerControlledHooks } from "./controlled-creature.mjs"; // #2965
 import { registerSuspendHooks, installSuspendHealingWrapper } from "./suspend-soul.mjs"; // #2766
 import { repentMenuItem } from "./brand-of-impenitent.mjs"; // #2766
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
+import { registerCurseRestSocket, registerCurseRestHook } from "./curse-rest-relay.mjs"; // #3229
 import { installCursedHealingWrapper } from "./cursed-healing.mjs"; // #2763
 import { registerOpkherabGrab } from "./opkherab-grab.mjs"; // #2763
 import { loadCursePassives, getCursePassives } from "./curse-passives.mjs"; // #2763
@@ -1358,7 +1359,10 @@ safeRegister("registerDrainDecayHooks", () => registerDrainDecayHooks(Hooks)); /
 safeRegister("registerSuspendHooks", () => registerSuspendHooks(Hooks)); // #2766: Suspend Soul's HP and dying guards on every client (the revert and the expiry sweep are active GM only)
 Hooks.once("ready", () => safeRegister("installSuspendHealingWrapper", () => installSuspendHealingWrapper({ whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "will", dc); return r ? { outcome: r.degree } : null; } }))); // #2766: a magical heal on a suspended creature rolls a new Will save
 // #2763: the Death Grip / wasting curse endings and the rest save (pf2e.restForTheNight), active GM only; the halving wrapper runs on every client (a player's own Heal click).
-safeRegister("registerCurseHooks", () => registerCurseHooks(Hooks, { isActiveGm: isActiveGmClient, whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "fortitude", dc); return r ? { outcome: r.degree } : null; } }));
+const CURSE_REST_DEPS = { isActiveGm: isActiveGmClient, whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "fortitude", dc); return r ? { outcome: r.degree } : null; } }; // #2763, #3229
+safeRegister("registerCurseHooks", () => registerCurseHooks(Hooks, CURSE_REST_DEPS));
+safeRegister("registerCurseRestHook", () => registerCurseRestHook(Hooks)); // #3229: a player's own Rest for the Night is relayed to the active GM (no socket touched here)
+Hooks.once("ready", () => safeRegister("registerCurseRestSocket", () => registerCurseRestSocket(undefined, CURSE_REST_DEPS))); // #3229: the GM-side receiver
 Hooks.once("ready", () => safeRegister("installCursedHealingWrapper", () => installCursedHealingWrapper({ whisper: whisperGmContent })));
 Hooks.once("ready", async () => {
   await loadCursePassives();

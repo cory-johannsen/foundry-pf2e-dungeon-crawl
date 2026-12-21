@@ -221,6 +221,7 @@ const GROUPS = [
         "scripts/curse-passives.mjs", // #2763
         "scripts/opkherab-grab.mjs", // #2763
         "scripts/curse-hooks.mjs", // #2763
+        "scripts/curse-rest-relay.mjs", // #3229
         "scripts/hp-tier-effect.mjs", // #2730
         "scripts/attach-record.mjs", // #2738
         "scripts/npc-attach.mjs", // #2738

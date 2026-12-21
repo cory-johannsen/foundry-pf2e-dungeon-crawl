@@ -39,6 +39,18 @@ const wasRecovered = (actor, deps) => {
   return typeof at === "number" && nowOf(deps) - at <= RECENT_MS;
 };
 
+/** #3229: rests whose wasting-curse handler already ran (the GM's own hook, or the player relay), so one rest is never handled twice. Separate from `recovered`. */
+const restHandled = new Map();
+/** True when `actor`'s rest was handled within `RECENT_MS`. */
+export function handledRecently(actor, deps = {}) {
+  const at = restHandled.get(actor?.id);
+  return typeof at === "number" && nowOf(deps) - at <= RECENT_MS;
+}
+/** Records that `actor`'s rest was just handled. */
+export function markHandled(actor, deps = {}) {
+  if (actor?.id) restHandled.set(actor.id, nowOf(deps));
+}
+
 /** The default kill for a rested character: HP 0 and the Dead status (the system never marks a character dead on its own). */
 export async function killActor(actor) {
   await actor.update({ "system.attributes.hp.value": 0 });
@@ -181,5 +193,12 @@ export function registerCurseHooks(hooks = globalThis.Hooks, deps = {}) {
     await onTempHpEffectDeleted(item, deps);
   });
   hooks.on("createItem", (item) => onDeathNote(item, deps));
-  hooks.on("pf2e.restForTheNight", (actor) => onRest(actor, deps));
+  hooks.on("pf2e.restForTheNight", async (actor) => {
+    await onRest(actor, deps);
+    try {
+      if (isGm(deps)) markHandled(actor, deps); // #3229: a relayed copy of this rest is then skipped
+    } catch (err) {
+      console.error(`${TAG} marking the rest handled failed:`, err?.message ?? err);
+    }
+  });
 }
