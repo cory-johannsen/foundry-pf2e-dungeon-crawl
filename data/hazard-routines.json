@@ -1,1 +1,44 @@
-{ "entries": [] }
+{
+  "entries": [
+    {
+      "name": "Confounding Betrayal",
+      "descriptionHash": "16a02764351735",
+      "reviewer": "worker-3, #3251 plan, from the pf2e 8.7.2 pack text; the Unmask reaction and its flat-check rider are not part of this routine row and have no row in hazard-reactions.json, so they stay with the GM",
+      "fixture": { "name": "Confounding Betrayal", "descriptionHash": "16a02764351735" },
+      "steps": [
+        {
+          "action": "save",
+          "targets": "hazardArea",
+          "save": { "type": "will", "dc": 26 },
+          "traits": ["illusion", "incapacitation", "occult"],
+          "degrees": {
+            "criticalSuccess": { "damageMultiplier": 0, "immuneSeconds": 60 },
+            "success": { "damageMultiplier": 0 },
+            "failure": { "conditions": [{ "slug": "confused", "rounds": 1 }] },
+            "criticalFailure": { "conditions": [{ "slug": "confused", "minutes": 1 }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gravehall Trap",
+      "descriptionHash": "0262eec6791855",
+      "reviewer": "worker-3, #3251 plan, from the pf2e 8.7.2 pack text; the Lunging Dead Will fear reaction is not part of this routine row and has no row in hazard-reactions.json, so it stays with the GM",
+      "fixture": { "name": "Gravehall Trap", "descriptionHash": "0262eec6791855" },
+      "steps": [
+        {
+          "action": "save",
+          "targets": "hazardArea",
+          "save": { "type": "reflex", "dc": 21 },
+          "damage": { "formula": "4d6", "type": "bludgeoning" },
+          "degrees": {
+            "criticalSuccess": { "damageMultiplier": 0 },
+            "success": { "damageMultiplier": 0.5 },
+            "failure": { "damageMultiplier": 1, "penalties": [{ "type": "untyped", "value": -10, "selectors": ["all-speeds"], "rounds": 1 }] },
+            "criticalFailure": { "damageMultiplier": 2, "conditions": [{ "slug": "immobilized", "rounds": 1 }] }
+          }
+        }
+      ]
+    }
+  ]
+}

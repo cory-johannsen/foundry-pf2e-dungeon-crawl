@@ -8,13 +8,17 @@ import { descriptionHash } from "../../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir } from "../lib/pf2e-data-dir.mjs";
 import { walkJson } from "../lib/pf2e-pack-docs.mjs";
 
-function addDoc(doc, byName, all) {
-  const value = doc?.system?.description?.value;
-  if (typeof value !== "string" || typeof doc?.name !== "string") return;
+function addText(name, value, byName, all) {
+  if (typeof value !== "string" || typeof name !== "string") return;
   const hash = descriptionHash(value);
-  if (!byName.has(doc.name)) byName.set(doc.name, new Set());
-  byName.get(doc.name).add(hash);
+  if (!byName.has(name)) byName.set(name, new Set());
+  byName.get(name).add(hash);
   all.add(hash);
+}
+
+function addDoc(doc, byName, all) {
+  addText(doc?.name, doc?.system?.description?.value, byName, all);
+  if (doc?.system?.details?.routine) addText(doc.name, doc.system.details.routine, byName, all); // #3251: a complex hazard's routine, pinned by data/hazard-routines.json
 }
 
 /** Pure: name -> Set(hash) and the set of all hashes, over each document and each embedded item. */

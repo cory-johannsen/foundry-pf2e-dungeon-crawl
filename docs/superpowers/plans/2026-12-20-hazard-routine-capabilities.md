@@ -94,11 +94,11 @@ Fixtures give a live-shaped hazard actor and token inside a module room, a token
   - **Confounding Betrayal** (hash `16a02764351735`): one step `{ action: "save", targets: "hazardArea", save: { type: "will", dc: 26 }, degrees }` with: criticalSuccess `{ damageMultiplier: 0, immuneSeconds: 60 }`; success `{ damageMultiplier: 0 }`; failure `{ conditions: [{ slug: "confused", rounds: 1 }] }`; criticalFailure `{ conditions: [{ slug: "confused", minutes: 1 }] }`. No damage.
   - **Gravehall Trap** (hash `0262eec6791855`): one step `{ action: "save", targets: "hazardArea", save: { type: "reflex", dc: 21 }, damage: { formula: "4d6", type: "bludgeoning" }, degrees }` with: criticalSuccess `{ damageMultiplier: 0 }`; success `{ damageMultiplier: 0.5 }`; failure `{ damageMultiplier: 1, penalties: [Speed -10 feet, minimum 5, rounds 1] }`; criticalFailure `{ damageMultiplier: 2, conditions: [{ slug: "immobilized", rounds: 1 }] }`.
 
-- [ ] **Step 1: Write the failing tests:** both rows load with no validation problems and `routineFor` finds each from a live-shaped hazard actor (name plus `system.details.routine` hash); the audit test sees exactly 2 of 16 `entered` and the other 14 `gmCard` each with a reason; the self-ability audit's Aethusa's Prison rows carry the recorded reason; a one-character change to either routine text matches no row.
-- [ ] **Step 2: Run** the three files. Expected: FAIL.
-- [ ] **Step 3: Implement** the data and fixture edits (reviewer field: the planner/worker session name and "Unmask / Lunging Dead reactions stay in hazard-reactions.json").
-- [ ] **Step 4: Run** the three files and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3028,#3061): Confounding Betrayal and Gravehall Trap routines; Aethusa's Prison recorded` (Refs #3028, #3061, stay open).
+- [x] **Step 1: Write the failing tests:** both rows load with no validation problems and `routineFor` finds each from a live-shaped hazard actor (name plus `system.details.routine` hash); the audit test sees exactly 2 of 16 `entered` and the other 14 `gmCard` each with a reason; the self-ability audit's Aethusa's Prison rows carry the recorded reason; a one-character change to either routine text matches no row.
+- [x] **Step 2: Run** the three files. Expected: FAIL.
+- [x] **Step 3: Implement** the data and fixture edits (reviewer field: the planner/worker session name and "Unmask / Lunging Dead reactions stay in hazard-reactions.json").
+- [x] **Step 4: Run** the three files and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3028,#3061): Confounding Betrayal and Gravehall Trap routines; Aethusa's Prison recorded` (Refs #3028, #3061, stay open).
 
 ### Gate
 

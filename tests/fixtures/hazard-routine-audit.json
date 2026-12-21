@@ -1,5 +1,5 @@
 {
- "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against triggerTrap's modelled actions (a strike or a basic save plus damage). decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. Remaining routines: #3028.",
+ "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against what the module models. decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. #3251/#3028: capabilities A and B are built, so Confounding Betrayal and Gravehall Trap are entered (2 of 16); the rest stay GM cards. Ranked capabilities (by hazards unlocked): A: the hazard's area, the module room its token stands in (hazard-area.mjs; built; unlocks Confounding Betrayal and Gravehall Trap, and Poisoned Dart Gallery with C; Eternal Flame is blocked by its undead fire infusion). B: a routine step's own save with a reviewed per-degree table (hazard-routine-save.mjs; built; Confounding Betrayal, Gravehall Trap). C: a free action at the start of each creature's turn (Poisoned Dart Gallery's Continuous Barrage; next, specced once A and B have landed). D: hazard movement and a random 1d4 direction (Spinning Blade Pillar, Flensing Blades, Telekinetic Swarm Trap). E: room state, depth, submersion, hardening lava across rounds (Drowning Pit, Lava Flume Tube, Quicksand, Perilous Flash Flood). F: a hazard casting a spell, with a d6 spell table (Wheel of Misery, Banshee's Symphony). G: forced actions (Dance of Death). H: several actors in one hazard (Malevolent Mannequins, Telekinetic Swarm Trap). I: a hazard healing itself and deactivating then resetting (Aethusa's Prison, which is outside this pack: #3061). Remaining routines: #3028.",
  "hazards": [
   {
    "name": "Banshee's Symphony",
@@ -10,8 +10,8 @@
   {
    "name": "Confounding Betrayal",
    "descriptionHash": "16a02764351735",
-   "decision": "gmCard",
-   "reason": "its Will save is a haunt effect with degrees (confused 1 round / 1 minute, temporary immunity), not a basic save; triggerTrap models only a strike or a basic save plus damage"
+   "decision": "entered",
+   "reason": "a Will save against every creature in the hazard's room (hazardArea) with its own four degrees: confused 1 round or 1 minute, 1 minute temporary immunity on a critical success; the Unmask reaction is not modelled (no hazard-reactions.json row) and stays with the GM"
   },
   {
    "name": "Dance Of Death",
@@ -40,8 +40,8 @@
   {
    "name": "Gravehall Trap",
    "descriptionHash": "0262eec6791855",
-   "decision": "gmCard",
-   "reason": "the routine's Reflex save is not basic (Speed reduction / Immobilized) and its action item is the Will fear reaction; not a basic save plus damage"
+   "decision": "entered",
+   "reason": "a Reflex save against every creature in the hazard's room (hazardArea), 4d6 bludgeoning rolled once and scaled per degree, Speeds -10 feet for 1 round on a failure, Immobilized for 1 round on a critical failure; the Lunging Dead Will reaction is not modelled (no hazard-reactions.json row) and stays with the GM"
   },
   {
    "name": "Lava Flume Tube",
@@ -65,7 +65,7 @@
    "name": "Poisoned Dart Gallery",
    "descriptionHash": "0da78b5cee914e",
    "decision": "gmCard",
-   "reason": "a dart Strike at every creature in the gallery: the gallery's extent is room geometry the module does not model, so 'every creature' cannot be selected without striking creatures outside it"
+   "reason": "the room is now known (capability A) but Continuous Barrage is a free action at the start of each creature's turn, capability C, which is not built; the dart Strike at every creature in the gallery cannot run without it"
   },
   {
    "name": "Quicksand",
