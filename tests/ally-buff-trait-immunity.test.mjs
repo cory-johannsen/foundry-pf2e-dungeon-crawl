@@ -261,3 +261,30 @@ describe("which table rows are checked (real item traits)", () => {
     expect(unchecked.filter((n) => n.includes("no fixture item")).length).toBe(3); // the three Interpose rows: the pack items carry no traits (checked by hand against the pack)
   });
 });
+
+// #3479: a troop on the grid is one token per segment and the module makes each flagged token a combatant, so ONE troop can be FOUR
+// combatants whose actors reach one another through `actor.otherSegments` (own excluded, the live shape). It is one recipient:
+// each segment actor gets exactly one copy, not one per combatant.
+describe("a troop that is several combatants is one recipient", () => {
+  const troopOfFour = () => {
+    const cs = ["t0", "t1", "t2", "t3"].map((id, i) => member(id, 3 + i, 1, { traits: ["orc", "troop"] }));
+    for (const c of cs) c.actor.otherSegments = cs.filter((x) => x !== c).map((x) => x.actor);
+    return cs;
+  };
+  it("resolveAllyBuffTargets names one combatant of the troop", () => {
+    const item = areaItem(DIRE);
+    const cs = troopOfFour();
+    const ok = member("ok", 8, 1);
+    const { npc, combat } = setup(item, { allies: [...cs, ok] });
+    const entry = areaTable.find((e) => e.descriptionHash === DIRE);
+    expect(resolveAllyBuffTargets(combat, npc, descriptorFromEntry(entry, item), item, "effect-dire-warning").map((c) => c.id)).toEqual(["npc", "t0", "ok"]);
+  });
+  it("applying the ability leaves exactly one effect on every segment actor", async () => {
+    const item = areaItem(DIRE);
+    const cs = troopOfFour();
+    const { npc, combat } = setup(item, { allies: cs, picks: areaPick("dire-warning") });
+    await applyAgentDecision(combat, "npc", "npcSelf:ab1", "rally");
+    expect(cs.map((c) => c.actor.itemTypes.effect.length)).toEqual([1, 1, 1, 1]);
+    expect(npc.actor.itemTypes.effect).toHaveLength(1);
+  });
+});
