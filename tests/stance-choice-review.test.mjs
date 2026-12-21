@@ -6,7 +6,9 @@ import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
 // admitted without a reviewed row, or a row marked allow/off that contradicts the list, fails here. Mantle (#3205) is `allow` since
 // the numeric self:size predicate (plan Task 2).
 const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.json", import.meta.url), "utf8"));
-const rows = record.rows;
+// #3213: the five owned-item feats carry `group: "owned-item"`; the stance and action-feat tests below read only the other rows.
+const ownedRows = record.rows.filter((r) => r.group === "owned-item");
+const rows = record.rows.filter((r) => r.group !== "owned-item");
 const ROUTES = ["allow", "off"];
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "elemental-assault", "extravagant-parry", "fulminating-shot", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "dueling-parry", "furious-finish", "guided-by-the-stars", "invoke-defense", "invoke-movement", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
@@ -92,3 +94,32 @@ describe("stance choice review record", () => {
     expect(CHOICE_EFFECT_ALLOWLIST["assume-earths-mantle"]).toBeTruthy();
   });
 });
+
+// #3213: Ghost Strike, Starlit Transformation, Prayer-Touched Weapon, Tail Toxin admitted; Poison Weapon stays off.
+describe("owned-item choice review rows (#3213)", () => {
+  const ADMITTED = ["ghost-strike", "prayer-touched-weapon", "starlit-transformation", "tail-toxin"];
+  it("has exactly five rows, all tracked by #3213, each with a route and a reason", () => {
+    expect(ownedRows.flatMap((r) => r.featSlugs).sort()).toEqual([...ADMITTED, "poison-weapon"].sort());
+    for (const r of ownedRows) {
+      expect(r.issue, r.name).toBeNull();
+      expect(r.trackers, r.name).toEqual([3213]);
+      expect(ROUTES, r.name).toContain(r.route);
+      expect(r.reason.length, r.name).toBeGreaterThan(20);
+      expect(r.allowedValues, r.name).toBeNull(); // the choice is an item id: no fixed value list
+    }
+  });
+  it("the four admitted feats are `allow` rows with an allow-list entry; the entry's equippedOnly matches the pack's wielding requirement", () => {
+    const allow = ownedRows.filter((r) => r.route === "allow");
+    expect(allow.flatMap((r) => r.featSlugs).sort()).toEqual(ADMITTED);
+    for (const s of ADMITTED) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeTruthy();
+    const equipped = ADMITTED.filter((s) => CHOICE_EFFECT_ALLOWLIST[s].equippedOnly === true).sort();
+    expect(equipped).toEqual(["prayer-touched-weapon", "tail-toxin"]);
+  });
+  it("Poison Weapon is `off` with its reason and no allow-list entry", () => {
+    const row = ownedRows.find((r) => r.featSlugs.includes("poison-weapon"));
+    expect(row.route).toBe("off");
+    expect(row.reason).toBe("needs a prepared simple injury poison (daily preparation equal to level); the module does not model poison items, so offering it would grant 1d4, 2d4 or 4d4 poison damage the creature never prepared");
+    expect(CHOICE_EFFECT_ALLOWLIST["poison-weapon"]).toBeUndefined();
+  });
+});
+

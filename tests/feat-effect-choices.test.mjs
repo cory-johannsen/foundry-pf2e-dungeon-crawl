@@ -383,3 +383,155 @@ describe("Precious Ammunition (#3211)", () => {
     expect(link).toBe("Compendium.pf2e.feat-effects.Item.Effect: Precious Ammunition");
   });
 });
+
+// #3213 owned-item choices (Ghost Strike, Starlit Transformation, Prayer-Touched Weapon, Tail Toxin).
+// LIVE SHAPE (read-only, ops-verifier, live v0.134.424): the Tail Toxin effect item has slug `effect-tail-toxin` (item.slug and
+// system.slug); rule 0 ChoiceSet has NO `flag` and choices {ownedItems:true, predicate:[{or:["item:damage:type:slashing",
+// "item:damage:type:piercing"]}], types:["weapon"]}; rule 1 FlatModifier selector `{item|flags.system.rulesSelections.effectTailToxin}-damage`.
+// The system's ChoiceSet default flag is `typeof flag=="string"&&flag.length>0 ? flag.replace(/[^-a-z0-9]/gi,"") : sluggify(this.slug ??
+// this.item.slug ?? this.item.name, {camel:"dromedary"})`, stored at item.flags.pf2e.rulesSelections[flag]. `item.system.equipped` has
+// carryType (held|worn|stowed) and value (boolean). UNVERIFIED live: no Tail Toxin effect existed on any actor, so the stored selection
+// shape was not read from a live item (the Task 2 gate, persistent poison on the kobold's next hit, is the proof).
+const weaponItem = (id, carryType, { value = carryType === "held" || carryType === "worn", category = "martial", options = [] } = {}) => ({
+  id,
+  name: id,
+  type: "weapon",
+  system: { category, equipped: { carryType, value } },
+  getRollOptions: (prefix) => (prefix === "item" ? options : []), // an Array, as a live item returns
+});
+const SLASHING = ["item:damage:type:slashing", "item:melee"];
+const BLUDGEONING = ["item:damage:type:bludgeoning", "item:melee"];
+describe("owned-item allow-list entries (#3213)", () => {
+  const ADMITTED = ["ghost-strike", "starlit-transformation", "prayer-touched-weapon", "tail-toxin"];
+  it("the four feats are allow-listed (no days, no rage, not ended by combat) with a note; Poison Weapon is not", () => {
+    for (const slug of ADMITTED) {
+      const e = CHOICE_EFFECT_ALLOWLIST[slug];
+      expect(e, slug).toBeTruthy();
+      expect(e.allowDays, slug).toBe(false);
+      expect(e.requiresRaging, slug).toBe(false);
+      expect(e.endsWithCombat, slug).toBe(false);
+      expect(e.allowedChoices, slug).toBeUndefined();
+      expect(e.note.length, slug).toBeGreaterThan(20);
+    }
+    expect(CHOICE_EFFECT_ALLOWLIST["poison-weapon"]).toBeUndefined();
+  });
+  it("only Prayer-Touched Weapon and Tail Toxin are equippedOnly; only Prayer-Touched Weapon needs the divine-cast gates", () => {
+    expect(ADMITTED.filter((s) => CHOICE_EFFECT_ALLOWLIST[s].equippedOnly === true).sort()).toEqual(["prayer-touched-weapon", "tail-toxin"]);
+    expect(ADMITTED.filter((s) => CHOICE_EFFECT_ALLOWLIST[s].requiresDivineSlotCast === true)).toEqual(["prayer-touched-weapon"]);
+    expect(CHOICE_EFFECT_ALLOWLIST["prayer-touched-weapon"].requiresLastActionDivineCast).toBe(true);
+    expect(CHOICE_EFFECT_ALLOWLIST["tail-toxin"].requiresDivineSlotCast).toBeUndefined();
+  });
+});
+
+describe("legalChoices equippedOnly (#3213)", () => {
+  const ownedSet = { key: "ChoiceSet", flag: "weapon", choices: { ownedItems: true, types: ["weapon"] } };
+  const effect = { name: "Effect: X", system: { rules: [ownedSet] } };
+  const actor = actorStub({
+    items: [weaponItem("held", "held"), weaponItem("worn", "worn"), weaponItem("stowed", "stowed"), { id: "bare", name: "bare", type: "weapon", system: { category: "simple" } }],
+  });
+  it("without the flag every owned weapon is legal", () => {
+    expect(legalChoices(effect, actor)[0].options.map((o) => o.value)).toEqual(["held", "worn", "stowed", "bare"]);
+    expect(legalChoices(effect, actor, undefined, {})[0].options.map((o) => o.value)).toEqual(["held", "worn", "stowed", "bare"]);
+  });
+  it("with equippedOnly only held or worn weapons are legal (stowed and no-equipped-data are not)", () => {
+    expect(legalChoices(effect, actor, undefined, { equippedOnly: true })[0].options.map((o) => o.value)).toEqual(["held", "worn"]);
+  });
+  it("agrees with the item:equipped roll option the system derives (one shared rule, so they cannot disagree)", () => {
+    const rule = { key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"], predicate: ["item:equipped"] } };
+    const fallbackActor = actorStub({ items: [weaponItem("held", "held"), weaponItem("stowed", "stowed"), { id: "v", name: "v", type: "weapon", system: { equipped: { value: true } } }, { id: "w", name: "w", type: "weapon", system: { equipped: { carryType: "worn", value: false } } }].map((i) => ({ ...i, getRollOptions: undefined })) });
+    const viaPredicate = legalChoices({ system: { rules: [rule] } }, fallbackActor)[0].options.map((o) => o.value);
+    const viaFlag = legalChoices(effect, fallbackActor, undefined, { equippedOnly: true })[0].options.map((o) => o.value);
+    expect(viaFlag).toEqual(viaPredicate);
+    expect(viaFlag).toEqual(["held", "v", "w"]);
+  });
+  it("a stowed-only actor has no legal option (not offered)", () => {
+    const stowedOnly = actorStub({ items: [weaponItem("stowed", "stowed")] });
+    expect(legalChoices(effect, stowedOnly, undefined, { equippedOnly: true })[0].options).toEqual([]);
+  });
+  it("applyChoice enforces equippedOnly on the pick (a stowed weapon is rejected)", () => {
+    const cfg = { equippedOnly: true };
+    expect(applyChoice(effect, actor, { ruleIndex: 0, value: "held" }, undefined, cfg).system.rules[0].selection).toBe("held");
+    expect(applyChoice(effect, actor, { ruleIndex: 0, value: "stowed" }, undefined, cfg)).toBeNull();
+    expect(applyChoice(effect, actor, { ruleIndex: 0, value: "stowed" }, undefined, {}).system.rules[0].selection).toBe("stowed");
+  });
+});
+
+describe("selectChoice flagless ChoiceSet default (#3213)", () => {
+  const flagless = (extra = {}) => ({
+    name: "Effect: Tail Toxin",
+    system: { slug: "effect-tail-toxin", rules: [{ key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"] }, ...extra }] },
+  });
+  it("mirrors the pick under the camel-cased effect slug, as the system's default flag does", () => {
+    expect(selectChoice(flagless(), 0, "w1").flags.pf2e.rulesSelections.effectTailToxin).toBe("w1");
+  });
+  it("prefers the rule's own slug, then the item slug, then the name", () => {
+    expect(selectChoice(flagless({ slug: "my-pick" }), 0, "w1").flags.pf2e.rulesSelections.myPick).toBe("w1");
+    const noSlug = { name: "Effect: Tail Toxin", slug: "effect-tail-toxin", system: { rules: flagless().system.rules } };
+    expect(selectChoice(noSlug, 0, "w1").flags.pf2e.rulesSelections.effectTailToxin).toBe("w1");
+    const nameOnly = { name: "Tail Toxin", system: { rules: flagless().system.rules } };
+    expect(selectChoice(nameOnly, 0, "w1").flags.pf2e.rulesSelections.tailToxin).toBe("w1");
+  });
+  it("treats an empty flag as flagless; a string flag is unchanged and no other key is written", () => {
+    expect(selectChoice(flagless({ flag: "" }), 0, "w1").flags.pf2e.rulesSelections.effectTailToxin).toBe("w1");
+    const out = selectChoice(flagless({ flag: "weapon" }), 0, "w1");
+    expect(out.flags.pf2e.rulesSelections).toEqual({ weapon: "w1" });
+  });
+  it("keeps selections already on the effect and does not mutate the source", () => {
+    const src = { ...flagless(), flags: { pf2e: { rulesSelections: { other: "x" } } } };
+    const out = selectChoice(src, 0, "w1");
+    expect(out.flags.pf2e.rulesSelections).toEqual({ other: "x", effectTailToxin: "w1" });
+    expect(src.flags.pf2e.rulesSelections).toEqual({ other: "x" });
+  });
+});
+
+describe("owned-item feats against the real pack (#3213)", () => {
+  const packJson = (rel) => JSON.parse(readFileSync(join(pf2e.packsDir, rel), "utf8"));
+  const effectOf = (name) => packJson(`feat-effects/${name}.json`);
+  it.skipIf(pf2e.missing)("each real feat/action links the effect the entry assumes, and each ChoiceSet is interpretable", () => {
+    const link = (rel) => packJson(rel).system.selfEffect.uuid;
+    expect(link("feats/archetype/ghost-hunter/ghost-strike.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Ghost Strike");
+    expect(link("actions/archetype/starlit-sentinel/starlit-transformation.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Starlit Transformation");
+    expect(link("feats/class/shared-class-feats/level-4/prayer-touched-weapon.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Prayer-Touched Weapon");
+    expect(link("actions/ancestry/kobold/tail-toxin.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Tail Toxin");
+    for (const n of ["effect-ghost-strike", "effect-starlit-transformation", "effect-prayer-touched-weapon", "effect-tail-toxin"]) {
+      expect(legalChoices(effectOf(n), actorStub()), n).toHaveLength(1);
+    }
+  });
+  it.skipIf(pf2e.missing)("Ghost Strike keeps melee weapons only (not ranged, not unarmed); the unflagged-by-predicate effects keep every weapon", () => {
+    const actor = actorStub({
+      items: [
+        weaponItem("sword", "held", { options: SLASHING }),
+        weaponItem("bow", "held", { options: ["item:damage:type:piercing", "item:ranged"] }),
+        weaponItem("fist", "held", { category: "unarmed", options: ["item:damage:type:bludgeoning", "item:melee"] }),
+      ],
+    });
+    expect(legalChoices(effectOf("effect-ghost-strike"), actor)[0].options.map((o) => o.value)).toEqual(["sword"]);
+    expect(legalChoices(effectOf("effect-starlit-transformation"), actor)[0].options.map((o) => o.value)).toEqual(["sword", "bow"]);
+  });
+  it.skipIf(pf2e.missing)("Tail Toxin offers only wielded slashing or piercing weapons; the pick lands under the flag its damage rule reads", () => {
+    const eff = effectOf("effect-tail-toxin");
+    const cfg = CHOICE_EFFECT_ALLOWLIST["tail-toxin"];
+    const actor = actorStub({
+      items: [
+        weaponItem("sword", "held", { options: SLASHING }),
+        weaponItem("club", "held", { options: BLUDGEONING }),
+        weaponItem("spear", "stowed", { options: ["item:damage:type:piercing", "item:melee"] }),
+      ],
+    });
+    expect(legalChoices(eff, actor, undefined, cfg)[0].options.map((o) => o.value)).toEqual(["sword"]);
+    const out = applyChoice(eff, actor, { ruleIndex: 0, value: "sword" }, undefined, cfg);
+    const selector = out.system.rules[1].selector;
+    const flag = /rulesSelections\.([A-Za-z]+)\}/.exec(selector)[1];
+    expect(out.flags.pf2e.rulesSelections[flag]).toBe("sword");
+    expect(flag).toBe("effectTailToxin");
+    expect(applyChoice(eff, actor, { ruleIndex: 0, value: "spear" }, undefined, cfg)).toBeNull();
+    expect(legalChoices(eff, actorStub({ items: [weaponItem("spear", "stowed", { options: SLASHING })] }), undefined, cfg)[0].options).toEqual([]);
+  });
+  it.skipIf(pf2e.missing)("Prayer-Touched Weapon offers only wielded weapons; Ghost Strike's pick uses its own string flag unchanged", () => {
+    const actor = actorStub({ items: [weaponItem("sword", "held", { options: SLASHING }), weaponItem("pack", "stowed", { options: SLASHING })] });
+    const cfg = CHOICE_EFFECT_ALLOWLIST["prayer-touched-weapon"];
+    expect(legalChoices(effectOf("effect-prayer-touched-weapon"), actor, undefined, cfg)[0].options.map((o) => o.value)).toEqual(["sword"]);
+    const gs = applyChoice(effectOf("effect-ghost-strike"), actor, { ruleIndex: 0, value: "sword" }, undefined, CHOICE_EFFECT_ALLOWLIST["ghost-strike"]);
+    expect(gs.flags.pf2e.rulesSelections).toEqual({ effectGhostStrike: "sword" });
+  });
+});

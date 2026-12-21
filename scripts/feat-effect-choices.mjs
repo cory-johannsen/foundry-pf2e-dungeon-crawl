@@ -38,6 +38,9 @@ export const isOffGuardUuid = (uuid) => uuid === OFF_GUARD_UUID || uuid === OFF_
  * - `requiresRaging`: a `rage`-trait action ("can be used only while raging").
  * - `requiresDivineSlotCast`: offered only once an AI cast has spent a divine
  *   spell slot this turn (#1343).
+ * - `requiresLastActionDivineCast`: #3213, with `requiresDivineSlotCast`: offered only when the turn's most recent action WAS that
+ *   cast (`lastAction.divineSlotCast`), Prayer-Touched Weapon's requirement.
+ * - `equippedOnly`: #3213, an `ownedItems` choice is limited to held or worn weapons.
  * - `note`: appended to the vocabulary summary, naming the trade-off.
  * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
  *   combat end whatever its duration (Come and Get Me: "until your rage
@@ -185,6 +188,36 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "choose acid, cold, electricity, fire or sonic: resistance equal to half your level to it until the start of your next turn",
   }),
+  // #3213: owned-item choices (the pick is one of the actor's own weapons, an item id, so `allowedChoices` cannot apply). Keyed by the
+  // feat/action ITEM slug; record in tests/fixtures/stance-choice-review.json. `equippedOnly` keeps only held or worn weapons.
+  "ghost-strike": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "the chosen melee weapon gains the ghost touch rune for 10 minutes (once per day; the level-10 second weapon is not modelled), useful against incorporeal creatures",
+  }),
+  "prayer-touched-weapon": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresDivineSlotCast: true,
+    requiresLastActionDivineCast: true,
+    equippedOnly: true,
+    note: "free action, once per turn, only right after a non-cantrip divine spell slot cast: the wielded weapon deals an extra 1d6 vitality damage until the end of your turn (harms only undead and creatures with void healing)",
+  }),
+  "tail-toxin": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    equippedOnly: true,
+    note: "once per day: the wielded piercing or slashing weapon's hits deal persistent poison damage equal to your level until the end of your next turn",
+  }),
+  "starlit-transformation": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "the chosen weapon gets a +1 status bonus to damage for 10 minutes (once per hour); the starlight bolt Strike option stays a toggle that is off by default",
+  }),
 });
 
 /** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */
@@ -283,9 +316,11 @@ function actorRollOptions(actor) {
  * (Divine Weapon: equipped weapons, non-unarmed, value = item id -- the
  * system's own #choicesFromOwnedItems). A rule-level predicate that fails
  * means the system would ignore that ChoiceSet, so it is skipped.
- * `localize` turns i18n label keys into display text.
+ * `localize` turns i18n label keys into display text. #3213: an allow-list
+ * entry (`config`) with `equippedOnly` keeps only `ownedItems` options that
+ * are held or worn (`isEquippedItem`, the rule `item:equipped` uses).
  */
-export function legalChoices(effectSource, actor, localize = (s) => s) {
+export function legalChoices(effectSource, actor, localize = (s) => s, config = null) {
   const rules = effectSource?.system?.rules ?? [];
   const result = [];
   try {
@@ -304,6 +339,7 @@ export function legalChoices(effectSource, actor, localize = (s) => s) {
         options = Array.from(actor?.items ?? [])
           .filter((item) => rule.choices.types.includes(item?.type))
           .filter((item) => !(item.type === "weapon" && (item.system?.category ?? item.category) === "unarmed"))
+          .filter((item) => config?.equippedOnly !== true || isEquippedItem(item))
           .filter((item) => {
             const itemOptions = new Set([...rollOptions, ...(item.getRollOptions?.("item") ?? itemRollOptions(item))]);
             return testPredicate(predicate, itemOptions);
@@ -318,13 +354,23 @@ export function legalChoices(effectSource, actor, localize = (s) => s) {
   return result;
 }
 
+/** #3213: whether an item counts as equipped: `system.equipped.value` true, or `carryType` held or worn (live shape: carryType a
+ * string, value a boolean; pack items may carry neither). The one rule behind both `item:equipped` and `equippedOnly`. */
+function isEquippedItem(item) {
+  const carry = item?.system?.equipped?.carryType;
+  return item?.system?.equipped?.value === true || carry === "held" || carry === "worn";
+}
+
 /** Minimal `item:*` roll options for an item that can't produce its own
  * (`item:equipped` is the one Divine Weapon's predicate reads). */
 function itemRollOptions(item) {
-  const options = [];
-  const carry = item?.system?.equipped?.carryType;
-  if (item?.system?.equipped?.value === true || carry === "held" || carry === "worn") options.push("item:equipped");
-  return options;
+  return isEquippedItem(item) ? ["item:equipped"] : [];
+}
+
+/** pf2e's `sluggify(text, {camel: "dromedary"})` for a slug or name: `effect-tail-toxin` -> `effectTailToxin`. */
+function camelSlug(text) {
+  const words = String(text ?? "").split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return words.map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase())).join("");
 }
 
 /**
@@ -348,7 +394,10 @@ export function isUnsafeChoiceEffect(rules, duration, { allowDays = false } = {}
 /**
  * Returns a copy of `effectSource` whose ChoiceSet rule at `ruleIndex` has
  * `selection` set to `value` (mirrored into `flags.pf2e.rulesSelections`
- * under the rule's flag, when it has one), so the system never prompts.
+ * under the rule's flag), so the system never prompts. #3213: a ChoiceSet with no
+ * string `flag` is mirrored under the system's own default, the camel-cased
+ * rule slug, else effect slug (`system.slug`, `slug`), else name, which is what
+ * the effect's `{item|flags.system.rulesSelections.<flag>}` selectors read.
  * `null` when the rule isn't a ChoiceSet. Never mutates `effectSource`.
  * Callers validate `value` against `legalChoices` first.
  */
@@ -356,10 +405,11 @@ export function selectChoice(effectSource, ruleIndex, value) {
   const rules = (effectSource?.system?.rules ?? []).map((r) => ({ ...r }));
   if (rules[ruleIndex]?.key !== "ChoiceSet") return null;
   rules[ruleIndex].selection = value;
-  const flag = rules[ruleIndex].flag;
+  const own = rules[ruleIndex].flag;
+  const flag = typeof own === "string" && own.length > 0 ? own : camelSlug(rules[ruleIndex].slug ?? effectSource.system?.slug ?? effectSource.slug ?? effectSource.name);
   const flags = effectSource.flags ?? {};
   const next = { ...effectSource, system: { ...effectSource.system, rules } };
-  if (typeof flag === "string" && flag) {
+  if (flag) {
     next.flags = { ...flags, pf2e: { ...flags.pf2e, rulesSelections: { ...flags.pf2e?.rulesSelections, [flag]: value } } };
   }
   return next;
@@ -373,7 +423,7 @@ export function selectChoice(effectSource, ruleIndex, value) {
  * `[]`); otherwise `null`.
  */
 export function applyChoice(effectSource, actor, choice, localize, config = null) {
-  const legal = legalChoices(effectSource, actor, localize);
+  const legal = legalChoices(effectSource, actor, localize, config);
   if (legal === null) return null;
   if (!choice) return legal.length === 0 ? effectSource : null;
   if (legal.length !== 1) return null;

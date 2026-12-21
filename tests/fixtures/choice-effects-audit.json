@@ -9,9 +9,9 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 19,
+   "allowed": 23,
    "candidate: list": 18,
-   "candidate: query": 14,
+   "candidate: query": 10,
    "out of scope": 594
   },
   "bySource": {
@@ -4927,9 +4927,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "ghost-strike is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Ghostbane Fulu",
@@ -7936,9 +7936,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "prayer-touched-weapon is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Precious Ammunition",
@@ -9222,9 +9222,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "starlit-transformation is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Starshot Arrow",
@@ -9425,9 +9425,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "tail-toxin is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Taper of Sanctification",
