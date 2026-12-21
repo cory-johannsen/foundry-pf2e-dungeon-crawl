@@ -1,5 +1,5 @@
 {
-  "note": "#3205-#3209: reviewed routes for the five stances #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not, pending-task-2 = Assume Earth's Mantle, waits on the numeric self:size predicate.",
+  "note": "#3205-#3209: reviewed routes for the five stances #3147 found hidden by a ChoiceSet (pf2e 8.7.2 pack text). tests/stance-choice-review.test.mjs keeps this and CHOICE_EFFECT_ALLOWLIST (keyed by the feat's item slug) in agreement. route: allow = on the list, off = deliberately not.",
   "rows": [
     {
       "issue": 3207,
@@ -29,9 +29,9 @@
       "issue": 3205,
       "name": "Assume Earth's Mantle",
       "featSlugs": ["assume-earths-mantle"],
-      "route": "pending-task-2",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "Three options chosen by size predicates, exactly one legal for any actor, but testPredicate throws on gte so the ChoiceSet is dropped; waits on the numeric self:size predicate and a live roll-options check."
+      "reason": "Three options chosen by size predicates (tiny; small or medium; gte self:size 3), exactly one legal for any actor; testPredicate now compares the numeric self:size:<n> roll option (live-verified for tiny to large) and drops the ChoiceSet when it is unreadable."
     },
     {
       "issue": 3206,

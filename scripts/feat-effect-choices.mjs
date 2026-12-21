@@ -92,6 +92,14 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "choose cold or fire: you and allies in your kinetic aura gain resistance equal to your level to it; with no kinetic aura it does nothing",
   }),
+  // #3205: the pack's three choices are gated by size predicates (tiny; small or medium; `gte self:size 3`), so exactly one is
+  // legal for any actor whose numeric size rank is readable; unreadable drops the ChoiceSet.
+  "assume-earths-mantle": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose by your starting size (tiny, small or medium, large or larger): exactly one option is legal, set by the size predicates; you become Large with reach +10 (tiny) or +5",
+  }),
   // The pack stores Twinned Defense's choice as a NUMBER: 1 = No, 2 = Yes. Twin Parry gives +1 circumstance AC, +2 only with a
   // parry-trait weapon, so 1 is always correct and 2 is never offered.
   "twinned-defense-fighter": Object.freeze({
@@ -117,6 +125,27 @@ export const restrictChoices = (options, config) =>
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
 
+const SIZE_COMPARISONS = Object.freeze({
+  gte: (a, b) => a >= b,
+  gt: (a, b) => a > b,
+  lte: (a, b) => a <= b,
+  lt: (a, b) => a < b,
+});
+
+/**
+ * #3205: the actor's size rank (tiny 0, small 1, medium 2, large 3) from its roll options. Live (v0.134.424) getRollOptions()
+ * exposes `self:size:<n>` beside the named `self:size:<name>`; actor.size and system.traits.size.value are string slugs, so the
+ * rank is not read from them. Huge (4) and gargantuan (5) were not read live; any digit rank is parsed. Throws when no numeric
+ * option exists, so the ChoiceSet is dropped rather than offered whole.
+ */
+function actorSizeRank(options) {
+  for (const o of options) {
+    const m = /^self:size:(\d+)$/.exec(o);
+    if (m) return Number(m[1]);
+  }
+  throw new Error("actor size rank unreadable");
+}
+
 /**
  * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
  * strings, `and`/`or`/`not`/`nor`) against a set of roll options. Throws on
@@ -135,6 +164,10 @@ export function testPredicate(predicate, options) {
     if (op === "or") return arg.some((p) => testPredicate(p, options));
     if (op === "nor") return !arg.some((p) => testPredicate(p, options));
     if (op === "not") return !testPredicate(arg, options);
+    const compare = SIZE_COMPARISONS[op];
+    if (compare && Array.isArray(arg) && arg.length === 2 && arg[0] === "self:size" && typeof arg[1] === "number") {
+      return compare(actorSizeRank(options), arg[1]);
+    }
   }
   throw new Error("unsupported predicate");
 }
