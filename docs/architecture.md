@@ -2165,6 +2165,7 @@ graph LR
     scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
     scripts_troop_defence_mjs["troop-defence.mjs"]
+    scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
     scripts_two_element_blast_mjs["two-element-blast.mjs"]
@@ -3877,6 +3878,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_module_mjs --> scripts_attach_rider_mjs
   scripts_module_mjs --> scripts_willing_signal_mjs
+  scripts_module_mjs --> scripts_troop_movement_mjs
   scripts_module_mjs --> scripts_hp_tier_effect_mjs
   scripts_module_mjs --> scripts_while_grabbed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
@@ -4543,6 +4545,11 @@ graph LR
   scripts_troop_defence_hooks_mjs --> scripts_npc_timed_self_state_mjs
   scripts_troop_defence_hooks_mjs --> scripts_token_destination_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_segments_mjs
+  scripts_troop_movement_mjs --> scripts_troop_segments_mjs
+  scripts_troop_movement_mjs --> scripts_troop_combatants_mjs
+  scripts_troop_movement_mjs --> scripts_combat_primitives_mjs
+  scripts_troop_movement_mjs --> scripts_token_destination_mjs
+  scripts_troop_movement_mjs --> scripts_placement_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
