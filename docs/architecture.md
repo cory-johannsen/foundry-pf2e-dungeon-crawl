@@ -2022,6 +2022,7 @@ graph LR
     scripts_npc_spell_outcome_mjs["npc-spell-outcome.mjs"]
     scripts_npc_spell_riders_mjs["npc-spell-riders.mjs"]
     scripts_npc_spell_weapon_riders_mjs["npc-spell-weapon-riders.mjs"]
+    scripts_npc_step_mjs["npc-step.mjs"]
     scripts_npc_strike_save_execute_mjs["npc-strike-save-execute.mjs"]
     scripts_npc_strike_save_mjs["npc-strike-save.mjs"]
     scripts_npc_strike_shapes_mjs["npc-strike-shapes.mjs"]
@@ -2314,6 +2315,7 @@ graph LR
   scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_air_counter_mjs --> scripts_placement_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
+  scripts_ally_reaction_grants_mjs --> scripts_npc_step_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
@@ -3080,6 +3082,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_recall_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_step_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
@@ -3965,6 +3968,7 @@ graph LR
   scripts_npc_cast_with_ability_mjs --> scripts_combat_scoped_effect_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_check_abilities_mjs --> scripts_npc_step_mjs
   scripts_npc_check_recall_mjs --> scripts_npc_check_self_mjs
   scripts_npc_check_recall_mjs --> scripts_npc_check_abilities_mjs
   scripts_npc_check_recall_mjs --> scripts_npc_marked_target_mjs
