@@ -521,6 +521,26 @@ async function resolveEntered(combat, combatant, item, entry, kind, victim, path
 const GM_NOTE_CREATION = "The sphere of creation creates new matter in its path, which the pleroma can have manifest as normal, difficult or greater difficult terrain, or a cube of solid matter (clay, wood, stone): the module places none; resolve it by hand.";
 const GM_NOTE_OBLIVION = "The sphere of oblivion destroys unattended objects it touches (larger objects at one 10-foot cube per round of contact): the module tracks no objects; resolve it by hand.";
 
+/** #3282, #3283: the spreadsheet-style column letters of `gx` (0 = A, 25 = Z, 26 = AA) then the row `gy + 1`: { gx: 1, gy: 3 } is B4. "" when unreadable. Never throws. */
+export function squareLabel(cell) {
+  const gx = cell?.gx;
+  const gy = cell?.gy;
+  if (!Number.isInteger(gx) || !Number.isInteger(gy) || gx < 0 || gy < 0) return "";
+  let letters = "";
+  for (let n = gx + 1; n > 0; n = Math.floor((n - 1) / 26)) letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  return `${letters}${gy + 1}`;
+}
+
+/** #3282, #3283: the labels of `path` (the { gx, gy } cells a sphere flew through) in path order, joined with ", "; "" for none. */
+export function pathSquares(path) {
+  return (Array.isArray(path) ? path : []).map(squareLabel).filter(Boolean).join(", ");
+}
+
+/** The creation note plus the squares the sphere crossed, so the GM can lay matter down without measuring (#3282). */
+export const gmNoteCreation = (squares) => `${GM_NOTE_CREATION}${squares ? ` Squares crossed this Propel: ${squares}.` : ""}`;
+/** The oblivion note plus the squares crossed and the combat round of contact (larger objects go one 10-foot cube per round, #3283). */
+export const gmNoteOblivion = (squares, round) => `${GM_NOTE_OBLIVION}${squares ? ` Squares crossed this Propel: ${squares}.` : ""}${Number.isFinite(round) ? ` Round ${round} of contact.` : ""}`;
+
 /**
  * Executes a chosen Propel Sphere. Re-resolves the row, the sphere and its flight from the live board; `{ performed: false }` (nothing spent) when the
  * row drifted, the sphere is gone or it cannot fly. The Region moves, then each creature whose space the sphere enters (the end square included) is
@@ -550,7 +570,8 @@ export async function executePropelSphere(combat, combatant, candidate, item, de
     return { performed: true, attacks: 0, text: `${item.name}: the sphere could not be moved (see the console)`, tone: "neutral", gmNote: "The sphere's Region could not be moved; move it by hand." };
   }
   const label = `${item.name} (${entry.cost} ${entry.cost === 1 ? "action" : "actions"})`;
-  const notes = [kind === "creation" ? GM_NOTE_CREATION : GM_NOTE_OBLIVION];
+  const squares = pathSquares(path);
+  const notes = [kind === "creation" ? gmNoteCreation(squares) : gmNoteOblivion(squares, combat?.round)];
   const results = [];
   const lines = [];
   let slain = 0;
