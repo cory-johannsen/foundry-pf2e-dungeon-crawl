@@ -10,6 +10,8 @@
  * dungeon-combat.mjs and module.mjs can all import it without a cycle.
  */
 
+import { clearFlag } from "./clear-flag.mjs"; // #3517
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** Actor flag `flags.pf2e-dungeon-crawl.regeneration`: `{ phase: "pending" | "turn" }`, absent when active. */
@@ -189,7 +191,7 @@ export async function advanceDeactivation(actor, event) {
     if (actor?.type !== "npc") return;
     const phase = markOf(actor)?.phase;
     if (event === "startTurn" && phase === "pending") await actor.setFlag(MODULE_ID, FLAG, { phase: "turn" });
-    else if (event === "endTurn" && phase === "turn") await actor.unsetFlag(MODULE_ID, FLAG);
+    else if (event === "endTurn" && phase === "turn") await clearFlag(actor, MODULE_ID, FLAG);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1671: advancing regeneration deactivation failed:`, err?.message ?? err);
   }
@@ -203,7 +205,7 @@ export async function clearRegenerationAtCombatEnd(combat) {
   for (const combatant of Array.from(combat?.combatants ?? [])) {
     const actor = combatant?.actor;
     try {
-      if (actor?.type === "npc" && markOf(actor)) await actor.unsetFlag(MODULE_ID, FLAG);
+      if (actor?.type === "npc" && markOf(actor)) await clearFlag(actor, MODULE_ID, FLAG);
     } catch (err) {
       console.warn(`${MODULE_ID} | #1671: clearing regeneration deactivation failed:`, err?.message ?? err);
     }

@@ -9,12 +9,14 @@
  *
  *   await actor.setFlag("pf2e-dungeon-crawl", "bond", { hostTokenId: "<token id>", state: "bonded" });
  *   // state "bonded": the guardian is worn by that creature; "free": it is loose and that creature is its ward
- *   await actor.unsetFlag("pf2e-dungeon-crawl", "bond");   // no bond
+ *   await clearFlag(actor, "pf2e-dungeon-crawl", "bond");   // no bond
  *
  * Unreadable or malformed data, or a host token that is gone from the scene, reads as no bond; the record is then
  * cleaned best-effort (never throws), as aura-source.mjs cleans a missing marker. A host that is merely defeated
  * keeps its record but is not a target.
  */
+
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const BOND_FLAG = "bond";
@@ -22,7 +24,7 @@ const STATES = new Set(["bonded", "free"]);
 
 function clean(actor) {
   try {
-    Promise.resolve(actor.unsetFlag?.(MODULE_ID, BOND_FLAG)).catch(() => {});
+    Promise.resolve(clearFlag(actor, MODULE_ID, BOND_FLAG)).catch(() => {});
   } catch {
     // Cleaning is best-effort; the read is already "no bond".
   }

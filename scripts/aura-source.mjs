@@ -27,6 +27,7 @@
  * teardown path funnels through `recallAura`, which removes it.
  */
 import { createZone, removeZone } from "./prose-zones.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const AURA_FLAG = "auraSource";
@@ -50,8 +51,8 @@ function rawSource(actor) {
 }
 
 async function clearFlags(actor) {
-  await actor.unsetFlag?.(MODULE_ID, AURA_FLAG);
-  await actor.unsetFlag?.(MODULE_ID, DISPLACED_FLAG);
+  await clearFlag(actor, MODULE_ID, AURA_FLAG);
+  await clearFlag(actor, MODULE_ID, DISPLACED_FLAG, false);
 }
 
 /**
@@ -64,7 +65,7 @@ export function deployedAuraSource(actor, scene) {
   if (!record) {
     if (actor?.getFlag?.(MODULE_ID, DISPLACED_FLAG)) {
       try {
-        Promise.resolve(actor.unsetFlag?.(MODULE_ID, DISPLACED_FLAG)).catch(() => {});
+        Promise.resolve(clearFlag(actor, MODULE_ID, DISPLACED_FLAG, false)).catch(() => {});
       } catch {
         // Cleaning is best-effort; the read is already "not deployed".
       }

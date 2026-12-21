@@ -16,6 +16,7 @@
 import { freeSpot, footprint, overlaps } from "./placement.mjs";
 import { findPath, blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";
 import { isLiveMinion } from "./npc-summon.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -179,7 +180,7 @@ async function rollbackMount(riderToken, actor, mountCombatant, original, done) 
     try { await fn(); } catch (err) { console.warn(`${MODULE_ID} | #1069: mount rollback (${what}) failed:`, err?.message); }
   };
   if (done.mountFlag) await attempt(() => mountCombatant.unsetFlag(MODULE_ID, "mountOf"), "mountOf flag");
-  if (done.actorFlag) await attempt(() => actor.unsetFlag(MODULE_ID, "mount"), "mount flag");
+  if (done.actorFlag) await attempt(() => clearFlag(actor, MODULE_ID, "mount"), "mount flag");
   if (done.effectId) await attempt(() => actor.deleteEmbeddedDocuments("Item", [done.effectId]), "speed effect");
   if (done.moved) await attempt(() => moveToken(riderToken, original.x, original.y), "position");
   if (done.resized) await attempt(() => riderToken.update({ width: original.width, height: original.height }), "size");
@@ -262,7 +263,7 @@ export async function dismount(combat, rider, { reason = "dismounted", ignoreIds
     const original = { width: state.riderOriginal?.width ?? 1, height: state.riderOriginal?.height ?? 1 };
     const steed = Array.from(combat?.combatants ?? []).find((c) => c.id === state.mountCombatantId);
     // Flags first: the follower hook and a re-entrant trigger now see an unmounted rider.
-    await attempt(() => actor.unsetFlag(MODULE_ID, "mount"), "mount flag");
+    await attempt(() => clearFlag(actor, MODULE_ID, "mount"), "mount flag");
     if (steed?.unsetFlag) await attempt(() => steed.unsetFlag(MODULE_ID, "mountOf"), "mountOf flag");
     if (state.speedEffectId) await attempt(() => actor.deleteEmbeddedDocuments("Item", [state.speedEffectId]), "speed effect");
     if (riderToken) {

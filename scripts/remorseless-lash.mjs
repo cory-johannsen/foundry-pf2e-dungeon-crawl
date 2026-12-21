@@ -11,6 +11,7 @@
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const REMORSELESS_LASH = Object.freeze({ slug: "remorseless-lash", descriptionHash: "1173ef5380b0e6" });
@@ -104,8 +105,8 @@ async function removeLashEntries(combat, frightened, ids, reason, { whisper, com
   const removing = ids.filter((id) => Object.hasOwn(map, id));
   if (!removing.length) return;
   try {
-    if (removing.length === Object.keys(map).length) await actor.unsetFlag(MODULE_ID, "remorselessLash");
-    else for (const id of removing) await actor.unsetFlag(MODULE_ID, `remorselessLash.${id}`);
+    if (removing.length === Object.keys(map).length) await clearFlag(actor, MODULE_ID, "remorselessLash");
+    else for (const id of removing) await clearFlag(actor, MODULE_ID, `remorselessLash.${id}`);
   } catch (err) {
     console.error(`${MODULE_ID} | #2591: clearing a Remorseless Lash floor failed:`, err?.message ?? err);
     return;

@@ -13,6 +13,7 @@ import { agentSelfEffectSource } from "./combat-leaves.mjs";
 import {
   MERGE_FLAG, WISP_TURN_FLAG, WISP_FLAT_DC, chooseClaimEffect, claimWindowOpen, collapseOutcome, isCorpselight, isWispForm, readMerge, sceneIsSunlit, wispLossFails,
 } from "./corpselight.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const CORPSE_FLAG = "corpse";
@@ -37,7 +38,7 @@ async function undoClaim({ actor, token, from, corpseToken, effectId, flagged, h
   if (stamped) await attempt("stamp", () => corpseToken.setFlag(MODULE_ID, CORPSE_FLAG, record));
   if (hidden) await attempt("unhide", () => corpseToken.update({ hidden: false }));
   if (from) await attempt("token", () => token.update({ x: from.x, y: from.y }, { teleport: true }));
-  if (flagged) await attempt("flag", () => actor.unsetFlag(MODULE_ID, MERGE_FLAG));
+  if (flagged) await attempt("flag", () => clearFlag(actor, MODULE_ID, MERGE_FLAG));
   if (effectId) await attempt("effect", () => actor.deleteEmbeddedDocuments("Item", [effectId]));
 }
 
@@ -99,7 +100,7 @@ export async function collapseMergedCorpselight(target) {
   try {
     await actor.update({ "system.attributes.hp.value": outcome.hp });
     if (outcome.effectItemId) await actor.deleteEmbeddedDocuments("Item", [outcome.effectItemId]);
-    await actor.unsetFlag(MODULE_ID, MERGE_FLAG);
+    await clearFlag(actor, MODULE_ID, MERGE_FLAG);
     const scene = (target.parent ?? target.combat)?.scene;
     const corpseToken = outcome.corpseTokenId ? scene?.tokens?.get?.(outcome.corpseTokenId) : null;
     if (corpseToken) await corpseToken.update({ hidden: false });

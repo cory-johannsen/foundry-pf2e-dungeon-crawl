@@ -10,6 +10,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
 import { corpsesNear, readCorpseRecord, corpseDisplayName, describeCorpseAge } from "./corpses.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const INHABIT_FLAG = "inhabiting";
@@ -227,7 +228,7 @@ export async function performAbandon(combat, combatant, item, entry, { heal }) {
     console.warn(`${MODULE_ID} | #1674: ${item.name} could not clear its roll option (the record wins; it is corrected on the next read):`, err?.message ?? err);
   }
   try {
-    await actor.unsetFlag(MODULE_ID, INHABIT_FLAG);
+    await clearFlag(actor, MODULE_ID, INHABIT_FLAG);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1674: ${item.name} could not clear the record:`, err?.message ?? err);
   }
@@ -292,7 +293,7 @@ export async function reconcileInhabit(actor, combat) {
     const on = (option) => actor?.rollOptions?.all?.[option] === true;
     const tokenGone = state && !tokensOf(combat).some((t) => t.id === state.tokenId);
     const clearRecord = state && (tokenGone || !on(state.option));
-    if (clearRecord) await actor.unsetFlag(MODULE_ID, INHABIT_FLAG);
+    if (clearRecord) await clearFlag(actor, MODULE_ID, INHABIT_FLAG);
     const keep = state && !clearRecord ? state.option : null;
     for (const { item, entry } of inhabitItemsOf(actor)) {
       if (entry.option !== keep && on(entry.option)) await setRollOption(actor, entry.option, item.id, false);

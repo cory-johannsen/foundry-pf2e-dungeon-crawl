@@ -104,6 +104,7 @@ import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { devourModifiers } from "./last-strike-followups.mjs"; // #2794
 import { filterPartyTokens } from "./encounter-participants.mjs"; // #3078
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -1792,7 +1793,7 @@ export const soulSetting = (key) => globalThis.game?.settings?.get?.(MODULE_ID, 
  * token's marker. Never throws. */
 export async function clearInfusion(actor, scene, tokenId) {
   try {
-    await actor?.unsetFlag?.(MODULE_ID, INFUSED_FLAG);
+    await clearFlag(actor, MODULE_ID, INFUSED_FLAG);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1063: clearing the infusion flag failed:`, err?.message);
   }
@@ -3412,7 +3413,7 @@ export async function handleFrightenedRemovedForAntagonize(item) {
     const actor = item.actor ?? item.parent;
     if (!Object.keys(readAntagonizeMap(actor)).length) return;
     if (actor.getCondition?.("frightened")) return;
-    await actor.unsetFlag(MODULE_ID, "antagonize");
+    await clearFlag(actor, MODULE_ID, "antagonize");
   } catch (err) {
     console.error(`${MODULE_ID} | #920: Antagonize Frightened-removal clear failed:`, err?.message);
   }
@@ -3437,7 +3438,7 @@ export async function clearAntagonizeForCombat(combat) {
     const actor = combatant?.actor;
     if (!Object.keys(readAntagonizeMap(actor)).length) continue;
     try {
-      await actor.unsetFlag(MODULE_ID, "antagonize");
+      await clearFlag(actor, MODULE_ID, "antagonize");
     } catch (err) {
       console.error(`${MODULE_ID} | #920: clearing Antagonize floors at combat end failed:`, err?.message);
     }
@@ -3853,7 +3854,7 @@ export async function restoreDrainedSoul(combat, token) {
   await actor.decreaseCondition("dying", { forceRemove: true });
   await actor.increaseCondition("dying");
   if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
-  for (const doc of [token, actor]) await doc?.unsetFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
+  for (const doc of [token, actor]) await clearFlag(doc, MODULE_ID, SOUL_DRAINED_FLAG);
 }
 
 /**

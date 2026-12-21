@@ -15,6 +15,7 @@
  */
 import { ARCANE_CASCADE_STANCE_SLUG, spellFirstDamageType } from "./spellstrike.mjs";
 import { ARCANE_CASCADE_TYPE_FLAG } from "./meteoric-spellstrike.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const STAMP_FLAG = "lastSpellCast";
@@ -73,7 +74,7 @@ export async function recordStanceType(item, { combat }) {
       const carried = isType(picked) && (picked === "force" || freshSpellTypes(actor, combat).includes(picked)) ? picked : stamp.type;
       await actor.setFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG, carried);
     }
-    else if (actor.getFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG) !== undefined) await actor.unsetFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG);
+    else if (actor.getFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG) !== undefined) await clearFlag(actor, MODULE_ID, ARCANE_CASCADE_TYPE_FLAG);
   } catch (err) {
     console.warn(`${MODULE_ID} | #2225: recording the Arcane Cascade type failed:`, err?.message ?? err);
   }
@@ -84,7 +85,7 @@ export async function clearStanceType(item) {
   try {
     if (!isArcaneCascadeEffect(item)) return;
     const actor = item.parent ?? item.actor;
-    if (actor?.getFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG) !== undefined) await actor.unsetFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG);
+    if (actor?.getFlag(MODULE_ID, ARCANE_CASCADE_TYPE_FLAG) !== undefined) await clearFlag(actor, MODULE_ID, ARCANE_CASCADE_TYPE_FLAG);
   } catch (err) {
     console.warn(`${MODULE_ID} | #2225: clearing the Arcane Cascade type failed:`, err?.message ?? err);
   }

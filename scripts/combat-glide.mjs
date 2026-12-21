@@ -17,6 +17,7 @@
 import { glideEntryFor, glideBlocked, glideOffer, planGlide, mustFall, glideItemOf, GLIDED_FLAG } from "./npc-glide.mjs";
 import { fallDamage } from "./area-move.mjs";
 import { catFallReduction } from "./cat-fall.mjs";
+import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -162,7 +163,7 @@ export async function glideFallAtEndOfTurn(combatant, combat, core) {
     const falls = mustFall({ elevation, flag, round: combat?.round });
     if (flag !== undefined) {
       try {
-        await actor.unsetFlag?.(MODULE_ID, GLIDED_FLAG);
+        await clearFlag(actor, MODULE_ID, GLIDED_FLAG);
       } catch (err) {
         console.warn(`${MODULE_ID} | #2316: clearing ${combatant.name}'s Glide record failed:`, err?.message ?? err);
       }

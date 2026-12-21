@@ -2,6 +2,8 @@
 // already supply. The Wyrmwraith's action item carries always-on `ActiveEffectLike add flags.system.<name>` rules, so
 // PF2e derives those flags itself; writing the same value on top made the effect read double (AC 86, 200 temporary HP).
 
+import { clearFlag } from "./clear-flag.mjs"; // #3517
+
 const rulePaths = (item) => (Array.isArray(item?.system?.rules) ? item.system.rules : [])
   .filter((rule) => rule?.key === "ActiveEffectLike" && rule.mode === "add" && typeof rule.path === "string")
   .map((rule) => rule.path);
@@ -16,7 +18,7 @@ export function itemSuppliedFlagNames(actor, names) {
 export async function ownSetupFlags(actor, flags, scope) {
   const supplied = itemSuppliedFlagNames(actor, Object.keys(flags));
   for (const name of supplied) {
-    if (actor.getFlag?.(scope, name) !== undefined) await actor.unsetFlag?.(scope, name);
+    if (actor.getFlag?.(scope, name) !== undefined) await clearFlag(actor, scope, name);
   }
   return Object.fromEntries(Object.entries(flags).filter(([name]) => !supplied.has(name)));
 }
