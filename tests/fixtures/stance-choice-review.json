@@ -254,6 +254,26 @@
       "issue": null,
       "group": "owned-item",
       "trackers": [3213],
+      "name": "Prayer-Touched Weapon",
+      "featSlugs": ["prayer-touched-weapon"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "A weapon being wielded deals an extra 1d6 vitality damage until the end of the turn, once per turn; offered only when the latest action was a non-cantrip divine slot cast (requiresDivineSlotCast plus lastAction.divineSlotCast), and only for held or worn weapons (equippedOnly)."
+    },
+    {
+      "issue": null,
+      "group": "owned-item",
+      "trackers": [3213],
+      "name": "Tail Toxin",
+      "featSlugs": ["tail-toxin"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "Persistent poison damage equal to level on the next hit with a wielded piercing or slashing weapon, once per day; the pack predicate limits the choice to slashing or piercing, equippedOnly to held or worn. Persistent poison does not stack, so repeat hits inside the effect's duration add nothing."
+    },
+    {
+      "issue": null,
+      "group": "owned-item",
+      "trackers": [3213],
       "name": "Poison Weapon",
       "featSlugs": ["poison-weapon"],
       "route": "off",

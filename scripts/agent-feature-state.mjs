@@ -240,20 +240,33 @@ export function isDivineSlotCast(entry, spell) {
   return true;
 }
 
+/** #1343, #3213: whether `candidate` is a cast (type `cast*`) that resolved (`executionResult` is not undefined, `{performed:false}` or
+ * `{skipped}`) and spent a divine spell slot (`isDivineSlotCast`) for the entry and spell it names on `actor`. */
+function isResolvedDivineSlotCast({ candidate, executionResult, actor }) {
+  const isCast = String(candidate?.type ?? "").startsWith("cast");
+  const resolved =
+    executionResult !== undefined && !(executionResult && (executionResult.performed === false || executionResult.skipped));
+  if (!isCast || !resolved) return false;
+  const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+  const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+  return isDivineSlotCast(entry, spell);
+}
+
 /** #1343: the turn's `divineSlotCastThisTurn` after `candidate` ran. A cast
- * candidate (type `cast*`) counts when it resolved (`executionResult` is not
- * undefined, `{performed:false}` or `{skipped}`) and `isDivineSlotCast` holds for
- * the entry and spell it names on `actor`. Never cleared within the turn.
+ * candidate counts when it resolved and `isDivineSlotCast` holds for the entry
+ * and spell it names on `actor`. Never cleared within the turn.
  * `offerChanged` is true only when the field flips false -> true. */
 export function divineSlotCastRecorded({ candidate, executionResult, actor, turnState }) {
   const already = turnState?.divineSlotCastThisTurn === true;
   if (already) return { divineSlotCastThisTurn: true, offerChanged: false };
-  const isCast = String(candidate?.type ?? "").startsWith("cast");
-  const resolved =
-    executionResult !== undefined && !(executionResult && (executionResult.performed === false || executionResult.skipped));
-  if (!isCast || !resolved) return { divineSlotCastThisTurn: false, offerChanged: false };
-  const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
-  const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
-  const hit = isDivineSlotCast(entry, spell);
+  const hit = isResolvedDivineSlotCast({ candidate, executionResult, actor });
   return { divineSlotCastThisTurn: hit, offerChanged: hit };
+}
+
+/** #3213: `lastAction` (the record `recordLastAction` just wrote for `candidate`) with `divineSlotCast: true` when that action was a
+ * resolved non-cantrip divine slot cast, else unchanged. The latest action always replaces the record, so a later Strike or cast
+ * drops the flag: Prayer-Touched Weapon's "most recent action was to cast a non-cantrip divine spell". Never mutates; null stays null. */
+export function markLastActionDivineCast({ lastAction, candidate, executionResult, actor }) {
+  if (!lastAction) return lastAction ?? null;
+  return isResolvedDivineSlotCast({ candidate, executionResult, actor }) ? { ...lastAction, divineSlotCast: true } : lastAction;
 }

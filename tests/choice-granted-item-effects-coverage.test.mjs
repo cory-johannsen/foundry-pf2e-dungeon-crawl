@@ -41,6 +41,8 @@ const REVIEWED = {
   // #3213: owned-item choices (the pick is one of the actor's weapons). Poison Weapon is held out (poison items are not modelled).
   "ghost-strike": { effect: "Effect: Ghost Strike", status: "supported" },
   "starlit-transformation": { effect: "Effect: Starlit Transformation", status: "supported" },
+  "prayer-touched-weapon": { effect: "Effect: Prayer-Touched Weapon", status: "supported" },
+  "tail-toxin": { effect: "Effect: Tail Toxin", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

@@ -97,8 +97,8 @@ describe("stance choice review record", () => {
 
 // #3213: Ghost Strike, Starlit Transformation, Prayer-Touched Weapon, Tail Toxin admitted; Poison Weapon stays off.
 describe("owned-item choice review rows (#3213)", () => {
-  const ADMITTED = ["ghost-strike", "starlit-transformation"];
-  it("has exactly the reviewed rows, all tracked by #3213, each with a route and a reason", () => {
+  const ADMITTED = ["ghost-strike", "prayer-touched-weapon", "starlit-transformation", "tail-toxin"];
+  it("has exactly five rows, all tracked by #3213, each with a route and a reason", () => {
     expect(ownedRows.flatMap((r) => r.featSlugs).sort()).toEqual([...ADMITTED, "poison-weapon"].sort());
     for (const r of ownedRows) {
       expect(r.issue, r.name).toBeNull();
@@ -108,10 +108,12 @@ describe("owned-item choice review rows (#3213)", () => {
       expect(r.allowedValues, r.name).toBeNull(); // the choice is an item id: no fixed value list
     }
   });
-  it("the four admitted feats are `allow` rows with an allow-list entry; ", () => {
+  it("the four admitted feats are `allow` rows with an allow-list entry; the entry's equippedOnly matches the pack's wielding requirement", () => {
     const allow = ownedRows.filter((r) => r.route === "allow");
     expect(allow.flatMap((r) => r.featSlugs).sort()).toEqual(ADMITTED);
     for (const s of ADMITTED) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeTruthy();
+    const equipped = ADMITTED.filter((s) => CHOICE_EFFECT_ALLOWLIST[s].equippedOnly === true).sort();
+    expect(equipped).toEqual(["prayer-touched-weapon", "tail-toxin"]);
   });
   it("Poison Weapon is `off` with its reason and no allow-list entry", () => {
     const row = ownedRows.find((r) => r.featSlugs.includes("poison-weapon"));

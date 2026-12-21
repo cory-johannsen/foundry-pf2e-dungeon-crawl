@@ -973,6 +973,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
       durationLabel: effectDurationLabel(duration),
       frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
       ...(config.requiresDivineSlotCast ? { requiresDivineSlotCast: true } : {}),
+      ...(config.requiresLastActionDivineCast ? { requiresLastActionDivineCast: true } : {}), // #3213
     },
   }));
 }

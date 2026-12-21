@@ -38,6 +38,9 @@ export const isOffGuardUuid = (uuid) => uuid === OFF_GUARD_UUID || uuid === OFF_
  * - `requiresRaging`: a `rage`-trait action ("can be used only while raging").
  * - `requiresDivineSlotCast`: offered only once an AI cast has spent a divine
  *   spell slot this turn (#1343).
+ * - `requiresLastActionDivineCast`: #3213, with `requiresDivineSlotCast`: offered only when the turn's most recent action WAS that
+ *   cast (`lastAction.divineSlotCast`), Prayer-Touched Weapon's requirement.
+ * - `equippedOnly`: #3213, an `ownedItems` choice is limited to held or worn weapons.
  * - `note`: appended to the vocabulary summary, naming the trade-off.
  * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
  *   combat end whatever its duration (Come and Get Me: "until your rage
@@ -192,6 +195,22 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     requiresRaging: false,
     endsWithCombat: false,
     note: "the chosen melee weapon gains the ghost touch rune for 10 minutes (once per day; the level-10 second weapon is not modelled), useful against incorporeal creatures",
+  }),
+  "prayer-touched-weapon": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresDivineSlotCast: true,
+    requiresLastActionDivineCast: true,
+    equippedOnly: true,
+    note: "free action, once per turn, only right after a non-cantrip divine spell slot cast: the wielded weapon deals an extra 1d6 vitality damage until the end of your turn (harms only undead and creatures with void healing)",
+  }),
+  "tail-toxin": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    equippedOnly: true,
+    note: "once per day: the wielded piercing or slashing weapon's hits deal persistent poison damage equal to your level until the end of your next turn",
   }),
   "starlit-transformation": Object.freeze({
     allowDays: false,

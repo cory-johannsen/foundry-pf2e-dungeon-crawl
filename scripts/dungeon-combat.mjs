@@ -416,7 +416,7 @@ import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs";
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
-import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
+import { buildFeatureContext, divineSlotCastRecorded, markLastActionDivineCast, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
   CHOICE_ENTRIES_PER_FEAT_CAP,
@@ -16889,6 +16889,7 @@ export async function applyAgentDecision(
   // that owns the feat) and the next decision re-reads a vocabulary that has it.
   const divineCast = divineSlotCastRecorded({ candidate, executionResult, actor: combatant.actor, turnState });
   nextTurnState.divineSlotCastThisTurn = divineCast.divineSlotCastThisTurn;
+  nextTurnState.lastAction = markLastActionDivineCast({ lastAction: nextTurnState.lastAction, candidate, executionResult, actor: combatant.actor }); // #3213
   // #1120: Channel Elements puts the aura up, which unlocks impulses the turn's
   // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.
   if (candidate.type === "feat" && candidate.kind === "kineticAura") nextTurnState.maneuverPicks = null;
