@@ -17,8 +17,8 @@ const itemOf = (f, desc = textOf(f)) => ({ name: f.name, system: { description: 
 const fx = (actor) => slice.entries.find((f) => f.actor === actor);
 const entryOf = (actor) => matchNearbyEntry(entries, itemOf(fx(actor)));
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
-const BUILT = { "Dread Wisp": "Feed on Despair", "Spitting Sawfly": "Consume Essence", "Unfeeling Empath": "Drink Emotions", "Ulat-Kini Scout": "Blood in the Water", Turkek: "Siphon Blood", Popobawa: "Feed on Sorrow", Ndede: "Feed on Sorrow" }; // #2033: Popobawa and Ndede are built
-const LEFT = ["Flickerwisp", "Sacuishu", "Spellvoid", "Junth Rundel"];
+const BUILT = { "Dread Wisp": "Feed on Despair", "Spitting Sawfly": "Consume Essence", "Unfeeling Empath": "Drink Emotions", "Ulat-Kini Scout": "Blood in the Water", Turkek: "Siphon Blood", Popobawa: "Feed on Sorrow", Ndede: "Feed on Sorrow", "Sicklight Wisp": "Feed on Sickness" }; // #2033: Popobawa and Ndede are built
+const LEFT = ["Flickerwisp", "Sacuishu", "Spellvoid", "Junth Rundel", "Spriggan Stooge"]; // #3234: Obvious Flattery
 
 describe("the slice of real pf2e items", () => {
   it("holds the built items (five #1687 abilities, and #2033's Feed on Sorrow on two actors) and the left-out items, each hashed as its own text", () => {
@@ -37,13 +37,13 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(6); // #2033: Feed on Sorrow
-    expect(raw.entries).toHaveLength(6);
+    expect(entries).toHaveLength(7); // #2033: Feed on Sorrow; #3234: Feed on Sickness
+    expect(raw.entries).toHaveLength(7);
   });
   it("has unique nearby-creature|<slug> keys, the plan's five, and a reviewer on each", () => {
     expect(entries.map((e) => e.key)).toEqual([
       "nearby-creature|feed-on-despair", "nearby-creature|consume-essence", "nearby-creature|drink-emotions",
-      "nearby-creature|blood-in-the-water", "nearby-creature|siphon-blood-turkek", "nearby-creature|feed-on-sorrow",
+      "nearby-creature|blood-in-the-water", "nearby-creature|siphon-blood-turkek", "nearby-creature|feed-on-sorrow", "nearby-creature|feed-on-sickness",
     ]);
     for (const e of entries) {
       expect(e.reviewer.length).toBeGreaterThan(10);
@@ -69,7 +69,7 @@ describe("the shipped table", () => {
   });
   it("LEFT_OUT lists each left-out ability with a reason", () => {
     const names = LEFT_OUT.map((l) => l.name);
-    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)"]) expect(names).toContain(n);
+    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)", "Obvious Flattery"]) expect(names).toContain(n);
     expect(names).not.toContain("Feed on Sorrow"); // #2033: built
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(20);
     const builtNames = new Set(entries.map((e) => `${e.name}`));
@@ -278,6 +278,67 @@ describe('endToggle validation (#3234)', () => {
     expect(validate(ok), JSON.stringify(validate.errors)).toBe(true);
     for (const bad of [{ ability: '' }, { ability: 'Go Dark', x: 1 }, {}]) {
       expect(validate({ ...raw, entries: [{ ...base(), endToggle: bad }] })).toBe(false);
+    }
+  });
+});
+
+// #3234: Feed on Sickness (Sicklight Wisp) is built; Obvious Flattery (Spriggan Stooge) is recorded as never offered.
+describe("Feed on Sickness (#3234)", () => {
+  const feed = () => entries.find((e) => e.key === "nearby-creature|feed-on-sickness");
+  const text = () => textOf(fx("Sicklight Wisp"));
+  it("one entry matches the real Sicklight Wisp item by name and hash; a changed text matches none", () => {
+    expect(feed()).toBeTruthy();
+    expect(matchNearbyEntry(entries, itemOf(fx("Sicklight Wisp")))).toBe(feed());
+    expect(feed().descriptionHash).toBe(descriptionHash(text()));
+    expect(matchNearbyEntry(entries, itemOf(fx("Sicklight Wisp"), text().replace("15 feet", "20 feet")))).toBeNull();
+    expect(matchNearbyEntry(entries, { ...itemOf(fx("Sicklight Wisp")), name: "Feed on Sickness!" })).toBeNull();
+  });
+  it("is one action, 15 feet, enemies, sickened, 2d10 heal, 4d10 void basic Fortitude DC 33, and ends Go Dark", () => {
+    const e = feed();
+    expect(fx("Sicklight Wisp").item.system.actions.value).toBe(1);
+    expect(e.cost).toBe(1);
+    expect(e.requirements).toEqual([{ type: "creatureNear", within: 15, relation: "enemy", filter: { states: ["sickened"] } }]);
+    expect(e.healFormula).toBe("2d10");
+    expect(e.rider).toEqual({ kind: "basicSaveDamage", formula: "4d10", damageType: "void", save: "fortitude", dc: 33 });
+    expect(e.endToggle).toEqual({ ability: "Go Dark" });
+    expect(e.turnStartOnly).toBeUndefined();
+  });
+  it("each number equals the item's own text (and its frequency is once per round)", () => {
+    const t = text();
+    expect(t).toMatch(/An enemy within 15 feet of the sicklight wisp is sickened/);
+    expect(t).toMatch(/@Damage\[4d10\[void\]\] damage \(@Check\[fortitude\|dc:33\|basic\] save\)/);
+    expect(t).toMatch(/regains @Damage\[2d10\[healing\]\] Hit Points/);
+    expect(t).toMatch(/if the sicklight wisp has Gone Dark, their sicklight glow reactivates/);
+    expect(fx("Sicklight Wisp").item.system.frequency).toMatchObject({ max: 1, per: "round" });
+  });
+  it("the Go Dark it ends is the wisp's own toggleable roll option (the slice's real item)", () => {
+    const gd = slice.sicklightGoDark;
+    expect(gd.name).toBe(feed().endToggle.ability);
+    expect(gd.system.rules).toContainEqual(expect.objectContaining({ key: "RollOption", option: "go-dark", toggleable: true }));
+  });
+});
+
+describe("Obvious Flattery (#3234): recorded, never offered", () => {
+  const left = () => LEFT_OUT.find((l) => l.name === "Obvious Flattery");
+  it("has no entry, and a LEFT_OUT row giving both reasons", () => {
+    expect(entryOf("Spriggan Stooge")).toBeNull();
+    expect(fx("Spriggan Stooge").name).toBe("Obvious Flattery");
+    expect(left().reason).toMatch(/another creature's/);
+    expect(left().reason).toMatch(/next saving throw/);
+    expect(left().reason).toMatch(/remove-after-roll|no remove/);
+  });
+  it("the reasons are true of the real text and effect", () => {
+    expect(textOf(fx("Spriggan Stooge"))).toMatch(/An ally succeeded at a Strike against an opponent within the last round/);
+    expect(textOf(fx("Spriggan Stooge"))).toMatch(/the next saving throw they attempt/);
+    const eff = slice.effects.obviousFlattery;
+    expect(eff.rules).toEqual([{ key: "FlatModifier", selector: ["saving-throw"], type: "circumstance", value: 1 }]);
+    expect(eff.rules.some((r) => /Remove|Roll|Expir/i.test(r.key) || r.removeAfterRoll)).toBe(false);
+    expect(eff.description.value).toMatch(/AC against the triggering attack/);
+  });
+  it("every item in the slice is an entry or a LEFT_OUT row (completeness)", () => {
+    const leftNames = new Set(LEFT_OUT.map((l) => l.name.replace(/ \(.*\)$/, "")));
+    for (const f of slice.entries) {
+      expect(Boolean(entryOf(f.actor)) || leftNames.has(f.name), `${f.actor}: ${f.name}`).toBe(true);
     }
   });
 });

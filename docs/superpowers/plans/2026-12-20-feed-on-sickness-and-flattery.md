@@ -74,12 +74,12 @@ Tests use a live wisp with Go Dark on and off, a sickened enemy at 14 and 16 fee
 - Consumes: `endToggle` (Task 1), `creatureNear`, `healFormula`, `basicSaveDamage`.
 - Produces: the entry `key` `nearby-creature|feed-on-sickness`, `cost: 1`, `requirements: [{ type: "creatureNear", within: 15, relation: "enemy", filter: { states: ["sickened"] } }]` (confirm the exact `filter` shape against `requirementProblems` and existing entries), `healFormula: "2d10"`, `rider: { kind: "basicSaveDamage", formula: "4d10", damageType: "void", save: "fortitude", dc: 33 }`, `endToggle: { ability: "Go Dark" }`.
 
-- [ ] **Step 1: Read the texts (read-only).** From `~/pf2e-data` (tag `pf2e-8.7.2`) read the Sicklight Wisp's Feed on Sickness and the Spriggan Stooge's Obvious Flattery (descriptions, frequency, rules, linked effect) and compute the `descriptionHash` of each with the helper the other entries use. Confirm every number in the Global Constraints (15 feet, 2d10, 4d10 void, DC 33, once per round, the stooge's 6-second window and the effect's rules). If a number differs from the spec, use the pack's and say so in the PR.
-- [ ] **Step 2: Write the failing tests:** the table validates with the new entry (and the real `effectRules` where the table checks them); matching by name and hash for a live wisp, a changed text disabling it; the end-to-end offer: sickened enemy at 14 feet offered, at 16 feet not, sickened none not, with a wisp whose Go Dark is on (applying turns it off) and off; `LEFT_OUT` includes Obvious Flattery with both reasons and the completeness rule (every text in the slice is an entry or a `LEFT_OUT` row) passes.
-- [ ] **Step 3: Run** the three files. Expected: FAIL.
-- [ ] **Step 4: Implement** the entry (`reviewer`: the pf2e 8.7.2 text read, the requirement mapping, the once-per-round counter being the item's own, the Go Dark behaviour) and the `LEFT_OUT` row.
-- [ ] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3234): Feed on Sickness entry, Obvious Flattery recorded` (Refs #3234, stays open).
+- [x] **Step 1: Read the texts (read-only).** From `~/pf2e-data` (tag `pf2e-8.7.2`) read the Sicklight Wisp's Feed on Sickness and the Spriggan Stooge's Obvious Flattery (descriptions, frequency, rules, linked effect) and compute the `descriptionHash` of each with the helper the other entries use. Confirm every number in the Global Constraints (15 feet, 2d10, 4d10 void, DC 33, once per round, the stooge's 6-second window and the effect's rules). If a number differs from the spec, use the pack's and say so in the PR.
+- [x] **Step 2: Write the failing tests:** the table validates with the new entry (and the real `effectRules` where the table checks them); matching by name and hash for a live wisp, a changed text disabling it; the end-to-end offer: sickened enemy at 14 feet offered, at 16 feet not, sickened none not, with a wisp whose Go Dark is on (applying turns it off) and off; `LEFT_OUT` includes Obvious Flattery with both reasons and the completeness rule (every text in the slice is an entry or a `LEFT_OUT` row) passes.
+- [x] **Step 3: Run** the three files. Expected: FAIL.
+- [x] **Step 4: Implement** the entry (`reviewer`: the pf2e 8.7.2 text read, the requirement mapping, the once-per-round counter being the item's own, the Go Dark behaviour) and the `LEFT_OUT` row.
+- [x] **Step 5: Run** the three files plus `tests/npc-self-parse-coverage.test.mjs` and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3234): Feed on Sickness entry, Obvious Flattery recorded` (Refs #3234, stays open).
 
 ### Gate
 

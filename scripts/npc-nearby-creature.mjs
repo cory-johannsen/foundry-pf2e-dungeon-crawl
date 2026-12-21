@@ -19,6 +19,7 @@ export const FEAR_EFFECT_STATE = "fear-effect";
 export const LEFT_OUT = Object.freeze([
   { name: "Consume Confusion", reason: "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own" },
   { name: "Feed on Magic", reason: "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module" },
+  { name: "Obvious Flattery", reason: "its requirement (an ally succeeded at a Strike against an opponent within the last round, a 6-second window) reads another creature's event log, which no predicate in creature-events.mjs does; and its linked effect gives +1 circumstance to every saving throw for its duration with no remove-after-roll rule, so it would over-grant versus 'the next saving throw'" },
   { name: "Siphon Blood (Junth Rundel)", reason: "it needs a blood siphon attached to a target, an item state the module lacks" },
 ]);
 

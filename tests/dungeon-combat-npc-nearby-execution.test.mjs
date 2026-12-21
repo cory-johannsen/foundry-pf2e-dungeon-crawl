@@ -7,6 +7,8 @@ import { installGlobals } from './helpers/feat-execution-fixture.mjs';
 // #1687 Task 4: executing the nearby-creature abilities against the real pf2e 8.7.2 items and the reviewed table.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
 const SLICE = load('tests/fixtures/npc-nearby-slice.json').entries;
+const GO_DARK = load('tests/fixtures/npc-nearby-slice.json').sicklightGoDark; // #3234: the real Sicklight Wisp Go Dark
+const PROSE_TABLE = load('data/npc-prose-abilities.json');
 const TABLE = validateNearbyTable(load('data/npc-nearby-creature-abilities.json')).entries;
 
 let saveDegree;
@@ -208,5 +210,58 @@ describe('Drink Emotions, Blood in the Water, Siphon Blood (#1687)', () => {
     const { result } = await run(w, item);
     expect(result).toMatchObject({ performed: true, healed: 7 });
     expect(w.actor.system.attributes.hp.value).toBe(17);
+  });
+});
+
+// #3234: Feed on Sickness ends the wisp's Go Dark (the live shape: the toggleable roll option on actor.rollOptions).
+describe('Feed on Sickness (#3234)', () => {
+  const sick = (o = {}) => ({ id: 'f1', square: 3, actor: actorOf('f1', { hp: 40, max: 40, conditions: [cond('sickened')] }), ...o });
+  const setup = ({ goDark = 'on', withItem = true } = {}) => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => PROSE_TABLE }));
+    const item = realItem('Feed on Sickness');
+    const w = world(item, { others: [sick()] });
+    const flags = [];
+    const gd = withItem ? { ...structuredClone(GO_DARK), id: 'gd1', type: 'action' } : null;
+    if (gd) { w.actor.items.push(gd); w.actor.itemTypes.action.push(gd); }
+    w.actor.rollOptions = { all: { 'go-dark': goDark === 'on' } };
+    w.actor.toggleRollOption = vi.fn(async (domain, option, itemId, value) => { w.actor.rollOptions[domain][option] = value; });
+    w.actor.getFlag = vi.fn(() => (goDark === 'on' && gd ? [{ stateKey: 'go-dark|sicklight-wisp', itemId: 'gd1', regionIds: [] }] : undefined));
+    w.actor.setFlag = vi.fn(async (...a) => { flags.push(['set', ...a]); });
+    w.actor.unsetFlag = vi.fn(async (...a) => { flags.push(['unset', ...a]); });
+    return { item, w, flags };
+  };
+  it('heals 2d10, deals 4d10 void on the foe, then turns Go Dark off (roll option off, condition not removed by hand)', async () => {
+    const { item, w, flags } = setup();
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, healed: 9 });
+    expect(result.text).toMatch(/glow reactivates/);
+    expect(rolled).toEqual(['(4d10)[void]']);
+    expect(w.foe('f1').actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+    expect(w.actor.toggleRollOption).toHaveBeenCalledWith('all', 'go-dark', 'gd1', false);
+    expect(w.actor.rollOptions.all['go-dark']).toBe(false);
+    expect(flags).toEqual([['unset', 'pf2e-dungeon-crawl', 'activeToggles']]);
+    expect(item.system.frequency.value).toBe(0);
+  });
+  it('Go Dark already off: the toggle step does nothing and the action still resolves', async () => {
+    const { item, w } = setup({ goDark: 'off' });
+    const { result } = await run(w, item);
+    expect(result.performed).toBe(true);
+    expect(result.text).not.toMatch(/glow/);
+    expect(w.actor.toggleRollOption).not.toHaveBeenCalled();
+  });
+  it('a wisp with no Go Dark item: no toggle step, no error', async () => {
+    const { item, w } = setup({ withItem: false });
+    const { result } = await run(w, item);
+    expect(result.performed).toBe(true);
+    expect(w.actor.toggleRollOption).not.toHaveBeenCalled();
+  });
+  it('a save that cannot be rolled spends nothing and leaves Go Dark on', async () => {
+    const { item, w } = setup();
+    const live = await nearbyCandidate(w.combat, w.npc, item);
+    w.foe('f1').actor.saves.fortitude.roll = vi.fn(async () => null);
+    const out = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'nearbyCreature', itemId: item.id, targetId: live.hit.id });
+    expect(out).toEqual({ performed: false });
+    expect(w.actor.toggleRollOption).not.toHaveBeenCalled();
+    expect(item.update).not.toHaveBeenCalled();
   });
 });

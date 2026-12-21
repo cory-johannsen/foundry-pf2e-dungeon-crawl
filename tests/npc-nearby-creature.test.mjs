@@ -165,3 +165,19 @@ describe("validateNearbyTable", () => {
     expect(validateNearbyTable(null).problems).toHaveLength(1);
   });
 });
+
+// #3234: Feed on Sickness's requirement is the whole gate: a sickened enemy within 15 feet (14 in, 16 out).
+describe("Feed on Sickness's creatureNear gate (#3234)", () => {
+  const pred = { type: "creatureNear", within: 15, relation: "enemy", filter: { states: ["sickened"] } };
+  const foe = (distanceFeet, conditions) => ({ id: `f${distanceFeet}`, actor: actor({ conditions }), name: "foe", distanceFeet, isEnemy: true, hp: 10 });
+  const self = { id: "w", actor: actor() };
+  it("a sickened enemy at 14 feet is a hit, at 15 feet too, at 16 feet is not", () => {
+    expect(nearbyCreaturesFor(pred, self, [foe(14, [cond("sickened")])]).map((h) => h.id)).toEqual(["f14"]);
+    expect(nearbyCreaturesFor(pred, self, [foe(15, [cond("sickened")])])).toHaveLength(1);
+    expect(nearbyCreaturesFor(pred, self, [foe(16, [cond("sickened")])])).toEqual([]);
+  });
+  it("an enemy in range that is not sickened is not a hit; an ally who is sickened is not either", () => {
+    expect(nearbyCreaturesFor(pred, self, [foe(10, [cond("frightened")]), foe(5, [])])).toEqual([]);
+    expect(nearbyCreaturesFor(pred, self, [{ ...foe(10, [cond("sickened")]), isEnemy: false }])).toEqual([]);
+  });
+});

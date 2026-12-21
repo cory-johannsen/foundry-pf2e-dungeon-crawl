@@ -87,7 +87,7 @@
      "frequency": null,
      "selfEffect": null,
      "description": {
-      "value": "<p><strong>Requirements</strong> An enemy is under an emotion effect within 20 feet of the unfeeling empath</p>\n<hr />\n<p><strong>Effect</strong> The unfeeling empath regains @Damage[1d4[healing]] Hit Points and becomes emotionally excited for 3 rounds. While excited, the unfeeling empath takes a \u20131 penalty to AC, gains a +1 status bonus to attack rolls, and deals an additional @Damage[1d4[mental]] damage with its melee Strikes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Drink Emotions]</p>"
+      "value": "<p><strong>Requirements</strong> An enemy is under an emotion effect within 20 feet of the unfeeling empath</p>\n<hr />\n<p><strong>Effect</strong> The unfeeling empath regains @Damage[1d4[healing]] Hit Points and becomes emotionally excited for 3 rounds. While excited, the unfeeling empath takes a –1 penalty to AC, gains a +1 status bonus to attack rolls, and deals an additional @Damage[1d4[mental]] damage with its melee Strikes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Drink Emotions]</p>"
      }
     }
    }
@@ -317,6 +317,61 @@
      }
     }
    }
+  },
+  {
+   "pack": "vaultlines-bestiary/adventure-toolbox",
+   "actor": "Sicklight Wisp",
+   "name": "Feed on Sickness",
+   "item": {
+    "name": "Feed on Sickness",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> An enemy within 15 feet of the sicklight wisp is sickened</p><hr /><p><strong>Effect</strong> The sicklight wisp feeds on the creature's illness. The creature takes @Damage[4d10[void]] damage (@Check[fortitude|dc:33|basic] save). The wisp regains @Damage[2d10[healing]] Hit Points, and if the sicklight wisp has Gone Dark, their sicklight glow reactivates.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Spriggan Stooge",
+   "name": "Obvious Flattery",
+   "item": {
+    "name": "Obvious Flattery",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory"
+      ]
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> An ally succeeded at a Strike against an opponent within the last round</p><hr /><p><strong>Effect</strong> The spriggan stooge croons unctuous praise to the required ally, granting them a +1 circumstance bonus to the next saving throw they attempt before the end of their next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Obvious Flattery]</p>"
+     }
+    }
+   }
   }
  ],
  "coiledConifer": {
@@ -394,6 +449,75 @@
      ],
      "type": "status",
      "value": 4
+    }
+   ]
+  },
+  "obviousFlattery": {
+   "_id": "eyexFwHFWpEFxAZo",
+   "name": "Effect: Obvious Flattery",
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "saving-throw"
+     ],
+     "type": "circumstance",
+     "value": 1
+    }
+   ],
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "description": {
+    "value": "<p>You gain a +1 circumstance bonus to AC against the triggering attack.</p>"
+   }
+  }
+ },
+ "sicklightGoDark": {
+  "_id": "OIB8c2iLciTwqWuV",
+  "name": "Go Dark",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "traits": {
+    "value": [
+     "concentrate"
+    ]
+   },
+   "description": {
+    "value": "<p>The sicklight wisp deactivates their Sicklight Glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.Invisible]. They can end this effect with another use of this action. If the wisp makes a radioactive touch Strike while invisible, the tracing of green energy left behind lets any observer determine the wisp's location, making them only @UUID[Compendium.pf2e.conditionitems.Item.Hidden] to all observers until the wisp moves.</p>"
+   },
+   "rules": [
+    {
+     "key": "RollOption",
+     "option": "go-dark",
+     "selection": "Compendium.pf2e.conditionitems.Item.Invisible",
+     "suboptions": [
+      {
+       "label": "PF2E.ConditionTypeInvisible",
+       "value": "Compendium.pf2e.conditionitems.Item.Invisible"
+      },
+      {
+       "label": "PF2E.ConditionTypeHidden",
+       "value": "Compendium.pf2e.conditionitems.Item.Hidden"
+      }
+     ],
+     "toggleable": true
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "go-dark"
+     ],
+     "uuid": "{item|flags.system.rulesSelections.goDark}"
     }
    ]
   }
