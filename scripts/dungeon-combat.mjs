@@ -11453,7 +11453,7 @@ async function castBuffSpellAndApply(combatant, target, spellId, entryId) {
     await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     const effectDoc = await fromUuid(effectUuid);
     if (!effectDoc) return null;
-    await target.actor.createEmbeddedDocuments("Item", [effectDoc.toObject()]);
+    await createCopiesOnEachSegment(target, effectDoc.toObject()); // #3489: every segment of a troop ally
     return effectDoc.name;
   } finally {
     await game.user.update({
@@ -12082,7 +12082,7 @@ async function applyBaseManeuverOutcome(slug, combat, combatant, target, outcome
     }
     if (outcome === "success") {
       const effect = await fromUuid("Compendium.pf2e.other-effects.Item.PuDS0DEq0CnaSIFV");
-      if (effect) await target.actor.createEmbeddedDocuments("Item", [effect.toObject()]);
+      if (effect) await createCopiesOnEachSegment(target, effect.toObject()); // #3489: every segment of a troop target
       return "target's grip is weakened";
     }
     if (outcome === "criticalFailure") {
@@ -12449,7 +12449,7 @@ async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate)
         const source = typeof effect?.toObject === "function"
           ? agentSelfEffectSource(combatant, item, effect, target)
           : (console.debug(`#1176: ${block.effectUuid} did not resolve; using the fallback +1 attack effect`), tinkerFallbackEffectSource(combatant, item, target));
-        await target.actor.createEmbeddedDocuments("Item", [source]);
+        await createCopiesOnEachSegment(target, source); // #3489: every segment of a troop construct
         result.effect = source.name;
       } catch (err) {
         console.error(`#1176: applying ${item.name}'s effect to ${targetName} failed:`, err.message);
@@ -15278,7 +15278,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
       const [t, g] = [target.initiative, combatant.initiative];
       const later = Number.isFinite(t) && Number.isFinite(g) && t !== g ? t < g : turns.findIndex((c) => c.id === target.id) > turns.findIndex((c) => c.id === combatant.id);
       try {
-        await target.actor.createEmbeddedDocuments("Item", [rangedPenaltyEffectSource({ targetInitiative: t, targetActsLaterThisRound: later, worldTime: game.time?.worldTime ?? 0 })]);
+        await createCopiesOnEachSegment(target, rangedPenaltyEffectSource({ targetInitiative: t, targetActsLaterThisRound: later, worldTime: game.time?.worldTime ?? 0 })); // #3489: every segment of a troop target
       } catch (err) {
         console.warn(`${MODULE_ID} | #1878: the ranged penalty effect failed:`, err?.message ?? err);
         notes.push(`${now.item.name}: apply the -2 circumstance penalty to ${target.name}'s ranged attack rolls until the end of its next turn by hand.`);

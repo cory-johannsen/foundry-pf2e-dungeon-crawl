@@ -16,7 +16,7 @@ function actorOf({ hp = 20, max = 40, temp = 0, effects = [], live = true } = {}
     id: "v1", name: "Hero", system: { attributes: { hp: { value: hp, max, temp } } },
     ...(live ? { itemTypes: { effect: effects } } : {}), items: new LiveCollection(effects),
     created: [], deleted: [],
-    createEmbeddedDocuments: vi.fn(async (_t, srcs) => { actor.created.push(...srcs); effects.push(...srcs.map((s, i) => ({ id: `n${actor.created.length}${i}`, type: "effect", ...s }))); }),
+    createEmbeddedDocuments: vi.fn(async (_t, srcs) => { actor.created.push(...srcs); const made = srcs.map((s, i) => ({ id: `n${actor.created.length}${i}`, type: "effect", ...s })); effects.push(...made); return made; }), // #3489: pf2e resolves the created documents (the create funnel treats [] / nothing as a drop)
     deleteEmbeddedDocuments: vi.fn(async (_t, ids) => { actor.deleted.push(...ids); }),
   };
   return actor;

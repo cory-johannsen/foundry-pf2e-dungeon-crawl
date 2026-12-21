@@ -169,6 +169,21 @@ describe("execution: the target ducks", () => {
     expect(penalty.system.start).toEqual({ value: 1000, initiative: 8 });
     expect(penalty.system.duration.value).toBe(0);
   });
+  // #3489: the -2 ranged penalty persists until the end of the target's next turn, so every segment of a troop target gets it; the duck AC
+  // effect (created before the one Strike, deleted after it) stays on the target's own actor.
+  it("the ranged penalty reaches every segment of a troop target; the duck AC effect stays on its own actor (#3489)", async () => {
+    service(DUCK);
+    const s = setup();
+    const own = s.foes[0].actor;
+    const others = [foeAt("seg1", 3).actor, foeAt("seg2", 4).actor];
+    // live shape: a created effect shows in itemTypes.effect at once (pf2e resolves [] and keeps nothing when it drops one)
+    for (const a of [own, ...others]) Object.defineProperty(a.itemTypes ??= {}, "effect", { get: () => a.items, configurable: true });
+    own.system.traits = { ...(own.system.traits ?? {}), value: ["troop"] };
+    own.otherSegments = others;
+    await direct(s);
+    expect(own.createEmbeddedDocuments.mock.calls.map((c) => c[1][0].name)).toEqual(["Effect: Cover Fire (duck)", "Effect: Cover Fire (ducked)"]);
+    for (const a of others) expect(a.createEmbeddedDocuments.mock.calls.map((c) => c[1][0].name)).toEqual(["Effect: Cover Fire (ducked)"]);
+  });
   it("a target that already acted this round gets the 1-round duration", async () => {
     service(DUCK);
     const s = setup({ foes: [foeAt("orc", 2, { initiative: 20 })] });
