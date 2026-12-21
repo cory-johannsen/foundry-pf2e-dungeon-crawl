@@ -506,6 +506,7 @@ const GROUPS = [
         "scripts/ostovite-chariot.mjs",
         "scripts/troop-segments.mjs",
         "scripts/linked-effect-create.mjs", // #3272
+        "scripts/chant-rider.mjs", // #3271
         "scripts/troop-cover.mjs", // #2530
         "scripts/warshard-weapon.mjs",
         "scripts/vool-stake-pick.mjs",

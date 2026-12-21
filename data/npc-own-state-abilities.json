@@ -307,15 +307,42 @@
       "descriptionHash": "02d06bb7c4fb36",
       "cost": 1,
       "requirements": [
-        { "type": "always" }
+        {
+          "type": "always"
+        }
       ],
-      "effect": { "kind": "linkedEffect", "uuid": "Compendium.pf2e.bestiary-effects.Item.aYd6QDPx7qdo1Zju" },
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.aYd6QDPx7qdo1Zju"
+      },
       "parryTracked": false,
       "reviewer": "#3047 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Oprak Firestorm Battalion (the only text); 1 action, no requirement (plain predicate always), no frequency; +2 circumstance bonus to AC and Reflex saves until the start of its next turn. The troop is one actor and the effect is created on it, so the subject is the creature itself (the audit's unmodeledTarget class was wording only). The linked Effect: Close Ranks is one FlatModifier +2 circumstance on [ac, reflex], 1 round, expiry turn-start, which is the text's 'until the start of its next turn'; it is not offered again while that effect is live.",
       "fixture": {
         "name": "Close Ranks",
         "cost": 1,
         "descriptionHash": "02d06bb7c4fb36"
+      }
+    },
+    {
+      "key": "own-state|chant-of-dominance",
+      "name": "Chant of Dominance",
+      "descriptionHash": "134dd25c06ced7",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "always"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.yZTpWRNrg2jZMZpM"
+      },
+      "parryTracked": false,
+      "reviewer": "#3271 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Orc Skullcrushers (the only text); 1 action, no requirement (plain predicate always), no frequency; \"Any creature damaged by the skullcrushers this turn also takes 1d6 persistent spirit damage.\" The item's selfEffect names Effect: Chant of Dominance yZTpWRNrg2jZMZpM (a DamageDice persistent spirit 1d6 on selector inline-damage, 1 round, expiry turn-end). That selector is read by pf2e only for inline damage rolled from the actor's own items, so the effect alone never fires for the module's own damage rolls; scripts/chant-rider.mjs is the rider (the seam finishOwnDamage, once per creature per turn, only Hit Points actually lost) and runs only while this effect is live on the attacking segment. The effect is created on every troop segment through createOnEachSegment (#3445) and the #3272 funnel, and is not offered again while live.",
+      "fixture": {
+        "name": "Chant of Dominance",
+        "cost": 1,
+        "descriptionHash": "134dd25c06ced7"
       }
     }
   ]

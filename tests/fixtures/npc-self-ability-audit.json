@@ -1,6 +1,6 @@
 {
-  "offeredCount": 238,
-  "notOfferedCount": 506,
+  "offeredCount": 239,
+  "notOfferedCount": 505,
   "familyCounts": {
     "allyEffectArea": 27,
     "allyEffectSingle": 26,
@@ -15,7 +15,7 @@
     "corpseTempHp": 1,
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
-    "ownState": 12,
+    "ownState": 13,
     "rage": 29,
     "selfEffectAction": 27,
     "selfHeal": 67,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
-    "unmodeledTarget": 59
+    "unmodeledTarget": 58
   },
   "remainder": {
     "ranked": [
@@ -748,13 +748,6 @@
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
         "ticket": 1743
-      },
-      {
-        "ability": "Chant of Dominance",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "#3047: 'any creature damaged by the skullcrushers this turn' takes 1d6 persistent spirit, but the Orc Skullcrushers (a troop) have no Strike and deal their damage through the area actions Crush Skulls and Sacred Salvo, which the module does not execute and whose damage no damage-roll rule element reaches; the linked effect's own rule (selector inline-damage) is inert and a Strike-damage rule would never fire"
       },
       {
         "ability": "Chemical Fertilizer",
@@ -2370,9 +2363,6 @@
     "Challenge Foe": 1760,
     "Change Characters": 1743,
     "Change Shape": 1743,
-    "Chant of Dominance": {
-      "neverOffered": "#3047: 'any creature damaged by the skullcrushers this turn' takes 1d6 persistent spirit, but the Orc Skullcrushers (a troop) have no Strike and deal their damage through the area actions Crush Skulls and Sacred Salvo, which the module does not execute and whose damage no damage-roll rule element reaches; the linked effect's own rule (selector inline-damage) is inert and a Strike-damage rule would never fire"
-    },
     "Chemical Fertilizer": {
       "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
     },
@@ -6771,10 +6761,8 @@
     {
       "creature": "Orc Skullcrushers",
       "ability": "Chant of Dominance",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Penitent of Calistria",

@@ -20,7 +20,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Commanding Draw", reason: "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled" },
   { name: "Black Cat Curse", reason: "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity" },
   { name: "Devour Soul", neverOffered: true, reason: "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant" },
-  { name: "Chant of Dominance", neverOffered: true, reason: "#3047: 'any creature damaged by the skullcrushers this turn' takes 1d6 persistent spirit, but the Orc Skullcrushers (a troop) have no Strike and deal their damage through the area actions Crush Skulls and Sacred Salvo, which the module does not execute and whose damage no damage-roll rule element reaches; the linked effect's own rule (selector inline-damage) is inert and a Strike-damage rule would never fire" },
   { name: "Consume Stone", neverOffered: true, reason: "needs the creature to be using Cling on unworked stone and leaves difficult terrain behind; neither state is modeled" },
 ]);
 
