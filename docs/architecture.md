@@ -1761,6 +1761,7 @@ graph LR
     scripts_cat_fall_mjs["cat-fall.mjs"]
     scripts_change_characters_logic_mjs["change-characters-logic.mjs"]
     scripts_change_characters_mjs["change-characters.mjs"]
+    scripts_chant_rider_mjs["chant-rider.mjs"]
     scripts_chaotic_spell_mjs["chaotic-spell.mjs"]
     scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
@@ -2392,6 +2393,7 @@ graph LR
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_logic_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_mjs --> scripts_change_characters_logic_mjs
+  scripts_chant_rider_mjs --> scripts_linked_effect_mjs
   scripts_chaotic_spell_mjs --> scripts_spellshape_pending_mjs
   scripts_chaotic_spell_mjs --> scripts_roll_for_actor_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
@@ -4095,6 +4097,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
   scripts_npc_own_event_mjs --> scripts_unleash_psyche_mjs
   scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
+  scripts_npc_own_event_mjs --> scripts_chant_rider_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
