@@ -228,6 +228,29 @@ describe('removal and expiry (#3445)', () => {
       setOwnStateTable(null);
     }
   });
+  it('recheckOwnStateParry: a Twin Parry that becomes a parry-trait pair is swapped on every segment', async () => {
+    const { setOwnStateTable } = await import('../scripts/npc-own-state.mjs');
+    const { TABLE } = await import('./helpers/own-state-world.mjs');
+    setOwnStateTable(TABLE);
+    try {
+      const entry = TABLE.find((e) => e.effect?.kind === 'twinParry');
+      const { combatant, actors } = troop(3);
+      const wield = (id, traits) => ({ id, type: 'weapon', name: id, system: { range: null, equipped: { carryType: 'held', handsHeld: 1 }, traits: { value: traits } } });
+      const held = [wield('w1', ['parry']), wield('w2', [])];
+      held.get = (i) => held.find((x) => x.id === i) ?? null;
+      for (const a of actors) {
+        a.items = held;
+        a.itemTypes.effect.push({ id: `${a.id}-p`, name: 'Twin Parry', sourceId: entry.effect.plainUuid, flags: { [MOD]: { parry: { entryKey: entry.key, itemId: 'w1' } } }, system: { context: { origin: { item: 'Actor.a0.Item.it1' } } } });
+      }
+      globalThis.fromUuid = vi.fn(async (uuid) => ({ ...effectDoc('Effect: Twin Parry (parry)'), uuid }));
+      globalThis.game.combat = { combatants: { find: (f) => [combatant].find(f) } };
+      globalThis.ChatMessage.create = vi.fn(async () => {});
+      expect(await recheckOwnStateParry(actors[0])).toBe('upgraded');
+      for (const a of actors) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual(['Effect: Twin Parry (parry)']);
+    } finally {
+      setOwnStateTable(null);
+    }
+  });
 });
 
 describe('createOnEachSegment is shared by Close Ranks too (#3445)', () => {

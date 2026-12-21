@@ -394,6 +394,20 @@ describe('executing Thrune Agent', () => {
     expect(source.flags[MODULE_ID].debilitation).toMatchObject({ key: 'speed', source: 'Actor.c1' });
     expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
+  it('#3445: the Speed penalty on a troop target lands on every one of its segment actors (live shape: otherSegments)', async () => {
+    const item = realItem('Thrune Agent');
+    globalThis.fromUuid = vi.fn(async (uuid) => ({ slug: 'effect-debilitating-strike', toObject() { return { _id: 'o', name: 'Effect: Debilitating Strike', type: 'effect', system: { rules: [], duration: {} } }; }, uuid }));
+    const w = world(item, { log: logOf(hit()) });
+    const foe = w.foe('f1');
+    foe.actor.system.traits.value = ['troop'];
+    const seg = { id: 'f1b', uuid: 'Scene.s.Token.f1b.Actor.f1b', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async (_t, src) => src.map((x, i) => ({ ...x, id: `s${i}` }))) };
+    foe.actor.otherSegments = [seg];
+    foe.actor.type = 'npc';
+    foe.tokens = [foe.token];
+    expect((await run(w, item, 'speed')).performed).toBe(true);
+    expect(foe.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(seg.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+  });
   it('the same debilitation does not stack, a stale history applies nothing, and it spends no frequency', async () => {
     const item = realItem('Thrune Agent');
     const w = world(item, { log: logOf(hit()) });
