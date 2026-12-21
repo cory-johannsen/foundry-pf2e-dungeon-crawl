@@ -5,6 +5,8 @@ import { validateCastTable, setCastTable, CAST_BOON_FLAG, balladEffectSource } f
 import { handleCastBoonDeleted, boonEffectsOf } from '../scripts/npc-cast-with-ability-runtime.mjs';
 import { findSpellBySlugs } from '../scripts/npc-innate-cast.mjs';
 import { installGlobals, makeCombatant, makeCombat } from './helpers/feat-execution-fixture.mjs';
+import { cleanupAgentSelfEffectsPass } from '../scripts/combat-leaves-3.mjs';
+import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
 
 // #1748 Task 3: the Telepathic Ballad executor, against the real pf2e 8.7.2 item, effects and creature
 // (tests/fixtures/npc-cast-with-ability-slice.json) and the reviewed table.
@@ -259,5 +261,64 @@ describe('the anthem finder and the effect source (#1748)', () => {
     expect(base).toEqual(copy);
     expect(out.flags[MOD]).toEqual({ [CAST_BOON_FLAG]: { entryKey: KEY, optionKey: 'k', kind: 'ballad' }, endsWithCombat: true }); // #2905
     expect(out.system.duration).toEqual({ value: 1, unit: 'rounds', expiry: 'turn-start', sustained: false });
+  });
+});
+
+// #3479: a troop ally is several unlinked tokens, each with its own synthetic actor and items. LIVE (ops-verifier, Oprak Firestorm Battalion):
+// `combatant.tokens` holds ONE entry; the other segments' actors are only reachable as the Array `actor.otherSegments` (own excluded).
+describe('Telepathic Ballad on a troop ally (#3479)', () => {
+  function segment(id, { immune = false } = {}) {
+    const seg = { id, uuid: `Actor.${id}`, type: 'npc', name: id, flags: {}, system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, otherSegments: [] };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, sources) => {
+      if (immune) return [];
+      return sources.map((s2, i) => { const d = { ...structuredClone(s2), id: `${id}-fx${i}`, slug: slugOf(s2.name), parent: seg }; seg.itemTypes.effect.push(d); return d; });
+    });
+    seg.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { seg.itemTypes.effect = seg.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    return seg;
+  }
+  /** a troop ally combatant `id` at `gx`: own actor = the combatant's, plus n - 1 other segment actors in `otherSegments` */
+  function troopAlly(id, gx, n = 3, { dropOwn = false } = {}) {
+    const m = ally(id, gx);
+    const own = m.actor;
+    own.system.traits = { ...(own.system.traits ?? {}), value: ['troop'] };
+    own.otherSegments = Array.from({ length: n - 1 }, (_, i) => segment(`${id}-s${i + 1}`));
+    for (const o of own.otherSegments) o.otherSegments = [own, ...own.otherSegments.filter((x) => x !== o)];
+    own.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { own.itemTypes.effect = own.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    if (dropOwn) own.createEmbeddedDocuments = vi.fn(async () => []);
+    return m;
+  }
+  const segmentsOf = (m) => [m.actor, ...m.actor.otherSegments];
+
+  it('every segment of a troop ally gets the anthem effect', async () => {
+    const t = troopAlly('t', 5, 4);
+    const w = setup({ allies: [t] });
+    expect((await run(w, 'courageous-anthem')).performed).toBe(true);
+    for (const a of segmentsOf(t)) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual(['Effect: Inspire Courage (Love Siktempora)']);
+  });
+  it('a troop ally whose own actor drops the effect (immune, resolves []) is reported as not applied; no other segment gets it, other allies still do', async () => {
+    const bad = troopAlly('bad', 5, 3, { dropOwn: true });
+    const good = ally('good', 6);
+    const w = setup({ allies: [bad, good] });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await run(w, 'courageous-anthem');
+    expect(r.performed).toBe(true);
+    for (const a of segmentsOf(bad)) expect(a.itemTypes.effect, a.id).toEqual([]);
+    for (const o of bad.actor.otherSegments) expect(o.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(effectsOn(good)).toHaveLength(1);
+    expect(JSON.stringify(r)).toMatch(/could not apply/);
+  });
+  it('combat end: the sweep takes the effect off every segment', async () => {
+    const t = troopAlly('t', 5, 3);
+    const w = setup({ allies: [t] });
+    await run(w, 'courageous-anthem');
+    await cleanupAgentSelfEffectsPass({ combatants: [t] });
+    for (const a of segmentsOf(t)) expect(a.itemTypes.effect, a.id).toEqual([]);
+  });
+  it('Don Mask boon needs no troop wiring: its only carrier in the pf2e data is not a troop (a boon is made on the user itself)', () => {
+    const check = checkPf2eDataDir();
+    if (!check.ok) throw new Error(check.reason);
+    const creature = JSON.parse(readFileSync(`${check.packsDir}/pathfinder-npc-core/ancestry-npcs/lizardfolk/iruxi-masked-mummer.json`, 'utf8'));
+    expect(creature.items.some((i) => i.name === 'Don Mask')).toBe(true);
+    expect(creature.system.traits.value).not.toContain('troop');
   });
 });
