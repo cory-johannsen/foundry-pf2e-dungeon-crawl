@@ -409,3 +409,49 @@ describe("save reroll commit and hold (#1035)", () => {
     expect(mod.collectSaveRerollOptions(combat, {}, {})).toEqual([]);
   });
 });
+
+// #3187: pf2e names only LINKED tokens in speaker.token, so a human-driven unlinked attacker's Strike card carries
+// speaker.actor and no token (the live shape recorded in scripts/save-speaker-combatant.mjs).
+describe("interceptChatMessage, an unlinked attacker (#3187)", () => {
+  const unlinkedAttack = (over = {}) => {
+    const m = attackMsg(over);
+    m.speaker = { scene: "sc", actor: "a-a", alias: "Fighter" };
+    return m;
+  };
+  it("a speaker with only the actor is intercepted once, the attacker still required to be human-driven", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    const m = unlinkedAttack();
+    mod.interceptChatMessage(m, {});
+    expect(m.updateSource).toHaveBeenCalledTimes(1);
+    expect(m.updateSource.mock.calls[0][0]["flags.pf2e-dungeon-crawl.reactionIntercept"]).toMatchObject({ attackerId: "ac", reactorId: "rc" });
+    expect(mocks.collectDef.mock.calls[0][2]).toBe(attacker);
+    mocks.excluded.mockReturnValue(false);
+    const ai = unlinkedAttack();
+    mod.interceptChatMessage(ai, {});
+    expect(ai.updateSource).not.toHaveBeenCalled();
+  });
+  it("two combatants of the attacker's actor intercept nothing and log one debug line; a stale token falls back to nothing", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    combat.combatants.push({ ...attacker, id: "ac2", tokenId: "tok-a2" });
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const twin = unlinkedAttack();
+    mod.interceptChatMessage(twin, {});
+    expect(twin.updateSource).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledTimes(1);
+    const stale = attackMsg();
+    stale.speaker.token = "gone";
+    mod.interceptChatMessage(stale, {});
+    expect(stale.updateSource).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledTimes(1);
+    debug.mockRestore();
+  });
+  it("the target is still found by the target uuid's token id, and a message with no scene is silent", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    const noTarget = unlinkedAttack({ target: { token: "Scene.sc.Token.nobody" } });
+    const noScene = unlinkedAttack();
+    noScene.speaker.scene = undefined;
+    for (const m of [noTarget, noScene]) mod.interceptChatMessage(m, {});
+    expect(noTarget.updateSource).not.toHaveBeenCalled();
+    expect(noScene.updateSource).not.toHaveBeenCalled();
+  });
+});
