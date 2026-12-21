@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { liveSaveCard } from "./helpers/save-card-live-shape.mjs";
 import {
   rollSaveWithReactions,
@@ -196,6 +199,31 @@ describe("rollSaveWithReactions (#960) -- own-save adjustments", () => {
     expect(await rollSaveWithReactions(makeCombat([p]), null, p, "reflex", 20)).toBe("failure");
     p = mk("criticalFailure");
     expect(await rollSaveWithReactions(makeCombat([p]), null, p, "reflex", 30)).toBe("failure");
+  });
+
+  it("Reality Twist on the live shape: the pack's own item on an embedded-collection actor", async () => {
+    const { packsDir } = requirePf2eDataDir();
+    const pack = JSON.parse(readFileSync(join(packsDir, "pathfinder-monster-core/pleroma.json"), "utf8"));
+    const src = pack.items.find((i) => i.name === "Reality Twist");
+    expect(src.system.actionType.value).toBe("reaction");
+    // live: actor.items is an EmbeddedCollection (a Map of id -> item), not an Array
+    // (Foundry's Collection overrides the Map iterator to yield values, so Array.from(items) is the items)
+    const asCollection = (item) => {
+      const c = new Map([[item.id, item]]);
+      c[Symbol.iterator] = () => c.values();
+      return Object.assign(c, { contents: [item] });
+    };
+    const mk = (outcome) => {
+      const item = { ...structuredClone(src), id: "twist1", updates: [], update: async () => {} };
+      const p = creature({ id: "pleroma", saves: saves(saveStat([{ outcome, total: 2, natural: 2 }])) });
+      p.actor.items = asCollection(item);
+      return p;
+    };
+    const run = async (outcome, dc) => { const p = mk(outcome); return rollSaveWithReactions(makeCombat([p]), null, p, "reflex", dc); };
+    expect(await run("criticalFailure", 30)).toBe("failure");
+    expect(await run("failure", 20)).toBe("failure");
+    expect(await run("success", 5)).toBe("success");
+    expect(await run("criticalSuccess", 1)).toBe("criticalSuccess");
   });
 
   it("Cat's Luck rerolls a failed Reflex save as a real message, keeps the better, spends a daily use", async () => {
