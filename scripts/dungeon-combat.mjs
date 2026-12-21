@@ -639,7 +639,7 @@ import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironComman
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
-import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047
+import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import {
   DETECTION,
   applySeekOutcome,
@@ -8293,8 +8293,7 @@ async function applyNpcChooseOne(combat, combatant, item, entry, option, target)
         if (typeof effect?.toObject !== "function") return false;
         const source = agentSelfEffectSource(combatant, item, effect, effectTarget);
         source.flags[MODULE_ID] = { ...(source.flags[MODULE_ID] ?? {}), ...(flags ?? {}) };
-        await effectTarget.actor.createEmbeddedDocuments("Item", [source]);
-        return true;
+        return await createCopiesOnEachSegment(effectTarget, source).then((r) => r.ok); // #3445: every troop segment, false when the own actor dropped it
       } catch (err) {
         console.error(`${MODULE_ID} | #1701: applying ${item.name}'s effect failed:`, err?.message);
         return false;
@@ -12277,6 +12276,7 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   }
   // PF2e RAW: entering a stance ends the one the creature was in.
   const previousStance = (item.system?.traits?.value ?? []).includes("stance") ? await findActiveStanceEffectId(actor) : null;
+  const previousCopies = previousStance ? snapshotSegmentCopies(combatant, [previousStance]) : null; // #3445
   const flags = await ownSetupFlags(actor, entry.setup?.flags ?? {}, systemFlagScope());
   const set = [];
   let created = null;
@@ -12285,7 +12285,7 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
       await actor.setFlag(systemFlagScope(), name, value);
       set.push(name);
     }
-    if (source) created = (await actor.createEmbeddedDocuments("Item", [source]))?.[0] ?? null;
+    if (source) created = (await createOnEachSegmentDetailed(combatant, (a) => (a === actor ? source : mirrorOfTimedSelfState(source)))).created?.[0] ?? null; // #3445: the other troop segments get a plain mirror
     // #1747: the arm is lost before the heal lands; a failure here spends nothing.
     if (arm) await arm.setFlag(MODULE_ID, DEACTIVATED_FLAG, true);
   } catch (err) {
@@ -12295,7 +12295,7 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   }
   if (previousStance) {
     try {
-      await actor.deleteEmbeddedDocuments("Item", [previousStance]);
+      await deleteOnEachSegment(combatant, [previousStance], previousCopies); // #3445
     } catch (err) {
       console.error(`${MODULE_ID} | #1747: removing the previous stance effect failed:`, err?.message ?? err);
     }
@@ -13272,7 +13272,7 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
     parryEffectIds: () => Array.from(actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.parry).map((e) => e.id),
     deleteEffects: async (ids) => {
       try {
-        await actor.deleteEmbeddedDocuments("Item", ids);
+        await deleteOnEachSegment(combatant, ids); // #3445: the copies on the other troop segments too
       } catch (err) {
         console.error(`${MODULE_ID} | #1686: removing the previous parry effect failed:`, err?.message);
       }
@@ -13340,8 +13340,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        await recipient.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, recipient, { until })]);
-        return true;
+        return (await createCopiesOnEachSegment(recipient, agentSelfEffectSource(combatant, item, effect, recipient, { until }))).ok; // #3445: every troop segment
       } catch (err) {
         console.error(`${MODULE_ID} | #1688: applying ${item.name}'s effect failed:`, err?.message);
         return false;
@@ -13422,8 +13421,7 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit, cou
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        await combatant.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, combatant)]);
-        return true;
+        return (await createCopiesOnEachSegment(combatant, agentSelfEffectSource(combatant, item, effect, combatant))).ok; // #3445: every troop segment
       } catch (err) {
         console.error(`${MODULE_ID} | #1687: applying ${item.name}'s effect failed:`, err?.message);
         return false;

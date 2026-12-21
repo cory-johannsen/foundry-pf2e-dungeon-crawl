@@ -65,7 +65,7 @@ function actorOf(id, { hp = 20, max = 20, temp = 0, conds = {}, type = 'npc', tr
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
     setFlag: vi.fn(async (m, k, v) => { actor.flags[m] = { ...(actor.flags[m] ?? {}), [k]: v }; }),
-    createEmbeddedDocuments: vi.fn(async () => []),
+    createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { will: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };

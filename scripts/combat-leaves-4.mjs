@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { createCopiesOnEachSegment, deleteOnEachSegment } from "./troop-segments.mjs"; // #3445
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
@@ -4546,7 +4547,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant, durationRounds: rolledRounds, immune: descriptor.family === "allyEffectSingle" ? immuneOut.filter((i) => i.target.id === candidate.targetId) : immuneOut },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target)))]), // #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
+      createEffect: async (target) => { if (!(await createCopiesOnEachSegment(target, forStoke(flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))))).ok) throw new Error("the creature dropped the effect"); }, // #3445: every segment of a troop ally; #2270: the end-condition flags; #2271: the designator flag; #2835: the rolled duration and the forced-Strike marker
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       isAgentControlled: (target) => target.getFlag?.(MODULE_ID, "agentControlled") === true, // #2835
       onHealed: () => playHealSound(), // #2120
@@ -4618,7 +4619,7 @@ export async function applyNpcHearCommandQuickened(combat, combatant, item, desc
           },
         },
       );
-      await target.actor.createEmbeddedDocuments("Item", [source]);
+      if (!(await createCopiesOnEachSegment(target, source)).ok) throw new Error("the creature dropped the effect"); // #3445: every segment of a troop ally
       given.push(target);
     } catch (err) {
       failed.push(target);
@@ -4757,20 +4758,21 @@ export function recheckOwnStateParry(actor) {
   const MOD = MODULE_ID;
   const parryEffects = () => Array.from(actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MOD]?.parry);
   const combatant = () => game.combat?.combatants?.find((c) => c.actor?.id === actor.id) ?? { actor, token: actor.token ?? actor.getActiveTokens?.()[0]?.document ?? null };
+  // #3445: the hook's actor may be a segment other than the combatant's own; the segments are then read from that actor
+  const segmentOwner = () => { const c = combatant(); return c.actor === actor ? c : { actor, token: actor.token ?? null }; };
   return recheckParry(actor, {
     table: () => loadOwnStateTable(),
     parryEffects,
     heldItems: () => heldItemsOf(actor),
     requirementsHold: (requirements) => requirements.every((p) => npcSelfRequirementHolds(p, actor, [], {})),
-    deleteEffects: (ids) => actor.deleteEmbeddedDocuments("Item", ids),
+    deleteEffects: (ids) => deleteOnEachSegment(segmentOwner(), ids), // #3445: the copies on the other troop segments too
     createEffect: async (uuid, flags) => {
       try {
         const item = actor.items.get(flags?.parry?.itemId);
         const effect = await fromUuid(uuid);
         if (!item || typeof effect?.toObject !== "function") return false;
         const source = foundry.utils.mergeObject(agentSelfEffectSource(combatant(), item, effect), { flags: { [MOD]: flags } });
-        await actor.createEmbeddedDocuments("Item", [source]);
-        return true;
+        return (await createCopiesOnEachSegment(segmentOwner(), source)).ok; // #3445: every troop segment, false when the own actor dropped it
       } catch (err) {
         console.error(`${MOD} | #1686: swapping the parry effect failed:`, err?.message);
         return false;

@@ -65,6 +65,18 @@ describe('applyNpcHearCommandQuickened (#1772)', () => {
     expect(boss.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
+  it('#3445: an ally troop gets the effect on every one of its segment actors (live shape: otherSegments), the boss on none', async () => {
+    const { boss, ally1, combat } = setup();
+    ally1.actor.system.traits.value.push('troop');
+    const seg = { id: 'ally1b', uuid: 'Scene.s.Token.x.Actor.ally1b', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async (_t, src) => src.map((x, i) => ({ ...x, id: `s${i}` }))) };
+    ally1.actor.otherSegments = [seg];
+    ally1.tokens = [ally1.token];
+    expect((await executeNpcSelfCandidate(combat, boss, pick)).performed).toBe(true);
+    expect(seg.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(seg.createEmbeddedDocuments.mock.calls[0][1][0].flags[MODULE_ID].restrictedQuickened).toBeTruthy();
+    expect(boss.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+
   it('an ally acting later this round gets the current round, one acting earlier gets round + 1', async () => {
     const { boss, ally1, ally2, combat } = setup({ order: ['ally1', 'boss', 'ally2'], round: 3 });
     await executeNpcSelfCandidate(combat, boss, pick);

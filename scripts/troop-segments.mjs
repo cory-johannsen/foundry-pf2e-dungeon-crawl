@@ -206,25 +206,57 @@ export function createCopiesOnEachSegment(combatant, source) {
   });
 }
 
+/** #3445: a timed self-state's effect copied to another troop segment: the same effect without the `timedSelfState` record, so only the combatant's own effect settles (flags, recharge, suspended effects) and the mirror just goes with it. */
+export function mirrorOfTimedSelfState(source) {
+  let copy;
+  try { copy = structuredClone(source); } catch { copy = { ...source }; }
+  if (copy?.flags?.[MODULE_ID]?.timedSelfState) {
+    copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags[MODULE_ID] } };
+    delete copy.flags[MODULE_ID].timedSelfState;
+  }
+  return copy;
+}
+
 const effectSignature = (e) =>
   JSON.stringify([e?.name ?? null, e?.system?.context?.origin?.item ?? null, e?.sourceId ?? e?._stats?.compendiumSource ?? e?.flags?.core?.sourceId ?? null]);
 
 /**
- * #3047: deletes the effects `ids` (ids on the combatant's own actor) there AND the matching copies on every other segment actor: a copy
- * matches on name, origin item and source (ids differ per actor, the copies carry no link). The own delete comes first and propagates its
- * failure as a plain delete did; a failure on another segment is logged and never fatal.
+ * #3047: the copies, on every OTHER segment actor, of the effects `ids` (ids on the combatant's own actor): `[{ actor, ids }]`. A copy
+ * matches on name, origin item and source (ids differ per actor, the copies carry no link). Take it BEFORE creating a replacement with the
+ * same name and origin, which would otherwise match too. Never throws.
  */
-export async function deleteOnEachSegment(combatant, ids) {
-  const [first, ...rest] = troopSegmentActors(combatant);
-  if (!first || !ids?.length) return;
-  const effectsOf = (actor) => Array.from(actor.itemTypes?.effect ?? []);
-  const signatures = new Set(effectsOf(first.actor).filter((e) => ids.includes(e.id)).map(effectSignature));
-  await first.actor.deleteEmbeddedDocuments("Item", ids);
-  if (!signatures.size) return;
-  for (const { actor } of rest) {
+export function snapshotSegmentCopies(combatant, ids) {
+  try {
+    const [first, ...rest] = troopSegmentActors(combatant);
+    if (!first || !ids?.length) return [];
+    const effectsOf = (actor) => Array.from(actor.itemTypes?.effect ?? []);
+    const signatures = new Set(effectsOf(first.actor).filter((e) => ids.includes(e.id)).map(effectSignature));
+    if (!signatures.size) return [];
+    return rest
+      .map(({ actor }) => ({ actor, ids: effectsOf(actor).filter((e) => signatures.has(effectSignature(e))).map((e) => e.id) }))
+      .filter((c) => c.ids.length);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * #3047: deletes the effects `ids` (ids on the combatant's own actor) there AND their copies on every other segment actor
+ * (`snapshotSegmentCopies`, or the `copies` snapshot the caller took earlier). The own delete comes first and propagates its failure as a
+ * plain delete did; a failure on another segment is logged and never fatal.
+ */
+export async function deleteOnEachSegment(combatant, ids, copies = null) {
+  if (!ids?.length) return;
+  const found = copies ?? snapshotSegmentCopies(combatant, ids);
+  await combatant.actor.deleteEmbeddedDocuments("Item", ids);
+  await deleteSegmentCopies(found);
+}
+
+/** #3445: deletes a `snapshotSegmentCopies` result; a failure on one segment is logged, never fatal. */
+export async function deleteSegmentCopies(copies) {
+  for (const { actor, ids: copyIds } of copies ?? []) {
     try {
-      const copies = effectsOf(actor).filter((e) => signatures.has(effectSignature(e))).map((e) => e.id);
-      if (copies.length) await actor.deleteEmbeddedDocuments("Item", copies);
+      await actor.deleteEmbeddedDocuments("Item", copyIds);
     } catch (err) {
       console.warn(`${MODULE_ID} | #3047: removing a troop segment's effect failed:`, err?.message ?? err);
     }

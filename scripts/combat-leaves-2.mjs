@@ -14,7 +14,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { troopTokens, segmentViews } from "./troop-segments.mjs"; // #2530
+import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies } from "./troop-segments.mjs"; // #2530, #3445
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
 import { getTriggerTable, matchTriggerEntry, takeDamageSource, useNeverFall, presetChoices } from "./npc-trigger-abilities.mjs";
@@ -2450,7 +2450,7 @@ export async function applyTeleportExtras(combat, combatant, item, plan, candida
       if (typeof effect?.toObject !== "function") throw new Error("the effect could not be resolved");
       const source = agentSelfEffectSource(combatant, item, effect);
       source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: x.entryKey, endsAtRound: combat.round + 1, startElevation: Number(combatant.token?.elevation) || 0 } } };
-      await combatant.actor.createEmbeddedDocuments("Item", [source]);
+      if (!(await createCopiesOnEachSegment(combatant, source)).ok) throw new Error("the creature dropped the effect"); // #3445: every troop segment; an immune creature resolves []
     } catch (err) {
       console.error(`${MODULE_ID} | #1743: applying ${item.name}'s effect failed:`, err?.message ?? err);
       notes.push(`${item.name}: could not apply its fly Speed effect.`);
@@ -2958,15 +2958,17 @@ export async function applyNpcSelfEffect(combatant, item, descriptor) {
   if (typeof effect?.toObject !== "function") return { performed: false };
   const isStance = (item.system?.traits?.value ?? []).includes("stance");
   const previousStance = isStance ? await findActiveStanceEffectId(actor) : null;
+  const previousCopies = previousStance ? snapshotSegmentCopies(combatant, [previousStance]) : null; // #3445: taken before the new effect exists
   try {
-    await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+    // #3445: every troop segment (an attack reads the segment it hits); none claimed when the own actor dropped it
+    if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token })))) return { performed: false };
   } catch (err) {
     console.error(`#934: applying ${item.name}'s effect failed:`, err.message);
     return { performed: false };
   }
   if (previousStance) {
     try {
-      await actor.deleteEmbeddedDocuments("Item", [previousStance]);
+      await deleteOnEachSegment(combatant, [previousStance], previousCopies);
     } catch (err) {
       console.error("#934: removing the previous stance effect failed:", err.message);
     }
@@ -3022,8 +3024,10 @@ export async function settleTimedSelfState(effect, { reason, combat = null }) {
     }
   }
   if ((actor.itemTypes?.effect ?? []).includes(effect)) {
+    const copies = snapshotSegmentCopies({ actor, token: actor.token ?? null }, [effect.id]); // #3445: the mirrors on the other troop segments
     try {
       await effect.delete();
+      await deleteSegmentCopies(copies);
     } catch (err) {
       console.error(`${MODULE_ID} | #1743: removing ${effect.name} failed:`, err?.message ?? err);
     }
@@ -3057,8 +3061,8 @@ export async function applyNpcCorpseTempHp(combatant, item, descriptor) {
       const stale = (actor.itemTypes?.effect ?? [])
         .filter((e) => e.system?.context?.origin?.item === item.uuid || (effect.slug && e.slug === effect.slug))
         .map((e) => e.id);
-      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
-      await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+      if (stale.length) await deleteOnEachSegment(combatant, stale); // #3445
+      if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token })))) return { performed: false };
     } catch (err) {
       console.error(`#1685: applying ${item.name}'s effect failed:`, err.message);
       return { performed: false };
@@ -3209,7 +3213,7 @@ export async function applyNpcWeaponRider(combat, combatant, item, entry) {
   try {
     const source = agentSelfEffectSource(combatant, item, effect);
     source.flags[MODULE_ID].weaponRider = riderEffectFlag(entry, roll);
-    await combatant.actor.createEmbeddedDocuments("Item", [source]);
+    if (!(await createCopiesOnEachSegment(combatant, source)).ok) return { performed: false }; // #3445: every troop segment, none claimed when the own actor dropped it
   } catch (err) {
     console.error(`${MODULE_ID} | #1700: applying ${item.name}'s effect failed:`, err?.message);
     return { performed: false };

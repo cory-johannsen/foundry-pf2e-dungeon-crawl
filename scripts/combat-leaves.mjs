@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3445
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -3070,8 +3071,7 @@ export async function applyBestiaryEffect(combatant, item, target, effectName, {
         roll: null,
       },
     };
-    await target.actor.createEmbeddedDocuments("Item", [withEndsWithCombat(source)]); // #2878
-    return true;
+    return (await createCopiesOnEachSegment(target, withEndsWithCombat(source))).ok; // #2878; #3445: every segment of a troop, false when the own actor dropped it (immune)
   } catch (err) {
     console.error(`${MODULE_ID} | #933: applying ${effectName} failed:`, err?.message);
     return false;

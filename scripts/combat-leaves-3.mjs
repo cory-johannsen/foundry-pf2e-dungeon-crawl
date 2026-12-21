@@ -82,7 +82,7 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
-import { troopTokens } from "./troop-segments.mjs"; // #2530
+import { troopTokens, troopSegmentActors, createOnEachSegment, deleteOnEachSegment } from "./troop-segments.mjs"; // #2530, #3445
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
@@ -2825,14 +2825,13 @@ export async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
     },
     removeStale: async () => {
       const stale = (actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.[GATED_SELF_FLAG] === entry.abilitySlug).map((e) => e.id);
-      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
+      if (stale.length) await deleteOnEachSegment(combatant, stale); // #3445
     },
     createEffect: async (source, { badgeTotal } = {}) => {
       try {
         // Wallow: the dice were rolled here, so the effect's formula badge (read by its TempHP rule) holds the total.
         if (badgeTotal !== undefined) source.system.badge = { ...(source.system.badge ?? { type: "formula", evaluate: true, reevaluate: null }), value: String(badgeTotal) };
-        await actor.createEmbeddedDocuments("Item", [source]);
-        return true;
+        return await createOnEachSegment(combatant, (a, token) => (a === actor ? source : structuredClone(source))); // #3445: every troop segment, false when the own actor dropped it
       } catch (err) {
         console.error(`${MODULE_ID} | #1744: applying ${item.name}'s effect failed:`, err?.message);
         return false;
@@ -2842,7 +2841,7 @@ export async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
     countStacks: () => liveStacks(actor.itemTypes?.effect, entry), // #2266: the card names the stack reached
     endOtherStance: async () => { // #2272: "entering a stance ends any stance you're already in" (the module's own stance rule)
       const other = await findActiveStanceEffectId(actor);
-      if (other) await actor.deleteEmbeddedDocuments("Item", [other]);
+      if (other) await deleteOnEachSegment(combatant, [other]); // #3445
       return true;
     },
     rollTotal: async (formula) => {
@@ -2861,23 +2860,43 @@ export async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
   return applyGatedSelf({ item, entry }, deps);
 }
 
+/** The effects the combat-end sweep removes from `actor`. */
+const sweptAtCombatEnd = (actor) => (actor.itemTypes?.effect ?? []).filter(
+  (e) =>
+    endsWithCombatOnly(e) || // #2905: an untagged module effect flagged endsWithCombat
+    (e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
+    // #1096: an unlimited curse (Curse of Darkness) outlives the fight.
+    !isUnlimitedCurse(e) &&
+    (e.system?.duration?.unit === "unlimited" ||
+      !!e.flags?.[MODULE_ID]?.markTargetTokenUuid ||
+      // #991: Come and Get Me ends with the rage, so with the encounter.
+      e.flags?.[MODULE_ID]?.endsWithCombat === true ||
+      // #1118: a creature removed from play returns when the encounter ends.
+      !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])),
+);
+
+/** #3445: a troop's other segment actors carry their own copies of an effect the module created on every segment: the same sweep, minus the own actor's removed-from-play and record extras. */
+async function sweepOtherSegments(combatant) {
+  const [, ...rest] = troopSegmentActors(combatant);
+  for (const { actor } of rest) {
+    try {
+      const ids = sweptAtCombatEnd(actor).map((e) => e.id);
+      if (ids.length) {
+        markModuleDeletion(ids);
+        await actor.deleteEmbeddedDocuments("Item", ids);
+      }
+    } catch (err) {
+      console.warn(`#3445: sweeping a troop segment's effects failed:`, err?.message ?? err);
+    }
+  }
+}
+
 export async function cleanupAgentSelfEffectsPass(combat) {
   for (const combatant of combat?.combatants ?? []) {
     const actor = combatant?.actor;
     if (!actor) continue;
-    const toRemove = (actor.itemTypes?.effect ?? []).filter(
-      (e) =>
-        endsWithCombatOnly(e) || // #2905: an untagged module effect flagged endsWithCombat
-        (e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
-        // #1096: an unlimited curse (Curse of Darkness) outlives the fight.
-        !isUnlimitedCurse(e) &&
-        (e.system?.duration?.unit === "unlimited" ||
-          !!e.flags?.[MODULE_ID]?.markTargetTokenUuid ||
-          // #991: Come and Get Me ends with the rage, so with the encounter.
-          e.flags?.[MODULE_ID]?.endsWithCombat === true ||
-          // #1118: a creature removed from play returns when the encounter ends.
-          !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])),
-    );
+    await sweepOtherSegments(combatant);
+    const toRemove = sweptAtCombatEnd(actor);
     if (!toRemove.length) continue;
     // #2765: a record that ends with the encounter (Luring Cry) took the conditions it granted with it (they carry no timer of their own)
     const grantedByRecord = toRemove.flatMap((e) => (e.flags?.[MODULE_ID]?.ongoing?.endsWithCombat === true ? e.flags[MODULE_ID].ongoing.grantedItemIds ?? [] : [])).filter((id) => !actor.items?.get || actor.items.get(id));
