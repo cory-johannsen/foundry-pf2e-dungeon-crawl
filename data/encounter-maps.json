@@ -529,6 +529,60 @@
             [7.5, 13.5]
           ],
           "note": "South-west rock pile"
+        },
+        {
+          "points": [
+            [17.25, 1.75],
+            [18.25, 1.75],
+            [18.25, 2.5],
+            [17.25, 2.5]
+          ],
+          "note": "Loose rocks, north"
+        },
+        {
+          "points": [
+            [24.25, 4.25],
+            [25.0, 4.25],
+            [25.0, 5.0],
+            [24.25, 5.0]
+          ],
+          "note": "Rock, north-east, small"
+        },
+        {
+          "points": [
+            [24.0, 9.75],
+            [25.25, 9.75],
+            [25.25, 10.75],
+            [24.0, 10.75]
+          ],
+          "note": "Rocks, east of the cairns"
+        },
+        {
+          "points": [
+            [17.0, 14.25],
+            [18.5, 14.0],
+            [18.5, 15.5],
+            [17.0, 15.75]
+          ],
+          "note": "Dark rocks, south-centre"
+        },
+        {
+          "points": [
+            [3.25, 5.75],
+            [4.0, 5.75],
+            [4.0, 6.25],
+            [3.25, 6.25]
+          ],
+          "note": "Rock, west, small"
+        },
+        {
+          "points": [
+            [7.0, 2.75],
+            [8.25, 2.75],
+            [8.25, 3.5],
+            [7.0, 3.5]
+          ],
+          "note": "Boulders, north-west"
         }
       ]
     },
@@ -753,6 +807,168 @@
           ],
           "note": "Fallen slab",
           "walls": false
+        },
+        {
+          "points": [
+            [0.0, 9.0],
+            [1.5, 9.0],
+            [1.5, 10.5],
+            [0.0, 10.5]
+          ],
+          "note": "Dry brush, south-west edge"
+        },
+        {
+          "points": [
+            [1.75, 9.5],
+            [3.0, 9.5],
+            [3.0, 10.5],
+            [1.75, 10.5]
+          ],
+          "note": "Tumbleweed, west"
+        },
+        {
+          "points": [
+            [1.75, 10.75],
+            [3.0, 10.75],
+            [3.0, 12.0],
+            [1.75, 12.0]
+          ],
+          "note": "Tumbleweed, west, south"
+        },
+        {
+          "points": [
+            [4.25, 11.75],
+            [5.5, 11.75],
+            [5.5, 12.5],
+            [4.25, 12.5]
+          ],
+          "note": "Tumbleweed, south-west"
+        },
+        {
+          "points": [
+            [27.25, 4.0],
+            [28.75, 4.0],
+            [28.75, 5.5],
+            [27.25, 5.5]
+          ],
+          "note": "Cactus, north-east"
+        },
+        {
+          "points": [
+            [23.0, 0.75],
+            [23.75, 0.75],
+            [23.75, 1.5],
+            [23.0, 1.5]
+          ],
+          "note": "Rock, north-east, small"
+        },
+        {
+          "points": [
+            [23.25, 2.0],
+            [24.25, 2.0],
+            [24.25, 2.5],
+            [23.25, 2.5]
+          ],
+          "note": "Slabs, north-east"
+        },
+        {
+          "points": [
+            [23.5, 5.5],
+            [24.0, 5.5],
+            [24.0, 6.25],
+            [23.5, 6.25]
+          ],
+          "note": "Rock, east of the spire"
+        },
+        {
+          "points": [
+            [22.25, 11.0],
+            [23.0, 11.0],
+            [23.0, 11.75],
+            [22.25, 11.75]
+          ],
+          "note": "Slab, south-east of the cracked flat"
+        },
+        {
+          "points": [
+            [16.75, 12.0],
+            [17.75, 12.0],
+            [17.75, 12.5],
+            [16.75, 12.5]
+          ],
+          "note": "Slab, south-centre"
+        },
+        {
+          "points": [
+            [16.5, 15.0],
+            [17.25, 15.0],
+            [17.25, 15.75],
+            [16.5, 15.75]
+          ],
+          "note": "Rock, south-centre, small"
+        },
+        {
+          "points": [
+            [7.25, 10.0],
+            [8.75, 10.0],
+            [8.75, 11.0],
+            [7.25, 11.0]
+          ],
+          "note": "Rocks, west of the cracked flat"
+        }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [3.75, 6.5],
+            [9.0, 6.25],
+            [9.25, 7.0],
+            [8.0, 9.0],
+            [5.5, 9.25],
+            [4.0, 8.25]
+          ],
+          "note": "Bone pile, west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [24.5, 1.25],
+            [26.5, 1.25],
+            [26.5, 2.5],
+            [24.5, 2.5]
+          ],
+          "note": "Brush, north-east"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [5.75, 13.25],
+            [6.75, 13.25],
+            [6.75, 14.25],
+            [5.75, 14.25]
+          ],
+          "note": "Brush, south-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [3.0, 13.75],
+            [4.0, 13.75],
+            [4.0, 14.75],
+            [3.0, 14.75]
+          ],
+          "note": "Brush, south-west edge"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [4.75, 14.75],
+            [5.5, 14.75],
+            [5.5, 15.5],
+            [4.75, 15.5]
+          ],
+          "note": "Brush, south"
         }
       ]
     },
@@ -2320,6 +2536,108 @@
             [20.85, 10.6]
           ],
           "note": "Great rock, south-east"
+        }
+      ],
+      "terrainZones": [
+        {
+          "kind": "difficult",
+          "points": [
+            [3.5, 1.25],
+            [6.25, 1.25],
+            [6.25, 3.75],
+            [3.5, 3.75]
+          ],
+          "note": "Kelp, north-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [9.5, 0.25],
+            [13.75, 0.25],
+            [13.75, 2.75],
+            [9.5, 2.75]
+          ],
+          "note": "Kelp, north"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [4.0, 7.75],
+            [7.5, 7.75],
+            [7.5, 10.25],
+            [4.0, 10.25]
+          ],
+          "note": "Kelp, west-centre"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [2.75, 10.5],
+            [5.5, 10.5],
+            [5.5, 12.75],
+            [2.75, 12.75]
+          ],
+          "note": "Kelp, south-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [5.0, 12.5],
+            [7.75, 12.5],
+            [7.75, 14.75],
+            [5.0, 14.75]
+          ],
+          "note": "Kelp, south"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [7.75, 11.0],
+            [10.0, 11.0],
+            [10.0, 12.5],
+            [7.75, 12.5]
+          ],
+          "note": "Kelp, south, centre-left"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [24.5, 9.0],
+            [27.25, 9.0],
+            [27.25, 13.75],
+            [24.5, 13.75]
+          ],
+          "note": "Kelp, south-east"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [26.0, 7.0],
+            [27.25, 7.0],
+            [27.25, 8.0],
+            [26.0, 8.0]
+          ],
+          "note": "Kelp, east"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [19.25, 9.0],
+            [20.75, 9.0],
+            [20.75, 10.25],
+            [19.25, 10.25]
+          ],
+          "note": "Seaweed, south-east of the clearing"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [16.25, 12.25],
+            [17.5, 12.25],
+            [17.5, 13.25],
+            [16.25, 13.25]
+          ],
+          "note": "Seaweed, south-centre-east"
         }
       ]
     },
@@ -4045,6 +4363,86 @@
             [0.0, 15.0]
           ],
           "note": "Bog water, south"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [13.25, 6.25],
+            [14.5, 6.25],
+            [14.5, 7.5],
+            [13.25, 7.5]
+          ],
+          "note": "Bone pile, centre-north"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [2.75, 8.75],
+            [5.0, 8.75],
+            [5.0, 10.25],
+            [2.75, 10.25]
+          ],
+          "note": "Ribcage and bones, west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [17.0, 8.5],
+            [18.75, 8.5],
+            [18.75, 9.5],
+            [17.0, 9.5]
+          ],
+          "note": "Bone pile, centre"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [12.5, 9.0],
+            [14.0, 9.0],
+            [14.0, 9.5],
+            [12.5, 9.5]
+          ],
+          "note": "Bones, centre-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [26.75, 5.5],
+            [29.0, 5.5],
+            [29.0, 6.75],
+            [26.75, 6.75]
+          ],
+          "note": "Bone pile, north-east"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [27.0, 9.75],
+            [28.75, 9.75],
+            [28.75, 11.5],
+            [27.0, 11.5]
+          ],
+          "note": "Bone pile, east"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [18.0, 14.0],
+            [19.5, 14.0],
+            [19.5, 15.25],
+            [18.0, 15.25]
+          ],
+          "note": "Ribcage, south"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [13.75, 13.75],
+            [14.5, 13.75],
+            [14.5, 14.5],
+            [13.75, 14.5]
+          ],
+          "note": "Bones, south, small"
         }
       ]
     },
@@ -5653,6 +6051,81 @@
             [2.25, 8.75]
           ],
           "note": "Boulder, west"
+        },
+        {
+          "points": [
+            [9.25, 3.5],
+            [10.75, 3.75],
+            [10.5, 5.0],
+            [10.0, 6.0],
+            [9.5, 4.75]
+          ],
+          "note": "Old gnarled tree, trunk"
+        },
+        {
+          "points": [
+            [12.25, 3.5],
+            [13.25, 3.5],
+            [13.25, 4.25],
+            [12.25, 4.25]
+          ],
+          "note": "Boulder, north-centre"
+        },
+        {
+          "points": [
+            [13.25, 3.75],
+            [14.0, 3.75],
+            [14.0, 4.25],
+            [13.25, 4.25]
+          ],
+          "note": "Boulder, north-centre, small"
+        },
+        {
+          "points": [
+            [12.5, 6.25],
+            [13.5, 6.25],
+            [13.5, 6.75],
+            [12.5, 6.75]
+          ],
+          "note": "Boulder, centre"
+        },
+        {
+          "points": [
+            [3.5, 4.75],
+            [4.75, 4.75],
+            [4.75, 5.75],
+            [3.5, 5.75]
+          ],
+          "note": "Boulder, west of the old tree"
+        },
+        {
+          "points": [
+            [6.75, 2.75],
+            [7.5, 2.75],
+            [7.5, 3.5],
+            [6.75, 3.5]
+          ],
+          "note": "Rock, north-west"
+        },
+        {
+          "points": [
+            [20.5, 8.5],
+            [22.0, 8.75],
+            [23.0, 9.25],
+            [22.5, 9.75],
+            [21.5, 9.75],
+            [20.75, 9.25]
+          ],
+          "note": "Fallen tower blocks, south of the tower"
+        },
+        {
+          "points": [
+            [27.0, 14.5],
+            [27.75, 14.5],
+            [27.75, 15.0],
+            [27.0, 15.0]
+          ],
+          "note": "Rock, south-east edge"
         }
       ],
       "terrainZones": [
@@ -5685,6 +6158,52 @@
             [17.75, 5.75]
           ],
           "note": "Fallen masonry west of the tower"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [5.75, 8.25],
+            [9.25, 9.0],
+            [10.0, 10.25],
+            [7.75, 11.5],
+            [5.5, 11.5],
+            [4.5, 10.0]
+          ],
+          "note": "Rubble path, west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [10.5, 10.5],
+            [12.5, 10.75],
+            [16.25, 11.0],
+            [16.75, 12.0],
+            [13.0, 12.25],
+            [11.5, 11.75]
+          ],
+          "note": "Rubble path, centre-south"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [0.5, 11.5],
+            [3.25, 10.0],
+            [5.75, 11.5],
+            [4.75, 14.0],
+            [3.5, 16.0],
+            [0.0, 16.0]
+          ],
+          "note": "Rubble slope, south-west"
+        },
+        {
+          "kind": "difficult",
+          "points": [
+            [17.75, 6.75],
+            [19.5, 7.0],
+            [19.75, 8.5],
+            [17.75, 8.75]
+          ],
+          "note": "Rubble, west of the tower, north of the gap"
         }
       ]
     },
@@ -5872,6 +6391,97 @@
             [24.0, 16.0]
           ],
           "note": "Rock outcrop, south"
+        },
+        {
+          "points": [
+            [1.0, 0.25],
+            [3.0, 0.5],
+            [2.75, 2.25],
+            [1.5, 2.0]
+          ],
+          "note": "Dead tree, north-west"
+        },
+        {
+          "points": [
+            [4.25, 0.25],
+            [5.75, 0.0],
+            [5.75, 1.25],
+            [4.5, 1.5]
+          ],
+          "note": "Dead tree, north, small"
+        },
+        {
+          "points": [
+            [0.0, 2.0],
+            [2.25, 2.25],
+            [2.0, 4.75],
+            [0.0, 5.0]
+          ],
+          "note": "Snowy conifer, west"
+        },
+        {
+          "points": [
+            [0.0, 10.25],
+            [2.75, 10.0],
+            [2.5, 12.5],
+            [0.0, 12.75]
+          ],
+          "note": "Snowy conifer, south-west"
+        },
+        {
+          "points": [
+            [1.0, 13.0],
+            [4.0, 12.5],
+            [3.75, 15.0],
+            [1.5, 15.25]
+          ],
+          "note": "Dead tree, south-west"
+        },
+        {
+          "points": [
+            [3.25, 14.5],
+            [5.5, 14.5],
+            [5.5, 16.0],
+            [3.0, 16.0]
+          ],
+          "note": "Snowy conifer, bottom, south-west"
+        },
+        {
+          "points": [
+            [27.0, 11.5],
+            [29.5, 11.5],
+            [29.5, 13.25],
+            [27.25, 13.5]
+          ],
+          "note": "Dead tree, south-east"
+        },
+        {
+          "points": [
+            [25.75, 14.75],
+            [28.25, 13.5],
+            [30.0, 13.25],
+            [30.0, 16.0],
+            [26.0, 16.0]
+          ],
+          "note": "Snowy conifers, south-east"
+        },
+        {
+          "points": [
+            [4.75, 4.5],
+            [5.75, 4.5],
+            [5.75, 5.5],
+            [4.75, 5.5]
+          ],
+          "note": "Rocks, north-west"
+        },
+        {
+          "points": [
+            [9.75, 14.5],
+            [11.5, 14.5],
+            [11.5, 15.25],
+            [9.75, 15.25]
+          ],
+          "note": "Rocks, south-centre-west"
         }
       ],
       "terrainZones": [

@@ -35,8 +35,8 @@ describe("batch 1: summit-plateau, desert-basin, crystal-cavern-stream, druid-st
     expect(kinds("druid-stone-clearing")).toEqual(["difficult", "difficult"]);
   });
   it("the plateau and the dry basin show no difficult ground or water in the art, so carry none", () => {
-    expect(byId("summit-plateau").terrainZones).toEqual([]);
-    expect(byId("desert-basin").terrainZones).toEqual([]);
+    expect(byId("summit-plateau").terrainZones ?? []).toEqual([]);
+    expect(byId("desert-basin").terrainZones.map((z) => z.zoneKind)).toEqual(Array(5).fill("difficult")); // second pass: a bone pile and brush
   });
 });
 
@@ -48,7 +48,7 @@ describe("batch 2: wine-cellar, reef-shipwreck, autumn-ruined-cabin, swamp-stilt
   });
   it("the cellar's flagstones and the underwater reef (whole-map underwater environment) carry no zones", () => {
     expect(byId("wine-cellar").terrainZones).toEqual([]);
-    expect(byId("reef-shipwreck").terrainZones).toEqual([]);
+    expect(byId("reef-shipwreck").terrainZones.every((z) => z.zoneKind === "difficult")).toBe(true); // second pass: kelp and seaweed only
   });
 });
 
@@ -56,8 +56,9 @@ describe("batch 3: forest-glade, flooded-temple-ruins, swamp-plank-crossing, hau
   it("the flooded ruins, the plank crossing's pools and the bog are shallow water", () => {
     for (const id of ["flooded-temple-ruins", "swamp-plank-crossing", "haunted-bog"]) {
       expect(kinds(id).length).toBeGreaterThan(0);
-      expect(kinds(id).every((k) => k === "water")).toBe(true);
-      expect(byId(id).terrainZones.every((z) => z.depth === "shallow")).toBe(true);
+      expect(kinds(id).filter((k) => k === "water").length).toBeGreaterThan(0);
+      expect(byId(id).terrainZones.filter((z) => z.zoneKind === "water").every((z) => z.depth === "shallow")).toBe(true);
+      if (id === "haunted-bog") expect(kinds(id).filter((k) => k !== "water").every((k) => k === "difficult")).toBe(true); // second pass: bone piles
     }
   });
   it("the open glade carries no zones", () => {
@@ -83,7 +84,7 @@ describe("batch 4: farmyard, coastal-cliff-road, crossroads-wagon, river-ford", 
 
 describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-plateau", () => {
   it("the tower's rubble and the fallen masonry are difficult, the snowfield's four cracked-ice patches are difficult", () => {
-    expect(kinds("ruined-tower-hill")).toEqual(["difficult", "difficult"]);
+    expect(kinds("ruined-tower-hill").slice(0, 2)).toEqual(["difficult", "difficult"]);
     expect(kinds("snowfield")).toEqual(["difficult", "difficult", "difficult", "difficult"]);
   });
   it("the forest stream is a shallow-water zone", () => {
@@ -97,9 +98,9 @@ describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-pl
     const notes = (id) => byId(id).forbiddenZones.map((z) => z.note);
     expect(notes("ruined-tower-hill").filter((n) => /cliff/i.test(n))).toHaveLength(3);
     expect(notes("ruined-tower-hill")).toContain("Tower wall ring (the gap at the south-west is the collapsed entrance)");
-    expect(byId("ruined-tower-hill").forbiddenZones).toHaveLength(8);
+    expect(byId("ruined-tower-hill").forbiddenZones.slice(0, 8).map((z) => z.note)).toContain("Tower wall ring (the gap at the south-west is the collapsed entrance)"); // first eight are the originals
     expect(notes("snowfield").filter((n) => /boulder/i.test(n)).length).toBeGreaterThanOrEqual(10);
-    expect(byId("snowfield").forbiddenZones).toHaveLength(14);
+    expect(byId("snowfield").forbiddenZones.slice(0, 14)).toHaveLength(14); // the first 14 are the originals
     expect(notes("forest-stream-log").slice(0, 2)).toEqual(["Great tree trunk, north", "Tree trunk, south"]); // the second pass appended the boulders and bushes
     expect(notes("elemental-plateau").filter((n) => /^North wall/.test(n))).toHaveLength(2);
     expect(byId("elemental-plateau").forbiddenZones.slice(0, 5).map((z) => z.note)).toContain("Standing stone, south"); // first five are the originals
@@ -204,5 +205,30 @@ describe("river-ford second look (#2740)", () => {
   it("keeps the shallow river zone and adds five difficult reed clumps", () => {
     expect(rf().terrainZones[0]).toMatchObject({ zoneKind: "water", depth: "shallow" });
     expect(rf().terrainZones.slice(1).map((z) => z.zoneKind)).toEqual(Array(5).fill("difficult"));
+  });
+});
+
+describe("second pass, part 2: ruined-tower-hill, snowfield, desert-basin, summit-plateau, haunted-bog, reef-shipwreck (#2740)", () => {
+  const counts = (id) => [byId(id).forbiddenZones.length, (byId(id).terrainZones ?? []).length];
+  const fnotes = (id) => byId(id).forbiddenZones.map((z) => z.note);
+  const tnotes = (id) => (byId(id).terrainZones ?? []).map((z) => z.note);
+  it("each map carries the forbidden and terrain zones listed in the second-pass review", () => {
+    expect(counts("ruined-tower-hill")).toEqual([16, 6]);
+    expect(counts("snowfield")).toEqual([24, 4]);
+    expect(counts("desert-basin")).toEqual([30, 5]);
+    expect(counts("summit-plateau")).toEqual([22, 0]);
+    expect(counts("haunted-bog")).toEqual([12, 10]);
+    expect(counts("reef-shipwreck")).toEqual([11, 10]);
+  });
+  it("marks the old tree's trunk, the dead trees and conifers, the cactus and tumbleweeds as forbidden", () => {
+    expect(fnotes("ruined-tower-hill")).toContain("Old gnarled tree, trunk");
+    expect(fnotes("snowfield").filter((n) => /Dead tree|conifer/i.test(n))).toHaveLength(8);
+    expect(fnotes("desert-basin").filter((n) => /Tumbleweed|Cactus|brush/i.test(n))).toHaveLength(5);
+  });
+  it("marks the bone piles and kelp as difficult, not forbidden", () => {
+    expect(tnotes("haunted-bog").filter((n) => /Bone|Rib/.test(n))).toHaveLength(8);
+    expect(tnotes("reef-shipwreck").filter((n) => /Kelp|Seaweed/.test(n))).toHaveLength(10);
+    expect(tnotes("desert-basin")).toContain("Bone pile, west");
+    expect(kinds("haunted-bog").slice(-8)).toEqual(Array(8).fill("difficult"));
   });
 });
