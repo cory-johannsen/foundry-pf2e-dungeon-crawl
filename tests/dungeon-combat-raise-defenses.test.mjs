@@ -113,9 +113,9 @@ describe("the adjacency end through the registered hooks (#2270)", () => {
   }
   const moveAway = (c) => { c.token.x += 3 * G; };
 
-  it("registers updateToken and updateCombat", () => {
+  it("registers createItem, deleteItem (#3224: a can't-act condition ending), updateToken and updateCombat", () => {
     const handlers = hooked(scene());
-    expect(Object.keys(handlers).sort()).toEqual(["createItem", "updateCombat", "updateToken"]);
+    expect(Object.keys(handlers).sort()).toEqual(["createItem", "deleteItem", "updateCombat", "updateToken"]);
   });
   it("updateToken: the ally moves out of adjacency and loses the effect; moving within adjacency keeps it", async () => {
     const s = await raised("adj");
