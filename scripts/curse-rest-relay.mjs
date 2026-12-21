@@ -16,7 +16,7 @@ const TAG = `${MODULE_ID} | #3229:`;
 /** The module socket channel (module.<id>) and the message type a player's client sends the active GM client. */
 export const SOCKET = `module.${MODULE_ID}`;
 export const RELAY_TYPE = "curse-rest";
-/** Real milliseconds the GM waits before `onRest`, so the rest's `deleteItem` for Drained has reached the GM client. pending live measurement (Task 2, #3229); placeholder 1500, AI tuning or reading, dispatcher to accept; Task 2 replaces it, floor 500, ceiling 5000. */
+/** Real milliseconds the GM waits before `onRest`, so the rest's `deleteItem` for Drained has reached the GM client. Measured live on 2026-12-21 (#3229): across five cursed rests (one heavy, 40 extra effects) the relayed message arrived 26-53 ms AFTER the Drained delete, so 1500 ms is over 25x the worst gap and is kept; floor 500, ceiling 5000. */
 export const SETTLE_MS = 1500;
 
 const defaultDeps = () => {

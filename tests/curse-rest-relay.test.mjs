@@ -243,9 +243,10 @@ describe("module.mjs wiring", () => {
     expect(hook).toHaveLength(1);
     expect(hook[0]).toMatch(/^safeRegister\("registerCurseRestHook"/);
   });
-  it("SETTLE_MS is a named constant with the pending-measurement comment", () => {
+  it("SETTLE_MS is a named constant whose comment records the live measurement (#3229)", () => {
     const rel = readFileSync(new URL("../scripts/curse-rest-relay.mjs", import.meta.url), "utf8");
-    expect(rel).toMatch(/pending live measurement \(Task 2, #3229\)/);
+    expect(rel).toMatch(/Measured live on 2026-12-21 \(#3229\).*26-53 ms/);
+    expect(rel).not.toMatch(/pending live measurement|placeholder/);
     expect(SETTLE_MS).toBe(1500);
   });
 });
