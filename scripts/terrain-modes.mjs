@@ -5,6 +5,8 @@
  * `Infinity` when the mode cannot enter the cell.
  */
 
+import { walksOnWater } from "./water-walking.mjs";
+
 /** Per mode: the kinds that bar entry, and whether generic difficult terrain
  * (PF2e environmentFeature / native modifyMovementCost / rubble / uneven)
  * costs extra. `swim` is special-cased: only water is enterable. */
@@ -106,6 +108,9 @@ export function forbiddenZoneCheck(terrainContext, elevation = 0, { startCell = 
 export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 }, isEnemyOf = null, startCell = null } = {}) {
   const rules = MODE_RULES[mode] ?? MODE_RULES.land;
   const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation, mode);
+  // #3258: a creature that walks on water treats `water` as ordinary ground in a land move; lava, chasms and the rest stay barred, and a
+  // difficult zone over the water still costs its extra (the difficulty comes from the zone, never from the water kind).
+  const blockedBy = mode === "land" && walksOnWater(actor) ? rules.blockedBy.filter((k) => k !== "water") : rules.blockedBy;
   const costOfCell = (cell) => {
     let terrain;
     try {
@@ -140,7 +145,7 @@ export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId 
       if (zone.kind === "uneven") uneven = true;
       kinds.add(zone.kind);
     }
-    if (rules.blockedBy.some((k) => kinds.has(k)) && !(rules.enterableIf && kinds.has(rules.enterableIf))) return Infinity;
+    if (blockedBy.some((k) => kinds.has(k)) && !(rules.enterableIf && kinds.has(rules.enterableIf))) return Infinity;
     if (rules.onlyIn && !kinds.has(rules.onlyIn)) return Infinity;
     let extra = scopedExtra;
     if (rules.difficult) {
