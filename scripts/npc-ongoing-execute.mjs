@@ -296,7 +296,7 @@ async function grantEffect(combatant, item, target, entry, core) {
     delete source._id;
     source.system = { ...source.system, context: { origin: { actor: combatant.actor?.uuid ?? null, token: combatant.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] }, target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null }, roll: null } };
     const made = await createCopiesOnEachSegment(target, source); // #3479: every segment of a troop target; `created` is what the own actor now holds, [] when pf2e dropped it
-    return made.ok ? made.created[0]?.id ?? null : null;
+    return made.created[0]?.id ?? null; // [] (nothing) when the own actor dropped it
   } catch (err) {
     console.warn(`${MODULE_ID} | #2381: granting ${entry.name}'s effect failed:`, err?.message ?? err);
     return null;
