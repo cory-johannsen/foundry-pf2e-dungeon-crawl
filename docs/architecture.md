@@ -2170,6 +2170,7 @@ graph LR
     scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
     scripts_troop_defence_mjs["troop-defence.mjs"]
+    scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
@@ -4645,6 +4646,7 @@ graph LR
   scripts_unsettling_movement_mjs --> scripts_npc_prose_table_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_until_healed_mjs --> scripts_condition_uuid_mjs
+  scripts_until_healed_mjs --> scripts_troop_segments_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs
   scripts_vicious_swing_mjs --> scripts_defensive_advance_logic_mjs
