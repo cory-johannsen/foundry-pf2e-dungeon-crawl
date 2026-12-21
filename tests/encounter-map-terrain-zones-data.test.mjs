@@ -108,3 +108,35 @@ describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-pl
     expect(kinds("forest-stream-log")).toEqual(["water", "difficult"]);
   });
 });
+
+describe("batch 6: shattered-ritual-ground, alley-crossroads, harbor-dockside, city-gate-bridge", () => {
+  const notes = (id) => byId(id).forbiddenZones.map((z) => z.note);
+  it("the ritual ground's void channels are forbidden with the two stone bridges left open, plus its columns and crystals", () => {
+    expect(notes("shattered-ritual-ground").filter((n) => /^Void/.test(n))).toHaveLength(3);
+    expect(notes("shattered-ritual-ground").filter((n) => /column/i.test(n))).toHaveLength(7);
+    expect(notes("shattered-ritual-ground").filter((n) => /crystal/i.test(n))).toHaveLength(5);
+    expect(byId("shattered-ritual-ground").terrainZones).toEqual([]);
+    // the bridges: y 135-188 px (4.0 to 5.75 squares) is in none of the channel polygons at x 300-370 px
+    const ys = byId("shattered-ritual-ground").forbiddenZones.filter((z) => /^Void/.test(z.note)).flatMap((z) => (z.points ?? []).map((p) => p[1]));
+    expect(ys.some((y) => y > 4.25 && y < 5.5)).toBe(false);
+  });
+  it("the alley's houses, barrels, crates and cart are forbidden", () => {
+    expect(notes("alley-crossroads").filter((n) => /house/i.test(n))).toHaveLength(8);
+    expect(byId("alley-crossroads").forbiddenZones).toHaveLength(21);
+    expect(byId("alley-crossroads").terrainZones).toEqual([]);
+  });
+  it("the harbour's sea is deep water around the docks, and the hulls, boats, crane, warehouses and stacks are forbidden", () => {
+    expect(byId("harbor-dockside").terrainZones.map((z) => [z.zoneKind, z.depth])).toEqual([["water", "deep"], ["water", "deep"], ["water", "deep"]]);
+    expect(notes("harbor-dockside")).toContain("Moored ship hull");
+    expect(notes("harbor-dockside").filter((n) => /boat/i.test(n))).toHaveLength(5);
+    expect(notes("harbor-dockside").filter((n) => /Crane/.test(n))).toHaveLength(2);
+    expect(byId("harbor-dockside").forbiddenZones).toHaveLength(22);
+  });
+  it("the gate's moat is deep water either side of the bridge, and the walls, towers, braziers and stacks are forbidden", () => {
+    expect(byId("city-gate-bridge").terrainZones.map((z) => [z.zoneKind, z.depth])).toEqual([["water", "deep"], ["water", "deep"]]);
+    expect(notes("city-gate-bridge").filter((n) => /tower/i.test(n))).toHaveLength(2);
+    expect(notes("city-gate-bridge").filter((n) => /Brazier/.test(n))).toHaveLength(4);
+    expect(notes("city-gate-bridge").filter((n) => /parapet/i.test(n))).toHaveLength(2);
+    expect(byId("city-gate-bridge").forbiddenZones).toHaveLength(25);
+  });
+});
