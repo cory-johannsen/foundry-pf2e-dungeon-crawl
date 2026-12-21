@@ -50,6 +50,23 @@ describe("the check-ability audit", () => {
     expect(auditRows([changed])[0].status).toBe("unreviewed");
     expect(auditRows([{ ...f, name: "Brand New Ability", item: { ...f.item, name: "Brand New Ability" } }])[0].status).toBe("unreviewed");
   });
+  // #3491: every row says whether its effect lands ON the target (the troop filter's input), read from the pack text
+  it("every row carries a boolean effectOnTarget that matches what its outcomes put on the target (#3491)", () => {
+    for (const e of entries) {
+      expect(typeof e.effectOnTarget, e.key).toBe("boolean");
+      if (e.check?.kind === "demoralize") expect(e.effectOnTarget, e.key).toBe(true);
+      const kinds = [...(e.onUse ?? []), ...Object.values(e.outcomes ?? {}).flat()].map((o) => o.kind);
+      if (kinds.includes("condition")) expect(e.effectOnTarget, e.key).toBe(true);
+      if (e.targets?.mode === "self") expect(e.effectOnTarget, e.key).toBe(false);
+      if (e.check?.kind === "recallKnowledge") expect(e.effectOnTarget, e.key).toBe(false);
+      if (kinds.length && kinds.every((k) => k === "mark" || k === "step")) expect(e.effectOnTarget, e.key).toBe(false);
+    }
+  });
+  it("rejects a non-boolean effectOnTarget", () => {
+    const raw = load("data/npc-check-abilities.json");
+    raw.entries[0].effectOnTarget = "yes";
+    expect(validateCheckTable(raw).problems.join("\n")).toMatch(/effectOnTarget/);
+  });
   it("matches the committed audit fixture", () => {
     const rows = auditRows();
     if (process.env.UPDATE_NPC_CHECK_AUDIT === "1") writeFileSync(FIXTURE, JSON.stringify(rows, null, 1) + "\n");

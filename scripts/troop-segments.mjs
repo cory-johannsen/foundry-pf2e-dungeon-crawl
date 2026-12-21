@@ -594,9 +594,8 @@ export function handleTroopUpdate(actor, changes, options) {
 // (a saved condition or a mark, never damage, so there is no damage-then-rest part to keep):
 //   - `npcSelf` families `brand` (Brand of the Impenitent), `suspendSoul` and `markedTarget`;
 //   - `npcSelf` family `grabSave` named Smothering Grasp (Blinded; the table's other grab-save abilities are not named here);
-//   - the `battleMedicine` feat (the patient is `patientId`, not `targetId`: it is a non-damaging effect on one creature).
-// `checkVsDc` is NOT here: its candidate does not say which check it is, and a Recall Knowledge check is not an effect on
-// the creature. Everything that deals damage stays offered (the damage lands, then the rest does not apply).
+//   - the `battleMedicine` feat (the patient is `patientId`, not `targetId`: it is a non-damaging effect on one creature);
+//   - #3491: `checkVsDc` rows whose reviewed `effectOnTarget` is true (a Recall Knowledge mark is not an effect on the creature and stays). Everything that deals damage stays offered (the damage lands, then the rest does not apply).
 const TROOP_IMMUNE_NPC_FAMILIES = new Set(["brand", "suspendSoul", "markedTarget"]);
 const TROOP_IMMUNE_GRAB_SAVE_SLUGS = new Set(["smothering-grasp"]);
 /** An ability that can target 5 or more creatures can target a whole segment (10+ two, 20+ the whole troop): it is not "a single creature". */
@@ -618,6 +617,9 @@ function singleCreatureNonDamaging(c) {
   if (c.type !== "npcSelf") return false;
   const reach = Array.isArray(c.affectedIds) ? c.affectedIds.length : 1;
   if (reach >= SEGMENT_TARGET_COUNT) return false;
+  // #3491: a check-and-debuff row whose effect lands ON the target (the table's reviewed `effectOnTarget`; a Recall Knowledge mark or a Step puts
+  // nothing on the creature and stays); never an area row (Call to Halt: not "a single creature", whatever it happens to reach).
+  if (c.family === "checkVsDc") return c.effectOnTarget === true && c.targetMode !== "area";
   return TROOP_IMMUNE_NPC_FAMILIES.has(c.family) || (c.family === "grabSave" && TROOP_IMMUNE_GRAB_SAVE_SLUGS.has(c.slug));
 }
 

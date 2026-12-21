@@ -2027,6 +2027,7 @@ export function checkAbilityEntry(item, { entry, targets }) {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "checkVsDc", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
     targetId: targets[0].id, affectedIds: targets.map((t) => t.id),
+    checkKind: entry.check?.kind ?? null, targetMode: entry.targets?.mode, effectOnTarget: entry.effectOnTarget, // #3491: what the troop filter reads
     summary: describeCheckEntry(entry, names),
   };
 }
