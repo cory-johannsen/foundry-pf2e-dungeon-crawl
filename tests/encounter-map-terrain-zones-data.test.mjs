@@ -76,7 +76,7 @@ describe("batch 4: farmyard, coastal-cliff-road, crossroads-wagon, river-ford", 
   });
   it("the crossroads has one thicket of shrubs, and the river-ford's channel and cobbled ford is one shallow-water zone", () => {
     expect(kinds("crossroads-wagon")).toEqual(["difficult"]);
-    expect(kinds("river-ford")).toEqual(["water"]);
+    expect(kinds("river-ford")[0]).toBe("water"); // the channel; reed clumps were added later (second look)
     expect(byId("river-ford").terrainZones[0].depth).toBe("shallow");
   });
 });
@@ -188,5 +188,21 @@ describe("second pass: forest-stream-log, elemental-plateau, alpine-meadow-tarn 
   it("alpine-meadow-tarn gains nine loose boulders and three difficult rubble zones", () => {
     expect(byId("alpine-meadow-tarn").forbiddenZones).toHaveLength(16);
     expect(kinds("alpine-meadow-tarn")).toEqual(["water", "water", "difficult", "difficult", "difficult", "difficult", "difficult"]);
+  });
+});
+
+describe("river-ford second look (#2740)", () => {
+  const rf = () => byId("river-ford");
+  const notes = () => rf().forbiddenZones.map((z) => z.note);
+  it("every willow and tree trunk, bush and boulder group is a forbidden zone; the ford itself stays open", () => {
+    expect(notes().filter((n) => /trunk/i.test(n))).toHaveLength(5);
+    expect(notes().filter((n) => /^Bush/.test(n))).toHaveLength(4);
+    expect(notes().filter((n) => /oulder/.test(n)).length).toBeGreaterThanOrEqual(12);
+    expect(notes().some((n) => /snag/i.test(n))).toBe(true);
+    expect(rf().forbiddenZones).toHaveLength(27);
+  });
+  it("keeps the shallow river zone and adds five difficult reed clumps", () => {
+    expect(rf().terrainZones[0]).toMatchObject({ zoneKind: "water", depth: "shallow" });
+    expect(rf().terrainZones.slice(1).map((z) => z.zoneKind)).toEqual(Array(5).fill("difficult"));
   });
 });
