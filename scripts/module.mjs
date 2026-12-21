@@ -300,6 +300,7 @@ import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
 import { guardTrackerMoveHooks } from "./tracker-scripted-moves.mjs"; // #3492
+import { registerNpcConditionClockHooks } from "./npc-condition-clock.mjs"; // #1350
 import { installCheckRollInterception } from "./check-roll-install.mjs";
 import { registerMythicGainHooks } from "./mythic-points.mjs";
 import { registerReactionInterception } from "./reaction-intercept.mjs";
@@ -908,6 +909,8 @@ Hooks.once("ready", registerDungeonActionSocket);
 // #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
 // #3492: the action tracker takes the module's own scripted (displace) moves for a player's movement undo and reverts the last logged action.
 Hooks.once("ready", () => { const n = guardTrackerMoveHooks(Hooks); if (n) console.debug(`${MODULE_ID} | #3492: guarded ${n} tracker movement hook(s) against scripted moves`); });
+// #1350: a timed NPC-ability condition also ends when the world clock passes its minute, with no turn change.
+Hooks.once("ready", () => registerNpcConditionClockHooks(Hooks, { sweep: sweepExpiredNpcAbilityConditions, combats: () => game.combats, isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM }));
 Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => loadWallTable()); // #1991: the AI Wall of Fire row
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
