@@ -396,6 +396,8 @@ export function describeOutcomeEffect(effect) {
     case "hostileActionBlock": return effect.scope === "all" ? "can't use hostile actions" : "can't use hostile actions against the source (1 hour)";
     // #1903: a Compendium effect applied as a spell degree's outcome (Calm's -1 attack penalty).
     case "linkedEffect": return "takes the linked spell effect";
+    // #3290: Dominate's Controlled (the module's controlled-creature record).
+    case "control": return effect.control?.resave ? "controlled by the caster, with a new Will save at the end of each of its turns" : "controlled by the caster (no automatic new save: only on an order against its nature)";
     case "untilVisionRestored": return "blinded until its vision is restored";
     default: return effect.kind;
   }

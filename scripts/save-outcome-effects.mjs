@@ -32,6 +32,7 @@ import { applyUnveilSecret } from "./unveil-secret.mjs";
 import { applyFlashWeb } from "./flash-web.mjs";
 import { applyStealBreath } from "./steal-breath.mjs";
 import { applySpellEffects } from "./npc-spell-outcome.mjs";
+import { applyControlOutcome } from "./controlled-creature.mjs"; // #3290: Dominate's control effect (a leaf)
 import { withEndsWithCombat, withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2878, #2905
 import { selectChoice } from "./feat-effect-choices.mjs"; // #1761: a granted effect's preset ChoiceSet
 
@@ -600,6 +601,17 @@ async function applyOne(ctx, effect) {
       });
       if (spell && created) ctx.effectCreated?.(created);
       return describeOutcomeEffect(effect);
+    }
+    case "control": {
+      // #3290: a spell degree's Controlled outcome (Dominate): the controlled-creature record (controlled-creature.mjs). The re-save is the
+      // ability's own DC; with no DC there is nothing to roll, so it fails closed ("apply by hand") instead of an unrecorded permanent control.
+      const c = effect.control ?? {};
+      const resave = c.resave ? { save: c.resave.save, dc: ctx.dc, traits: [...new Set([...(c.resave.traits ?? []), ...(ctx.item?.system?.traits?.value ?? [])])] } : null;
+      if (resave && !Number.isInteger(resave.dc)) throw new Error("no save DC for the new save: apply the control by hand");
+      const combat = ctx.combat ?? ctx.combatant?.parent ?? ctx.combatant?.combat ?? null;
+      const line = await applyControlOutcome(combat, ctx.combatant, ctx.target, ctx.item, { key: effect.spell?.spell, kind: c.kind, resave, orderPrompt: !c.resave && c.resaveOnCritFail === false });
+      if (!line) throw new Error("the control could not be recorded: apply it by hand");
+      return line;
     }
     case "untilVisionRestored":
       // Unlimited and not agent-tagged: the blindness outlives the fight

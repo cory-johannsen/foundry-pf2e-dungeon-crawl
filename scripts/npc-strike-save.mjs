@@ -23,7 +23,7 @@ const SLUG = /^[a-z-]+$/;
 /** #2758: how long a condition the user puts on ITSELF lasts (the acting creature's own next turn, from its own point of view). */
 const SELF_DURATIONS = Object.freeze(["actorNextTurnStart", "actorNextTurnEnd"]);
 /** #2965: how long a control outcome holds (controlled-creature.mjs KINDS; this file imports no module). */
-const CONTROL_KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited"]);
+const CONTROL_KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited", "firstActionNextTurn"]);
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -140,7 +140,8 @@ function entryProblems(e) {
     for (const d of DEGREES) if (e.degrees[d] === undefined) p.push(`degrees.${d} required`);
     for (const d of DEGREES) if (e.degrees[d] !== undefined) p.push(...degreeProblems(e.degrees[d], `degrees.${d}`));
   }
-  if (e.family !== "strike" && isObj(e.degrees) && DEGREES.some((d) => isObj(e.degrees[d]) && e.degrees[d].control !== undefined)) p.push("a control outcome is only for a strike entry");
+  // #3290: a trigger entry may also control (Censorious Lash is a passive on a binding chains Strike hit); its executor passes the outcome on.
+  if (isObj(e.degrees) && DEGREES.some((d) => isObj(e.degrees[d]) && e.degrees[d].control !== undefined) && !["strike", "trigger"].includes(e.family)) p.push("a control outcome is only for a strike or a trigger entry");
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -223,7 +224,7 @@ const label = (slug) => slug.charAt(0).toUpperCase() + slug.slice(1);
 const phrase = (c) => `${label(c.slug)}${c.value != null ? ` ${c.value}` : ""}`;
 
 /** #2965: a control outcome in words (the model reads it): who holds the creature, and for how long. */
-const controlLine = (d) => `controlled by it ${d.control.kind === "unlimited" ? `with a new ${label(d.control.resave?.save ?? "will")} save each turn` : "until the end of its next turn"}`;
+const controlLine = (d) => `controlled by it ${d.control.kind === "unlimited" ? `with a new ${label(d.control.resave?.save ?? "will")} save each turn` : d.control.kind === "firstActionNextTurn" ? "for the first action of its next turn" : "until the end of its next turn"}`;
 
 /** The one-line summary the reasoning model sees for an offered Strike-with-a-save ability. */
 export function describeStrikeSave(entry, targetName) {

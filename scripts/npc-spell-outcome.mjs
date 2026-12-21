@@ -20,7 +20,7 @@ import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
-export const SPELL_EQUIVALENT_EFFECT_KINDS = Object.freeze(["hostileActionBlock", "noteMarker", "linkedEffect"]);
+export const SPELL_EQUIVALENT_EFFECT_KINDS = Object.freeze(["hostileActionBlock", "noteMarker", "linkedEffect", "control"]); // #3290: "control" is Dominate's controlled-creature record
 /** #1903: the degree blocks an equivalent may carry (`failure` is required). */
 export const SPELL_EQUIVALENT_DEGREES = Object.freeze(["success", "failure", "criticalFailure"]);
 const LINKED_UUID_RE = /^Compendium\.pf2e\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
@@ -99,6 +99,18 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const isPosNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
 
+/** #3290: a `control` effect carries `control: { kind: "unlimited", resave?: { save: "will", traits? }, resaveOnCritFail: false }`. The re-save DC is the
+ * ability's own (read at apply time); a block without `resave` has no automatic re-save (Dominate's critical failure). */
+function controlEffectProblems(e, where, name) {
+  const c = e.control;
+  const at = `${where}: ${name}.effects control`;
+  if (!isObj(c) || c.kind !== "unlimited") return [`${at} needs control { kind: "unlimited" }`];
+  const problems = [];
+  if (c.resave !== undefined && !(isObj(c.resave) && c.resave.save === "will" && (c.resave.traits === undefined || (Array.isArray(c.resave.traits) && c.resave.traits.every((t) => CONDITION_SLUG_RE.test(String(t))))))) problems.push(`${at} resave must be { save: "will", traits? }`);
+  if (c.resaveOnCritFail !== false) problems.push(`${at} needs resaveOnCritFail: false`);
+  return problems;
+}
+
 /** Problems with one degree block of an equivalent (`failure` today; #1903 adds `success` and `criticalFailure`). */
 function validateDegreeBlock(f, where, name) {
   const problems = [];
@@ -111,6 +123,7 @@ function validateDegreeBlock(f, where, name) {
   } else {
     for (const e of f.effects) {
       if (e.kind === "linkedEffect" && !LINKED_UUID_RE.test(String(e.uuid))) problems.push(`${where}: ${name}.effects linkedEffect needs a Compendium uuid (Compendium.<pack>.Item.<id>)`);
+      if (e.kind === "control") problems.push(...controlEffectProblems(e, where, name));
     }
   }
   if (f.wakesOnDamage !== undefined && typeof f.wakesOnDamage !== "boolean") problems.push(`${where}: ${name}.wakesOnDamage must be boolean`);

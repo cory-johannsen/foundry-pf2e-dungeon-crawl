@@ -1073,6 +1073,12 @@ imports `dungeon-combat.mjs`, #2388; imported by `dungeon-combat.mjs`) feeds the
 grants the larger temporary HP (`core.tempHp`) and calls `core.control`; `dungeon-combat.mjs` hands those in through `strikeSaveCore` and the
 turn seams (`announceControlledTurn` before the auto-play exclusion, `controlledTurnMode` in the agent branch and `buildPendingAgentTurn`).
 
+#3290 adds the record kind `firstActionNextTurn` (Censorious Lash, Exscinder) and the `control` spell-equivalent effect (Dominate). `controlled-creature.mjs`
+stays a leaf: `onActionSpent` releases an armed `firstActionNextTurn` thrall after its first action, and `registerControlledHooks` also registers
+`updateCombat`, which reads the combat flag `agentTurnState` that `setAgentTurnState` (`combat-leaves-2.mjs`) rewrites after each applied candidate
+(`actedThrallOf`), so `dungeon-combat.mjs` is untouched. `npc-trigger-abilities.mjs` (the `strikeSaveRider` executor, which now reads a `control` degree) and
+`save-outcome-effects.mjs` (the `control` outcome effect, which `npc-spell-outcome.mjs`'s reviewed Dominate entry produces) import `applyControlOutcome`.
+
 #2380 adds the move-through-save abilities (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach,
 Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) in two files that never import `dungeon-combat.mjs` (#2388).
 `npc-move-save.mjs` (reviewed table `data/npc-move-save-abilities.json`, 18 entries pinned per item by `descriptionHash`; schema

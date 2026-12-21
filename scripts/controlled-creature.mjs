@@ -4,7 +4,8 @@
  * thrall (Specter, Poisoning Room Specter). A LEAF: it imports no combat module, so the side helpers (sameSideAs, combatantAllies,
  * combatantOpponents, areHostile) can import it without a cycle. The record lives on the thrall's COMBATANT:
  * `flags[MODULE_ID].controlled = { controllerId, key, label, kind, startRound, startTurn, resave, conditionAdded, armed }`.
- * `kind` is "untilEndOfNextTurn" or "unlimited"; `resave` is `{ save: "will", dc }` or null; `conditionAdded` says the module itself
+ * `kind` is "untilEndOfNextTurn", "unlimited" or "firstActionNextTurn" (#3290); `resave` is `{ save: "will", dc }` or null; `orderPrompt` (#3290,
+ * Dominate's critical failure: no automatic re-save) makes each of the thrall's turn cards remind the GM of the "order against its nature" re-save; `conditionAdded` says the module itself
  * added the native Controlled condition (only such a condition is ever removed); `armed` is set when the thrall's first turn after
  * the record began starts, so "the end of the thrall's next turn" is the first turn end that follows it. Every function that
  * writes never throws.
@@ -13,7 +14,9 @@ import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const CONTROLLED_FLAG = "controlled";
-export const KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited"]);
+/** `firstActionNextTurn` (#3290): controlled for the FIRST action of the thrall's next turn (Censorious Lash on a failure); it is armed at that turn's
+ * start and `onActionSpent` releases it after the first action. */
+export const KINDS = Object.freeze(["untilEndOfNextTurn", "unlimited", "firstActionNextTurn"]);
 const TAG = `${MODULE_ID} | #2965:`;
 const MAX_CHAIN = 3;
 
@@ -79,7 +82,7 @@ const hasCondition = (actor, slug) => !!(actor?.getCondition?.(slug) ?? actor?.h
  * upgrades an "untilEndOfNextTurn" record (never the reverse); a different controller replaces the record. True when the record
  * stands; false (and nothing half-written) on any failure.
  */
-export async function startControl(combat, thrall, controller, { key, kind, resave = null, label = null } = {}) {
+export async function startControl(combat, thrall, controller, { key, kind, resave = null, label = null, orderPrompt = false } = {}) {
   try {
     if (!thrall?.actor || !controller || !KINDS.includes(kind)) return false;
     const existing = controlledOf(thrall);
@@ -105,6 +108,7 @@ export async function startControl(combat, thrall, controller, { key, kind, resa
       resave: nextKind === "unlimited" ? resave ?? (same ? existing.resave ?? null : null) : null,
       conditionAdded,
       armed: same ? existing.armed === true : false,
+      orderPrompt: nextKind === "unlimited" && (orderPrompt === true || (same && existing.orderPrompt === true)),
     };
     try {
       await thrall.setFlag(MODULE_ID, CONTROLLED_FLAG, record);
@@ -194,7 +198,10 @@ export async function announceControlledTurn(combat, combatant, deps = {}) {
     const controller = controllerOf(combat, combatant);
     const who = `<strong>${escapeHtml(combatant.name)}</strong>`;
     const by = escapeHtml(controller?.name);
-    const text = mode === "gm" ? `${who} is controlled by ${by}: the GM plays this turn.` : `${who} is controlled by ${by} and acts for it this turn.`;
+    const base = mode === "gm" ? `${who} is controlled by ${by}: the GM plays this turn.` : `${who} is controlled by ${by} and acts for it this turn.`;
+    // #3290: Dominate's critical failure has no automatic re-save: "a new save only if you give it a new order that is against its nature".
+    const prompt = controlledOf(combatant)?.orderPrompt === true ? ` GM: ${who} re-saves only if ${by} gives it a new order that is against its nature, such as killing its allies.` : "";
+    const text = `${base}${prompt}`;
     try {
       await deps.post?.(`<p>${text}</p>`);
     } catch (err) {
@@ -284,12 +291,14 @@ const sluggify = (name) => String(name ?? "").toLowerCase().replace(/['’]/g, "
  * `controller` through `item` and returns the line for the result card, or null when the record could not be written.
  */
 export async function applyControlOutcome(combat, controller, target, item, spec) {
-  const ok = await startControl(combat, target, controller, { key: sluggify(item?.name), label: item?.name, kind: spec?.kind, resave: spec?.resave ?? null });
+  const ok = await startControl(combat, target, controller, { key: spec?.key ?? sluggify(item?.name), label: item?.name, kind: spec?.kind, resave: spec?.resave ?? null, orderPrompt: spec?.orderPrompt === true });
   if (!ok) return null;
   const by = controller.name ?? controller.id;
-  return spec.kind === "unlimited"
-    ? `controlled by ${by}${spec.resave ? `; a new ${spec.resave.save} DC ${spec.resave.dc} save at the end of each of its turns` : ""}`
-    : `controlled by ${by} until the end of its next turn`;
+  if (spec.kind === "unlimited") {
+    if (spec.resave) return `controlled by ${by}; a new ${spec.resave.save} DC ${spec.resave.dc} save at the end of each of its turns`;
+    return `controlled by ${by}${spec.orderPrompt === true ? "; a new save only if it is given an order against its nature (the GM rules it)" : ""}`;
+  }
+  return spec.kind === "firstActionNextTurn" ? `controlled by ${by} for the first action of its next turn` : `controlled by ${by} until the end of its next turn`;
 }
 
 // --- ending control ------------------------------------------------------------
@@ -309,6 +318,49 @@ export async function onTurnStart(combat, combatant) {
   } catch (err) {
     console.error(`${TAG} arming the control record failed:`, err?.message ?? err);
   }
+}
+
+/**
+ * #3290: `combatant` just spent an action (a candidate was applied on its turn). A "firstActionNextTurn" thrall whose record is armed
+ * (this is the turn that began after the record) is released after that first action, with Stupefied 2 for 1 hour like the other
+ * kinds. Every other record, an unarmed one, and a creature with no record: nothing. A second call finds no record. `deps`: applyStupefied,
+ * post. Never throws.
+ */
+export async function onActionSpent(combat, combatant, deps = {}) {
+  try {
+    const rec = controlledOf(combatant);
+    if (!rec || rec.kind !== "firstActionNextTurn" || rec.armed !== true) return;
+    const controller = controllerOf(combat, combatant);
+    const who = `<strong>${escapeHtml(combatant.name)}</strong>`;
+    const by = escapeHtml(controller?.name);
+    // a controller that fell frees the thrall with no Stupefied (as in onTurnEnd)
+    await endControl(combat, combatant, controller ? "first action" : "controller gone", { stupefied: !!controller }, deps);
+    try {
+      await deps.post?.(controller ? `<p>${who} is no longer controlled by ${by} and is Stupefied 2 for 1 hour.</p>` : `<p>${who} is no longer controlled: its controller is gone.</p>`);
+    } catch (err) {
+      console.warn(`${TAG} the control card failed:`, err?.message ?? err);
+    }
+  } catch (err) {
+    console.error(`${TAG} first-action control check failed:`, err?.message ?? err);
+  }
+}
+
+/** #3290: the armed "firstActionNextTurn" thrall whose action the module's turn state (`agentTurnState`, written by setAgentTurnState after
+ * each applied candidate) says was just spent: the stored state is this exact turn's, names a combatant with a record, and has a
+ * `lastAction`. Null otherwise (also for a ForcedDeletion operator object left by an unset flag). */
+export function actedThrallOf(combat) {
+  let state;
+  try {
+    state = combat?.getFlag?.(MODULE_ID, "agentTurnState");
+  } catch {
+    state = undefined;
+  }
+  state ??= combat?.flags?.[MODULE_ID]?.agentTurnState;
+  if (!isObj(state) || typeof state.combatantId !== "string" || state.lastAction == null) return null;
+  if (state.round !== combat.round || state.turn !== combat.turn) return null;
+  const thrall = combatantById(combat, state.combatantId);
+  const rec = controlledOf(thrall);
+  return rec?.kind === "firstActionNextTurn" && rec.armed === true ? thrall : null;
 }
 
 const SAVED = new Set(["success", "criticalSuccess"]);
@@ -391,7 +443,8 @@ export async function onCombatEnd(combat, deps = {}) {
 }
 
 /**
- * Registers the hooks: `pf2e.startTurn` (arms), `pf2e.endTurn` (the end / re-save), `updateCombatant` (a defeated controller or thrall),
+ * Registers the hooks: `pf2e.startTurn` (arms), `pf2e.endTurn` (the end / re-save), `updateCombat` (#3290: the first action of a
+ * "firstActionNextTurn" thrall), `updateCombatant` (a defeated controller or thrall),
  * `deleteCombatant` (a removed controller or thrall) and `deleteCombat`. `ctx`: `{ isGm(), deps() }`; every handler runs on the active
  * GM only and never throws.
  */
@@ -406,6 +459,13 @@ export function registerControlledHooks(Hooks, { isGm, deps }) {
   const combatOf = (c, enc) => enc ?? c?.parent ?? c?.combat ?? null;
   Hooks.on("pf2e.startTurn", run("startTurn", (c, enc) => onTurnStart(combatOf(c, enc), c)));
   Hooks.on("pf2e.endTurn", run("endTurn", (c, enc) => onTurnEnd(combatOf(c, enc), c, deps())));
+  // #3290: the action-spent seam is the combat flag `agentTurnState` that setAgentTurnState rewrites after each applied candidate
+  // (combat-leaves-2.mjs); watching its update keeps the frozen dungeon-combat.mjs untouched (#2388).
+  Hooks.on("updateCombat", run("updateCombat", async (combat, changes) => {
+    if (!isObj(changes?.flags?.[MODULE_ID]) || changes.flags[MODULE_ID].agentTurnState === undefined) return;
+    const thrall = actedThrallOf(combat);
+    if (thrall) await onActionSpent(combat, thrall, deps());
+  }));
   const gone = async (c, force) => {
     const combat = combatOf(c);
     await onControllerGone(combat, c.id, deps(), { force });

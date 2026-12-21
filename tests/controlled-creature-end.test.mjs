@@ -140,7 +140,7 @@ describe("registerControlledHooks", () => {
     const d = deps();
     let gm = true;
     registerControlledHooks(hooks, { isGm: () => gm, deps: () => d });
-    expect(hooks.names()).toEqual(["deleteCombat", "deleteCombatant", "pf2e.endTurn", "pf2e.startTurn", "updateCombatant"]);
+    expect(hooks.names()).toEqual(["deleteCombat", "deleteCombatant", "pf2e.endTurn", "pf2e.startTurn", "updateCombat", "updateCombatant"]); // #3290: updateCombat watches the first action
     await startControl(combat, T, S, failure);
     gm = false;
     await hooks.fire("pf2e.startTurn", T, combat);

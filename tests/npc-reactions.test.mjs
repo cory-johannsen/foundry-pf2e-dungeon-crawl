@@ -44,6 +44,7 @@ describe("REACTION_DEFS", () => {
         "never-fall", "lifedrinker", "thus-always-to-tyrants", "numbing-strike", "warded-casting", "pallid-curse", // #1699
         "diplomatic-solution", // #1903
         "frightful-strike", "exquisite-pain", // #2379
+        "censorious-lash", // #3290
         "icy-protection", // #2149
         "retract-body", "shell-block", "archons-protection", "archons-aegis", "glimpse-of-redemption-npc", // #1887
         "instant-backup", // #2290

@@ -26,15 +26,35 @@
       "type": "object",
       "required": ["kind"],
       "properties": {
-        "kind": { "enum": ["hostileActionBlock", "noteMarker", "linkedEffect"] },
+        "kind": { "enum": ["hostileActionBlock", "noteMarker", "linkedEffect", "control"] },
         "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "endsOn": { "enum": ["hostileActionBySource"] },
         "scope": { "enum": ["all"] },
         "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z0-9-]+\\.Item\\.[A-Za-z0-9]{16}$" },
-        "note": { "type": "string", "minLength": 1 }
+        "note": { "type": "string", "minLength": 1 },
+        "control": {
+          "type": "object",
+          "required": ["kind", "resaveOnCritFail"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "unlimited" },
+            "resave": {
+              "type": "object",
+              "required": ["save"],
+              "additionalProperties": false,
+              "properties": {
+                "save": { "const": "will" },
+                "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } }
+              }
+            },
+            "resaveOnCritFail": { "const": false }
+          }
+        }
       },
-      "if": { "properties": { "kind": { "const": "linkedEffect" } } },
-      "then": { "required": ["uuid"] }
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "linkedEffect" } } }, "then": { "required": ["uuid"] } },
+        { "if": { "properties": { "kind": { "const": "control" } } }, "then": { "required": ["control"] } }
+      ]
     },
     "block": {
       "type": "object",
