@@ -76,12 +76,12 @@ Fixtures give a live troop with its segment tokens, damage tracked through `fini
 - Consumes: `troopSegments` (`troop-segments.mjs`), `applyBasicSaveDamage`, #2530's per-segment geometry, the table loader.
 - Produces: `oncePerRound` validated as a boolean (default false: Mandible Frenzy unchanged); `usedThisRound(actor, round) -> boolean` and `stampRound(actor, round) -> Promise<void>` (flag `areaUsedRound`, never throws); `burstFeetFor(entry, segments) -> number` (the entry's burst, or `shrinkAtSegments.feet` when `segments <= atMost`); the two reviewed rows.
 
-- [x] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** With a zz Orc Skullcrushers troop (no Strike item) at the start of its turn report why no area action is offered (which gate rejects it: name the function) and its segment count from `system.attributes.hp.thresholds`. Record in the test header. Change only that gate.
-- [x] **Step 2: Write the failing tests:** the Crush Skulls row loads with no validation problems and matches the live-shaped item by name, hash and `heldBy`; its three cost rows give 1d12, 1d12+8 and 2d12+8 bludgeoning, Reflex DC 22, 5-foot emanation; after one use it is not offered again in the same round at any cost and is offered next round; Sacred Salvo applies 3d6 bludgeoning to all and 1d6 vitality only to undead; `burstFeetFor` gives 10 at 3 or more segments and 5 at 2 or fewer; a Skullcrusher troop with no Strike is offered both; Mandible Frenzy's behaviour is unchanged.
-- [x] **Step 3: Run** the three files. Expected: the new cases FAIL.
-- [x] **Step 4: Implement** the field, helpers, rows and the gate change.
-- [x] **Step 5: Run** the three files, the executor tests, every test that `readFileSync`s `dungeon-combat.mjs` if touched, the cycle and export-pin guards and the scan guards through the flock. Expected: PASS.
-- [x] **Step 6: Commit** `feat(#3270): Orc Skullcrushers' Crush Skulls and Sacred Salvo` (Refs #3270, stays open).
+- [ ] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** With a zz Orc Skullcrushers troop (no Strike item) at the start of its turn report why no area action is offered (which gate rejects it: name the function) and its segment count from `system.attributes.hp.thresholds`. Record in the test header. Change only that gate.
+- [ ] **Step 2: Write the failing tests:** the Crush Skulls row loads with no validation problems and matches the live-shaped item by name, hash and `heldBy`; its three cost rows give 1d12, 1d12+8 and 2d12+8 bludgeoning, Reflex DC 22, 5-foot emanation; after one use it is not offered again in the same round at any cost and is offered next round; Sacred Salvo applies 3d6 bludgeoning to all and 1d6 vitality only to undead; `burstFeetFor` gives 10 at 3 or more segments and 5 at 2 or fewer; a Skullcrusher troop with no Strike is offered both; Mandible Frenzy's behaviour is unchanged.
+- [ ] **Step 3: Run** the three files. Expected: the new cases FAIL.
+- [ ] **Step 4: Implement** the field, helpers, rows and the gate change.
+- [ ] **Step 5: Run** the three files, the executor tests, every test that `readFileSync`s `dungeon-combat.mjs` if touched, the cycle and export-pin guards and the scan guards through the flock. Expected: PASS.
+- [ ] **Step 6: Commit** `feat(#3270): Orc Skullcrushers' Crush Skulls and Sacred Salvo` (Refs #3270, stays open).
 
 ### Task 3 (#3271): Chant of Dominance rider — BLOCKED on #3445
 
