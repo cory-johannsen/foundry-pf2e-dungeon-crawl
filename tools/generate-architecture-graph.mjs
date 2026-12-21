@@ -504,6 +504,7 @@ const GROUPS = [
         "scripts/npc-reactions-other-death.mjs",
         "scripts/ostovite-chariot.mjs",
         "scripts/troop-segments.mjs",
+        "scripts/linked-effect-create.mjs", // #3272
         "scripts/troop-cover.mjs", // #2530
         "scripts/warshard-weapon.mjs",
         "scripts/vool-stake-pick.mjs",
