@@ -38,7 +38,7 @@ export function recallDcOf(target) {
 /**
  * Uses a recall entry on `target`: rolls the best listed skill as the system's Recall Knowledge, then applies the degree's
  * outcomes (conditions and effects through `host.applyDegree`, marks through `host.createMark`; a mark with `replaces`
- * removes the caster's earlier marks of the ability once the new one exists). `host`: `recallKnowledge(actor, target, { statistic })`
+ * removes the caster's earlier marks of the ability once the new one exists). `host`: `recallKnowledge(actor, target, { statistic, dc })`
  * -> `{ rolled, outcome }`, `applyDegree(combat, combatant, item, target, degree, opts)`, `createMark(combatant, item, recipient, target, opts)`.
  * `{ performed: false }` (nothing spent) when no skill is readable, the target has no DC now, or no check could be rolled.
  */
@@ -46,7 +46,7 @@ export async function applyNpcRecallCheck({ combat, combatant, item, entry, targ
   const actor = combatant.actor;
   const skill = bestRecallSkill(actor, entry.check.skills);
   if (!skill || !target || recallDcOf(target) === null) return { performed: false };
-  const { rolled, outcome } = await host.recallKnowledge(actor, target, { statistic: skill });
+  const { rolled, outcome } = await host.recallKnowledge(actor, target, { statistic: skill, dc: recallDcOf(target) });
   if (!rolled) return { performed: false };
   const name = target.name ?? target.actor?.name ?? target.id;
   if (!outcome) return { performed: true, text: `${item.name} (${skill}): rolled with no DC against ${name} -- read the total off the card and apply the effect by hand`, tone: "failure" };

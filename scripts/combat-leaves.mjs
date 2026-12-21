@@ -4244,9 +4244,11 @@ export function doubleSpellstrikePairNow(actor, a, b) {
  * resolves to an Array of the callback arguments `{ actor, message, outcome, roll }` (SingleCheckActionVariant.use, 114395-114412);
  * `outcome` is the degree, null/undefined when the check had no DC. The roll options ride on `options.rollOptions`, which is how the
  * Magus's Analysis item's own `maguss-analysis` FlatModifier applies its +1. Dialogs are suppressed (the AI cannot answer one) and
- * the wait is bounded like a maneuver check. Never throws; `{ rolled: false, outcome: null }` when no check could be rolled.
+ * the wait is bounded like a maneuver check. #3266: `dc` (a number) is passed as the hidden `difficultyClass` the variant honours when given (its
+ * `!e.difficultyClass` guard), for a caller whose rule fixes the DC whatever skill is rolled (Sage's Analysis: any of five skills against the standard DC; the
+ * system sets one only for a skill in the target's own `identificationDCs.skills`). Never throws; `{ rolled: false, outcome: null }` when no check could be rolled.
  */
-export async function runRecallKnowledge(actor, target, { statistic, rollOptions = [] } = {}) {
+export async function runRecallKnowledge(actor, target, { statistic, rollOptions = [], dc = null } = {}) {
   const none = { rolled: false, outcome: null };
   try {
     const action = globalThis.game?.pf2e?.actions?.get?.("recall-knowledge");
@@ -4257,7 +4259,7 @@ export async function runRecallKnowledge(actor, target, { statistic, rollOptions
     });
     try {
       const returned = await withDialogsSuppressed(() => Promise.race([
-        action.use({ actors: [actor], statistic, target: target.token?.object ?? target.actor, rollOptions: [...rollOptions], event: null }),
+        action.use({ actors: [actor], statistic, target: target.token?.object ?? target.actor, rollOptions: [...rollOptions], event: null, ...(Number.isFinite(dc) ? { difficultyClass: { value: dc, visible: false } } : {}) }),
         timeout,
       ]));
       if (!Array.isArray(returned) || returned.length === 0) return none;
