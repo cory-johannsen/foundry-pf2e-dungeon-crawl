@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #3445
+import { createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -3911,7 +3911,7 @@ export async function handlePersistentFireEnded(item) {
     if (item?.slug !== "persistent-damage" || item.system?.persistent?.damageType !== "fire") return;
     const actor = item.parent;
     const ids = (actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.volcanicPurge).map((e) => e.id);
-    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    if (ids.length) await deleteOnEachSegment({ actor, token: null }, ids); // #3479: the copies on a troop's other segments go with it
   } catch (err) {
     console.error(`${MODULE_ID} | #1700: removing the Volcanic Purge effect failed:`, err?.message ?? err);
   }

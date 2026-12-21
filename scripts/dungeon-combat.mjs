@@ -13609,8 +13609,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        await victim.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, victim)]);
-        return true;
+        return (await createCopiesOnEachSegment(victim, agentSelfEffectSource(combatant, item, effect, victim))).ok; // #3479: every troop segment, false when the own actor dropped it
       } catch (err) {
         console.error(`${MODULE_ID} | #2023: applying ${item.name}'s effect failed:`, err?.message);
         return false;

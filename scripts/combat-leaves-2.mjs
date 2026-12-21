@@ -3157,6 +3157,7 @@ export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcom
     const { persistentFormula, persistentType, effectUuid } = entry.purge;
     const effect = await fromUuid(effectUuid);
     const applied = [];
+    const unslowed = []; // #3479: took the fire, but its own actor dropped the Speed effect
     for (const o of outcomes ?? []) {
       if (o?.outcome !== "failure" && o?.outcome !== "criticalFailure") continue;
       const target = (targets ?? []).find((t) => t.id === o.targetId);
@@ -3170,7 +3171,7 @@ export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcom
         if (!has && typeof effect?.toObject === "function") {
           const source = agentSelfEffectSource(combatant, item, effect, target);
           source.flags[MODULE_ID].volcanicPurge = true;
-          await target.actor.createEmbeddedDocuments("Item", [source]);
+          if (!(await createCopiesOnEachSegment(target, source)).ok) unslowed.push(target.id); // #3479: every segment of a troop foe; an immune creature resolves [] and is not slowed
         }
         applied.push(target.id);
       } catch (err) {
@@ -3179,9 +3180,9 @@ export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcom
     }
     if (applied.length) {
       const names = applied.map((id) => (targets ?? []).find((t) => t.id === id)?.name ?? id).join(", ");
-      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`Volcanic Purge: ${names} burn${applied.length === 1 ? "s" : ""} with ${persistentFormula} persistent ${persistentType} damage and a -10 ft Speed penalty while it lasts.`) ?? names}</p>` });
+      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`Volcanic Purge: ${names} burn${applied.length === 1 ? "s" : ""} with ${persistentFormula} persistent ${persistentType} damage and a -10 ft Speed penalty while it lasts${unslowed.length ? ` (no Speed penalty on ${unslowed.map((id) => (targets ?? []).find((t) => t.id === id)?.name ?? id).join(", ")}: it dropped the effect)` : ""}.`) ?? names}</p>` });
     }
-    return { applied };
+    return { applied, unslowed };
   } catch (err) {
     console.error(`${MODULE_ID} | #1700: consuming Volcanic Purge failed:`, err?.message ?? err);
     return none;
