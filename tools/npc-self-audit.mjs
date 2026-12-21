@@ -269,11 +269,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Knowledge from the Stars": Object.freeze({ neverOffered: "requires that it is night and the sky is visible (scene state), and the rolled d20 replaces a later check or save (a stored roll)" }),
   "Feast on Fear": Object.freeze({ neverOffered: "requires an adjacent creature with a mushroom from Sprout Fear growing on it (a creature-borne effect the module does not track)" }),
   "Festive Rampage": Object.freeze({ neverOffered: "requires permission to enter a structure (narrative) and lasts until it leaves the structure or is offered food and drink" }),
-  "Obvious Flattery": Object.freeze({ neverOffered: "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)" }),
+  "Obvious Flattery": Object.freeze({ neverOffered: "requires an ally that succeeded at a Strike within the last round (another creature's event log, which no creature-events predicate reads), and its linked effect gives +1 to every saving throw with no remove-after-roll rule, over-granting versus 'the next saving throw' (#3234, the nearby-creature LEFT_OUT row)" }),
   "Steadfast Formation": Object.freeze({ neverOffered: "requires an adjacent Hellknight and ends when they are no longer adjacent (a paired adjacency effect)" }),
   "Repair Ley Pylon": Object.freeze({ neverOffered: "heals a ley pylon at 0 HP (an adventure object), once per pylon" }),
   "Impenetrable Scales": Object.freeze({ neverOffered: "requires that it took physical damage since the end of its last turn (the damage-taken record covers rage, not this window) and a once-per-minute frequency" }),
-  "Feed on Sickness": Object.freeze({ neverOffered: "requires a sickened enemy within 15 feet and deals damage to that enemy with a save before it heals (an area-damage heal)" }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser

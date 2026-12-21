@@ -23,10 +23,10 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 226,
+    "handledElsewhere": 227,
     "multiStep": 1,
     "notSelfBuff": 98,
-    "requirementPredicate": 49,
+    "requirementPredicate": 48,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 46,
@@ -1138,8 +1138,8 @@
       {
         "ability": "Feed on Sickness",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "neverOffered": "requires a sickened enemy within 15 feet and deals damage to that enemy with a save before it heals (an area-damage heal)"
       },
       {
@@ -1599,7 +1599,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "neverOffered": "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)"
+        "neverOffered": "requires an ally that succeeded at a Strike within the last round (another creature's event log, which no creature-events predicate reads), and its linked effect gives +1 to every saving throw with no remove-after-roll rule, over-granting versus 'the next saving throw' (#3234, the nearby-creature LEFT_OUT row)"
       },
       {
         "ability": "Oceanic Armor",
@@ -2543,7 +2543,7 @@
       "neverOffered": "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module"
     },
     "Obvious Flattery": {
-      "neverOffered": "requires an ally that succeeded at a Strike within the last round, and grants a bonus to the ally's next saving throw (a consumed one-shot bonus)"
+      "neverOffered": "requires an ally that succeeded at a Strike within the last round (another creature's event log, which no creature-events predicate reads), and its linked effect gives +1 to every saving throw with no remove-after-roll rule, over-granting versus 'the next saving throw' (#3234, the nearby-creature LEFT_OUT row)"
     },
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
@@ -8773,8 +8773,11 @@
       "ability": "Feed on Sickness",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Yig",

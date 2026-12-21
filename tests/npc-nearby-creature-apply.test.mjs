@@ -7,7 +7,7 @@ import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 const TABLE = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
 const entryOf = (name) => TABLE.find((e) => e.name === name && !/junth/i.test(e.key));
 
-function make({ saveOutcome = 'failure', healed = 7, effectOk = true } = {}) {
+function make({ saveOutcome = 'failure', healed = 7, effectOk = true, toggleEnded = true } = {}) {
   const calls = [];
   const deps = {
     heal: vi.fn(async (formula) => { calls.push(['heal', formula]); return { performed: true, healed }; }),
@@ -17,6 +17,7 @@ function make({ saveOutcome = 'failure', healed = 7, effectOk = true } = {}) {
     raiseCondition: vi.fn(async (_a, slug, value) => { calls.push(['cond', slug, value]); return { applied: true }; }),
     createEffect: vi.fn(async (uuid) => { calls.push(['effect', uuid]); return effectOk; }),
     grantTempHp: vi.fn(async (_a, n) => { calls.push(['temp', n]); }),
+    endToggle: vi.fn(async (name) => { calls.push(['endToggle', name]); return toggleEnded; }),
   };
   const combatant = { id: 'c1', name: 'npc', actor: { id: 'a1' } };
   const target = { id: 't1', name: 'foe', actor: { id: 'a2' } };
@@ -145,5 +146,51 @@ describe('Feed on Sorrow', () => {
     const m = make();
     m.deps.heal.mockResolvedValue({ performed: false });
     expect(await applyNearbyCreature({ ...m.ctx(sorrow), count: 3 }, m.deps)).toEqual({ performed: false });
+  });
+});
+
+// #3234: endToggle is an entry field beside rider (not a rider kind): after the heal and the damage it turns the
+// named prose toggle off through deps.endToggle, once, and a save that cannot be rolled spends nothing.
+describe('endToggle (#3234)', () => {
+  const withToggle = { ...entryOf('Feed on Despair'), endToggle: { ability: 'Go Dark' } };
+  it('saves first, then heals, then damages, then ends the toggle exactly once', async () => {
+    const m = make({ saveOutcome: 'failure' });
+    const r = await applyNearbyCreature(m.ctx(withToggle), m.deps);
+    expect(m.calls.map((c) => c[0])).toEqual(['save', 'heal', 'roll', 'basic', 'endToggle']);
+    expect(m.deps.endToggle).toHaveBeenCalledTimes(1);
+    expect(m.deps.endToggle).toHaveBeenCalledWith('Go Dark');
+    expect(r.performed).toBe(true);
+    expect(r.text).toMatch(/glow reactivates/);
+  });
+  it('a save that cannot be rolled spends nothing and never ends the toggle', async () => {
+    const m = make({ saveOutcome: null });
+    expect(await applyNearbyCreature(m.ctx(withToggle), m.deps)).toEqual({ performed: false });
+    expect(m.deps.endToggle).not.toHaveBeenCalled();
+  });
+  it('a heal that is refused spends nothing and never ends the toggle', async () => {
+    const m = make();
+    m.deps.heal.mockResolvedValue({ performed: false });
+    expect(await applyNearbyCreature(m.ctx(withToggle), m.deps)).toEqual({ performed: false });
+    expect(m.deps.endToggle).not.toHaveBeenCalled();
+  });
+  it('no "glow reactivates" note when the toggle was already off', async () => {
+    const m = make({ toggleEnded: false });
+    const r = await applyNearbyCreature(m.ctx(withToggle), m.deps);
+    expect(r.performed).toBe(true);
+    expect(r.text).not.toMatch(/glow/);
+    expect(r.gmNote ?? '').not.toMatch(/Go Dark/);
+  });
+  it('a throwing endToggle keeps the heal and the damage and adds a GM note naming the toggle', async () => {
+    const m = make();
+    m.deps.endToggle.mockRejectedValue(new Error('boom'));
+    const r = await applyNearbyCreature(m.ctx(withToggle), m.deps);
+    expect(r.performed).toBe(true);
+    expect(m.deps.applyBasicSave).toHaveBeenCalled();
+    expect(r.gmNote).toMatch(/Go Dark/);
+  });
+  it('an entry without endToggle never calls the dep', async () => {
+    const m = make();
+    await applyNearbyCreature(m.ctx(entryOf('Feed on Despair')), m.deps);
+    expect(m.deps.endToggle).not.toHaveBeenCalled();
   });
 });

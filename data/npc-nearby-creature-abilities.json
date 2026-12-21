@@ -182,6 +182,41 @@
         "cost": 1,
         "descriptionHash": "0dc7ea0fa9a639"
       }
+    },
+    {
+      "key": "nearby-creature|feed-on-sickness",
+      "name": "Feed on Sickness",
+      "descriptionHash": "08bee26a9d4c6d",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 15,
+          "relation": "enemy",
+          "filter": {
+            "states": [
+              "sickened"
+            ]
+          }
+        }
+      ],
+      "healFormula": "2d10",
+      "rider": {
+        "kind": "basicSaveDamage",
+        "formula": "4d10",
+        "damageType": "void",
+        "save": "fortitude",
+        "dc": 33
+      },
+      "endToggle": {
+        "ability": "Go Dark"
+      },
+      "reviewer": "#3234 worker, read against the real pf2e 8.7.2 pack item (~/pf2e-data vaultlines-bestiary/adventure-toolbox/sicklight-wisp, hash 08bee26a9d4c6d): 1 action, concentrate, frequency once per round (the item's own counter, max 1 per round); requirement an enemy within 15 feet of the wisp is sickened (creatureNear, enemy, states [sickened]); effect 4d10 void damage to that creature (basic Fortitude DC 33), the wisp regains 2d10 HP, and if it has Gone Dark its sicklight glow reactivates (endToggle turns the wisp's own Go Dark prose toggle off through the executor's toggleProseEntry, only when it is on). The pack's numbers equal the plan's.",
+      "fixture": {
+        "name": "Feed on Sickness",
+        "cost": 1,
+        "descriptionHash": "08bee26a9d4c6d"
+      }
     }
   ]
 }

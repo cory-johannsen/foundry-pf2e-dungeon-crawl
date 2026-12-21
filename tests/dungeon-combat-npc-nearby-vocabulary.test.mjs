@@ -238,3 +238,30 @@ describe('Siphon Blood, Turkek (#1687)', () => {
     expect(nearby(await offered(junth, { others: [bleeding(2)] }))).toEqual([]);
   });
 });
+
+// #3234: Feed on Sickness, a live-shaped wisp (itemTypes.condition on the foe, the wisp's own frequency counter).
+describe('Feed on Sickness (#3234)', () => {
+  const wisp = (o = {}) => npc({ items: [realItem('Feed on Sickness', 'Sicklight Wisp')], ...o });
+  const sick = (id = 'f1', square = 3, extra = {}) => ({ id, actor: creature({ conditions: [cond('sickened')] }), square, ...extra });
+  it('is offered for a sickened enemy at 15 ft, as nearbyCreature, targeting it, with a 1/round label', async () => {
+    const actor = wisp();
+    const out = await offered(actor, { others: [sick()] });
+    expect(out).toEqual([expect.objectContaining({ family: 'nearbyCreature', name: 'Feed on Sickness', cost: 1, targetId: 'f1', affectedIds: ['f1'], itemId: actor.itemTypes.action[0].id })]);
+    expect(out[0].frequencyLabel).toBe('1/round');
+  });
+  it('is offered at 10 ft, not at 20 ft, not with no sickened enemy, not for a sickened ally', async () => {
+    expect(nearby(await offered(wisp(), { others: [sick('f1', 2)] }))).toHaveLength(1);
+    expect(await offered(wisp(), { others: [sick('f1', 4)] })).toEqual([]);
+    expect(await offered(wisp(), { others: [{ id: 'f1', actor: creature({ conditions: [cond('frightened')] }), square: 2 }] })).toEqual([]);
+    expect(await offered(wisp(), { others: [sick('f1', 2, { enemy: false })] })).toEqual([]);
+  });
+  it('is not offered with its once-per-round frequency spent', async () => {
+    const spent = wisp();
+    spent.itemTypes.action[0].system.frequency = { max: 1, per: 'round', value: 0 };
+    expect(await offered(spent, { others: [sick()] })).toEqual([]);
+  });
+  it('Obvious Flattery (the stooge) is never offered, even with an ally who just hit', async () => {
+    const stooge = npc({ items: [realItem('Obvious Flattery', 'Spriggan Stooge')] });
+    expect(nearby(await offered(stooge, { others: [{ id: 'a1', actor: creature(), square: 1, enemy: false }] }))).toEqual([]);
+  });
+});

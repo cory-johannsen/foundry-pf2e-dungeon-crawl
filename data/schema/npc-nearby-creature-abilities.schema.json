@@ -101,6 +101,12 @@
         "tempHp": { "$ref": "#/definitions/posInt" },
         "tempHpFromEffect": { "type": "boolean" },
         "gmNote": { "type": "string", "minLength": 1 },
+        "endToggle": {
+          "type": "object",
+          "required": ["ability"],
+          "additionalProperties": false,
+          "properties": { "ability": { "type": "string", "minLength": 1 } }
+        },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
           "type": "object",

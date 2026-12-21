@@ -19,6 +19,7 @@ export const FEAR_EFFECT_STATE = "fear-effect";
 export const LEFT_OUT = Object.freeze([
   { name: "Consume Confusion", reason: "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own" },
   { name: "Feed on Magic", reason: "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module" },
+  { name: "Obvious Flattery", reason: "its requirement (an ally succeeded at a Strike against an opponent within the last round, a 6-second window) reads another creature's event log, which no predicate in creature-events.mjs does; and its linked effect gives +1 circumstance to every saving throw for its duration with no remove-after-roll rule, so it would over-grant versus 'the next saving throw'" },
   { name: "Siphon Blood (Junth Rundel)", reason: "it needs a blood siphon attached to a target, an item state the module lacks" },
 ]);
 
@@ -179,10 +180,19 @@ function riderProblems(r) {
   }
 }
 
+/** #3234: `endToggle` is `{ ability }`, the name of the actor's own item whose prose toggle (Go Dark) is turned off. */
+function endToggleProblems(t) {
+  const p = [];
+  if (!isObj(t)) return ["endToggle must be { ability }"];
+  noExtra(t, ["ability"], "endToggle", p);
+  if (!isStr(t.ability)) p.push("endToggle.ability must be the ability's name");
+  return p;
+}
+
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "turnStartOnly", "healFormula", "healPerMatch", "rider", "effectUuid", "tempHp", "tempHpFromEffect", "gmNote", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "turnStartOnly", "healFormula", "healPerMatch", "rider", "effectUuid", "tempHp", "tempHpFromEffect", "gmNote", "endToggle", "reviewer", "fixture"], "entry", p);
   if (!/^nearby-creature\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be nearby-creature|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -207,6 +217,7 @@ function entryProblems(e) {
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.tempHpFromEffect !== undefined && typeof e.tempHpFromEffect !== "boolean") p.push("tempHpFromEffect must be a boolean");
   if (e.gmNote !== undefined && !isStr(e.gmNote)) p.push("gmNote must be a non-empty string");
+  if (e.endToggle !== undefined) p.push(...endToggleProblems(e.endToggle));
   if (!isStr(e.reviewer)) p.push("reviewer required");
   if (e.healFormula === undefined && e.healPerMatch === undefined && e.rider === undefined && e.effectUuid === undefined && e.tempHp === undefined) p.push("entry must have a healFormula, healPerMatch, rider, effectUuid or tempHp");
   const f = e.fixture;
@@ -290,5 +301,6 @@ export function describeNearbyEntry(entry, name, hit, count = 0) {
       ? `${who} is consumed for its sap (no save)`
       : `${who} makes a DC ${r.dc} ${r.save} save or becomes ${r.condition} ${r.failureValue}`);
   }
+  if (entry.endToggle) parts.push(`${entry.endToggle.ability} ends if it is on`);
   return `${name}: ${parts.join("; ")}`;
 }
