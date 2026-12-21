@@ -122,6 +122,35 @@ export function segmentViews(combatant) {
   return tokens.map((t) => segmentView(combatant, t));
 }
 
+/**
+ * #3047: creates one effect on a combatant's own actor AND on the actor of every other segment of its troop. pf2e puts a troop
+ * on the grid as several unlinked tokens, each with its own synthetic actor and its own items (pf2e.mjs ~28960 TokenDocumentPF2e
+ * `_preCreate`; NPCPF2e `_onEmbeddedDocumentChange` only resets the other segments, it copies no item), and an attack on a segment
+ * reads THAT segment's AC, so an effect on the combatant's actor alone never reaches the segment a foe attacks. `makeSource(actor, token)`
+ * builds the creation data for one actor. A non-troop, a single-segment troop or a pseudo combatant gets exactly one create, on its own actor.
+ * Returns true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an effect the actor is immune to);
+ * another segment's failure is logged and never changes the result. Never throws for the other segments.
+ */
+export async function createOnEachSegment(combatant, makeSource) {
+  const own = combatant.actor;
+  const made = await own.createEmbeddedDocuments("Item", [makeSource(own, combatant.token ?? null)]);
+  const ok = !Array.isArray(made) || made.length > 0;
+  if (!ok) return false;
+  const seen = new Set([own.uuid ?? own]);
+  for (const token of troopTokens(combatant)) {
+    const actor = token?.actor;
+    const key = actor?.uuid ?? actor;
+    if (!actor || seen.has(key)) continue;
+    seen.add(key);
+    try {
+      await actor.createEmbeddedDocuments("Item", [makeSource(actor, token)]);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3047: giving a troop segment its effect failed:`, err?.message ?? err);
+    }
+  }
+  return true;
+}
+
 /** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */
 export function segmentLabel(view) {
   try {

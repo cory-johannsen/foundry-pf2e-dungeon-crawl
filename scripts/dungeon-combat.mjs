@@ -636,7 +636,7 @@ import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironComman
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
-import { dropTroopImmune, segmentLabel, damageActorOf } from "./troop-segments.mjs"; // #2231, #2530
+import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment } from "./troop-segments.mjs"; // #2231, #2530, #3047
 import {
   DETECTION,
   applySeekOutcome,
@@ -13278,8 +13278,7 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        await actor.createEmbeddedDocuments("Item", [withParryFlag(agentSelfEffectSource(combatant, item, effect), flags)]);
-        return true;
+        return await createOnEachSegment(combatant, (a, token) => withParryFlag(agentSelfEffectSource(combatant, item, effect, { actor: a, token }), flags)); // #3047
       } catch (err) {
         console.error(`${MODULE_ID} | #1686: applying ${item.name}'s effect failed:`, err?.message);
         return false;
