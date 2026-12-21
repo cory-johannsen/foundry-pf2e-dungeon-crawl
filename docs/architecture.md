@@ -1844,6 +1844,7 @@ graph LR
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
+    scripts_heal_args_mjs["heal-args.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
     scripts_hidden_choice_log_mjs["hidden-choice-log.mjs"]
@@ -2322,6 +2323,7 @@ graph LR
   scripts_battle_medicine_mjs --> scripts_force_hostility_mjs
   scripts_battle_medicine_mjs --> scripts_npc_own_state_apply_mjs
   scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
+  scripts_battle_medicine_mjs --> scripts_heal_args_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
@@ -2599,6 +2601,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_self_mjs
+  scripts_combat_leaves_4_mjs --> scripts_heal_args_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_fire_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_swallow_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_carry_mjs
@@ -2768,6 +2771,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_agent_action_display_mjs
   scripts_combat_leaves_mjs --> scripts_targeted_feat_actions_mjs
   scripts_combat_leaves_mjs --> scripts_sustaining_steel_mjs
+  scripts_combat_leaves_mjs --> scripts_heal_args_mjs
   scripts_combat_leaves_mjs --> scripts_spellstrike_mjs
   scripts_combat_leaves_mjs --> scripts_stat_block_firearm_mjs
   scripts_combat_leaves_mjs --> scripts_firearm_state_mjs
@@ -2797,6 +2801,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
+  scripts_combat_primitives_mjs --> scripts_heal_args_mjs
   scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
   scripts_combat_primitives_mjs --> scripts_controlled_creature_mjs
   scripts_combat_primitives_mjs --> scripts_dungeon_runner_mjs
@@ -3048,6 +3053,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_self_mjs
+  scripts_dungeon_combat_mjs --> scripts_heal_args_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fire_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
