@@ -10,6 +10,7 @@
 import { CHAOTIC_FROM } from "./spellshape-pending.mjs";
 import { rollForActor } from "./roll-for-actor.mjs"; // #2863: physical dice for a player-owned caster
 import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
+import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #3507
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const warn = (what, err) => console.warn(`${MODULE_ID} | #2163: ${what}:`, err?.message ?? err);
@@ -215,8 +216,12 @@ export async function rollChaoticD6(combatant, deps = {}) {
 export async function createChaoticSpeedEffect(combatant, target, plan) {
   const effect = await globalThis.fromUuid?.(plan?.effectUuid);
   if (typeof effect?.toObject !== "function" || !target?.actor) return false;
-  const source = effect.toObject();
   const initiative = Number.isFinite(combatant?.initiative) ? combatant.initiative : null;
+  // #3507: pf2e's EffectPF2e._preCreate overwrites `system.start` of an owned effect with the target's own initiative; only an effect that
+  // carries this module's flag is re-stamped from the creation data (effect-start-stamp.mjs, #1762), so the pack effect gets the flag
+  // (`chaoticSpell`, and `endsWithCombat` through the shared helper: 1 round, turn-end).
+  const data = effect.toObject();
+  const source = withModuleEndsWithCombat({ ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], chaoticSpell: true } } });
   source.system.start = { value: globalThis.game?.time?.worldTime ?? 0, initiative };
   return (await createCopiesOnEachSegment(target, source)).ok; // #3479: every troop segment, false when the own actor dropped it (immune)
 }

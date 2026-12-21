@@ -5,6 +5,7 @@
 // `DamageRoll#toJSON()` prints (an InstancePool of DamageInstance rolls; the type derived from `options.flavor`).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { shapeDamageRoll, applyChaoticEffect, retypeRoll, rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent } from "../scripts/chaotic-spell.mjs";
+import { stampEffectStart, isStampableEffect } from "../scripts/effect-start-stamp.mjs";
 import { FakeDamageRoll } from "./helpers/fake-damage-roll.mjs";
 import { CHAOTIC_SPELL_TABLE, CHAOTIC_FROM, applyModificationToCast, CHAOTIC_SPELL_MODIFICATION } from "../scripts/spellshape-state.mjs";
 
@@ -279,6 +280,32 @@ describe("the default core steps", () => {
     expect(kind).toBe("Item");
     expect(docs[0].system.start).toEqual({ value: 1234, initiative: 17 });
     expect(docs[0].system.duration).toEqual(source.system.duration);
+  });
+  // #3507: LIVE (ops-verifier, v0.134.467): the created Effect: Chaotic Spell carried the TARGET's initiative (goblin 15, caster 23) because pf2e's
+  // EffectPF2e._preCreate overwrote system.start and effect-start-stamp.mjs only re-stamps effects carrying this module's flag. The real
+  // pf2e pack effect has no module flag; the stamp must now accept the creation data and write the caster's initiative back.
+  it("the Speed effect's creation data is stampable and the real stamp restores the CASTER's initiative over the target's (#3507)", async () => {
+    const source = { name: "Effect: Chaotic Spell", type: "effect", system: { start: { value: 0, initiative: null }, duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false } } }; // the pack shape: no flags at all
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => JSON.parse(JSON.stringify(source)) }));
+    globalThis.game = { time: { worldTime: 1234 } };
+    const t = targetOf("goblin"); t.actor.createEmbeddedDocuments = vi.fn(async () => [{}]);
+    const wizard = { ...caster, initiative: 23 };
+    await createChaoticSpeedEffect(wizard, t, { kind: "speedPenalty", feet: 10, effectUuid: "x" });
+    const data = t.actor.createEmbeddedDocuments.mock.calls[0][1][0];
+    const doc = { type: "effect", name: data.name, isOwned: true, parent: { uuid: "Actor.goblin" }, _source: { system: { start: { value: 1234, initiative: 15 } } }, updateSource: vi.fn() }; // pf2e wrote the target's 15
+    expect(isStampableEffect(doc, data)).toBe(true);
+    stampEffectStart(doc, data);
+    expect(doc.updateSource).toHaveBeenCalledWith({ "system.start": { value: 1234, initiative: 23 } });
+  });
+  it("a caster with no initiative leaves the effect unstamped (fails open) and the flag keeps the combat-scoped sweep tag", async () => {
+    const source = { name: "Effect: Chaotic Spell", type: "effect", system: { start: { value: 0, initiative: null }, duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false } } };
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => JSON.parse(JSON.stringify(source)) }));
+    globalThis.game = { time: { worldTime: 5 } };
+    const t = targetOf("goblin"); t.actor.createEmbeddedDocuments = vi.fn(async () => [{}]);
+    await createChaoticSpeedEffect({ ...caster, initiative: null }, t, { kind: "speedPenalty", feet: 10, effectUuid: "x" });
+    const data = t.actor.createEmbeddedDocuments.mock.calls[0][1][0];
+    expect(isStampableEffect({ type: "effect", isOwned: true }, data)).toBe(false);
+    expect(data.flags["pf2e-dungeon-crawl"]).toMatchObject({ chaoticSpell: true, endsWithCombat: true });
   });
   // #3479: a troop target is several unlinked tokens with their own actors; LIVE: combatant.tokens holds ONE entry, the others only via actor.otherSegments
   const segmentOf = (id, { immune = false } = {}) => {
