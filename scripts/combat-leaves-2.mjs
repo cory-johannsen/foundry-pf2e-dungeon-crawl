@@ -64,6 +64,7 @@ import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { describeAgentAction } from "./agent-action-display.mjs";
 import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./self-effect-summary.mjs";
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
+import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
 import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
@@ -956,6 +957,8 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
   const legal = legalChoices(source, actor, localizeKey, config);
   if (legal === null) return [];
+  // #3146: Arcane Cascade offers each damage type of the spell cast this very round and turn (force always).
+  const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
     legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks)) : null;
@@ -971,7 +974,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
         ruleIndex: c.picks[0].ruleIndex,
       }))
     : legal.length
-      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1 }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
   if (!options.length) return [];
   const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
@@ -2904,7 +2907,8 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
-    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig);
+    const spellTypes = choiceConfig.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, combatant.combat ?? actor.combatant?.combat ?? game.combat) : undefined; // #3146
+    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes });
     if (!source) return { performed: false };
     if (choiceConfig.endsWithCombat) {
       source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };

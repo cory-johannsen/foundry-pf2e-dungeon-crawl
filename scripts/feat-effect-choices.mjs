@@ -74,13 +74,14 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "extra elemental damage to Strikes and damaging spells vs creatures weak to that element",
   }),
-  // #3134: Arcane Cascade (Magus stance, 1 action). Its effect's ChoiceSet is the stance's damage type; the AI takes the default,
-  // force ("deal 1 extra force damage"; changing it to a spell's type is an optional "you can" after a spell cast this turn).
+  // #3134: Arcane Cascade (Magus stance, 1 action). Its effect's ChoiceSet is the stance's damage type: force ("deal 1 extra force
+  // damage"), or after a spell cast this turn "any one damage type that spell could deal" (#3146). `choicesFrom: "lastSpellCast"`:
+  // force plus the types of the spell the caster stamped this very round and turn (`restrictChoices`' `ctx.spellTypes`).
   "arcane-cascade": Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
-    allowedChoices: Object.freeze(["force"]),
+    choicesFrom: "lastSpellCast",
     note: "melee Strikes gain the arcane trait and 1 extra force damage (more with Weapon Specialization), resistance to spell damage",
   }),
   // #3207, #3208, #3209: stances whose effect's ChoiceSet is filtered by legalChoices (roll-option predicates) and restrictChoices
@@ -227,8 +228,16 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
  * #3214: `allowedChoices` is an array (the one ChoiceSet of a single-set effect) or an object keyed by the rule's flag (per set;
  * a set it does not name stays fully legal). `ctx` is `{flag, setCount}` of the set being restricted; an array on an effect with
  * several sets cannot say which set it means, so nothing is offered. Without `ctx` an array applies as before.
+ * #3146: `choicesFrom: "lastSpellCast"` keeps force and each of `ctx.spellTypes` (the types of the spell the actor cast this turn) that is
+ * an option of the set; with several sets, or no types, only force.
  */
 export const restrictChoices = (options, config, ctx = null) => {
+  if (config?.choicesFrom === "lastSpellCast") {
+    if (ctx && ctx.setCount > 1) return [];
+    const types = Array.isArray(ctx?.spellTypes) ? ctx.spellTypes : [];
+    const kept = options.filter((o) => o.value === "force" || (o.value !== "weapon-damage" && types.includes(o.value))); // weapon damage is no damage type a spell deals
+    return [...kept.filter((o) => o.value === "force"), ...kept.filter((o) => o.value !== "force")];
+  }
   const allowed = config?.allowedChoices;
   if (Array.isArray(allowed)) return ctx && ctx.setCount > 1 ? [] : options.filter((o) => allowed.includes(o.value));
   if (allowed && typeof allowed === "object") {
@@ -481,18 +490,18 @@ export function selectChoice(effectSource, ruleIndex, value) {
  * the entry's per-flag `allowedChoices`). With no `choice`, returns the source unchanged only when the effect has no ChoiceSet that
  * would raise a dialog (`legalChoices` is `[]`); otherwise `null`.
  */
-export function applyChoice(effectSource, actor, choice, localize, config = null) {
+export function applyChoice(effectSource, actor, choice, localize, config = null, restrictCtx = {}) {
   const legal = legalChoices(effectSource, actor, localize, config);
   if (legal === null) return null;
   if (!choice) return legal.length === 0 ? effectSource : null;
-  if (Array.isArray(choice.picks)) return applyPicks(effectSource, actor, choice.picks, localize, config, legal);
+  if (Array.isArray(choice.picks)) return applyPicks(effectSource, actor, choice.picks, localize, config, legal, restrictCtx);
   if (legal.length !== 1) return null;
   const [set] = legal;
-  if (set.ruleIndex !== choice.ruleIndex || !restrictChoices(set.options, config, { flag: set.flag, setCount: 1 }).some((o) => o.value === choice.value)) return null;
+  if (set.ruleIndex !== choice.ruleIndex || !restrictChoices(set.options, config, { ...restrictCtx, flag: set.flag, setCount: 1 }).some((o) => o.value === choice.value)) return null;
   return selectChoice(effectSource, choice.ruleIndex, choice.value);
 }
 
-function applyPicks(effectSource, actor, picks, localize, config, legal) {
+function applyPicks(effectSource, actor, picks, localize, config, legal, restrictCtx = {}) {
   if (picks.length === 0 || picks.length !== legal.length) return null;
   let source = effectSource;
   const taken = [];
@@ -502,7 +511,7 @@ function applyPicks(effectSource, actor, picks, localize, config, legal) {
     if (view === null || view.length !== legal.length) return null;
     const set = view[i];
     if (!pick || typeof pick !== "object" || set.ruleIndex !== legal[i].ruleIndex || pick.ruleIndex !== set.ruleIndex) return null;
-    if (!restrictChoices(set.options, config, { flag: set.flag, setCount: legal.length }).some((o) => o.value === pick.value)) return null;
+    if (!restrictChoices(set.options, config, { ...restrictCtx, flag: set.flag, setCount: legal.length }).some((o) => o.value === pick.value)) return null;
     source = selectChoice(source, pick.ruleIndex, pick.value);
     if (!source) return null;
     taken.push({ ruleIndex: pick.ruleIndex, value: pick.value });
