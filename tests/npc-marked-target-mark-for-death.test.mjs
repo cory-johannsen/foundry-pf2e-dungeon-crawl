@@ -55,6 +55,8 @@ describe('Mark for Death entries (#3233)', () => {
     ]);
     expect(entryOf(gray).heldBy).toEqual(['Gray Gardener Assassin', 'Zintaya Calbieste']);
     expect(entryOf(paskis).reviewer).toMatch(/observe/);
+    expect(entryOf(paskis).reviewer).toMatch(/sight only/);
+    expect(entryOf(paskis).reviewer).not.toMatch(/OWNER REVIEW/i);
   });
   it("every benefit in each text is carried by the item's own rules, all predicated on the mark", () => {
     for (const f of [paskis, gray, siora]) {
