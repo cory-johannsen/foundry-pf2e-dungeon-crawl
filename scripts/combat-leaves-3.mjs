@@ -82,7 +82,7 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
-import { troopTokens, troopSegmentActors, createOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
+import { troopTokens, troopSegmentActors, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445, #3479
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
@@ -2691,7 +2691,7 @@ export async function applyNpcAllyHeal(combat, combatant, item, descriptor, cand
     effectFailed = true;
   } else {
     try {
-      await target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]);
+      if (!(await createCopiesOnEachSegment(target, agentSelfEffectSource(combatant, item, effect, target))).ok) throw new Error("the creature dropped the effect"); // #3479: every segment of a troop ally
     } catch (err) {
       effectFailed = true;
       console.error(`#1056: applying ${item.name}'s effect to ${targetName} failed:`, err.message);
@@ -2904,7 +2904,7 @@ export async function cleanupAgentSelfEffectsPass(combat) {
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {
-      await actor.deleteEmbeddedDocuments("Item", [...toRemove.map((e) => e.id), ...grantedByRecord]);
+      await deleteOnEachSegment(combatant, [...toRemove.map((e) => e.id), ...grantedByRecord]); // #3479: a record's granted pack effect has copies on the other troop segments too
     } catch (err) {
       console.error(`#914: failed to clean up agent self-effects on ${actor.name}:`, err.message);
       try {

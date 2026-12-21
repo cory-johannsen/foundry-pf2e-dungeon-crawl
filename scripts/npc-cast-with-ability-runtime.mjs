@@ -11,6 +11,7 @@ import {
 import { applyDonMask, applyBallad } from "./npc-cast-with-ability-apply.mjs";
 import { LOCKOUT_FLAG } from "./npc-timed-self-state.mjs";
 import { castInnateSpell, findSpellBySlugs } from "./npc-innate-cast.mjs";
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -175,7 +176,7 @@ async function applyNpcBallad(combat, combatant, item, { entry, option }, host) 
     resolveTargets: () => balladTargets(hostFull, item, entry, option, effect),
     effectName: effect.name ?? option.anthem,
     cast: async () => (await castInnateSpell({ combatant, spellSlug: spell.spell.slug, found: spell })).cast === true,
-    createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [balladEffectSource(host.effectSource(combatant, item, effect, target), option)]),
+    createEffect: async (target) => { if (!(await createCopiesOnEachSegment(target, balladEffectSource(host.effectSource(combatant, item, effect, target), option))).ok) throw new Error("the creature dropped the effect"); }, // #3479: every segment of a troop ally; an immune creature resolves []
   });
 }
 

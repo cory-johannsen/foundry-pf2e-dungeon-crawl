@@ -25,6 +25,7 @@
  */
 import { ongoingOf, saveDue, decayStep, loadOngoingTable, getOngoingTable } from "./npc-ongoing-effects.mjs";
 import { curseOf, removeCurse } from "./curse.mjs";
+import { deleteOnEachSegmentOf } from "./troop-segments.mjs"; // #3479
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : typeof v[Symbol.iterator] === "function" ? [...v] : []);
@@ -57,7 +58,7 @@ async function endOngoing(actor, effect, record, reason, deps) {
     await removeCurse(effect, { reason }, { announce: deps.post, whisper: deps.whisper });
   } else {
     const ids = granted.filter((id) => !actor.items?.get || actor.items.get(id));
-    await actor.deleteEmbeddedDocuments("Item", [effect.id, ...ids]);
+    await deleteOnEachSegmentOf(actor, [effect.id, ...ids]); // #3479: the copies on a troop's other segments go too
     await deps.post?.(`<p>${esc(record.sourceAbility)} on <strong>${esc(nameOf(actor))}</strong> ends (${esc(reason)}).</p>`);
   }
   for (const grant of record.grants ?? []) {

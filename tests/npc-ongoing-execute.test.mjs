@@ -14,7 +14,7 @@ const entryOf = (b) => TABLE.find((e) => e.name === b.item.name && e.save.dc ===
 const offer = (b, actions = 3) => ongoingEntries(b.combat, b.src, b.item, entryOf(b), actions, b.core);
 const run = (b, targetId = "t1") => executeOngoing(b.combat, b.src, b.item, { type: "npcSelf", family: ONGOING_FAMILY, itemId: b.item.id, targetId, cost: entryOf(b).cost }, b.core);
 const recordOf = (b, id = "t1") => ongoingOf(b.effectsOn(id)[0]);
-const curseOf = (b, id = "t1") => b.effectsOn(id)[0]?.flags?.[MODULE_ID]?.curse;
+const curseOf = (b, id = "t1") => b.effectsOn(id).find((e) => e.flags?.[MODULE_ID]?.curse)?.flags[MODULE_ID].curse; // #3479: the granted pack effect is on the actor too (live shape), so the record is not always first
 const degreeApplied = (b) => b.calls.applied.at(-1).degree;
 
 describe.each([[false], [true]])("the words (live shape %s)", () => {

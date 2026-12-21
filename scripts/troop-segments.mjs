@@ -266,6 +266,14 @@ export async function deleteOnEachSegment(combatant, ids, copies = null) {
   await deleteSegmentCopies(found);
 }
 
+/**
+ * #3479: `deleteOnEachSegment` for a caller that holds an actor, not a combatant (an item hook's `item.parent`, a curse's actor): the ids on
+ * `actor` and their copies on every other segment of its troop. A non-troop actor is a plain delete.
+ */
+export function deleteOnEachSegmentOf(actor, ids) {
+  return deleteOnEachSegment({ actor, token: null }, ids);
+}
+
 /** #3445: deletes a `snapshotSegmentCopies` result; a failure on one segment is logged, never fatal. */
 export async function deleteSegmentCopies(copies) {
   for (const { actor, ids: copyIds } of copies ?? []) {

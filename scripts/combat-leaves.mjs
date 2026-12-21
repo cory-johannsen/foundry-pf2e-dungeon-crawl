@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #3445
+import { createCopiesOnEachSegment, deleteOnEachSegmentOf, troopSegmentActors, actorIsDeafened } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -3911,7 +3911,7 @@ export async function handlePersistentFireEnded(item) {
     if (item?.slug !== "persistent-damage" || item.system?.persistent?.damageType !== "fire") return;
     const actor = item.parent;
     const ids = (actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.volcanicPurge).map((e) => e.id);
-    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    if (ids.length) await deleteOnEachSegmentOf(actor, ids); // #3479: the copies on a troop's other segments go with it
   } catch (err) {
     console.error(`${MODULE_ID} | #1700: removing the Volcanic Purge effect failed:`, err?.message ?? err);
   }
@@ -3954,7 +3954,7 @@ export async function createNpcMarkEffect(combatant, item, recipient, target, { 
         traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
       },
     });
-    const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    const [created] = (await createCopiesOnEachSegment(recipient, source)).created ?? []; // #3479: every segment of a troop recipient, [] when its own actor dropped it
     return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
   } catch (err) {
     console.error(`${MODULE_ID} | ${ticket}: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
@@ -4043,9 +4043,7 @@ export async function announceSummon(combat, html) {
  * failure never blocks another's. */
 export async function removeMarksTargeting(combat, tokenUuid) {
   if (!tokenUuid) return;
-  for (const combatant of combat?.combatants ?? []) {
-    const actor = combatant?.actor;
-    if (!actor) continue;
+  for (const { actor } of [...(combat?.combatants ?? [])].flatMap((combatant) => troopSegmentActors(combatant))) { // #3479: a troop's other segments carry copies of the mark
     const toRemove = (actor.itemTypes?.effect ?? []).filter(
       (e) => e.flags?.[MODULE_ID]?.agentSelfEffect === true && e.flags?.[MODULE_ID]?.markTargetTokenUuid === tokenUuid,
     );

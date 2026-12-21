@@ -280,6 +280,37 @@ describe("the default core steps", () => {
     expect(docs[0].system.start).toEqual({ value: 1234, initiative: 17 });
     expect(docs[0].system.duration).toEqual(source.system.duration);
   });
+  // #3479: a troop target is several unlinked tokens with their own actors; LIVE: combatant.tokens holds ONE entry, the others only via actor.otherSegments
+  const segmentOf = (id, { immune = false } = {}) => {
+    const seg = { id: `A-${id}`, uuid: `Actor.${id}`, type: "npc", name: id, system: { traits: { value: ["troop"] } }, itemTypes: { effect: [] }, otherSegments: [] };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, sources) => (immune ? [] : sources.map((src, i) => { const d = { ...structuredClone(src), id: `${id}-fx${i}`, parent: seg }; seg.itemTypes.effect.push(d); return d; })));
+    return seg;
+  };
+  const troopTarget = (n, { dropOwn = false } = {}) => {
+    const t = targetOf("troop");
+    const own = Object.assign(t.actor, { uuid: "Actor.troop", type: "npc", system: { ...t.actor.system, traits: { value: ["troop"] } }, itemTypes: { effect: [] } });
+    const others = Array.from({ length: n - 1 }, (_, i) => segmentOf(`s${i + 1}`));
+    own.otherSegments = others;
+    const effectsRef = own.itemTypes.effect;
+    own.createEmbeddedDocuments = vi.fn(async (_t, sources) => (dropOwn ? [] : sources.map((src, i) => { const d = { ...structuredClone(src), id: `own-fx${i}`, parent: own }; effectsRef.push(d); return d; })));
+    return { t, own, others };
+  };
+  const speedSource = { name: "Effect: Chaotic Spell", type: "effect", system: { start: { value: 0, initiative: null }, duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false } }, flags: {} };
+  it("createChaoticSpeedEffect on a troop target: every segment actor gets the Speed effect", async () => {
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => JSON.parse(JSON.stringify(speedSource)) }));
+    globalThis.game = { time: { worldTime: 1234 } };
+    const { t, own, others } = troopTarget(3);
+    expect(await createChaoticSpeedEffect(caster, t, { kind: "speedPenalty", feet: 10, effectUuid: "x" })).toBe(true);
+    expect(own.itemTypes.effect).toHaveLength(1);
+    for (const o of others) expect(o.itemTypes.effect.map((e) => e.name), o.id).toEqual(["Effect: Chaotic Spell"]);
+  });
+  it("createChaoticSpeedEffect: the own actor dropping it (resolves []) is false (not applied) and no other segment gets it", async () => {
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => JSON.parse(JSON.stringify(speedSource)) }));
+    globalThis.game = { time: { worldTime: 1234 } };
+    const { t, others } = troopTarget(3, { dropOwn: true });
+    expect(await createChaoticSpeedEffect(caster, t, { effectUuid: "x" })).toBe(false);
+    for (const o of others) expect(o.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
   it("createChaoticSpeedEffect returns false when the effect cannot be found or built", async () => {
     globalThis.fromUuid = vi.fn(async () => null);
     globalThis.game = { time: { worldTime: 1 } };

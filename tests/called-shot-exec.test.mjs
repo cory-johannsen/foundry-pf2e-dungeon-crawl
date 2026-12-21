@@ -8,6 +8,7 @@ import { calledShotEffectSources, lowerFlyingTarget } from "../scripts/called-sh
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { REAL, csSetup, liveWeapon, turnState } from "./helpers/called-shot-fixture.mjs";
+import { cleanupAgentSelfEffectsPass } from "../scripts/combat-leaves-3.mjs";
 
 beforeEach(() => {
   installGlobals();
@@ -231,3 +232,57 @@ describe("the Strike and the pick's re-check", () => {
   });
 });
 
+
+// #3479: a troop target is several unlinked tokens, each with its own synthetic actor and items. LIVE (ops-verifier, Oprak Firestorm
+// Battalion): `combatant.tokens` holds ONE entry; the other segments' actors are only reachable as the Array `actor.otherSegments`.
+describe("Called Shot on a troop target (#3479)", () => {
+  function segment(id, { immune = false } = {}) {
+    const seg = { id, uuid: `Actor.${id}`, type: "npc", name: id, flags: {}, system: { traits: { value: ["troop"] } }, itemTypes: { effect: [] }, otherSegments: [] };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, sources) => {
+      if (immune) return [];
+      return sources.map((src, i) => { const d = { ...structuredClone(src), id: `${id}-fx${seg.itemTypes.effect.length + i}`, parent: seg }; seg.itemTypes.effect.push(d); return d; });
+    });
+    seg.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { seg.itemTypes.effect = seg.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    return seg;
+  }
+  /** the foe at foes[0] becomes a troop of n segment actors (own = its actor), live shape: its combatant keeps one token. */
+  function troopFoe(s, n, { dropOwn = false } = {}) {
+    const own = s.foes[0].actor;
+    own.system.traits.value = [...own.system.traits.value, "troop"];
+    own.otherSegments = Array.from({ length: n - 1 }, (_, i) => segment(`seg${i + 1}`));
+    for (const o of own.otherSegments) o.otherSegments = [own, ...own.otherSegments.filter((x) => x !== o)];
+    own.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { own.itemTypes.effect = own.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    if (dropOwn) own.createEmbeddedDocuments = vi.fn(async () => []);
+    return [own, ...own.otherSegments];
+  }
+  it("a hit puts the effect on every segment actor; a critical puts both effects on each", async () => {
+    const s = csSetup({ outcomes: ["criticalSuccess"], foes: [{ id: "t", gx: 2, creature: "kobold-cavern-mage", live: true }] });
+    const segs = troopFoe(s, 4);
+    const result = await run(s);
+    expect(result.results[0].text).toMatch(/Stupefied 1 for 1 minute/);
+    for (const a of segs) expect(a.itemTypes.effect.map((e) => e.name), a.id).toEqual(["Effect: Called Shot (Head)", "Effect: Called Shot (Head, Critical)"]);
+  });
+  it("plain shape: a one-actor target gets one effect", async () => {
+    const s = csSetup({ foes: [{ id: "t", gx: 2, creature: "ogre-warrior", live: false }] });
+    await run(s);
+    expect(created(s)).toHaveLength(1);
+    expect(s.foes[0].actor.itemTypes.effect).toHaveLength(1);
+  });
+  it("the own segment dropping the effect (immune, resolves []) is not reported as applied: a GM note, no text claim, nothing on the other segments", async () => {
+    const s = csSetup({ foes: [{ id: "t", gx: 2, creature: "ogre-warrior", live: true }] });
+    const segs = troopFoe(s, 3, { dropOwn: true });
+    const result = await run(s);
+    expect(result).toMatchObject({ performed: true, attacks: 1 });
+    expect(result.gmNote).toMatch(/by hand/);
+    expect(result.results[0].text).not.toMatch(/Enfeebled/);
+    for (const o of segs.slice(1)) expect(o.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("combat end: the sweep takes the effect off every segment", async () => {
+    const s = csSetup({ foes: [{ id: "t", gx: 2, creature: "ogre-warrior", live: true }] });
+    const segs = troopFoe(s, 3);
+    await run(s);
+    for (const a of segs) expect(a.itemTypes.effect.length, a.id).toBe(1);
+    await cleanupAgentSelfEffectsPass({ combatants: [s.foes[0]] });
+    for (const a of segs) expect(a.itemTypes.effect, a.id).toEqual([]);
+  });
+});

@@ -25,6 +25,8 @@ beforeEach(() => {
   });
 });
 
+const liveCreated = (actor, src) => { const doc = { id: `new-${src.name}`, system: {} }; actor.itemTypes.effect.push(doc); return [doc]; };
+
 function setup({ feats = true, agentAllies = 2 } = {}) {
   const huntPrey = {
     id: "hp1", uuid: "Actor.atk.Item.hp1", slug: "hunt-prey", name: "Hunt Prey",
@@ -37,12 +39,12 @@ function setup({ feats = true, agentAllies = 2 } = {}) {
   attacker.actor.id = "atk";
   attacker.actor.skills = { nature: { mod: 7 }, arcana: { mod: 2 } };
   attacker.actor.setFlag = vi.fn(async () => {});
-  attacker.actor.createEmbeddedDocuments = vi.fn(async (_t, [src]) => [{ id: `new-${src.name}`, system: {} }]);
+  attacker.actor.createEmbeddedDocuments = vi.fn(async (_t, [src]) => liveCreated(attacker.actor, src)); // #3479: live shape: the created effect is on the actor afterwards (a create resolving [] means pf2e dropped it)
   const prey = makeCombatant({ id: "opp", gx: 3, gy: 0, disposition: 1 });
   prey.actor.id = "act-opp";
   const allies = Array.from({ length: agentAllies }, (_, i) => {
     const a = makeCombatant({ id: `al${i}`, gx: 0, gy: i + 1, disposition: -1, type: "character" });
-    a.actor.createEmbeddedDocuments = vi.fn(async (_t, [src]) => [{ id: `new-${src.name}`, system: {} }]);
+    a.actor.createEmbeddedDocuments = vi.fn(async (_t, [src]) => liveCreated(a.actor, src));
     return a;
   });
   const combat = makeCombat(attacker, [prey, ...allies], { picks: [{ type: "feat", slug: "hunt-prey", targetId: "opp", rationale: "r" }] });
