@@ -1949,6 +1949,7 @@ graph LR
     scripts_npc_cast_with_ability_mjs["npc-cast-with-ability.mjs"]
     scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
+    scripts_npc_check_marks_mjs["npc-check-marks.mjs"]
     scripts_npc_check_recall_mjs["npc-check-recall.mjs"]
     scripts_npc_check_self_mjs["npc-check-self.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
@@ -2447,6 +2448,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_npc_drain_apply_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_grab_save_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_marked_target_mjs
+  scripts_combat_leaves_2_mjs --> scripts_npc_check_marks_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_gated_self_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_combat_leaves_2_mjs --> scripts_npc_check_abilities_mjs
@@ -2656,6 +2658,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_flash_web_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ended_by_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_check_marks_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_outcome_effects_mjs
   scripts_combat_leaves_4_mjs --> scripts_sustained_effects_mjs
   scripts_combat_leaves_4_mjs --> scripts_ongoing_schedule_mjs
@@ -2806,6 +2809,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_combat_leaves_mjs --> scripts_agent_action_display_mjs
   scripts_combat_leaves_mjs --> scripts_targeted_feat_actions_mjs
+  scripts_combat_leaves_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_mjs --> scripts_sustaining_steel_mjs
   scripts_combat_leaves_mjs --> scripts_heal_args_mjs
   scripts_combat_leaves_mjs --> scripts_spellstrike_mjs
@@ -3087,6 +3091,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_recall_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_check_marks_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_step_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
@@ -3977,9 +3982,12 @@ graph LR
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_step_mjs
+  scripts_npc_check_marks_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_npc_check_marks_mjs --> scripts_npc_marked_target_mjs
+  scripts_npc_check_marks_mjs --> scripts_npc_check_abilities_mjs
   scripts_npc_check_recall_mjs --> scripts_npc_check_self_mjs
   scripts_npc_check_recall_mjs --> scripts_npc_check_abilities_mjs
-  scripts_npc_check_recall_mjs --> scripts_npc_marked_target_mjs
+  scripts_npc_check_recall_mjs --> scripts_npc_check_marks_mjs
   scripts_npc_check_self_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_npc_check_self_mjs --> scripts_npc_reactions_mjs
   scripts_npc_check_self_mjs --> scripts_npc_check_abilities_mjs
