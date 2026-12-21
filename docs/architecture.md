@@ -1784,6 +1784,7 @@ graph LR
     scripts_curse_hooks_mjs["curse-hooks.mjs"]
     scripts_curse_panel_mjs["curse-panel.mjs"]
     scripts_curse_passives_mjs["curse-passives.mjs"]
+    scripts_curse_rest_relay_mjs["curse-rest-relay.mjs"]
     scripts_curse_mjs["curse.mjs"]
     scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
@@ -2914,6 +2915,9 @@ graph LR
   scripts_curse_hooks_mjs --> scripts_wasting_curse_mjs
   scripts_curse_panel_mjs --> scripts_curse_mjs
   scripts_curse_passives_mjs --> scripts_npc_prose_table_mjs
+  scripts_curse_rest_relay_mjs --> scripts_curse_common_mjs
+  scripts_curse_rest_relay_mjs --> scripts_wasting_curse_mjs
+  scripts_curse_rest_relay_mjs --> scripts_curse_hooks_mjs
   scripts_curse_mjs --> scripts_counteract_mjs
   scripts_curse_mjs --> scripts_npc_reactions_mjs
   scripts_cursed_healing_mjs --> scripts_curse_common_mjs
@@ -3749,6 +3753,7 @@ graph LR
   scripts_module_mjs --> scripts_suspend_soul_mjs
   scripts_module_mjs --> scripts_brand_of_impenitent_mjs
   scripts_module_mjs --> scripts_curse_hooks_mjs
+  scripts_module_mjs --> scripts_curse_rest_relay_mjs
   scripts_module_mjs --> scripts_cursed_healing_mjs
   scripts_module_mjs --> scripts_opkherab_grab_mjs
   scripts_module_mjs --> scripts_curse_passives_mjs
