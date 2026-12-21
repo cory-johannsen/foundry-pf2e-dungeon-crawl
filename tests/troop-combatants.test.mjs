@@ -77,3 +77,11 @@ describe("combatantForToken", () => {
     expect(combatantForToken({ combatants: list }, null)).toBeNull();
   });
 });
+
+describe('combatantForToken with a token that has no id', () => {
+  it('matches no combatant, even one that has no tokenId either (the summon test mock shape)', () => {
+    const combat = { combatants: [{ id: 'c1' }, { id: 'c2', flags: {} }] };
+    expect(combatantForToken(combat, {})).toBeNull();
+    expect(combatantForToken(combat, { id: null })).toBeNull();
+  });
+});

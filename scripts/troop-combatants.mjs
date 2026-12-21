@@ -79,7 +79,7 @@ export function combatantForTokenId(combat, tokenId) {
 /** The combatant for a token: by `tokenId`, else (troop token) by the combatant's troop flag string and scene. */
 export function combatantForToken(combat, token) {
   try {
-    if (!token) return null;
+    if (!token || token.id == null) return null; // a token with no id matches nothing (undefined === undefined would match a combatant with no tokenId)
     const list = combat?.combatants;
     const own = findIn(list, (c) => c?.tokenId === token.id || c?.token?.id === token.id);
     if (own) return own;
