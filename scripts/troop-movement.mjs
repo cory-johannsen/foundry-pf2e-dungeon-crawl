@@ -325,9 +325,91 @@ export async function followTroop(tokenDoc, changes, options, deps = {}) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// The reshape toggle (GM only)
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+export const RESHAPE_ACTION = "pf2edc-troop-reshape-toggle";
+export const RESHAPE_SELECTOR = `button[data-action="${RESHAPE_ACTION}"]`;
+const gmNow = () => globalThis.game?.user?.isGM === true;
+
+/**
+ * GM only: switch `troopId`'s follow off (true) or on (false) for this combat. The module cannot tell a reshape from a move by the drag alone, so
+ * the GM says so; RAW lets the troop reshape instead of moving as long as one segment stays in place (the GM checks that). Returns true when written;
+ * false for a non-GM, a missing combat or a failed write (logged).
+ */
+export async function setReshaping(combat, troopId, value, { isGM = gmNow, log = console } = {}) {
+  try {
+    if (!isGM() || !combat || !troopId) return false;
+    const current = asArray(combat.getFlag?.(MODULE_ID, RESHAPE_FLAG));
+    const next = value === true ? [...new Set([...current, troopId])] : current.filter((id) => id !== troopId);
+    if (next.length) await combat.setFlag(MODULE_ID, RESHAPE_FLAG, next);
+    else await combat.unsetFlag(MODULE_ID, RESHAPE_FLAG);
+    return true;
+  } catch (err) {
+    log.error?.(`${MODULE_ID} | #3512: setting the troop reshape flag failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** `renderTokenHUD` handler: a GM-only "Reshape troop (no follow)" button on a troop segment's HUD while this module's combat runs. deps: as followTroop, plus `isGM`, `run(combat, troopId, value)` (test seam). */
+export function handleReshapeHud(app, element, deps = {}) {
+  try {
+    const root = typeof element?.querySelector === "function" ? element : element?.[0];
+    if (!root) return;
+    root.querySelector(RESHAPE_SELECTOR)?.remove();
+    if (!(deps.isGM ?? gmNow)()) return;
+    const doc = app?.object?.document ?? null;
+    const troopId = troopIdOf(doc);
+    if (!troopId) return;
+    const combat = (deps.getCombat ?? defaultCombat)(doc);
+    if (!combat || !deps.isModuleCombat?.(combat)) return;
+    const label = globalThis.game.i18n.localize("PF2EDC.TroopMovement.ReshapeButton");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "control-icon";
+    button.dataset.action = RESHAPE_ACTION;
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    const sync = () => {
+      const on = isReshaping(combat, troopId);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.classList?.toggle?.("active", on);
+    };
+    sync();
+    button.innerHTML = '<i class="fa-solid fa-up-down-left-right"></i>';
+    const run = deps.run ?? ((c, id, value) => setReshaping(c, id, value, { isGM: deps.isGM ?? gmNow, log: deps.log ?? console }));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      return Promise.resolve(run(combat, troopId, !isReshaping(combat, troopId))).then(sync);
+    });
+    (root.querySelector(".col.right") ?? root).append(button);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3512: the reshape HUD toggle failed:`, err?.message ?? err);
+  }
+}
+
+/** updateCombat: a turn or round change switches every troop's follow back on, so a reshape cannot stick. Active GM, module combats only; returns the number of troops cleared; never throws. */
+export async function clearReshapeAtTurnEnd(combat, changes, deps = {}) {
+  try {
+    if (!combat || !changes || !("turn" in changes || "round" in changes)) return 0;
+    if (!(deps.isActiveGm ?? isActiveGmClient)() || !deps.isModuleCombat?.(combat)) return 0;
+    const ids = asArray(combat.getFlag?.(MODULE_ID, RESHAPE_FLAG));
+    if (!ids.length) return 0;
+    await combat.unsetFlag(MODULE_ID, RESHAPE_FLAG);
+    return ids.length;
+  } catch (err) {
+    (deps.log ?? console).error?.(`${MODULE_ID} | #3512: clearing the troop reshape flag failed:`, err?.message ?? err);
+    return 0;
+  }
+}
+
 /**
  * Registers the hooks. `deps` as `followTroop`; `isModuleCombat` is injected because dungeon-combat.mjs (frozen, #2388) owns it.
+ * Also the reshape toggle: the HUD button and the turn-end clear.
  */
 export function registerTroopMovementHooks(Hooks, deps = {}) {
   Hooks.on("updateToken", (tokenDoc, changes, options) => followTroop(tokenDoc, changes, options, deps));
+  Hooks.on("renderTokenHUD", (app, element) => handleReshapeHud(app, element, deps));
+  Hooks.on("updateCombat", (combat, changes) => clearReshapeAtTurnEnd(combat, changes, deps));
 }

@@ -96,11 +96,11 @@ The new tests give segments the live token-document shape (object flag, pixel `x
 - Consumes: `followTroop` reads `isReshaping` (Task 2).
 
 - [x] **Step 1: Write the failing tests**: `setReshaping` as GM writes the flag and `isReshaping` reads true; non-GM returns false and writes nothing; `followTroop` with the flag on moves nobody; the HUD button appears only for a GM on a troop segment token, not on a non-troop token, and a click flips `aria-pressed`; a turn change clears the flag and the next move follows again.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement** the four functions and the lang key; `registerTroopMovementHooks` wires `renderTokenHUD` and `updateCombat` to them.
-- [ ] **Step 4: Run** the three new files, `tests/troop-*.test.mjs`, the lang-key guards, and the whole-`scripts/` scan guards. Expected: PASS.
-- [ ] **Step 5: Architecture docs.** Run the `update-architecture-docs` skill: add a `#3512` paragraph to `docs/architecture.md` (`troop-movement.mjs`, imported by `module.mjs`; it imports `troop-segments.mjs`, `troop-combatants.mjs`, `combat-primitives.mjs`, `token-destination.mjs`; the `GROUPS` entry). The Mermaid block and `docs/dungeon-combat-clusters.md` are generated: never edit them.
-- [ ] **Step 6: Commit** `feat(#3512): troop reshape toggle, architecture docs`.
+- [x] **Step 2: Run** the file. Expected: FAIL.
+- [x] **Step 3: Implement** the four functions and the lang key; `registerTroopMovementHooks` wires `renderTokenHUD` and `updateCombat` to them.
+- [x] **Step 4: Run** the three new files, `tests/troop-*.test.mjs`, the lang-key guards, and the whole-`scripts/` scan guards. Expected: PASS.
+- [x] **Step 5: Architecture docs.** Run the `update-architecture-docs` skill: add a `#3512` paragraph to `docs/architecture.md` (`troop-movement.mjs`, imported by `module.mjs`; it imports `troop-segments.mjs`, `troop-combatants.mjs`, `combat-primitives.mjs`, `token-destination.mjs`; the `GROUPS` entry). The Mermaid block and `docs/dungeon-combat-clusters.md` are generated: never edit them.
+- [x] **Step 6: Commit** `feat(#3512): troop reshape toggle, architecture docs`.
 
 ## Gate
 
