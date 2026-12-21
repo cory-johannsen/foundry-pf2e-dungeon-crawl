@@ -262,6 +262,107 @@
         "cost": 2,
         "descriptionHash": "12f7afd8f65a6c"
       }
+    },
+    {
+      "key": "check-vs-dc|devrins-cunning-stance",
+      "name": "Devrin's Cunning Stance",
+      "descriptionHash": "06495ed0d37da2",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skills": [
+          "deception"
+        ],
+        "dc": "levelStandard"
+      },
+      "targets": {
+        "mode": "self"
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.kyrvZfZfzKK1vx9b",
+            "name": "Stance: Devrin's Cunning Stance",
+            "preset": {
+              "flag": "auraRadius",
+              "value": 20
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.kyrvZfZfzKK1vx9b",
+            "name": "Stance: Devrin's Cunning Stance",
+            "preset": {
+              "flag": "auraRadius",
+              "value": 15
+            }
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "critFailure",
+        "seconds": 60
+      },
+      "reviewer": "#3215 worker, read against the real pf2e 8.7.2 text (marshal archetype): the check is rolled for the marshal itself against the standard-difficulty DC of its level (GM Core DC by level: 'usually a standard-difficulty DC of your level', not the pack's inline dc:@self.level, which is the bare level); critical success grants the stance effect with its aura at 20 feet, success the same effect at 15 feet (the effect's ChoiceSet flag auraRadius, values 20 and 15), failure nothing, critical failure nothing and the action cannot be taken again for 1 minute (the critFailure window on the marshal itself). Not modelled: the effect's rider, an enemy struck while off-guard cannot use reactions until the start of its next turn (the +1 status bonus to skill checks is the effect's own rule).",
+      "fixture": {
+        "name": "Devrin's Cunning Stance",
+        "cost": 1,
+        "descriptionHash": "06495ed0d37da2"
+      }
+    },
+    {
+      "key": "check-vs-dc|strategist-stance",
+      "name": "Strategist Stance",
+      "descriptionHash": "159b445a9dba13",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skills": [
+          "society",
+          "warfare-lore"
+        ],
+        "dc": "levelStandard"
+      },
+      "targets": {
+        "mode": "self"
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.z6oLNlBs724PCcR6",
+            "name": "Stance: Strategist Stance",
+            "preset": {
+              "flag": "auraRadius",
+              "value": 20
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.z6oLNlBs724PCcR6",
+            "name": "Stance: Strategist Stance",
+            "preset": {
+              "flag": "auraRadius",
+              "value": 15
+            }
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "critFailure",
+        "seconds": 60
+      },
+      "reviewer": "#3215 worker, read against the real pf2e 8.7.2 text (marshal archetype): Society or Warfare Lore is the player's choice, so the better modifier is exactly the rule; the check is rolled for the marshal itself against the standard-difficulty DC of its level (GM Core DC by level: 'usually a standard-difficulty DC of your level', not the pack's inline dc:@self.level, which is the bare level); critical success grants the stance effect with its aura at 20 feet, success the same effect at 15 feet (the effect's ChoiceSet flag auraRadius, values 20 and 15), failure nothing, critical failure nothing and the action cannot be taken again for 1 minute (the critFailure window on the marshal itself). Not modelled: the Recall Knowledge rider (a successful Recall Knowledge about an enemy makes it off-guard to the next attack by the marshal or an ally in the aura, once per turn).",
+      "fixture": {
+        "name": "Strategist Stance",
+        "cost": 1,
+        "descriptionHash": "159b445a9dba13"
+      }
     }
   ]
 }
