@@ -116,6 +116,74 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     allowedChoices: Object.freeze([1]),
     note: "constant Twin Parry: +1 circumstance AC while wielding two melee weapons (the +2 needs a parry weapon, never chosen)",
   }),
+  // #3210, #3211, #3212: reviewed action feats (docs/superpowers/specs/2026-12-20-action-feat-choice-allowlists-design.md; record in
+  // tests/fixtures/stance-choice-review.json). Keys are the feat/action ITEM slugs. Usage limits (frequency, once per rage) stay with the
+  // feat-action gating; an entry only admits the choice and `allowedChoices` removes a choice the module cannot verify.
+  "animalistic-brutality": Object.freeze({
+    allowDays: false,
+    requiresRaging: true,
+    endsWithCombat: true,
+    note: "your bestial-rage unarmed attack gains the chosen trait (backswing, forceful, parry, razing or sweep) until you stop raging",
+  }),
+  "crash-against-me": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "resistance equal to your level to the chosen physical damage type until your next turn; an attacker it deflects is off-guard with a -2 attack penalty",
+  }),
+  // Once per day (the feat-action gating); the pack's Dualborn predicate keeps only the heritage's element for a Dualborn actor.
+  "elemental-assault": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "once per day: your Strikes deal an extra 1d6 of the chosen element's damage (air electricity, earth bludgeoning, fire, water cold) until the end of your next turn",
+  }),
+  // The pack stores Extravagant Parry's choice as a NUMBER: 2 = Yes, 1 = No. +2 needs a free hand or a parry weapon, +1 is always correct.
+  "extravagant-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze([1]),
+    note: "+1 circumstance bonus to AC until your next turn (the +2 needs a free hand or a parry weapon, never chosen); a miss against you gives panache",
+  }),
+  "fulminating-shot": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose acid, cold, electricity or fire: your next firearm or crossbow hit this turn deals 1d6 extra damage of that type (more at 12th and 18th level)",
+  }),
+  // Dueling Parry and Twin Parry both link the SHARED equipment effect "Effect: Parry" (pf2e 8.7.2): ChoiceSet no/yes behind a
+  // `weapon-parry` predicate over a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry weapon. Note
+  // Dueling Parry's text is a flat +2, so the linked effect under-grants it by 1 (the unlinked effect-dueling-parry is not used).
+  "dueling-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze(["no"]),
+    note: "+1 circumstance bonus to AC until your next turn while you keep wielding a single one-handed weapon with nothing else in hand (the linked Parry effect gives +1; the +2 variant needs a parry weapon, never chosen)",
+  }),
+  "twin-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze(["no"]),
+    note: "+1 circumstance bonus to AC until your next turn while you wield two melee weapons (the +2 needs a parry-trait weapon, never chosen)",
+  }),
+  // The pack stores Renewed Vigor's choice as a NUMBER, the divisor of the temp HP: 1 = made an attack action this turn, 2 = not.
+  // 2 (half level plus Con) is always correct; the effect lasts until the rage ends.
+  "renewed-vigor": Object.freeze({
+    allowDays: false,
+    requiresRaging: true,
+    endsWithCombat: true,
+    allowedChoices: Object.freeze([2]),
+    note: "temporary HP equal to half your level plus Constitution modifier until your rage ends (the larger full-level amount needs an attack action this turn, never chosen)",
+  }),
+  "turn-aside-ambient-magic": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "choose acid, cold, electricity, fire or sonic: resistance equal to half your level to it until the start of your next turn",
+  }),
 });
 
 /** #3134: a reviewed entry's `allowedChoices` narrows its ChoiceSet options (the AI never picks the rest); none means all legal options. */

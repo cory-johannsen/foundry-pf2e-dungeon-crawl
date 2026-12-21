@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 10,
-   "candidate: list": 27,
+   "allowed": 18,
+   "candidate: list": 19,
    "candidate: query": 14,
    "out of scope": 594
   },
@@ -335,9 +335,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "5 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "animalistic-brutality is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Animate Net",
@@ -2263,9 +2263,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "3 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "crash-against-me is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Crash Against Me (Clang)",
@@ -3672,9 +3672,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "4 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "elemental-assault is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Elemental Bulwark",
@@ -4388,9 +4388,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "extravagant-parry is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Familiar of Balanced Luck",
@@ -4752,9 +4752,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "4 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "fulminating-shot is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Fuming Cloak",
@@ -7448,9 +7448,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "dueling-parry is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Peace in Dreams Tea",
@@ -8330,9 +8330,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "renewed-vigor is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Replenishment of War",
@@ -9987,9 +9987,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "5 options",
-   "allowlistOnly": true
+   "status": "allowed",
+   "reason": "turn-aside-ambient-magic is on the AI choice-effect allowlist",
+   "allowlistOnly": false
   },
   {
    "name": "Effect: Unbreaking Castle",

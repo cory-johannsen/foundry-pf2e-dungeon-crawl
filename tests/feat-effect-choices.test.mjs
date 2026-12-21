@@ -237,3 +237,91 @@ describe("Assume Earth's Mantle (#3205)", () => {
     expect(legalChoices(eff, actorStub())).toBeNull();
   });
 });
+
+// #3210, #3211, #3212: nine reviewed action feats (the tenth, Precious Ammunition, is below with self:level). Keys are the FEAT/action item
+// slugs as tests/fixtures/choice-effects-audit.json lists them. Parry resolution (pack 8.7.2, read-only): Dueling Parry AND Twin
+// Parry both link `system.selfEffect` to the shared `equipment-effects` "Effect: Parry" (ChoiceSet no/yes behind a `weapon-parry`
+// predicate, base FlatModifier +1). The feat-specific `effect-dueling-parry` exists but no feat links it, so Dueling Parry is not
+// already admitted: both feats get an entry (`allowedChoices: ["no"]`, the +1; the +2 needs a parry weapon, never chosen).
+// Live shape: getRollOptions() is an Array of strings; choice values are numbers for Extravagant Parry (2 yes / 1 no) and Renewed Vigor
+// (the divisor: 1 = made an attack action, 2 = not), strings elsewhere.
+const ACTION_FEATS = {
+  "animalistic-brutality": { pack: "feat-effects", effect: "effect-animalistic-brutality", values: ["backswing", "forceful", "parry", "razing", "sweep"], raging: true, combat: true },
+  "crash-against-me": { pack: "feat-effects", effect: "effect-crash-against-me", values: ["bludgeoning", "piercing", "slashing"], opts: ["skin-hard-as-horn:bludgeoning", "skin-hard-as-horn:piercing", "skin-hard-as-horn:slashing"] },
+  "elemental-assault": { pack: "feat-effects", effect: "effect-elemental-assault", values: ["electricity", "bludgeoning", "fire", "cold"] },
+  "extravagant-parry": { pack: "feat-effects", effect: "effect-extravagant-parry", values: [2, 1], allowed: [1] },
+  "fulminating-shot": { pack: "feat-effects", effect: "effect-fulminating-shot", values: ["acid", "cold", "electricity", "fire"] },
+  "dueling-parry": { pack: "equipment-effects", effect: "effect-parry", values: ["no", "yes"], allowed: ["no"], opts: ["weapon-parry"] },
+  "twin-parry": { pack: "equipment-effects", effect: "effect-parry", values: ["no", "yes"], allowed: ["no"], opts: ["weapon-parry"] },
+  "renewed-vigor": { pack: "feat-effects", effect: "effect-renewed-vigor", values: [1, 2], allowed: [2], raging: true, combat: true },
+  "turn-aside-ambient-magic": { pack: "feat-effects", effect: "effect-turn-aside-ambient-magic", values: ["acid", "cold", "electricity", "fire", "sonic"] },
+};
+describe("reviewed action-feat allow-list entries (#3210, #3211, #3212)", () => {
+  it("every reviewed action feat is allow-listed with the right gating flags and a note", () => {
+    for (const [slug, f] of Object.entries(ACTION_FEATS)) {
+      const e = CHOICE_EFFECT_ALLOWLIST[slug];
+      expect(e, slug).toBeTruthy();
+      expect(e.allowDays, slug).toBe(false);
+      expect(e.requiresRaging, slug).toBe(Boolean(f.raging));
+      expect(e.endsWithCombat, slug).toBe(Boolean(f.combat));
+      expect(typeof e.note, slug).toBe("string");
+      expect(e.note.length, slug).toBeGreaterThan(20);
+      expect(e.allowedChoices, slug).toEqual(f.allowed);
+    }
+  });
+  it("Extravagant Parry offers only the NUMBER 1 (the +2 needs a free hand or parry weapon); Renewed Vigor only the number 2", () => {
+    expect(restrictChoices([{ value: 2 }, { value: 1 }], CHOICE_EFFECT_ALLOWLIST["extravagant-parry"])).toEqual([{ value: 1 }]);
+    expect(restrictChoices([{ value: 1 }, { value: 2 }], CHOICE_EFFECT_ALLOWLIST["renewed-vigor"])).toEqual([{ value: 2 }]);
+  });
+  it("a string allowedChoices never matches a numeric option value (number-versus-string)", () => {
+    expect(restrictChoices([{ value: 1 }, { value: 2 }], { allowedChoices: ["1"] })).toEqual([]);
+    expect(restrictChoices([{ value: "no" }, { value: "yes" }], CHOICE_EFFECT_ALLOWLIST["twin-parry"])).toEqual([{ value: "no" }]);
+    expect(restrictChoices([{ value: "no" }, { value: "yes" }], CHOICE_EFFECT_ALLOWLIST["dueling-parry"])).toEqual([{ value: "no" }]);
+  });
+  it("the unrestricted feats keep every option", () => {
+    for (const slug of ["animalistic-brutality", "crash-against-me", "elemental-assault", "fulminating-shot", "turn-aside-ambient-magic"]) {
+      expect(CHOICE_EFFECT_ALLOWLIST[slug].allowedChoices, slug).toBeUndefined();
+    }
+    const five = ["backswing", "forceful", "parry", "razing", "sweep"].map((value) => ({ value }));
+    expect(restrictChoices(five, CHOICE_EFFECT_ALLOWLIST["animalistic-brutality"])).toEqual(five);
+  });
+  it("on a live-shaped effect item and Array roll options, the offered choice is the reviewed one (applyChoice accepts it, rejects the other)", () => {
+    const live = actorStub({ rollOptions: ["weapon-parry", "self:level:8"] }); // an Array, as getRollOptions() returns
+    const extravagant = { name: "Effect: Extravagant Parry", flags: { pf2e: { rulesSelections: {} } }, system: { rules: [{ key: "ChoiceSet", flag: "bonus", choices: [{ label: "Yes", value: 2 }, { label: "No", value: 1 }] }] } };
+    const cfg = CHOICE_EFFECT_ALLOWLIST["extravagant-parry"];
+    expect(applyChoice(extravagant, live, { ruleIndex: 0, value: 1 }, undefined, cfg).flags.pf2e.rulesSelections.bonus).toBe(1);
+    expect(applyChoice(extravagant, live, { ruleIndex: 0, value: 2 }, undefined, cfg)).toBeNull();
+    const vigor = { name: "Effect: Renewed Vigor", flags: { pf2e: { rulesSelections: {} } }, system: { rules: [{ key: "ChoiceSet", flag: "outcome", choices: [{ label: "Yes", value: 1 }, { label: "No", value: 2 }] }] } };
+    const vcfg = CHOICE_EFFECT_ALLOWLIST["renewed-vigor"];
+    expect(applyChoice(vigor, live, { ruleIndex: 0, value: 2 }, undefined, vcfg).flags.pf2e.rulesSelections.outcome).toBe(2);
+    expect(applyChoice(vigor, live, { ruleIndex: 0, value: 1 }, undefined, vcfg)).toBeNull();
+    const parry = { name: "Effect: Parry", flags: { pf2e: { rulesSelections: {} } }, system: { rules: [{ key: "ChoiceSet", predicate: ["weapon-parry"], rollOption: "parry-bonus-upgrade", choices: [{ label: "No", value: "no" }, { label: "Yes", value: "yes" }] }] } };
+    const pcfg = CHOICE_EFFECT_ALLOWLIST["twin-parry"];
+    expect(applyChoice(parry, live, { ruleIndex: 0, value: "no" }, undefined, pcfg).system.rules[0].selection).toBe("no");
+    expect(applyChoice(parry, live, { ruleIndex: 0, value: "yes" }, undefined, pcfg)).toBeNull();
+  });
+  it.skipIf(pf2e.missing)("against the real pack effects: each ChoiceSet is interpretable and offers the reviewed values", () => {
+    for (const [slug, f] of Object.entries(ACTION_FEATS)) {
+      const eff = JSON.parse(readFileSync(join(pf2e.packsDir, f.pack, `${f.effect}.json`), "utf8"));
+      const sets = legalChoices(eff, actorStub({ rollOptions: f.opts ?? [] }));
+      expect(sets, slug).not.toBeNull();
+      expect(sets, slug).toHaveLength(1);
+      expect(sets[0].options.map((o) => o.value), slug).toEqual(f.values);
+      const offered = restrictChoices(sets[0].options, CHOICE_EFFECT_ALLOWLIST[slug]).map((o) => o.value);
+      expect(offered, slug).toEqual(f.allowed ?? f.values);
+    }
+  });
+  it.skipIf(pf2e.missing)("the real pack feat/action items link the effects the entries assume (Dueling and Twin Parry share Effect: Parry)", () => {
+    const link = (rel) => JSON.parse(readFileSync(join(pf2e.packsDir, rel), "utf8")).system.selfEffect.uuid;
+    expect(link("feats/class/fighter/level-2/dueling-parry.json")).toBe("Compendium.pf2e.equipment-effects.Item.Effect: Parry");
+    expect(link("feats/class/shared-class-feats/level-4/twin-parry.json")).toBe("Compendium.pf2e.equipment-effects.Item.Effect: Parry");
+    expect(link("actions/class/exemplar/crash-against-me.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Crash Against Me");
+    expect(link("actions/archetype/ostilli-host/turn-aside-ambient-magic.json")).toBe("Compendium.pf2e.feat-effects.Item.Effect: Turn Aside Ambient Magic");
+  });
+  it.skipIf(pf2e.missing)("Crash Against Me is filtered by the actor's skin-hard-as-horn roll options; Elemental Assault by Dualborn", () => {
+    const crash = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "effect-crash-against-me.json"), "utf8"));
+    expect(legalChoices(crash, actorStub({ rollOptions: ["skin-hard-as-horn:piercing"] }))[0].options.map((o) => o.value)).toEqual(["piercing"]);
+    const ea = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects", "effect-elemental-assault.json"), "utf8"));
+    expect(legalChoices(ea, actorStub({ rollOptions: ["feat:dualborn", "dualborn:earth"] }))[0].options.map((o) => o.value)).toEqual(["bludgeoning"]);
+  });
+});
