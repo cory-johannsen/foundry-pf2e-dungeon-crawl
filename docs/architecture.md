@@ -4315,6 +4315,7 @@ graph LR
   scripts_npc_trigger_abilities_mjs --> scripts_unleash_psyche_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
+  scripts_npc_trigger_abilities_mjs --> scripts_controlled_creature_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_two_strike_mjs --> scripts_linked_effect_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_two_strike_save_mjs
@@ -4408,6 +4409,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_flash_web_mjs
   scripts_save_outcome_effects_mjs --> scripts_steal_breath_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_spell_outcome_mjs
+  scripts_save_outcome_effects_mjs --> scripts_controlled_creature_mjs
   scripts_save_outcome_effects_mjs --> scripts_combat_scoped_effect_mjs
   scripts_save_outcome_effects_mjs --> scripts_feat_effect_choices_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
