@@ -2592,6 +2592,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_defence_mjs
+  scripts_combat_leaves_4_mjs --> scripts_troop_defence_hooks_mjs
   scripts_combat_leaves_4_mjs --> scripts_forced_strike_mjs
   scripts_combat_leaves_4_mjs --> scripts_spotlight_designation_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
@@ -4359,6 +4360,7 @@ graph LR
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_npc_timed_self_state_mjs
   scripts_troop_defence_hooks_mjs --> scripts_token_destination_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
