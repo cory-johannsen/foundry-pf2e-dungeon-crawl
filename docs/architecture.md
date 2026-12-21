@@ -3537,6 +3537,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_save_speaker_combatant_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
