@@ -65,7 +65,7 @@ function actorOf(id, { hp = 20, max = 20, temp = 0, conds = {}, type = 'npc', tr
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
     setFlag: vi.fn(async (m, k, v) => { actor.flags[m] = { ...(actor.flags[m] ?? {}), [k]: v }; }),
-    createEmbeddedDocuments: vi.fn(async () => []),
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { will: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };
@@ -124,6 +124,7 @@ async function run(w, item) {
   return { candidate, result: await executeNpcSelfCandidate(w.combat, w.npc, candidate) };
 }
 
+const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async function (_t, src) { const docs = (src ?? []).map((x, i) => ({ ...x, id: `${id}-fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }) });
 const arcane = ev({ kind: 'ability', name: 'Arcane Strike', targetIds: [], damagedIds: [] });
 const fly = (feet = 40) => ev({ kind: 'move', name: 'stride', targetIds: [], damagedIds: [], move: { mode: 'fly', feet } });
 
@@ -139,6 +140,18 @@ describe("effect-only entries (#1688)", () => {
     expect(source.system.context.origin.actor).toBe('Actor.c1');
     expect(globalThis.fromUuid).toHaveBeenCalledWith('Compendium.pf2e.bestiary-effects.Item.Ahn0Nqsus9vyPiN9');
     expect(item.toMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("#3445: a troop's Paracountess's Parry lands on every segment actor (live shape: otherSegments)", async () => {
+    const item = realItem("Paracountess's Parry");
+    const w = world(item, { log: logOf(arcane) });
+    const segs = [troopSeg('s2'), troopSeg('s3')];
+    w.actor.system.traits.value = [...(w.actor.system.traits.value ?? []), 'troop'];
+    w.actor.otherSegments = segs;
+    w.npc.tokens = [w.npc.token];
+    expect((await run(w, item)).result).toMatchObject({ performed: true });
+    expect(w.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    for (const sg of segs) expect(sg.createEmbeddedDocuments, sg.id).toHaveBeenCalledTimes(1);
   });
 
   it('Rime Shield gives its own temp HP (5/10/15/20 across its four texts) and the effect', async () => {

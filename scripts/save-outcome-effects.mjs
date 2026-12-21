@@ -20,6 +20,7 @@
  * memory-loss marker, which outlives the fight on purpose.
  */
 
+import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3445
 import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
 import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-math.mjs";
 
@@ -103,7 +104,7 @@ export async function createTimedEffectFromRules(
   // #1077: the created effect is returned so a caller can record its uuid.
   // #2878: an agent-tagged effect; #2905: an NPC ability penalty on a target (`npcAbilityPenalty`, no agent tag) ends with the combat too
   const flagged = source.flags?.[MODULE_ID]?.npcAbilityPenalty === true ? withModuleEndsWithCombat(source) : withEndsWithCombat(source);
-  const [created] = (await target.actor.createEmbeddedDocuments("Item", [flagged])) ?? [];
+  const [created] = (await createCopiesOnEachSegment(target, flagged)).created ?? []; // #3445: every segment of a troop target
   return created ?? null;
 }
 

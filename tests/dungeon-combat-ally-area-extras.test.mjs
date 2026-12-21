@@ -120,6 +120,7 @@ describe("Inspired Recitation: the 10-minute window (#1758)", () => {
     await run(combat, npc, item);
     // the effects did not really land on the fakes (createEmbeddedDocuments is a mock), so only the window gates
     a.actor.createEmbeddedDocuments.mockClear();
+    a.actor.itemTypes.effect.length = 0; // the fixture's create now lands the effect (live shape); this test gates on the window only
     b.actor.createEmbeddedDocuments.mockClear();
     const again = await run(combat, npc, item);
     expect(again.performed).toBe(false);

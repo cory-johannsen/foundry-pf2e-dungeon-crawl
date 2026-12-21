@@ -130,6 +130,45 @@ describe('Swig: execution (#1744)', () => {
     expect(source.system.context.origin).toMatchObject({ actor: 'Actor.c1', item: item.uuid });
     expect(item.toMessage).toHaveBeenCalledTimes(1);
   });
+  it('#3445: a troop gets the Swig effect on every segment actor (live shape: otherSegments), a drop on the own actor is reported, not claimed', async () => {
+    const mkSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, created: [], createEmbeddedDocuments: vi.fn(async (_t, src) => { const m = src.map((x, i) => ({ ...x, id: `${id}-fx${i}` })); return m; }) });
+    const item = realItem('Swig', 'Dockhand');
+    const w = world(item, { inventory: [whiskey(1)] });
+    w.actor.system.traits.value = ['troop'];
+    const segs = [mkSeg('s2'), mkSeg('s3')];
+    w.actor.otherSegments = segs; // pf2e.mjs ~37847: the OTHER segments' actors; combatant.tokens has just the own token
+    w.npc.tokens = [w.npc.token];
+    expect(await executeNpcSelfCandidate(w.combat, w.npc, cand(item))).toMatchObject({ performed: true });
+    expect(w.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    for (const sg of segs) {
+      expect(sg.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+      expect(sg.createEmbeddedDocuments.mock.calls[0][1][0].flags[MOD].gatedSelfEffect).toBe('swig');
+    }
+    const w2 = world(realItem('Swig', 'Dockhand'), { inventory: [whiskey(1)] });
+    w2.actor.system.traits.value = ['troop'];
+    const seg = mkSeg('s9');
+    w2.actor.otherSegments = [seg];
+    w2.actor.createEmbeddedDocuments = vi.fn(async () => []); // an immune actor: pf2e drops the effect
+    const it2 = w2.actor.itemTypes.action[0];
+    const r = await executeNpcSelfCandidate(w2.combat, w2.npc, cand(it2));
+    expect(JSON.stringify(r)).toMatch(/could not apply its effect/); // the drop is reported, not claimed (the bottle was already drunk)
+    expect(JSON.stringify(r)).not.toMatch(/gains its effect/);
+    expect(seg.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it('#3445: this ability\'s earlier effect is removed from every troop segment before the new one lands', async () => {
+    const item = realItem('Swig', 'Dockhand');
+    const stale = (id) => ({ id, name: 'Effect: Swig', flags: { [MOD]: { gatedSelfEffect: 'swig' } }, system: { context: { origin: { item: item.uuid } } } });
+    const w = world(item, { inventory: [whiskey(1)], effects: [stale('own-old')] });
+    w.actor.system.traits.value = ['troop'];
+    const seg = { id: 's2', uuid: 'Scene.s.Token.s2.Actor.s2', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [stale('seg-old')] } };
+    seg.createEmbeddedDocuments = vi.fn(async (_t, src) => src.map((x, i) => { const d = { ...x, id: `seg-new${i}` }; seg.itemTypes.effect.push(d); return d; }));
+    seg.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { seg.itemTypes.effect = seg.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    w.actor.otherSegments = [seg];
+    w.npc.tokens = [w.npc.token];
+    expect(await executeNpcSelfCandidate(w.combat, w.npc, cand(item))).toMatchObject({ performed: true });
+    expect(seg.itemTypes.effect.map((e) => e.id)).toEqual(['seg-new0']);
+    expect(w.effects.map((e) => e.id)).not.toContain('own-old');
+  });
   it('Dockhand Cultist: the same bonuses with its own penalty, Clumsy 1', async () => {
     const item = realItem('Swig', 'Dockhand Cultist');
     const w = world(item, { inventory: [whiskey()] });

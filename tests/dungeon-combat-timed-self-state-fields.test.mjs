@@ -192,6 +192,28 @@ describe('effects that end at the next turn start', () => {
   });
 });
 
+describe('a troop (#3445)', () => {
+  it('Hunter Precision: the stance lands on every segment actor as a plain mirror (no timedSelfState record) and the previous stance ends on every segment', async () => {
+    const item = stance();
+    const { combat, combatant, actor } = scene([item]);
+    actor.system.traits = { value: ['troop'] };
+    actor.type = 'npc';
+    const oldOn = (a) => ({ id: `${a.id}-old`, type: 'effect', name: 'Stance: Other', system: { traits: { value: ['stance'] }, context: { origin: { item: 'Actor.x.Item.o' } } }, parent: a });
+    const seg = { id: 'seg2', uuid: 'Scene.s.Token.t2.Actor.seg2', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, created: [] };
+    seg.itemTypes.effect.push(oldOn(seg));
+    seg.createEmbeddedDocuments = vi.fn(async (_t, docs) => { const m = docs.map((d, i) => ({ ...d, id: `seg-fx${i}`, parent: seg })); seg.itemTypes.effect.push(...m); seg.created.push(...m); return m; });
+    seg.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { seg.itemTypes.effect = seg.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    actor.otherSegments = [seg];
+    combatant.tokens = [combatant.token];
+    actor.effects.push(oldOn(actor));
+    expect(await executeNpcSelfCandidate(combat, combatant, cand(item))).toMatchObject({ performed: true });
+    expect(effectOf(actor).flags[MODULE].timedSelfState).toBeTruthy(); // the own actor owns the lifecycle record
+    expect(seg.created).toHaveLength(1);
+    expect(seg.created[0].flags?.[MODULE]?.timedSelfState).toBeUndefined(); // the mirror only goes with the own effect
+    expect(seg.itemTypes.effect.map((e) => e.id)).toEqual(['seg-fx0']); // the other stance is gone from the segment too
+  });
+});
+
 describe('Monologue: escalates', () => {
   const badge = (actor) => effectOf(actor).system.badge.value;
   it('is a free action offered with no action left; the first use applies +1/+2 (badge 1)', async () => {

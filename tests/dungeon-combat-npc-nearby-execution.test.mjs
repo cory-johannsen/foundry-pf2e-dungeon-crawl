@@ -53,12 +53,14 @@ function actorOf(id, { hp = 10, max = 20, temp = 0, conditions = [], traits = []
     update: vi.fn(async (changes) => {
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
-    createEmbeddedDocuments: vi.fn(async () => []),
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };
   return actor;
 }
+
+const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async function (_t, src) { const docs = (src ?? []).map((x, i) => ({ ...x, id: `${id}-fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }) });
 
 let nextId = 0;
 function realItem(name, overrides = {}) {
@@ -190,6 +192,17 @@ describe('Drink Emotions, Blood in the Water, Siphon Blood (#1687)', () => {
     expect(globalThis.fromUuid).toHaveBeenCalledWith('Compendium.pf2e.bestiary-effects.Item.wL4QI1h4YvdHoOuG');
     expect(w.actor.system.attributes.hp.value).toBeGreaterThan(10);
     expect(item.toMessage).toHaveBeenCalledTimes(1);
+  });
+  it('#3445: a troop caster gets the effect on every segment actor (live shape: otherSegments, one combatant token)', async () => {
+    const item = realItem('Drink Emotions');
+    const w = world(item, { others: [emotion] });
+    w.actor.system.traits.value = [...w.actor.system.traits.value, 'troop'];
+    const segs = [troopSeg('s2'), troopSeg('s3')];
+    w.actor.otherSegments = segs;
+    w.npc.tokens = [w.npc.token];
+    expect((await run(w, item)).result).toMatchObject({ performed: true });
+    expect(w.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    for (const sg of segs) expect(sg.createEmbeddedDocuments, sg.id).toHaveBeenCalledTimes(1);
   });
   it('Blood in the Water creates the effect once and does not also write temp HP', async () => {
     const item = realItem('Blood in the Water');

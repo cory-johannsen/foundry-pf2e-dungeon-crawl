@@ -78,7 +78,8 @@ function setup(item) {
 }
 const offered = async (combat) => (await getPendingAgentTurn(combat)).npcSelfVocabulary.filter((v) => v.family === "allyEffectSingle");
 const run = (combat, npc, item, effect) => executeNpcSelfCandidate(combat, npc, { type: "npcSelf", family: "allyEffectSingle", itemId: item.id, targetId: "ally", ...(effect ? { effect } : {}) });
-const nextRound = (combat) => { combat.round += 1; };
+// the effect the first use created lasts a round (it expires live); the fixture's create now lands it on the ally, so drop it with the round
+const nextRound = (combat) => { combat.round += 1; for (const c of combat.combatants) c.actor?.itemTypes?.effect && (c.actor.itemTypes.effect.length = 0); };
 
 describe("the per-round entries of the single-ally table (real items)", () => {
   it("are the Commands and Words the issue lists", () => {

@@ -124,36 +124,173 @@ export function segmentViews(combatant) {
 }
 
 /**
- * #3047: creates one effect on a combatant's own actor AND on the actor of every other segment of its troop. pf2e puts a troop
- * on the grid as several unlinked tokens, each with its own synthetic actor and its own items (pf2e.mjs ~28960 TokenDocumentPF2e
- * `_preCreate`; NPCPF2e `_onEmbeddedDocumentChange` only resets the other segments, it copies no item), and an attack on a segment
- * reads THAT segment's AC, so an effect on the combatant's actor alone never reaches the segment a foe attacks. `makeSource(actor, token)`
- * builds the creation data for one actor. A non-troop, a single-segment troop or a pseudo combatant gets exactly one create, on its own actor.
- * Returns true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an effect the actor is immune to);
- * another segment's failure is logged and never changes the result. Never throws for the other segments.
+ * #3047: every actor a troop's self-effect must reach, the combatant's own first. pf2e puts a troop on the grid as several unlinked tokens,
+ * each with its own synthetic actor and its own items (pf2e.mjs ~28960 TokenDocumentPF2e `_preCreate`; NPCPF2e `_onEmbeddedDocumentChange`
+ * only resets the other segments, it copies no item). LIVE (ops-verifier, Oprak Firestorm Battalion): `combatant.tokens` held ONE entry, so
+ * the other segments are reachable only through `actor.otherSegments` (pf2e.mjs ~37847, set in `prepareBaseData` from `TokenDocumentPF2e#segments`
+ * ~28707, which EXCLUDES the token itself: an Array of the other segments' npc actors, `[]` for a non-troop token, null with no active token).
+ * Also folds in the actors of any extra `troopTokens(combatant)` tokens. De-duplicated by identity and uuid/id; never throws.
+ * Entries are `{ actor, token }` (`token` is the actor's own token document, null when unknown).
  */
-export async function createOnEachSegment(combatant, makeSource) {
-  const own = combatant.actor;
-  // #3272: each actor gets its copy through the one funnel: a copy it already has is refreshed instead of duplicated, and an item pf2e drops
-  // is not a success. A parry-flagged source is swapped by its caller afterwards, so it is always created (refresh: false).
-  const give = (actor, token) => {
-    const source = makeSource(actor, token);
-    return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: !source?.flags?.[MODULE_ID]?.parry });
+export function troopSegmentActors(combatant) {
+  const own = combatant?.actor;
+  if (!own) return [];
+  const seen = new Set();
+  const out = [];
+  const add = (actor, token) => {
+    if (!actor || typeof actor !== "object") return;
+    const key = actor.uuid ?? (actor.id != null ? `id:${actor.id}` : null);
+    if (seen.has(actor) || (key != null && seen.has(key))) return;
+    seen.add(actor);
+    if (key != null) seen.add(key);
+    out.push({ actor, token: token ?? actorToken(actor) });
   };
-  if (!hasLinkedEffect(await give(own, combatant.token ?? null))) return false;
-  const seen = new Set([own.uuid ?? own]);
-  for (const token of troopTokens(combatant)) {
-    const actor = token?.actor;
-    const key = actor?.uuid ?? actor;
-    if (!actor || seen.has(key)) continue;
-    seen.add(key);
+  let ownToken = null;
+  try { ownToken = combatant.token ?? null; } catch { /* a pseudo combatant */ }
+  add(own, ownToken);
+  try {
+    if (!isTroop(own)) return out;
+    for (const a of Array.from(own.otherSegments ?? [])) add(a, null);
+    for (const t of troopTokens(combatant)) add(t?.actor, t);
+  } catch { /* keep what was collected */ }
+  return out;
+}
+
+function actorToken(actor) {
+  try { return actor.token ?? null; } catch { return null; }
+}
+
+/**
+ * #3047: creates one effect on a combatant's own actor AND on every other segment actor of its troop (see troopSegmentActors): an attack
+ * on a segment reads THAT segment's AC, so an effect on the combatant's actor alone never reaches it. `makeSource(actor, token)` builds the
+ * creation data for one actor. A non-troop or a troop with no other segments gets exactly one create, on its own actor.
+ * Resolves `{ ok, created }`: `ok` is true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an
+ * effect the actor is immune to), `created` is what the own actor's create resolved (an Array holding the effect it now has, a refreshed copy included; `[]` for a drop).
+ * Another segment's failure (a throw or a drop) is logged and never changes the result. An own-actor throw propagates, as a plain create did.
+ */
+export async function createOnEachSegmentDetailed(combatant, makeSource, { refresh = false } = {}) {
+  // #3272: each actor gets its copy through the one funnel: an item pf2e drops is not a success, and with `refresh` a copy it already has is
+  // refreshed instead of duplicated (the own-state family; the other families stack or replace on their own, so they pass refresh: false).
+  // A parry-flagged source is swapped by its caller afterwards, so it is always created.
+  let ownError = null;
+  let ownMade = null;
+  const give = (actor, token, own = false) => {
+    const source = makeSource(actor, token);
+    const create = async (t, src) => {
+      try {
+        const got = await t.createEmbeddedDocuments("Item", [src]);
+        if (own) ownMade = got;
+        return got;
+      } catch (err) { if (own) ownError = err; throw err; }
+    };
+    return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: refresh && !source?.flags?.[MODULE_ID]?.parry }, { create });
+  };
+  const [first, ...rest] = troopSegmentActors(combatant);
+  const made = await give(first.actor, first.token, true);
+  if (ownError) throw ownError; // an own-actor throw propagates, as a plain create did
+  // the documents the own actor now holds for this create (callers read `created[0]`); [] when pf2e dropped it
+  const doc = made?.refreshed && made.effectId != null ? Array.from(first.actor.itemTypes?.effect ?? []).find((e) => e.id === made.effectId) : null;
+  const created = doc ? [doc] : (made?.created && Array.isArray(ownMade) ? ownMade : []);
+  if (!hasLinkedEffect(made)) return { ok: false, created };
+  for (const { actor, token } of rest) {
     try {
-      await give(actor, token);
+      const got = await give(actor, token);
+      if (!hasLinkedEffect(got)) console.warn(`${MODULE_ID} | #3047: a troop segment dropped the effect (immune?):`, actor.name ?? actor.id);
     } catch (err) {
       console.warn(`${MODULE_ID} | #3047: giving a troop segment its effect failed:`, err?.message ?? err);
     }
   }
-  return true;
+  return { ok: true, created };
+}
+
+/** #3047: `createOnEachSegmentDetailed` reduced to whether the combatant's own actor got the effect. */
+export async function createOnEachSegment(combatant, makeSource, { refresh = true } = {}) {
+  return (await createOnEachSegmentDetailed(combatant, makeSource, { refresh })).ok;
+}
+
+/**
+ * #3047: one ready-made effect `source` (plain creation data) onto the combatant's own actor and every other segment, each from its own
+ * copy (the own actor gets `source` itself). Same result as createOnEachSegmentDetailed.
+ */
+export function createCopiesOnEachSegment(combatant, source) {
+  let first = true;
+  return createOnEachSegmentDetailed(combatant, () => {
+    if (first) { first = false; return source; }
+    try { return structuredClone(source); } catch { return { ...source }; }
+  });
+}
+
+/** #3445: a timed self-state's effect copied to another troop segment: the same effect without the `timedSelfState` record, so only the combatant's own effect settles (flags, recharge, suspended effects) and the mirror just goes with it. */
+export function mirrorOfTimedSelfState(source) {
+  let copy;
+  try { copy = structuredClone(source); } catch { copy = { ...source }; }
+  if (copy?.flags?.[MODULE_ID]?.timedSelfState) {
+    copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags[MODULE_ID] } };
+    delete copy.flags[MODULE_ID].timedSelfState;
+  }
+  return copy;
+}
+
+const effectSignature = (e) =>
+  JSON.stringify([e?.name ?? null, e?.system?.context?.origin?.item ?? null, e?.sourceId ?? e?._stats?.compendiumSource ?? e?.flags?.core?.sourceId ?? null]);
+
+/**
+ * #3047: the copies, on every OTHER segment actor, of the effects `ids` (ids on the combatant's own actor): `[{ actor, ids }]`. A copy
+ * matches on name, origin item and source (ids differ per actor, the copies carry no link). Take it BEFORE creating a replacement with the
+ * same name and origin, which would otherwise match too. Never throws.
+ */
+export function snapshotSegmentCopies(combatant, ids) {
+  try {
+    const [first, ...rest] = troopSegmentActors(combatant);
+    if (!first || !ids?.length) return [];
+    const effectsOf = (actor) => Array.from(actor.itemTypes?.effect ?? []);
+    const signatures = new Set(effectsOf(first.actor).filter((e) => ids.includes(e.id)).map(effectSignature));
+    if (!signatures.size) return [];
+    return rest
+      .map(({ actor }) => ({ actor, ids: effectsOf(actor).filter((e) => signatures.has(effectSignature(e))).map((e) => e.id) }))
+      .filter((c) => c.ids.length);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * #3047: deletes the effects `ids` (ids on the combatant's own actor) there AND their copies on every other segment actor
+ * (`snapshotSegmentCopies`, or the `copies` snapshot the caller took earlier). The own delete comes first and propagates its failure as a
+ * plain delete did; a failure on another segment is logged and never fatal.
+ */
+export async function deleteOnEachSegment(combatant, ids, copies = null) {
+  if (!ids?.length) return;
+  const found = copies ?? snapshotSegmentCopies(combatant, ids);
+  await combatant.actor.deleteEmbeddedDocuments("Item", ids);
+  await deleteSegmentCopies(found);
+}
+
+/** #3445: deletes a `snapshotSegmentCopies` result; a failure on one segment is logged, never fatal. */
+export async function deleteSegmentCopies(copies) {
+  for (const { actor, ids: copyIds } of copies ?? []) {
+    try {
+      await actor.deleteEmbeddedDocuments("Item", copyIds);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3047: removing a troop segment's effect failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/**
+ * #3402/#3445: whether the creature is Deafened, read across a troop's segments. A condition is an item on ONE segment actor (pf2e copies no
+ * item between segments), but a troop is one creature that hears or does not: Deafened on any segment actor (the reader's own or one of its
+ * `otherSegments`) counts. A non-troop reads its own conditions only. Never throws.
+ */
+export function actorIsDeafened(actor) {
+  const has = (a) => Array.from(a?.conditions ?? []).some((c) => c?.slug === "deafened");
+  try {
+    if (has(actor)) return true;
+    if (!isTroop(actor)) return false;
+    return Array.from(actor.otherSegments ?? []).some(has);
+  } catch {
+    return false;
+  }
 }
 
 /** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */

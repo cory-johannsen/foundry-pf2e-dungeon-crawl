@@ -56,7 +56,7 @@ export function scene(items, { hp = 10, maxHp = 30, temp = 0, tokens = [], effec
     getRollData: () => ({ actor: { level: 5 } }),
     applyDamage: vi.fn(async ({ damage }) => { actor.system.attributes.hp.value = Math.min(maxHp, actor.system.attributes.hp.value - damage); }),
     update: vi.fn(async (patch) => { if ('system.attributes.hp.temp' in patch) actor.system.attributes.hp.temp = patch['system.attributes.hp.temp']; }),
-    createEmbeddedDocuments: vi.fn(async () => []),
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
     deleteEmbeddedDocuments: vi.fn(async () => []),
   };
   const token = { id: 'tk', uuid: 'Scene.s.Token.tk', ...position, width: 1, height: 1, disposition: -1 };
