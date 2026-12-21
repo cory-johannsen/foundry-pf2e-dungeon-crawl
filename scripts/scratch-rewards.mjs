@@ -1,5 +1,6 @@
 import { totalCombatXp } from "./combat-rewards.mjs";
-import { isEmptyLoot, normalizeLoot, payoutFromLoot } from "./encounter-loot.mjs";
+import { payoutFromLoot } from "./encounter-loot.mjs";
+import { lootPlanFor, lootPaysOnVictory } from "./force-loot.mjs"; // #3275
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 
 // #3076: a scene flagged `noRewards` is scratch: a victory there pays no XP, loot or level-up flag and posts one note
@@ -39,26 +40,42 @@ export async function markNoRewards(scene) {
   return true;
 }
 
-/** The lootable item count the payout would create (coins are not counted), same filters as moveLootToParty. */
-export function wouldBePayout(defeatedHostiles, gmLoot) {
-  const loot = normalizeLoot(gmLoot);
-  const listed = !isEmptyLoot(loot);
+/** The coin keys in the order the real payout prints them (`moveLootToParty`). */
+const COIN_ORDER = ["pp", "gp", "sp", "cp"];
+
+/**
+ * What a victory would pay for `plan` (`lootPlanFor`'s `[{ loot, gear, includeNpcGear }]`): `{ items, coinText }`, the lootable item count (coins never
+ * counted) and the summed coin text in the real payout's format ("5 gp, 4 sp", "" for none). Per payout, as `payEncounterLoot` pays it: the gear of
+ * `p.gear` only when `p.includeNpcGear` (the `moveLootToParty` filters: no coin items, only `LOOTABLE_ITEM_TYPES`) plus the payout's own list.
+ */
+export function wouldBePayout(plan) {
   let items = 0;
-  if (!listed || loot.includeNpcGear) {
-    for (const c of defeatedHostiles ?? []) {
-      for (const i of c.actor?.toObject?.().items ?? []) {
-        if (i.system?.stackGroup === "coins" || i.system?.category === "coin") continue;
-        if (LOOTABLE_ITEM_TYPES.includes(i.type)) items += 1;
+  const totals = {};
+  for (const p of Array.isArray(plan) ? plan : []) {
+    if (!p) continue;
+    if (p.includeNpcGear) {
+      for (const c of p.gear ?? []) {
+        for (const i of c.actor?.toObject?.().items ?? []) {
+          if (i.system?.stackGroup === "coins" || i.system?.category === "coin") continue;
+          if (LOOTABLE_ITEM_TYPES.includes(i.type)) items += 1;
+        }
       }
     }
+    if (p.loot) {
+      const { itemDataList, totals: coins } = payoutFromLoot(p.loot);
+      items += itemDataList.length;
+      for (const [k, v] of Object.entries(coins)) totals[k] = (totals[k] ?? 0) + v;
+    }
   }
-  if (listed) items += payoutFromLoot(loot).itemDataList.length;
-  return { items };
+  const coinText = COIN_ORDER.filter((k) => totals[k]).map((k) => `${totals[k]} ${k}`).join(", ");
+  return { items, coinText };
 }
 
-/** The chat note text. */
-export function rewardsSkippedNote({ sceneName, xp, items }) {
-  return globalThis.game.i18n.format("PF2EDC.Dungeon.RewardsSkipped", { scene: sceneName, xp, items });
+/** The chat note text; with coins it uses the second key (the no-coin note is unchanged). */
+export function rewardsSkippedNote({ sceneName, xp, items, coinText = "" }) {
+  return coinText
+    ? globalThis.game.i18n.format("PF2EDC.Dungeon.RewardsSkippedCoins", { scene: sceneName, xp, items, coins: coinText })
+    : globalThis.game.i18n.format("PF2EDC.Dungeon.RewardsSkipped", { scene: sceneName, xp, items });
 }
 
 /**
@@ -71,8 +88,9 @@ export async function skipScratchRewards(combat, defeatedHostiles, api) {
   try {
     const levels = (defeatedHostiles ?? []).map((c) => c.actor?.system?.details?.level?.value ?? 0);
     const xp = totalCombatXp(levels, await api.partyLevel());
-    const { items } = wouldBePayout(defeatedHostiles, combat.getFlag?.(MODULE_ID, "loot"));
-    await api.postChatCard({ content: rewardsSkippedNote({ sceneName: scene.name ?? scene.id, xp, items }) });
+    // #3275: the same plan the real payout would make, gated as the victory branch gates it (a dungeon-room fight on an ordinary scene pays no lists).
+    const { items, coinText } = lootPaysOnVictory(combat) ? wouldBePayout(lootPlanFor(combat, defeatedHostiles)) : { items: 0, coinText: "" };
+    await api.postChatCard({ content: rewardsSkippedNote({ sceneName: scene.name ?? scene.id, xp, items, coinText }) });
   } catch (err) {
     console.error("pf2e-dungeon-crawl | #3076: rewards-skipped note failed (nothing was paid):", err);
   }
