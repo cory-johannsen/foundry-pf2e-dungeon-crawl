@@ -2139,6 +2139,7 @@ graph LR
     scripts_timed_setup_flags_mjs["timed-setup-flags.mjs"]
     scripts_token_destination_mjs["token-destination.mjs"]
     scripts_toss_move_mjs["toss-move.mjs"]
+    scripts_tracker_scripted_moves_mjs["tracker-scripted-moves.mjs"]
     scripts_treasure_dive_mjs["treasure-dive.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
@@ -3842,6 +3843,7 @@ graph LR
   scripts_module_mjs --> scripts_aura_source_mjs
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
   scripts_module_mjs --> scripts_combatant_flag_guard_mjs
+  scripts_module_mjs --> scripts_tracker_scripted_moves_mjs
   scripts_module_mjs --> scripts_check_roll_install_mjs
   scripts_module_mjs --> scripts_mythic_points_mjs
   scripts_module_mjs --> scripts_reaction_intercept_mjs
