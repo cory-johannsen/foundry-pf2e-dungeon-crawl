@@ -59,7 +59,7 @@ function scene(items, { hp = 10, maxHp = 30, tokens = [], effects = [] } = {}) {
     system: { attributes: { hp: { value: hp, max: maxHp } } },
     getRollData: () => ({ actor: { level: 5 } }),
     applyDamage: vi.fn(async ({ damage }) => { actor.system.attributes.hp.value = Math.min(maxHp, actor.system.attributes.hp.value - damage); }),
-    createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))), // live shape: the created documents (#3445)
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
   };
   const token = { id: 'tk', uuid: 'Scene.s.Token.tk', x: 0, y: 0, width: 1, height: 1, disposition: -1 };
   const combatant = { id: 'c1', name: 'Ghoul', actor, token, isDefeated: false };

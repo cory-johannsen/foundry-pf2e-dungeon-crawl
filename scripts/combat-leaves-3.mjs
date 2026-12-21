@@ -2831,7 +2831,7 @@ export async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
       try {
         // Wallow: the dice were rolled here, so the effect's formula badge (read by its TempHP rule) holds the total.
         if (badgeTotal !== undefined) source.system.badge = { ...(source.system.badge ?? { type: "formula", evaluate: true, reevaluate: null }), value: String(badgeTotal) };
-        return await createOnEachSegment(combatant, (a, token) => (a === actor ? source : structuredClone(source))); // #3445: every troop segment, false when the own actor dropped it
+        return await createOnEachSegment(combatant, (a, token) => (a === actor ? source : structuredClone(source)), { refresh: false }); // #3445: every troop segment, false when the own actor dropped it
       } catch (err) {
         console.error(`${MODULE_ID} | #1744: applying ${item.name}'s effect failed:`, err?.message);
         return false;

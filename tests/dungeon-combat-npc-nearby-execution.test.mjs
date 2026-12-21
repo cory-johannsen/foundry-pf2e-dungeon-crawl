@@ -53,14 +53,14 @@ function actorOf(id, { hp = 10, max = 20, temp = 0, conditions = [], traits = []
     update: vi.fn(async (changes) => {
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
-    createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))), // live shape: the created documents (#3445)
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };
   return actor;
 }
 
-const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async (_t, src) => src.map((x, i) => ({ ...x, id: `${id}-fx${i}` }))) });
+const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async function (_t, src) { const docs = (src ?? []).map((x, i) => ({ ...x, id: `${id}-fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }) });
 
 let nextId = 0;
 function realItem(name, overrides = {}) {

@@ -153,7 +153,7 @@ describe('families reach every segment (#3445)', () => {
   it('applyNpcSelfEffect: entering a stance ends the previous stance on every segment, keeping the new copies', async () => {
     globalThis.fromUuid = vi.fn(async () => effectDoc('Stance: Same'));
     const a = troop(3);
-    const stance = (x) => ({ id: `${x.id}-old`, name: 'Stance: Same', slug: 'stance-same', system: { context: { origin: { item: 'Actor.a0.Item.it1' } }, traits: { value: ['stance'] } }, flags: {}, delete: vi.fn() });
+    const stance = (x) => ({ id: `${x.id}-old`, name: 'Stance: Old', slug: 'stance-old', system: { context: { origin: { item: 'Actor.a0.Item.it1' } }, traits: { value: ['stance'] } }, flags: {}, delete: vi.fn() });
     for (const x of a.actors) x.itemTypes.effect.push(stance(x));
     const r = await applyNpcSelfEffect(a.combatant, item({ system: { traits: { value: ['stance'] } } }), { params: { effectUuid: 'Compendium.x' } });
     expect(r.performed).toBe(true);

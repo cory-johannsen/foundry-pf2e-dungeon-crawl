@@ -65,7 +65,7 @@ function actorOf(id, { hp = 20, max = 20, temp = 0, conds = {}, type = 'npc', tr
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
     setFlag: vi.fn(async (m, k, v) => { actor.flags[m] = { ...(actor.flags[m] ?? {}), [k]: v }; }),
-    createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))), // live shape: the created documents (#3445)
+    createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { will: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };
@@ -124,7 +124,7 @@ async function run(w, item) {
   return { candidate, result: await executeNpcSelfCandidate(w.combat, w.npc, candidate) };
 }
 
-const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async (_t, src) => src.map((x, i) => ({ ...x, id: `${id}-fx${i}` }))) });
+const troopSeg = (id) => ({ id, uuid: `Scene.s.Token.${id}.Actor.${id}`, type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async function (_t, src) { const docs = (src ?? []).map((x, i) => ({ ...x, id: `${id}-fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }) });
 const arcane = ev({ kind: 'ability', name: 'Arcane Strike', targetIds: [], damagedIds: [] });
 const fly = (feet = 40) => ev({ kind: 'move', name: 'stride', targetIds: [], damagedIds: [], move: { mode: 'fly', feet } });
 

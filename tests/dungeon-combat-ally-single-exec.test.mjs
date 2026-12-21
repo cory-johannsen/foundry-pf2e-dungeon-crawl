@@ -240,6 +240,7 @@ describe("the immunity window blocks a repeat", () => {
     expect((await run(combat, npc, item, "a")).performed).toBe(true);
     expect(windowOf(a, "words-of-encouragement")).toBe(1600);
     a.actor.createEmbeddedDocuments.mockClear();
+    a.actor.itemTypes.effect.length = 0; // the fixture's create now lands the effect (live shape); this test gates on the window only
     expect((await run(combat, npc, item, "a")).performed).toBe(false);
     expect(a.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     globalThis.game.time.worldTime = 1601;

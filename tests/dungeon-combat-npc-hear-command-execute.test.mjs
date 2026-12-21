@@ -68,7 +68,7 @@ describe('applyNpcHearCommandQuickened (#1772)', () => {
   it('#3445: an ally troop gets the effect on every one of its segment actors (live shape: otherSegments), the boss on none', async () => {
     const { boss, ally1, combat } = setup();
     ally1.actor.system.traits.value.push('troop');
-    const seg = { id: 'ally1b', uuid: 'Scene.s.Token.x.Actor.ally1b', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async (_t, src) => src.map((x, i) => ({ ...x, id: `s${i}` }))) };
+    const seg = { id: 'ally1b', uuid: 'Scene.s.Token.x.Actor.ally1b', type: 'npc', system: { traits: { value: ['troop'] } }, itemTypes: { effect: [] }, createEmbeddedDocuments: vi.fn(async function (_t, src) { const docs = (src ?? []).map((x, i) => ({ ...x, id: `s${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }) };
     ally1.actor.otherSegments = [seg];
     ally1.tokens = [ally1.token];
     expect((await executeNpcSelfCandidate(combat, boss, pick)).performed).toBe(true);

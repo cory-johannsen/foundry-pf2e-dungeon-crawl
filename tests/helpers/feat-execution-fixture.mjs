@@ -104,7 +104,7 @@ export function makeCombatant({ id, gx, gy, disposition, type = "npc", actions =
       decreaseCondition: vi.fn(async () => {}),
       applyDamage: vi.fn(async () => {}),
       // live shape: pf2e resolves the created documents ([] only when it drops an effect the actor is immune to, #3445)
-      createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))),
+      createEmbeddedDocuments: vi.fn(async function (_type, sources = []) { const docs = sources.map((s, i) => ({ ...s, id: `fx${i}` })); this?.itemTypes?.effect?.push?.(...docs); return docs; }),
       deleteEmbeddedDocuments: vi.fn(async () => []),
       toggleRollOption: vi.fn(async () => true),
       system: {

@@ -165,19 +165,33 @@ function actorToken(actor) {
  * on a segment reads THAT segment's AC, so an effect on the combatant's actor alone never reaches it. `makeSource(actor, token)` builds the
  * creation data for one actor. A non-troop or a troop with no other segments gets exactly one create, on its own actor.
  * Resolves `{ ok, created }`: `ok` is true only when the combatant's own actor really got the effect (pf2e resolves `[]` when it drops an
- * effect the actor is immune to), `created` is what the own actor's create resolved (the #3272 funnel result `{ created, refreshed, effectId?, reason? }`).
+ * effect the actor is immune to), `created` is what the own actor's create resolved (an Array holding the effect it now has, a refreshed copy included; `[]` for a drop).
  * Another segment's failure (a throw or a drop) is logged and never changes the result. An own-actor throw propagates, as a plain create did.
  */
-export async function createOnEachSegmentDetailed(combatant, makeSource) {
-  // #3272: each actor gets its copy through the one funnel: a copy it already has is refreshed instead of duplicated, and an item pf2e drops
-  // is not a success. A parry-flagged source is swapped by its caller afterwards, so it is always created (refresh: false).
-  const give = (actor, token) => {
+export async function createOnEachSegmentDetailed(combatant, makeSource, { refresh = false } = {}) {
+  // #3272: each actor gets its copy through the one funnel: an item pf2e drops is not a success, and with `refresh` a copy it already has is
+  // refreshed instead of duplicated (the own-state family; the other families stack or replace on their own, so they pass refresh: false).
+  // A parry-flagged source is swapped by its caller afterwards, so it is always created.
+  let ownError = null;
+  let ownMade = null;
+  const give = (actor, token, own = false) => {
     const source = makeSource(actor, token);
-    return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: !source?.flags?.[MODULE_ID]?.parry });
+    const create = async (t, src) => {
+      try {
+        const got = await t.createEmbeddedDocuments("Item", [src]);
+        if (own) ownMade = got;
+        return got;
+      } catch (err) { if (own) ownError = err; throw err; }
+    };
+    return createLinkedEffect(actor, source, { ...linkedIdentityOf(source), refresh: refresh && !source?.flags?.[MODULE_ID]?.parry }, { create });
   };
   const [first, ...rest] = troopSegmentActors(combatant);
-  const created = await give(first.actor, first.token);
-  if (!hasLinkedEffect(created)) return { ok: false, created };
+  const made = await give(first.actor, first.token, true);
+  if (ownError) throw ownError; // an own-actor throw propagates, as a plain create did
+  // the documents the own actor now holds for this create (callers read `created[0]`); [] when pf2e dropped it
+  const doc = made?.refreshed && made.effectId != null ? Array.from(first.actor.itemTypes?.effect ?? []).find((e) => e.id === made.effectId) : null;
+  const created = doc ? [doc] : (made?.created && Array.isArray(ownMade) ? ownMade : []);
+  if (!hasLinkedEffect(made)) return { ok: false, created };
   for (const { actor, token } of rest) {
     try {
       const got = await give(actor, token);
@@ -190,8 +204,8 @@ export async function createOnEachSegmentDetailed(combatant, makeSource) {
 }
 
 /** #3047: `createOnEachSegmentDetailed` reduced to whether the combatant's own actor got the effect. */
-export async function createOnEachSegment(combatant, makeSource) {
-  return (await createOnEachSegmentDetailed(combatant, makeSource)).ok;
+export async function createOnEachSegment(combatant, makeSource, { refresh = true } = {}) {
+  return (await createOnEachSegmentDetailed(combatant, makeSource, { refresh })).ok;
 }
 
 /**

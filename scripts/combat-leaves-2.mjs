@@ -2961,7 +2961,7 @@ export async function applyNpcSelfEffect(combatant, item, descriptor) {
   const previousCopies = previousStance ? snapshotSegmentCopies(combatant, [previousStance]) : null; // #3445: taken before the new effect exists
   try {
     // #3445: every troop segment (an attack reads the segment it hits); none claimed when the own actor dropped it
-    if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token })))) return { performed: false };
+    if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token }), { refresh: false }))) return { performed: false };
   } catch (err) {
     console.error(`#934: applying ${item.name}'s effect failed:`, err.message);
     return { performed: false };
@@ -3062,7 +3062,7 @@ export async function applyNpcCorpseTempHp(combatant, item, descriptor) {
         .filter((e) => e.system?.context?.origin?.item === item.uuid || (effect.slug && e.slug === effect.slug))
         .map((e) => e.id);
       if (stale.length) await deleteOnEachSegment(combatant, stale); // #3445
-      if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token })))) return { performed: false };
+      if (!(await createOnEachSegment(combatant, (a, token) => agentSelfEffectSource(combatant, item, effect, { actor: a, token }), { refresh: false }))) return { performed: false };
     } catch (err) {
       console.error(`#1685: applying ${item.name}'s effect failed:`, err.message);
       return { performed: false };
