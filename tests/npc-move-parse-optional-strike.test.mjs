@@ -6,23 +6,25 @@ import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir
 
 // #2809 Task 3 (live gate): the real pf2e 8.7.2 texts through the real parser. Wailing Dive (Kongamato, Tamikan) is read only by
 // its reviewed move-save row (the Will-save sentences are not part of this grammar), so its Strike sentence needs no parser form.
-// Water Sprint ("Strides up to three times in a straight line across smooth water") stays UNPARSED, fail-closed: the module has no
-// movement over water for a land Stride (terrain-modes: a land move may not enter `water`), so a parsed Water Sprint would run on
-// dry ground, which the text ("across smooth water") does not allow. A parser form that reads only the Strike sentence would be
-// dead code. These pins fail the day the parser starts reading either text, so the change is made on purpose.
+// Water Sprint ("Strides up to three times in a straight line across smooth water") was read by nothing until #3258, which pins the
+// reviewed text (hash 15ce36722e559f, name, 3 actions) and reads it as three Strides, a straight line and an end Strike with
+// `overWaterOnly: true` (tests/water-sprint.test.mjs). Any OTHER sentence pair like it stays unparsed, so only that text is read.
 const slice = JSON.parse(readFileSync(new URL("./fixtures/npc-move-ability-slice.json", import.meta.url), "utf8")).entries;
 const sprint = slice.find((e) => e.actor === "Bog Strider" && e.name === "Water Sprint");
 const withText = (html) => ({ name: "X", type: "action", system: { actionType: { value: "action" }, actions: { value: 3 }, traits: { value: [] }, frequency: null, description: { value: html } } });
 
-describe("Water Sprint stays unparsed (fail-closed)", () => {
-  it("is the pack text with hash 15ce36722e559f and the parser returns null", () => {
+describe("only the reviewed Water Sprint text is read (#3258)", () => {
+  it("is the pack text with hash 15ce36722e559f; the parser reads it only with its pinned name", () => {
     expect(descriptionHash(sprint.item.system.description.value)).toBe("15ce36722e559f");
-    expect(sprint.expected).toBeNull();
-    expect(parseMovementAbility({ name: "Water Sprint", ...sprint.item })).toBeNull();
+    expect(sprint.expected).toBe("move");
+    expect(parseMovementAbility({ name: "Water Sprint", ...sprint.item }).plan.overWaterOnly).toBe(true);
+    expect(parseMovementAbility({ name: "Sprint", ...sprint.item })).toBeNull();
+    expect(parseMovementAbility(sprint.item)).toBeNull();
   });
   it("another creature's identical sentence pair is no more parsed than this one", () => {
     const html = sprint.item.system.description.value.replace("bog strider", "frog");
     expect(parseMovementAbility(withText(html))).toBeNull();
+    expect(parseMovementAbility({ ...withText(html), name: "Water Sprint" })).toBeNull();
   });
   it("an 'at the end of this movement' single-Strike sentence after an ordinary Stride is not read as a Strike", () => {
     const html = "<p>The frog Strides. They can make a single Strike against a creature at the end of this movement.</p>";

@@ -44,6 +44,7 @@ import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDama
 import { ruptureFrees } from "./npc-swallow.mjs";
 import { getCarryTable, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
+import { lineIsAllWater } from "./water-walking.mjs"; // #3258
 import { trampleBudget, trampleSetAlong, rankTrampleRoutes } from "./npc-trample.mjs";
 import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
@@ -3653,6 +3654,16 @@ export function planNpcTeleport(combat, combatant, posture, target, rangeSquares
 }
 
 /**
+ * #3258: Water Sprint's "smooth water" check on the squares a walk would cross: a failure reason, or null when the line is all
+ * water with no difficult terrain. Fails closed: no terrain Regions, no squares or an unreadable square all say "not-smooth-water".
+ */
+function overWaterProblem(combat, combatant, plan, steps, gridSize) {
+  if (!plan.overWaterOnly) return null;
+  const ok = lineIsAllWater(makeTerrainContext(combat.scene, gridSize), steps, { elevation: 0 /* a land move reads ground level, as moveElevationFor("land") */, footprint: footprint(combatant.token, gridSize) });
+  return ok ? null : "not-smooth-water";
+}
+
+/**
  * #932: plans one use of a parsed movement ability (`descriptor`, from
  * parseMovementAbility) against `target` in `posture`, moving nothing.
  * Returns `{ ok: false, reason }` or `{ ok: true, kind, ... }`:
@@ -3717,6 +3728,8 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
       if (walk.status === "ok") return walk.waypoint.steps.length ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: "already-in-reach" };
     }
     if (walk.status !== "ok") return { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
+    const notSmooth = overWaterProblem(combat, combatant, plan, walk.waypoint.steps, gridSize); // #3258
+    if (notSmooth) return { ok: false, reason: notSmooth };
     // #2809: the optional end Strike rides on the plain move (its saves and scoring are untouched).
     if (posture === "approach" && isOptionalEndStrike(plan)) {
       const actions = npcMoveStrikeActions(combatant.actor, plan.strike.limbs, gridDistanceFt);
@@ -3748,6 +3761,8 @@ export function planNpcMove(combat, combatant, descriptor, posture, target, opts
   const walk = planPostureWalk(combat, combatant, "approach", target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
   if (walk.status !== "ok") return { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   const steps = walk.waypoint.steps;
+  const notSmooth = overWaterProblem(combat, combatant, plan, steps, gridSize); // #3258
+  if (notSmooth) return { ok: false, reason: notSmooth };
   if (plan.dive) {
     // #2397: Powerful Dive -- an enemy the carrier's size or smaller; forward and down enough, read off the token elevations.
     const why = divePlanProblem(plan.dive, { carrierSize: combatant.actor?.system?.traits?.size?.value, targetSize: target.actor?.system?.traits?.size?.value, startElevation: opts.startElevation ?? combatant.token?.elevation ?? 0, landingElevation: target.token?.elevation ?? 0, start, steps, gridDistanceFt });

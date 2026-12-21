@@ -14,17 +14,18 @@ const { entries } = JSON.parse(
   readFileSync(new URL('./fixtures/npc-move-ability-slice.json', import.meta.url), 'utf8'),
 );
 
-const classify = (entry) => parseMovementAbility(entry.item)?.plan?.kind ?? null;
+// #3258: the reviewed Water Sprint text is pinned by name too, so the item carries the fixture entry's name (no other entry reads it).
+const classify = (entry) => parseMovementAbility({ name: entry.name, ...entry.item })?.plan?.kind ?? null;
 
 describe('npc movement-ability parser coverage (#932)', () => {
   it('covers the whole 345-ability slice', () => {
     expect(entries).toHaveLength(345);
   });
 
-  it('classifies the slice as 82 move / 8 teleport / 255 not offered (#2691: +1 Skeletal Giant Terrifying Charge, #1408: +6 move-with-up-to-N-Strikes abilities, #1958: +1 Kongamato Flying Strafe, #2379: +2 Ramming Speed and Thundering Charge)', () => {
+  it('classifies the slice as 83 move / 8 teleport / 254 not offered (#3258: +1 Bog Strider Water Sprint, #2691: +1 Skeletal Giant Terrifying Charge, #1408: +6 move-with-up-to-N-Strikes abilities, #1958: +1 Kongamato Flying Strafe, #2379: +2 Ramming Speed and Thundering Charge)', () => {
     const counts = { move: 0, teleport: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ move: 82, teleport: 8, none: 255 });
+    expect(counts).toEqual({ move: 83, teleport: 8, none: 254 });
   });
 
   it("matches every entry's snapshot classification", () => {

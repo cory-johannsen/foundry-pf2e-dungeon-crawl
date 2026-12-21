@@ -56,12 +56,12 @@ Fixtures give a live Bog Strider with Water Stride, one whose Water Stride text 
 - Consumes: `descriptionHash` (`npc-prose-table.mjs`), `MODULE_ID`, the `buildCellCost(terrainContext, mode, actor, elevation, opts)` signature (unchanged).
 - Produces: `WATER_PASSIVES` (frozen list of `{ name, descriptionHash }` for Water Stride and Water Glide, hashes derived from the pf2e 8.7.2 pack text); `walksOnWater(actor) -> boolean` (pure; never throws; false for a missing actor).
 
-- [ ] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a zz Bog Strider and a zz creature under Water Walk (spell effect and a constant entry), report the item slugs and types the module sees (`water-walk`), and that the flag form set by a summon reads as a boolean. Record in the test header; adjust the slug match to what is live.
-- [ ] **Step 2: Write the failing tests.** `walksOnWater`: true for the flag; for an item matching each pinned passive by name and hash; for a `water-walk` effect and a constant spell entry; false for a changed text, for no source, for a missing actor. `buildCellCost`: a land-mode water cell costs 1 (not Infinity, not difficult) for a water-walker and stays Infinity for anyone else; lava, chasm and forbidden stay Infinity for the walker; swim and fly modes are unchanged for both; a walker over water with a difficult zone pays the zone's extra.
-- [ ] **Step 3: Run** `npx vitest run tests/water-walking.test.mjs tests/terrain-modes.test.mjs tests/terrain-modes-levels.test.mjs tests/terrain-modes-enemy-only.test.mjs`. Expected: the new cases FAIL.
-- [ ] **Step 4: Implement** `water-walking.mjs` and the gated branch in `buildCellCost` (read the `blockedBy` handling first; do not change `MODE_RULES`); refresh the architecture docs with the `update-architecture-docs` skill.
-- [ ] **Step 5: Run** the four files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3258): creatures that walk on water cross it in land mode` (Refs #3258, #2809, stay open).
+- [x] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a zz Bog Strider and a zz creature under Water Walk (spell effect and a constant entry), report the item slugs and types the module sees (`water-walk`), and that the flag form set by a summon reads as a boolean. Record in the test header; adjust the slug match to what is live.
+- [x] **Step 2: Write the failing tests.** `walksOnWater`: true for the flag; for an item matching each pinned passive by name and hash; for a `water-walk` effect and a constant spell entry; false for a changed text, for no source, for a missing actor. `buildCellCost`: a land-mode water cell costs 1 (not Infinity, not difficult) for a water-walker and stays Infinity for anyone else; lava, chasm and forbidden stay Infinity for the walker; swim and fly modes are unchanged for both; a walker over water with a difficult zone pays the zone's extra.
+- [x] **Step 3: Run** `npx vitest run tests/water-walking.test.mjs tests/terrain-modes.test.mjs tests/terrain-modes-levels.test.mjs tests/terrain-modes-enemy-only.test.mjs`. Expected: the new cases FAIL.
+- [x] **Step 4: Implement** `water-walking.mjs` and the gated branch in `buildCellCost` (read the `blockedBy` handling first; do not change `MODE_RULES`); refresh the architecture docs with the `update-architecture-docs` skill.
+- [x] **Step 5: Run** the four files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3258): creatures that walk on water cross it in land mode` (Refs #3258, #2809, stay open).
 
 ### Task 2: The Water Sprint row and `overWaterOnly`
 
@@ -73,11 +73,11 @@ Fixtures give a live Bog Strider with Water Stride, one whose Water Stride text 
 - Consumes: Task 1's `walksOnWater`; the existing `repeat`, `straightLine` and end-Strike grammar.
 - Produces: a reviewed, hash-pinned Water Sprint entry (name "Water Sprint", cost 3, the pack text's `descriptionHash`, `modes: ["land"]`, `speedFactor: 1`, `repeat: 3`, `straightLine: true`, an end-of-move Strike, `overWaterOnly: true`); the field validated as a boolean wherever the move object is validated (default false, so no other entry changes); `lineIsAllWater(terrainContext, cells) -> boolean` (true only when every cell is water with no difficult terrain), used when planning the line.
 
-- [ ] **Step 1: Write the failing tests:** the entry loads with no validation problems and matches the live-shaped Bog Strider item by name and hash (a changed text matches nothing); `overWaterOnly` rejects a non-boolean; `lineIsAllWater` is false for any land, difficult or blocked cell and true for a clean water line; the ability is offered to a Bog Strider with a foe at the end of a clean water line and not otherwise (no water, a land square in the line, no foe, fewer than 3 actions); the move runs three Strides then one Strike through the existing executor; every other entry's behaviour is unchanged (existing tests stay green).
-- [ ] **Step 2: Run** the four files. Expected: the new cases FAIL.
-- [ ] **Step 3: Implement** the field, the validation, the line check and the row.
-- [ ] **Step 4: Run** the four files, the whole-`scripts/` scan guards, and every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, through the flock. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(#3258): Bog Strider's Water Sprint` (Refs #3258, #2809, stay open).
+- [x] **Step 1: Write the failing tests:** the entry loads with no validation problems and matches the live-shaped Bog Strider item by name and hash (a changed text matches nothing); `overWaterOnly` rejects a non-boolean; `lineIsAllWater` is false for any land, difficult or blocked cell and true for a clean water line; the ability is offered to a Bog Strider with a foe at the end of a clean water line and not otherwise (no water, a land square in the line, no foe, fewer than 3 actions); the move runs three Strides then one Strike through the existing executor; every other entry's behaviour is unchanged (existing tests stay green).
+- [x] **Step 2: Run** the four files. Expected: the new cases FAIL.
+- [x] **Step 3: Implement** the field, the validation, the line check and the row.
+- [x] **Step 4: Run** the four files, the whole-`scripts/` scan guards, and every test that `readFileSync`s `dungeon-combat.mjs` if it was touched, through the flock. Expected: PASS.
+- [x] **Step 5: Commit** `feat(#3258): Bog Strider's Water Sprint` (Refs #3258, #2809, stay open).
 
 ### Gate
 
