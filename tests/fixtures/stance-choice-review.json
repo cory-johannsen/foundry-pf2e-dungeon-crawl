@@ -229,6 +229,36 @@
       "route": "off",
       "allowedValues": null,
       "reason": "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support."
+    },
+    {
+      "issue": null,
+      "group": "owned-item",
+      "trackers": [3213],
+      "name": "Ghost Strike",
+      "featSlugs": ["ghost-strike"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "The chosen melee weapon (the pack predicate is item:melee) gains the ghost touch rune for 10 minutes, once per day; no downside. The level-10 second weapon stays one (applyChoice takes one pick)."
+    },
+    {
+      "issue": null,
+      "group": "owned-item",
+      "trackers": [3213],
+      "name": "Starlit Transformation",
+      "featSlugs": ["starlit-transformation"],
+      "route": "allow",
+      "allowedValues": null,
+      "reason": "The chosen weapon gets a +1 status bonus to damage for 10 minutes, once per hour; the bolts-of-starlight Strike option is a toggleable roll option that is off by default, so nothing changes unasked."
+    },
+    {
+      "issue": null,
+      "group": "owned-item",
+      "trackers": [3213],
+      "name": "Poison Weapon",
+      "featSlugs": ["poison-weapon"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "needs a prepared simple injury poison (daily preparation equal to level); the module does not model poison items, so offering it would grant 1d4, 2d4 or 4d4 poison damage the creature never prepared"
     }
   ]
 }

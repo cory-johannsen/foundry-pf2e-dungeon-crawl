@@ -38,6 +38,9 @@ const REVIEWED = {
   "precious-ammunition": { effect: "Effect: Precious Ammunition", status: "supported" },
   "renewed-vigor": { effect: "Effect: Renewed Vigor", status: "supported" },
   "turn-aside-ambient-magic": { effect: "Effect: Turn Aside Ambient Magic", status: "supported" },
+  // #3213: owned-item choices (the pick is one of the actor's weapons). Poison Weapon is held out (poison items are not modelled).
+  "ghost-strike": { effect: "Effect: Ghost Strike", status: "supported" },
+  "starlit-transformation": { effect: "Effect: Starlit Transformation", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

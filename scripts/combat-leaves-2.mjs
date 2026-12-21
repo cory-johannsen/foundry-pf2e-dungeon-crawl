@@ -953,7 +953,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   if (config.requiresRaging && !raging) return [];
   if (raging && traits.includes("concentrate") && !traits.includes("rage")) return [];
   if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
-  const legal = legalChoices(source, actor, localizeKey);
+  const legal = legalChoices(source, actor, localizeKey, config);
   if (legal === null || legal.length > 1) return [];
   const options = legal.length ? restrictChoices(legal[0].options, config).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
   if (!options.length) return [];
