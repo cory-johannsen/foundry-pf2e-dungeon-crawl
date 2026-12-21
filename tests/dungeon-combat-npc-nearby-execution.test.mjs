@@ -53,7 +53,7 @@ function actorOf(id, { hp = 10, max = 20, temp = 0, conditions = [], traits = []
     update: vi.fn(async (changes) => {
       if ('system.attributes.hp.temp' in changes) actor.system.attributes.hp.temp = changes['system.attributes.hp.temp'];
     }),
-    createEmbeddedDocuments: vi.fn(async () => []),
+    createEmbeddedDocuments: vi.fn(async (_type, sources = []) => sources.map((s, i) => ({ ...s, id: `fx${i}` }))), // live shape: the created documents (#3445)
     getRollData: () => ({}),
     saves: { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: saveDegree })) } },
   };
