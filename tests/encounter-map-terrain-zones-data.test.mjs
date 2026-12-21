@@ -86,11 +86,25 @@ describe("batch 5: ruined-tower-hill, snowfield, forest-stream-log, elemental-pl
     expect(kinds("ruined-tower-hill")).toEqual(["difficult", "difficult"]);
     expect(kinds("snowfield")).toEqual(["difficult", "difficult", "difficult", "difficult"]);
   });
-  it("the forest stream is one shallow-water zone", () => {
-    expect(kinds("forest-stream-log")).toEqual(["water"]);
+  it("the forest stream is a shallow-water zone", () => {
+    expect(kinds("forest-stream-log")[0]).toBe("water");
     expect(byId("forest-stream-log").terrainZones[0].depth).toBe("shallow");
   });
-  it("the elemental plateau's lava, sand and ice are not terrain kinds here, so it carries no zones", () => {
+  it("the elemental plateau's lava, sand and ice are not terrain kinds here, so it carries no terrain zones", () => {
     expect(byId("elemental-plateau").terrainZones).toEqual([]);
+  });
+  it("the cliffs, tower wall, boulders, trunks and north walls the owner found missing are impassable forbidden zones (second look, owner review)", () => {
+    const notes = (id) => byId(id).forbiddenZones.map((z) => z.note);
+    expect(notes("ruined-tower-hill").filter((n) => /cliff/i.test(n))).toHaveLength(3);
+    expect(notes("ruined-tower-hill")).toContain("Tower wall ring (the gap at the south-west is the collapsed entrance)");
+    expect(byId("ruined-tower-hill").forbiddenZones).toHaveLength(8);
+    expect(notes("snowfield").filter((n) => /boulder/i.test(n)).length).toBeGreaterThanOrEqual(10);
+    expect(byId("snowfield").forbiddenZones).toHaveLength(14);
+    expect(notes("forest-stream-log")).toEqual(["Great tree trunk, north", "Tree trunk, south"]);
+    expect(notes("elemental-plateau").filter((n) => /^North wall/.test(n))).toHaveLength(2);
+    expect(byId("elemental-plateau").forbiddenZones).toHaveLength(5);
+  });
+  it("the fallen log across the forest stream is difficult terrain, a balance crossing, beside the shallow water", () => {
+    expect(kinds("forest-stream-log")).toEqual(["water", "difficult"]);
   });
 });
