@@ -180,6 +180,7 @@ const GROUPS = [
         "scripts/damage-taken-record.mjs",
         "scripts/damage-delta.mjs",
         "scripts/hazard-turn.mjs",
+        "scripts/hazard-area.mjs",
         "scripts/hazard-turn-runtime.mjs",
         "scripts/npc-event-history.mjs",
         "scripts/npc-event-history-apply.mjs",

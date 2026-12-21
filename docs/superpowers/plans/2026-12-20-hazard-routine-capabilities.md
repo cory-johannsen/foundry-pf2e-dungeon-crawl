@@ -57,12 +57,12 @@ Fixtures give a live-shaped hazard actor and token inside a module room, a token
 - Consumes: the combat's live combatants (`routineTargets` filtering), the scene's room data.
 - Produces: `hazardAreaFor(scene, token, { combatants }) -> Combatant[] | null`: the non-hazard, living combatants whose tokens stand in the room containing the hazard token's centre; null when the scene has no module room at that point.
 
-- [ ] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a generated dungeon scene report where a room's rect lives (scene flags or the layout data), in what units, and whether a hazard token's centre can be tested against it; also what a non-dungeon scene reports. Record in the test header; if no room data is readable from a scene, stop and message the planner.
-- [ ] **Step 2: Write the failing tests.** `hazardAreaFor` returns exactly the living, non-hazard combatants inside the room; excludes a neighbouring room's creatures, a defeated one and a hazard combatant; a token standing exactly on a wall edge resolves to one room or null, never two; a scene with no rooms returns null. `routineTargets(combat, hazard, "hazardArea")` returns that list; a step with `targets: "hazardArea"` on a no-room scene runs nothing and `hazardTurn` falls back to the GM card. `validateRoutineTable` accepts `"hazardArea"`.
-- [ ] **Step 3: Run** `npx vitest run tests/hazard-area.test.mjs tests/hazard-turn-routine.test.mjs tests/hazard-routines-data.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** `hazardAreaFor` (pure; takes the scene and token as data) and the `hazard-turn.mjs` edits. Refresh the architecture docs with the `update-architecture-docs` skill.
-- [ ] **Step 5: Run** the three files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(#3251): a hazard routine step can target the hazard's room` (Refs #3251, stays open).
+- [x] **Step 1: Live check, read-only (ops-verifier, zz scratch scope).** On a generated dungeon scene report where a room's rect lives (scene flags or the layout data), in what units, and whether a hazard token's centre can be tested against it; also what a non-dungeon scene reports. Record in the test header; if no room data is readable from a scene, stop and message the planner.
+- [x] **Step 2: Write the failing tests.** `hazardAreaFor` returns exactly the living, non-hazard combatants inside the room; excludes a neighbouring room's creatures, a defeated one and a hazard combatant; a token standing exactly on a wall edge resolves to one room or null, never two; a scene with no rooms returns null. `routineTargets(combat, hazard, "hazardArea")` returns that list; a step with `targets: "hazardArea"` on a no-room scene runs nothing and `hazardTurn` falls back to the GM card. `validateRoutineTable` accepts `"hazardArea"`.
+- [x] **Step 3: Run** `npx vitest run tests/hazard-area.test.mjs tests/hazard-turn-routine.test.mjs tests/hazard-routines-data.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** `hazardAreaFor` (pure; takes the scene and token as data) and the `hazard-turn.mjs` edits. Refresh the architecture docs with the `update-architecture-docs` skill.
+- [x] **Step 5: Run** the three files, the cycle and export-pin guards and the whole-`scripts/` scan guards through the flock. Expected: PASS.
+- [x] **Step 6: Commit** `feat(#3251): a hazard routine step can target the hazard's room` (Refs #3251, stays open).
 
 ### Task 2 (B): a routine step's own save with degrees
 
