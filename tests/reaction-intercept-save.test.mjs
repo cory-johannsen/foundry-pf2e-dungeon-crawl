@@ -4,6 +4,8 @@
  * Messages are the live pf2e 8.7.2 shape (tests/helpers/save-card-live-shape.mjs,
  * which cites pf2e.mjs); the combat machinery is mocked as in
  * reaction-intercept.test.mjs, the real option rows come from the real defs.
+ * #3187: the unlinked-saver cases use the live GM-sheet shape (speaker `{ scene, actor, alias }`, no `token`), as recorded in
+ * scripts/save-speaker-combatant.mjs; `combat.combatants` is a plain array here and a Foundry collection live (both go through Array.from).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { reactionDefById } from "../scripts/npc-reactions.mjs";
@@ -109,6 +111,101 @@ describe("interceptSaveMessage (#1392)", () => {
     asSet.flags.pf2e.context.options = new Set(["item:trait:linguistic"]);
     mod.interceptSaveMessage(asSet, {});
     expect(mocks.collectSave.mock.calls[1][2].traits).toContain("linguistic");
+  });
+
+  // #3187: pf2e names the roller's token with getActiveTokens(true, true) (linked tokens only), so a GM-sheet save on an
+  // UNLINKED AI creature carries speaker.actor and no speaker.token (the live shape recorded in save-speaker-combatant.mjs).
+  describe("an unlinked saver (#3187)", () => {
+    const unlinked = (over = {}) => {
+      const card = withUpdate(liveSaveCard(over));
+      delete card.speaker.token; // live: absent, not null
+      delete card.flags.pf2e.context.token;
+      return card;
+    };
+
+    it("a GM-sheet save with only speaker.actor is intercepted exactly once, for that combatant", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      const card = unlinked();
+      expect(card.speaker.token).toBeUndefined();
+      mod.interceptSaveMessage(card, {});
+      expect(card.updateSource).toHaveBeenCalledTimes(1);
+      expect(card.updateSource.mock.calls[0][0][`flags.${MODULE}.saveReactionIntercept`]).toMatchObject({ saverId: "dc", combatId: "cmb" });
+      expect(mocks.collectSave.mock.calls[0][1]).toBe(dragon);
+      // the reaction is reserved: a second unlinked card does not spend it again
+      const second = unlinked();
+      mod.interceptSaveMessage(second, {});
+      expect(second.updateSource).not.toHaveBeenCalled();
+    });
+
+    it("the same message while the module is rolling the save is left alone (never intercepted twice)", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      mocks.rollingSave.mockReturnValue(true);
+      const card = unlinked();
+      mod.interceptSaveMessage(card, {});
+      expect(card.updateSource).not.toHaveBeenCalled();
+      expect(mocks.collectSave).not.toHaveBeenCalled();
+    });
+
+    it("two combatants of one actor cannot be told apart: no interception and one console debug line", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      const twin = { ...dragon, id: "dc2", tokenId: "dragon-token-2" };
+      combat.combatants.push(twin);
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+      const card = unlinked();
+      mod.interceptSaveMessage(card, {});
+      expect(card.updateSource).not.toHaveBeenCalled();
+      expect(debug).toHaveBeenCalledTimes(1);
+      expect(debug.mock.calls[0].join(" ")).toMatch(/2 combatants|ambiguous/i);
+      debug.mockRestore();
+    });
+
+    it("a stale speaker.token (the token left the combat) matches nothing, with no actor fallback and no debug line", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+      const card = withUpdate(liveSaveCard({ tokenId: "gone-token" }));
+      mod.interceptSaveMessage(card, {});
+      expect(card.updateSource).not.toHaveBeenCalled();
+      expect(debug).not.toHaveBeenCalled();
+      debug.mockRestore();
+    });
+
+    it("a stale speaker.token never reports an actor ambiguity even when two combatants share the actor", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      combat.combatants.push({ ...dragon, id: "dc2", tokenId: "dragon-token-2" });
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+      const card = withUpdate(liveSaveCard({ tokenId: "gone-token" }));
+      mod.interceptSaveMessage(card, {});
+      expect(card.updateSource).not.toHaveBeenCalled();
+      expect(debug).not.toHaveBeenCalled();
+      debug.mockRestore();
+    });
+
+    it("no speaker.scene, a scene with no module combat, or an unknown actor stay silent", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+      const noScene = unlinked();
+      noScene.speaker.scene = undefined;
+      const otherScene = unlinked();
+      otherScene.speaker.scene = "scene-without-combat";
+      const stranger = unlinked({ actorId: "nobody" });
+      for (const c of [noScene, otherScene, stranger]) mod.interceptSaveMessage(c, {});
+      for (const c of [noScene, otherScene, stranger]) expect(c.updateSource).not.toHaveBeenCalled();
+      expect(debug).not.toHaveBeenCalled();
+      debug.mockRestore();
+    });
+
+    it("a defeated or player-controlled unlinked saver is still left alone", () => {
+      mocks.collectSave.mockReturnValue([goldenLuck()]);
+      agentControlled = false;
+      const player = unlinked();
+      mod.interceptSaveMessage(player, {});
+      agentControlled = true;
+      dragon.isDefeated = true;
+      const defeated = unlinked();
+      mod.interceptSaveMessage(defeated, {});
+      expect(player.updateSource).not.toHaveBeenCalled();
+      expect(defeated.updateSource).not.toHaveBeenCalled();
+    });
   });
 
   it("a second card the same round cannot spend the same reaction before the commit lands", () => {

@@ -190,3 +190,36 @@ describe("commitInterceptedSpell (#1391)", () => {
     await expect(mod.commitInterceptedSpell(committed({ commitId: "c4" }))).resolves.toBeUndefined();
   });
 });
+
+// #3187: a human-driven unlinked caster's cast card names the actor and no token (live shape, scripts/save-speaker-combatant.mjs).
+describe("interceptSpellMessage, an unlinked caster (#3187)", () => {
+  const unlinkedCast = () => {
+    const m = spellMsg();
+    m.speaker = { scene: "sc", actor: "a-c", alias: "Wizard" };
+    return m;
+  };
+  it("a speaker with only the actor reaches the collector once and marks the card", () => {
+    mocks.collect.mockReturnValue([option()]);
+    const m = unlinkedCast();
+    mod.interceptSpellMessage(m);
+    expect(mocks.collect).toHaveBeenCalledTimes(1);
+    expect(mocks.collect.mock.calls[0][1]).toBe(caster);
+    expect(m.updateSource).toHaveBeenCalledTimes(1);
+    expect(m.updateSource.mock.calls[0][0].flags[FLAG].spellReaction).toMatchObject({ casterId: "cc", targetIds: ["rc"] });
+    mocks.excluded.mockReturnValue(false);
+    const ai = unlinkedCast();
+    mod.interceptSpellMessage(ai);
+    expect(ai.updateSource).not.toHaveBeenCalled();
+  });
+  it("two combatants of the caster's actor intercept nothing and log one debug line", () => {
+    mocks.collect.mockReturnValue([option()]);
+    combat.combatants.push({ ...caster, id: "cc2", tokenId: "tok-c2" });
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const m = unlinkedCast();
+    mod.interceptSpellMessage(m);
+    expect(m.updateSource).not.toHaveBeenCalled();
+    expect(mocks.collect).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledTimes(1);
+    debug.mockRestore();
+  });
+});

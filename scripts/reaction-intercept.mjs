@@ -68,6 +68,7 @@
 import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock } from "./reaction-intercept-core.mjs";
 import { CHECK_DEGREE_LABELS, patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
 import { saveTraits } from "./npc-reactions-saves.mjs";
+import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
 import {
@@ -204,6 +205,30 @@ async function whisperGm(html) {
   } catch { /* best effort */ }
 }
 
+// --- the combatant a card's speaker belongs to (#3187) -----------------------
+
+/**
+ * Synchronous. The `{ combat, combatant }` the message's speaker is: the speaker's token when it names one (a stale token
+ * matches nothing, no actor fallback), else the one combatant holding `speaker.actor` across the module's combats on the
+ * message's scene (#3154's rule, `findSceneCombatantForSpeaker`). pf2e names only LINKED tokens in `speaker.token`, so an
+ * unlinked creature's GM-sheet roll carries the actor alone. Two tokens of one actor cannot be told apart: null, with one
+ * console debug line (nothing is guessed). `label` names the interceptor in that line.
+ */
+function speakerCombatant(message, label) {
+  const found = findSceneCombatantForSpeaker(message, isModuleCombat);
+  if (found || message?.speaker?.token) return found;
+  const actorId = message?.speaker?.actor;
+  const sceneId = message?.speaker?.scene;
+  if (!actorId || !sceneId) return null;
+  let matches = 0;
+  for (const combat of game.combats?.contents ?? []) {
+    if (combat.scene?.id !== sceneId || !isModuleCombat(combat)) continue;
+    for (const c of Array.from(combat.combatants ?? [])) if (c.actor?.id === actorId) matches += 1;
+  }
+  if (matches > 1) console.debug(`${MODULE_ID} | ${label} interception skipped: ${matches} combatants share actor ${actorId} and the speaker names no token`);
+  return null;
+}
+
 // --- preCreateChatMessage: a player Strike's attack card ---------------------
 
 /**
@@ -218,15 +243,13 @@ export function interceptChatMessage(message, data) {
     if (context?.type !== "attack-roll" || context.action !== "strike") return;
     if (!isHitOutcome(context.outcome)) return;
     if (message.flags?.[MODULE_ID]?.reactionIntercept) return;
-    const sceneId = message.speaker?.scene;
-    const attackerTokenId = message.speaker?.token;
     const targetTokenId = tokenIdFromUuid(context.target?.token);
-    if (!sceneId || !attackerTokenId || !targetTokenId) return;
-    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-    if (!combat) return;
-    const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+    if (!targetTokenId) return;
+    const found = speakerCombatant(message, "attackCard");
+    if (!found) return;
+    const { combat, combatant: attacker } = found;
     const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
-    if (!attacker || attacker.isDefeated || !target || target.id === attacker.id) return;
+    if (attacker.isDefeated || !target || target.id === attacker.id) return;
     // Only a human-driven attacker: AI Strikes resolve their own reactions inline.
     if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
 
@@ -359,14 +382,11 @@ export function interceptSpellMessage(message) {
     const contextType = message.flags.pf2e.context?.type;
     if (contextType && contextType !== "spell-cast") return; // an attack/save/damage roll, not the cast card
     if (message.flags?.[MODULE_ID]?.spellReaction) return;
-    const sceneId = message.speaker?.scene;
-    const casterTokenId = message.speaker?.token;
-    if (!sceneId || !casterTokenId) return;
-    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-    if (!combat) return;
+    const found = speakerCombatant(message, "spellCast");
+    if (!found) return;
+    const { combat, combatant: caster } = found;
     const members = Array.from(combat.combatants ?? []);
-    const caster = members.find((c) => c.tokenId === casterTokenId);
-    if (!caster || caster.isDefeated) return;
+    if (caster.isDefeated) return;
     // Only a human-driven caster: AI casts resolve their own reactions inline (#1021).
     if (!isExcludedFromAutoPlay(caster, partyActorIds())) return;
     const spell = message.item;
@@ -443,13 +463,10 @@ export function interceptSaveMessage(message, data) {
     if (context?.type !== "saving-throw" || !context.outcome) return;
     const own = message.flags?.[MODULE_ID];
     if (own?.saveReactionIntercept || own?.saveRerollReaction || own?.unveilSecretReveal || own?.rewriteFate) return;
-    const sceneId = message.speaker?.scene;
-    const saverTokenId = message.speaker?.token;
-    if (!sceneId || !saverTokenId) return;
-    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-    if (!combat) return;
-    const saver = Array.from(combat.combatants ?? []).find((c) => c.tokenId === saverTokenId);
-    if (!saver || saver.isDefeated || !saver.getFlag?.(MODULE_ID, "agentControlled")) return;
+    const found = speakerCombatant(message, "saveCard");
+    if (!found) return;
+    const { combat, combatant: saver } = found;
+    if (saver.isDefeated || !saver.getFlag?.(MODULE_ID, "agentControlled")) return;
     const dc = Number(context.dc?.value);
     const saveSlug = SAVE_SLUGS.find((s) => Array.from(context.domains ?? []).includes(s)) ?? null;
     if (!Number.isFinite(dc) || !saveSlug) return;
