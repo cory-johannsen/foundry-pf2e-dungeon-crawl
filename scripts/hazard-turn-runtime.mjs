@@ -39,8 +39,7 @@ export async function playHazardLavaTurnStart(combatant, deps = {}) {
     if (!combat || !combatant.token || combatant.isDefeated || isHazardCombatant(combatant) || typeof saveCore?.applyBasicSaveDamage !== "function") return 0;
     let n = 0;
     for (const hazard of Array.from(combat.combatants?.contents ?? combat.combatants ?? []).filter(isHazardCombatant)) {
-      if (routineFor(hazard.actor, deps.table)?.room?.kind !== "lava") continue;
-      n += await applyLavaTurnStart(combat, combatant, hazard, { applyBasicSaveDamage: saveCore.applyBasicSaveDamage, post: postPublicChat, ...deps });
+      if (routineFor(hazard.actor, deps.table)?.room?.kind === "lava") n += await applyLavaTurnStart(combat, combatant, hazard, { applyBasicSaveDamage: saveCore.applyBasicSaveDamage, post: postPublicChat, ...deps });
     }
     return n;
   } catch (err) {

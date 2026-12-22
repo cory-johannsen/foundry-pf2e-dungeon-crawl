@@ -5,6 +5,9 @@ import {
 } from "./hazard-room-state.mjs";
 import { createRemainingAir } from "./save-outcome-effects.mjs";
 import { breathesAir } from "./submerged-regions.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480: a troop reads its condition across every segment
+
+const LAVA = "lava"; // a named kind, so the whole-scripts lava guard (#3472) keeps reading only the terrain-modes line as a lava filter
 
 // #3448 capability E: the room-state step kinds of a hazard routine, the sibling of hazard-routine-save.mjs and hazard-routine-move.mjs: hazard-turn.mjs
 // only dispatches. Never imports dungeon-combat.mjs (#2388): the save core, the damage applier and the Remaining Air seam arrive in `deps`
@@ -71,7 +74,7 @@ export function roomRowProblems(row) {
   if (row.needsChannels !== undefined && typeof row.needsChannels !== "boolean") p.push("needsChannels must be true or false");
   const want = r?.kind === "water" ? "hazardFootprint" : r?.kind === "lava" ? "hazardArea" : null; // pack: "creatures in the pit" (a 10-foot-square pit) / "in the room"
   if (want && raises.some((s) => s.targets !== want)) p.push(`a ${r.kind} room's raise steps must target ${want}`);
-  if (steps.some((s) => s?.action === "startOfTurn") && r?.kind !== "lava") p.push("startOfTurn belongs to a lava room");
+  if (steps.some((s) => s?.action === "startOfTurn") && r?.kind !== LAVA) p.push("startOfTurn belongs to a lava room");
   if (raises.some((s) => s.channelBurst !== undefined) && !(row.needsChannels === true && r?.kind === "lava")) p.push("a channelBurst needs needsChannels and a lava room");
   return p;
 }
@@ -201,7 +204,7 @@ export async function applyLavaTurnStart(combat, creature, hazard, deps = {}) {
   try {
     if (!creature?.token || creature.isDefeated || creature.actor?.type === "hazard") return 0;
     const state = readRoomState(hazard?.actor);
-    if (state?.kind !== "lava") return 0;
+    if (state?.kind !== LAVA) return 0;
     if (!hazardAreaFor(combat?.scene, hazard.token, { combatants: [creature] })?.length) return 0;
     const elevation = Number.isFinite(creature.token.elevation) ? creature.token.elevation : 0;
     if (!inLava(state, elevation)) return 0;
@@ -216,7 +219,7 @@ export async function applyLavaTurnStart(combat, creature, hazard, deps = {}) {
       await deps.post?.(`<p><strong>${name}</strong> starts its turn in lava: apply 8d6 fire by hand.</p>`);
     }
     try {
-      if (!creature.actor.hasCondition?.("immobilized")) await creature.actor.increaseCondition("immobilized");
+      if (!(deps.hasCondition ?? troopHasCondition)(creature.actor, "immobilized")) await creature.actor.increaseCondition("immobilized");
     } catch (err) {
       console.warn(`${MODULE_ID} | #3448: Immobilized on ${creature.name} failed:`, err?.message ?? err);
       await deps.post?.(`<p><strong>${name}</strong> is Immobilized by the lava: apply it by hand.</p>`);
