@@ -37,12 +37,13 @@ describe("hazard routine audit (#2664)", () => {
 
 // #3251: two rows entered (capabilities A and B), fourteen stay GM cards, each with its reason; the ranked capability list is recorded in the note.
 // #3446: capability C enters the Poisoned Dart Gallery as the third (13 stay GM cards).
+// #3447: capability D enters Spinning Blade Pillar and Flensing Blades (5 of 16 entered, 11 stay GM cards); Telekinetic Swarm Trap's reason names H (#3451).
 describe("hazard routine audit after #3251", () => {
   const file = JSON.parse(readFileSync(new URL("./fixtures/hazard-routine-audit.json", import.meta.url), "utf8"));
-  it("exactly 3 of 16 are entered: Confounding Betrayal, Gravehall Trap and (#3446) Poisoned Dart Gallery", () => {
+  it("exactly 5 of 16 are entered: Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery and (#3447) Flensing Blades and Spinning Blade Pillar", () => {
     expect(audit).toHaveLength(16);
-    expect(audit.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Gravehall Trap", "Poisoned Dart Gallery"]);
-    expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(13);
+    expect(audit.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Flensing Blades", "Gravehall Trap", "Poisoned Dart Gallery", "Spinning Blade Pillar"]);
+    expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(11);
     for (const a of audit.filter((x) => x.decision === "gmCard")) expect(a.reason.length, a.name).toBeGreaterThan(20);
   });
   it("an entered row's reason says what the row models; Eternal Flame and Summoning Rune stay GM cards with the recorded reasons", () => {
@@ -54,6 +55,12 @@ describe("hazard routine audit after #3251", () => {
     expect(by["Gravehall Trap"].reason).toMatch(/hazardArea/);
     expect(by["Poisoned Dart Gallery"].reason).toMatch(/capability C/);
     expect(by["Poisoned Dart Gallery"].decision).toBe("entered");
+    for (const n of ["Spinning Blade Pillar", "Flensing Blades"]) { // #3447
+      expect(by[n].decision, n).toBe("entered");
+      expect(by[n].reason, n).toMatch(/capability D \(#3447\)/);
+    }
+    expect(by["Telekinetic Swarm Trap"].decision).toBe("gmCard");
+    expect(by["Telekinetic Swarm Trap"].reason).toMatch(/capability H \(#3451\)/);
   });
   it("the note carries the ranked capability list A to I and which hazards each unlocks", () => {
     for (const letter of "ABCDEFGHI") expect(file.note, letter).toMatch(new RegExp(`\\b${letter}\\b[^\\n]*?:`));

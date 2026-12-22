@@ -1,5 +1,5 @@
 {
- "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against what the module models. decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. #3251/#3028: capabilities A and B are built, so Confounding Betrayal and Gravehall Trap are entered (2 of 16); #3446 adds the Poisoned Dart Gallery (3 of 16); the rest stay GM cards. Ranked capabilities (by hazards unlocked): A: the hazard's area, the module room its token stands in (hazard-area.mjs; built; unlocks Confounding Betrayal and Gravehall Trap, and Poisoned Dart Gallery with C; Eternal Flame is blocked by its undead fire infusion). B: a routine step's own save with a reviewed per-degree table (hazard-routine-save.mjs; built; Confounding Betrayal, Gravehall Trap). C: a free action when a creature finishes an action (Poisoned Dart Gallery's Continuous Barrage; built in #3446: actionFinished trigger kind, hazard-action-trigger.mjs). D: hazard movement and a random 1d4 direction (Spinning Blade Pillar, Flensing Blades, Telekinetic Swarm Trap). E: room state, depth, submersion, hardening lava across rounds (Drowning Pit, Lava Flume Tube, Quicksand, Perilous Flash Flood). F: a hazard casting a spell, with a d6 spell table (Wheel of Misery, Banshee's Symphony). G: forced actions (Dance of Death). H: several actors in one hazard (Malevolent Mannequins, Telekinetic Swarm Trap). I: a hazard healing itself and deactivating then resetting (Aethusa's Prison, which is outside this pack: #3061). Remaining routines: #3028.",
+ "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against what the module models. decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. #3251/#3028: capabilities A and B are built, so Confounding Betrayal and Gravehall Trap are entered (2 of 16); #3446 adds the Poisoned Dart Gallery (3 of 16); #3447 adds capability D's two rows, Spinning Blade Pillar and Flensing Blades (5 of 16); the rest stay GM cards. Ranked capabilities (by hazards unlocked): A: the hazard's area, the module room its token stands in (hazard-area.mjs; built; unlocks Confounding Betrayal and Gravehall Trap, and Poisoned Dart Gallery with C; Eternal Flame is blocked by its undead fire infusion). B: a routine step's own save with a reviewed per-degree table (hazard-routine-save.mjs; built; Confounding Betrayal, Gravehall Trap). C: a free action when a creature finishes an action (Poisoned Dart Gallery's Continuous Barrage; built in #3446: actionFinished trigger kind, hazard-action-trigger.mjs). D: hazard movement and a random 1d4 direction (built in #3447: the move step, hazard-move.mjs and hazard-routine-move.mjs; Spinning Blade Pillar, Flensing Blades; Telekinetic Swarm Trap needs H as well). E: room state, depth, submersion, hardening lava across rounds (Drowning Pit, Lava Flume Tube, Quicksand, Perilous Flash Flood). F: a hazard casting a spell, with a d6 spell table (Wheel of Misery, Banshee's Symphony). G: forced actions (Dance of Death). H: several actors in one hazard (Malevolent Mannequins, Telekinetic Swarm Trap). I: a hazard healing itself and deactivating then resetting (Aethusa's Prison, which is outside this pack: #3061). Remaining routines: #3028.",
  "hazards": [
   {
    "name": "Banshee's Symphony",
@@ -34,8 +34,8 @@
   {
    "name": "Flensing Blades",
    "descriptionHash": "19c1ea7e41e4dd",
-   "decision": "gmCard",
-   "reason": "a 3-action move of 30 feet per action along a path, damage to creatures in the path, speed reduced per disable success; no movement model for a hazard"
+   "decision": "entered",
+   "reason": "capability D (#3447): three 30 ft move steps toward the nearest creature, each with the Reflex DC 33 save for the creatures its path crosses; the disable-success movement reduction and the Whirling Blades reaction stay with the GM"
   },
   {
    "name": "Gravehall Trap",
@@ -76,8 +76,8 @@
   {
    "name": "Spinning Blade Pillar",
    "descriptionHash": "0bb4f722b9e907",
-   "decision": "gmCard",
-   "reason": "the pillar moves in a random direction between two adjacent-creature Strike rounds; the second round's adjacency depends on that move, which is not modelled"
+   "decision": "entered",
+   "reason": "capability D (#3447): Strike each adjacent creature, move 10 ft in a random 1d4 direction, Strike each creature adjacent after the move; the Rising Pillar reaction and the disable-success movement reduction stay with the GM"
   },
   {
    "name": "Summoning Rune",
@@ -89,7 +89,7 @@
    "name": "Telekinetic Swarm Trap",
    "descriptionHash": "032a86226f4174",
    "decision": "gmCard",
-   "reason": "nine actions across decorations with growing cloud damage and movement of 200 feet; no model"
+   "reason": "nine actions across three decorations, each a separate actor with growing cloud damage and movement of 200 feet: needs several actors in one hazard, capability H (#3451); the move step of capability D (#3447) does not unlock it alone"
   },
   {
    "name": "Wheel Of Misery",
