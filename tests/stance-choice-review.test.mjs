@@ -8,7 +8,9 @@ import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
 const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.json", import.meta.url), "utf8"));
 // #3213: the five owned-item feats carry `group: "owned-item"`; the stance and action-feat tests below read only the other rows.
 const ownedRows = record.rows.filter((r) => r.group === "owned-item");
-const rows = record.rows.filter((r) => r.group !== "owned-item");
+// #3348: the two NPC skill-rank rows carry `group: "npc-skill-rank"`, also outside the stance and action-feat checks.
+const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
+const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank");
 const ROUTES = ["allow", "off"];
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "invoke-defense", "invoke-movement", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
@@ -123,3 +125,22 @@ describe("owned-item choice review rows (#3213)", () => {
   });
 });
 
+
+// #3348: Sacred Defense and Memory of Skill, recorded as `off` pending a separate allow-list review.
+describe("npc skill-rank review rows (#3348)", () => {
+  it("has exactly two rows (Sacred Defense, Memory of Skill), each `off` with a reason, tracked by #3348", () => {
+    expect(npcRankRows.flatMap((r) => r.featSlugs).sort()).toEqual(["memory-of-skill", "sacred-defense"]);
+    expect(npcRankRows).toHaveLength(2);
+    for (const r of npcRankRows) {
+      expect(r.issue, r.name).toBeNull();
+      expect(r.trackers, r.name).toEqual([3348]);
+      expect(r.route, r.name).toBe("off");
+      expect(r.allowedValues, r.name).toBeNull();
+      expect(r.reason.length, r.name).toBeGreaterThan(20);
+      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
+    }
+  });
+  it("the stance and action-feat checks ignore these rows", () => {
+    for (const r of npcRankRows) expect(rows).not.toContain(r);
+  });
+});

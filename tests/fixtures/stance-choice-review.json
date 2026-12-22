@@ -279,6 +279,26 @@
       "route": "off",
       "allowedValues": null,
       "reason": "needs a prepared simple injury poison (daily preparation equal to level); the module does not model poison items, so offering it would grant 1d4, 2d4 or 4d4 poison damage the creature never prepared"
+    },
+    {
+      "issue": null,
+      "group": "npc-skill-rank",
+      "trackers": [3348],
+      "name": "Sacred Defense",
+      "featSlugs": ["sacred-defense"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "the NPC reader now offers the DC 30 option only (no rank is proven); the feat is not on CHOICE_EFFECT_ALLOWLIST, so admitting it is a separate review"
+    },
+    {
+      "issue": null,
+      "group": "npc-skill-rank",
+      "trackers": [3348],
+      "name": "Memory of Skill",
+      "featSlugs": ["memory-of-skill"],
+      "route": "off",
+      "allowedValues": null,
+      "reason": "every skill choice is lte, none proven for an NPC, so nothing is offered; stays excluded"
     }
   ]
 }

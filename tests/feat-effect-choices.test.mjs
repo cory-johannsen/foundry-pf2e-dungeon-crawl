@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -13,6 +13,7 @@ import {
   NO_SKILL_RANKS_OPTION,
   OFF_GUARD_UUID,
 } from "../scripts/feat-effect-choices.mjs";
+import { choiceSelfEffectEntries } from "../scripts/combat-leaves-2.mjs";
 
 // #991: effect rule shapes copied from the pf2e 8.5.0 feat-effects pack.
 const real = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-real.json", import.meta.url), "utf8"));
@@ -658,5 +659,44 @@ describe("skill rank against the real pack (#3214)", () => {
     const gate = eff.system.rules[2];
     expect(testPredicate(gate.predicate, new Set(["skill:crafting:rank:4"]))).toBe(true);
     expect(testPredicate(gate.predicate, new Set(["skill:crafting:rank:3"]))).toBe(false);
+  });
+});
+
+// #3348 Task 2: choiceSelfEffectEntries for an actor type with no skill ranks. Live-shaped stubs (getRollOptions an Array, type a string).
+describe("choiceSelfEffectEntries for an NPC with unproven skill ranks (#3348)", () => {
+  const packJson = (rel) => JSON.parse(readFileSync(join(pf2e.packsDir, rel), "utf8"));
+  const item = { id: "i1", slug: "feat-x", name: "Feat X", system: { traits: { value: [] }, frequency: null, actionType: { value: "action" } } };
+  const stub = (type, rollOptions) => ({ type, getRollOptions: () => rollOptions, items: [] });
+  const build = (eff, actor) => choiceSelfEffectEntries(actor, item, { slug: "effect-feat-x", toObject: () => structuredClone(eff) }, { note: "n" }, { cost: 1, isStance: false });
+  const lines = (spy) => spy.mock.calls.flat().filter((l) => String(l).includes("dropped: NPC has no skill ranks"));
+  afterEach(() => { delete globalThis.CONFIG; vi.restoreAllMocks(); });
+  it.skipIf(pf2e.missing)("Memory of Skill: no entries and one log line for an NPC; none for a character", async () => {
+    globalThis.CONFIG = { PF2E: { skills: { arcana: { label: "PF2E.Skill.arcana" }, athletics: { label: "PF2E.Skill.athletics" } } } };
+    const eff = packJson("feat-effects/effect-memory-of-skill.json");
+    const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
+    expect(await build(eff, stub("npc", ["self:level:4", "self:size:2"]))).toEqual([]);
+    expect(lines(dbg)).toEqual(["pf2e-dungeon-crawl | feat-x: dropped: NPC has no skill ranks"]);
+    dbg.mockClear();
+    expect(await build(eff, stub("character", ["skill:arcana:rank:1", "skill:athletics:rank:3"]))).toHaveLength(1);
+    expect(lines(dbg)).toEqual([]);
+    // a character with every skill above rank 2 also has an empty list, but is not "no skill ranks": no line
+    expect(await build(eff, stub("character", ["skill:arcana:rank:3", "skill:athletics:rank:3"]))).toEqual([]);
+    expect(lines(dbg)).toEqual([]);
+  });
+  it.skipIf(pf2e.missing)("Sacred Defense: an NPC gets only the DC 30 entries (1 x 2 combinations), a rank-4 character gets 4", async () => {
+    const eff = packJson("feat-effects/effect-sacred-defense.json");
+    const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const npc = await build(eff, stub("npc", ["self:level:4"]));
+    expect(npc).toHaveLength(2);
+    for (const { entry } of npc) expect(entry.choice.picks[0].value).toBe(1);
+    expect(lines(dbg)).toEqual([]);
+    expect(await build(eff, stub("character", ["skill:religion:rank:4"]))).toHaveLength(4);
+  });
+  it("a hazard logs the same line", async () => {
+    const eff = { system: { rules: [{ key: "ChoiceSet", flag: "a", choices: { config: "skills", predicate: [{ lte: ["skill:{choice|value}:rank", 2] }] } }], duration: { unit: "rounds", value: 1 } } };
+    globalThis.CONFIG = { PF2E: { skills: { arcana: { label: "x" } } } };
+    const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
+    expect(await build(eff, stub("hazard", []))).toEqual([]);
+    expect(lines(dbg)).toHaveLength(1);
   });
 });
