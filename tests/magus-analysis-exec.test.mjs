@@ -62,13 +62,18 @@ const seedLog = (base, ...events) => setCreatureLog(base.combat, "mag", { curren
 const charged = (base) => isSpellstrikeCharged(base.combat, "mag");
 const respent = (base) => base.combat.setFlag(MODULE, "agentFeatureState", { harmed: {}, oath: {}, course: {}, spellstrike: { mag: { charged: false } } });
 
+/** The roll options the ability itself adds (#3326 also adds the module's recall-target marker to every check it rolls). */
+const ownOptions = (arg) => arg.rollOptions.filter((o) => !o.startsWith("pf2e-dungeon-crawl:recall-target:"));
+
 describe("the check", () => {
   it("rolls the system's recall-knowledge action once with the best allowed skill, the actor, the target and no manual DC or modifier", async () => {
     const base = setup();
     const result = await run(base);
     expect(use).toHaveBeenCalledTimes(1);
     const arg = use.mock.calls[0][0];
-    expect(arg).toMatchObject({ actors: [base.magus.actor], statistic: "occultism", rollOptions: [], event: null });
+    expect(arg).toMatchObject({ actors: [base.magus.actor], statistic: "occultism", event: null });
+    expect(ownOptions(arg)).toEqual([]);
+    expect(arg.rollOptions.filter((o) => o.startsWith("pf2e-dungeon-crawl:recall-target:"))).toHaveLength(1); // #3326: the module marks its own check's target
     expect(arg.target).toBe(base.foes[0].actor); // no token placeable in this fixture: the actor (an ActorPF2e is a valid target)
     expect(arg).not.toHaveProperty("difficultyClass"); // the system fills the hidden DC
     expect(arg).not.toHaveProperty("modifiers"); // the +1 is the item's own FlatModifier, never a module modifier
@@ -83,26 +88,26 @@ describe("the check", () => {
     const hit = setup();
     await seedLog(hit, hitEvent("orc"));
     await run(hit);
-    expect(use.mock.calls[0][0].rollOptions).toEqual(["maguss-analysis"]);
+    expect(ownOptions(use.mock.calls[0][0])).toEqual(["maguss-analysis"]);
 
     for (const [name, event] of [["a miss", hitEvent("orc", "failure")], ["another creature", hitEvent("goblin")]]) {
       use.mockClear();
       const base = setup({ ids: ["orc", "goblin"] });
       await seedLog(base, event);
       await run(base);
-      expect(use.mock.calls[0][0].rollOptions, name).toEqual([]);
+      expect(ownOptions(use.mock.calls[0][0]), name).toEqual([]);
     }
     use.mockClear();
     const last = setup();
     await setCreatureLog(last.combat, "mag", { current: [], previous: [hitEvent("orc")], heldHpAtTurnEnd: {} });
     await run(last);
-    expect(use.mock.calls[0][0].rollOptions).toEqual([]); // last turn
+    expect(ownOptions(use.mock.calls[0][0])).toEqual([]); // last turn
   });
   it("no readable log means no bonus", async () => {
     const base = setup();
     base.combat.setFlag(MODULE, "creatureEvents", "garbage");
     await run(base);
-    expect(use.mock.calls[0][0].rollOptions).toEqual([]);
+    expect(ownOptions(use.mock.calls[0][0])).toEqual([]);
   });
   it("a magus with no knowledge skill trained still rolls its best statistic (a target with no DC list uses the seven)", async () => {
     const base = setup({ mods: { arcana: 0, crafting: 0, medicine: 0, nature: 0, occultism: 0, religion: 0, society: 0 }, dcSkills: null });
@@ -280,6 +285,6 @@ describe("end to end through applyAgentDecision", () => {
     await seedLog(base, hitEvent("orc"));
     expect(getCreatureLog(base.combat, "mag").current).toHaveLength(1);
     await run(base);
-    expect(use.mock.calls[0][0].rollOptions).toEqual(["maguss-analysis"]);
+    expect(ownOptions(use.mock.calls[0][0])).toEqual(["maguss-analysis"]);
   });
 });
