@@ -83,6 +83,15 @@ export function defaultMakeBlast(actor) {
   return typeof C === "function" ? new C(actor) : null;
 }
 
+/**
+ * #3391: the blast entries as if the kinetic aura were up, each carrying the `auraActive` requirement, for Channel Elements' unlock check
+ * (computeKineticAuraEntries): Channel Elements is the only way the aura returns after an overflow impulse, and an Elemental Blast is the main
+ * thing it brings back. Never throws; [] with no system class or nothing in range.
+ */
+export function blastUnlockEntries(actor, opponents, turnState, gridDistanceFt, deps = {}) {
+  return blastEntries(actor, opponents, turnState, gridDistanceFt, { ...deps, assumeAura: true }).map((e) => ({ ...e, requires: [{ type: "auraActive" }] }));
+}
+
 /** The ready configs of `blast` (an Array of `{ element, ready, dieFaces, range, damageTypes }`), or []. */
 export function readyConfigs(blast) {
   return (Array.isArray(blast?.configs) ? blast.configs : []).filter((c) => c && c.ready === true && typeof c.element === "string");
@@ -97,7 +106,7 @@ export function readyConfigs(blast) {
 export function blastEntries(actor, opponents, turnState, gridDistanceFt, deps = {}) {
   try {
     if (!actor || actor.type !== "character") return [];
-    if (!kineticState(actor).auraActive) return [];
+    if (!deps.assumeAura && !kineticState(actor).auraActive) return []; // #3391: assumeAura asks "would these be offered if the aura were up" (Channel Elements' unlock check)
     const remaining = Number(turnState?.actionsRemaining) || 0;
     if (remaining < 1) return [];
     const blast = (deps.makeBlast ?? defaultMakeBlast)(actor);

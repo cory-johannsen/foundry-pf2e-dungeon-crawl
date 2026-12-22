@@ -467,7 +467,7 @@ import { rollForActor } from "./roll-for-actor.mjs"; // #2863
 import { selfSustainDeps } from "./impulse-sustain-deps.mjs"; // #2490
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
-import { executeElementalBlast } from "./elemental-blast.mjs"; // #2494
+import { executeElementalBlast, blastUnlockEntries } from "./elemental-blast.mjs"; // #2494, #3391
 import { blastVocabulary, executeTwoElementInfusion, executeTwoElementBlast } from "./two-element-blast.mjs"; // #2169
 import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
@@ -5620,7 +5620,8 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
       gridDistanceFt,
       { assumeAura: true },
     ).filter((e) => e.requires?.some((p) => p.type === "auraActive"))
-      .concat(shapedUnlocks(actor, { ...turnState, actionsRemaining: actionsRemaining - probe.cost })); // #2915: the shapes the targeted builder skips
+      .concat(shapedUnlocks(actor, { ...turnState, actionsRemaining: actionsRemaining - probe.cost })) // #2915: the shapes the targeted builder skips
+      .concat(blastUnlockEntries(actor, opponents, { ...turnState, actionsRemaining: actionsRemaining - probe.cost }, gridDistanceFt)); // #3391: Elemental Blast needs the aura too
     const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining });
     return entry ? [entry] : [];
   } catch (err) {
