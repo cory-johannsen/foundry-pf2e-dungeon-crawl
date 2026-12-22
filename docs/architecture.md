@@ -1780,6 +1780,7 @@ graph LR
     scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
     scripts_arcane_consumption_item_mjs["arcane-consumption-item.mjs"]
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
+    scripts_area_damage_option_mjs["area-damage-option.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_attach_record_mjs["attach-record.mjs"]
     scripts_attach_rider_mjs["attach-rider.mjs"]
@@ -2439,6 +2440,7 @@ graph LR
   scripts_blood_engorged_mjs --> scripts_combat_primitives_mjs
   scripts_blood_engorged_mjs --> scripts_mandible_frenzy_mjs
   scripts_blood_engorged_mjs --> scripts_npc_trample_mjs
+  scripts_blood_engorged_mjs --> scripts_area_damage_option_mjs
   scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
@@ -2856,6 +2858,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_combat_leaves_mjs --> scripts_agent_candidates_mjs
   scripts_combat_leaves_mjs --> scripts_npc_regeneration_mjs
+  scripts_combat_leaves_mjs --> scripts_area_damage_option_mjs
   scripts_combat_leaves_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_mjs --> scripts_undying_myth_mjs
   scripts_combat_leaves_mjs --> scripts_npc_trigger_abilities_mjs
@@ -3009,6 +3012,7 @@ graph LR
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_feat_action_shapes_mjs
+  scripts_conflagration_walk_feat_mjs --> scripts_area_damage_option_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_combat_primitives_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_combat_leaves_mjs
   scripts_conflagration_walk_feat_mjs --> scripts_combat_leaves_3_mjs
@@ -3447,6 +3451,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_4_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_combatants_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_flag_mjs
+  scripts_dungeon_combat_mjs --> scripts_area_damage_option_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
@@ -3869,6 +3874,7 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_npc_skill_reactions_mjs
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
+  scripts_mandible_frenzy_mjs --> scripts_area_damage_option_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_primitives_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_leaves_mjs
@@ -4157,6 +4163,7 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_troop_combatants_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
+  scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_quickened_minute_mjs
   scripts_npc_carry_rider_mjs --> scripts_troop_segments_mjs
@@ -4639,6 +4646,7 @@ graph LR
   scripts_swarming_bites_mjs --> scripts_npc_prose_table_mjs
   scripts_swarming_bites_mjs --> scripts_combat_primitives_mjs
   scripts_swarming_bites_mjs --> scripts_afflictions_mjs
+  scripts_swarming_bites_mjs --> scripts_area_damage_option_mjs
   scripts_swarming_bites_mjs --> scripts_npc_grab_save_mjs
   scripts_swarming_bites_mjs --> scripts_troop_segments_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
@@ -4688,6 +4696,7 @@ graph LR
   scripts_trick_shot_mjs --> scripts_firearm_state_mjs
   scripts_trick_shot_mjs --> scripts_scene_marker_mjs
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
+  scripts_trick_shot_mjs --> scripts_area_damage_option_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
   scripts_troop_cover_mjs --> scripts_troop_segments_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
