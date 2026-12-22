@@ -696,6 +696,294 @@
           "type": "piercing"
         }
       ]
+    },
+    {
+      "name": "Iron Rain",
+      "descriptionHash": "04854452183928",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 19
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Javelin Barrage",
+      "descriptionHash": "02eb8105833f50",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Javelin Barrage",
+      "descriptionHash": "0d56a2a43fec3c",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Launch Slings!",
+      "descriptionHash": "1d710fa978249a",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "damage": [
+        {
+          "formula": "2d6+4",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Longbow Volley",
+      "descriptionHash": "00c2991b6b9bbf",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Mounted Volley",
+      "descriptionHash": "01a233a6ba9a9e",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Rain of Ruin",
+      "descriptionHash": "1d41874d9c1b57",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Ready... Fire!",
+      "descriptionHash": "02fe21ddcc15e3",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "2d8+4",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Ready... Fire!",
+      "descriptionHash": "11dfca3439c258",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "2d8+4",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Shard Volley",
+      "descriptionHash": "0079ccea64036d",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 27
+      },
+      "damage": [
+        {
+          "formula": "2d6+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Shoot Crossbows!",
+      "descriptionHash": "080c6bea85be15",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 19
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Short Salvo",
+      "descriptionHash": "0935fc950bba5f",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 27
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
     }
   ]
 }
