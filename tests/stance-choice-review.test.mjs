@@ -156,7 +156,9 @@ describe("weapon-trait review row (#3360)", () => {
     expect(r.issue).toBeNull();
     expect(r.trackers).toEqual([3360]);
     expect(r.route).toBe("allow");
-    expect(r.allowedValues).toBeNull();
+    expect(r.trackers).toEqual([3360]); // #3611 narrows the offer on the same row
+    expect(r.allowedValues).toEqual(CHOICE_EFFECT_ALLOWLIST["inventive-offensive"].allowedChoices);
+    expect(r.allowedValues.inventiveOffensiveFirstTrait).not.toContain("nonlethal");
     expect(r.reason.length).toBeGreaterThan(20);
     expect(CHOICE_EFFECT_ALLOWLIST["inventive-offensive"].endsWithCombat).toBe(true);
   });

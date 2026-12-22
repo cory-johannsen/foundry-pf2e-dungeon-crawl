@@ -965,7 +965,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
-    legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks)) : null;
+    legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor }) : null;
   if (combos && combos.length > CHOICE_ENTRIES_PER_FEAT_CAP) {
     console.debug(`pf2e-dungeon-crawl | ${item.slug}: ${combos.length} choice combinations exceed CHOICE_ENTRIES_PER_FEAT_CAP (${CHOICE_ENTRIES_PER_FEAT_CAP}); not offered`);
     return [];
