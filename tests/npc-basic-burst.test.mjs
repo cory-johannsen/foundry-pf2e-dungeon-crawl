@@ -38,11 +38,27 @@ const BATCH1 = [
   { name: 'Crossbow Array', hash: '1973ee11a63e01', pack: 'hells-destiny-bestiary/house-thrune-elite-infantry.json', range: 100, burst: [10, 5], dc: 34, formula: '5d8', type: 'piercing', actions: 2 },
 ];
 
+// #3481 batch 2: same shape, hand-written from the pack text.
+const BATCH2 = [
+  { name: 'Crossbow Salvo', hash: '10d9c7e1f32ea7', pack: 'lost-omens-bestiary/high-seas/naval-crew.json', range: 60, burst: [10, 5], dc: 23, formula: '5d6', type: 'piercing', actions: 3 },
+  { name: 'Crossbow Volley', hash: '00f138bb8116c4', pack: 'lost-omens-bestiary/hellfire-dispatches/pure-legion-regiment.json', range: 60, burst: [10, 5], dc: 26, formula: '4d8', type: 'piercing', actions: 2 },
+  { name: 'Divine Lance Fusillade', hash: '06bb7112337cc0', pack: 'hells-destiny-bestiary/divine-warden-army.json', range: 60, burst: [10, 5], dc: 37, formula: '9d6', type: 'spirit', actions: 2 },
+  { name: 'Divine Lance Fusillade', hash: '0fc87219651910', pack: 'hells-destiny-bestiary/angelic-host.json', range: 60, burst: [10, 5], dc: 39, formula: '10d6', type: 'spirit', actions: 1 },
+  { name: 'Fire Crossbows', hash: '1d390bad990c6d', pack: 'battlecry-bestiary/clockwork-runner-pack.json', range: 120, burst: [10, 5], dc: 19, formula: '2d8', type: 'piercing', actions: 2 },
+  { name: 'Fire Longbows!', hash: '00d044d1bdc096', pack: 'pathfinder-npc-core/official/arrester-squadron.json', range: 150, burst: [10, 5], dc: 23, formula: '3d8', type: 'piercing', actions: 2 },
+  { name: 'Focused Volley', hash: '07b4e965512839', pack: 'pathfinder-npc-core/ancestry-npcs/hobgoblin/hobgoblin-battalion.json', range: 120, burst: [10, 5], dc: 21, formula: '2d8', type: 'piercing', actions: 2 },
+  { name: 'Goblins Burn and Goblins Char!', hash: '003f8351053695', pack: 'pathfinder-npc-core/ancestry-npcs/goblin/goblin-get-gang.json', range: 30, burst: [10, 5], dc: 20, formula: '2d8', type: 'fire', actions: 2 },
+  { name: 'Hail of Arrows', hash: '0f43fc67961544', pack: 'claws-of-the-tyrant-bestiary/3-of-blood-and-faith/raised-cavalry.json', range: 60, burst: [10, 5], dc: 41, formula: '7d8', type: 'piercing', actions: 2 },
+  { name: 'Hurl Javelins', hash: '04530851fbd3de', pack: 'pathfinder-npc-core/military/phalanx-formation.json', range: 30, burst: [10, 5], dc: 21, formula: '2d6+5', type: 'piercing', actions: 2 },
+  { name: 'Hurl Javelins', hash: '1f0d2953e13ff7', pack: 'hells-destiny-bestiary/hellknight-hunter-squad.json', range: 30, burst: [10, 5], dc: 33, formula: '5d6+9', type: 'piercing', actions: 2 },
+  { name: 'Hurl Javelins!', hash: '0b23add1edbfe3', pack: 'pathfinder-monster-core-2/skeleton-infantry.json', range: 30, burst: [10, 5], dc: 27, formula: '2d6+10', type: 'piercing', actions: 2 },
+];
+
 describe('the shipped table and the real pack texts (#3481)', () => {
-  it('loads cleanly, validates against the JSON schema, and holds the first batch', () => {
+  it('loads cleanly, validates against the JSON schema, and holds the first batches', () => {
     expect(problems).toEqual([]);
-    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name)]);
-    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual(BATCH1.map((b) => b.hash));
+    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name)]);
+    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2].map((b) => b.hash));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     expect(BASIC_BURST_FAMILY).toBe('basicBurst');
@@ -88,10 +104,10 @@ describe('the shipped table and the real pack texts (#3481)', () => {
   });
 });
 
-describe('batch 1 rows: pinned to the real pack text (#3481)', () => {
+describe.each([['batch 1', BATCH1], ['batch 2', BATCH2]])('%s rows: pinned to the real pack text (#3481)', (_batch, BATCH) => {
   const R = (b) => rowH(b.hash);
   const TEXT = (b) => SLICE.find((e) => e.descriptionHash === b.hash).item;
-  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the row is exactly the hand-checked numbers, no trait limit, one damage line', (_l, b) => {
+  it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the row is exactly the hand-checked numbers, no trait limit, one damage line', (_l, b) => {
     expect(R(b)).toEqual({
       name: b.name, descriptionHash: b.hash, rangeFeet: b.range,
       burst: [{ feet: b.burst[1], whenSegmentsAtMost: 2 }, { feet: b.burst[0] }],
@@ -100,17 +116,17 @@ describe('batch 1 rows: pinned to the real pack text (#3481)', () => {
     });
     expect(TEXT(b).system.actions.value).toBe(b.actions);
   });
-  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the burst is the larger at 4 or 3 segments and the smaller at 2 or 1', (_l, b) => {
+  it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the burst is the larger at 4 or 3 segments and the smaller at 2 or 1', (_l, b) => {
     expect([4, 3].map((n) => burstFeetFor(R(b), n))).toEqual([b.burst[0], b.burst[0]]);
     expect([2, 1].map((n) => burstFeetFor(R(b), n))).toEqual([b.burst[1], b.burst[1]]);
     expect(burstFeetFor(R(b), null)).toBe(b.burst[0]);
   });
-  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: every creature takes the one line, undead or not', (_l, b) => {
+  it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: every creature takes the one line, undead or not', (_l, b) => {
     for (const traits of [['undead'], ['humanoid']]) {
       expect(damageLinesFor(R(b), { system: { traits: { value: traits } } })).toEqual([{ formula: b.formula, type: b.type }]);
     }
   });
-  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: matches its own item; a changed text or a different name matches no row', (_l, b) => {
+  it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: matches its own item; a changed text or a different name matches no row', (_l, b) => {
     const item = clone(TEXT(b));
     expect(basicBurstEntryFor(item, TABLE)).toBe(R(b));
     const changed = clone(item);
@@ -122,7 +138,7 @@ describe('batch 1 rows: pinned to the real pack text (#3481)', () => {
   it('each slice item is the live pack item (same text), and the pack text carries options:area-damage', () => {
     const check = checkPf2eDataDir();
     if (!check.ok) throw new Error(check.reason);
-    for (const b of BATCH1) {
+    for (const b of BATCH) {
       const actor = JSON.parse(readFileSync(`${check.packsDir}/${b.pack}`, 'utf8'));
       const real = actor.items.find((i) => i.name === b.name && descriptionHash(i.system.description.value) === b.hash);
       expect(real, `${b.name} in ${b.pack}`).toBeTruthy();
@@ -221,7 +237,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(17);
+    expect(first).toHaveLength(29);
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -233,7 +249,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(17);
+    expect(await loadBasicBurstTable()).toHaveLength(29);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
