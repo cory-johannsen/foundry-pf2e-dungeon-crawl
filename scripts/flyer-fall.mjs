@@ -39,7 +39,7 @@ export const FLEW_FLAG = "flewTurn";
 export const STAYS_ALOFT = Object.freeze([]);
 
 const tokenDocOf = (token) => token?.document ?? token;
-const elevationOf = (token) => {
+export const elevationOf = (token) => { // #3614: mount-fall.mjs reads it too
   const n = Number(tokenDocOf(token)?.elevation);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
