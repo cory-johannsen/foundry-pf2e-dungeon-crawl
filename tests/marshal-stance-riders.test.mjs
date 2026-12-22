@@ -170,6 +170,35 @@ function world() {
 }
 const marksOn = (a) => a.itemTypes.effect.filter((e) => e.flags?.["pf2e-dungeon-crawl"]?.marshalStrategist);
 
+describe("onStrategistRecall: says why it made no mark (live miss)", () => {
+  it("a Strategist roller on a scene with no module combat gets one GM whisper, once per card", async () => {
+    const w = world();
+    const c = w.card();
+    c.speaker = { scene: "elsewhere", actor: "m1" };
+    const deps = { ...w.deps, speakerActor: () => w.marshalActor };
+    expect(await onStrategistRecall(c, deps)).toBe(false);
+    expect(await onStrategistRecall(c, deps)).toBe(false);
+    expect(deps.whisperGm).toHaveBeenCalledTimes(1);
+    expect(deps.whisperGm.mock.calls[0][0]).toMatch(/no module combat on this scene/);
+  });
+  it("a Strategist roller who is not a combatant of the scene's combat gets the other reason", async () => {
+    const w = world();
+    const c = w.card();
+    c.speaker = { scene: "s1", actor: "nobody" };
+    const deps = { ...w.deps, speakerActor: () => w.marshalActor };
+    await onStrategistRecall(c, deps);
+    expect(deps.whisperGm.mock.calls[0][0]).toMatch(/not a combatant/);
+  });
+  it("a roller not in the stance (or no resolvable roller) stays silent", async () => {
+    const w = world();
+    const c = w.card();
+    c.speaker = { scene: "elsewhere", actor: "m1" };
+    await onStrategistRecall(c, { ...w.deps, speakerActor: () => w.enemyActor });
+    await onStrategistRecall(w.card(), { ...w.deps, combats: () => [], speakerActor: () => null });
+    expect(w.deps.whisperGm).not.toHaveBeenCalled();
+  });
+});
+
 describe("onStrategistRecall", () => {
   it("success creates the mark on the marshal and the in-aura ally, none outside the aura", async () => {
     const w = world();

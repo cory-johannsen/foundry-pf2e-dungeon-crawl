@@ -69,6 +69,8 @@ function defaultDeps() {
   whisperGm: (content) => globalThis.ChatMessage?.create?.({ content, whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) }),
   combats: () => Array.from(globalThis.game?.combats?.contents ?? []),
   authorTargets: (message) => Array.from(message?.author?.targets ?? []).map((t) => t?.document?.uuid).filter(Boolean),
+  // the actor that rolled: the token's actor (unlinked NPCs), else the world actor
+  speakerActor: (speaker) => globalThis.game?.scenes?.get?.(speaker?.scene)?.tokens?.get?.(speaker?.token)?.actor ?? globalThis.game?.actors?.get?.(speaker?.actor) ?? null,
   };
 }
 
@@ -202,9 +204,16 @@ export async function onStrategistRecall(message, deps = {}) {
     const outcome = message.flags.pf2e.context.outcome;
     if (outcome !== "success" && outcome !== "criticalSuccess") return false;
     const combat = d.combats().find((c) => c.scene?.id === message.speaker?.scene && isModuleCombat(c));
-    if (!combat) return false;
-    const marshal = findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null;
-    if (!marshal || !holdsStrategist(marshal.actor)) return false;
+    const marshal = combat ? (findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null) : null;
+    if (!marshal || !holdsStrategist(marshal.actor)) {
+      // The roller is in Strategist Stance but the rider cannot run: say why (once per card), so a live miss is not silent. Anyone else's card stays quiet.
+      const roller = d.speakerActor?.(message.speaker);
+      if (roller && holdsStrategist(roller) && firstTime(`strategist-why:${message.id}`)) {
+        const why = !combat ? "there is no module combat on this scene" : !marshal ? "the roller is not a combatant of that combat" : "the combatant's actor does not hold the stance";
+        await d.whisperGm(`<p>Strategist Stance: the Recall Knowledge success made no mark because ${esc(why)}.</p>`);
+      }
+      return false;
+    }
     if (!firstTime(`strategist:${message.id}`)) return false;
     const opponents = combatantOpponents(combat, marshal);
     const targetUuid = recallTarget(message, { authorTargets: d.authorTargets, isHostile: (u) => opponents.some((o) => o.token?.uuid === u) });
