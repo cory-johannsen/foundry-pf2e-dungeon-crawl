@@ -1,0 +1,441 @@
+{
+ "source": "pf2e 8.7.2 NPC actions that are a basic-save burst (#3481): Sacred Salvo, plain and segment-shrink bursts, and texts the table must leave out (a failure condition, a persistent line, two areas, a use frequency, a squares shrink, a rider)",
+ "entries": [
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Angelic Chorus",
+   "name": "Admonishing Hymn",
+   "descriptionHash": "128d58ee06b4c5",
+   "item": {
+    "type": "action",
+    "name": "Admonishing Hymn",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "holy",
+       "sonic"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The angelic choir raises their voices in song, singing a note that vibrates the very fabric of being. This takes the form of a @Template[type:burst|distance:15] within 90 feet that deals @Damage[6d6[sonic]|options:area-damage] damage (@Check[fortitude|dc:29|basic|options:area-effect,inflicts:deafened] save). A creature who critically fails the save is @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 minute. When the angelic chorus is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:10].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Archer Regiment",
+   "name": "Rain of Arrows",
+   "descriptionHash": "1321df6bbaf2fe",
+   "item": {
+    "type": "action",
+    "name": "Rain of Arrows",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The archer regiment fires their longbows in a coordinated volley. This volley is either a @Template[type:burst|distance:15] within 200 feet that deals @Damage[4d8[piercing]|options:area-damage] damage or a @Template[type:burst|distance:10] within 100 feet that deals @Damage[6d8[piercing]|options:area-damage] damage. Either effect has a @Check[reflex|dc:29|basic|options:area-effect] save. When the archer regiment is reduced to 2 segments, both areas are reduced by 5 feet.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Boggard Dreadknot",
+   "name": "Javelin Barrage",
+   "descriptionHash": "097410ae947742",
+   "item": {
+    "type": "action",
+    "name": "Javelin Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dreadknot draws javelins and launches a coordinated barrage. This barrage is a @Template[type:burst|distance:10] within 30 feet that deals @Damage[4d6[piercing]|options:area-damage] damage (@Check[reflex|dc:26|basic|options:area-effect] save). When the dreadknot is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Boggard Scouting Party",
+   "name": "Sling Barrage",
+   "descriptionHash": "068448bf61fba0",
+   "item": {
+    "type": "action",
+    "name": "Sling Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dreadknot draws and loads slings to launch a coordinated barrage. This barrage is a @Template[type:burst|distance:10] within 50 feet that deals @Damage[3d6[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:21|basic|options:area-effect] save). When the scouting party is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Dezullon Thicket",
+   "name": "Acid Rain",
+   "descriptionHash": "047389f7131529",
+   "item": {
+    "type": "action",
+    "name": "Acid Rain",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dezullon thicket discharges a cascade of acidic digestive juices as a ranged attack, dealing @Damage[6d6[acid]|options:area-damage,inflicts:amnesia-venom] damage in a @Template[type:burst|distance:10] within 30 feet (@Check[reflex|dc:33|basic|options:area-effect] save) and exposing any creature struck to amnesia venom. When the thicket is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Dwarf Longshot Squad (Guns)",
+   "name": "Bullets from the Blue",
+   "descriptionHash": "1683b5ac0e97cd",
+   "item": {
+    "type": "action",
+    "name": "Bullets from the Blue",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dwarven longshots reload their rifles, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:15] within 120 feet that deals @Damage[6d6[untyped]|options:area-damage] damage with a @Check[reflex|dc:26|basic|options:area-effect] saving throw. When the dwarven longshot squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:10].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Dwarf Longshot Squad",
+   "name": "Bolts from the Blue",
+   "descriptionHash": "1b7aff8a853050",
+   "item": {
+    "type": "action",
+    "name": "Bolts from the Blue",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dwarven longshots reload their crossbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:15] within 120 feet that deals @Damage[6d6[piercing]|options:area-damage] damage with a @Check[reflex|dc:26|basic|options:area-effect] saving throw. When the dwarven longshot squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:10].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Vordine Legion",
+   "name": "Impaling Barrage",
+   "descriptionHash": "092ae0dd0b6bf0",
+   "item": {
+    "type": "action",
+    "name": "Impaling Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "magical",
+       "unholy"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The vordine legion releases a hail of tridents. This hail is a @Template[type:burst|distance:10] within 40 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:26|basic|options:area-effect,inflicts:clumsy] save). Creatures that fail the saving throw are @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} until the start of the vordine legion's next turn (@UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} on a critical failure). When the vordines are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Underworld Dragon (Young)",
+   "name": "Exploding Red Breath",
+   "descriptionHash": "1dd5759d9d2faf",
+   "item": {
+    "type": "action",
+    "name": "Exploding Red Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "fire"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon breathes a blast of fire that explodes in a @Template[type:burst|distance:20] within 40 feet, dealing @Damage[7d6[fire]|options:area-damage] damage (@Check[reflex|dc:25|basic] save). Creatures that fail the save also take @Damage[1d6[persistent,fire]|options:area-damage] damage. The dragon can't use Exploding Red Breath again for [[/gmr 1d4 #Recharge Exploding Red Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Fangwood Sentinel Corps",
+   "name": "Hail of Thorns",
+   "descriptionHash": "091a0c896f13f9",
+   "item": {
+    "type": "action",
+    "name": "Hail of Thorns",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The sentinels draw or reload their longbows, then let fly an arcing volley of arrows as a @Template[type:burst|distance:10] within 100 feet that deals @Damage[4d4[piercing]|options:area-damage] damage (@Check[reflex|dc:18|basic] save). When the troop is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Dwarf Battalion",
+   "name": "Bombing Barrage",
+   "descriptionHash": "1af0a35ea0e147",
+   "item": {
+    "type": "action",
+    "name": "Bombing Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dwarf battalion draws alchemical bombs, then hurls them at distant foes. This volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[3d6[@item.flags.system.rulesSelections.bombingBarrage]|options:area-damage] damage with a @Check[reflex|dc:21|basic|options:area-effect] save. The damage is either acid, fire, or electricity damage, depending on which type of bombs the battalion used. When the dwarf battalion is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Orc Skullcrushers",
+   "name": "Sacred Salvo",
+   "descriptionHash": "1e487e901419b8",
+   "item": {
+    "type": "action",
+    "name": "Sacred Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The skullcrushers fling a fusillade of sling bullets enchanted with life energy intended to destroy undead. This barrage is a @Template[type:burst|distance:10] within 50 feet that deals @Damage[3d6[bludgeoning]|options:area-damage] damage plus @Damage[1d6[vitality]|options:area-damage] damage to undead, with a @Check[reflex|dc:22|basic|options:area-effect] save. When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "shades-of-blood-bestiary",
+   "actor": "Animated Treasure Swarm",
+   "name": "Trash the Place",
+   "descriptionHash": "19d777ac1208dd",
+   "item": {
+    "type": "action",
+    "name": "Trash the Place",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "magical"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The animated treasure swarm hurls its most fragile components in a destructive barrage, dealing @Damage[4d6[bludgeoning]|options:area-damage] damage to all creatures in a @Template[type:burst|distance:20] within 100 feet (@Check[reflex|dc:25|basic|options:area-effect] save).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "actor": "Xulgath Ravening",
+   "name": "Sharpened Advance",
+   "descriptionHash": "1e9e5f38389180",
+   "item": {
+    "type": "action",
+    "name": "Sharpened Advance",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop fires a ranged attack in the form of a @Template[burst|distance:5] within 50 feet that deals @Damage[3d6[piercing]|options:area-damage] damage (@Check[reflex|dc:18|basic|options:area-effect] save), then the troop either Steps or Strides up to 15 feet toward the area they attacked.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "actor": "Hryngar Breccia Squad",
+   "name": "Bolt Barrage",
+   "descriptionHash": "1916751d465a8a",
+   "item": {
+    "type": "action",
+    "name": "Bolt Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The hryngar breccia squad draws or reloads its crossbows, then launches a ranged attack in the form of a volley. This volley is a @Template[burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:28|basic|options:area-effect] save). When the hryngar breccia squad is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actor": "Creeping Cone Swarm",
+   "name": "Jagged Scales",
+   "descriptionHash": "15b2b896f43454",
+   "item": {
+    "type": "action",
+    "name": "Jagged Scales",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The creeping cones shake off a barrage of jagged, stony scales. Each creature in a @Template[burst|distance:10] within 30 feet of the swarm takes @Damage[(2d12+7)[slashing]|options:area-damage] damage (@Check[reflex|dc:29|basic|options:area-effect] save).</p>"
+     }
+    }
+   }
+  }
+ ]
+}

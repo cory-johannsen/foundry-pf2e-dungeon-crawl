@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+/**
+ * #3481: audits the NPC actions that are a basic-save burst ("a burst, distance 10 within 50 feet that deals 3d6 bludgeoning ... with a Reflex
+ * DC 22 basic save; when the troop is reduced to 2 or fewer segments, this area decreases to a burst, distance 5") and says which texts the
+ * reviewed table data/npc-basic-burst-saves.json (scripts/npc-basic-burst.mjs) covers FULLY. A row is written only for a text the audit marks
+ * covered: a text with a condition on a failure, a rider, a persistent line, a second damage line that no trait limits, or a sentence the parser
+ * does not understand stays "not covered" with the reason (nothing is half-modeled).
+ *
+ *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-basic-burst-saves.mjs [--json]
+ *
+ * The pure `parseBurstAbility(html)`, `classify(parsed)` and `auditBasicBursts(actors)` are exported for the unit test; the CLI half only runs
+ * when this file is the entry point. The data directory is checked by tools/lib/pf2e-data-dir.mjs (pf2e 8.7.2).
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+
+const SAVES = ["fortitude", "reflex", "will"];
+/** A damage line limited to a creature trait ("... damage to undead"): the words the audit knows, mapped to the live `system.traits.value` slug. */
+const LIMIT_WORDS = Object.freeze({ undead: "undead", fiend: "fiend", fiends: "fiend", construct: "construct", constructs: "construct", fey: "fey", demons: "demon", devils: "devil" });
+const CONDITION_RE = /\b(?:blinded|clumsy|confused|controlled|dazzled|deafened|doomed|drained|dying|enfeebled|fascinated|fatigued|fleeing|frightened|grabbed|immobilized|off-guard|paralyzed|petrified|prone|quickened|restrained|sickened|slowed|stunned|stupefied|unconscious|knocked|pushed|pulled|persistent|poison|poisoned|ignite|ignites|catch(?:es)? on fire|inflict|inflicts|critical(?:ly)?|fail(?:s)?)\b/i;
+
+const clean = (s) => s.replace(/\s+/g, " ").trim();
+
+/** Splits at top-level `sep` (outside brackets). */
+function splitTop(text, sep) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of text) {
+    if (ch === "[") depth++;
+    else if (ch === "]") depth--;
+    if (ch === sep && depth === 0) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+/** The text with each enricher turned into a token: `{T:burst:10}`, `{D:3d6:bludgeoning}` (one per line; `{D:?:raw}` when not plain dice), `{C:reflex:22:basic}`. */
+export function tokenize(html) {
+  let text = String(html ?? "");
+  text = text.replace(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\](?:\{[^}]*\})?/g, (_m, body) => {
+    const [lines] = splitTop(body, "|");
+    return splitTop(lines, ",")
+      .map((line) => {
+        const m = /^\(?(\d+d\d+(?:\+\d+)?)\)?\[([^\]]*)\]$/.exec(line.trim());
+        return m && !/persistent/.test(m[2]) ? `{D:${m[1]}:${m[2]}}` : `{D:?:${line.trim().replace(/[{}]/g, "")}}`;
+      })
+      .join(" ");
+  });
+  text = text.replace(/@Template\[([^\]]*)\](?:\{[^}]*\})?/g, (_m, body) => {
+    const type = /(?:^|\|)(?:type:)?(burst|cone|line|emanation)(?=\||$)/.exec(body)?.[1] ?? "?";
+    const dist = /distance:(\d+)/.exec(body)?.[1] ?? "?";
+    return `{T:${type}:${dist}}`;
+  });
+  text = text.replace(/@Check\[([^\]]*)\](?:\{[^}]*\})?/g, (_m, body) => {
+    const parts = body.split("|");
+    const type = parts[0];
+    const dc = /(?:^|\|)dc:(\d+)(?=\||$)/.exec(body)?.[1] ?? "?";
+    const basic = parts.includes("basic");
+    const flags = /options:([^|]*)/.exec(body)?.[1] ?? "";
+    return `{C:${type}:${dc}:${basic ? "basic" : "plain"}${/inflicts:/.test(flags) ? ":inflicts" : ""}}`;
+  });
+  text = text.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@UUID\[[^\]]*\/([^/\]]+)\]/g, "$1");
+  text = text.replace(/\[\[\/[^\]]*\]\](?:\{([^}]*)\})?/g, "$1").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  return clean(text);
+}
+
+const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z{])/).map((s) => s.trim()).filter(Boolean);
+const SQUARES_RE = /reduced to \d+ (?:or fewer )?squares/i;
+const SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? to (\d+)(?: or fewer)? segments?,? (?:this|the|that) (?:area|burst) (?:decreases|is reduced|shrinks|becomes|changes) to (?:a |an )?\{T:burst:(\d+)\}\.?$/i;
+
+/**
+ * Reads the one text shape: flavor sentence(s), then ONE sentence naming `{T:burst:N} within M feet`, its damage line(s) and one basic save, then
+ * optionally one segment-shrink sentence. Returns `{ rangeFeet, burstFeet, save: { type, dc }, damage: [{ formula, type, onlyTraits? }],
+ * segmentShrink: { feet, whenSegmentsAtMost } | null, rest }`, or null when the text is not a basic-save burst at all. `rest` is every sentence
+ * the shape does not account for (a rider, a condition on a failure); `classify` reads it.
+ */
+export function parseBurstAbility(html) {
+  const text = tokenize(html);
+  const sentences = sentencesOf(text);
+  const burstSentence = sentences.find((s) => /\{T:burst:\d+\} within \d+ feet/.test(s));
+  if (!burstSentence) return null;
+  const burst = /\{T:burst:(\d+)\} within (\d+) feet/.exec(burstSentence);
+  const areas = sentences.filter((s) => !SHRINK_RE.test(s) && !SQUARES_RE.test(s)).join(" ").match(/\{T:/g).length;
+  const wholeCheck = /\{C:(fortitude|reflex|will):(\d+|\?):basic/.exec(text);
+  if (areas > 1 && wholeCheck && /\{D:/.test(text)) {
+    // Two areas (alternatives, or an extra template): the table models one burst, so this is listed, never covered.
+    return { rangeFeet: Number(burst[2]), burstFeet: Number(burst[1]), save: { type: wholeCheck[1], dc: wholeCheck[2] === "?" ? null : Number(wholeCheck[2]) }, damage: [], segmentShrink: null, rest: "", reasons: ["more than one area (alternative or extra burst/template)"] };
+  }
+  const check = /\{C:(fortitude|reflex|will):(\d+|\?):basic(:inflicts)?\}/.exec(burstSentence);
+  if (!check || !/\{D:/.test(burstSentence)) return null;
+  const burstIndex = sentences.indexOf(burstSentence);
+  const damage = [];
+  const reasons = [];
+  for (const m of burstSentence.matchAll(/\{D:([^:}]*):([^}]*)\}(?: damage)?(?: to ([a-z]+))?/g)) {
+    const [, formula, type, limit] = m;
+    if (formula === "?" || !/^[a-z]+$/.test(type)) {
+      reasons.push(`a damage line that is not plain dice and one plain type, or is persistent (${type})`);
+      continue;
+    }
+    const line = { formula, type };
+    if (LIMIT_WORDS[limit]) line.onlyTraits = [LIMIT_WORDS[limit]];
+    damage.push(line);
+  }
+  let segmentShrink = null;
+  const rest = [];
+  sentences.forEach((s, i) => {
+    if (i === burstIndex) return;
+    const shrink = SHRINK_RE.exec(s);
+    if (shrink && !segmentShrink && i > burstIndex) {
+      segmentShrink = { feet: Number(shrink[2]), whenSegmentsAtMost: Number(shrink[1]) };
+      return;
+    }
+    // A sentence before the burst sentence is flavor when it carries no mechanics.
+    if (i < burstIndex && !/\{[TDC]:/.test(s) && !CONDITION_RE.test(s)) return;
+    rest.push(s);
+  });
+  // The burst sentence itself: its words before the burst are flavor (no condition word); from the burst on, only the matched pieces and filler
+  // ("that deals", "damage", "with a ... save", "to undead") may remain. Anything else ("and exposing any creature to venom", "then the troop
+  // Steps", "inflicts: deafened") is a rider the table does not model.
+  const at = burstSentence.indexOf("{T:burst:");
+  const tail = burstSentence
+    .slice(at)
+    .replace(/\{[TDC]:[^}]*\}/g, " ")
+    .replace(/\bwithin \d+ feet\b/gi, " ")
+    .replace(/\bof (?:the|this|their|its) (?:(?!and\b|then\b|also\b|or\b)[a-z'-]+ ?){1,3}(?=takes?\b|deals?\b|\{|[,.()]|$)/gi, " ")
+    .replace(/\b(?:that |which )?(?:deals|dealing|deal|takes|take)\b|\bdamage\b|\bplus\b|\bsaving throw\b|\bsave\b|\bwith an?\b|\bin an?\b|\bto (?:undead|fiends?|constructs?|fey|demons|devils)\b|\band\b/gi, " ")
+    .replace(/[\s,.()]+/g, " ")
+    .trim();
+  if (tail || /inflicts/.test(burstSentence) || CONDITION_RE.test(burstSentence.slice(0, at).replace(/\{[TDC]:[^}]*\}/g, " "))) rest.push(burstSentence);
+  return {
+    rangeFeet: Number(burst[2]),
+    burstFeet: Number(burst[1]),
+    save: { type: check[1], dc: check[2] === "?" ? null : Number(check[2]) },
+    damage,
+    segmentShrink,
+    rest: rest.join(" "),
+    ...(reasons.length ? { reasons } : {}),
+  };
+}
+
+/** `{ covered, reason }`: covered only when the table models every part of the text. */
+export function classify(parsed) {
+  if (!parsed) return { covered: false, reason: "not a basic-save burst" };
+  if (SQUARES_RE.test(parsed.rest)) return { covered: false, reason: "the area shrinks by squares left, not by segments" };
+  if (parsed.reasons?.length) return { covered: false, reason: parsed.reasons[0] };
+  if (!SAVES.includes(parsed.save.type) || parsed.save.dc == null) return { covered: false, reason: "the save has no fixed DC" };
+  if (!parsed.damage.length) return { covered: false, reason: "no damage line" };
+  if (parsed.damage.slice(1).some((d) => !d.onlyTraits)) return { covered: false, reason: "a second damage line that no trait limits" };
+  if (parsed.damage[0].onlyTraits) return { covered: false, reason: "the first damage line is trait-limited" };
+  if (parsed.rest) {
+    const m = CONDITION_RE.exec(parsed.rest);
+    if (m && /critical|fail|inflict|prone|knocked|slowed|stunned|blinded|deafened|clumsy|dazzled|frightened|sickened|enfeebled|grabbed|restrained|paralyzed|persistent|ignite|fire|poison/i.test(m[0])) {
+      return { covered: false, reason: `a condition or effect on a failure (${m[0]}): ${parsed.rest.slice(0, 90)}` };
+    }
+    return { covered: false, reason: `a rider or an unparsed sentence: ${parsed.rest.slice(0, 90)}` };
+  }
+  return { covered: true, reason: null };
+}
+
+/** Rows `{ creature, ability, pack, actions, frequency, parsed, covered, reason, descriptionHash }` for every action of `actors`
+ * (`{ name, items, pack? }`) that is a basic-save burst, sorted by ability then creature. An action with a frequency, or that is not 1-3 actions,
+ * is never covered (the table carries no use limit and reads the cost from the item). */
+export function auditBasicBursts(actors) {
+  const rows = [];
+  for (const actor of actors) {
+    for (const item of actor.items ?? []) {
+      if (item.type !== "action") continue;
+      const html = item.system?.description?.value;
+      const parsed = parseBurstAbility(html);
+      if (!parsed) continue;
+      let { covered, reason } = classify(parsed);
+      const actions = item.system?.actions?.value ?? null;
+      if (covered && item.system?.frequency) ({ covered, reason } = { covered: false, reason: "the ability has a use frequency, which the table does not carry" });
+      if (covered && !(item.system?.actionType?.value === "action" && Number.isInteger(actions) && actions >= 1 && actions <= 3)) ({ covered, reason } = { covered: false, reason: "not a 1-3 action activity" });
+      rows.push({ creature: actor.name, ability: item.name, pack: actor.pack ?? null, actions, frequency: item.system?.frequency ?? null, parsed, covered, reason, descriptionHash: descriptionHash(html) });
+    }
+  }
+  const key = (r) => `${r.ability}\u0000${r.creature}\u0000${r.descriptionHash}`;
+  return rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+function* actorFiles(dir) {
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* actorFiles(path);
+    else if (name.endsWith(".json")) yield path;
+  }
+}
+
+function main() {
+  const dir = pf2eDataDirOrExit();
+  const actors = [];
+  for (const file of actorFiles(dir)) {
+    let actor;
+    try { actor = JSON.parse(readFileSync(file, "utf8")); } catch { continue; }
+    if (actor?.type === "npc" && Array.isArray(actor.items)) actors.push({ name: actor.name, items: actor.items, pack: relative(dir, file) });
+  }
+  const rows = auditBasicBursts(actors);
+  if (process.argv.includes("--json")) {
+    console.log(JSON.stringify(rows, null, 1));
+    return;
+  }
+  const names = new Map();
+  for (const r of rows) {
+    const k = `${r.ability}|${r.descriptionHash}`;
+    if (!names.has(k)) names.set(k, r);
+  }
+  const distinct = [...names.values()];
+  console.log("| ability | creature | range | burst | shrink | save | damage | verdict |\n|---|---|---|---|---|---|---|---|");
+  for (const r of distinct) {
+    const p = r.parsed;
+    const dmg = p.damage.map((d) => `${d.formula} ${d.type}${d.onlyTraits ? ` (${d.onlyTraits})` : ""}`).join(" + ");
+    const shrink = p.segmentShrink ? `${p.segmentShrink.feet} at <=${p.segmentShrink.whenSegmentsAtMost}` : "";
+    console.log(`| ${r.ability} | ${r.creature} | ${p.rangeFeet} | ${p.burstFeet} | ${shrink} | ${p.save.type} ${p.save.dc} | ${dmg} | ${r.covered ? "covered" : `not covered: ${r.reason}`} |`);
+  }
+  console.error(`${rows.length} actions, ${distinct.length} distinct texts, ${distinct.filter((r) => r.covered).length} covered, ${distinct.filter((r) => !r.covered).length} not covered`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
