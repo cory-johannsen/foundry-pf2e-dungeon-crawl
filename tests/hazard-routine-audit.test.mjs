@@ -30,7 +30,7 @@ describe("hazard routine audit (#2664)", () => {
       const j = JSON.parse(readFileSync(`${dir}/${f}`, "utf8"));
       if (j.system?.details?.isComplex === true) live.push({ name: j.name, descriptionHash: descriptionHash(j.system.details.routine ?? "") });
     }
-    expect(audit.map(({ name, descriptionHash: h }) => ({ name, descriptionHash: h })).sort((a, b) => a.name.localeCompare(b.name)))
+    expect(audit.filter((a) => !a.outsideHazardsPack).map(({ name, descriptionHash: h }) => ({ name, descriptionHash: h })).sort((a, b) => a.name.localeCompare(b.name)))
       .toEqual(live.sort((a, b) => a.name.localeCompare(b.name)));
   });
 });
@@ -42,9 +42,12 @@ describe("hazard routine audit (#2664)", () => {
 // #3447: capability D enters Spinning Blade Pillar and Flensing Blades (5 of 16 entered, 11 stay GM cards); Telekinetic Swarm Trap's reason names H (#3451).
 describe("hazard routine audit after #3251", () => {
   const file = JSON.parse(readFileSync(new URL("./fixtures/hazard-routine-audit.json", import.meta.url), "utf8"));
-  it("exactly 9 of 16 are entered: Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand and (#3450) Dance Of Death", () => {
-    expect(audit).toHaveLength(16);
-    expect(audit.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar"]);
+  it("exactly 9 of the 16 hazards-pack hazards are entered (plus Aethusa's Prison, #3452): Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand and (#3450) Dance Of Death", () => {
+    const pack = audit.filter((a) => !a.outsideHazardsPack);
+    expect(pack).toHaveLength(16);
+    expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar"]);
+    // #3452: the one hazard outside the pack (Revenge of the Runelords bestiary): entered, named and with its pack recorded
+    expect(audit.filter((a) => a.outsideHazardsPack)).toEqual([expect.objectContaining({ name: "Aethusa's Prison", decision: "entered", outsideHazardsPack: "revenge-of-the-runelords-bestiary" })]);
     expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(7);
     for (const a of audit.filter((x) => x.decision === "gmCard")) expect(a.reason.length, a.name).toBeGreaterThan(20);
   });

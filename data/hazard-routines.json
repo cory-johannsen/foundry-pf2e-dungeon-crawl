@@ -179,6 +179,16 @@
         {"action": "move", "feet": 10, "direction": "randomCardinal"},
         {"action": "trigger", "targets": "adjacentCreatures"}
       ]
+    },
+    {
+      "name": "Aethusa's Prison",
+      "descriptionHash": "1e291f75fdce60",
+      "reviewer": "worker-3, #3452, from the pf2e 8.7.2 pack text (Revenge of the Runelords bestiary, outside the hazards pack, so the module never spawns it: a GM-placed one joins the combat, #3061): \"(2 actions) The prison uses its first action to Self-Repair. If the hazard has less than its maximum Hit Points, it then uses its Chromatic Eruption action.\" Self-Repair regains 30 Hit Points (capped at the maximum; a heal is never reduced by hardness) and, at maximum Hit Points afterwards, the hazard deactivates and resets (it leaves the combat once its turn has ended, its module immunity effects are deleted) and the second action is skipped. Chromatic Eruption (Requirements: less than its maximum Hit Points) is a 20-foot emanation of 10d6 damage tagged area-damage (the option is read from the item's own text), basic Reflex DC 37, of a type the module rolls on 1d4 (1 acid, 2 cold, 3 electricity, 4 fire, the text's own table) and shows on the card; the item's text is pinned by its hash, and a changed text keeps the routine a GM card. Line of effect is not checked (the module has no emanation line-of-effect model); the creatures counted are every living non-hazard combatant within 20 feet of the hazard token's edge by the 5/10/5 count. The two reactions are their own rows in hazard-reactions.json (Lockdown Protocol, Energy Immunity); disabling the prison, the arcana and thievery feedback damage and the immunity removal checks stay with the GM",
+      "fixture": { "name": "Aethusa's Prison", "descriptionHash": "1e291f75fdce60" },
+      "steps": [
+        {"action": "heal", "amount": 30, "thenResetAtMax": true, "ability": {"name": "Self-Repair", "descriptionHash": "143b6dbceaa1c1"}},
+        {"action": "save", "targets": "hazardEmanation", "feet": 20, "requiresBelowMax": true, "ability": {"name": "Chromatic Eruption", "descriptionHash": "0038424454130a"}, "save": {"type": "reflex", "dc": 37}, "damage": {"formula": "10d6", "type": "untyped"}, "typeRoll": {"formula": "1d4", "map": ["acid", "cold", "electricity", "fire"]}, "traits": ["arcane"], "degrees": {"criticalSuccess": {"damageMultiplier": 0}, "success": {"damageMultiplier": 0.5}, "failure": {"damageMultiplier": 1}, "criticalFailure": {"damageMultiplier": 2}}}
+      ]
     }
   ]
 }

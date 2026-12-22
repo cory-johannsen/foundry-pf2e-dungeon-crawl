@@ -12,8 +12,8 @@ import { countedLink } from "./pack-links.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin"]);
-export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions"]);
+export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin", "takesDamage"]);
+export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity"]);
 const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
 /** The most dancing actions a creature can owe in a round: a creature has three actions (#3450). */
 const MAX_FORCED_ACTIONS = 3;

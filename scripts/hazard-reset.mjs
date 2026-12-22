@@ -1,4 +1,5 @@
 import { healApplyArgs } from "./heal-args.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs";
 
 // #3452 capability I: a hazard that heals itself, deactivates and resets (Aethusa's Prison). A leaf: the `heal` routine step (validation and the
 // heal itself), the module-owned immunity effects ("gains immunity to that damage type until the hazard resets") and the reset. It never imports
@@ -12,13 +13,13 @@ const HEAL_FIELDS = new Set(["action", "amount", "thenResetAtMax", "ability"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 
-/** The problems with a `{ action: "heal", amount, thenResetAtMax?, ability? }` step (empty when valid); `ability` names the hazard's own action item the heal comes from (its traits ride on the heal, tests/heal-args-guard.test.mjs). */
+/** The problems with a `{ action: "heal", amount, thenResetAtMax?, ability? }` step (empty when valid); `ability` pins the hazard's own action item the heal comes from, `{ name, descriptionHash }` (its traits ride on the heal, tests/heal-args-guard.test.mjs; a changed text is not run). */
 export function validateHealStep(step) {
   if (!isObj(step)) return ["step must be an object"];
   const p = [];
   if (!(Number.isInteger(step.amount) && step.amount > 0)) p.push("amount must be a positive whole number");
   if (step.thenResetAtMax !== undefined && typeof step.thenResetAtMax !== "boolean") p.push("thenResetAtMax must be true or false");
-  if (step.ability !== undefined && !(typeof step.ability === "string" && step.ability.trim())) p.push("ability must be the name of one of the hazard's action items");
+  if (step.ability !== undefined && !(isObj(step.ability) && typeof step.ability.name === "string" && step.ability.name.trim() && /^[0-9a-f]{14}$/.test(String(step.ability.descriptionHash)) && Object.keys(step.ability).length === 2)) p.push("ability must be { name, descriptionHash } with a 14 hex digit hash");
   for (const k of Object.keys(step)) if (!HEAL_FIELDS.has(k)) p.push(`${k} is not a field of a heal step`);
   return p;
 }
@@ -70,8 +71,12 @@ export function immunityEffectSource(damageType) {
   };
 }
 
-/** The hazard's own action item named `name` (live `items` is a Collection, in the pack an array), or undefined. */
-export const abilityItemOf = (actor, name) => (typeof name === "string" ? listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items).find((i) => i?.type === "action" && i.name === name) : undefined);
+/** #3452: the hazard's own action item a step's `ability` pin names, only while its text still hashes to the pin; undefined otherwise (live `items` is a Collection, in the pack an array). */
+export function pinnedAbilityItem(actor, ability) {
+  const items = listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items);
+  const item = items.find((i) => i?.type === "action" && i.name === ability?.name);
+  return item && descriptionHash(item.system?.description?.value) === ability.descriptionHash ? item : undefined;
+}
 
 const effectsOf = (actor) => listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items).filter((i) => i?.type === "effect");
 const immunityOf = (item) => item?.getFlag?.(MODULE_ID, HAZARD_IMMUNITY_FLAG) ?? item?.flags?.[MODULE_ID]?.[HAZARD_IMMUNITY_FLAG];

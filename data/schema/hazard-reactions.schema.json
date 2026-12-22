@@ -24,14 +24,14 @@
           "type": "object",
           "required": ["kind"],
           "additionalProperties": false,
-          "properties": { "kind": { "enum": ["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin"] }, "feet": { "type": "integer", "minimum": 5, "maximum": 120, "multipleOf": 5 } }
+          "properties": { "kind": { "enum": ["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin", "takesDamage"] }, "feet": { "type": "integer", "minimum": 5, "maximum": 120, "multipleOf": 5 } }
         },
         "resolve": {
           "type": "object",
           "required": ["kind"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions"] },
+            "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity"] },
             "degrees": {
               "type": "object",
               "required": ["criticalSuccess", "success", "failure", "criticalFailure"],

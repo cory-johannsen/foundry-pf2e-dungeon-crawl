@@ -102,6 +102,7 @@ import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { markDamageWrapperInstalled, noteIwrKeySeen } from "./damage-wrapper-state.mjs"; // #3329
+import { forwardHazardDamage } from "./hazard-damage-seam.mjs"; // #3452
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -773,6 +774,7 @@ const brainLossInFlight = new Set();
  */
 async function afterDamageApplied(actor, args) {
   try {
+    await forwardHazardDamage(actor, args); // #3452: a hazard that took damage (the damage has landed: "takes the damage, then gains immunity")
     const profile = brainLossProfile(actor);
     if (!profile || !isActiveGmClient()) return;
     const found = moduleCombatFor(actor, args);

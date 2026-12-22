@@ -1869,7 +1869,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and gets a GM card; Self-Repair (regains 30 HP, then deactivates and resets at maximum HP) followed below maximum HP by Chromatic Eruption (20-foot emanation, 10d6 area damage of a type chosen by 1d4) needs capability I (a hazard healing itself and resetting) and a random damage type (#3061)"
+        "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and its routine (Self-Repair regains 30 HP, then deactivates and resets at maximum HP, otherwise Chromatic Eruption) and its Lockdown Protocol and Energy Immunity reactions run from data/hazard-routines.json and data/hazard-reactions.json (#3452, #3061)"
       },
       {
         "ability": "Sentry's Aim",
@@ -2575,7 +2575,7 @@
     "Ride the Moonbeams": 1743,
     "Sanguine Rain": 1762,
     "Self-Repair": {
-      "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and gets a GM card; Self-Repair (regains 30 HP, then deactivates and resets at maximum HP) followed below maximum HP by Chromatic Eruption (20-foot emanation, 10d6 area damage of a type chosen by 1d4) needs capability I (a hazard healing itself and resetting) and a random damage type (#3061)"
+      "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison is in the Revenge of the Runelords pack, not pf2e.hazards, so the module never spawns it; a GM-placed one joins the combat (isComplex) and its routine (Self-Repair regains 30 HP, then deactivates and resets at maximum HP, otherwise Chromatic Eruption) and its Lockdown Protocol and Energy Immunity reactions run from data/hazard-routines.json and data/hazard-reactions.json (#3452, #3061)"
     },
     "Serve Tea": {
       "neverOffered": "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model"

@@ -4,7 +4,7 @@ import { leaveHazard } from "../scripts/hazard-turn.mjs";
 import {
   HAZARD_IMMUNITY_FLAG, IMMUNITY_TYPES, addHazardImmunity, hasHazardImmunity, immunityEffectSource, resetHazard, validateHealStep,
 } from "../scripts/hazard-reset.mjs";
-import { prisonActor, prisonToken, hazardCombatant, textOf } from "./helpers/aethusa-prison.mjs";
+import { prisonActor, prisonToken, hazardCombatant, textOf, hashOf } from "./helpers/aethusa-prison.mjs";
 
 // #3452: the reset leaf. The fixture is the REAL Aethusa's Prison (pack text read from ~/pf2e-data) in its live shape (an items Collection).
 requirePf2eDataDir();
@@ -96,7 +96,7 @@ describe("validateHealStep", () => {
     expect(validateHealStep({ action: "heal", amount: 30, targets: "allCreatures" }).join("|")).toMatch(/targets is not a field/);
     expect(validateHealStep({ action: "heal", amount: 30, requiresBelowMax: true }).join("|")).toMatch(/requiresBelowMax is not a field/);
     expect(validateHealStep({ action: "heal", amount: 30, thenResetAtMax: "yes" }).join("|")).toMatch(/thenResetAtMax/);
-    expect(validateHealStep({ action: "heal", amount: 30, ability: "Self-Repair" })).toEqual([]);
-    expect(validateHealStep({ action: "heal", amount: 30, ability: "" }).join("|")).toMatch(/ability/);
+    expect(validateHealStep({ action: "heal", amount: 30, ability: { name: "Self-Repair", descriptionHash: hashOf(textOf("Self-Repair")) } })).toEqual([]);
+    expect(validateHealStep({ action: "heal", amount: 30, ability: "Self-Repair" }).join("|")).toMatch(/ability/);
   });
 });

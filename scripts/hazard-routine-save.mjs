@@ -1,6 +1,8 @@
 import { CONDITION_IDS } from "./condition-uuid.mjs";
 import { adjustForcedActions, actionsAvailable, overloadDamage } from "./forced-actions.mjs"; // #3450
 import { actorIsDeafened } from "./troop-segments.mjs"; // #3450: hearing is the Deafened read, troop-aware
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385, #3452: the option comes from the ability's own pack text
+import { pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452: the ability's text pin
 
 // #3251 capability B: a hazard routine step with its own save and a reviewed per-degree table (`degrees`), e.g. Confounding Betrayal and
 // Gravehall Trap. Never imports dungeon-combat.mjs (#2388): the save roller, the degree applier, the damage applier and the immunity reader
@@ -15,6 +17,9 @@ const PENALTY_SELECTORS = new Set(["all", "attack-roll", "saving-throw", "skill-
 const CONDITION_SLUGS = new Set(Object.keys(CONDITION_IDS));
 const PERSISTENT_TYPES = new Set(["bleed", "fire", "acid", "cold", "electricity", "poison", "mental", "force", "sonic", "spirit", "vitality", "void", "piercing", "slashing", "bludgeoning"]);
 const MAX_COUNT_STEP = 3; // #3450: a creature has three actions, so no degree moves a dancing count by more than that
+const HASH_RE = /^[0-9a-f]{14}$/;
+const TYPE_ROLL_FIELDS = new Set(["formula", "map"]);
+const DAMAGE_TYPES = new Set(["acid", "cold", "electricity", "fire", "sonic", "force", "mental", "poison", "spirit", "vitality", "void", "bludgeoning", "piercing", "slashing", "bleed"]);
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
 
@@ -22,6 +27,7 @@ const SECONDS_PER_MINUTE = 60;
 export const SAVE_OUTCOME_FOR_MULTIPLIER = Object.freeze({ 0.5: "success", 1: "failure", 2: "criticalFailure" });
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const posNum = (n) => typeof n === "number" && Number.isFinite(n) && n > 0;
 
@@ -78,6 +84,30 @@ export function validateDegrees(degrees) {
   return p;
 }
 
+/**
+ * #3452: the Chromatic Eruption's fields. `feet` is the emanation's radius (hazardEmanation only), `typeRoll` is `{ formula, map }` (a single die and one
+ * distinct damage type per face; the step's damage type is then the pack's own `untyped` placeholder) and `ability` pins the hazard's own action item
+ * the step reads its `area-damage` option from, `{ name, descriptionHash }`.
+ */
+function areaAndTypeProblems(step) {
+  const p = [];
+  if (step.targets === "hazardEmanation") {
+    if (!(Number.isInteger(step.feet) && step.feet > 0 && step.feet % 5 === 0)) p.push("feet must be a positive multiple of 5 for a hazardEmanation");
+  } else if (step.feet !== undefined) p.push("feet belongs to the hazardEmanation target only");
+  if (step.typeRoll !== undefined) {
+    const t = step.typeRoll;
+    const sides = isObj(t) ? /^1d([1-9]\d*)$/.exec(String(t.formula ?? ""))?.[1] : undefined;
+    if (!isObj(t) || sides === undefined) p.push("typeRoll.formula must be a single die such as 1d4");
+    else {
+      if (!Array.isArray(t.map) || t.map.length !== Number(sides) || new Set(t.map).size !== t.map.length || !t.map.every((x) => DAMAGE_TYPES.has(x))) p.push(`typeRoll.map must list ${sides} distinct damage types, one per face`);
+      for (const k of Object.keys(t)) if (!TYPE_ROLL_FIELDS.has(k)) p.push(`typeRoll.${k} is not a field of typeRoll`);
+      if (step.damage?.type !== "untyped") p.push("a typeRoll step's damage type must be the pack's own untyped placeholder");
+    }
+  }
+  if (step.ability !== undefined && !(isObj(step.ability) && nonEmpty(step.ability.name) && HASH_RE.test(String(step.ability.descriptionHash)) && Object.keys(step.ability).length === 2)) p.push("ability must be { name, descriptionHash } with a 14 hex digit hash");
+  return p;
+}
+
 /** The problems with a `{ action: "save", targets, save, damage?, traits?, degrees }` step; `allowedTargets` is hazard-turn's ROUTINE_TARGETS. */
 export function validateSaveStep(step, allowedTargets = null) {
   if (!isObj(step)) return ["step must be an object"];
@@ -88,6 +118,7 @@ export function validateSaveStep(step, allowedTargets = null) {
   if (step.traits !== undefined && !(Array.isArray(step.traits) && step.traits.every(nonEmpty))) p.push("traits must be an array of strings");
   if (step.hearing !== undefined && typeof step.hearing !== "boolean") p.push("hearing must be true or false"); // #3450
   if (step.overload !== undefined && !(isObj(step.overload) && /^[\dd+\-() ]+$/.test(String(step.overload.formula ?? "")) && /\d/.test(String(step.overload.formula ?? "")) && Object.keys(step.overload).length === 1)) p.push("overload must be { formula }");
+  p.push(...areaAndTypeProblems(step)); // #3452
   const d = validateDegrees(step.degrees);
   p.push(...d);
   if (step.overload !== undefined && d.length === 0) for (const k of DEGREE_KEYS) if (step.degrees[k].count === undefined) p.push(`degrees.${k}.count is required when the step has an overload`); // #3450
@@ -170,6 +201,18 @@ export function routineItemFor(combatant, step) {
   return { id: `hazard-routine:${slugOf(name)}`, name, img: combatant?.actor?.img ?? "icons/svg/trap.svg", system: { traits: { value: [...(step?.traits ?? [])] } } };
 }
 
+/** #3452: the default roller of a `typeRoll`: the die posted to chat, resolved to its total. */
+export async function rollTypeRoll(formula, flavor = "") {
+  const roll = new globalThis.Roll(formula);
+  await roll.evaluate();
+  try {
+    await roll.toMessage({ flavor });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3452: posting the type roll failed:`, err?.message ?? err);
+  }
+  return roll.total;
+}
+
 /** Rolls `formula` as a pf2e DamageRoll of `type` (one roll, posted once). Throws when the system's DamageRoll is unavailable. */
 export async function rollHazardDamage(formula, type, { combatant = null, flavor = "" } = {}) {
   const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
@@ -195,15 +238,32 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
   let handled = 0;
   try {
     const item = routineItemFor(combatant, step);
+    const abilityItem = step.ability ? pinnedAbilityItem(combatant?.actor, step.ability) : undefined; // #3452
+    if (step.ability && !abilityItem) { // the ability's text changed (or the item is gone): the module no longer knows what it says, so it does not run it
+      console.warn(`${MODULE_ID} | #3452: ${step.ability.name} on ${item.name} changed since it was reviewed; the step did not run`);
+      await deps.whisper?.(`<p>${esc(step.ability.name)} on ${esc(item.name)} has changed since it was reviewed, so the module did not run it. Resolve it by hand.</p>`);
+      return 0;
+    }
     const now = deps.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
     const targets = (deps.targets ?? [])
       .filter((t) => !(step.hearing && actorIsDeafened(t.actor))) // #3450: only a creature that can hear makes the save (Deafened, a troop's segments too)
       .filter((t) => !(now < (deps.getImmunityUntil?.(combat, item.id, t.id) ?? 0)));
     if (!targets.length) return 0;
     let damageRoll = null;
+    let damageType = step.damage?.type;
+    if (step.typeRoll) { // #3452: "of a randomly determined type: 1d4, 1 acid, 2 cold, 3 electricity, 4 fire"
+      const label = step.ability?.name ?? item.name;
+      const total = Number(await (deps.rollType ?? rollTypeRoll)(step.typeRoll.formula, `${label}: damage type (${step.typeRoll.formula})`));
+      damageType = Number.isInteger(total) ? step.typeRoll.map[total - 1] : undefined;
+      if (!damageType) { // a roll off the table is never guessed at
+        console.warn(`${MODULE_ID} | #3452: ${label}'s type roll ${total} is off its table; the step did not run`);
+        return 0;
+      }
+      await deps.post?.(`<p>${esc(label)}: ${esc(step.typeRoll.formula)} = ${total}, ${esc(damageType)} damage.</p>`);
+    }
     if (step.damage) {
       try {
-        damageRoll = await (deps.rollDamage ?? rollHazardDamage)(step.damage.formula, step.damage.type, { combatant, flavor: `${item.name} (${step.damage.formula} ${step.damage.type})` });
+        damageRoll = await (deps.rollDamage ?? rollHazardDamage)(step.damage.formula, damageType, { combatant, flavor: `${item.name} (${step.damage.formula} ${damageType})` });
       } catch (err) {
         console.warn(`${MODULE_ID} | #3251: rolling ${item.name}'s damage failed:`, err?.message ?? err);
       }
@@ -221,7 +281,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         const scale = SAVE_OUTCOME_FOR_MULTIPLIER[row.damageMultiplier];
         if (damageRoll && scale) {
           try {
-            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant); // not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording); Lava Flume Tube's text names a 10-foot radius but its @Damage enricher has no options:area-damage, and per #3385 the option is the pack text's, so none (runSaveStep has no routine text to read; add the option to the row when the pack text gains it)
+            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant, ...(abilityItem ? [{ rollOptions: areaDamageOptionsFor({ item: abilityItem }) }] : [])); // #3452: a step with an `ability` reads area-damage from that item's own pack text (Chromatic Eruption's @Damage[10d6[untyped]|options:area-damage]); the rest are not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording); Lava Flume Tube's text names a 10-foot radius but its @Damage enricher has no options:area-damage, and per #3385 the option is the pack text's, so none (runSaveStep has no routine text to read; add the option to the row when the pack text gains it)
           } catch (err) {
             console.warn(`${MODULE_ID} | #3251: ${item.name}'s damage to ${target.name} failed:`, err?.message ?? err);
           }

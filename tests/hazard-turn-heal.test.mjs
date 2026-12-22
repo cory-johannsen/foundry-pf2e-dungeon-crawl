@@ -10,7 +10,7 @@ const HEAL = Number(/@Damage\[(\d+)\[healing\]\]/.exec(textOf("Self-Repair"))[1]
 const NAME = "Aethusa's Prison";
 const hash = hashOf(ROUTINE_TEXT);
 const row = (steps) => ({ name: NAME, descriptionHash: hash, reviewer: "x", fixture: { name: NAME, descriptionHash: hash }, steps });
-const SELF_REPAIR = { action: "heal", amount: HEAL, thenResetAtMax: true, ability: "Self-Repair" };
+const SELF_REPAIR = { action: "heal", amount: HEAL, thenResetAtMax: true, ability: { name: "Self-Repair", descriptionHash: hashOf(textOf("Self-Repair")) } };
 const NEXT = { action: "trigger", targets: "allCreatures", requiresBelowMax: true }; // stands in for the eruption: only its gate is under test here
 
 function scene({ hp }) {
@@ -92,6 +92,15 @@ describe("Self-Repair through hazardTurn", () => {
     const deps = mkDeps([]);
     await runRoutine(combat, me, row([SELF_REPAIR, { action: "trigger", targets: "allCreatures" }]), deps);
     expect(deps.trigger).not.toHaveBeenCalled();
+  });
+  it("a changed Self-Repair text keeps the whole routine a GM card: the heal does not run", async () => {
+    const { actor, combat, me } = scene({ hp: 50 });
+    Array.from(actor.items).find((i) => i.name === "Self-Repair").system.description.value += "<p>changed</p>";
+    const deps = mkDeps([row([SELF_REPAIR, NEXT])]);
+    expect(await hazardTurn(combat, me, deps)).toEqual({ ran: false, reason: "noArea" });
+    expect(actor.applyDamage).not.toHaveBeenCalled();
+    expect(deps.trigger).not.toHaveBeenCalled();
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/ability text it was reviewed against has changed/);
   });
   it("without thenResetAtMax the hazard stays and the routine goes on", async () => {
     const { actor, combat, me } = scene({ hp: 100 });

@@ -4,7 +4,9 @@ import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3
 import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routine-move.mjs"; // #3447
 import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep } from "./hazard-routine-room.mjs"; // #3448
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
-import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, abilityItemOf } from "./hazard-reset.mjs"; // #3452
+import { feetBetween } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count
+import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
+import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
 // (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
@@ -79,7 +81,7 @@ export async function leaveAllHazards(combat) {
 // ---------------------------------------------------------------------------------------------------
 // The routine table (data/hazard-routines.json): pinned by hazard name + routine descriptionHash, whole-or-nothing per row.
 
-export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "hazardArea", "hazardFootprint"]);
+export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "hazardArea", "hazardFootprint", "hazardEmanation"]);
 const HASH_RE = /^[0-9a-f]{14}$/;
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -152,11 +154,16 @@ export function routineFor(actor, table = TABLE) {
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The creatures a step's `targets` names: live combatants that are not hazards. `hazardArea` (#3251) is null when the scene has no module room at the hazard. */
-export function routineTargets(combat, combatant, targets, { random = Math.random, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+export function routineTargets(combat, combatant, targets, { random = Math.random, gridSize = combat?.scene?.grid?.size ?? 100, feet } = {}) {
   const live = listOf(combat?.combatants).filter((c) => c.id !== combatant.id && !isHazardCombatant(c) && !c.isDefeated && c.token);
   if (targets === "allCreatures") return live;
   if (targets === "hazardArea") return hazardAreaFor(combat?.scene, combatant.token, { combatants: live });
   if (targets === "hazardFootprint") return footprintReadable(combatant.token) ? creaturesInFootprint(combat?.scene, combatant.token, live) : null; // #3448: null (an unreadable token) keeps the routine a GM card // #3448: Quicksand's own patch
+  if (targets === "hazardEmanation") { // #3452: every living non-hazard combatant within `feet` of the hazard's token edge (the 5/10/5 count); null when the token or the feet cannot be read
+    if (!footprintReadable(combatant.token) || !Number.isInteger(feet)) return null;
+    const gridFeet = combat?.scene?.grid?.distance ?? 5;
+    return live.filter((c) => c.actor?.type !== "hazard" && footprintReadable(c.token) && feetBetween(footprintGapSquares(combatant.token, c.token, gridSize), gridFeet) <= feet);
+  }
   if (targets === "adjacentCreatures") {
     const reach = (a, b) => {
       const ax = a.x / gridSize, ay = a.y / gridSize, bx = b.x / gridSize, by = b.y / gridSize;
@@ -174,12 +181,13 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
  * null when a `hazardArea` step has no module room (#3251): nothing runs then, the whole routine stays a GM card.
  */
 export async function runRoutine(combat, combatant, row, deps) {
-  if (row.steps.some((s) => (s.targets === "hazardArea" || s.targets === "hazardFootprint") && routineTargets(combat, combatant, s.targets, deps) === null)) return null;
+  if (row.steps.some((s) => (s.targets === "hazardArea" || s.targets === "hazardFootprint" || s.targets === "hazardEmanation") && routineTargets(combat, combatant, s.targets, { ...deps, feet: s.feet }) === null)) return null;
+  if (row.steps.some((s) => s.ability && !pinnedAbilityItem(combatant.actor, s.ability))) return null; // #3452: an ability text changed since it was reviewed: the whole routine stays a GM card
   let n = 0;
   for (const step of row.steps) {
     if (step.requiresBelowMax && !isBelowMaxHp(combatant.actor)) continue; // #3452: the step's Requirements ("less than its maximum Hit Points"), read live after the heal before it
     if (step.action === "heal") { // #3452: Self-Repair; a separate branch so the other step kinds' branches stay untouched
-      const { healed, atMax } = await healHazard(combatant.actor, combatant.token, step.amount, abilityItemOf(combatant.actor, step.ability));
+      const { healed, atMax } = await healHazard(combatant.actor, combatant.token, step.amount, pinnedAbilityItem(combatant.actor, step.ability));
       n += 1;
       const hp = combatant.actor?.system?.attributes?.hp;
       await deps.post?.(`<p>The <strong>${esc(combatant.actor?.name)}</strong> repairs itself${healed > 0 ? `, regaining ${healed} Hit Points (${hp?.value}/${hp?.max})` : ""}.</p>`);
@@ -192,7 +200,7 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
-      n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, targets: routineTargets(combat, combatant, step.targets, deps) });
+      n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, whisper: deps.whisper, rollType: deps.rollType, targets: routineTargets(combat, combatant, step.targets, { ...deps, feet: step.feet }) }); // #3452: whisper, rollType and the emanation's feet
       continue;
     }
     if (step.action === "move") { // #3447: the hazard moves; the next step reads its new place (routineTargets re-reads combatant.token)
@@ -233,9 +241,9 @@ export async function hazardTurn(combat, combatant, deps) {
       if (pending.reset) await resetHazard(combat, combatant.token, { leave: leaveHazard }); // #3452
       return { ran: true };
     }
-    const noArea = row && ran === null; // #3251: the routine is reviewed but its room is not on this scene
+    const noArea = row && ran === null; // #3251: the routine is reviewed but its room is not on this scene (#3452: or an ability text it pins has changed)
     const routine = actor?.system?.details?.routine;
-    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token)" : "the module does not model this routine";
+    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) or an ability text it was reviewed against has changed" : "the module does not model this routine";
     await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>`);
     if (!deps.gmActive?.()) {
       await deps.endTurn();

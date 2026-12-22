@@ -40,11 +40,14 @@ import { createZone } from "./prose-zones.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
 import { roomRect } from "./dungeon-layout.mjs";
 import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
-import { joinHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
+import { joinHazard, moduleCombatOn, routineFor, routineTargets, getRoutineTable } from "./hazard-turn.mjs"; // #2664, #3452
+import { runSaveStep } from "./hazard-routine-save.mjs"; // #3452
+import { IMMUNITY_TYPES, addHazardImmunity, hasHazardImmunity, isBelowMaxHp } from "./hazard-reset.mjs"; // #3452
+import { setHazardDamageHandler } from "./hazard-damage-seam.mjs"; // #3452
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #3186
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReactions } from "./forced-actions.mjs"; // #3450
-import { footprintGapSquares } from "./combat-primitives.mjs"; // #3450
+import { footprintGapSquares, postPublicChat, whisperGmContent } from "./combat-primitives.mjs"; // #3450, #3452
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 import { troopConditions, actorIsDeafened } from "./troop-segments.mjs"; // #3480, #3450
@@ -545,6 +548,92 @@ export async function handleHazardDestroyed(actor, changes, deps = {}) {
   }
 }
 
+// ---- Aethusa's Prison: the hazard takes damage (#3452) ----
+
+let reactionCore = null;
+/** `{ saveCore, markReactionUsed }` from module.mjs (the save core of hazard-turn-runtime's setHazardSaveCore, and the combat's reaction ledger); null clears it. */
+export function setHazardReactionCore(core) {
+  reactionCore = core ?? null;
+}
+
+/** AI tuning or reading, dispatcher to accept: a hazard has one reaction a round, and Lockdown Protocol (the eruption, the immunity and initiative) is the one it spends when it can; Energy Immunity is what it falls back on when there is no module combat to run Lockdown in. */
+export const HAZARD_REACTION_PREFERENCE = Object.freeze(["lockdown", "energyImmunity"]);
+
+const reacting = new Set();
+const combatantsOf = (combat) => Array.from(combat?.combatants?.contents ?? combat?.combatants ?? []);
+const reactionSpent = (combat, combatant) => combat.getFlag?.(MODULE_ID, "reactionUsed")?.[combatant.id] === combat.round;
+
+/** The hazard's token: a synthetic actor's own, else its first active token. */
+const tokenOfHazard = (actor, deps) => actor.token ?? (deps.tokensOf?.(actor) ?? (actor.getActiveTokens?.() ?? []).map((t) => t.document ?? t))[0] ?? null;
+
+/** Chromatic Eruption as part of Lockdown Protocol: the reviewed routine row's own eruption step, run through the wired save core. True when it ran. */
+async function runEruption(actor, token, combat, combatant, svc, deps) {
+  const core = deps.saveCore ?? reactionCore?.saveCore;
+  const step = routineFor(actor, deps.routineTable ?? getRoutineTable())?.steps?.find((st) => st.typeRoll);
+  if (!step || typeof core?.rollSave !== "function" || !isBelowMaxHp(actor)) {
+    await svc.whisper(`${KEY}NoEruptionNote`, { trap: actor.name });
+    return false;
+  }
+  const me = combatant ?? { id: token.id, tokenId: token.id, name: actor.name, actor, token, isDefeated: false, getFlag: () => undefined }; // not in the combat yet: it joins after the eruption
+  const targets = routineTargets(combat, me, step.targets, { feet: step.feet });
+  if (targets === null) {
+    await svc.whisper(`${KEY}NoEruptionNote`, { trap: actor.name });
+    return false;
+  }
+  await runSaveStep(combat, me, step, { ...core, post: deps.post ?? postPublicChat, whisper: deps.whisperContent ?? whisperGmContent, rollType: deps.rollType, targets });
+  return true;
+}
+
+/**
+ * The hazard took damage (hazard-damage-seam.mjs: `types` are the energy types that hurt it, `amount` what lands after hardness). Lockdown Protocol runs the
+ * eruption, gives the hazard immunity to the triggering type until it resets and rolls initiative; Energy Immunity gives the immunity alone. One reaction a
+ * round while the hazard is in the combat; more than one energy type at once, or no module combat to run Lockdown in, is the GM's call (a note, never a guess).
+ * No loop: while a reaction runs, damage events of that hazard are ignored (the eruption damages creatures, never the hazard). Active GM only; never throws.
+ */
+export async function onHazardDamaged(actor, { types = [], amount = 0 } = {}, deps = {}) {
+  try {
+    if (!isGM(deps) || actor?.type !== "hazard" || actor.getFlag?.(MODULE_ID, "trapDisabled") || !(amount > 0)) return;
+    const hp = actor.system?.attributes?.hp?.value;
+    if (typeof hp === "number" && hp <= 0) return; // destroyed: nothing to react
+    if (reacting.has(actor.id)) return;
+    const svc = services(deps);
+    const entries = entriesFor(actor, "takesDamage", deps, svc);
+    const energy = [...new Set(types)].filter((t) => IMMUNITY_TYPES.includes(t) && !hasHazardImmunity(actor, t));
+    if (!entries.length || !energy.length) return;
+    reacting.add(actor.id);
+    try {
+      const token = tokenOfHazard(actor, deps);
+      if (!token) return;
+      if (energy.length > 1) return await svc.whisper(`${KEY}MultiTypeNote`, { trap: actor.name, types: energy.join(", ") });
+      const [type] = energy;
+      const scene = token.parent;
+      const combat = (deps.moduleCombatOn ?? moduleCombatOn)(scene);
+      const combatant = combatantsOf(combat).find((c) => c.tokenId === token.id) ?? null;
+      if (combat && combatant && reactionSpent(combat, combatant)) return await svc.whisper(`${KEY}ReactionSpentNote`, { trap: actor.name, type });
+      const wanted = HAZARD_REACTION_PREFERENCE.map((kind) => entries.find((e) => e.resolve.kind === kind)).filter(Boolean);
+      const lockdown = wanted.find((e) => e.resolve.kind === "lockdown");
+      const energyImmunity = wanted.find((e) => e.resolve.kind === "energyImmunity");
+      let spentId = combatant?.id ?? null;
+      if (lockdown && combat) {
+        await runEruption(actor, token, combat, combatant, svc, deps);
+        await addHazardImmunity(actor, type);
+        const joined = combatant ? null : await svc.join(token, scene);
+        spentId = combatant?.id ?? joined?.combatantId ?? null;
+        await svc.whisper(`${KEY}LockdownNote`, { trap: actor.name, type });
+      } else if (energyImmunity) {
+        if (lockdown) await svc.whisper(`${KEY}LockdownNoCombatNote`, { trap: actor.name, type }); // no module combat to run the eruption in
+        await addHazardImmunity(actor, type);
+        await svc.whisper(`${KEY}EnergyImmunityNote`, { trap: actor.name, type });
+      } else return;
+      if (combat && spentId) await (deps.markReactionUsed ?? reactionCore?.markReactionUsed)?.(combat, spentId, combat.round);
+    } finally {
+      reacting.delete(actor.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3452: hazard damage reaction failed:`, err?.message ?? err);
+  }
+}
+
 /** trap-combat hook: a skill check to disable the hazard, before the check resolves (any result, success included). */
 export async function onDisableAttempt({ hazardToken, hazardActor, actor, scene }, deps = {}) {
   if (hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) return;
@@ -558,6 +647,7 @@ export async function onDisableAttempt({ hazardToken, hazardActor, actor, scene 
 
 /** Registers the trap-combat hooks (kindsFor and the three events trap-combat.mjs owns). Called once from module.mjs. */
 export function installHazardReactions(deps = {}) {
+  setHazardDamageHandler((actor, taken) => onHazardDamaged(actor, taken, deps)); // #3452
   setHazardReactionHooks({
     kindsFor: (actor) =>
       hazardTriggerKinds(actor, getHazardReactionTable(), {
