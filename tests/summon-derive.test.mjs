@@ -33,10 +33,15 @@ describe("mountRankFor (#1069)", () => {
 describe("speedsForRank (Marvelous Mount heightening)", () => {
   it("follows the spell's heightening table", () => {
     expect(speedsForRank(2)).toEqual({ land: 40, fly: null, walkOnWater: false });
-    expect(speedsForRank(3)).toEqual({ land: 40, fly: null, walkOnWater: true });
+    expect(speedsForRank(3)).toEqual({ land: 40, fly: null, walkOnWater: true, endsOnGround: true });
     expect(speedsForRank(4)).toEqual({ land: 60, fly: null, walkOnWater: true });
     expect(speedsForRank(5)).toEqual({ land: 60, fly: 60, walkOnWater: true });
     expect(speedsForRank(6)).toEqual({ land: 80, fly: 80, walkOnWater: true });
+  });
+
+  it("#3471: only rank 3 'must end its turn on solid ground or sink'; ranks 4-6 carry no condition", () => {
+    expect([2, 3, 4, 5, 6].map((r) => speedsForRank(r).endsOnGround === true)).toEqual([false, true, false, false, false]);
+    expect([2, 3, 4, 5, 6].map((r) => deriveMountStats({ summoner: { level: r * 2, hp: { max: 90 }, ac: 20, fortitude: 10, reflex: 10, will: 10 } }).walkOnWaterEndsOnGround === true)).toEqual([false, true, false, false, false]);
   });
 });
 

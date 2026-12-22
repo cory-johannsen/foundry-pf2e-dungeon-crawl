@@ -214,6 +214,21 @@ describe("applyDerivedStats (#1069)", () => {
   });
 });
 
+describe("applyDerivedStats #3471: the rank-3 end-of-turn condition", () => {
+  const stats = (ends) => ({
+    size: "lg", hp: { max: 10 }, ac: 15, saves: { fortitude: 5, reflex: 4, will: 3 },
+    speeds: { land: 40, fly: null, walkOnWater: true }, walkOnWater: true, walkOnWaterEndsOnGround: ends, traits: ["summoned"],
+  });
+  it("writes walkOnWaterEndsOnGround only when the rank carries the condition", async () => {
+    const update = vi.fn();
+    globalThis.game.actors = { get: () => ({ system: { traits: { value: [] } }, update }) };
+    await applyDerivedStats("a1", stats(true));
+    await applyDerivedStats("a1", stats(false));
+    expect(update.mock.calls[0][0][`flags.${MODULE_ID}.walkOnWaterEndsOnGround`]).toBe(true);
+    expect(update.mock.calls[1][0]).not.toHaveProperty([`flags.${MODULE_ID}.walkOnWaterEndsOnGround`]);
+  });
+});
+
 describe("applyMountSummon via executeNpcSummonCandidate (#1069)", () => {
   let summonActor;
   let tokenUpdate;

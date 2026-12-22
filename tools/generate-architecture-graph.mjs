@@ -395,6 +395,7 @@ const GROUPS = [
         "scripts/rock-earth-terrain.mjs",
         "scripts/terrain-modes.mjs",
         "scripts/water-walking.mjs", // #3258
+        "scripts/mount-sink.mjs", // #3471
         "scripts/terrain-balance.mjs",
         "scripts/terrain-region-behavior.mjs",
         "scripts/trigger-rune.mjs",

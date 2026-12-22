@@ -35,7 +35,8 @@ export function mountRankFor(level) {
 export function speedsForRank(rank) {
   const r = Math.min(MAX_RANK, Math.max(MIN_RANK, Math.floor(Number(rank)) || MIN_RANK));
   if (r === 2) return { land: 40, fly: null, walkOnWater: false };
-  if (r === 3) return { land: 40, fly: null, walkOnWater: true };
+  // #3471: the 3rd-rank text alone adds "must end its turn on solid ground or sink" (4th drops it).
+  if (r === 3) return { land: 40, fly: null, walkOnWater: true, endsOnGround: true };
   if (r === 4) return { land: 60, fly: null, walkOnWater: true };
   if (r === 5) return { land: 60, fly: 60, walkOnWater: true };
   return { land: 80, fly: 80, walkOnWater: true };
@@ -76,6 +77,7 @@ export function deriveMountStats({
     },
     speeds,
     walkOnWater: speeds.walkOnWater,
+    walkOnWaterEndsOnGround: speeds.endsOnGround === true,
     traits: ["summoned", "minion"],
   };
 }

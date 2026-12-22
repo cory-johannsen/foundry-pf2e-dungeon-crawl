@@ -4,6 +4,7 @@ import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
+import { sinkMountsAtEndOfTurn } from "./mount-sink.mjs"; // #3471
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
@@ -1978,6 +1979,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   runGlideFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #3256: any other airborne flyer that used no Fly action this round falls (flyer-fall.mjs).
   runFlyerFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
+  // #3471: a rank-3 Marvelous Mount whose owner ends the turn on water with no solid ground sinks (mount-sink.mjs).
+  sinkMountsAtEndOfTurn(encounter ?? combatant?.combat, combatant);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
   // #2321: a party member returned to its player during its own turn is released now that the turn is over.
