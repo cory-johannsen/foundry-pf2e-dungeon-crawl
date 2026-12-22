@@ -436,6 +436,268 @@
      }
     }
    }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Hellknight Cavalry Brigade",
+   "name": "Arrow Volley",
+   "descriptionHash": "0af903e69431f8",
+   "item": {
+    "type": "action",
+    "name": "Arrow Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The Hellknights draw or reload their longbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 100 feet that deals @Damage[3d8[piercing]|options:area-damage] damage (@Check[reflex|dc:23|basic|options:area-effect] save). When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Hellknight Dragoon Squad",
+   "name": "Arrow Volley",
+   "descriptionHash": "0d88c7116cb561",
+   "item": {
+    "type": "action",
+    "name": "Arrow Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "magical"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragoons draw bows and fire arrows as a ranged attack. This volley is a @Template[type:burst|distance:10] within 80 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:25|basic] save). When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Hellknight Sea Brigade",
+   "name": "Arrow Volley",
+   "descriptionHash": "0fd0f8c7b2aa53",
+   "item": {
+    "type": "action",
+    "name": "Arrow Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The Hellknights draw or reload their longbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 100 feet that deals @Damage[(3d8+2)[piercing]|options:area-damage] damage (@Check[reflex|dc:23|basic|options:area-effect] save). When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Brimstone Corps",
+   "name": "Bolt Salvo",
+   "descriptionHash": "03f8770b744dcc",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The brimstone corps draws, loads, and shoots a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save). When the brimstone corps is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Line Infantry",
+   "name": "Bolt Salvo",
+   "descriptionHash": "0420eea1bd0e7e",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The line infantry draws, loads, and shoots a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[2d8[piercing]|options:area-damage] damage (@Check[reflex|dc:21|basic|options:area-effect] save). When the line infantry is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "First-Class Infantry",
+   "name": "Bolt Salvo",
+   "descriptionHash": "0550f01f8efa06",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The first-class infantry draws, loads, and shoots a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save). When the first-class infantry is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "First-Class Vordines",
+   "name": "Bolt Salvo",
+   "descriptionHash": "05553c87cd6656",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The first-class vordines draw, load, and shoot a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save). When the first-class vordines are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "First-Class Cavalry",
+   "name": "Bolt Salvo",
+   "descriptionHash": "1296b56d68e89d",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The first-class cavalry draws, loads, and shoots a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save). When the first-class cavalry is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Pure Legion Squad",
+   "name": "Bolt Salvo",
+   "descriptionHash": "14e27ab7bd84e4",
+   "item": {
+    "type": "action",
+    "name": "Bolt Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The pure legion squad draws, loads, and shoots a salvo from their crossbows. The salvo is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save). When the pure legion squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "House Thrune Elite Infantry",
+   "name": "Crossbow Array",
+   "descriptionHash": "1973ee11a63e01",
+   "item": {
+    "type": "action",
+    "name": "Crossbow Array",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The House Thrune elite infantry unit draws, loads, and fires a barrage from its crossbows. The salvo is a @Template[type:burst|distance:10] within 100 feet that deals @Damage[5d8[piercing]|options:area-damage] damage (@Check[reflex|dc:34|basic] save). When the elite infantry is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
   }
  ]
 }

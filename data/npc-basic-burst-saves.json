@@ -120,6 +120,294 @@
           "type": "slashing"
         }
       ]
+    },
+    {
+      "name": "Arrow Volley",
+      "descriptionHash": "0af903e69431f8",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Arrow Volley",
+      "descriptionHash": "0d88c7116cb561",
+      "rangeFeet": 80,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Arrow Volley",
+      "descriptionHash": "0fd0f8c7b2aa53",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "3d8+2",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "03f8770b744dcc",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "0420eea1bd0e7e",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "0550f01f8efa06",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "05553c87cd6656",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "1296b56d68e89d",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Salvo",
+      "descriptionHash": "14e27ab7bd84e4",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolts from the Blue",
+      "descriptionHash": "1b7aff8a853050",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 10,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 15
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "6d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bullets from the Blue",
+      "descriptionHash": "1683b5ac0e97cd",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 10,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 15
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "6d6",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Crossbow Array",
+      "descriptionHash": "1973ee11a63e01",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 34
+      },
+      "damage": [
+        {
+          "formula": "5d8",
+          "type": "piercing"
+        }
+      ]
     }
   ]
 }
