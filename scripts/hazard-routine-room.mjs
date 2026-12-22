@@ -123,7 +123,7 @@ async function runBurst(combat, combatant, step, idx, deps) {
   const at = channels[idx % channels.length];
   const grid = combat?.scene?.grid?.size ?? 100;
   const { radiusFeet, ...save } = step.channelBurst;
-  const targets = (deps.targets ?? []).filter((c) => c.token && withinFeet(c.token, at, radiusFeet, grid));
+  const targets = (deps.combatTargets?.() ?? []).filter((c) => [c.token?.x, c.token?.y].every(Number.isFinite) && withinFeet(c.token, at, radiusFeet, grid)); // pack: "each creature within 10 feet of the channel": the radius alone, in the module room or out of it
   await runSaveStep(combat, combatant, { action: "save", targets: "channel", ...save }, { ...(deps.saveCore ?? {}), post: deps.post, targets });
 }
 

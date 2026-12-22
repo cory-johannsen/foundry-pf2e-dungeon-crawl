@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { areaDamageOptionsFor } from "../scripts/area-damage-option.mjs";
 import { describe, it, expect, vi } from "vitest";
 import { hazardTurn, validateRoutineTable, routineFor } from "../scripts/hazard-turn.mjs";
 import { validateRoomStep, roomRowProblems, applyLavaTurnStart } from "../scripts/hazard-routine-room.mjs";
@@ -232,6 +233,58 @@ describe("Lava Flume Tube (through hazardTurn)", () => {
     const core = saveCore();
     await hazardTurn(mkCombat([lava, straight, diagonal]), lava, mkDeps(NAME, { saveCore: core }));
     expect(core.rollSave.mock.calls.map((c) => c[1].id)).toEqual(["straight"]);
+  });
+  describe("the burst's radius is the text's area: every creature of the combat within 10 ft of the channel, in the room or not (#3448)", () => {
+    // one action only (disabledParts 3): channel 0 at cell (8,1), pixel (850,150), at the room's east edge (the room tile is 0..1000)
+    const oneChannel = () => mkHazard(NAME, { flags: { channels: [{ x: 850, y: 150 }, { x: 150, y: 850 }, { x: 150, y: 850 }, { x: 150, y: 850 }], disabledParts: 3 } });
+    const burned = async (lava, others) => {
+      const core = saveCore();
+      await hazardTurn(mkCombat([lava, ...others]), lava, mkDeps(NAME, { saveCore: core }));
+      return core;
+    };
+    it("a creature outside the module room but within 10 ft of the channel IS burned; one in the room beyond 10 ft of every channel is NOT", async () => {
+      const outside = mkCreature("outside", 1000, 100); // cell 10, outside the room tile (0..1000), gap 2 squares = 10 ft
+      const farOutside = mkCreature("farOutside", 1100, 100); // gap 3 squares = 15 ft
+      const inside = mkCreature("inside", 800, 100); // in the room, 1 square away
+      const roomFar = mkCreature("roomFar", 500, 500); // in the room, beyond 10 ft of every channel
+      const core = await burned(oneChannel(), [outside, farOutside, inside, roomFar]);
+      expect(core.rollSave.mock.calls.map((c) => c[1].id).sort()).toEqual(["inside", "outside"]);
+      expect(core.applyBasicSaveDamage.mock.calls.map((c) => c[2].id).sort()).toEqual(["inside", "outside"]);
+    });
+    it("a defeated creature and a hazard combatant are skipped", async () => {
+      const dead = mkCreature("dead", 800, 100);
+      dead.isDefeated = true;
+      const other = mkHazard("Other Trap", { x: 800, y: 200 });
+      other.id = "hz2";
+      const alive = mkCreature("alive", 900, 100);
+      const core = await burned(oneChannel(), [dead, other, alive]);
+      expect(core.rollSave.mock.calls.map((c) => c[1].id)).toEqual(["alive"]);
+    });
+    it("a creature with no readable token position (no token, undefined or null x/y) is skipped", async () => {
+      const noToken = mkCreature("noToken", 800, 100);
+      noToken.token = null;
+      const noX = mkCreature("noX", 800, 100);
+      noX.token.x = undefined;
+      const nullY = mkCreature("nullY", 800, 100);
+      nullY.token.y = null;
+      const alive = mkCreature("alive", 800, 100);
+      const core = await burned(oneChannel(), [noToken, noX, nullY, alive]);
+      expect(core.rollSave.mock.calls.map((c) => c[1].id)).toEqual(["alive"]);
+    });
+    it("a creature in reach of two channels is burned once per spewing channel (each action is its own burst and its own save), never twice in one burst", async () => {
+      const lava = mkHazard(NAME, { flags: { channels: [{ x: 850, y: 150 }, { x: 850, y: 350 }, { x: 150, y: 850 }, { x: 150, y: 850 }], disabledParts: 2 } }); // two actions: channel 0 then channel 1
+      const both = mkCreature("both", 850, 250); // between them: 1 square from each
+      const core = await burned(lava, [both]);
+      expect(core.rollSave.mock.calls.map((c) => c[1].id)).toEqual(["both", "both"]);
+      expect(core.rollDamage).toHaveBeenCalledTimes(2);
+    });
+    it("the burst's damage goes through applyBasicSaveDamage with no roll options: the pack's @Damage[4d6[fire]] has no options:area-damage (#3385)", async () => {
+      const core = await burned(oneChannel(), [mkCreature("a", 800, 100)]);
+      expect(core.applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+      expect(core.applyBasicSaveDamage.mock.calls[0].length).toBe(4); // roll, outcome, target, source: no options object, so no "area-damage"
+      expect(areaDamageOptionsFor({ text: "@Damage[4d6[fire]] damage to each creature within 10 feet of the channel" })).toEqual([]);
+      expect(areaDamageOptionsFor({ text: "@Damage[4d6[fire]|options:area-damage]" })).toEqual(["area-damage"]);
+    });
   });
   it("last round's lava hardens at the START of the next turn, before this turn's raises", async () => {
     const lava = mkHazard(NAME, { flags: withChannels({ hazardRoomState: { kind: "lava", depthFeet: 4, maxFeet: 15, hardenedFeet: 0 } }) });

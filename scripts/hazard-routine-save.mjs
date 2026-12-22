@@ -188,7 +188,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         const scale = SAVE_OUTCOME_FOR_MULTIPLIER[row.damageMultiplier];
         if (damageRoll && scale) {
           try {
-            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant); // not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording) and Lava Flume Tube's says "each creature within 10 feet of the channel" with no area-damage option
+            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant); // not-area: Gravehall Trap's @Damage[4d6[bludgeoning]], Flensing Blades' @Damage[(2d10+10)[slashing]] and Lava Flume Tube's @Damage[4d6[fire]] carry no options:area-damage in the pack; Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording); Lava Flume Tube's text names a 10-foot radius but its @Damage enricher has no options:area-damage, and per #3385 the option is the pack text's, so none (runSaveStep has no routine text to read; add the option to the row when the pack text gains it)
           } catch (err) {
             console.warn(`${MODULE_ID} | #3251: ${item.name}'s damage to ${target.name} failed:`, err?.message ?? err);
           }
