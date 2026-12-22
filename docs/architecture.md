@@ -1902,6 +1902,7 @@ graph LR
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
+    scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
@@ -2487,6 +2488,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
   scripts_combat_glide_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_combat_leaves_2_mjs --> scripts_hazard_action_trigger_mjs
   scripts_combat_leaves_2_mjs --> scripts_flyer_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
@@ -3702,6 +3704,14 @@ graph LR
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
   scripts_hat_toss_mjs --> scripts_npc_prose_table_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_hazard_reactions_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_hazard_reaction_runtime_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_trap_combat_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_afflictions_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
@@ -3721,7 +3731,7 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
-  scripts_hazard_turn_runtime_mjs --> scripts_trap_combat_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
@@ -3823,6 +3833,7 @@ graph LR
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_module_mjs --> scripts_hazard_action_trigger_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
