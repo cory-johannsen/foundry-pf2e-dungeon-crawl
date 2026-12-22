@@ -222,9 +222,13 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
     (a) => a.type === "strike" && a.ready !== false,
   );
   if (strike) {
+    // #3451: a hazard part's Nth Strike names its variant index (`deps.variant`: 0, then 1 for the -5 multiple attack penalty); no variant means the first, a variant the Strike lacks rolls nothing
+    const variant = deps.variant === undefined ? 0 : deps.variant;
+    const variantRoll = Number.isInteger(variant) ? strike.variants?.[variant] : undefined;
+    if (!variantRoll) return null;
     return withDialogsSuppressed(async () => {
       const targetRef = { document: target.token };
-      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(withControlExtras(deps.combat ?? game.combat, hazardActor, target, null) ?? {}) }); // #2340
+      await variantRoll.roll({ target: targetRef, createMessage: true, ...(withControlExtras(deps.combat ?? game.combat, hazardActor, target, null) ?? {}) }); // #2340
       const outcome =
         game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
       if (outcome === "success" || outcome === "criticalSuccess") {

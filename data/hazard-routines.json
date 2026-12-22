@@ -146,6 +146,23 @@
       ]
     },
     {
+      "name": "Malevolent Mannequins",
+      "descriptionHash": "13b6735aeb99ef",
+      "reviewer": "worker-3, #3451, from the pf2e 8.7.2 pack text: one actor for three mannequins (the GM places the three tokens in one module room; fewer or more tokens than three keeps the row a GM card). Each mannequin uses three of the haunt's actions on each turn, the haunt losing three for every disabled (token flag hazardPartDisabled) or destroyed (0 Hit Points) mannequin; each uses its first action to Stride up to 50 feet (toward the nearest creature, the module's reading: the text names no direction) and its remaining two to make clockwork fist Strikes (a Strike has one target: the nearest creature in reach), each mannequin with its own separate multiple attack penalty. The Awaken reaction (a creature within 30 feet of a mannequin: all Stride toward it, then initiative) and the two disable checks stay with the GM",
+      "fixture": { "name": "Malevolent Mannequins", "descriptionHash": "13b6735aeb99ef" },
+      "parts": { "count": 3, "name": "Malevolent Mannequin" },
+      "steps": [
+        {
+          "action": "perPart",
+          "steps": [
+            { "action": "move", "feet": 50, "direction": "towardNearest" },
+            { "action": "trigger", "targets": "nearestAdjacentCreature" },
+            { "action": "trigger", "targets": "nearestAdjacentCreature" }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Poisoned Dart Gallery",
       "descriptionHash": "0da78b5cee914e",
       "reviewer": "worker-3, #3446, from the pf2e 8.7.2 pack text: the 1-action routine launches one dart (the hazard's Poisoned Dart Strike, which carries no multiple attack penalty) at every creature in the gallery, the module room the hazard stands in; Continuous Barrage is its own row in hazard-reactions.json and Dart Volley has none, so it stays with the GM",

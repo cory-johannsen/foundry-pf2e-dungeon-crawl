@@ -22,6 +22,12 @@ function roomTileAt(scene, point) {
   return rooms.find((t) => point.x >= t.x && point.x < t.x + t.width && point.y >= t.y && point.y < t.y + t.height) ?? null;
 }
 
+/** #3451: the module room tile `token`'s centre stands in, or null (the room-tile lookup hazard-parts.mjs binds a hazard's parts with). */
+export function roomTileOf(scene, token) {
+  if (!token || ![token.x, token.y].every(Number.isFinite)) return null;
+  return roomTileAt(scene, centreOf(token, scene?.grid?.size ?? 100));
+}
+
 const isLiveCreature = (c) => !!c?.token && !c.isDefeated && c.actor?.type !== "hazard" && flagOf(c, HAZARD_FLAG) !== true;
 
 /**

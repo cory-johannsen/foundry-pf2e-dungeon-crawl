@@ -42,13 +42,13 @@ describe("hazard routine audit (#2664)", () => {
 // #3447: capability D enters Spinning Blade Pillar and Flensing Blades (5 of 16 entered, 11 stay GM cards); Telekinetic Swarm Trap's reason names H (#3451).
 describe("hazard routine audit after #3251", () => {
   const file = JSON.parse(readFileSync(new URL("./fixtures/hazard-routine-audit.json", import.meta.url), "utf8"));
-  it("exactly 9 of the 16 hazards-pack hazards are entered (plus Aethusa's Prison, #3452): Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand and (#3450) Dance Of Death", () => {
+  it("exactly 10 of the 16 hazards-pack hazards are entered (plus Aethusa's Prison, #3452): Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand, (#3450) Dance Of Death and (#3451) Malevolent Mannequins", () => {
     const pack = audit.filter((a) => !a.outsideHazardsPack);
     expect(pack).toHaveLength(16);
-    expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar"]);
+    expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Malevolent Mannequins", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar"]);
     // #3452: the one hazard outside the pack (Revenge of the Runelords bestiary): entered, named and with its pack recorded
     expect(audit.filter((a) => a.outsideHazardsPack)).toEqual([expect.objectContaining({ name: "Aethusa's Prison", decision: "entered", outsideHazardsPack: "revenge-of-the-runelords-bestiary" })]);
-    expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(7);
+    expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(6);
     for (const a of audit.filter((x) => x.decision === "gmCard")) expect(a.reason.length, a.name).toBeGreaterThan(20);
   });
   it("an entered row's reason says what the row models; Eternal Flame and Summoning Rune stay GM cards with the recorded reasons", () => {
@@ -75,7 +75,12 @@ describe("hazard routine audit after #3251", () => {
     expect(by["Perilous Flash Flood"].reason).toMatch(/five flood kinds/);
     expect(by["Perilous Flash Flood"].reason).toMatch(/#3562/);
     expect(by["Telekinetic Swarm Trap"].decision).toBe("gmCard");
+    expect(by["Malevolent Mannequins"].decision).toBe("entered"); // #3451
+    expect(by["Malevolent Mannequins"].reason).toMatch(/capability H \(#3451\)/);
     expect(by["Telekinetic Swarm Trap"].reason).toMatch(/capability H \(#3451\)/);
+    expect(by["Telekinetic Swarm Trap"].reason).toMatch(/grows by 1d12/); // #3451: the missing state is named
+    expect(by["Telekinetic Swarm Trap"].reason).toMatch(/own 88 Hit Points/);
+    expect(by["Telekinetic Swarm Trap"].reason).toMatch(/1 mile/);
   });
   it("the note carries the ranked capability list A to I and which hazards each unlocks", () => {
     for (const letter of "ABCDEFGHI") expect(file.note, letter).toMatch(new RegExp(`\\b${letter}\\b[^\\n]*?:`));

@@ -10,13 +10,13 @@ import { packHazard } from "./helpers/hazard-pack.mjs"; // #3452
 const table = JSON.parse(readFileSync(new URL("../data/hazard-routines.json", import.meta.url), "utf8"));
 const { entries, problems } = validateRoutineTable(table);
 const pack = checkPf2eDataDir();
-const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855", "Poisoned Dart Gallery": "0da78b5cee914e", "Flensing Blades": "19c1ea7e41e4dd", "Spinning Blade Pillar": "0bb4f722b9e907", "Drowning Pit": "08215cfa9181f5", "Lava Flume Tube": "014534e36af37d", Quicksand: "1e7d0cb172ba04", "Dance Of Death": "1833c0a26b2bc1" }; // #3446 adds the third, #3447 the fourth and fifth, #3448 the sixth to eighth, #3450 the ninth (Dance Of Death)
+const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855", "Poisoned Dart Gallery": "0da78b5cee914e", "Flensing Blades": "19c1ea7e41e4dd", "Spinning Blade Pillar": "0bb4f722b9e907", "Drowning Pit": "08215cfa9181f5", "Lava Flume Tube": "014534e36af37d", "Malevolent Mannequins": "13b6735aeb99ef", Quicksand: "1e7d0cb172ba04", "Dance Of Death": "1833c0a26b2bc1" }; // #3446 adds the third, #3447 the fourth and fifth, #3448 the sixth to eighth, #3450 the ninth (Dance Of Death)
 
 describe("data/hazard-routines.json", () => {
   it("every shipped row validates", () => {
     expect(problems).toEqual([]);
   });
-  it("the shipped rows are exactly the nine reviewed ones of the hazards pack plus (#3452) Aethusa's Prison from the Revenge of the Runelords bestiary, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
+  it("the shipped rows are exactly the ten reviewed ones of the hazards pack plus (#3452) Aethusa's Prison from the Revenge of the Runelords bestiary, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
     expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual({ ...ROWS, "Aethusa's Prison": descriptionHash(packHazard("aethusas-prison").system.details.routine) });
     const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
     for (const e of entries.filter((x) => reaction[x.name])) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
@@ -58,7 +58,7 @@ describe("data/hazard-routines.json", () => {
       expect(routineFor(packItem, entries)?.name, `${name} (pack shape)`).toBe(name);
       expect(routineFor(liveActor(packItem), entries)?.name, `${name} (live shape)`).toBe(name);
       const changed = liveActor(packItem);
-      changed.system.details.routine = changed.system.details.routine.replace("creature", "creatur");
+      changed.system.details.routine = changed.system.details.routine.replace(/[aeiou]/, "y"); // one letter changed (every routine text has a vowel; the Mannequins text has no "creature", #3451)
       expect(routineFor(changed, entries), `${name} changed`).toBeNull();
       expect(routineFor({ ...liveActor(packItem), name: "Other Hazard" }, entries)).toBeNull();
     }

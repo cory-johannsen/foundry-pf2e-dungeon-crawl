@@ -6,6 +6,7 @@ import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired,
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
 import { feetBetween } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count
 import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
+import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart } from "./hazard-parts.mjs"; // #3451
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
@@ -81,7 +82,7 @@ export async function leaveAllHazards(combat) {
 // ---------------------------------------------------------------------------------------------------
 // The routine table (data/hazard-routines.json): pinned by hazard name + routine descriptionHash, whole-or-nothing per row.
 
-export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "hazardArea", "hazardFootprint", "hazardEmanation"]);
+export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "nearestAdjacentCreature", "hazardArea", "hazardFootprint", "hazardEmanation"]);
 const HASH_RE = /^[0-9a-f]{14}$/;
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -100,9 +101,11 @@ function rowProblems(e) {
     else if (isObj(s) && s.action === "move") p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`)); // #3447
     else if (isObj(s) && ROOM_STEP_ACTIONS.includes(s.action)) p.push(...validateRoomStep(s).map((m) => `steps[${i}]: ${m}`)); // #3448
     else if (isObj(s) && s.action === "heal") p.push(...validateHealStep(s).map((m) => `steps[${i}]: ${m}`)); // #3452
+    else if (isObj(s) && s.action === "perPart") p.push(...validatePerPartStep(s, validateMoveStep).map((m) => `steps[${i}]: ${m}`)); // #3451
     else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save" | "move" | "raise" | "startOfTurn" | "sink", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
   });
   if (Array.isArray(e.steps)) e.steps.forEach((s, i) => { if (isObj(s) && s.requiresBelowMax !== undefined && s.requiresBelowMax !== true) p.push(`steps[${i}]: requiresBelowMax must be true when present`); }); // #3452
+  p.push(...partsRowProblems(e)); // #3451: the parts field and its perPart step
   p.push(...roomRowProblems(e)); // #3448: the room block, the actions and the channels of a row with room steps
   return p;
 }
@@ -172,6 +175,13 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
     };
     return live.filter((c) => reach(combatant.token, c.token));
   }
+  if (targets === "nearestAdjacentCreature") { // #3451: one Strike has one target: the adjacent creature nearest the token's centre (straight-line distance, list order on a tie)
+    const centre = (t) => ({ x: t.x + ((t.width ?? 1) * gridSize) / 2, y: t.y + ((t.height ?? 1) * gridSize) / 2 });
+    const from = centre(combatant.token);
+    const dist = (c) => { const p = centre(c.token); return Math.hypot(p.x - from.x, p.y - from.y); };
+    const near = routineTargets(combat, combatant, "adjacentCreatures", { gridSize });
+    return near.length ? [near.reduce((best, c) => (dist(c) < dist(best) ? c : best))] : [];
+  }
   if (targets === "oneRandomCreature") return live.length ? [live[Math.floor(random() * live.length)]] : [];
   return [];
 }
@@ -183,6 +193,8 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
 export async function runRoutine(combat, combatant, row, deps) {
   if (row.steps.some((s) => (s.targets === "hazardArea" || s.targets === "hazardFootprint" || s.targets === "hazardEmanation") && routineTargets(combat, combatant, s.targets, { ...deps, feet: s.feet }) === null)) return null;
   if (row.steps.some((s) => s.ability && !pinnedAbilityItem(combatant.actor, s.ability))) return null; // #3452: an ability text changed since it was reviewed: the whole routine stays a GM card
+  const parts = row.parts ? bindParts(combat?.scene, combatant.token, { count: row.parts.count, combatants: listOf(combat?.combatants) }) : null; // #3451: the hazard's tokens, bound once for the turn
+  if (row.parts && !parts) return null; // #3451: fewer or more tokens than the row's count, no module room, or an unreadable part: the whole routine stays a GM card
   let n = 0;
   for (const step of row.steps) {
     if (step.requiresBelowMax && !isBelowMaxHp(combatant.actor)) continue; // #3452: the step's Requirements ("less than its maximum Hit Points"), read live after the heal before it
@@ -201,6 +213,10 @@ export async function runRoutine(combat, combatant, row, deps) {
     }
     if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
       n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, whisper: deps.whisper, rollType: deps.rollType, targets: routineTargets(combat, combatant, step.targets, { ...deps, feet: step.feet }) }); // #3452: whisper, rollType and the emanation's feet
+      continue;
+    }
+    if (step.action === "perPart") { // #3451: a separate dispatch branch: the nested steps run once per live part from that part's own token
+      n += await runPerPart(combat, combatant, step, parts, row.parts, deps, { targetsFor: (part, targets) => routineTargets(combat, part, targets, deps), runMove: runMoveStep });
       continue;
     }
     if (step.action === "move") { // #3447: the hazard moves; the next step reads its new place (routineTargets re-reads combatant.token)
@@ -232,7 +248,7 @@ export async function hazardTurn(combat, combatant, deps) {
   try {
     const actor = combatant.actor;
     const found = routineFor(actor, deps.table ?? TABLE);
-    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) && !roomStepsUnwired(found, actor, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too; #3448: a room row with no channels set or no save core for its burst too
+    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) && !roomStepsUnwired(found, actor, deps) && !partsUnwired(found, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too; #3448: a room row with no channels set or no save core for its burst too
     const pending = { reset: false }; // #3452: a heal step that resets asks for the hazard to leave the combat once its turn has ended
     const ran = row ? await runRoutine(combat, combatant, row, { ...deps, pending }) : null;
     if (row && ran !== null) {
@@ -243,7 +259,7 @@ export async function hazardTurn(combat, combatant, deps) {
     }
     const noArea = row && ran === null; // #3251: the routine is reviewed but its room is not on this scene (#3452: or an ability text it pins has changed)
     const routine = actor?.system?.details?.routine;
-    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) or an ability text it was reviewed against has changed" : "the module does not model this routine";
+    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : "the module does not model this routine";
     await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>`);
     if (!deps.gmActive?.()) {
       await deps.endTurn();
