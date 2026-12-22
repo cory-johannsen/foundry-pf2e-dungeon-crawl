@@ -25,8 +25,8 @@ describe("committed choice-effect audit (no pf2e data needed)", () => {
     const want = [...Object.keys(CHOICE_EFFECT_ALLOWLIST), "unfazed-assessment"].sort();
     const got = committed.rows.filter((r) => r.status === "allowed").flatMap((r) => r.feats.map((f) => f.slug).filter((s) => want.includes(s))).sort();
     expect(got).toEqual(want);
-    // one row per effect: Twinned Defense (Fighter) and (Swashbuckler) share one effect (#3209); Dueling Parry is held out, so Twin Parry alone is on "Effect: Parry" (#3210)
-    expect(committed.rows.filter((r) => r.status === "allowed")).toHaveLength(want.length - 1);
+    // one row per effect: Twinned Defense (Fighter) and (Swashbuckler) share one effect (#3209); Twin Parry and Dueling Parry (#3331) share "Effect: Parry"
+    expect(committed.rows.filter((r) => r.status === "allowed")).toHaveLength(want.length - 2);
   });
   it("allowedSlugs is the allowlist plus the targeted unfazed-assessment", () => {
     expect([...allowedSlugs()].sort()).toEqual([...Object.keys(CHOICE_EFFECT_ALLOWLIST), "unfazed-assessment"].sort());
