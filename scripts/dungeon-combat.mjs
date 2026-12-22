@@ -16197,7 +16197,7 @@ async function applyAuraBasicDamage(basic, outcome, target) {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     const roll = new DamageRollClass(`${basic.formula}[${basic.damageType}]`);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an aura is an emanation
+    await applyBasicSaveDamage(roll, outcome, target); // not-area: the aura parser does not carry the aura text's options yet (#3635); main passed none
     const scale = outcome === "success" ? "half" : outcome === "criticalFailure" ? "double" : "full";
     return `${label} damage (${scale})`;
   } catch (err) {
