@@ -22,9 +22,9 @@ const entryOfActor = (actor) => matchEventEntry(entries, itemOf(byActor(actor)))
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 17 built texts (17 creatures; #2799 moved the Flea Swarm's Suck Blood in) and the 7 left-out items", () => {
-    expect(slice.entries).toHaveLength(17); // #2833: + Bully's Rage; #2799: + the Flea Swarm's Suck Blood
-    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(17);
+  it("holds the 19 built texts (19 creatures; #2799 moved the Flea Swarm's Suck Blood in) and the 7 left-out items", () => {
+    expect(slice.entries).toHaveLength(19); // #3609: + the Chelaxian Fighter and Weaponmaster Create Opening; #2833: + Bully's Rage; #2799: + the Flea Swarm's Suck Blood
+    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(19);
     expect(slice.deferred).toBeUndefined();
     expect(slice.leftOut).toHaveLength(7);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f))).toBe(f.descriptionHash);
@@ -33,7 +33,7 @@ describe("the slice of real pf2e items", () => {
     expect(counts).toEqual({
       "Paracountess's Parry": 1, "Rime Shield": 4, "Soulfire Inhalation": 2, "Feed on Blood": 1, "Feast on Illness": 1,
       "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 2, "Feed": 1,
-      "Bully's Rage": 1,
+      "Bully's Rage": 1, "Create Opening": 2,
     });
   });
 });
@@ -111,7 +111,7 @@ describe("numbers, DCs and UUIDs equal the item's own text", () => {
   const withText = (name) => entries.filter((e) => e.name === name).map((e) => ({ e, text: textOf(slice.entries.find((f) => f.name === name && f.descriptionHash === e.descriptionHash)) }));
   it("effect UUIDs equal the @UUID the text links, and exist as written", () => {
     const want = {
-      "Paracountess's Parry": "Ahn0Nqsus9vyPiN9", "Rime Shield": "gvCHmUQ2WxTdBKLq", "Feast on Illness": "jjSMbM3FCI3gLXCz", "Keep Up With Me!": "TMxGd734w9od0C8O",
+      "Paracountess's Parry": "Ahn0Nqsus9vyPiN9", "Rime Shield": "gvCHmUQ2WxTdBKLq", "Feast on Illness": "jjSMbM3FCI3gLXCz", "Keep Up With Me!": "TMxGd734w9od0C8O", "Create Opening": "IPfr5O7bTwJhRB5v",
     };
     for (const e of entries) {
       const f = slice.entries.find((s) => s.name === e.name && s.descriptionHash === e.descriptionHash);

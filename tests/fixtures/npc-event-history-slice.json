@@ -529,6 +529,62 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Create Opening",
+   "descriptionHash": "068e3d117c446d",
+   "actors": [
+    "Chelaxian Fighter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Create Opening",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Chelaxian fighter's last action was a Strike that hit an opponent</p><hr /><p><strong>Effect</strong> The Chelaxian fighter twists their blade and pushes with their shield to create an opening in the required opponent's defenses. That opponent takes a –2 status penalty to their AC against the next Strike made against them before the start of the Chelaxian fighter's next turn. While this penalty lasts, the Chelaxian fighter gains an additional reaction they can only use to make a Reactive Strike against the penalized opponent.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.IPfr5O7bTwJhRB5v]{Effect: Create Opening}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Create Opening",
+   "descriptionHash": "190cb19e8c8ae7",
+   "actors": [
+    "Chelaxian Weaponmaster"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Create Opening",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Chelaxian weaponmaster's last action was a Strike that hit an opponent</p><hr /><p><strong>Effect</strong> The Chelaxian weaponmaster twists their blade and pushes with their shield to create an opening in the required opponent's defenses. That opponent takes a –2 status penalty to their AC against the next Strike made against them before the start of the Chelaxian weaponmaster's next turn. While this penalty lasts, the Chelaxian weaponmaster gains an additional reaction they can only use to make a Reactive Strike against the penalized opponent.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.IPfr5O7bTwJhRB5v]{Effect: Create Opening}</p>"
+     }
+    }
+   }
   }
  ],
  "leftOut": [

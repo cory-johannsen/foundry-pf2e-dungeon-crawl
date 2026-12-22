@@ -12,7 +12,6 @@ const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const CALLERS = [];
 CALLERS.push(
   ...[
-    ["executeStrikeReaction", "reactionSoundSlot(def)"],
     ["executeCounterStrikeReaction"],
     ["executeSaveConditionReaction"],
     ["executeSaveDamageReaction"],
@@ -31,6 +30,8 @@ CALLERS.push(
     ["executeCoordinatedChargeReaction"],
     ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #3609: executeStrikeReaction spends through spendReactionFor, which passes the slot it is given (executeStrikeReaction passes reactionSoundSlot(def))
+  { file: "extra-reaction.mjs", fn: "spendReactionFor", sound: "sound" },
   // #2388: moved to combat-leaves-4.mjs
   { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
   { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
@@ -130,7 +131,9 @@ describe("markReactionUsed callers (#2236)", () => {
   });
 
   it("only the two named reactions pass a slot", () => {
-    expect(CALLERS.filter((r) => r.sound !== "none").map((r) => r.fn).sort()).toEqual(["executeShieldBlock", "executeStrikeReaction"]);
+    expect(CALLERS.filter((r) => r.sound !== "none").map((r) => r.fn).sort()).toEqual(["executeShieldBlock", "spendReactionFor"]);
+    const src = readFileSync(join(SCRIPTS, "dungeon-combat.mjs"), "utf8");
+    expect(src).toContain("await spendReactionFor(combat, reactor, mover, reactionSoundSlot(def), { reactiveStrike: def.id === \"reactive-strike\" })"); // #3609
   });
 
   it("the deliberate non-callers stay non-callers", () => {

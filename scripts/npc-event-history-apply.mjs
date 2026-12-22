@@ -68,7 +68,7 @@ export async function applyEventHistory(ctx, deps) {
   }
 
   if (entry.effect) {
-    const recipient = entry.rider?.kind === "allyEffect" ? target : combatant;
+    const recipient = entry.rider?.kind === "allyEffect" || entry.rider?.kind === "lastStrikeTargetEffect" ? target : combatant; // #3609: Create Opening goes to the struck opponent
     const ok = recipient?.actor ? await deps.createEffect(recipient, entry.effect.uuid, entry.effect.until ?? null) : false; // #2833: until "endOfTurn" for an effect whose pack copy has no end
     if (ok) {
       done = true;

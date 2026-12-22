@@ -402,7 +402,12 @@
       "descriptionHash": "16b5fc1c141609",
       "cost": 1,
       "requirements": [
-        { "type": "lastActionWas", "kind": "strike", "limb": "proboscis", "success": true }
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "proboscis",
+          "success": true
+        }
       ],
       "heal": {
         "formula": "5"
@@ -425,7 +430,13 @@
       "descriptionHash": "0caac664d4f68f",
       "cost": 1,
       "requirements": [
-        { "type": "lastActionWas", "kind": "strike", "limb": "fangs", "success": true, "damaged": true }
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "fangs",
+          "success": true,
+          "damaged": true
+        }
       ],
       "damage": {
         "kind": "minimumOfStrike"
@@ -467,15 +478,76 @@
       "descriptionHash": "1b25ea24adb6a4",
       "cost": 1,
       "requirements": [
-        { "type": "lastActionWas", "name": "Swarming Bites", "damaged": true }
+        {
+          "type": "lastActionWas",
+          "name": "Swarming Bites",
+          "damaged": true
+        }
       ],
-      "heal": { "perDamaged": 3 },
-      "rider": { "kind": "condition", "slug": "drained", "value": 1, "targets": "damaged" },
+      "heal": {
+        "perDamaged": 3
+      },
+      "rider": {
+        "kind": "condition",
+        "slug": "drained",
+        "value": 1,
+        "targets": "damaged"
+      },
       "reviewer": "#2799 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Flea Swarm; Requirements: the last action was Swarming Bites and it dealt damage to at least one enemy; each victim becomes Drained 1 and the swarm regains @Damage[3[healing]] for each victim drained. The victims are the creatures the Swarming Bites damaged that are still standing and not immune to the ability; a victim already Drained 1 (or more) still counts as drained for the 3 HP (the text counts victims drained, and the condition does not stack); no until-healed clause, so no endsOnHealing; no temporary HP (the swarm's text has none).",
       "fixture": {
         "name": "Suck Blood",
         "cost": 1,
         "descriptionHash": "1b25ea24adb6a4"
+      }
+    },
+    {
+      "key": "event-history|create-opening-fighter",
+      "name": "Create Opening",
+      "descriptionHash": "068e3d117c446d",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "success": true
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.IPfr5O7bTwJhRB5v"
+      },
+      "rider": {
+        "kind": "lastStrikeTargetEffect"
+      },
+      "reviewer": "#3609 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Chelaxian Fighter; requirement: its last action was a Strike that hit an opponent; the required opponent takes a -2 status penalty to AC against the next Strike made against them before the start of the creature's next turn (Effect: Create Opening IPfr5O7bTwJhRB5v, ~/pf2e-data pf2e-8.7.2 bestiary-effects, named by the item text link, no selfEffect: a plain -2 status FlatModifier on ac, 1 round turn-start). While it lasts the creature gains an additional reaction usable only for a Reactive Strike against that opponent (scripts/extra-reaction.mjs); the effect ends on the next incoming Strike (scripts/incoming-attack-lifecycle.mjs, #3599).",
+      "fixture": {
+        "name": "Create Opening",
+        "cost": 1,
+        "descriptionHash": "068e3d117c446d"
+      }
+    },
+    {
+      "key": "event-history|create-opening-weaponmaster",
+      "name": "Create Opening",
+      "descriptionHash": "190cb19e8c8ae7",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "success": true
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.IPfr5O7bTwJhRB5v"
+      },
+      "rider": {
+        "kind": "lastStrikeTargetEffect"
+      },
+      "reviewer": "#3609 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Chelaxian Weaponmaster; requirement: its last action was a Strike that hit an opponent; the required opponent takes a -2 status penalty to AC against the next Strike made against them before the start of the creature's next turn (Effect: Create Opening IPfr5O7bTwJhRB5v, ~/pf2e-data pf2e-8.7.2 bestiary-effects, named by the item text link, no selfEffect: a plain -2 status FlatModifier on ac, 1 round turn-start). While it lasts the creature gains an additional reaction usable only for a Reactive Strike against that opponent (scripts/extra-reaction.mjs); the effect ends on the next incoming Strike (scripts/incoming-attack-lifecycle.mjs, #3599).",
+      "fixture": {
+        "name": "Create Opening",
+        "cost": 1,
+        "descriptionHash": "190cb19e8c8ae7"
       }
     }
   ]

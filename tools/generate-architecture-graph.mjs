@@ -477,6 +477,7 @@ const GROUPS = [
         "scripts/marshal-stance-riders.mjs", // #3326
         "scripts/inventive-offensive.mjs", // #3360
         "scripts/ally-event-targets.mjs", // #3356
+        "scripts/extra-reaction.mjs", // #3609
         "scripts/incoming-attack-lifecycle.mjs", // #3599
         "scripts/effect-next-roll-patches.mjs", // #3356
         "scripts/vicious-swing-logic.mjs",
