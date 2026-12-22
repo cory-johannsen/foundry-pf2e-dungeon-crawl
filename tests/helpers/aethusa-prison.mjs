@@ -19,8 +19,30 @@ export const MAX_HP = PACK.system.attributes.hp.max;
 export const HARDNESS = PACK.system.attributes.hardness;
 
 /** A live-shaped prison actor: HP, an items Collection that grows and shrinks with createEmbeddedDocuments / deleteEmbeddedDocuments, a healing-aware applyDamage. */
-export function prisonActor({ hp = MAX_HP, extraEffects = [] } = {}) {
+export function prisonActor({ hp = MAX_HP, extraEffects = [], toggle = "works" } = {}) {
   const actor = liveHazard("aethusas-prison", { extra: { id: "act-prison", isComplex: true } });
+  // Live shape (pf2e 8.7.2): an embedded item's `update` writes `system.rules` (source rules; a toggled RollOption rule keeps its state in `value`);
+  // `actor.toggleRollOption(domain, option, value)` finds the rule and updates ITS item (RollOption.toggle), resolving to the value or null.
+  // toggle: "works" | "noop" (the update returns without changing anything) | "throws".
+  for (const item of actor.items.values()) {
+    item.system = structuredClone(item.system);
+    item.update = vi.fn(async (diff) => {
+      if (toggle === "throws") throw new Error("update failed");
+      if (toggle === "noop") return item;
+      item.system.rules = structuredClone(diff["system.rules"]);
+      return item;
+    });
+  }
+  actor.toggleRollOption = vi.fn(async (domain, option, value) => {
+    for (const item of actor.items.values()) {
+      const rules = structuredClone(item.system.rules ?? []);
+      const rule = rules.find((r) => r.key === "RollOption" && (r.domain ?? "all") === domain && r.option === option);
+      if (!rule) continue;
+      rule.value = value;
+      return (await item.update({ "system.rules": rules })) ? value : null;
+    }
+    return null;
+  });
   actor.system.attributes.hp.value = hp;
   let n = 0;
   const addItem = (d) => {
@@ -33,7 +55,9 @@ export function prisonActor({ hp = MAX_HP, extraEffects = [] } = {}) {
     actor.items.set(id, item);
     return item;
   };
-  actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.map(addItem));
+  // pf2e (ItemPF2e.createDocuments): an effect the actor is immune to is spliced out of the batch with only a notification; the call resolves to [] and never
+  // throws. The prison's own Energy Immunity (custom Immunity, exception acid/cold/electricity/fire) is immune to every effect (#3700), so effects are dropped here.
+  actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.filter((d) => d.type !== "effect").map(addItem));
   actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { for (const id of ids) actor.items.delete(id); return ids; });
   // pf2e: a negative `damage` is healing, capped at max; damage is reduced by hardness first (a heal never is).
   actor.applyDamage = vi.fn(async (args) => {
@@ -42,7 +66,7 @@ export function prisonActor({ hp = MAX_HP, extraEffects = [] } = {}) {
     const delta = total > 0 ? Math.max(0, total - HARDNESS) : total;
     hp0.value = Math.min(hp0.max, Math.max(0, hp0.value - delta));
   });
-  for (const e of extraEffects) addItem(e);
+  for (const e of extraEffects) addItem(e); // seeded directly (pre-existing items are not subject to the creation check)
   return actor;
 }
 
