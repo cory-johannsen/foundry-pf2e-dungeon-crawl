@@ -183,7 +183,7 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (ROOM_STEP_ACTIONS.includes(step.action)) { // #3448: the room's depth and sinking, kept in flags on the hazard across rounds
-      n += await runRoomStep(combat, combatant, step, { ...deps, row, targets: step.targets ? routineTargets(combat, combatant, step.targets, deps) : [] });
+      n += await runRoomStep(combat, combatant, step, { ...deps, row, targets: step.targets ? routineTargets(combat, combatant, step.targets, deps) : [], combatTargets: () => routineTargets(combat, combatant, "allCreatures", deps) }); // #3448: combatTargets = every living non-hazard combatant (the lava channel burst's radius is the text's area, not the room)
       continue;
     }
     for (const target of routineTargets(combat, combatant, step.targets, deps)) {
