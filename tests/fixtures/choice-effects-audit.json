@@ -7449,7 +7449,7 @@
    ],
    "source": "action-feat",
    "status": "allowed",
-   "reason": "twin-parry is on the AI choice-effect allowlist",
+   "reason": "dueling-parry is on the AI choice-effect allowlist",
    "allowlistOnly": false
   },
   {

@@ -159,14 +159,22 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     note: "choose acid, cold, electricity or fire: your next firearm or crossbow hit this turn deals 1d6 extra damage of that type (more at 12th and 18th level)",
   }),
   // Twin Parry links the SHARED equipment effect "Effect: Parry" (pf2e 8.7.2): ChoiceSet no/yes behind a `weapon-parry` predicate over
-  // a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry-trait weapon. Dueling Parry links the same
-  // effect but its text is a flat +2, so the effect under-grants it by 1: it is deliberately NOT listed (tests/fixtures/stance-choice-review.json).
+  // a base +1 circumstance AC. "no" is the always-correct +1; "yes" (+2) needs a parry-trait weapon. Dueling Parry (#3331) links the same
+  // effect and is admitted on "no" too: the feat's own two AdjustModifier rules (slug parry-bonus) raise that +1 to +2 while a hand is free
+  // and override it to 0 with none (read live: 2 / 0), the printed text (tests/fixtures/stance-choice-review.json).
   "twin-parry": Object.freeze({
     allowDays: false,
     requiresRaging: false,
     endsWithCombat: false,
     allowedChoices: Object.freeze(["no"]),
     note: "+1 circumstance bonus to AC until your next turn while you wield two melee weapons (the +2 needs a parry-trait weapon, never chosen)",
+  }),
+  "dueling-parry": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    allowedChoices: Object.freeze(["no"]),
+    note: "+2 circumstance bonus to AC until the start of your next turn while you wield a single one-handed melee weapon and nothing else in your hands (the shared Effect: Parry's +1 is raised to +2 by the feat's own AdjustModifier, and to 0 with no hand free)",
   }),
   // The pack stores Renewed Vigor's choice as a NUMBER, the divisor of the temp HP: 1 = made an attack action this turn, 2 = not.
   // 2 (half level plus Con) is always correct; the effect lasts until the rage ends.
