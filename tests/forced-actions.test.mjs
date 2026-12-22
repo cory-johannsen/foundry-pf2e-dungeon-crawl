@@ -322,6 +322,7 @@ describe("wiring (source reads; the combat core is frozen, #2388)", () => {
     expect(at("await startTurnDancing(combat)")).toBeLessThan(at("autoPlayCombatantTurnIfDue(combat);"));
   });
   it("the heuristic turn plans with the actions the dancing left (one call line in dungeon-combat.mjs)", () => {
-    expect(src("dungeon-combat.mjs")).toMatch(/let actionsLeft = 3 - dancingActionsUsed\(combat, combatant\);/);
+    expect(src("dungeon-combat.mjs")).toMatch(/const dancing = dancingActionsUsed\(combat, combatant\);\n\s+let actionsLeft = 3 - dancing;/);
+    expect(src("dungeon-combat.mjs")).toMatch(/if \(target && \(actionsLeft > 0 \|\| dancing === 0\)\)/);
   });
 });
