@@ -471,6 +471,7 @@ const GROUPS = [
         "scripts/fated-duel-guards.mjs", // #2175
         "scripts/fated-duel-hooks.mjs", // #2175
         "scripts/monster-hunter.mjs", // #2593
+        "scripts/marshal-stance-riders.mjs", // #3326
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",
         "scripts/flurry-of-blows-logic.mjs",
