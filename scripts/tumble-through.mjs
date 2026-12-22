@@ -10,6 +10,7 @@ import { tokenCell, sceneBounds, sceneWallBlockedEdges, footprintCells } from ".
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { loadIncomingEndsTable, stampIncomingEnds } from "./incoming-attack-lifecycle.mjs";
 import { createCopiesOnEachSegment } from "./troop-segments.mjs";
+import { landSpeedFeet } from "./hazard-buffs.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -47,8 +48,8 @@ export function farSideSquare(combat, combatant, target) {
   try {
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const speedFt = Number(combatant.actor?.system?.attributes?.speed?.value);
-    if (!Number.isFinite(speedFt) || !combatant.token || !target?.token) return null;
+    const speedFt = landSpeedFeet(combatant.actor); // #3610 (live): the prepared system.movement.speeds.land.value
+    if (!(speedFt > 0) || !combatant.token || !target?.token) return null;
     const maxSquares = Math.floor(speedFt / gridDistanceFt);
     const from = tokenCell(combatant.token, gridSize);
     const mid = tokenCell(target.token, gridSize);
