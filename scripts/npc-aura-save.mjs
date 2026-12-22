@@ -241,7 +241,7 @@ async function runOne(combat, bearer, creature, item, entry, deps) {
   }
   if (entry.save.basic && entry.damage) {
     const roll = await deps.rollDamage(`${entry.damage.formula}[${entry.damage.type}]`);
-    await deps.applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an aura is an emanation
+    await deps.applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the aura text says options:area-damage
   }
   const applied = outcome === "failure" || outcome === "criticalFailure" ? await applyDegreeConditions(combat, bearer, creature, item, entry, outcome, deps) : [];
   await deps.chatLine({ bearer: bearer.name, aura: item.name, creature: creature.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: applied.join(", ") });

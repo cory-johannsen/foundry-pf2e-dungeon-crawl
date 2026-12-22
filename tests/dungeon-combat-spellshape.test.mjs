@@ -156,13 +156,14 @@ describe("applySpellshapeEffects", () => {
 
 // --- full stack: a real single-target spell candidate through the pending turn -------------------------
 
-function spellActor({ createSave = true, foeGx = 1, range = "30 feet" } = {}) {
+function spellActor({ createSave = true, foeGx = 1, range = "30 feet", area = null } = {}) {
   const spell = {
     id: "sp1", slug: "burn", name: "Burn", system: {
-      traits: { value: [] }, level: { value: 1 }, location: {}, area: null, target: { value: "1 creature" }, time: { value: "2" }, range: { value: range },
+      traits: { value: [] }, level: { value: 1 }, location: {}, area, target: { value: "1 creature" }, time: { value: "2" }, range: { value: range },
       defense: { save: { statistic: "reflex", basic: true } }, damage: { d1: { type: "fire" } },
     },
     rollDamage: async () => baseRoll(),
+    damageKinds: new Set(["damage"]), // the live shape (#3385)
   };
   const entry = { id: "e1", tradition: "arcane", system: { prepared: { value: "innate" } }, statistic: { dc: { value: 20 } }, cast: vi.fn(async () => {}), spells: { contents: [spell] } };
   const weapon = makeWeapon({ id: "w", slug: "fist" });
@@ -210,6 +211,16 @@ describe("spellshape through the pending turn (#1120)", () => {
     // history: the cast records which spellshape it consumed (GM-only field)
     const rec = combat.getFlag(MODULE_ID, "agentLog").find((r) => r.candidateId === cast.id);
     expect(rec.spellshape).toEqual({ slug: "test-shape", consumedBy: "Burn vs opp" });
+  });
+  it("#3385: a single-target spell (area null) and its spellshape extra damage pass no area-damage option", async () => {
+    const want = [];
+    const { combat, foe } = spellActor({ area: null });
+    withPending(combat, { slug: "test-shape", modification: EXTRA, setAtAction: 1 });
+    const pending = await getPendingAgentTurn(combat);
+    const cast = pending.candidates.find((c) => c.type === "cast");
+    await applyAgentDecision(combat, "atk", cast.id, "r");
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(2);
+    for (const [args] of foe.actor.applyDamage.mock.calls) expect([...args.rollOptions]).toEqual(want);
   });
   it("a cast that fails to start keeps the record, spends no action and posts a GM note", async () => {
     const { combat, entry } = spellActor({ createSave: false });

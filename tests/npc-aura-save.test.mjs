@@ -190,15 +190,15 @@ describe("runAuraEndTurnSaves (#2145)", () => {
   const KEYS = { "Solar Flare": "solar-flare|anguished-flame", "Death-Stealing Gaze": "death-stealing-gaze|vrolikai", "Paralyzing Gaze": "paralyzing-gaze|hatched-shemhazian" };
   // The table rows re-pinned to the fixture texts (the matcher is the real one).
   const table = Object.entries(KEYS).map(([name, key]) => ({ ...structuredClone(byKey(key)), descriptionHash: descriptionHash(HTML[name]), fixture: { name, descriptionHash: descriptionHash(HTML[name]) } }));
-  const actionItem = (name) => ({ id: `i-${name}`, name, type: "action", system: { description: { value: HTML[name] }, traits: { value: ["aura", "divine", "visual"] } } });
+  const actionItem = (name, html = HTML[name]) => ({ id: `i-${name}`, name, type: "action", system: { description: { value: html }, traits: { value: ["aura", "divine", "visual"] } } });
   // Live shapes: itemTypes.action an Array, traits a Set plus system.traits.value an Array, rollOptions.all.
   const actorOf = ({ name, items = [], traits = [], solar = true }) => ({
     id: `a-${name}`, name, itemTypes: { action: items }, traits: new Set(traits), system: { traits: { value: traits } }, rollOptions: { all: { "solar-flare": solar } },
   });
   const combatantOf = (id, actor, { gx = 0, defeated = false, token = true } = {}) => ({ id, name: actor.name, actor, isDefeated: defeated, token: token ? { id: `t-${id}`, x: gx, y: 0, width: 1, height: 1 } : null });
 
-  function setup({ aura = "Solar Flare", creatureTraits = ["humanoid"], gx = 6, outcome = "failure", bearerOpts = {}, creatureOpts = {}, solar = true, extraCombatants = [], round = 2, turn = 3 } = {}) {
-    const bearer = combatantOf("b1", actorOf({ name: "Bearer", items: [actionItem(aura)], traits: ["demon"], solar }), bearerOpts);
+  function setup({ aura = "Solar Flare", creatureTraits = ["humanoid"], gx = 6, outcome = "failure", bearerOpts = {}, creatureOpts = {}, solar = true, extraCombatants = [], round = 2, turn = 3, flareHtml = null } = {}) {
+    const bearer = combatantOf("b1", actorOf({ name: "Bearer", items: [actionItem(aura, aura === "Solar Flare" && flareHtml ? flareHtml : HTML[aura])], traits: ["demon"], solar }), bearerOpts);
     const creature = combatantOf("c1", actorOf({ name: "Hero", traits: creatureTraits }), { gx, ...creatureOpts });
     const flags = {};
     const combat = {
@@ -207,7 +207,7 @@ describe("runAuraEndTurnSaves (#2145)", () => {
     };
     const calls = { saves: [], damage: [], conditions: [], expiry: [], removals: [], chat: [], whispers: [] };
     const deps = {
-      table, isActiveGm: () => true, isModuleCombat: () => true,
+      table: flareHtml ? table.map((e) => (e.name === "Solar Flare" ? { ...e, descriptionHash: descriptionHash(flareHtml), fixture: { name: e.name, descriptionHash: descriptionHash(flareHtml) } } : e)) : table, isActiveGm: () => true, isModuleCombat: () => true,
       auraCenterOf: (c) => c.token,
       distanceFeet: (center, token) => Math.abs(center.x - token.x) * 5,
       rollNpcAbilitySave: vi.fn(async (b, c, item, d) => { calls.saves.push(d); return typeof outcome === "function" ? outcome() : outcome; }),
@@ -235,10 +235,13 @@ describe("runAuraEndTurnSaves (#2145)", () => {
       expect(s.calls.conditions).toEqual([{ target: s.creature, cond: { slug: "dazzled", value: null, sourceFamily: "solarFlare" }, source: s.bearer }]);
       expect(s.calls.removals).toEqual([expect.objectContaining({ target: s.creature, slug: "dazzled", until: "endOfNextTurn" })]);
     });
-    it("#3385: an aura's damage is an emanation, so it passes the area-damage roll option", async () => {
-      const s = setup();
-      await run(s);
-      expect(s.calls.damage[0].options).toEqual({ rollOptions: ["area-damage"] });
+    it("#3385: the aura's damage is area damage only when its own text says so: options:area-damage passes the option, the same text without it passes none", async () => {
+      const withOption = setup({ flareHtml: "<p>flare @Damage[2d6[fire]|options:area-damage]</p>" });
+      await run(withOption);
+      expect(withOption.calls.damage[0].options).toEqual({ rollOptions: ["area-damage"] });
+      const without = setup({ flareHtml: "<p>flare @Damage[4d6[fire]]</p>" });
+      await run(without);
+      expect(without.calls.damage[0].options).toEqual({ rollOptions: [] });
     });
     it("a success applies the damage as a basic save and no condition", async () => {
       const s = setup({ outcome: "success" });

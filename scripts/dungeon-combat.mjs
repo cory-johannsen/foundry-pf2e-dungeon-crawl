@@ -6178,7 +6178,7 @@ const ownEventDeps = () => ({
 /** #2845: the collaborators unleash-psyche.mjs gets (it never imports this file, #2388): the plain-save damage is applyBasicSaveDamage's full-damage branch. */
 const UNLEASH_PSYCHE_CORE = Object.freeze({
   emanation: resolveAreaHealRecipients, rollSave: rollNpcAbilitySave, applyCondition: applyConditionWithReactions,
-  applyFullDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }), // #3385
+  applyFullDamage: (roll, target, attacker, item) => applyBasicSaveDamage(roll, "failure", target, attacker, { rollOptions: areaDamageOptionsFor({ item }) }), // #3385: area iff the ability text says options:area-damage
   postUsage: postNpcSelfUsage,
 });
 // #2166: the turn-start trigger (turn-start-feat-trigger.mjs) fires through these deps; module.mjs's updateCombat handler calls it.
@@ -6789,7 +6789,7 @@ export async function applyErosionAuraTurnStart(combat) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(aura.damage);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an emanation aura
+      await applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the aura text says options:area-damage
       await ChatMessage.create({
         content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
       });

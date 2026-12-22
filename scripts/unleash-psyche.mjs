@@ -121,7 +121,7 @@ export async function executeUnleashPsyche({ combat, reactor, item, entry }, dep
         if (!FULL_DAMAGE_OUTCOMES.has(outcome)) continue;
         const roll = new DamageRoll(`(${psy.damage.formula})[${psy.damage.type}]`);
         await roll.evaluate();
-        await deps.applyFullDamage(roll, target, reactor);
+        await deps.applyFullDamage(roll, target, reactor, item);
         lines.push(nameOf(target));
       } catch (err) {
         console.error(`${MODULE_ID} | #2845: ${item?.name} against ${nameOf(target)} failed:`, err?.message ?? err);

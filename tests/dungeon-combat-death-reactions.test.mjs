@@ -346,4 +346,17 @@ describe("#959 Self-Destruct lifecycle", () => {
     expect(hasPendingBlasts(combat)).toBe(false);
     expect(ChatMessage.calls.at(-1).content).toContain("SelfDestructBlastChat");
   });
+
+  it("#3385: a creature inside the blast takes it as area damage (the pack's @Damage carries options:area-damage)", async () => {
+    const { dragon, hero, combat } = setup();
+    hero.actor.saves = { reflex: { roll: async () => ({ degreeOfSuccess: 1 }) } };
+    hero.actor.system.attributes.hp.max = 30;
+    globalThis.CONFIG = { ...(globalThis.CONFIG ?? {}), Dice: { rolls: [class DamageRoll { constructor(f) { this.formula = f; this.total = 20; } async evaluate() { return this; } async alter() { return this; } }] } };
+    globalThis.game.messages ??= { contents: [] };
+    await applyDefeatIfReducedToZero(dragon);
+    combat.turn = 1;
+    expect(await detonateDuePendingBlasts(combat)).toBe(true);
+    expect(hero.applyDamageCalls).toHaveLength(1);
+    expect([...hero.applyDamageCalls[0].rollOptions]).toEqual(["area-damage"]);
+  });
 });
