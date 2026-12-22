@@ -875,6 +875,15 @@ The Dance of Death (a complex haunt) is automated in two halves, both pinned to 
 - **Player characters get a card.** The GM receives a whisper "Dancing: N actions this round" at the start of the character's turn and applies the Strides by hand; the character's reaction stays held, and the 10d6 still applies automatically.
 - The dancing ends when the haunt is disabled or at the end of the combat. The disable checks (Frighten the Orchestra, Disrupt Compulsion, Banish Spirits) stay with you.
 
+#### Aethusa's Prison: self-repair, eruption and reset (#3452)
+
+Aethusa's Prison (Revenge of the Runelords, not in the module's hazards pack, so the module never places it: put it on the scene yourself, #3061) runs its routine and its two reactions, all pinned to the compendium text (a changed text turns that part off and you get a GM card instead):
+
+- **Its turn.** **Self-Repair** heals 30 Hit Points (never above the maximum; hardness does not reduce a heal). If the prison is at maximum Hit Points afterwards it deactivates and resets: it leaves the combat when its turn ends, its immunities are cleared, and its second action is skipped. Below maximum it then uses **Chromatic Eruption**: a 20-foot emanation (counted from the edge of its token, 5/10/5 on diagonals) of 10d6 area damage, basic Reflex DC 37, of a type the module rolls on 1d4 (1 acid, 2 cold, 3 electricity, 4 fire) and shows in chat. Line of effect is not checked; if a wall should shield someone, apply that by hand.
+- **Lockdown Protocol** (reaction: it takes any damage). Once the damage has landed it uses Chromatic Eruption, gains immunity to the triggering damage type until it resets (an effect on the prison, deleted by the reset), and rolls initiative (it joins the combat if it was not in it). The prison is already immune to all damage except acid, cold, electricity and fire, so only those four types count as damage it takes; damage that its hardness absorbs entirely triggers nothing.
+- **Energy Immunity** (reaction: it takes acid, cold, electricity or fire damage). The immunity alone. The prison has one reaction a round, and the module spends it on Lockdown Protocol; Energy Immunity runs when there is no module combat on the scene to run the eruption in (you get a note to run the eruption and initiative by hand).
+- Left to you: two energy types in one hit (a note asks which one it becomes immune to), the disable checks and their feedback damage (the arcana and thievery checks, and removing an immunity), damage the module cannot see (a player who applies damage from a client that is not the GM's), and untyped damage that bypasses the prison's immunities.
+
 #### GM inputs for the timed self-state and teleport abilities
 
 - **Ride the Moonbeams** (Moon Hag): teleports 30 ft. Set the Scene flag

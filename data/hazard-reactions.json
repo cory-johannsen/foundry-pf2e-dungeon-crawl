@@ -170,6 +170,38 @@
       "status": "on",
       "reason": null,
       "reviewer": "worker-3, #3450, from the pf2e 8.7.2 pack text: a creature approaching within 30 feet of the orchestra makes the Will save the item names (DC read from the text, not typed here); critical success unaffected, success Off-Guard, cannot use reactions and 1 dancing action a round, failure as success with 2, critical failure with 3, then the haunt rolls initiative. Modelled once per creature that settles within 30 feet (the text's reaction is the hazard's, and compels every creature that can hear it: a creature farther away that can hear it is not compelled until it comes within 30 feet); a Deafened creature (a troop with a Deafened segment too) cannot hear it and is unaffected. The disable checks (Frighten the Orchestra, Disrupt Compulsion, Banish Spirits) stay with the GM."
+    },
+    {
+      "key": "aethusas-prison-lockdown-protocol",
+      "hazard": "Aethusa's Prison",
+      "reaction": "Lockdown Protocol",
+      "descriptionHash": "1aafc6cb9c72e8",
+      "trigger": {
+        "kind": "takesDamage"
+      },
+      "resolve": {
+        "kind": "lockdown"
+      },
+      "notes": [],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text (\"Trigger The prison takes any damage. Effect The prison uses its Chromatic Eruption action as part of this reaction, then gains immunity to the triggering damage type until the hazard resets. The hazard then rolls initiative.\"): fires once the damage has landed (applyDamage seam, read from the DamageRoll's instances). The prison is natively immune to all damage except acid, cold, electricity and fire (its Energy Immunity rules), so only those four types are modelled as damage taken: damage that hardness absorbs entirely, a type it is already immune to and other damage trigger nothing. It runs the routine row's Chromatic Eruption (the reviewed step, its pinned text), adds the immunity effect for the triggering type (until the reset deletes it) and rolls initiative (joins the combat). A hazard has one reaction a round: while it is in the combat, a spent reaction means neither reaction runs; two energy types at once, or no module combat to run the eruption in, is a GM note."
+    },
+    {
+      "key": "aethusas-prison-energy-immunity",
+      "hazard": "Aethusa's Prison",
+      "reaction": "Energy Immunity",
+      "descriptionHash": "0fcadbecf5c51c",
+      "trigger": {
+        "kind": "takesDamage"
+      },
+      "resolve": {
+        "kind": "energyImmunity"
+      },
+      "notes": [],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text (\"Trigger The prison takes acid, cold, electricity, or fire damage. Effect The prison takes the damage but then gains immunity to the triggering damage type until the hazard resets.\"): the damage lands, then the module adds an Immunity effect for that type; the reset deletes it. It shares the hazard's one reaction a round with Lockdown Protocol, which the module prefers when there is a module combat to run it in (it includes the same immunity), so this one runs when there is no module combat."
     }
   ]
 }

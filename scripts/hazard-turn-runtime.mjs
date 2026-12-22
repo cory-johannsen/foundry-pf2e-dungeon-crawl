@@ -13,6 +13,9 @@ export function setHazardSaveCore(core) {
   saveCore = core ?? null;
 }
 
+/** #3452: the wired save core (null before module.mjs hands it over), for the hazard reactions that run a routine step (Lockdown Protocol's eruption). */
+export const getHazardSaveCore = () => saveCore;
+
 /** Plays `combatant`'s turn: a reviewed routine runs and ends the turn, otherwise a GM card and the GM ends it (offline play ends it). */
 export function playHazardTurn(combat, combatant, deps = {}) {
   return hazardTurn(combat, combatant, {

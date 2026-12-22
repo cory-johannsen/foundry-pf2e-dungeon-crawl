@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { validateRoutineTable, routineFor } from "../scripts/hazard-turn.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { packHazard } from "./helpers/hazard-pack.mjs"; // #3452
 
 // #2664: the shipped table validates whole (rows are added by review, each with a fixture pinned to name + hash).
 // #3028 (via #3251): the first two rows, Confounding Betrayal and Gravehall Trap, each pinned to the pf2e 8.7.2 routine text's hash.
@@ -15,8 +16,8 @@ describe("data/hazard-routines.json", () => {
   it("every shipped row validates", () => {
     expect(problems).toEqual([]);
   });
-  it("the shipped rows are exactly the nine reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
-    expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual(ROWS);
+  it("the shipped rows are exactly the nine reviewed ones of the hazards pack plus (#3452) Aethusa's Prison from the Revenge of the Runelords bestiary, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
+    expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual({ ...ROWS, "Aethusa's Prison": descriptionHash(packHazard("aethusas-prison").system.details.routine) });
     const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
     for (const e of entries.filter((x) => reaction[x.name])) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
     expect(readFileSync(new URL("../data/hazard-reactions.json", import.meta.url), "utf8")).not.toMatch(/Unmask|Lunging Dead/); // if a row is ever added, this note must change

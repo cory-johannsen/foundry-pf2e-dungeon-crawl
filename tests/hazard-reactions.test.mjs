@@ -33,6 +33,7 @@ const PINS = {
   "toss-by-the-horns": ["By the Horns", "Toss", "08077e8063e6a4"],
 };
 // #3446: the eighth entry is a FREE action (hazards/poisoned-dart-gallery.json), not a reaction; it has its own tests (hazard-continuous-barrage-data.test.mjs).
+const PRISON_KEYS = ["aethusas-prison-lockdown-protocol", "aethusas-prison-energy-immunity"]; // #3452
 const BARRAGE = "continuous-barrage";
 // #3450: the ninth is the Dance of Death's Prelude (an approachesWithin reaction from hazards/dance-of-death.json); its own tests are tests/hazard-forced-actions.test.mjs.
 const PRELUDE_KEY = "dance-of-death-prelude";
@@ -53,8 +54,8 @@ describe("#2311 the shipped table", () => {
   });
 
   it("has exactly the seven pinned entries plus Continuous Barrage (#3446) and the Dance of Death Prelude (#3450), each pinned by the hash the plan printed and by a real pack text", () => {
-    expect(TABLE.map((e) => e.key).sort()).toEqual([...Object.keys(PINS), BARRAGE, PRELUDE_KEY].sort());
-    for (const e of TABLE.filter((x) => x.key !== BARRAGE && x.key !== PRELUDE_KEY)) {
+    expect(TABLE.map((e) => e.key).sort()).toEqual([...Object.keys(PINS), BARRAGE, PRELUDE_KEY, ...PRISON_KEYS].sort()); // #3452: the two Aethusa's Prison reactions are pinned in tests/hazard-takes-damage.test.mjs
+    for (const e of TABLE.filter((x) => x.key !== BARRAGE && x.key !== PRELUDE_KEY && !PRISON_KEYS.includes(x.key))) {
       const [hazard, reaction, hash] = PINS[e.key];
       expect([e.hazard, e.reaction, e.descriptionHash]).toEqual([hazard, reaction, hash]);
       const item = packHazard(e.key).items.find((i) => i.name === e.reaction);
