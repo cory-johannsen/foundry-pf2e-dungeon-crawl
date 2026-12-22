@@ -38,6 +38,17 @@
           }
         },
         {
+          "type": "object", "required": ["kind", "id"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "moduleEffect" },
+            "id": { "enum": ["off-guard-until-source-turn"] },
+            "endsOnIncomingAttack": {
+              "type": "object", "required": ["attacker"], "additionalProperties": false,
+              "properties": { "attacker": { "enum": ["any", "notSource"] } }
+            }
+          }
+        },
+        {
           "type": "object", "required": ["kind", "feet"], "additionalProperties": false,
           "properties": { "kind": { "const": "step" }, "feet": { "const": 5 } }
         },

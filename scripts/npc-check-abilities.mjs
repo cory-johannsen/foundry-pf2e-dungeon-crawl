@@ -43,7 +43,10 @@ const LEVEL_STANDARD = "levelStandard"; // #3215: the DC is the standard-difficu
 const TRIGGERS = ["always", "critFailure"];
 /** The #987 outcome vocabulary this table may use: a timed condition, a granted compendium effect and (the check-first
  * marks) a #1760 mark of the foe on the caster. */
-const OUTCOME_KINDS = ["condition", "grantEffect", "mark", "step"]; // #3267: a Step the caster can take
+const OUTCOME_KINDS = ["condition", "grantEffect", "mark", "step", "moduleEffect"]; // #3267: a Step the caster can take; #3627: an effect the module builds itself
+/** #3627: the module-built effects a `moduleEffect` outcome may name (module-off-guard-effect.mjs holds their builders; a test pins that the two lists agree). */
+export const MODULE_EFFECT_IDS = Object.freeze(["off-guard-until-source-turn"]);
+const INCOMING_ATTACKERS = ["any", "notSource"];
 const CONDITION_SLUGS = ["frightened", "paralyzed", "stupefied"];
 const IMMUNITY_TRAITS = Object.freeze({ mental: "mental", emotion: "emotion", fear: "fear-effects", auditory: "auditory", visual: "visual" });
 
@@ -64,6 +67,17 @@ function outcomeProblems(o, where) {
     // #3267: "can Step": one 5-foot Step (pf2e Step moves 5 feet), run after the degree's other outcomes.
     noExtra(o, ["kind", "feet"], where, p);
     if (o.feet !== STEP_FEET) p.push(`${where}: feet must be ${STEP_FEET} (a Step moves 5 feet)`);
+  } else if (o.kind === "moduleEffect") {
+    // #3627: Threatening Dance: an Off-Guard effect the module builds; `endsOnIncomingAttack` asks #3599's stamp (the next attack ends it).
+    noExtra(o, ["kind", "id", "endsOnIncomingAttack"], where, p);
+    if (!MODULE_EFFECT_IDS.includes(o.id)) p.push(`${where}: id must be one of ${MODULE_EFFECT_IDS.join("/")}`);
+    if (o.endsOnIncomingAttack !== undefined) {
+      if (!isObj(o.endsOnIncomingAttack)) p.push(`${where}: endsOnIncomingAttack must be { attacker }`);
+      else {
+        noExtra(o.endsOnIncomingAttack, ["attacker"], `${where}.endsOnIncomingAttack`, p);
+        if (!INCOMING_ATTACKERS.includes(o.endsOnIncomingAttack.attacker)) p.push(`${where}: endsOnIncomingAttack.attacker must be one of ${INCOMING_ATTACKERS.join("/")}`);
+      }
+    }
   } else if (o.kind === "mark") {
     noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug", "replaces", "endsOnCritHit", "selection"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
@@ -334,6 +348,11 @@ export function stepsOf(outcomes) {
   return (outcomes ?? []).filter((o) => o.kind === "step").map(({ feet }) => ({ feet }));
 }
 
+/** #3627: the `moduleEffect` outcomes among `outcomes`: `[{ id, endsOnIncomingAttack? }]`, which the executor builds itself after the marks. */
+export function moduleEffectsOf(outcomes) {
+  return (outcomes ?? []).filter((o) => o.kind === "moduleEffect").map(({ id, endsOnIncomingAttack }) => ({ id, ...(endsOnIncomingAttack ? { endsOnIncomingAttack: { ...endsOnIncomingAttack } } : {}) }));
+}
+
 /** The `applyNpcAbilityDegree` shape for a list of outcomes (marks are not part of it, see `marksOf`): `{ conditions, penalties: [], effects }`. */
 export function toDegree(outcomes) {
   const conditions = [];
@@ -346,7 +365,7 @@ export function toDegree(outcomes) {
 }
 
 const secondsLabel = (s) => (s >= 86400 ? `${Math.round(s / 86400)} day` : s >= 3600 ? `${Math.round(s / 3600)} hour` : s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
-const outcomeLabel = (o) => (o.kind === "step" ? `Steps ${o.feet} feet` : o.kind === "mark" ? "marks the creature" : o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
+const outcomeLabel = (o) => (o.kind === "step" ? `Steps ${o.feet} feet` : o.kind === "moduleEffect" ? `Off-Guard${o.endsOnIncomingAttack ? " to the next attack" : " to all attacks until the dancer's next turn"}` : o.kind === "mark" ? "marks the creature" : o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
 const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
 
 /** The vocabulary wording of one use: who it targets, the check and each degree's outcomes (or the debuff),
