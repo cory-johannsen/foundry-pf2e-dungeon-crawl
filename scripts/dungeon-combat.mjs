@@ -469,6 +469,7 @@ import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { executeElementalBlast, blastUnlockEntries } from "./elemental-blast.mjs"; // #2494, #3391
 import { offerAllyMoveEndReactions } from "./ally-move-reactions.mjs"; // #3626
+import { groundMountsAtEndOfTurn } from "./mount-fall.mjs"; // #3614
 import { blastVocabulary, executeTwoElementInfusion, executeTwoElementBlast } from "./two-element-blast.mjs"; // #2169
 import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
@@ -14411,6 +14412,7 @@ export async function runFlyerFallAtEndOfTurn(combatant, combat = combatant?.com
   await loadGlideTable(); // a Glide creature keeps its own rule, so the reviewed table must be loaded
   return flyerFallAtEndOfTurn(combatant, combat, FLYER_CORE);
 }
+export const runMountFallAtEndOfTurn = (combatant, combat = combatant?.combat) => groundMountsAtEndOfTurn(combat, combatant, FLYER_CORE); // #3614
 
 /** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
 export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {

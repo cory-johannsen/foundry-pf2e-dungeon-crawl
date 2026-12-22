@@ -4,7 +4,7 @@
 // actor's plain-object getFlag/setFlag/unsetFlag (as for Glide), the token elevation is a number of feet on the token.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { FLEW_FLAG, markFlew, flyerFallAtEndOfTurn } from "../scripts/flyer-fall.mjs";
+import { FLEW_FLAG, markFlew, flyerFallAtEndOfTurn, dropFlyer } from "../scripts/flyer-fall.mjs";
 import { validateGlideTable, setGlideTable } from "../scripts/npc-glide.mjs";
 import { resetCatFallDriftWarning } from "../scripts/cat-fall.mjs";
 import { installGlobals, makeCombatant, makeCombat } from "./helpers/feat-execution-fixture.mjs";
@@ -60,6 +60,22 @@ describe("markFlew", () => {
     await expect(markFlew(h.mover.actor, h.combat)).resolves.toBeUndefined();
     await expect(markFlew(null, h.combat)).resolves.toBeUndefined();
     await expect(markFlew({}, h.combat)).resolves.toBeUndefined();
+  });
+});
+
+describe("dropFlyer (#3614: the fall block, extracted)", () => {
+  it("drops the creature, applies the fall and posts one card whose reason is the caller's `why`", async () => {
+    const h = harness();
+    await dropFlyer(h.combat, h.mover, h.core, { why: "did not end its owner's turn on a surface" });
+    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(h.core.applyFallToCombatant).toHaveBeenCalledWith(h.combat, h.mover, { formula: "5", damage: 5, damageType: "bludgeoning", prone: true });
+    expect(h.core.postNote).toHaveBeenCalledTimes(1);
+    expect(h.core.postNote.mock.calls[0][0]).toMatch(/^Wyvern did not end its owner's turn on a surface and falls 10 ft.*5 bludgeoning damage and lands Prone/);
+  });
+  it("flyerFallAtEndOfTurn keeps its own phrase byte for byte", async () => {
+    const h = harness();
+    await flyerFallAtEndOfTurn(h.mover, h.combat, h.core);
+    expect(h.core.postNote.mock.calls[0][0]).toMatch(/^Wyvern did not use a Fly action this round and falls 10 ft/);
   });
 });
 

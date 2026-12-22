@@ -225,6 +225,7 @@ import {
   runGigglesAtEndOfTurn,
   runGlideFallAtEndOfTurn, // #2316
   runFlyerFallAtEndOfTurn, // #3256
+  runMountFallAtEndOfTurn, // #3614
   handleDemoralizeForAntagonize,
   handleAntagonizeHostileMessage,
   sweepAntagonizeFloors,
@@ -1985,6 +1986,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   runFlyerFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #3471: a rank-3 Marvelous Mount whose owner ends the turn on water with no solid ground sinks (mount-sink.mjs).
   sinkMountsAtEndOfTurn(encounter ?? combatant?.combat, combatant);
+  // #3614: a rank-5 Marvelous Mount still airborne when its owner ends the turn falls (mount-fall.mjs).
+  runMountFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
   // #2321: a party member returned to its player during its own turn is released now that the turn is over.

@@ -38,7 +38,8 @@ export function speedsForRank(rank) {
   // #3471: the 3rd-rank text alone adds "must end its turn on solid ground or sink" (4th drops it).
   if (r === 3) return { land: 40, fly: null, walkOnWater: true, endsOnGround: true };
   if (r === 4) return { land: 60, fly: null, walkOnWater: true };
-  if (r === 5) return { land: 60, fly: 60, walkOnWater: true };
+  // #3614: the 5th-rank text alone adds "must end its turn on a surface or fall" (the 4th and 6th drop it).
+  if (r === 5) return { land: 60, fly: 60, walkOnWater: true, endsOnSurface: true };
   return { land: 80, fly: 80, walkOnWater: true };
 }
 
@@ -78,6 +79,7 @@ export function deriveMountStats({
     speeds,
     walkOnWater: speeds.walkOnWater,
     walkOnWaterEndsOnGround: speeds.endsOnGround === true,
+    flyEndsOnSurface: speeds.endsOnSurface === true, // #3614
     traits: ["summoned", "minion"],
   };
 }
