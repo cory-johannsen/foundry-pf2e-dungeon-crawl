@@ -1924,6 +1924,7 @@ graph LR
     scripts_flurry_of_blows_mjs["flurry-of-blows.mjs"]
     scripts_flyer_fall_mjs["flyer-fall.mjs"]
     scripts_flyer_takeoff_mjs["flyer-takeoff.mjs"]
+    scripts_forced_actions_mjs["forced-actions.mjs"]
     scripts_forced_strike_mjs["forced-strike.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
     scripts_form_strikes_mjs["form-strikes.mjs"]
@@ -3187,6 +3188,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_scratch_rewards_mjs
   scripts_dungeon_combat_mjs --> scripts_scratch_hold_ai_mjs
   scripts_dungeon_combat_mjs --> scripts_vocabulary_caps_mjs
+  scripts_dungeon_combat_mjs --> scripts_forced_actions_mjs
   scripts_dungeon_combat_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_dealt_mjs
@@ -3753,6 +3755,9 @@ graph LR
   scripts_force_loot_mjs --> scripts_force_hostility_mjs
   scripts_force_loot_mjs --> scripts_combat_primitives_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
+  scripts_forced_actions_mjs --> scripts_clear_flag_mjs
+  scripts_forced_actions_mjs --> scripts_troop_segments_mjs
+  scripts_forced_actions_mjs --> scripts_condition_uuid_mjs
   scripts_forced_strike_mjs --> scripts_combat_scoped_effect_mjs
   scripts_form_giggles_mjs --> scripts_form_state_mjs
   scripts_form_giggles_mjs --> scripts_placement_mjs
@@ -3834,6 +3839,8 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_save_speaker_combatant_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_forced_actions_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_troop_segments_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
@@ -3847,6 +3854,8 @@ graph LR
   scripts_hazard_routine_room_mjs --> scripts_submerged_regions_mjs
   scripts_hazard_routine_room_mjs --> scripts_troop_segments_mjs
   scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
+  scripts_hazard_routine_save_mjs --> scripts_forced_actions_mjs
+  scripts_hazard_routine_save_mjs --> scripts_troop_segments_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
@@ -3964,6 +3973,11 @@ graph LR
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_module_mjs --> scripts_forced_actions_mjs
+  scripts_module_mjs --> scripts_combat_leaves_mjs
+  scripts_module_mjs --> scripts_combat_leaves_mjs
+  scripts_module_mjs --> scripts_combat_leaves_4_mjs
+  scripts_module_mjs --> scripts_combat_leaves_2_mjs
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
