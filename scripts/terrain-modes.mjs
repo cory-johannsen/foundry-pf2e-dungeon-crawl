@@ -50,12 +50,10 @@ function difficultExtra(actor, level) {
   return normal || greater ? 0 : 1;
 }
 
-/** #1762: does `actor` really have a Speed of `type` (`land` is `speed.value`,
- * the rest are `speed.otherSpeeds[].type`)? */
+/** #1762 / #3694: does `actor` really have a Speed of `type`? The live prepared shape is `system.movement.speeds[type].value`
+ * (pf2e 8.7.2 deletes the prepared `system.attributes.speed`, so reading it never matched anyone live). */
 function hasRealSpeed(actor, type) {
-  const speed = actor?.system?.attributes?.speed;
-  if (type === "land") return Number(speed?.value) > 0;
-  return Array.isArray(speed?.otherSpeeds) && speed.otherSpeeds.some((s) => s?.type === type);
+  return Number(actor?.system?.movement?.speeds?.[type]?.value) > 0;
 }
 
 /** #1843: ids of the forbidden Regions covering any square of the `footprint` at `cell` (empty with no cell). */
