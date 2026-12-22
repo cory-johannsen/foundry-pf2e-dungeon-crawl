@@ -83,7 +83,7 @@ import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
-import { dedupeTroopCombatants, troopTokens, troopSegmentActors, createOnEachSegment, createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445, #3479
+import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, dedupeTroopCombatants, deleteOnEachSegment, troopConditionValue, troopConditions, troopHasCondition, troopSegmentActors, troopTokens } from "./troop-segments.mjs"; // #2530, #3445, #3479
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
@@ -1020,7 +1020,7 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     // #1688: the creature event log (creature-events.mjs); ctx.events overrides the combat flag.
     case "lastActionWas":
       return lastActionWas(eventsOfCtx(ctx), predicate, {
-        conditionsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.conditions ?? []).map((c) => c.slug),
+        conditionsOf: (id) => troopConditions(combatantById(ctx.combat, id)?.actor).map((c) => c.slug),
         traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
       });
     // #3356: another creature on the side Struck (and hit / critically hit) in the last round (ally-event-targets.mjs); needs the live combat.
@@ -1490,7 +1490,7 @@ export function resolvePuppeteerSubjects(combat, combatant, params) {
   for (const { token, combatant: subjectCombatant } of byTokenId.values()) {
     if (token.id === selfTokenId) continue;
     let kind = null;
-    if (subjectCombatant && Number(subjectCombatant.actor?.getCondition?.("dying")?.value ?? 0) > 0) kind = "dying";
+    if (subjectCombatant && troopConditionValue(subjectCombatant.actor, "dying") > 0) kind = "dying";
     else if (subjectCombatant && !subjectCombatant.isDefeated && isUndeadActor(subjectCombatant.actor)) kind = "undead";
     else if (readCorpseRecord(token)) kind = "corpse";
     if (!kind) continue;
@@ -2151,7 +2151,7 @@ export async function drainCandidates(combat, combatant, item) {
     if (!lastActionSatisfies(last, [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: "fangs" }])) return [];
     pool = pool.filter((c) => c.id === last.strike.targetId);
   } else if (entry.targetRule === "bleeding") {
-    pool = pool.filter((c) => Array.from(c.actor.conditions ?? []).some((k) => k.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed"));
+    pool = pool.filter((c) => troopConditions(c.actor).some((k) => k.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed"));
   } else {
     pool = pool.filter((c) => isHelplessTarget(c.actor, actorHasCondition)); // #2944
   }
@@ -2495,7 +2495,7 @@ export async function sweepAntagonizeFloors(combat) {
         await removeAntagonizeEntries(combat, combatant, ids, "it is defeated");
         continue;
       }
-      if (!combatant.actor.getCondition?.("frightened")) {
+      if (!troopHasCondition(combatant.actor, "frightened")) {
         await removeAntagonizeEntries(combat, combatant, ids, "it is no longer Frightened");
         continue;
       }

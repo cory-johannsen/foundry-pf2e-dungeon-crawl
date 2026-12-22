@@ -43,6 +43,7 @@ import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #318
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
 const LATCH_FLAG = "hazardReactionLatch";
 const PENDING_HIT_FLAG = "hazardPendingHit";
@@ -175,7 +176,7 @@ export async function handleHazardSkillCheck(message, deps = {}) {
 // ---- Apple Turnover: the creature's choice of Reflex or Fortitude, approximated by the better modifier ----
 
 function clumsyValue(actor, slug) {
-  const found = (actor.itemTypes?.condition ?? []).find((c) => c.slug === slug && c.active !== false);
+  const found = troopConditions(actor).find((c) => c.slug === slug && c.active !== false);
   return Number(found?.value ?? found?.system?.value?.value ?? 0);
 }
 

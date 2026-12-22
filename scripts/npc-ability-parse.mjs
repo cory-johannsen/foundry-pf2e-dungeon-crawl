@@ -60,6 +60,7 @@ import {
   applyEffectsReference,
   describeOutcomeEffect,
 } from "./npc-save-outcome-parse.mjs";
+import { troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 /** Touch/melee-range abilities (Vanth's Curse: "by touching it with its
  * scythe") use the same 1-square reach AI maneuvers use, at 5 ft/square. */
@@ -1183,7 +1184,7 @@ export function actorDoesNotBreathe(actor) {
 /** #1096: whether `actor` carries a persistent-damage condition of `type`
  * (the system's `persistent-damage` condition, `system.persistent.damageType`). */
 export function actorHasPersistentDamage(actor, type) {
-  const conditions = actor?.itemTypes?.condition ?? Array.from(actor?.conditions ?? []);
+  const conditions = troopConditions(actor);
   return Array.from(conditions).some(
     (c) => (c?.slug ?? c?.system?.slug) === "persistent-damage" && c?.system?.persistent?.damageType === type,
   );
@@ -1197,13 +1198,13 @@ export function npcAbilityExcludesTarget(descriptor, actor, { sourceLevel = null
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
   // #1607: a visual ability ("a creature it can see", Petrifying Gaze) needs a
   // target that can see; a blinded one is not offered a save.
-  if (filter.requiresSight && (actor.hasCondition?.("blinded") ?? !!actor.getCondition?.("blinded"))) return true;
+  if (filter.requiresSight && troopHasCondition(actor, "blinded")) return true;
   // #1096: "one creature taking persistent cold damage" (Curse of Darkness).
   if (filter.requiresPersistentDamage && !actorHasPersistentDamage(actor, filter.requiresPersistentDamage)) return true;
   // #1610: Corrupt Water -- a target with no liquid magic/alchemical item below the source's level makes no save.
   if (filter.requiresAtRiskLiquids && !atRiskItems(actor, sourceLevel).length) return true;
   // #1103: "adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious" (Steal Breath).
-  if (filter.requiresAnyCondition?.length && !filter.requiresAnyCondition.some((slug) => actor.hasCondition?.(slug) ?? !!actor.getCondition?.(slug))) return true;
+  if (filter.requiresAnyCondition?.length && !filter.requiresAnyCondition.some((slug) => troopHasCondition(actor, slug))) return true;
   const traits = actor.traits instanceof Set ? actor.traits : new Set(actor.system?.traits?.value ?? []);
   if ((filter.excludeTraits ?? []).some((t) => traits.has(t))) return true;
   const name = String(actor.name ?? "").toLowerCase();

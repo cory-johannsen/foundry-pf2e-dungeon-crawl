@@ -7,6 +7,8 @@
  */
 
 /** The `{ conditions }` degree block (the shape applyNpcAbilityDegree reads) a save outcome earns. */
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
+
 export function riderDegreeBlock(rider, outcome) {
   const cond = outcome === "failure" ? rider?.onFailure : outcome === "criticalFailure" ? rider?.onCriticalFailure : null;
   return { conditions: cond ? [{ slug: cond.slug, value: cond.value, durationSeconds: null }] : [] };
@@ -17,10 +19,7 @@ export const riderDamageFormula = (rider) => String(rider?.dice ?? "");
 
 /** `actor`'s current value of the valued condition `slug` (0 when it has none). */
 export function conditionValueOf(actor, slug) {
-  const live = actor?.getCondition?.(slug);
-  if (live) return Number(live.value ?? 1) || 0;
-  const c = Array.from(actor?.conditions ?? []).find((x) => x?.slug === slug);
-  return c ? Number(c.value ?? 1) || 0 : 0;
+  return troopConditionValue(actor, slug); // #3480: a troop reads its maximum segment value
 }
 
 /** `actor`'s current Clumsy value (0 when it has none). */

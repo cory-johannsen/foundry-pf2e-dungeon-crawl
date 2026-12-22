@@ -13,6 +13,8 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 const TAG = `${MODULE_ID} | #2874:`;
 export const NATURAL_FLAG = "naturalInvisibility";
 export const REVEALED_FLAG = "frightenRevealed";
@@ -95,7 +97,7 @@ export function naturalInvisibilityEntry(actor, table = getNaturalInvisibilityTa
   return null;
 }
 
-const isInvisible = (actor) => (typeof actor?.hasCondition === "function" ? !!actor.hasCondition("invisible") : !!actor?.getCondition?.("invisible"));
+const isInvisible = (actor) => troopHasCondition(actor, "invisible");
 const flagOf = (actor, key) => {
   try { return actor?.getFlag?.(MODULE_ID, key) ?? actor?.flags?.[MODULE_ID]?.[key] ?? null; } catch { return null; }
 };

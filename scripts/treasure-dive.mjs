@@ -19,6 +19,7 @@ import { markerRegionsOf, tokenInMarker } from "./scene-marker.mjs";
 import { MODULE_ID, tokenCell, resolveCombatantName, sceneBounds, cellOccupied, pathCost } from "./combat-primitives.mjs";
 import { findPath } from "./pathfinding.mjs";
 import { footprint } from "./placement.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 export const COVERED_FLAG = "coveredInRiches";
 
@@ -261,8 +262,7 @@ async function applyDegree(combat, mover, victim, outcome, rider, cells, { gridS
   if (push.movedFeet > 0) out.pushed.push(victim.name ?? victim.id);
   if (critical) {
     const actor = victim.actor;
-    const slugs = Array.from(actor?.conditions ?? []).map((c) => c?.slug);
-    if (!slugs.includes("prone")) await actor.increaseCondition("prone");
+    if (!troopHasCondition(actor, "prone")) await actor.increaseCondition("prone");
     text += " and knocked Prone";
   }
   return text;

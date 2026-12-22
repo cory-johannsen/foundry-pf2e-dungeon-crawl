@@ -17,6 +17,7 @@
 import { MODULE_ID, nameOf, cap } from "./curse-common.mjs";
 import { DEATH_GRIP_FLAG, deathGripCursesOn } from "./death-curse.mjs";
 import { WASTING_FLAG, WASTING_TEMP_FLAG, wastingCursesOn } from "./wasting-curse.mjs";
+import { troopConditionValue, troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const TAG = `${MODULE_ID} | #2763:`;
 /** How long after a Drained deletion a rest hook still counts as the rest that deleted it (real milliseconds: the rest runs in a few). */
@@ -28,7 +29,7 @@ const nowOf = (deps) => (typeof deps?.now === "function" ? deps.now() : Date.now
 const isGm = (deps) => (deps?.isActiveGm ?? (() => !!globalThis.game?.users?.activeGM?.isSelf))() === true;
 const actorOfItem = (item) => item?.actor ?? item?.parent ?? null;
 const slugOf = (item) => item?.slug ?? item?.system?.slug ?? null;
-const drainedValue = (actor) => Number(actor?.getCondition?.("drained")?.value ?? 0) || 0;
+const drainedValue = (actor) => troopConditionValue(actor, "drained");
 
 /** Remembers that `actor`'s Drained was just removed (a rest does it just before its hook fires). */
 export function noteDrainedRecovery(actor, deps = {}) {
@@ -142,7 +143,7 @@ export async function onConditionDeleted(item, deps = {}) {
       return none;
     }
     if (slug === "doomed") {
-      if (actor.getCondition?.("doomed")) return none;
+      if (troopHasCondition(actor, "doomed")) return none;
       const curses = deathGripCursesOn(actor);
       return curses.length ? { ended: await deleteEffects(actor, curses) } : none;
     }

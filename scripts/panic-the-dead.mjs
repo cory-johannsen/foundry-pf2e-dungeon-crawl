@@ -10,6 +10,7 @@
  */
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopConditionValue, troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PANIC_THE_DEAD = Object.freeze({ slug: "panic-the-dead", descriptionHash: "1182c62910557a" });
@@ -79,7 +80,7 @@ export async function applyPanicTheDead(rider, ctx, deps) {
   const done = [];
   try {
     if (rider.frightened && !blockedByFearImmunity(actor, "frightened")) {
-      const current = actor.getCondition?.("frightened")?.value ?? 0;
+      const current = troopConditionValue(actor, "frightened");
       if (current < rider.frightened) {
         await actor.increaseCondition("frightened", { value: rider.frightened });
         done.push(`Frightened ${rider.frightened}`);
@@ -87,7 +88,7 @@ export async function applyPanicTheDead(rider, ctx, deps) {
     }
     if (rider.fleeing && !blockedByFearImmunity(actor, "fleeing")) {
       const until = caster ? startOfNextTurnOf(combat, caster.id) : null;
-      const already = Array.from(actor.conditions ?? []).some((c) => c.slug === "fleeing");
+      const already = troopHasCondition(actor, "fleeing");
       if (!already && until) {
         await actor.increaseCondition("fleeing");
         await deps.recordExpiry(combat, { targetId: target.id, conditionSlug: "fleeing", expiry: { untilRoundTurn: until }, source: "Panic the Dead" });

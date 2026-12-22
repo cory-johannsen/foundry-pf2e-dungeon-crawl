@@ -32,6 +32,8 @@ import { fallDamage } from "./area-move.mjs";
 import { isHelplessTarget } from "./npc-helpless-target.mjs"; // #1350
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 export { ENDED_BY_FAMILY };
 const NEAREST_TARGETS = 3;
 const ADJACENT_FEET = 5;
@@ -45,10 +47,10 @@ const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(
 /** The combatants that are player characters (the GM counts their Interacts), by the module's own "agent controlled" flag. */
 export const isAiControlled = (combatant) => combatant?.getFlag?.(MODULE_ID, "agentControlled") === true;
 
-const hasCondition = (actor, slug) => Boolean(actor?.getCondition?.(slug));
+const hasCondition = (actor, slug) => troopHasCondition(actor, slug);
 /** #1350: the live condition reader of the Requirements gate (combat-primitives actorHasCondition): `actor.conditions` is a Collection (or Set or Array) of
  * condition items carrying `slug`; `getCondition` is the fallback for an actor that exposes only that. */
-const holdsCondition = (actor, slug) => Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug) || hasCondition(actor, slug);
+const holdsCondition = (actor, slug) => troopHasCondition(actor, slug);
 
 /** The row's range in feet: its own, or the named OWNER APPROVAL NEEDED constant where the text states none; null when neither (not offered). */
 const rangeOf = (entry) => entry.shape.rangeFeet ?? ASSUMED_RANGE_FEET[entry.key] ?? null;

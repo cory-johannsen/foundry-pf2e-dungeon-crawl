@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment, deleteOnEachSegmentOf, troopSegmentActors, actorIsDeafened } from "./troop-segments.mjs"; // #3445, #3479
+import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegmentOf, troopConditions, troopHasCondition, troopSegmentActors } from "./troop-segments.mjs"; // #3445, #3479
 import { applyRiderConditions } from "./npc-coupled-conditions.mjs"; // #2390
 import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withBondedGuardians, placementEntry } from "./guardian-defenses.mjs"; // #2360
@@ -1721,7 +1721,7 @@ export function ownStateHeldItems(actor) {
  * creature that is frightened is gripped by fear). */
 export function underFearEffect(actor) {
   if (actorHasCondition(actor, "frightened")) return true;
-  const items = [...Array.from(actor?.conditions ?? []), ...(actor?.itemTypes?.effect ?? [])];
+  const items = [...troopConditions(actor), ...(actor?.itemTypes?.effect ?? [])];
   return items.some((i) => (i?.system?.traits?.value ?? []).includes("fear"));
 }
 
@@ -3854,7 +3854,7 @@ export async function restoreDrainedSoul(combat, token) {
   await actor.decreaseCondition("doomed", { forceRemove: true });
   await actor.decreaseCondition("dying", { forceRemove: true });
   await actor.increaseCondition("dying");
-  if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
+  if (!troopHasCondition(actor, "unconscious")) await actor.increaseCondition("unconscious");
   for (const doc of [token, actor]) await clearFlag(doc, MODULE_ID, SOUL_DRAINED_FLAG);
 }
 
@@ -4523,7 +4523,7 @@ export function sustainHasEffect(source, target, entry, t) {
   const item = actorActionItems(source.actor).find((i) => i.id === entry.itemId);
   const degree = item ? parseSaveAbility(item)?.degrees?.[t.outcome] : null;
   const slugs = (degree?.conditions ?? []).map((c) => c.slug);
-  return slugs.length === 0 || slugs.some((slug) => !!target.actor?.getCondition?.(slug));
+  return slugs.length === 0 || slugs.some((slug) => troopHasCondition(target.actor, slug));
 }
 
 export function dismissDepsFor(combat) {

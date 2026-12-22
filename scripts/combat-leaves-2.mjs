@@ -16,7 +16,7 @@ import { takeAssessment } from "./strategic-assessment.mjs";
 import { initAgentTurnState, maneuverHasAttackTrait, liveExtraActions, nextFailureRun, buildStrikeCandidates } from "./agent-candidates.mjs";
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { troopTokens, segmentViews, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, deleteSegmentCopies, actorIsDeafened } from "./troop-segments.mjs"; // #2530, #3445
+import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, deleteOnEachSegment, deleteSegmentCopies, segmentViews, snapshotSegmentCopies, troopHasCondition, troopTokens } from "./troop-segments.mjs"; // #2530, #3445
 import { groupTroopTokens, combatantCreationData } from "./troop-combatants.mjs"; // #3495
 import { useUndyingMyth } from "./undying-myth.mjs";
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs";
@@ -302,7 +302,7 @@ export async function handleGoDarkRevealInvisibleEnded(item, deps = {}) {
     if (item?.type !== "condition" || (item.slug ?? item.system?.slug) !== "invisible") return false;
     if (!goDarkGM(deps)) return false;
     const actor = item.parent;
-    if (!goDarkFlag(actor) || actor.hasCondition?.("invisible")) return false;
+    if (!goDarkFlag(actor) || troopHasCondition(actor, "invisible")) return false;
     return await clearGoDarkReveal({ actor });
   } catch (err) {
     console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on Invisible ending failed:`, err?.message ?? err);
@@ -2290,7 +2290,7 @@ export async function beginCarryOrRelease(combat, combatant, mode, { speedSquare
     for (const g of cp.grabs) if (!g.allowance.carry) await releaseGrab(combat, combatant, { targetId: g.grab.target.id });
     const prior = grabEntriesOf(combat, combatant.id).find((e) => e.carry?.encumberedApplied === true)?.carry ?? {};
     let encumberedApplied = prior.encumberedApplied === true;
-    const alreadyEncumbered = Array.from(combatant.actor?.conditions ?? []).some((c) => c?.slug === "encumbered");
+    const alreadyEncumbered = troopHasCondition(combatant.actor, "encumbered");
     if (allowance.encumbered && !encumberedApplied && !alreadyEncumbered) {
       try {
         await combatant.actor.increaseCondition("encumbered");

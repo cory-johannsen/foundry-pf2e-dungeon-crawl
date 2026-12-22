@@ -11,6 +11,7 @@
  * persists as a standing resistance.
  */
 import { stripHtml } from "./npc-reaction-text.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 /** The champion's aura radius when the actor data does not say otherwise
  * (the Champion's Aura class feature is a 15-foot emanation). */
@@ -148,10 +149,7 @@ export function allyInChampionAura(reactorToAllyFeet, auraFeet) {
  * unreadable data excludes the reaction). */
 export function isEncumbered(actor) {
   try {
-    if (typeof actor?.hasCondition === "function") return !!actor.hasCondition("encumbered");
-    const by = actor?.conditions?.bySlug?.("encumbered");
-    if (by) return by.length > 0;
-    return false;
+    return troopHasCondition(actor, "encumbered", { rethrow: true });
   } catch {
     return true;
   }

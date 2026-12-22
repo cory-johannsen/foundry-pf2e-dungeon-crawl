@@ -23,6 +23,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { footprintGapSquares, REACH_EPSILON, actionItemSlug, FEAT_TURN_GATING_TRAITS } from "./combat-primitives.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { grabSaveEntryFor, loadGrabSaveTable } from "./npc-grab-save.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SWARMING_BITES_FAMILY = "swarmingBites";
@@ -234,7 +235,7 @@ export function isDeadVictim(victim) {
   if (actor?.type !== "character") return victim?.isDefeated === true;
   try {
     if (actor.statuses?.has?.("dead")) return true;
-    return Array.from(actor.conditions ?? []).some((c) => c?.slug === "dead") || !!actor.getCondition?.("dead");
+    return troopHasCondition(actor, "dead");
   } catch {
     return false;
   }

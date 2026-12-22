@@ -9,6 +9,7 @@
  * The module chooses the hat (the rules let the creature choose; `scoreHat`). The attack is offered as the `hatToss` strike shape, one candidate per target.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopConditionValue, troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2758:`;
@@ -142,8 +143,7 @@ export function scoreHat(entry, target) {
     ? ["Befuddling Bowler", "Tiring Tricorne", "Dazzling Deerstalker", "Fettering Fedora", "Bewitching Beret"]
     : ["Tiring Tricorne", "Dazzling Deerstalker", "Fettering Fedora", "Befuddling Bowler", "Bewitching Beret"];
   const has = (c) => {
-    const found = target?.actor?.getCondition?.(c.slug) ?? null;
-    return Boolean(found) && (c.value == null || (found.value ?? 0) >= c.value);
+    return troopHasCondition(target?.actor, c.slug) && (c.value == null || troopConditionValue(target?.actor, c.slug) >= c.value);
   };
   const redundant = (h) => (h.conditions ?? []).length > 0 && h.conditions.every(has);
   const rank = (h) => order.indexOf(h.name) + (redundant(h) ? 10 : 0);

@@ -20,7 +20,7 @@
  * memory-loss marker, which outlives the fight on purpose.
  */
 
-import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3445
+import { createCopiesOnEachSegment, troopHasCondition } from "./troop-segments.mjs"; // #3445
 import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
 import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-math.mjs";
 
@@ -238,7 +238,7 @@ export function findSaveOutcomeEffects(actor, kind) {
 export async function startSuffocating(ctx, escape = null) {
   const actor = ctx.target.actor;
   if (findSaveOutcomeEffects(actor, "suffocating").length) return "already suffocating";
-  if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
+  if (!troopHasCondition(actor, "unconscious")) await actor.increaseCondition("unconscious");
   const abilityName = ctx.item?.name ?? "suffocation";
   await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
     name: `Suffocating (${abilityName})`,

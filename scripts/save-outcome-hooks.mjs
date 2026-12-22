@@ -20,6 +20,7 @@ import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } f
 export { suffocationDc, suffocationDamageFormula };
 import { charmReminder } from "./npc-spell-outcome.mjs";
 import { findCurses, curseOf, shouldSuppressCurse, suppressCurse, restoreCursesOf } from "./curse.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -272,7 +273,7 @@ export async function onCombatantTurnEnd(combat, combatant, deps) {
 async function tickAir(combat, combatant, effect, deps, name) {
   const actor = combatant.actor;
   // whileGrabbed: the effect lives only as long as the grab/restraint.
-  if (stateOf(effect).whileGrabbed && !actor.getCondition?.("grabbed") && !actor.getCondition?.("restrained")) {
+  if (stateOf(effect).whileGrabbed && !troopHasCondition(actor, "grabbed") && !troopHasCondition(actor, "restrained")) {
     await sweepWhileGrabbed(actor); // #2371: every whileGrabbed effect goes with the hold, not just this air
     return;
   }

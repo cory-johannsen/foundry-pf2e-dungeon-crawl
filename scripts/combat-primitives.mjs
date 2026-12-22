@@ -101,7 +101,7 @@ export const stealthDefaults = {
   rollStealth: (actor) =>
     withDialogsSuppressed(() => actor.skills.stealth.roll({ createMessage: true })),
   hasCondition: (actor, slug) =>
-    Boolean(actor.hasCondition?.(slug) ?? actor.conditions?.bySlug?.(slug)?.length),
+    Boolean(actor.hasCondition?.(slug) ?? actor.conditions?.bySlug?.(slug)?.length) || troopHasCondition(actor, slug), // #3480: any troop segment
   // #616: Statistic#roll resolves to the CheckRoll, which carries
   // degreeOfSuccess (0 crit fail .. 3 crit success). Falling back to the last
   // chat message's context outcome is racy under concurrent rolls, so it is
@@ -956,7 +956,7 @@ export function enemyChoiceSnapshot(enemy) {
   }
   const conditions = ["unconscious", "paralyzed", "dead"].filter((slug) => {
     try {
-      return !!actor?.hasCondition?.(slug) || Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+      return troopHasCondition(actor, slug);
     } catch {
       return false;
     }
@@ -1083,12 +1083,7 @@ export const FREEABLE_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", 
 
 export function actorHasAnyConditionOf(actor, slugs) {
   try {
-    if (typeof actor?.hasCondition === "function" && slugs.some((s) => actor.hasCondition(s))) return true;
-  } catch {
-    // fall through to the collection scan
-  }
-  try {
-    return Array.from(actor?.conditions ?? []).some((c) => slugs.includes(c?.slug));
+    return slugs.some((s) => troopHasCondition(actor, s));
   } catch {
     return false;
   }
@@ -2931,7 +2926,7 @@ export function tokenIdFromUuid(uuid) {
 export function whileConditionEnded(combat, entry) {
   const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry?.targetId);
   if (!target?.actor) return true;
-  return !Array.from(target.actor.conditions ?? []).some((c) => c?.slug === entry.expiry.whileCondition);
+  return !troopHasCondition(target.actor, entry.expiry.whileCondition);
 }
 
 export function remainingTimeLabel(seconds) {

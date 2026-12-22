@@ -336,7 +336,8 @@ export async function deleteSegmentCopies(copies) {
 
 /** One actor's own condition items: the live ConditionCollection and `itemTypes.condition` (de-duplicated by identity; either may be absent in a lighter fixture). */
 function ownConditions(actor) {
-  return [...new Set([...Array.from(actor?.conditions ?? []), ...Array.from(actor?.itemTypes?.condition ?? [])])];
+  const list = (c) => Array.from(c && typeof c.values === "function" ? c.values() : c ?? []);
+  return [...new Set([...list(actor?.conditions), ...list(actor?.itemTypes?.condition)])];
 }
 
 /** One actor's own condition item for `slug`: its condition items first, then `getCondition`, then `hasCondition` (a boolean-only actor yields a stand-in). */
@@ -345,6 +346,8 @@ function ownCondition(actor, slug) {
   if (found) return found;
   const got = actor?.getCondition?.(slug);
   if (got) return got;
+  const bySlug = actor?.conditions?.bySlug?.(slug); // a bySlug-only ConditionCollection stand-in (an Array of items, or one item)
+  if (Array.isArray(bySlug) ? bySlug.length > 0 : !!bySlug && typeof bySlug === "object") return (Array.isArray(bySlug) ? bySlug[0] : bySlug) ?? { slug };
   return actor?.hasCondition?.(slug) === true ? { slug } : null;
 }
 
@@ -376,12 +379,13 @@ export function troopConditions(actor) {
 /**
  * #3480: whether the creature has condition `slug`, read across a troop's segments. A condition is an item on ONE segment actor (pf2e copies
  * no item between segments), but a troop is one creature: prone, deafened or frightened on any segment actor counts for all of it. A non-troop
- * reads its own conditions only. Never throws.
+ * reads its own conditions only. Never throws (false), unless the caller passes `{ rethrow: true }`.
  */
-export function troopHasCondition(actor, slug) {
+export function troopHasCondition(actor, slug, { rethrow = false } = {}) {
   try {
     return readableActors(actor).some((a) => ownCondition(a, slug) != null);
-  } catch {
+  } catch (err) {
+    if (rethrow) throw err; // a fail-closed caller (npc-reactions-ally isEncumbered) decides what an unreadable creature means
     return false;
   }
 }

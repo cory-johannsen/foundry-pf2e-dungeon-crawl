@@ -13,6 +13,7 @@
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
 
 /** Actor flag `flags.pf2e-dungeon-crawl.regeneration`: `{ phase: "pending" | "turn" }`, absent when active. */
 export const FLAG = "regeneration";
@@ -215,7 +216,7 @@ export async function clearRegenerationAtCombatEnd(combat) {
 // --- dying ----------------------------------------------------------------------
 
 const dyingValueOf = (actor) => {
-  const v = actor?.system?.attributes?.dying?.value ?? actor?.getCondition?.("dying")?.value;
+  const v = actor?.system?.attributes?.dying?.value ?? troopConditionValue(actor, "dying");
   return typeof v === "number" ? v : null;
 };
 

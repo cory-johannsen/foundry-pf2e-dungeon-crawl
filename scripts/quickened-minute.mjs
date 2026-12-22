@@ -13,6 +13,7 @@
  * effect would grant two. While another Quickened lasts, this ability's Drained still applies and its Quickened is not granted.
  */
 import { restrictedQuickenedSource } from "./hear-and-understand.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -53,11 +54,7 @@ export function hasQuickenedBy(actor, abilityKey) {
 export function alreadyQuickened(actor) {
   if (effectsOf(actor).some((e) => !!e?.flags?.[MODULE_ID]?.restrictedQuickened)) return true;
   try {
-    const conditions = actor?.conditions;
-    if (!conditions) return false;
-    const bySlug = typeof conditions.bySlug === "function" ? conditions.bySlug("quickened") : null;
-    if (Array.isArray(bySlug) ? bySlug.length > 0 : !!bySlug && typeof bySlug === "object") return true;
-    if (typeof conditions[Symbol.iterator] === "function") return Array.from(typeof conditions.values === "function" ? conditions.values() : conditions).some((c) => c?.slug === "quickened");
+    return troopHasCondition(actor, "quickened");
   } catch { /* unreadable: not quickened */ }
   return false;
 }

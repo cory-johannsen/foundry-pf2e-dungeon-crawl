@@ -17,6 +17,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { predicateProblems } from "./creature-events.mjs";
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -279,8 +280,7 @@ export function describeChooseOne(entry, option, { targetName = "the target" } =
 
 /** The value of `slug` on `actor` (0 when absent; a present valueless condition counts as 1). */
 export function conditionValueOf(actor, slug) {
-  const c = actor?.getCondition?.(slug) ?? null;
-  return c ? (Number(c.value) || 1) : 0;
+  return troopConditionValue(actor, slug);
 }
 
 /**

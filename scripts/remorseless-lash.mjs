@@ -14,6 +14,7 @@ import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 export const REMORSELESS_LASH = Object.freeze({ slug: "remorseless-lash", descriptionHash: "1173ef5380b0e6" });
 
 /** True for the real Remorseless Lash feat text; a drifted text is false. */
@@ -85,7 +86,7 @@ export async function handleStrikeForRemorselessLash(message, deps) {
     const target = targetTokenId ? Array.from(combat.combatants ?? []).find((c) => c === combatantForTokenId(combat, targetTokenId)) : null; // #3495
     if (!target?.actor) return;
     const hostile = deps.areHostile(combat, lash, target);
-    const targetFrightened = !!target.actor.getCondition?.("frightened");
+    const targetFrightened = troopHasCondition(target.actor, "frightened");
     if (!lashTriggers(context, { hasFeat: true, targetFrightened, hostile })) return;
     await deps.record(combat, lash, target);
   } catch (err) {
@@ -136,7 +137,7 @@ export async function sweepRemorselessLash(combat, deps) {
         await removeLashEntries(combat, combatant, ids, "it is defeated", deps);
         continue;
       }
-      if (!combatant.actor.getCondition?.("frightened")) {
+      if (!troopHasCondition(combatant.actor, "frightened")) {
         await removeLashEntries(combat, combatant, ids, "it is no longer Frightened", deps);
         continue;
       }

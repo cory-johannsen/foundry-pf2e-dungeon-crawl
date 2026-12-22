@@ -29,6 +29,7 @@ import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 import { runChantRider } from "./chant-rider.mjs"; // #3271
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const isHit = (outcome) => outcome === "success" || outcome === "criticalSuccess";
 
@@ -48,8 +49,7 @@ export function hpValue(actor) {
 /** Whether `actor` currently has the Off-Guard condition. */
 export function hasOffGuard(actor) {
   try {
-    if (Array.from(actor?.conditions ?? []).some((c) => c?.slug === "off-guard")) return true;
-    return actor?.hasCondition?.("off-guard") === true;
+    return troopHasCondition(actor, "off-guard");
   } catch {
     return false;
   }

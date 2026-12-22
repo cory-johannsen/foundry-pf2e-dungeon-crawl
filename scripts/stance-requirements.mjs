@@ -11,6 +11,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { MOUNTAIN_STANCE_FEAT_SLUG, MOUNTAIN_STANCE_HASH, isUnarmoredForStance, touchingGround } from "./mountain-stance.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -49,7 +50,7 @@ function wornArmorOf(actor) {
 /** Whether the actor has a condition: null when the conditions cannot be read. */
 function hasCondition(actor, slug) {
   if (!actor?.conditions || typeof actor.conditions[Symbol.iterator] !== "function") return null;
-  return Array.from(actor.conditions).some((c) => c?.slug === slug);
+  return troopHasCondition(actor, slug);
 }
 
 /** Every item with something in a hand (weapons, shields, held gear); null when the item list cannot be read. */

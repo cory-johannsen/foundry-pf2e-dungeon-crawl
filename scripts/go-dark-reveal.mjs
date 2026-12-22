@@ -16,6 +16,8 @@ import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 export const GO_DARK_REVEAL_FLAG = "goDarkReveal";
 /** How the shipped prose entry toggles Go Dark (data/npc-prose-abilities.json). */
 export const GO_DARK_TOGGLE = Object.freeze({ kind: "rollOption", domain: "all", option: "go-dark" });
@@ -41,7 +43,7 @@ const itemsOf = (actor) => {
   }
 };
 
-const has = (actor, slug) => (typeof actor?.hasCondition === "function" ? !!actor.hasCondition(slug) : false);
+const has = (actor, slug) => troopHasCondition(actor, slug);
 
 // --- the reviewed table -------------------------------------------------------
 

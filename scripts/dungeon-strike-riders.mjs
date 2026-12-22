@@ -54,6 +54,7 @@ import { attachRiderHandled } from "./npc-attach.mjs"; // #2738
 import { softLandingReduction, landingKinds, landingOccupant } from "./carry-landing.mjs"; // #2220
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 /** Same default-mode behavior as pf2e.mjs's own `sluggify()` (camelCase
  * boundary -> hyphen, lowercase, strip apostrophes, collapse anything
@@ -368,7 +369,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const GRAB_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained"]);
 
 function actorHasAnyCondition(actor, slugs) {
-  const conditions = Array.from(actor?.conditions ?? []);
+  const conditions = troopConditions(actor);
   return conditions.some((c) => slugs.includes(c?.slug));
 }
 
