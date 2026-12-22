@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -793,20 +793,98 @@ describe("Inventive Offensive (#3360)", () => {
     const third = legalChoices(eff(), pc, (x) => x, cfg, [{ ruleIndex: 0, value: "a" }, { ruleIndex: 1, value: "trip" }])[2];
     expect(vals(third)).not.toContain("trip");
   });
-  it.skipIf(pf2e.missing)("the combination list for an NPC with one weapon stays within the cap; with two weapons it exceeds it and nothing is offered", async () => {
+  it.skipIf(pf2e.missing)("the combination list for an NPC with one weapon stays within the cap", async () => {
     const { choiceSelfEffectEntries } = await import("../scripts/combat-leaves-2.mjs");
     const item = { id: "i1", slug: "inventive-offensive", name: "Inventive Offensive", system: { traits: { value: [] }, frequency: null, actionType: { value: "action" } } };
     const build = (actor) => choiceSelfEffectEntries(actor, item, { slug: "effect-inventive-offensive", toObject: () => structuredClone(eff()) }, cfg, { cost: 3, isStance: false });
     globalThis.CONFIG = {};
     const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
     const one = await build(owner("npc", [W("a", ["trip"])]));
-    expect(one).toHaveLength(7);
+    expect(one).toHaveLength(6); // eight traits minus trip (the weapon has it) minus nonlethal (#3611: not offered)
     expect(one.length).toBeLessThanOrEqual(CHOICE_ENTRIES_PER_FEAT_CAP);
     expect(one[0].entry.choice.picks.map((p) => p.ruleIndex)).toEqual([0, 1]);
     expect(applyChoice(eff(), owner("npc", [W("a", ["trip"])]), one[0].entry.choice, undefined, cfg)).not.toBeNull();
-    expect(await build(owner("npc", [W("a"), W("b")]))).toEqual([]);
-    expect(dbg.mock.calls.flat().join(" ")).toMatch(/CHOICE_ENTRIES_PER_FEAT_CAP/);
+    expect(dbg).not.toHaveBeenCalled();
     dbg.mockRestore();
     delete globalThis.CONFIG;
+  });
+});
+
+// #3611: the AI's Inventive Offensive offer stays under the cap: one (primary) weapon, no nonlethal, rank 4 offers the 8 best pairs.
+describe("Inventive Offensive offer cap (#3611)", () => {
+  const eff = () => JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects/effect-inventive-offensive.json"), "utf8"));
+  const cfg = CHOICE_EFFECT_ALLOWLIST["inventive-offensive"];
+  // live shape: a weapon item with getRollOptions("item"), traits an Array, damage {dice, die} and a numeric striking rune
+  const W = (id, { traits = [], dice = 1, die = "d6", striking = 0, live = true, held = true } = {}) => ({
+    id, name: `W-${id}`, type: "weapon",
+    system: { category: "simple", traits: { value: traits }, range: null, damage: { dice, die }, runes: { striking }, equipped: { carryType: held ? "held" : "worn", handsHeld: held ? 1 : 0 } },
+    ...(live ? { getRollOptions: () => (held ? ["item:melee", "item:hands-held:1"] : ["item:melee"]) } : {}),
+  });
+  const owner = (type, items, extra = []) => ({ type, getRollOptions: () => ["self:level:5", ...extra], items });
+  const item = { id: "i1", slug: "inventive-offensive", name: "Inventive Offensive", system: { traits: { value: [] }, frequency: null, actionType: { value: "action" } } };
+  let build;
+  beforeEach(async () => {
+    const { choiceSelfEffectEntries } = await import("../scripts/combat-leaves-2.mjs");
+    build = (actor) => choiceSelfEffectEntries(actor, item, { slug: "effect-inventive-offensive", toObject: () => structuredClone(eff()) }, cfg, { cost: 3, isStance: false });
+    globalThis.CONFIG = {};
+  });
+  afterEach(() => { delete globalThis.CONFIG; });
+  const traitsOf = (entries) => entries.map((e) => e.entry.choice.picks.map((p) => p.value));
+  const weaponsOf = (entries) => [...new Set(entries.map((e) => e.entry.choice.picks[0].value))];
+
+  it("has the reviewed fields: weaponPick primary, the trait preference, and nonlethal absent from both trait sets", () => {
+    expect(cfg.weaponPick).toBe("primary");
+    expect(cfg.traitPreference).toEqual(["deadly-d6", "trip", "disarm", "shove", "versatile-b", "versatile-p", "versatile-s"]);
+    const seven = ["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"];
+    expect(cfg.allowedChoices).toEqual({ inventiveOffensiveFirstTrait: seven, inventiveOffensiveSecondTrait: seven });
+  });
+  it.skipIf(pf2e.missing)("two held weapons offer only the primary (highest average damage) weapon's traits, never nonlethal", async () => {
+    const out = await build(owner("npc", [W("a", { die: "d6" }), W("b", { die: "d10" })]));
+    expect(weaponsOf(out)).toEqual(["b"]);
+    expect(out).toHaveLength(7);
+    expect(traitsOf(out).flatMap((p) => p.slice(1))).not.toContain("nonlethal");
+  });
+  it.skipIf(pf2e.missing)("a striking rune counts toward the average; a tie goes to the first held weapon; a weapon not held is no candidate", async () => {
+    expect(weaponsOf(await build(owner("npc", [W("a", { die: "d8" }), W("b", { die: "d6", striking: 1 })])))).toEqual(["b"]); // 2d6 = 7 > d8 = 4.5
+    expect(weaponsOf(await build(owner("npc", [W("a", { die: "d8" }), W("b", { die: "d8" })])))).toEqual(["a"]);
+    expect(weaponsOf(await build(owner("npc", [W("a", { die: "d12", held: false }), W("b", { die: "d4" })])))).toEqual(["b"]);
+  });
+  it.skipIf(pf2e.missing)("compendium-shaped weapons (no getRollOptions) are still ranked", async () => {
+    const out = await build(owner("npc", [W("a", { die: "d6", live: false }), W("b", { die: "d10", live: false })]));
+    expect(weaponsOf(out)).toEqual(["b"]);
+  });
+  it.skipIf(pf2e.missing)("the weapon's own traits still remove their family: trip, a deadly die", async () => {
+    expect(traitsOf(await build(owner("npc", [W("a", { traits: ["trip", "deadly-d10"] })]))).flatMap((p) => p.slice(1)).sort()).toEqual(["disarm", "shove", "versatile-b", "versatile-p", "versatile-s"]);
+  });
+  it.skipIf(pf2e.missing)("rank 4 (legendary Crafting) offers exactly 8 pairs in preference order, no duplicate pair and no self-pair", async () => {
+    const out = await build(owner("character", [W("a"), W("b", { die: "d10" })], ["skill:crafting:rank:4"]));
+    const pairs = traitsOf(out);
+    expect(out).toHaveLength(8);
+    expect(weaponsOf(out)).toEqual(["b"]);
+    expect(pairs.map((p) => p.slice(1))).toEqual([
+      ["deadly-d6", "trip"], ["deadly-d6", "disarm"], ["deadly-d6", "shove"], ["trip", "disarm"],
+      ["deadly-d6", "versatile-b"], ["trip", "shove"], ["deadly-d6", "versatile-p"], ["trip", "versatile-b"],
+    ]);
+    expect(new Set(pairs.map((p) => [...p.slice(1)].sort().join("+"))).size).toBe(8);
+    for (const p of pairs) expect(p[1]).not.toBe(p[2]);
+    expect(pairs[0].slice(1)).toEqual(["deadly-d6", "trip"]);
+    expect(pairs.flat()).not.toContain("nonlethal");
+  });
+  it.skipIf(pf2e.missing)("rank 4 with fewer than 8 legal pairs offers all of them", async () => {
+    const out = await build(owner("character", [W("a", { traits: ["deadly-d8", "trip", "disarm", "versatile-b"] })], ["skill:crafting:rank:4"])); // shove, versatile-p, versatile-s left: 3 pairs
+    expect(out).toHaveLength(3);
+  });
+  it.skipIf(pf2e.missing)("no held melee weapon offers nothing", async () => {
+    expect(await build(owner("npc", [W("a", { held: false })]))).toEqual([]);
+    expect(await build(owner("npc", []))).toEqual([]);
+  });
+  it.skipIf(pf2e.missing)("a feat over the cap with no weaponPick still offers nothing (the cap and its debug line stay)", async () => {
+    const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const noPick = { ...cfg, weaponPick: undefined, traitPreference: undefined, allowedChoices: undefined };
+    const { choiceSelfEffectEntries } = await import("../scripts/combat-leaves-2.mjs");
+    const out = await choiceSelfEffectEntries(owner("npc", [W("a"), W("b")]), item, { slug: "effect-inventive-offensive", toObject: () => structuredClone(eff()) }, noPick, { cost: 3, isStance: false });
+    expect(out).toEqual([]);
+    expect(dbg.mock.calls.flat().join(" ")).toMatch(/CHOICE_ENTRIES_PER_FEAT_CAP/);
+    dbg.mockRestore();
   });
 });

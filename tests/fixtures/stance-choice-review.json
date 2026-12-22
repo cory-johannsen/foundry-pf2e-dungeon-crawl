@@ -287,8 +287,8 @@
       "name": "Inventive Offensive",
       "featSlugs": ["inventive-offensive"],
       "route": "allow",
-      "allowedValues": null,
-      "reason": "Adds one trait (two at legendary Crafting, never for an NPC) to a held melee weapon until it deals damage, it is unwielded or the encounter ends. The pack does not stop a trait the weapon already has, the text does, so the trait lists are filtered per weapon (dropWeaponTraits); the ending is scripts/inventive-offensive.mjs. More than eight weapon-and-trait combinations are not offered (the cap)."
+      "allowedValues": {"inventiveOffensiveFirstTrait": ["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"], "inventiveOffensiveSecondTrait": ["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"]},
+      "reason": "Adds one trait (two at legendary Crafting, never for an NPC) to a held melee weapon until it deals damage, it is unwielded or the encounter ends. The pack does not stop a trait the weapon already has, the text does, so the trait lists are filtered per weapon (dropWeaponTraits); the ending is scripts/inventive-offensive.mjs. The AI offer (#3611) stays under the cap of eight: weaponPick \"primary\" collapses the weapons to the held melee weapon with the highest average damage, nonlethal is not offered, and at legendary Crafting traitPreference ranks the pairs and the first eight are offered. A feat over the cap with no weaponPick still offers nothing."
     },
     {
       "issue": null,

@@ -237,6 +237,15 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     requiresRaging: false,
     endsWithCombat: true,
     dropWeaponTraits: true,
+    // #3611: the AI's offer must stay under CHOICE_ENTRIES_PER_FEAT_CAP. Only one weapon is modified at a time, so the weapon set collapses to the
+    // held melee weapon with the highest average Strike damage (`weaponPick`); `nonlethal` is not offered (a specifier call); at legendary Crafting
+    // the unordered trait pairs are ranked by `traitPreference` and the first eight are offered. A player's own choice is untouched.
+    weaponPick: "primary",
+    traitPreference: Object.freeze(["deadly-d6", "trip", "disarm", "shove", "versatile-b", "versatile-p", "versatile-s"]),
+    allowedChoices: Object.freeze({
+      inventiveOffensiveFirstTrait: Object.freeze(["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"]),
+      inventiveOffensiveSecondTrait: Object.freeze(["deadly-d6", "disarm", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"]),
+    }),
     note: "add up to two traits (two only at legendary Crafting) to a held melee weapon until it deals damage, you stop wielding it or the encounter ends; one weapon at a time",
   }),
 });
@@ -602,17 +611,80 @@ function applyPicks(effectSource, actor, picks, localize, config, legal, restric
  * (pass `(picks) => legalChoices(source, actor, localize, config, picks)`), so a later set's own predicates apply; a refinement that
  * changes the number of sets drops that branch. Empty when any set has no option.
  */
-export function choiceCombinations(legal, config, refine = null) {
+export function choiceCombinations(legal, config, refine = null, { actor = null } = {}) {
   const setCount = legal?.length ?? 0;
   if (!setCount) return [];
   const walk = (view, i, picks) => {
     if (i === setCount) return [{ picks }];
     const set = view[i];
-    return restrictChoices(set.options, config, { flag: set.flag, setCount }).flatMap((o) => {
+    let options = restrictChoices(set.options, config, { flag: set.flag, setCount });
+    // #3611: one weapon is modified at a time; the AI offers only the held melee weapon that hits hardest.
+    if (i === 0 && config?.weaponPick === "primary") {
+      const id = primaryWeaponId(actor, options);
+      options = options.filter((o) => o.value === id);
+    }
+    // #3611: two trait sets (legendary Crafting): the best `CHOICE_ENTRIES_PER_FEAT_CAP` unordered pairs by the reviewed preference.
+    if (i === 1 && setCount === 3 && Array.isArray(config?.traitPreference)) return walkRankedPairs(view, picks, options);
+    return options.flatMap((o) => {
       const next = [...picks, { ruleIndex: set.ruleIndex, value: o.value, label: o.label }];
       const nextView = refine && i + 1 < setCount ? refine(next) : view;
       return nextView && nextView.length === setCount ? walk(nextView, i + 1, next) : [];
     });
   };
+  const walkRankedPairs = (view, picks, firstOptions) => {
+    const pick = (set, o) => ({ ruleIndex: set.ruleIndex, value: o.value, label: o.label });
+    const out = [];
+    for (const [a, b] of rankPairs(firstOptions.map((o) => o.value), config.traitPreference)) {
+      if (out.length >= CHOICE_ENTRIES_PER_FEAT_CAP) break;
+      const first = firstOptions.find((o) => o.value === a);
+      const next = [...picks, pick(view[1], first)];
+      const nextView = refine ? refine(next) : view;
+      if (!nextView || nextView.length !== view.length) continue;
+      const second = restrictChoices(nextView[2].options, config, { flag: nextView[2].flag, setCount: view.length }).find((o) => o.value === b);
+      if (second) out.push({ picks: [...next, pick(nextView[2], second)] });
+    }
+    return out;
+  };
   return walk(legal, 0, []);
+}
+
+/**
+ * #3611: every unordered pair of distinct `values`, each pair ordered by `preference` position (values not listed come after, in their given
+ * order), the pairs ranked by the sum of their positions (lower first; ties by the first element's position, then the second's).
+ */
+export function rankPairs(values, preference) {
+  const pos = (v) => {
+    const at = preference.indexOf(v);
+    return at >= 0 ? at : preference.length + values.indexOf(v);
+  };
+  const unique = [...new Set(values)].sort((x, y) => pos(x) - pos(y));
+  const pairs = [];
+  for (let i = 0; i < unique.length; i++) for (let j = i + 1; j < unique.length; j++) pairs.push([unique[i], unique[j]]);
+  return pairs.sort((p, q) => pos(p[0]) + pos(p[1]) - (pos(q[0]) + pos(q[1])) || pos(p[0]) - pos(q[0]) || pos(p[1]) - pos(q[1]));
+}
+
+const DIE_FACES = (die) => Number(/(\d+)/.exec(String(die ?? ""))?.[1]) || 0;
+const STRIKING_DICE = Object.freeze({ striking: 1, greaterStriking: 2, majorStriking: 3 });
+/** The average Strike damage of a weapon item (dice, die and striking rune; the weapon's own base dice). 0 when unreadable. */
+export function weaponAverageDamage(item) {
+  const dice = Number(item?.system?.damage?.dice) || 0;
+  const rune = item?.system?.runes?.striking;
+  const striking = typeof rune === "number" ? rune : (STRIKING_DICE[rune] ?? 0);
+  return (dice + striking) * ((DIE_FACES(item?.system?.damage?.die) + 1) / 2);
+}
+
+/** #3611: the id (one of `options`' values) of the held melee weapon with the highest average damage; a tie goes to the first in the actor's item order. */
+export function primaryWeaponId(actor, options) {
+  const ids = new Set((options ?? []).map((o) => o.value));
+  let best = null;
+  let bestAverage = -1;
+  for (const item of Array.from(actor?.items ?? [])) {
+    if (!ids.has(item?.id)) continue;
+    const average = weaponAverageDamage(item);
+    if (average > bestAverage) {
+      best = item.id;
+      bestAverage = average;
+    }
+  }
+  return best;
 }
