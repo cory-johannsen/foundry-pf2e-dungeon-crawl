@@ -1942,7 +1942,9 @@ graph LR
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
+    scripts_hazard_room_state_mjs["hazard-room-state.mjs"]
     scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
+    scripts_hazard_routine_room_mjs["hazard-routine-room.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
@@ -3836,8 +3838,15 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
+  scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
+  scripts_hazard_routine_room_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_routine_room_mjs --> scripts_hazard_room_state_mjs
+  scripts_hazard_routine_room_mjs --> scripts_save_outcome_effects_mjs
+  scripts_hazard_routine_room_mjs --> scripts_submerged_regions_mjs
+  scripts_hazard_routine_room_mjs --> scripts_troop_segments_mjs
   scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_move_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
@@ -3845,6 +3854,8 @@ graph LR
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_move_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_routine_room_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_room_state_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
@@ -3949,6 +3960,7 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
+  scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
