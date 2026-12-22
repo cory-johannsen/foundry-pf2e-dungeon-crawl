@@ -1558,9 +1558,9 @@
       "limitations": [
         "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn. A target taking persistent bleed damage needs a persistent-damage condition item of type bleed.",
         "Drained 1 is set, never lowered or stacked: a creature already Drained 1 or more keeps its value (as for the module's other becomes-Drained-N abilities).",
-        "The persistent bleed damage the target takes now (even though it is not the end of its turn) is a GM note on the card: the module cannot apply a creature's persistent damage outside its own turn end."
+        "The persistent bleed damage the target takes now (even though it is not the end of its turn) is the system's own tick (persistent-now.mjs, #3600): the condition stays and still ticks at its real end of turn. If the tick cannot be applied the card carries a GM note instead."
       ],
-      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Fleshforged Conformer item (lost-omens-bestiary, impossible-lands): 1 action, traits manipulate and occult; one @Check[fortitude|dc:26] (not basic); no @Damage.",
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Fleshforged Conformer item (lost-omens-bestiary, impossible-lands): 1 action, traits manipulate and occult; one @Check[fortitude|dc:26] (not basic); no @Damage. #3600: the bleed damage is applied now.",
       "fixture": {
         "name": "Tissue Siphon",
         "descriptionHash": "055fcf79138f4e"
@@ -1673,6 +1673,49 @@
       "fixture": {
         "name": "Warding Shift",
         "descriptionHash": "00e7579b9dcfaa"
+      }
+    },
+    {
+      "key": "grab-save|blood-siphon-10b2c0",
+      "ability": "persistentSiphon",
+      "name": "Blood Siphon",
+      "descriptionHash": "10b2c0522f9ca7",
+      "siphonKind": "bloodSiphon",
+      "persistentType": "bleed",
+      "save": "reflex",
+      "dc": 17,
+      "rangeFeet": 20,
+      "healMultiplier": 2,
+      "variant": {
+        "cost": 2
+      },
+      "limitations": [
+        "Offered only against a creature that has a persistent bleed condition, within 20 feet with line of sight. The damage is the victim's persistent bleed roll taken at once through the basic Reflex save (a critical failure doubles it, a success halves it); the persistent condition itself is untouched and still ticks at the end of the victim's turn. The bush regains double the damage actually dealt, up to its maximum Hit Points."
+      ],
+      "reviewer": "#3600 worker, read against the real pf2e 8.7.2 Bloodlash Bush item (fall-of-plaguestone): 2 actions; one @Check[reflex|dc:17|basic]; no @Damage.",
+      "fixture": {
+        "name": "Blood Siphon",
+        "descriptionHash": "10b2c0522f9ca7"
+      }
+    },
+    {
+      "key": "grab-save|wound-thief-03615",
+      "ability": "persistentSiphon",
+      "name": "Wound Thief",
+      "descriptionHash": "03615945d45510",
+      "siphonKind": "woundThief",
+      "persistentType": "bleed",
+      "userTrait": "unholy",
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "Only the unholy branch is modelled: it is offered to a hārakasura with the unholy trait only. The holy branch (ends the bleed and restores 2d6 Hit Points to the target) is not offered, since the creature using it is an opponent. The damage is the system's own persistent tick (persistent-now.mjs), no save; the temporary Hit Points equal the damage actually taken and last until the start of the hārakasura's next turn."
+      ],
+      "reviewer": "#3600 worker, read against the real pf2e 8.7.2 Hārakasura item (pathfinder-monster-core-2): 1 action, traits divine; no @Check, no @Damage.",
+      "fixture": {
+        "name": "Wound Thief",
+        "descriptionHash": "03615945d45510"
       }
     }
   ]

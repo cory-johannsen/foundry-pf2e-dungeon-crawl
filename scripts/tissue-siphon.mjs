@@ -11,8 +11,8 @@
  * Modelled: reach (footprint aware, injected), the Unconscious / willing (`isWilling`, #3244) / taking-persistent-bleed target rule, the Fortitude
  * save, and Drained 1 on a failure or critical failure (set to 1, never lowered: a creature already Drained 1 or more keeps its value, as for every
  * "becomes Drained N" ability of the module).
- * NOT modelled (named limit): "take damage from their persistent bleed damage, even though it isn't the end of their turn". The module has no way to
- * apply a creature's persistent damage outside its own turn end, so a failed save posts a GM note naming it (the GM applies it by hand).
+ * "Take damage from their persistent bleed damage, even though it isn't the end of their turn" (#3600): `deps.applyPersistentNow(target, { types })` (persistent-now.mjs,
+ * the system's own `ConditionPF2e#onEndTurn` tick, applied; the condition stays). Without that dep, or when it fails, the card carries a GM note instead.
  */
 import { isWilling } from "./willing-signal.mjs"; // #3244
 import { troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3480
@@ -96,12 +96,12 @@ export function tissueSiphonTargets({ combatant, entry, pool, deps }) {
 
 /** The one-line summary the reasoning model sees for an offered Tissue Siphon. */
 export function describeTissueSiphonOffer(entry, targetName) {
-  return `${targetName} (Unconscious, willing or taking persistent ${entry.siphon.persistentType} damage): Fortitude DC ${entry.dc}, failure Drained ${entry.siphon.value} and it takes its persistent ${entry.siphon.persistentType} damage now (a GM note: apply it by hand)`;
+  return `${targetName} (Unconscious, willing or taking persistent ${entry.siphon.persistentType} damage): Fortitude DC ${entry.dc}, failure Drained ${entry.siphon.value} and it takes its persistent ${entry.siphon.persistentType} damage now`;
 }
 
 /**
  * Runs Tissue Siphon against `ctx.target`. `ctx`: { combatant, item, entry, target }. `deps`: rollSave(dc) -> { outcome } | null (nothing rolled, nothing
- * spent), applyCondition(target, slug, value) -> true | false | "negated". Returns `{ performed, text?, tone?, target?, gmNote? }`. Never throws: a
+ * spent), applyCondition(target, slug, value) -> true | false | "negated", applyPersistentNow(target, { types }) -> { ticks, total } (#3600). Returns `{ performed, text?, tone?, target?, gmNote? }`. Never throws: a
  * failing step is a GM note. The target must still qualify (re-read now).
  */
 export async function applyTissueSiphon(ctx, deps) {
@@ -131,8 +131,14 @@ export async function applyTissueSiphon(ctx, deps) {
   else if (took === "negated") parts.push(`${victim} resists the drain`);
   else if (took !== null) notes.push(`${victim}: Drained ${s.value} did not take effect.`);
   if (takingPersistent(target.actor, s.persistentType)) {
-    parts.push(`${victim}'s persistent ${s.persistentType} damage is due now (a GM note)`);
-    notes.push(`${victim} takes its persistent ${s.persistentType} damage now, even though it isn't the end of its turn (${item.name}): apply it by hand.`);
+    let now = null;
+    try {
+      now = typeof deps.applyPersistentNow === "function" ? await deps.applyPersistentNow(target, { types: [s.persistentType] }) : null;
+    } catch (err) {
+      console.error(`pf2e-dungeon-crawl | #3600: ${item.name}'s persistent damage failed:`, err?.message ?? err);
+    }
+    if (now && now.ticks.length && !now.failed) parts.push(`${victim} takes its persistent ${s.persistentType} damage now (${now.total})`);
+    else notes.push(`${victim} takes its persistent ${s.persistentType} damage now, even though it isn't the end of its turn (${item.name}): apply it by hand.`);
   }
   return { performed: true, tone: took === true ? "success" : "failure", ...base, text: parts.join("; "), ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }

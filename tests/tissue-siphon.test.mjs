@@ -98,7 +98,7 @@ describe.each([[true], [false]])("who may be siphoned (live shape %s)", (live) =
     expect(takingPersistent(null, "bleed")).toBe(false);
   });
   it("the offer line names the save, Drained 1 and the bleed note", () => {
-    expect(describeGrabSaveOffer(ENTRY(), "Hero")).toMatch(/Fortitude DC 26.*Drained 1.*persistent bleed damage now/);
+    expect(describeGrabSaveOffer(ENTRY(), "Hero")).toMatch(/Fortitude DC 26.*Drained 1.*persistent bleed damage now$/);
     expect(grabSaveTargets({ combatant: conformer, entry: ENTRY(), pool: [target({ persistent: "bleed", live })], deps: deps() }).map((t) => t.id)).toEqual(["v1"]); // through the family dispatch: only this module reads the bleed state
   });
 });
@@ -132,12 +132,28 @@ describe("executing it", () => {
       expect(r.gmNote).toBeUndefined();
     }
   });
-  it("a creature with persistent bleed that fails gets the GM note naming the bleed damage; one without does not", async () => {
-    const r = await run(target({ unconscious: true, persistent: "bleed" }), runDeps());
-    expect(r.gmNote).toMatch(/persistent bleed damage now.*isn't the end of its turn.*by hand/);
-    expect(r.text).toMatch(/Drained 1.*persistent bleed damage is due now/);
-    const none = await run(target({ willing: true }), runDeps());
-    expect(none.gmNote).toBeUndefined();
+  it("a creature with persistent bleed that fails takes the bleed now through persistent-now (#3600), and no GM note", async () => {
+    const d = runDeps({ applyPersistentNow: vi.fn(async () => ({ ticks: [{ type: "bleed", formula: "1d6", taken: 4 }], total: 4 })) });
+    const t = target({ unconscious: true, persistent: "bleed" });
+    const r = await run(t, d);
+    expect(d.applyPersistentNow).toHaveBeenCalledWith(t, { types: ["bleed"] });
+    expect(r.text).toMatch(/Drained 1.*takes its persistent bleed damage now \(4\)/);
+    expect(r.gmNote).toBeUndefined();
+    // a success applies neither the condition nor the bleed
+    const ok = runDeps({ rollSave: vi.fn(async () => ({ outcome: "success" })), applyPersistentNow: vi.fn() });
+    await run(target({ unconscious: true, persistent: "bleed" }), ok);
+    expect(ok.applyPersistentNow).not.toHaveBeenCalled();
+  });
+  it("a creature without bleed never calls it; a failing or missing tick falls back to the GM note", async () => {
+    const none = runDeps({ applyPersistentNow: vi.fn() });
+    expect((await run(target({ willing: true }), none)).gmNote).toBeUndefined();
+    expect(none.applyPersistentNow).not.toHaveBeenCalled();
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const applyPersistentNow of [vi.fn(async () => { throw new Error("x"); }), vi.fn(async () => ({ ticks: [{ type: "bleed", formula: "1d6", taken: 4 }], total: 4, failed: ["fire"] })), vi.fn(async () => ({ ticks: [], total: 0 })), undefined]) {
+      const r = await run(target({ unconscious: true, persistent: "bleed" }), runDeps({ applyPersistentNow }));
+      expect(r.gmNote).toMatch(/persistent bleed damage now.*isn't the end of its turn.*by hand/);
+    }
+    spy.mockRestore();
   });
   it("a creature that is already Drained 1 or more keeps its value (the condition step reports false), shown on the card", async () => {
     const d = runDeps({ applyCondition: vi.fn(async () => false) });

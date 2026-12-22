@@ -221,6 +221,8 @@ const GROUPS = [
         "scripts/bore-into-brain.mjs", // #2764
         "scripts/siphon-mind.mjs", // #3377
         "scripts/tissue-siphon.mjs", // #3377
+        "scripts/persistent-now.mjs", // #3600
+        "scripts/persistent-siphon.mjs", // #3600
         "scripts/willing-card-abilities.mjs", // #3377
         "scripts/curse-common.mjs", // #2763
         "scripts/curse-abilities.mjs", // #2763
