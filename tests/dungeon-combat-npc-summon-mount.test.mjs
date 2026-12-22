@@ -229,6 +229,21 @@ describe("applyDerivedStats #3471: the rank-3 end-of-turn condition", () => {
   });
 });
 
+describe("applyDerivedStats #3614: the rank-5 surface clause", () => {
+  const stats = (flyEndsOnSurface) => ({
+    size: "lg", hp: { max: 10 }, ac: 15, saves: { fortitude: 5, reflex: 4, will: 3 },
+    speeds: { land: 60, fly: 60, walkOnWater: true }, walkOnWater: true, flyEndsOnSurface, traits: ["summoned"],
+  });
+  it("writes flyEndsOnSurface only when the rank carries the clause", async () => {
+    const update = vi.fn();
+    globalThis.game.actors = { get: () => ({ system: { traits: { value: [] } }, update }) };
+    await applyDerivedStats("a1", stats(true));
+    await applyDerivedStats("a1", stats(false));
+    expect(update.mock.calls[0][0][`flags.${MODULE_ID}.flyEndsOnSurface`]).toBe(true);
+    expect(update.mock.calls[1][0]).not.toHaveProperty([`flags.${MODULE_ID}.flyEndsOnSurface`]);
+  });
+});
+
 describe("applyMountSummon via executeNpcSummonCandidate (#1069)", () => {
   let summonActor;
   let tokenUpdate;

@@ -69,6 +69,51 @@ function flewThisTurn(flag, combat) {
 }
 
 /**
+ * #3614: the fall itself, extracted from `flyerFallAtEndOfTurn` so the Marvelous Mount's rank-5 rule can reuse it: the cat and soft-landing
+ * reductions, the damage, the elevation-0 update, the Prone fall through `core.applyFallToCombatant`, the landing on a creature below and one
+ * GM card. `why` is the card's reason, read as "<name> <why> and falls ...". The caller decides that the creature falls and wraps the call
+ * in its own try/catch; each step inside reports its own failure on the card.
+ */
+export async function dropFlyer(combat, combatant, core, { why }) {
+  const actor = combatant?.actor;
+  const token = combatant?.token;
+  const elevation = elevationOf(token);
+  const name = combatant.name ?? actor.name ?? "A creature";
+  const cat = catFallReduction(actor);
+  const soft = softLandingReduction(landingKinds(combat?.scene, token, 0));
+  const adjust = { reduction: cat.reduction + soft, landsOnFeet: cat.landsOnFeet };
+  const fall = fallDamage(elevation, adjust);
+  const notes = [];
+  try {
+    await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3256: landing ${name} failed:`, err?.message ?? err);
+    notes.push(`set ${name}'s token elevation to 0 by hand`);
+  }
+  let tail = ": no damage.";
+  if (fall.damage) {
+    try {
+      await core.applyFallToCombatant(combat, combatant, fall);
+      tail = `: ${fall.damage} bludgeoning damage and lands Prone.`;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3256: applying ${name}'s fall failed:`, err?.message ?? err);
+      tail = ` (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.`;
+    }
+    const occupant = landingOccupant(combat, combatant, null, 0);
+    if (occupant) {
+      try {
+        await landOnCreature(combat, combatant, occupant, fall, { rollSave: core.rollSave, applyDamage: core.applyFallToCombatant });
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #3256: landing on ${occupant.name} failed:`, err?.message ?? err);
+        notes.push(`${name} lands on ${occupant.name}: DC 15 Reflex save, damage by degree -- resolve by hand`);
+      }
+    }
+  }
+  const reason = soft ? `${fallPhrase(elevation, adjust)} (water)` : fallPhrase(elevation, adjust);
+  await core.postNote(`${name} ${why} and ${reason}${tail}${notes.length ? ` ${notes.join("; ")}.` : ""}`);
+}
+
+/**
  * The end of `combatant`'s turn: an airborne creature with no Fly record falls to the ground. The record is consumed
  * whatever happens, so the next turn starts clean. Never throws.
  */
@@ -94,38 +139,7 @@ export async function flyerFallAtEndOfTurn(combatant, combat, core) {
       await core.postNote(`${name} is airborne at the end of its turn with no Fly action this round: by the Fly action it falls (${elevation} ft). Resolve it by hand.`);
       return;
     }
-    const cat = catFallReduction(actor);
-    const soft = softLandingReduction(landingKinds(combat?.scene, token, 0));
-    const adjust = { reduction: cat.reduction + soft, landsOnFeet: cat.landsOnFeet };
-    const fall = fallDamage(elevation, adjust);
-    const notes = [];
-    try {
-      await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | #3256: landing ${name} failed:`, err?.message ?? err);
-      notes.push(`set ${name}'s token elevation to 0 by hand`);
-    }
-    let tail = ": no damage.";
-    if (fall.damage) {
-      try {
-        await core.applyFallToCombatant(combat, combatant, fall);
-        tail = `: ${fall.damage} bludgeoning damage and lands Prone.`;
-      } catch (err) {
-        console.warn(`${MODULE_ID} | #3256: applying ${name}'s fall failed:`, err?.message ?? err);
-        tail = ` (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.`;
-      }
-      const occupant = landingOccupant(combat, combatant, null, 0);
-      if (occupant) {
-        try {
-          await landOnCreature(combat, combatant, occupant, fall, { rollSave: core.rollSave, applyDamage: core.applyFallToCombatant });
-        } catch (err) {
-          console.warn(`${MODULE_ID} | #3256: landing on ${occupant.name} failed:`, err?.message ?? err);
-          notes.push(`${name} lands on ${occupant.name}: DC 15 Reflex save, damage by degree -- resolve by hand`);
-        }
-      }
-    }
-    const reason = soft ? `${fallPhrase(elevation, adjust)} (water)` : fallPhrase(elevation, adjust);
-    await core.postNote(`${name} did not use a Fly action this round and ${reason}${tail}${notes.length ? ` ${notes.join("; ")}.` : ""}`);
+    await dropFlyer(combat, combatant, core, { why: "did not use a Fly action this round" });
   } catch (err) {
     console.error(`${MODULE_ID} | #3256: the end-of-turn flyer check failed:`, err?.message ?? err);
   }
