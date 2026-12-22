@@ -12,6 +12,7 @@
 
 import { withRemovalMarkers } from "./flag-write.mjs"; // #2137
 import { isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse } from "./curse.mjs";
+import { progressionHalted, lightFactsForActor, validateHaltedBy } from "./affliction-halt.mjs"; // #3562
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -39,11 +40,32 @@ function validateDefinition(def) {
     for (const d of stage.damage ?? []) if (!isObj(d) || !/^\d+d\d+(?:[+-]\d+)?$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
     // #1666: a lock names one of the stage's own conditions; a death stage applies nothing else.
     if (stage.lockedCondition != null && !stage.conditions.some((c) => c?.slug === stage.lockedCondition)) return `stage ${i + 1} lockedCondition must be one of its conditions`;
+    // #3562: a list of locks (Vargouille's Kiss stage 4: stupefied and unconscious), each one of the stage's own conditions; exclusive with the single form.
+    if (stage.lockedConditions != null) {
+      if (stage.lockedCondition != null) return `stage ${i + 1} has both lockedCondition and lockedConditions`;
+      const list = stage.lockedConditions;
+      if (!Array.isArray(list) || !list.length || list.some((s) => !stage.conditions.some((c) => c?.slug === s))) return `stage ${i + 1} lockedConditions must list its own conditions`;
+    }
     if (stage.outcome != null && stage.outcome !== "death") return `stage ${i + 1} outcome must be "death"`;
     if (stage.outcome === "death" && (stage.conditions.length || (stage.damage ?? []).length)) return `stage ${i + 1} death outcome cannot list conditions or damage`;
   }
   for (const key of ["onset", "maxDuration"]) if (def[key] != null && !isPosNum(def[key])) return `${key} must be positive seconds`;
+  // #3562: a dice onset ("1d4 days", Sarcovalt's Befouled Body) is rolled once at exposure; it replaces the fixed one.
+  if (def.onsetDice != null) {
+    if (def.onset != null) return "has both onset and onsetDice";
+    const od = def.onsetDice;
+    if (!isObj(od) || !/^\d+d\d+$/.test(od.formula ?? "") || !isPosNum(od.unitSeconds)) return "onsetDice needs { formula: NdM, unitSeconds }";
+  }
+  if (def.haltedBy != null) {
+    const problem = validateHaltedBy(def.haltedBy);
+    if (problem) return problem;
+  }
   if (!isObj(def.reviewed) || !def.reviewed.book || !def.reviewed.textHash || !def.reviewed.sourceText) return "reviewed {book, textHash, sourceText} required";
+  // #3562: other creatures carry the same disease under slightly different wording; each wording is pinned on its own.
+  if (def.reviewed.alternates != null) {
+    const alts = def.reviewed.alternates;
+    if (!Array.isArray(alts) || alts.some((a) => !isObj(a) || !a.book || !a.textHash || !a.sourceText)) return "reviewed.alternates must be [{ book, textHash, sourceText }]";
+  }
   return null;
 }
 
@@ -61,7 +83,7 @@ export function loadAfflictionTable(raw, { hashOf }) {
     const problem = validateDefinition(def);
     if (problem) {
       disabled.push({ slug, reason: problem });
-    } else if (hashOf(def.reviewed.sourceText) !== def.reviewed.textHash) {
+    } else if (hashOf(def.reviewed.sourceText) !== def.reviewed.textHash || (def.reviewed.alternates ?? []).some((a) => hashOf(a.sourceText) !== a.textHash)) {
       disabled.push({ slug, reason: "reviewed text hash is stale; re-review the entry" });
     } else {
       entries.set(def.slug, def);
@@ -73,7 +95,8 @@ export function loadAfflictionTable(raw, { hashOf }) {
 /** Whether a live affliction item's description still hashes to the reviewed
  * hash (an entry whose creature text changed must be re-reviewed). */
 export function matchesSourceItem(def, itemHtml, { hashOf }) {
-  return hashOf(String(itemHtml ?? "")) === def?.reviewed?.textHash;
+  const hash = hashOf(String(itemHtml ?? ""));
+  return hash === def?.reviewed?.textHash || (def?.reviewed?.alternates ?? []).some((a) => a?.textHash === hash); // #3562: any pinned wording
 }
 
 const nameKey = (name) =>
@@ -88,10 +111,25 @@ const nameKey = (name) =>
 export function resolveAffliction(name, table) {
   const key = nameKey(name);
   if (!key) return null;
+  const matches = [];
   for (const def of table?.entries?.values?.() ?? []) {
-    if (nameKey(def.name) === key || nameKey(def.slug) === key) return def;
+    if (nameKey(def.slug) === key) return def; // a slug is exact
+    if (nameKey(def.name) === key) matches.push(def);
   }
-  return null;
+  // #3562: several variants share a name (filth fever has four DCs); a bare name cannot say which, and a wrong DC is worse than none.
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/**
+ * #3562: the definition for a live source item. The entry whose reviewed text (or one of its pinned alternates) hashes the item's own
+ * description wins, so a creature's DC 14 filth fever never resolves to the DC 20 row; when no hash matches, the name lookup answers only
+ * if exactly one entry has that name. `null` otherwise (the caller reports "apply by hand").
+ */
+export function resolveAfflictionForItem(name, itemHtml, table, hashOf) {
+  if (itemHtml != null && typeof hashOf === "function") {
+    for (const def of table?.entries?.values?.() ?? []) if (matchesSourceItem(def, itemHtml, { hashOf })) return def;
+  }
+  return resolveAffliction(name, table);
 }
 
 /** Whether `actor` is immune to any of the affliction's `traits` (poison/disease). */
@@ -285,6 +323,9 @@ export async function enterStage(target, marker, stage, deps) {
   // marker; any other stage, and a pending marker, carries none.
   if (stageDef.lockedCondition) record.lockedCondition = stageDef.lockedCondition;
   else delete record.lockedCondition;
+  // #3562: a stage may lock several (Vargouille's Kiss: stupefied and unconscious); unveil-secret.mjs's lock reads the list too.
+  if (stageDef.lockedConditions) record.lockedConditions = [...stageDef.lockedConditions];
+  else delete record.lockedConditions;
   delete record.onsetUntil;
   delete record.onsetStage;
   await writeMarker(marker, record, { name: `${def.name} (Stage ${stage})`, description: `<p>${esc(stageDef.text)}</p>` });
@@ -336,6 +377,22 @@ export async function rollAfflictionSave(ctx, target, def, record) {
   }
 }
 
+/** #3562: the onset in seconds: fixed, or its dice rolled once now ("1d4 days"). An unreadable roll is whispered and falls back to no onset (the stage starts now). */
+async function onsetSeconds(def, deps, target) {
+  if (def.onset) return def.onset;
+  if (!def.onsetDice) return 0;
+  const { formula, unitSeconds } = def.onsetDice;
+  let total = NaN;
+  try {
+    total = Number(await deps.rollDice?.(formula));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3562: rolling ${formula} for ${def.name} failed:`, err?.message);
+  }
+  if (isPosNum(total)) return total * unitSeconds;
+  await deps.whisper?.(`<p>${esc(def.name)}: onset is ${esc(formula)} ${UNIT_LABEL[unitSeconds] ?? `x ${unitSeconds} seconds`} for ${esc(target.name)}; the roll could not be made, so stage 1 starts now. Delay it by hand.</p>`);
+  return 0;
+}
+
 async function resolveInitialSave(ctx, target, marker, def) {
   const deps = ctx.afflictions;
   const result = await rollAfflictionSave(ctx, target, def, recordOf(marker));
@@ -349,10 +406,11 @@ async function resolveInitialSave(ctx, target, marker, def) {
     await deps.post?.(`<p><strong>${esc(target.name)}</strong> resists ${esc(def.name)} (${esc(result.degree)}).</p>`);
     return `resisted ${def.name}`;
   }
-  if (def.onset) {
+  const onset = await onsetSeconds(def, deps, target);
+  if (onset) {
     const record = structuredClone(recordOf(marker));
     record.pending = false;
-    record.onsetUntil = deps.worldTime() + def.onset;
+    record.onsetUntil = deps.worldTime() + onset;
     record.onsetStage = start;
     await writeMarker(marker, record, { name: `${def.name} (exposed)`, description: `<p>Exposed to ${esc(def.name)}; stage ${start} begins after the onset.</p>` });
     await deps.post?.(`<p><strong>${esc(target.name)}</strong> failed the save against ${esc(def.name)}; it takes hold after its onset.</p>`);
@@ -371,7 +429,10 @@ async function resolveInitialSave(ctx, target, marker, def) {
 export async function applyExposure(ctx, effect) {
   const deps = ctx.afflictions;
   if (!deps?.table) throw new Error("affliction support is unavailable");
-  const def = resolveAffliction(effect.affliction, deps.table);
+  // #3562: the source item decides the variant (filth fever has four DCs under one name); a bare name resolves only when it is unambiguous.
+  const wanted = nameKey(effect.affliction);
+  const sourceItem = Array.from(ctx.combatant?.actor?.items ?? []).find((i) => nameKey(i?.name) === wanted) ?? null;
+  const def = resolveAfflictionForItem(effect.affliction, sourceItem?.system?.description?.value ?? null, deps.table, deps.hashOf);
   if (!def) {
     await deps.whisper?.(`<p>Could not resolve "${esc(effect.affliction)}" in the reviewed affliction table: apply the exposure by hand.</p>`);
     throw new Error(`unknown affliction "${effect.affliction}"`);
@@ -402,6 +463,18 @@ export async function applyExposure(ctx, effect) {
   return resolveInitialSave(ctx, target, marker, def);
 }
 
+/** #3562: whether `def`'s `haltedBy` holds at `target`'s position. Unreadable light data never halts (progression is the safe default). */
+function haltedNow(def, target, deps) {
+  if (!def.haltedBy) return false;
+  try {
+    const facts = (deps.lightFacts ?? lightFactsForActor)(target);
+    return progressionHalted(def, facts);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3562: reading the light for ${def.name} failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
 /**
  * One combatant's turn seam: for each affliction marker on its actor, retry
  * an unresolved initial save, start the stage once the onset has passed, end
@@ -425,6 +498,8 @@ export async function onAfflictionTurn(combat, combatant, deps) {
       if (!def) continue;
       const now = deps.worldTime();
       if (record.pending) {
+        // #3562: the world-time clock never retries an unanswered initial save (a prompt per tick); the next combat turn does.
+        if (deps.outOfCombat) continue;
         // The initial save never resolved (an unanswered prompt): ask again.
         await resolveInitialSave({ afflictions: deps }, combatant, marker, def);
         continue;
@@ -447,6 +522,10 @@ export async function onAfflictionTurn(combat, combatant, deps) {
       if (next === 0) {
         await endAffliction(combatant, marker, deps);
         out.ended += 1;
+      } else if (next > record.stage && haltedNow(def, combatant, deps)) {
+        // #3562: the disease cannot progress here (Vargouille's Kiss in sunlight or a 3rd-rank light): the failed save changes nothing and the stage timer restarts.
+        await writeMarker(marker, { ...structuredClone(recordOf(marker) ?? record), lastSaveAt: now, nextSaveBonus: 0 });
+        await deps.post?.(`<p><strong>${esc(combatant.name)}</strong>: ${esc(def.name)} cannot progress here; it stays at stage ${record.stage}.</p>`);
       } else {
         await enterStage(combatant, marker, next, deps);
       }

@@ -153,6 +153,8 @@ const GROUPS = [
         "scripts/curse.mjs",
         "scripts/curse-panel.mjs",
         "scripts/afflictions.mjs",
+        "scripts/affliction-halt.mjs", // #3562
+        "scripts/affliction-clock.mjs", // #3562
         "scripts/npc-move-parse.mjs",
         "scripts/npc-move-trailing.mjs",
         "scripts/npc-move-strike-route.mjs",

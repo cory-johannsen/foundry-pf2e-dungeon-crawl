@@ -58,7 +58,8 @@ export function lockMarkerOf(actor, condition) {
   for (const e of actor?.itemTypes?.effect ?? []) {
     if (e?.isExpired) continue;
     for (const name of LOCK_MARKER_FLAGS) {
-      if (e?.flags?.[MODULE_ID]?.[name]?.lockedCondition === condition) return e;
+      const flag = e?.flags?.[MODULE_ID]?.[name];
+      if (flag?.lockedCondition === condition || (Array.isArray(flag?.lockedConditions) && flag.lockedConditions.includes(condition))) return e; // #3562: a list of locks
     }
   }
   return null;
