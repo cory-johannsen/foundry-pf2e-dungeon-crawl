@@ -1780,6 +1780,8 @@ graph LR
     scripts_action_restriction_install_mjs["action-restriction-install.mjs"]
     scripts_action_restriction_mjs["action-restriction.mjs"]
     scripts_action_tracker_log_mjs["action-tracker-log.mjs"]
+    scripts_affliction_clock_mjs["affliction-clock.mjs"]
+    scripts_affliction_halt_mjs["affliction-halt.mjs"]
     scripts_afflictions_mjs["afflictions.mjs"]
     scripts_agent_action_display_mjs["agent-action-display.mjs"]
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
@@ -2376,8 +2378,12 @@ graph LR
   scripts_action_restriction_install_mjs --> scripts_dungeon_combat_mjs
   scripts_action_restriction_install_mjs --> scripts_troop_combatants_mjs
   scripts_action_tracker_log_mjs --> scripts_troop_segments_mjs
+  scripts_affliction_clock_mjs --> scripts_afflictions_mjs
+  scripts_affliction_halt_mjs --> scripts_light_model_mjs
+  scripts_affliction_halt_mjs --> scripts_light_adapter_mjs
   scripts_afflictions_mjs --> scripts_flag_write_mjs
   scripts_afflictions_mjs --> scripts_curse_mjs
+  scripts_afflictions_mjs --> scripts_affliction_halt_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_agent_candidates_mjs --> scripts_vocabulary_caps_mjs
@@ -4005,6 +4011,7 @@ graph LR
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_drain_decay_mjs
+  scripts_module_mjs --> scripts_affliction_clock_mjs
   scripts_module_mjs --> scripts_natural_invisibility_mjs
   scripts_module_mjs --> scripts_isolating_lash_mjs
   scripts_module_mjs --> scripts_controlled_creature_mjs
