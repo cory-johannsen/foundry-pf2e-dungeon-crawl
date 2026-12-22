@@ -1,6 +1,7 @@
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
+import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
@@ -201,6 +202,7 @@ import {
   runSaveOutcomeTurnStart,
   bindCurseSuppressCard, // #1096
   ENDED_BY_CORE, // #2382
+  HAZARD_AFFLICTION_CORE, // #3446
   registerTriggerRuneWiring, // #1611
   bindRuneCardButton, // #1611
   runCounteractCurseMessage, // #1096
@@ -923,6 +925,8 @@ Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save
 Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry
 Hooks.once("ready", () => loadImpulseSustainTable()); // #2490: the reviewed kineticist impulses whose own effect may be Sustained
 Hooks.once("ready", () => loadRoutineTable()); // #2664: the reviewed hazard turn routines
+setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard dart's affliction (Flesset Poison)
+installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => loadStanceRequirementTable()); // #3124: every stance's own Requirements, checked when a player enters it
