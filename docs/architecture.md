@@ -1941,6 +1941,8 @@ graph LR
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
+    scripts_hazard_move_mjs["hazard-move.mjs"]
+    scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
@@ -3815,6 +3817,8 @@ graph LR
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
+  scripts_hazard_move_mjs --> scripts_pathfinding_mjs
+  scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_combat_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_mechanics_mjs
@@ -3830,13 +3834,17 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
+  scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
+  scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_move_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_routine_move_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
