@@ -68,8 +68,8 @@ describe("the shipped table", () => {
     expect(entries).toHaveLength(slice.entries.length);
     for (const e of entries) expect(slice.entries.some((f) => f.name === e.name && f.descriptionHash === e.descriptionHash), e.key).toBe(true);
   });
-  it("uses only the four predicate kinds of creature-events.mjs", () => {
-    expect([...PREDICATE_TYPES].sort()).toEqual(["dealtDamageSince", "heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]); // #2833: + dealtDamageSince
+  it("uses only the predicate kinds of creature-events.mjs", () => {
+    expect([...PREDICATE_TYPES].sort()).toEqual(["allyEvent", "dealtDamageSince", "heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]); // #2833: + dealtDamageSince; #3356: + allyEvent
     for (const e of entries) {
       expect(e.requirements.length, e.key).toBeGreaterThan(0);
       for (const p of e.requirements) expect(PREDICATE_TYPES, e.key).toContain(p.type);

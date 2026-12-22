@@ -61,7 +61,13 @@ function grabbedIdsOf(executionResult) {
  * marks a hit that dealt nothing); `name` is the resolved item name; `move` overrides the result's own;
  * `spell` is `{ rank, cantrip }` of the cast spell (#1700), when the caller could read it.
  */
-export function buildEvent(candidate, executionResult, { round = 0, index = 0, worldTime = 0, name = null, strikeRecords = [], move = null, spell = null } = {}) {
+export function buildEvent(candidate, executionResult, { round = 0, index = 0, worldTime = 0, name = null, strikeRecords = [], move = null, spell = null, turn = null } = {}) {
+  const event = buildEventBody(candidate, executionResult, { round, index, worldTime, name, strikeRecords, move, spell });
+  // #3356: the initiative slot the event happened in; `allyEvents` windows on it. Absent when the caller did not say (the window then fails closed).
+  return event && Number.isFinite(turn) ? { ...event, turnKey: { round, turn } } : event;
+}
+
+function buildEventBody(candidate, executionResult, { round, index, worldTime, name, strikeRecords, move, spell }) {
   if (!candidate) return null;
   const kind = kindOf(candidate);
   if (kind === "strike") {
@@ -246,14 +252,58 @@ export function heldCreatureTookDamage(log, predicate, { heldIds = [], hpOf = ()
   });
 }
 
+/**
+ * #3356: `allyEvent` -- Strikes by the OTHER creatures on the actor's side that match `predicate` (`{ kind: "strike", outcome: "hit" | "criticalHit",
+ * subject, traitOfStriker? }`), as `[{ strikerId, targetId, event }]`; the caller reads `subject` ("striker" or "target") for the required creature.
+ * Window: events after the same initiative slot one round earlier, `(now.round - 1, now.turn)`, up to `now`, read from `turnKey`. The log keeps
+ * one turn of history per creature (`current`, `previous`), so a delayed or readied turn can drop an event, and an event with no turnKey is
+ * unreadable: both fail closed. `logsByCombatantId` is `{ [combatantId]: CreatureLog }`; `sideIds` the actor's side (combatant ids, itself included);
+ * `traitsOf(strikerId)` the striker actor's trait Array (a Set also works), or null when unreadable. A `striker` subject needs an opponent target
+ * ("against an opponent"); a `target` subject needs any creature other than the actor. Never throws.
+ */
+export function allyEvents(logsByCombatantId, predicate, { selfId = null, sideIds = [], now = null, traitsOf = null } = {}) {
+  const out = [];
+  try {
+    if (!logsByCombatantId || typeof logsByCombatantId !== "object" || predicate?.kind !== "strike") return out;
+    if (!Number.isFinite(now?.round) || !Number.isFinite(now?.turn)) return out;
+    const side = new Set(sideIds ?? []);
+    const after = (k) => k.round > now.round - 1 || (k.round === now.round - 1 && k.turn > now.turn);
+    const notAfterNow = (k) => k.round < now.round || (k.round === now.round && k.turn <= now.turn);
+    const wantOutcome = predicate.outcome === "criticalHit" ? (o) => o === "criticalSuccess" : (o) => HIT.has(o);
+    for (const [strikerId, raw] of Object.entries(logsByCombatantId)) {
+      if (strikerId === selfId || !side.has(strikerId)) continue;
+      const l = normalize(raw);
+      if (predicate.traitOfStriker !== undefined) {
+        const traits = typeof traitsOf === "function" ? traitsOf(strikerId) : null;
+        if (!traits || ![...traits].includes(predicate.traitOfStriker)) continue;
+      }
+      for (const event of [...l.previous, ...l.current]) {
+        const key = event?.turnKey;
+        if (event?.kind !== "strike" || !wantOutcome(event.outcome) || !Number.isFinite(key?.round) || !Number.isFinite(key?.turn)) continue;
+        if (!after(key) || !notAfterNow(key)) continue;
+        for (const targetId of Array.isArray(event.targetIds) ? event.targetIds : []) {
+          if (targetId == null || targetId === selfId) continue;
+          if (predicate.subject === "striker" && side.has(targetId)) continue;
+          out.push({ strikerId, targetId, event });
+        }
+      }
+    }
+  } catch {
+    return [];
+  }
+  return out;
+}
+
 // --- the predicate vocabulary (for the reviewed table's validator) -------------
 
 /** The closed set of requirement predicate kinds this module evaluates. */
-export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince"]);
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince", "allyEvent"]);
 
 const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
 const WINDOWS = ["turn", "lastTurn", "minute"];
 const HELD_SOURCES = ["swallowed", "grabbed"];
+const ALLY_OUTCOMES = ["hit", "criticalHit"];
+const ALLY_SUBJECTS = ["striker", "target"];
 const isStr = (v) => typeof v === "string" && v.length > 0;
 
 /** The problems with one predicate object (`{ type, ...fields }`); [] when it is valid. */
@@ -299,6 +349,13 @@ export function predicateProblems(p) {
       only(["source", "noOtherAction"]);
       if (!HELD_SOURCES.includes(p.source)) out.push(`heldCreatureTookDamage: source must be one of ${HELD_SOURCES.join("/")}`);
       if (p.noOtherAction !== true) out.push("heldCreatureTookDamage: noOtherAction must be true");
+      return out;
+    case "allyEvent": // #3356
+      only(["kind", "outcome", "subject", "traitOfStriker"]);
+      if (p.kind !== "strike") out.push('allyEvent: kind must be "strike"');
+      if (!ALLY_OUTCOMES.includes(p.outcome)) out.push(`allyEvent: outcome must be one of ${ALLY_OUTCOMES.join("/")}`);
+      if (!ALLY_SUBJECTS.includes(p.subject)) out.push(`allyEvent: subject must be one of ${ALLY_SUBJECTS.join("/")}`);
+      if (p.traitOfStriker !== undefined && !(isStr(p.traitOfStriker) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.traitOfStriker))) out.push("allyEvent: traitOfStriker must be a trait slug");
       return out;
     case "dealtDamageSince": // #2833: no fields
       only([]);

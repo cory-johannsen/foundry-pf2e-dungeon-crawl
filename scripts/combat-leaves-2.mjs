@@ -1035,6 +1035,7 @@ export async function recordCreatureEvent(combat, combatant, candidate, executio
     const item = candidate.itemId ? Array.from(combatant.actor?.items ?? []).find((i) => i.id === candidate.itemId) : null;
     const event = buildEvent(candidate, executionResult, {
       round: combat.round ?? 0,
+      turn: combat.turn, // #3356: the initiative slot, for the allyEvent window
       index: log.current.length,
       worldTime: globalThis.game?.time?.worldTime ?? 0,
       name: item?.name ?? null,
