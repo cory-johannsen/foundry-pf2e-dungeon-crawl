@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { executeNpcSelfCandidate, eventHistoryCandidate, computeNpcSelfEntries, applyAgentDecision } from '../scripts/dungeon-combat.mjs';
 import { validateEventTable, setEventTable } from '../scripts/npc-event-history.mjs';
+import { setIncomingEndsTable, validateIncomingEndsTable } from '../scripts/incoming-attack-lifecycle.mjs';
 import { appendEvent, rollTurn } from '../scripts/creature-events.mjs';
 import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate, applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
 import { installGlobals, makeCombatant, makeCombat, MODULE_ID } from './helpers/feat-execution-fixture.mjs';
@@ -762,5 +763,68 @@ describe('Drain Dreams once per round, end to end through the funnel (#1688)', (
     await combat.setFlag(MODULE_ID, 'creatureEvents', { npc: next });
     expect(await eventHistoryCandidate(combat, npc, item)).not.toBeNull();
     expect((await computeNpcSelfEntries(combat, npc, 3)).filter((e) => e.family === 'eventHistory')).toHaveLength(1);
+  });
+});
+
+describe('Create Opening (#3609)', () => {
+  const INCOMING = validateIncomingEndsTable(load('data/effect-incoming-attack-ends.json')).entries;
+  beforeEach(() => setIncomingEndsTable(INCOMING));
+  afterEach(() => setIncomingEndsTable(null));
+  it.each([0, 1])('is offered after a Strike that hit (the %s text), and lands on the struck opponent, not on the creature', async (n) => {
+    const item = realItem('Create Opening', n);
+    const w = world(item, { log: logOf(ev()) });
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true });
+    expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(w.foe('f1').actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    const [, [source]] = w.foe('f1').actor.createEmbeddedDocuments.mock.calls[0];
+    expect(globalThis.fromUuid).toHaveBeenCalledWith('Compendium.pf2e.bestiary-effects.Item.IPfr5O7bTwJhRB5v');
+    expect(source.system.context.origin.actor).toBe('Actor.c1');
+    expect(source.system.context.target.actor).toBe('Actor.f1');
+  });
+  it('the created effect carries the incoming-attack stamp and the extra-reaction record, both naming the creature (live-shaped pack effect: slug from the id-less name)', async () => {
+    const item = realItem('Create Opening', 0);
+    globalThis.fromUuid = vi.fn(async () => ({
+      slug: 'effect-create-opening', name: 'Effect: Create Opening',
+      toObject() { return { _id: 'IPfr5O7bTwJhRB5v', name: 'Effect: Create Opening', type: 'effect', system: { description: { value: '<p>You take a –2 status penalty to AC against the next Strike made against you.</p>' }, rules: [{ key: 'FlatModifier', selector: 'ac', type: 'status', value: -2 }], duration: { unit: 'rounds', value: 1, expiry: 'turn-start' } }, flags: {} }; },
+    }));
+    const w = world(item, { log: logOf(ev()) });
+    await run(w, item);
+    const [, [source]] = w.foe('f1').actor.createEmbeddedDocuments.mock.calls[0];
+    expect(source.flags[MODULE_ID].endsOnIncomingAttack).toEqual({ attackKinds: ['strike'], attacker: 'any', sourceId: 'c1' });
+    expect(source.flags[MODULE_ID].createOpening).toEqual({ sourceActorId: 'c1', extraReactionSpent: false });
+    expect(source.flags[MODULE_ID].agentSelfEffect).toBe(true);
+  });
+  it('is not offered after a missed Strike or when the last action was not a Strike', async () => {
+    const item = realItem('Create Opening', 0);
+    const miss = world(item, { log: logOf(ev({ outcome: 'failure' })) });
+    expect(await eventHistoryCandidate(miss.combat, miss.npc, item)).toBeNull();
+    const other = world(item, { log: logOf(arcane) });
+    expect(await eventHistoryCandidate(other.combat, other.npc, item)).toBeNull();
+  });
+  it('is not offered with no standing opponent in the log, or when that opponent already has this creature\'s effect', async () => {
+    const item = realItem('Create Opening', 0);
+    const gone = world(item, { log: logOf(ev({ targetIds: ['nobody'] })) });
+    expect(await eventHistoryCandidate(gone.combat, gone.npc, item)).toBeNull();
+    const dead = world(item, { log: logOf(ev()), foes: [{ id: 'f1', defeated: true }] });
+    expect(await eventHistoryCandidate(dead.combat, dead.npc, item)).toBeNull();
+    const w = world(item, { log: logOf(ev()) });
+    w.foe('f1').actor.itemTypes.effect.push({ type: 'effect', slug: 'other', name: 'Effect: Create Opening', flags: {}, system: { context: { origin: { item: item.uuid } } } });
+    expect(await eventHistoryCandidate(w.combat, w.npc, item)).toBeNull();
+  });
+  it('a changed text is not offered', async () => {
+    const item = realItem('Create Opening', 0);
+    item.system.description.value += '<p>Extra.</p>';
+    const w = world(item, { log: logOf(ev()) });
+    expect(await eventHistoryCandidate(w.combat, w.npc, item)).toBeNull();
+  });
+  it('a creature with a missing log target spends nothing', async () => {
+    const item = realItem('Create Opening', 0);
+    const w = world(item, { log: logOf(ev()) });
+    const live = await eventHistoryCandidate(w.combat, w.npc, item);
+    w.combat.combatants = w.combat.combatants.filter((c) => c.id !== 'f1');
+    const out = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'eventHistory', itemId: item.id, targetId: live.targetId });
+    expect(out).toEqual({ performed: false });
+    expect(item.toMessage).not.toHaveBeenCalled();
   });
 });

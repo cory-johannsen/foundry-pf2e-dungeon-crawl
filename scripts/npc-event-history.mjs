@@ -89,6 +89,9 @@ function riderProblems(r) {
       if (!posInt(r.rangeFeet)) p.push("rider allyEffect: rangeFeet must be a positive integer");
       if (!Array.isArray(r.excludeTraits) || !r.excludeTraits.length || !r.excludeTraits.every(isStr)) p.push("rider allyEffect: excludeTraits must be a non-empty list of strings");
       return p;
+    case "lastStrikeTargetEffect": // #3609: the effect goes to the opponent the last Strike hit (Create Opening)
+      noExtra(r, ["kind"], "rider lastStrikeTargetEffect", p);
+      return p;
     case "healConditions":
       noExtra(r, ["kind", "remove", "reduce"], "rider healConditions", p);
       if (!Array.isArray(r.remove) || !r.remove.length || !r.remove.every(isStr)) p.push("rider healConditions: remove must be a non-empty list of strings");
@@ -108,7 +111,7 @@ function riderProblems(r) {
       return p;
     }
     default:
-      return [`rider kind ${JSON.stringify(r.kind)} is not one of condition/allyEffect/healConditions/saveOutcomes`];
+      return [`rider kind ${JSON.stringify(r.kind)} is not one of condition/allyEffect/lastStrikeTargetEffect/healConditions/saveOutcomes`];
   }
 }
 

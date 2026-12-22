@@ -87,6 +87,7 @@ import { actorIsDeafened, createCopiesOnEachSegment, createOnEachSegment, dedupe
 import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
+import { extraReactionAgainst } from "./extra-reaction.mjs"; // #3609
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
@@ -282,7 +283,7 @@ export function findReactiveStrikeOpportunities(
     .filter((c) => canTargetState(stateFor(matrix, mover.id, c.id)));
   for (const reactor of reactors) {
     if (!reactor.getFlag(MODULE_ID, "agentControlled")) continue;
-    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round) && !extraReactionAgainst(reactor, mover)) continue; // #3609: Create Opening's extra reaction is a Reactive Strike against that opponent
     const item = (reactor.actor?.items ?? []).find(isReactiveStrikeInScope);
     if (!item) continue;
     // #91: reach alone doesn't mean a Reactive Strike can actually land --
@@ -330,9 +331,12 @@ export function collectStrikeReactionOptions(combat, mover, event, gridSize, gri
   for (const reactor of reactors) {
     if (skip?.has(reactor.id)) continue;
     if (!isReactionActor(reactor, { allowPlayers: !!event.allowPlayers, sourceIsAi: isAiSource(mover) })) continue;
-    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    const reactionUsed = getReactionUsed(combat, reactor.id, combat.round);
+    const extraReaction = reactionUsed ? extraReactionAgainst(reactor, mover) : null; // #3609
+    if (reactionUsed && !extraReaction) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (def.kind !== "strike" || !def.triggers.includes(event.trigger)) continue;
+      if (reactionUsed && def.id !== "reactive-strike") continue; // #3609: the extra reaction is for a Reactive Strike only
       if (event.onlyDisrupting && !def.disrupts) continue;
       const restriction = def.limb ?? parseReactiveStrikeWeaponRestriction(item.name);
       let point = mover.token;
@@ -564,7 +568,7 @@ export async function resolveReactions(
     try {
       if (firstIndex(group) > disruptedAt) break;
       // #1699: a free option (no reaction spent) runs even once the reaction is used.
-      if (getReactionUsed(combat, reactor.id, combat.round) && !group.every((o) => o.def?.free)) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round) && !group.every((o) => o.def?.free || (o.def?.id === "reactive-strike" && extraReactionAgainst(reactor, event.mover)))) continue; // #3609: Create Opening's extra Reactive Strike reaction
       if (reactor.isDefeated || !reactor.token) continue;
       if (event.mover && (event.mover.isDefeated || !event.mover.token)) break;
       // #1386: a reactor that is not AI-controlled is a player's party actor

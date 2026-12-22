@@ -641,6 +641,7 @@ import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
+import { spendReactionFor, stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import {
   DETECTION,
   applySeekOutcome,
@@ -3195,7 +3196,7 @@ function auraSaveDeps(combat) {
  */
 export async function executeStrikeReaction(combat, chosen, mover, decision) {
   const { reactor, def, ctx } = chosen;
-  await markReactionUsed(combat, reactor.id, combat.round, reactionSoundSlot(def)); // #2236
+  await spendReactionFor(combat, reactor, mover, reactionSoundSlot(def), { reactiveStrike: def.id === "reactive-strike" }); // #2236; #3609: Create Opening's extra reaction first
   const extras = { report: {} };
   if (def.rollOption && itemHasRollOptionModifier(ctx.item, def.rollOption)) {
     extras.rollOptions = [def.rollOption];
@@ -13347,7 +13348,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       try {
         const effect = await fromUuid(uuid);
         if (typeof effect?.toObject !== "function") return false;
-        return (await createCopiesOnEachSegment(recipient, agentSelfEffectSource(combatant, item, effect, recipient, { until }))).ok; // #3445: every troop segment
+        return (await createCopiesOnEachSegment(recipient, await stampedEffectSource(agentSelfEffectSource(combatant, item, effect, recipient, { until }), combatant))).ok; // #3445: every troop segment; #3609: the Create Opening and incoming-attack stamps
       } catch (err) {
         console.error(`${MODULE_ID} | #1688: applying ${item.name}'s effect failed:`, err?.message);
         return false;

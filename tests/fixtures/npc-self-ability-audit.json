@@ -23,13 +23,13 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 231,
+    "handledElsewhere": 233,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
-    "strikeRider": 46,
+    "strikeRider": 44,
     "unmodeledTarget": 58
   },
   "remainder": {
@@ -263,7 +263,7 @@
       {
         "ability": "Create Opening",
         "creatureCount": 2,
-        "shape": "strikeRider",
+        "shape": "handledElsewhere",
         "blockedBy": null
       },
       {
@@ -7420,8 +7420,11 @@
       "ability": "Create Opening",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Chelaxian Hierophant",
@@ -7439,8 +7442,11 @@
       "ability": "Create Opening",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Concentrated Congealed Magic",

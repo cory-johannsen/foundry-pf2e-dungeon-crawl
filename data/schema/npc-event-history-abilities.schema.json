@@ -130,6 +130,12 @@
         },
         {
           "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "lastStrikeTargetEffect" } }
+        },
+        {
+          "type": "object",
           "required": ["kind", "remove"],
           "additionalProperties": false,
           "properties": {

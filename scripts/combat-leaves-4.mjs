@@ -2570,7 +2570,7 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     const effect = await fromUuid(entry.effect.uuid);
     if (!effect) return null;
     effectSlug = effect.slug;
-    if (entry.rider?.kind !== "allyEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
+    if (entry.rider?.kind !== "allyEffect" && entry.rider?.kind !== "lastStrikeTargetEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
   }
   let targetId = null;
   let victimIds;
@@ -2585,6 +2585,12 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     // the rider's (or the minimum damage's) target is the last action's first target, still standing and not immune
     const target = combatantById(combat, last?.targetIds?.[0]);
     if (!target || target.isDefeated || !target.actor || hasAbilityImmunity(target.actor, slug)) return null;
+    targetId = target.id;
+  } else if (entry.rider?.kind === "lastStrikeTargetEffect") {
+    // #3609 Create Opening: the opponent the last Strike hit, still standing, not already penalised by this creature's effect (the log's first target; the requirement proved a hit)
+    const target = combatantById(combat, last?.targetIds?.[0]);
+    if (!target || target.isDefeated || !target.actor || target.id === combatant.id || hasAbilityImmunity(target.actor, slug)) return null;
+    if (actorAlreadyHasEffectFrom(target.actor, item, effectSlug)) return null;
     targetId = target.id;
   } else if (entry.rider?.kind === "allyEffect") {
     // the nearest eligible ally in range, never one carrying an excluded trait (a troop)
