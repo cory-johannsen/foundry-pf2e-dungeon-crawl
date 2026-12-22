@@ -12,6 +12,7 @@ export const HAZARD_FILES = {
   "topple-toppling-shelves": "gatewalkers-bestiary/book-2-they-watched-the-stars/toppling-shelves",
   "spew-toxins": "crown-of-the-kobold-king-bestiary/toxic-furnace",
   "toss-by-the-horns": "myth-speaker-bestiary/book-3-titanbane/by-the-horns",
+  "dance-of-death": "hazards/dance-of-death", // #3450
 };
 
 export const packHazard = (key) => JSON.parse(readFileSync(`${PACKS}/${HAZARD_FILES[key]}.json`, "utf8"));

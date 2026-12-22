@@ -808,6 +808,7 @@ export async function attemptTrapDisableForScene(
   if (result.disabled) {
     await markTrapSpent(hazardToken);
     await leaveDisabledHazard(hazardToken, trapScene, deps); // #2664
+    await runReactionHook("onHazardDisabled", { hazardToken, hazardActor, scene: trapScene }); // #3450: the creatures it set dancing are released
   }
   await announce(
     result.disabled

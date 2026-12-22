@@ -2,6 +2,11 @@ import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_S
 import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
+import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
+import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
+import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
+import { nearestOpponent } from "./combat-leaves-4.mjs"; // #3450
+import { getAgentTurnState, setAgentTurnState } from "./combat-leaves-2.mjs"; // #3450
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
@@ -267,6 +272,7 @@ import {
   armAgentTimeout, // #3082
   runAgentDecisionLoop, // #3082
   applyBasicSaveDamage, // #3251
+  stepToward, // #3450
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -276,7 +282,7 @@ import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
 import { registerAfflictionClock } from "./affliction-clock.mjs"; // #3562
 import { registerNaturalInvisibilityHooks } from "./natural-invisibility.mjs"; // #2874
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
-import { registerControlledHooks, sideTokenDisposition } from "./controlled-creature.mjs"; // #2965
+import { registerControlledHooks, sideTokenDisposition, controlledTurnMode } from "./controlled-creature.mjs"; // #2965
 import { registerSuspendHooks, installSuspendHealingWrapper } from "./suspend-soul.mjs"; // #2766
 import { repentMenuItem } from "./brand-of-impenitent.mjs"; // #2766
 import { registerCurseHooks } from "./curse-hooks.mjs"; // #2763
@@ -336,6 +342,7 @@ import {
   applyTrapCustomization,
   handleTrapTokenMove,
   attemptTrapDisableForScene,
+  whisperGMEscaped, // #3450
 } from "./trap-combat.mjs";
 import { loadHazardReactionTable } from "./hazard-reactions.mjs"; // #2311
 import {
@@ -343,6 +350,8 @@ import {
   handleHazardSkillCheck,
   handleHazardAttack,
   handleHazardHpChange,
+  handleHazardApproach, // #3450
+  handleHazardDestroyed, // #3450
   handleHazardRoomEntry,
 } from "./hazard-reaction-runtime.mjs"; // #2311
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
@@ -383,7 +392,7 @@ import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
 import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
-import { isActiveGmClient, combatantAllies, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc } from "./combat-primitives.mjs"; // #2845, #2763, #3294
+import { isActiveGmClient, combatantAllies, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc, partyActorIds } from "./combat-primitives.mjs"; // #2845, #2763, #3294, #3450
 import { setNpcAbilityImmunityUntil } from "./combat-leaves-2.mjs"; // #3294: the "name spoken" correction removes the 24-hour immunity
 import { naturalD20 } from "./dungeon-critical-deck.mjs"; // #3294: the natural d20 of a stored save roll
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
@@ -957,6 +966,7 @@ Hooks.once("ready", () => loadImpulseSustainTable()); // #2490: the reviewed kin
 Hooks.once("ready", () => loadRoutineTable()); // #2664: the reviewed hazard turn routines
 setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard dart's affliction (Flesset Poison)
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
+setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => loadStanceRequirementTable()); // #3124: every stance's own Requirements, checked when a player enters it
@@ -1505,6 +1515,7 @@ Hooks.on("updateActor", async (actor, changes, options) => {
 Hooks.on("updateActor", handleTroopUpdate);
 Hooks.on("updateActor", handleDamageTakenUpdate); // #2833: the per-combat "has taken damage" record (Fanatical Frenzy); active GM only, inside
 Hooks.on("updateActor", (actor, changes) => handleHazardHpChange(actor, changes)); // #2311: a hit that leaves the shelf standing
+Hooks.on("updateActor", (actor, changes) => handleHazardDestroyed(actor, changes)); // #3450: a destroyed orchestra releases its dancers
 /** #1065: the core `dead` status effect appearing on / leaving a party
  * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */
 Hooks.on("createActiveEffect", (effect) => {
@@ -1681,6 +1692,7 @@ Hooks.on("updateCombat", async (combat, changes) => {
     console.error("pf2e-dungeon-crawl | #1855: imprisoned turn start failed:", err?.message);
     return false;
   })) return;
+  await startTurnDancing(combat); // #3450: a dancing creature spends its counted actions (Strides) first, or its card goes to the GM; before the plan is built
   // #2166: a free feat whose Trigger is "Your turn begins" (Imperious Aura, Effortless Impulse) is spent before the plan is built.
   await emitTurnStart(combat);
   autoPlayCombatantTurnIfDue(combat);
@@ -1757,6 +1769,7 @@ Hooks.on("updateToken", resnapDriftedTokens);
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
 Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
+Hooks.on("updateToken", (tokenDoc, changes) => handleHazardApproach(tokenDoc, changes)); // #3450: the Dance of Death's Prelude (a creature within 30 feet)
 safeRegister("registerBlindheimLightHook", () => registerBlindheimLightHook(Hooks, BLINDHEIM_CORE)); // #2271: a creature enters the Blindheim's light
 safeRegister("registerAuraEnterHooks", () => registerAuraEnterHooks(Hooks, AURA_ENTER_CORE)); // #2545: a creature enters the Bioluminescent Maelstrom
 safeRegister("registerWallOfFireHooks", () => registerWallOfFireHooks(Hooks, WALL_OF_FIRE_CORE)); // #1991: a creature crosses a Wall of Fire
@@ -1951,6 +1964,7 @@ Hooks.on("deleteCombat", async (combat) => {
     console.error("pf2e-dungeon-crawl | #1188: expiring soul-ability cards failed:", err?.message),
   );
   await clearDetection(combat);
+  await clearAllForcedActions(combat).catch((err) => console.error("pf2e-dungeon-crawl | #3450: releasing the dancers at combat end failed:", err?.message)); // the Dance of Death's records end with the fight
   // #1083: restore names/rings of force-spawned tokens.
   await clearForceDecorations(combat);
   // #1743: round-counted timed self-states (Ectoplasmic Form, Death Gasp) end with the fight, flags cleared.

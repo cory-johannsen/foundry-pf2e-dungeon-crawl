@@ -24,13 +24,28 @@
           "type": "object",
           "required": ["kind"],
           "additionalProperties": false,
-          "properties": { "kind": { "enum": ["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished"] } }
+          "properties": { "kind": { "enum": ["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin"] }, "feet": { "type": "integer", "minimum": 5, "maximum": 120, "multipleOf": 5 } }
         },
         "resolve": {
           "type": "object",
           "required": ["kind"],
           "additionalProperties": false,
-          "properties": { "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave"] } }
+          "properties": {
+            "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions"] },
+            "degrees": {
+              "type": "object",
+              "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+              "additionalProperties": false,
+              "properties": {
+                "criticalSuccess": { "type": "integer", "minimum": 0, "maximum": 3 },
+                "success": { "type": "integer", "minimum": 0, "maximum": 3 },
+                "failure": { "type": "integer", "minimum": 0, "maximum": 3 },
+                "criticalFailure": { "type": "integer", "minimum": 0, "maximum": 3 }
+              }
+            },
+            "offGuard": { "type": "boolean" },
+            "noReactions": { "type": "boolean" }
+          }
         },
         "notes": { "type": "array", "items": { "type": "string", "pattern": "^PF2EDC\\." } },
         "status": { "enum": ["on", "off"] },

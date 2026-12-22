@@ -844,7 +844,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
 
 #### Hazard reactions fired by an event (#2311)
 
-Eight reviewed hazard reactions (seven below, plus the Poisoned Dart Gallery's Continuous Barrage, next section) fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
+Nine reviewed hazard reactions (seven below, plus the Poisoned Dart Gallery's Continuous Barrage and the Dance of Death's Prelude, next sections) fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
 
 - **Steam Jet** (Steaming Fields): any failed skill check by a creature standing on the hazard's token fires it; discard the jet if the check was unrelated.
 - **Topple, Apple Turnover**: a party character's failed secret Perception check rolls the better of Reflex and Fortitude (the creature's choice is approximated); a failure leaves Clumsy 1, which you remove when the adventure ends. The 1 AP accrual is not tracked.
@@ -864,6 +864,16 @@ The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, 
 - **Player characters** are never shot automatically, because the module cannot see where a player's action ends. Each action-use message (an attack, a spell cast, a skill check or an action card; never a damage or save roll) in the gallery whispers you a **Continuous Barrage** button: click it once per action the character finished to fire the dart.
 - A dart that hits starts **Flesset Poison** (Fortitude DC 22, up to 6 rounds, Clumsy 1 to 3 with 1d6 to 3d6 poison) through the module's affliction tracker.
 - **Dart Volley** (the reaction when a creature enters or ends its turn in the hallway) stays with you.
+
+#### Dance of Death: forced dancing (#3450)
+
+The Dance of Death (a complex haunt) is automated in two halves, both pinned to the compendium text (a changed text turns its row off):
+
+- **The Prelude.** A creature that settles within 30 feet of the orchestra makes the Prelude's Will save once (a character or an NPC; the DC is read from the item text). A critical success leaves it unaffected; any other result makes it Off-Guard (an effect the module adds), holds its reaction, and sets how many of its actions it must spend dancing each round: 1 on a success, 2 on a failure, 3 on a critical failure. Then the haunt joins the combat. A **Deafened** creature (a troop with a Deafened segment too) cannot hear it and is unaffected. A creature that can hear it from farther away is not compelled until it comes within 30 feet.
+- **The routine.** On its turn the haunt has every creature in its room that can hear it make the routine's Will save: a critical success lowers its dancing count by 1, a success changes nothing, a failure raises it by 1 and a critical failure by 2 (never below 0). If the count is then more than the actions the creature can use on its turn (3, fewer when slowed or stunned), it takes the routine's 10d6, doubled on a critical failure of that save.
+- **AI creatures dance automatically.** At the start of its turn an AI creature spends its counted actions first, each a Stride of up to half its Speed toward the nearest opponent (the text lets the creature choose; this is the module's reading), then plays the rest of its turn with the actions left. A creature that cannot move (no land Speed) still spends the action.
+- **Player characters get a card.** The GM receives a whisper "Dancing: N actions this round" at the start of the character's turn and applies the Strides by hand; the character's reaction stays held, and the 10d6 still applies automatically.
+- The dancing ends when the haunt is disabled or at the end of the combat. The disable checks (Frighten the Orchestra, Disrupt Compulsion, Banish Spirits) stay with you.
 
 #### GM inputs for the timed self-state and teleport abilities
 

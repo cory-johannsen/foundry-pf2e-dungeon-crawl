@@ -12,10 +12,35 @@ import { countedLink } from "./pack-links.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished"]);
-export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave"]);
+export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin"]);
+export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions"]);
+const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
+/** The most dancing actions a creature can owe in a round: a creature has three actions (#3450). */
+const MAX_FORCED_ACTIONS = 3;
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** #3450: the `approachesWithin` trigger names its distance (a positive whole number of 5-foot squares) and the `forcedActions` resolve its reviewed count table; no other kind carries either. */
+function forcedActionsProblems(e) {
+  const p = [];
+  const trigger = isObj(e.trigger) ? e.trigger : {};
+  const resolve = isObj(e.resolve) ? e.resolve : {};
+  if (trigger.kind === "approachesWithin") {
+    if (!(Number.isInteger(trigger.feet) && trigger.feet > 0 && trigger.feet % 5 === 0 && trigger.feet <= 120)) p.push("trigger.feet must be a positive multiple of 5 up to 120");
+    for (const k of Object.keys(trigger)) if (k !== "kind" && k !== "feet") p.push(`trigger.${k} is not a field of approachesWithin`);
+  } else if (trigger.feet !== undefined) p.push("trigger.feet belongs to the approachesWithin kind only");
+  if (resolve.kind === "forcedActions") {
+    if (!isObj(resolve.degrees) || DEGREE_KEYS.some((k) => !Number.isInteger(resolve.degrees[k]) || resolve.degrees[k] < 0 || resolve.degrees[k] > MAX_FORCED_ACTIONS) || Object.keys(resolve.degrees).some((k) => !DEGREE_KEYS.includes(k))) {
+      p.push(`resolve.degrees must give each of ${DEGREE_KEYS.join("/")} a whole number of actions from 0 to ${MAX_FORCED_ACTIONS}`);
+    }
+    for (const k of ["offGuard", "noReactions"]) if (typeof resolve[k] !== "boolean") p.push(`resolve.${k} must be true or false`);
+    for (const k of Object.keys(resolve)) if (!["kind", "degrees", "offGuard", "noReactions"].includes(k)) p.push(`resolve.${k} is not a field of forcedActions`);
+    if (trigger.kind !== "approachesWithin") p.push("a forcedActions resolve needs the approachesWithin trigger");
+  } else {
+    for (const k of Object.keys(resolve)) if (k !== "kind") p.push(`resolve.${k} belongs to the forcedActions kind only`);
+  }
+  return p;
+}
 
 function entryProblems(e) {
   if (!isObj(e)) return ["entry must be an object"];
@@ -26,6 +51,7 @@ function entryProblems(e) {
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!isObj(e.trigger) || !HAZARD_TRIGGER_KINDS.includes(e.trigger.kind)) p.push(`trigger.kind must be one of ${HAZARD_TRIGGER_KINDS.join("/")}`);
   if (!isObj(e.resolve) || !HAZARD_RESOLVE_KINDS.includes(e.resolve.kind)) p.push(`resolve.kind must be one of ${HAZARD_RESOLVE_KINDS.join("/")}`);
+  p.push(...forcedActionsProblems(e)); // #3450
   if (!Array.isArray(e.notes) || !e.notes.every((n) => typeof n === "string" && n.startsWith("PF2EDC."))) p.push("notes must be a list of PF2EDC lang keys");
   if (e.status === "on") {
     if (e.reason !== null) p.push("an on entry must have reason null");
@@ -241,4 +267,33 @@ export function shelfChain({ rect, shelves, visited = new Set() }) {
     out.push(shelf);
   }
   return out;
+}
+
+/**
+ * #3450: a forced-actions save (the Dance of Death's Prelude): `@Check[<save>|dc:N]` before the first degree heading and the four
+ * `<strong>Critical Success|Success|Failure|Critical Failure</strong>` paragraphs, all read from the item's own text. The count each degree
+ * sets is the reviewed table (the Prelude names it in words, and its text has no @Damage for `parseDegreeSaveAction`). Returns `{ save, dc }`
+ * or null for any other shape.
+ */
+export function parseForcedActionsAction(html) {
+  if (typeof html !== "string") return null;
+  const first = /<strong>\s*(?:Critical Success|Success|Failure|Critical Failure)\s*<\/strong>/i.exec(html);
+  if (!first) return null;
+  const check = new RegExp(`@Check\\[(${SAVE_NAMES})((?:\\|[^\\]]*)?)\\]`, "i").exec(html.slice(0, first.index));
+  if (!check) return null;
+  const segments = check[2].split("|").filter(Boolean);
+  if (segments.includes("basic")) return null;
+  const dcSegment = segments.find((s) => s.startsWith("dc:"));
+  const dc = dcSegment ? Number(dcSegment.slice(3)) : NaN;
+  if (!Number.isFinite(dc)) return null;
+  const headings = [...html.matchAll(/<strong>\s*(Critical Success|Success|Failure|Critical Failure)\s*<\/strong>/gi)].map((m) => DEGREE_HEADINGS[m[1].toLowerCase()]);
+  if (headings.length !== 4 || new Set(headings).size !== 4) return null;
+  return { save: check[1].toLowerCase(), dc };
+}
+
+/** #3450: the whole feet between two tokens by PF2e's 5-10-5 diagonal count, from the per-axis square gaps (`footprintGapSquares`: 1 is adjacent). */
+export function feetBetween({ dx, dy }, gridFeet = 5) {
+  const diagonal = Math.min(dx, dy);
+  const straight = Math.max(dx, dy) - diagonal;
+  return (straight + diagonal + Math.floor(diagonal / 2)) * gridFeet;
 }
