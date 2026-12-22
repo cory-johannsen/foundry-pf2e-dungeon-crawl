@@ -4756,6 +4756,7 @@ graph LR
   scripts_tumble_through_mjs --> scripts_condition_uuid_mjs
   scripts_tumble_through_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_tumble_through_mjs --> scripts_troop_segments_mjs
+  scripts_tumble_through_mjs --> scripts_hazard_buffs_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
