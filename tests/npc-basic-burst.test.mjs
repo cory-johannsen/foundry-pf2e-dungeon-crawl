@@ -54,11 +54,27 @@ const BATCH2 = [
   { name: 'Hurl Javelins!', hash: '0b23add1edbfe3', pack: 'pathfinder-monster-core-2/skeleton-infantry.json', range: 30, burst: [10, 5], dc: 27, formula: '2d6+10', type: 'piercing', actions: 2 },
 ];
 
+// #3481 batch 3: same shape, hand-written from the pack text.
+const BATCH3 = [
+  { name: 'Iron Rain', hash: '04854452183928', pack: 'battlecry-bestiary/orc-raiding-party.json', range: 30, burst: [10, 5], dc: 19, formula: '3d6', type: 'piercing', actions: 2 },
+  { name: 'Javelin Barrage', hash: '02eb8105833f50', pack: 'battlecry-bestiary/xulgath-army.json', range: 30, burst: [10, 5], dc: 21, formula: '3d6', type: 'piercing', actions: 2 },
+  { name: 'Javelin Barrage', hash: '0d56a2a43fec3c', pack: 'battlecry-bestiary/xulgath-dinosaur-cavalry.json', range: 30, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 2 },
+  { name: 'Launch Slings!', hash: '1d710fa978249a', pack: 'pathfinder-npc-core/criminal/bandit-gang.json', range: 50, burst: [10, 5], dc: 22, formula: '2d6+4', type: 'bludgeoning', actions: 2 },
+  { name: 'Longbow Volley', hash: '00c2991b6b9bbf', pack: 'hellbreakers-bestiary/swiftrun-clergy.json', range: 60, burst: [10, 5], dc: 21, formula: '3d6', type: 'piercing', actions: 2 },
+  { name: 'Mounted Volley', hash: '01a233a6ba9a9e', pack: 'lost-omens-bestiary/hellfire-dispatches/iriatykian-outrider-band.json', range: 100, burst: [10, 5], dc: 22, formula: '3d8', type: 'piercing', actions: 2 },
+  { name: 'Rain of Ruin', hash: '1d41874d9c1b57', pack: 'lost-omens-bestiary/hellfire-dispatches/devastation-cavalry-brigade.json', range: 120, burst: [10, 5], dc: 21, formula: '3d8', type: 'piercing', actions: 2 },
+  { name: 'Ready... Fire!', hash: '02fe21ddcc15e3', pack: 'hells-destiny-bestiary/ulat-kini-kidnappers.json', range: 120, burst: [10, 5], dc: 25, formula: '2d8+4', type: 'untyped', actions: 2 },
+  { name: 'Ready... Fire!', hash: '11dfca3439c258', pack: 'pathfinder-npc-core/mercenary/mercenary-band.json', range: 120, burst: [10, 5], dc: 25, formula: '2d8+4', type: 'untyped', actions: 2 },
+  { name: 'Shard Volley', hash: '0079ccea64036d', pack: 'rage-of-elements-bestiary/pelegox-cube.json', range: 30, burst: [10, 5], dc: 27, formula: '2d6+10', type: 'piercing', actions: 2 },
+  { name: 'Shoot Crossbows!', hash: '080c6bea85be15', pack: 'pathfinder-npc-core/official/city-guard-squadron.json', range: 120, burst: [10, 5], dc: 19, formula: '2d8', type: 'piercing', actions: 2 },
+  { name: 'Short Salvo', hash: '0935fc950bba5f', pack: 'pfs-season-7-bestiary/7-22/marcoss-marauders.json', range: 60, burst: [10, 5], dc: 27, formula: '4d8', type: 'piercing', actions: 2 },
+];
+
 describe('the shipped table and the real pack texts (#3481)', () => {
   it('loads cleanly, validates against the JSON schema, and holds the first batches', () => {
     expect(problems).toEqual([]);
-    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name)]);
-    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2].map((b) => b.hash));
+    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name), ...BATCH3.map((b) => b.name)]);
+    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2, ...BATCH3].map((b) => b.hash));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     expect(BASIC_BURST_FAMILY).toBe('basicBurst');
@@ -104,7 +120,7 @@ describe('the shipped table and the real pack texts (#3481)', () => {
   });
 });
 
-describe.each([['batch 1', BATCH1], ['batch 2', BATCH2]])('%s rows: pinned to the real pack text (#3481)', (_batch, BATCH) => {
+describe.each([['batch 1', BATCH1], ['batch 2', BATCH2], ['batch 3', BATCH3]])('%s rows: pinned to the real pack text (#3481)', (_batch, BATCH) => {
   const R = (b) => rowH(b.hash);
   const TEXT = (b) => SLICE.find((e) => e.descriptionHash === b.hash).item;
   it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the row is exactly the hand-checked numbers, no trait limit, one damage line', (_l, b) => {
@@ -237,7 +253,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(29);
+    expect(first).toHaveLength(41);
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -249,7 +265,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(29);
+    expect(await loadBasicBurstTable()).toHaveLength(41);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
