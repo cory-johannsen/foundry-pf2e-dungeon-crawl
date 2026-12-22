@@ -253,7 +253,7 @@ describe("#2311 walk-over: only a trip wire is a walk-over trigger", () => {
     expect(keysOf(g.created)).toContain(`${REACTION}ViperUrnNote`);
   });
 
-  it.each(["topple-toppling-shelves", "steam-jet-5-6", "spew-toxins", "toss-by-the-horns"])("%s is not set off by walking onto it", async (key) => {
+  it.each(["topple-toppling-shelves", "steam-jet-5-6", "spew-toxins", "toss-by-the-horns", "aethusas-prison"])("%s is not set off by walking onto it", async (key) => {
     const { pcTok, trigger, deps, hz } = walk(key);
     await handleTrapTokenMove(pcTok, { x: pcTok.x }, deps);
     expect(trigger).not.toHaveBeenCalled();
