@@ -276,6 +276,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash, matchProseEntry } from "./npc-prose-table.mjs";
+import { applyPersistentNow } from "./persistent-now.mjs"; // #3600
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage, applyExposure } from "./afflictions.mjs";
 import { runGiggles } from "./form-giggles.mjs";
 import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
@@ -13642,6 +13643,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       }
     },
     applyUntilHealed: (victim, value, conditionSlug) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value, conditionSlug }), // #2367, #2730: Gnaw's Clumsy (undefined: Drained)
+    applyPersistentNow: (victim, { types }) => applyPersistentNow(victim.actor, { types, token: victim.token }), // #3600: Tissue Siphon takes the persistent bleed now (persistent-now.mjs)
     exposeAffliction: async (victim, affliction) => applyExposure({ combatant, item, target: victim, afflictions: await afflictionDeps(combat) }, { affliction }), // #3377: the Vargouille's Kiss starts the reviewed disease (afflictions.mjs rolls the save)
     grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
     targetHasTrait, // #2367

@@ -1558,9 +1558,9 @@
       "limitations": [
         "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn. A target taking persistent bleed damage needs a persistent-damage condition item of type bleed.",
         "Drained 1 is set, never lowered or stacked: a creature already Drained 1 or more keeps its value (as for the module's other becomes-Drained-N abilities).",
-        "The persistent bleed damage the target takes now (even though it is not the end of its turn) is a GM note on the card: the module cannot apply a creature's persistent damage outside its own turn end."
+        "The persistent bleed damage the target takes now (even though it is not the end of its turn) is the system's own tick (persistent-now.mjs, #3600): the condition stays and still ticks at its real end of turn. If the tick cannot be applied the card carries a GM note instead."
       ],
-      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Fleshforged Conformer item (lost-omens-bestiary, impossible-lands): 1 action, traits manipulate and occult; one @Check[fortitude|dc:26] (not basic); no @Damage.",
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Fleshforged Conformer item (lost-omens-bestiary, impossible-lands): 1 action, traits manipulate and occult; one @Check[fortitude|dc:26] (not basic); no @Damage. #3600: the bleed damage is applied now.",
       "fixture": {
         "name": "Tissue Siphon",
         "descriptionHash": "055fcf79138f4e"
