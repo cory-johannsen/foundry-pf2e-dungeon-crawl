@@ -626,5 +626,73 @@
       "textHash": "08a2a967090a79",
       "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:30]</p>\n<p><strong>Maximum Duration</strong> 8 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage plus dazzled and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (2 rounds)</p>\n<p><strong>Stage 3</strong> @Damage[2d6[poison]] damage plus @UUID[Compendium.pf2e.conditionitems.Item.Confused] and sickened 1 (2 rounds)</p>"
     }
+  },
+  {
+    "name": "Flesset Poison",
+    "slug": "flesset-poison",
+    "traits": [
+      "poison"
+    ],
+    "level": 8,
+    "save": {
+      "type": "fortitude",
+      "dc": 22
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Clumsy 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 2d6 poison damage and Clumsy 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 3
+          }
+        ],
+        "damage": [
+          {
+            "formula": "3d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: 3d6 poison damage and Clumsy 3 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-gm-core",
+      "textHash": "02e51431156dc5",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:22]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[2d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[3d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3} (1 round)</p>"
+    }
   }
 ]

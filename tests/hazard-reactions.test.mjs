@@ -32,6 +32,8 @@ const PINS = {
   "spew-toxins": ["Toxic Furnace", "Spew Toxins", "1e622fc9b03694"],
   "toss-by-the-horns": ["By the Horns", "Toss", "08077e8063e6a4"],
 };
+// #3446: the eighth entry is a FREE action (hazards/poisoned-dart-gallery.json), not a reaction; it has its own tests (hazard-continuous-barrage-data.test.mjs).
+const BARRAGE = "continuous-barrage";
 
 /** The pack hazard in pack shape: items is the plain array the compendium stores. */
 const packShaped = (key) => {
@@ -48,9 +50,9 @@ describe("#2311 the shipped table", () => {
     expect(validateHazardReactionTable(RAW).problems).toEqual([]);
   });
 
-  it("has exactly the seven pinned entries, each pinned by the hash the plan printed and by a real pack text", () => {
-    expect(TABLE.map((e) => e.key).sort()).toEqual(Object.keys(PINS).sort());
-    for (const e of TABLE) {
+  it("has exactly the seven pinned entries plus Continuous Barrage (#3446), each pinned by the hash the plan printed and by a real pack text", () => {
+    expect(TABLE.map((e) => e.key).sort()).toEqual([...Object.keys(PINS), BARRAGE].sort());
+    for (const e of TABLE.filter((x) => x.key !== BARRAGE)) {
       const [hazard, reaction, hash] = PINS[e.key];
       expect([e.hazard, e.reaction, e.descriptionHash]).toEqual([hazard, reaction, hash]);
       const item = packHazard(e.key).items.find((i) => i.name === e.reaction);

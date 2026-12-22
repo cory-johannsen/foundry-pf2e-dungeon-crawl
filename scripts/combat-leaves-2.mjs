@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
+import { fireActionFinished } from "./hazard-action-trigger.mjs"; // #3446
 import { markFlew } from "./flyer-fall.mjs"; // #3256
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
@@ -3669,6 +3670,7 @@ export async function recordAgentAction(
       : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
+  try { await fireActionFinished(combat, combatant, { executionResult }); } catch { /* #3446: a hazard's free action never reaches the turn */ }
 }
 
 /**

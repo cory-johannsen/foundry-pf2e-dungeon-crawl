@@ -127,6 +127,22 @@
       "status": "on",
       "reason": null,
       "reviewer": "Reviewed against the 8.7.2 text: a skill check to disable the hazard; Fortitude, damage and the four degrees are read from the item text; the area is the triggering creature only; reaching the head is a note and the hazard's initiative is a GM note."
+    },
+    {
+      "key": "continuous-barrage",
+      "hazard": "Poisoned Dart Gallery",
+      "reaction": "Continuous Barrage",
+      "descriptionHash": "1a4f30cd9415ae",
+      "trigger": {
+        "kind": "actionFinished"
+      },
+      "resolve": {
+        "kind": "strike"
+      },
+      "notes": [],
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3, #3446, from the pf2e 8.7.2 pack text: a free action (not the reaction budget) that makes the Poisoned Dart Strike (+21, no multiple attack penalty) at a creature in the active gallery that finishes an action; the AI's actions fire it, a player character's action only whispers the GM a one-click button (the module cannot see a player's action boundaries); Dart Volley (a reaction on entering or ending a turn in the hallway) has no row here and stays with the GM"
     }
   ]
 }

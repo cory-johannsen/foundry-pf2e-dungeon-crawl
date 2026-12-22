@@ -14334,6 +14334,8 @@ const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondit
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
 /** #2382: the core collaborators npc-ended-by-execute.mjs gets (it never imports this file, #2388). */
 export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, computeConePlacements, combatantAllies, getAgentTurnState, lastActionSatisfies, rollTotal: rollDiceTotal, applyFall: applyFallToCombatant, loseAirDeps: () => ({ startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null), announce: (html) => ChatMessage.create({ content: html }) }), interactCard: postInteractCard });
+/** #3446: the afflictions deps (afflictionDeps) module.mjs hands to hazard-action-trigger.mjs, which cannot import this file (#2388). */
+export const HAZARD_AFFLICTION_CORE = Object.freeze({ afflictions: afflictionDeps });
 /** #2381: the core collaborators npc-ongoing-execute.mjs gets (it never imports this file, #2388). */
 /** #2418: what smoke-cone-execute.mjs reads from the combat core. */
 const SMOKE_CORE = Object.freeze({ isActiveGm: isActiveGmClient, isModuleCombat, rollSave: rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeat: applyDefeatIfReducedToZero });

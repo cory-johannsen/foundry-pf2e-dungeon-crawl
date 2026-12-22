@@ -354,6 +354,18 @@ async function fireStrike(entry, { hazardToken, hazardActor, scene, mover }, svc
   await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
 }
 
+/**
+ * #3446: a hazard's Strike at `mover` through triggerTrap's strike branch for a hazard that is ALREADY in the combat (Continuous Barrage, a free
+ * action): the announcement and the entry's notes, then the Strike. No initiative join (the hazard is a combatant already) and no latch (it fires on
+ * every action). Returns triggerTrap's outcome. `fireStrike` above stays private: it joins the combat, which this must not.
+ */
+export async function fireHazardStrike(entry, { hazardToken, hazardActor, scene, mover, combat }, deps = {}) {
+  const svc = services(deps);
+  await announceFired(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  await postNotes(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  return svc.trigger(hazardActor, { actor: mover.actor, token: mover.object ?? mover }, { hazardToken, scene, combat });
+}
+
 /** Whether the creature is Avoiding Notice (its Stealth, not its visibility, decides what the furnace senses). */
 function isAvoidingNotice(actor) {
   return (

@@ -1,0 +1,227 @@
+/**
+ * #3446 (capability C): a hazard's "a creature finishes an action" free action -- the Poisoned Dart Gallery's Continuous Barrage. The reviewed entry
+ * lives in data/hazard-reactions.json (trigger kind `actionFinished`, resolved by the `strike` kind: the hazard's own Strike at the triggering
+ * creature, no multiple attack penalty, no reaction budget).
+ *
+ * The module sees an action boundary reliably for an AI creature only (combat-leaves-2.mjs `recordAgentAction`): `fireActionFinished` runs there.
+ * A player character's actions are rolled by the player, so the module never fires on one by itself: `onActionMessage` whispers the GM a one-click
+ * "Continuous Barrage" button for an action-use chat message (never a damage or save roll) and the click fires it (`bindBarrageButton`). The
+ * count of a player's actions stays the GM's call.
+ *
+ * The hazard fires only while it is JOINED to the combat (a hazard combatant, #2664), enabled (no `trapDisabled` flag, above 0 HP) and the creature
+ * stands in its room (`hazardAreaFor`, capability A). A hazard's own actions never trigger it, and a re-entrancy guard keyed on the hazard id stops
+ * the dart's own consequences re-triggering it. The hit's attack effect (`flesset-poison`) starts its affliction through the reviewed afflictions
+ * table: triggerTrap's strike branch rolls and applies the dart but starts no affliction, so `triggerHazardStrike` does (the routine's darts too).
+ * Every entry point swallows its own errors. Never imports dungeon-combat.mjs (#2388): the afflictions deps come in through `setHazardAfflictionCore`.
+ */
+import { hazardReactionsFor, getHazardReactionTable } from "./hazard-reactions.mjs";
+import { fireHazardStrike } from "./hazard-reaction-runtime.mjs";
+import { hazardAreaFor } from "./hazard-area.mjs";
+import { isHazardCombatant, moduleCombatOn } from "./hazard-turn.mjs";
+import { triggerTrap, isPartyActor } from "./trap-combat.mjs";
+import { applyExposure } from "./afflictions.mjs";
+import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs";
+import { whisperGmContent } from "./combat-primitives.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const CARD_FLAG = "barrageCard";
+const TRIGGER_KIND = "actionFinished";
+const HIT = new Set(["success", "criticalSuccess"]);
+/** `flags.pf2e.context.type` of a chat message that is a creature USING an action. A damage roll and a save are consequences, never an action. */
+const ACTION_CONTEXTS = new Set(["attack-roll", "spell-attack-roll", "spell-cast", "skill-check", "perception-check", "action"]);
+/** `flags.pf2e.origin.type` of a card posted for a spell cast or an action used (these cards carry no roll context). */
+const ACTION_ORIGINS = new Set(["spell", "action"]);
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const listOf = (c) => Array.from(c?.contents ?? c ?? []);
+const isGM = (deps) => (deps.isGM ?? (() => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM))();
+const flagOf = (doc, key) => doc?.getFlag?.(MODULE_ID, key) ?? doc?.flags?.[MODULE_ID]?.[key];
+
+// ---- the afflictions seam (module.mjs hands the combat core's `afflictionDeps` over once at load) ----
+
+let afflictionCore = null;
+/** `(combat) => Promise<afflictions deps>` from the combat core (module.mjs); null clears it. */
+export function setHazardAfflictionCore(fn) {
+  afflictionCore = typeof fn === "function" ? fn : null;
+}
+
+/** Whether `executionResult` (what an AI executor returned) is an action that was taken: it exists, was not skipped, and does not say `performed: false`. */
+export function actionWasPerformed(executionResult) {
+  if (!executionResult || typeof executionResult !== "object") return false;
+  if (executionResult.skipped) return false;
+  return executionResult.performed !== false;
+}
+
+const strikeOf = (hazardActor) => listOf(hazardActor?.system?.actions).find((a) => a?.type === "strike" && a.ready !== false) ?? null;
+const attackEffectSlugs = (hazardActor) => {
+  const item = strikeOf(hazardActor)?.item ?? listOf(hazardActor?.items).find((i) => i?.type === "melee");
+  return Array.from(item?.system?.attackEffects?.value ?? []);
+};
+
+/**
+ * triggerTrap, then (on a hit) the affliction the hazard's Strike names in `attackEffects` -- a slug with a reviewed row in the afflictions table
+ * and an item of that slug on the hazard. Anything it cannot start is whispered to the GM to apply by hand. Returns the strike's outcome.
+ * `host = { triggerTrap?, afflictions?, whisper? }` are test seams.
+ */
+export async function triggerHazardStrike(hazardActor, target, deps = {}, host = {}) {
+  const outcome = await (host.triggerTrap ?? triggerTrap)(hazardActor, target, deps);
+  if (!HIT.has(outcome)) return outcome;
+  const whisper = host.whisper ?? whisperGmContent;
+  try {
+    const slugs = attackEffectSlugs(hazardActor);
+    if (!slugs.length) return outcome;
+    const source = host.afflictions ?? afflictionCore;
+    const afflictions = typeof source === "function" ? await source(deps.combat ?? globalThis.game?.combat ?? null) : null;
+    const victim = listOf(deps.combat?.combatants).find((c) => c.tokenId === (target.token?.id ?? target.token?.document?.id) || (!c.tokenId && c.actorId === target.actor?.id)) ?? null;
+    for (const slug of slugs) {
+      const def = afflictions?.table?.entries?.get?.(slug);
+      const item = listOf(hazardActor.items).find((i) => (i.system?.slug ?? i.slug) === slug);
+      if (!def || !item || !victim) {
+        await whisper(`<p>${esc(hazardActor.name)}: the dart's ${esc(slug)} effect could not be started for ${esc(target.actor?.name ?? "the target")}; apply it by hand.</p>`);
+        continue;
+      }
+      await applyExposure({ combatant: { actor: hazardActor, token: deps.hazardToken, name: hazardActor.name }, item, target: victim, afflictions }, { affliction: def.name });
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3446: starting the dart's affliction failed:`, err?.message ?? err);
+    try { await whisper(`<p>${esc(hazardActor.name)}: the dart's attack effect could not be started; apply it by hand.</p>`); } catch { /* the strike already resolved */ }
+  }
+  return outcome;
+}
+
+// ---- the trigger ----
+
+const firing = new Set();
+
+/** A hazard is active when it is not disabled, not destroyed and its hit points (when it has any) are above 0. */
+function hazardActive(actor) {
+  if (!actor || actor.getFlag?.(MODULE_ID, "trapDisabled") || flagOf(actor, "trapDisabled")) return false;
+  const hp = actor.system?.attributes?.hp;
+  if (actor.system?.attributes?.hasHealth && Number.isFinite(hp?.value) && hp.value <= 0) return false;
+  return true;
+}
+
+/**
+ * Every `{ entry, hazardCombatant }` that would fire at `combatant`: a joined, active hazard whose `actionFinished` entry is on and whose room holds
+ * the creature. Empty for a hazard combatant (a hazard's own actions never trigger it) or a combatant without a token.
+ */
+export function barrageSources(combat, combatant, deps = {}) {
+  if (!combat || !combatant?.token || isHazardCombatant(combatant) || combatant.actor?.type === "hazard") return [];
+  const out = [];
+  const live = listOf(combat.combatants).filter((c) => !isHazardCombatant(c));
+  for (const h of listOf(combat.combatants).filter(isHazardCombatant)) {
+    if (!h.token || !hazardActive(h.actor)) continue;
+    const entries = hazardReactionsFor(h.actor, deps.table ?? getHazardReactionTable(), { onDrift: deps.onDrift }).filter((e) => e.trigger.kind === TRIGGER_KIND);
+    if (!entries.length) continue;
+    const area = hazardAreaFor(combat.scene, h.token, { combatants: live });
+    if (!area?.some((c) => c.id === combatant.id)) continue;
+    for (const entry of entries) out.push({ entry, hazardCombatant: h });
+  }
+  return out;
+}
+
+/**
+ * `combatant` finished an action: each hazard in `barrageSources` makes its dart Strike at it (the Strike resolves through the existing strike
+ * service, so no multiple attack penalty and no reaction spent). `deps = { table?, isGM?, triggerTrap?, afflictions?, whisper?, announce?, executionResult? }`.
+ * Fires nothing when `deps.executionResult` is given and the action was not performed. Never throws. `{ fired }` lists the hazards that fired.
+ */
+export async function fireActionFinished(combat, combatant, deps = {}) {
+  const fired = [];
+  try {
+    if (!isGM(deps)) return { fired };
+    if ("executionResult" in deps && !actionWasPerformed(deps.executionResult)) return { fired };
+    const whisper = deps.whisper ?? whisperGmContent;
+    for (const { entry, hazardCombatant } of barrageSources(combat, combatant, { ...deps, onDrift: ({ hazard, reaction }) => whisper(`<p>${esc(hazard)}: the text of ${esc(reaction)} changed since it was reviewed, so it no longer fires by itself; run it by hand.</p>`) })) {
+      const guard = hazardCombatant.actor?.id ?? hazardCombatant.id;
+      if (firing.has(guard)) continue;
+      firing.add(guard);
+      try {
+        await fireHazardStrike(
+          entry,
+          { hazardToken: hazardCombatant.token, hazardActor: hazardCombatant.actor, scene: combat.scene, mover: combatant.token, combat },
+          { ...deps, triggerTrap: (a, t, d) => triggerHazardStrike(a, t, { ...d, combat }, { triggerTrap: deps.triggerTrap, afflictions: deps.afflictions, whisper: deps.whisper }) },
+        );
+        fired.push(hazardCombatant.actor.name);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #3446: ${hazardCombatant.actor?.name} Continuous Barrage failed:`, err?.message ?? err);
+      } finally {
+        firing.delete(guard);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3446: the action-finished trigger failed:`, err?.message ?? err);
+  }
+  return { fired };
+}
+
+// ---- a player character's action: a one-click GM button, never an automatic dart ----
+
+/** Whether `message` is a creature using an action (an attack, a spell cast, a skill check, an action card), not a damage or save roll. */
+export function isActionUseMessage(message) {
+  const type = message?.flags?.pf2e?.context?.type;
+  if (type) return ACTION_CONTEXTS.has(type);
+  return ACTION_ORIGINS.has(message?.flags?.pf2e?.origin?.type);
+}
+
+/**
+ * `createChatMessage` (active GM only): a player character's action-use message, in the room of an active gallery of a combat, whispers the GM one
+ * button per message. It never fires by itself. Never throws.
+ */
+export async function onActionMessage(message, deps = {}) {
+  try {
+    if (!isGM(deps) || !isActionUseMessage(message)) return;
+    const scene = (deps.getScene ?? ((id) => globalThis.game?.scenes?.get(id)))(message?.speaker?.scene);
+    if (!scene) return;
+    const { token } = findSceneTokenForSpeaker(message, scene);
+    const actor = token?.actor;
+    if (!actor || actor.type === "hazard" || !(deps.isPartyActor ?? isPartyActor)(actor)) return;
+    const combat = (deps.moduleCombatOn ?? moduleCombatOn)(scene);
+    const combatant = listOf(combat?.combatants).find((c) => c.tokenId === token.id);
+    const sources = barrageSources(combat, combatant, deps);
+    if (!sources.length) return;
+    const names = [...new Set(sources.map((s) => s.hazardCombatant.actor.name))].join(", ");
+    const content = `<p><strong>${esc(actor.name)}</strong> finished an action in the ${esc(names)}.</p><button type="button" data-pf2edc-barrage="1">Continuous Barrage: ${esc(names)} fires at ${esc(actor.name)}</button>`;
+    const flags = { [MODULE_ID]: { [CARD_FLAG]: { sceneId: scene.id, tokenId: token.id, used: false } } };
+    if (deps.post) return await deps.post(content, flags);
+    const gmIds = globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+    await globalThis.ChatMessage.create({ content, whisper: gmIds, flags });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3446: whispering the Continuous Barrage button failed:`, err?.message ?? err);
+  }
+}
+
+/** `renderChatMessageHTML`: wires the card's button (GM only); a click fires the barrage once and marks the card used. Never throws. */
+export function bindBarrageButton(message, html, deps = {}) {
+  try {
+    const card = flagOf(message, CARD_FLAG);
+    const root = html?.[0] ?? html;
+    const button = root?.querySelector?.("[data-pf2edc-barrage]");
+    if (!card || !button) return;
+    if (card.used || !isGM(deps)) {
+      button.disabled = true;
+      return;
+    }
+    button.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      button.disabled = true;
+      try {
+        const scene = (deps.getScene ?? ((id) => globalThis.game?.scenes?.get(id)))(card.sceneId);
+        const combat = (deps.moduleCombatOn ?? moduleCombatOn)(scene);
+        const combatant = listOf(combat?.combatants).find((c) => c.tokenId === card.tokenId);
+        await message.setFlag?.(MODULE_ID, CARD_FLAG, { ...card, used: true });
+        await fireActionFinished(combat, combatant, deps);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #3446: the Continuous Barrage button failed:`, err?.message ?? err);
+      }
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3446: binding the Continuous Barrage button failed:`, err?.message ?? err);
+  }
+}
+
+/** Registers the two chat hooks (module.mjs, once at load). */
+export function installHazardActionTrigger(deps = {}) {
+  const Hooks = deps.Hooks ?? globalThis.Hooks;
+  Hooks.on("createChatMessage", (message) => onActionMessage(message, deps.actionDeps));
+  Hooks.on("renderChatMessageHTML", (message, html) => bindBarrageButton(message, html, deps.actionDeps));
+}

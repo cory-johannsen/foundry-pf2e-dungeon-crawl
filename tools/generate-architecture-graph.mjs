@@ -184,6 +184,7 @@ const GROUPS = [
         "scripts/hazard-area.mjs",
         "scripts/hazard-routine-save.mjs",
         "scripts/hazard-turn-runtime.mjs",
+        "scripts/hazard-action-trigger.mjs",
         "scripts/npc-event-history.mjs",
         "scripts/npc-event-history-apply.mjs",
         "scripts/npc-trigger-abilities.mjs",
