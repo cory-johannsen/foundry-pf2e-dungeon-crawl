@@ -5,7 +5,7 @@
  * `Infinity` when the mode cannot enter the cell.
  */
 
-import { walksOnWater } from "./water-walking.mjs";
+import { walksOnWater, walksOnLiquid } from "./water-walking.mjs";
 
 /** Per mode: the kinds that bar entry, and whether generic difficult terrain
  * (PF2e environmentFeature / native modifyMovementCost / rubble / uneven)
@@ -110,7 +110,8 @@ export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId 
   const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation, mode);
   // #3258: a creature that walks on water treats `water` as ordinary ground in a land move; lava, chasms and the rest stay barred, and a
   // difficult zone over the water still costs its extra (the difficulty comes from the zone, never from the water kind).
-  const blockedBy = mode === "land" && walksOnWater(actor) ? rules.blockedBy.filter((k) => k !== "water") : rules.blockedBy;
+  // #3472: a creature that walks on liquids in general (Water Walk, "water or other liquids") also crosses lava; a water-only walker stays barred.
+  const blockedBy = mode === "land" && walksOnWater(actor) ? rules.blockedBy.filter((k) => k !== "water" && !(k === "lava" && walksOnLiquid(actor))) : rules.blockedBy;
   const costOfCell = (cell) => {
     let terrain;
     try {
