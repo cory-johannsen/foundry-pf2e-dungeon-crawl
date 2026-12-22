@@ -401,6 +401,7 @@ const GROUPS = [
         "scripts/terrain-modes.mjs",
         "scripts/water-walking.mjs", // #3258
         "scripts/mount-sink.mjs", // #3471
+        "scripts/lava-surface.mjs", // #3472
         "scripts/mount-fall.mjs", // #3614
         "scripts/terrain-balance.mjs",
         "scripts/terrain-region-behavior.mjs",
