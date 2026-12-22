@@ -2,7 +2,7 @@
 // `speaker.token` (#3154), effects sit in `itemTypes.effect` with a slug; one compendium-shaped effect has a name only.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS } from "../scripts/marshal-stance-riders.mjs";
+import { holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS, STRATEGIST, RECALL_TARGET_OPTION, holdsStrategist, recallTarget, turnKey, onStrategistRecall, onAttackSpendsStrategist, onStanceItemDeleted, consumeStrategist } from "../scripts/marshal-stance-riders.mjs";
 
 const effect = (slug, name) => ({ type: "effect", slug, name });
 const actorWith = (effects = [], extra = {}) => ({ id: "a1", type: "npc", itemTypes: { effect: effects }, items: effects, ...extra });
@@ -109,5 +109,209 @@ describe("registration", () => {
   it("module.mjs registers it through safeRegister", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toContain('safeRegister("registerMarshalStanceHooks", () => registerMarshalStanceHooks());');
+  });
+});
+
+// ---------------------------------------------------------------- Strategist Stance (#3326 Task 2)
+const OFF_GUARD = "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg";
+const strat = (aura) => ({ type: "effect", slug: STRATEGIST.effectSlug, name: STRATEGIST.effectName, flags: aura ? { pf2e: { aura: { slug: "marshals-aura", origin: aura } } } : {} });
+
+describe("holdsStrategist / turnKey", () => {
+  it("the marshal: its own stance effect or the Stance item; an aura copy does not make a marshal", () => {
+    expect(holdsStrategist({ itemTypes: { effect: [strat()] }, items: [] })).toBe(true);
+    expect(holdsStrategist({ itemTypes: { effect: [] }, items: [{ name: STRATEGIST.stanceName }] })).toBe(true);
+    expect(holdsStrategist({ itemTypes: { effect: [strat("Actor.m")] }, items: [] })).toBe(false);
+    expect(holdsStrategist({ itemTypes: { effect: [{ type: "effect", name: STRATEGIST.effectName }] }, items: [] })).toBe(true); // compendium shape: name only
+  });
+  it("turnKey is round:turn", () => expect(turnKey({ round: 2, turn: 3 })).toBe("2:3"));
+});
+
+const recallCard = (ctx = {}, over = {}) => ({
+  id: "r1",
+  speaker: { scene: "s1", actor: "m1" },
+  author: { targets: [] },
+  flags: { pf2e: { context: { type: "skill-check", outcome: "success", target: null, options: ["action:recall-knowledge"], ...ctx } } },
+  ...over,
+});
+
+describe("recallTarget", () => {
+  it("reads the option suffix when context.target is null (live shape)", () => expect(recallTarget(recallCard({ options: ["action:recall-knowledge", `${RECALL_TARGET_OPTION}:Scene.s1.Token.t1`] }))).toBe("Scene.s1.Token.t1"));
+  it("reads the context target when present", () => expect(recallTarget(recallCard({ target: { token: "Scene.s1.Token.t9" } }))).toBe("Scene.s1.Token.t9"));
+  it("falls back to exactly one hostile author target", () => {
+    expect(recallTarget(recallCard(), { authorTargets: () => ["u1"], isHostile: () => true })).toBe("u1");
+    expect(recallTarget(recallCard(), { authorTargets: () => ["u1", "u2"], isHostile: () => true })).toBeNull();
+    expect(recallTarget(recallCard(), { authorTargets: () => ["u1", "u2"], isHostile: (u) => u === "u2" })).toBe("u2");
+  });
+  it("null with no target at all", () => expect(recallTarget(recallCard())).toBeNull());
+});
+
+let cardSeq = 0;
+function world() {
+  const made = [];
+  const mkActor = (id, name, effects) => {
+    const a = { id, uuid: `Actor.${id}`, name, type: "npc", level: 3, items: [], itemTypes: { effect: effects } };
+    a.createEmbeddedDocuments = vi.fn(async (_t, srcs) => srcs.map((src, i) => { const e = { id: `${id}-e${made.length + i}`, ...src, type: "effect", slug: src.system.slug }; a.itemTypes.effect.push(e); made.push({ a, e }); return e; }));
+    a.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { a.itemTypes.effect = a.itemTypes.effect.filter((e) => !ids.includes(e.id)); });
+    return a;
+  };
+  const marshalActor = mkActor("m1", "Marshal", [strat()]);
+  const allyIn = mkActor("a1", "Ally", [strat("Actor.m1")]);
+  const allyOut = mkActor("a2", "Far Ally", []);
+  const allyOther = mkActor("a3", "Other Marshal's Ally", [strat("Actor.someone-else")]); // in another marshal's aura, not this one's
+  const enemyActor = mkActor("e1", "Ogre", []);
+  const mk = (id, actor, tokenId, disp) => ({ id, actor, name: actor.name, tokenId, token: { id: tokenId, uuid: `Scene.s1.Token.${tokenId}`, disposition: disp }, isDefeated: false });
+  const marshal = mk("c-m", marshalActor, "tm", 1), ain = mk("c-a1", allyIn, "ta1", 1), aout = mk("c-a2", allyOut, "ta2", 1), enemy = mk("c-e", enemyActor, "te", -1);
+  const flags = {};
+  const combat = { id: "cb", round: 2, turn: 0, scene: { id: "s1", tokens: new Map() }, combatants: [marshal, ain, aout, mk("c-a3", allyOther, "ta3", 1), enemy], getFlag: (_m, k) => (k === "dungeonSlot" ? 1 : flags[k]), setFlag: vi.fn(async (_m, k, v) => { flags[k] = v; }) };
+  globalThis.game = { combats: { contents: [combat] } };
+  const deps = { isGm: () => true, post: vi.fn(), whisperGm: vi.fn(), combats: () => [combat], authorTargets: () => [] };
+  const card = (id = `r${++cardSeq}`) => recallCard({ options: ["action:recall-knowledge", `${RECALL_TARGET_OPTION}:Scene.s1.Token.te`] }, { id });
+  return { combat, deps, marshal, ain, aout, enemy, marshalActor, allyIn, allyOut, allyOther, enemyActor, card, made, flags };
+}
+const marksOn = (a) => a.itemTypes.effect.filter((e) => e.flags?.["pf2e-dungeon-crawl"]?.marshalStrategist);
+
+describe("onStrategistRecall", () => {
+  it("success creates the mark on the marshal and the in-aura ally, none outside the aura", async () => {
+    const w = world();
+    expect(await onStrategistRecall(w.card(), w.deps)).toBe(true);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    expect(marksOn(w.allyIn)).toHaveLength(1);
+    expect(marksOn(w.allyOut)).toHaveLength(0);
+    expect(marksOn(w.allyOther)).toHaveLength(0);
+    expect(marksOn(w.enemyActor)).toHaveLength(0);
+    expect(w.deps.post.mock.calls[0][0]).toMatch(/not covered/);
+  });
+  it("the created source: TokenMark, EphemeralEffect on the mark, flags, no agentSelfEffect", async () => {
+    const w = world();
+    await onStrategistRecall(w.card(), w.deps);
+    const src = marksOn(w.allyIn)[0];
+    const [mark, eph] = src.system.rules;
+    expect(mark).toEqual({ key: "TokenMark", slug: "strategist-te", uuid: "Scene.s1.Token.te" });
+    expect(eph).toEqual({ key: "EphemeralEffect", affects: "target", selectors: ["attack-roll"], uuid: OFF_GUARD, predicate: ["self:mark:strategist-te"] });
+    expect(src.flags["pf2e-dungeon-crawl"]).toEqual({ marshalStrategist: { marshalCombatantId: "c-m", marshalActorUuid: "Actor.m1", targetTokenUuid: "Scene.s1.Token.te" }, endsWithCombat: true });
+  });
+  it("a critical success counts; a failure and critical failure create nothing", async () => {
+    let w = world();
+    const crit = w.card();
+    crit.flags.pf2e.context.outcome = "criticalSuccess";
+    expect(await onStrategistRecall(crit, w.deps)).toBe(true);
+    for (const outcome of ["failure", "criticalFailure"]) {
+      w = world();
+      const c = w.card();
+      c.flags.pf2e.context.outcome = outcome;
+      expect(await onStrategistRecall(c, w.deps)).toBe(false);
+      expect(w.made).toHaveLength(0);
+    }
+  });
+  it("a second success in the same turn creates nothing; a later turn does; another marshal's counter is independent", async () => {
+    const w = world();
+    await onStrategistRecall(w.card(), w.deps);
+    const n = w.made.length;
+    expect(await onStrategistRecall(w.card(), w.deps)).toBe(false);
+    expect(w.made).toHaveLength(n);
+    w.combat.turn = 2;
+    expect(await onStrategistRecall(w.card(), w.deps)).toBe(true);
+    w.combat.turn = 2;
+    const f = world(); // another marshal in the same turn
+    await onStrategistRecall(f.card(), f.deps);
+    f.flags.marshalStrategist = { ...f.flags.marshalStrategist, "c-other": turnKey(f.combat) };
+    expect(await onStrategistRecall(f.card(), f.deps)).toBe(false); // the same marshal still blocked, the other key untouched
+    expect(f.flags.marshalStrategist["c-other"]).toBe(turnKey(f.combat));
+  });
+  it("an ally's aura copy rolling the check creates nothing (not a marshal)", async () => {
+    const w = world();
+    const c = w.card();
+    c.speaker.actor = "a1";
+    expect(await onStrategistRecall(c, w.deps)).toBe(false);
+  });
+  it("a target that is an ally, or no single target, creates nothing (and the latter whispers the GM)", async () => {
+    const w = world();
+    const c = recallCard({ options: ["action:recall-knowledge", `${RECALL_TARGET_OPTION}:Scene.s1.Token.ta1`] }, { id: "uniq-ally" });
+    expect(await onStrategistRecall(c, w.deps)).toBe(false);
+    const w2 = world();
+    expect(await onStrategistRecall(recallCard({}, { id: "uniq-none" }), w2.deps)).toBe(false);
+    expect(w2.deps.whisperGm).toHaveBeenCalledTimes(1);
+  });
+  it("a non-GM client, or a non-recall card, does nothing; one message is handled once", async () => {
+    const w = world();
+    expect(await onStrategistRecall(w.card(), { ...w.deps, isGm: () => false })).toBe(false);
+    expect(await onStrategistRecall({ ...w.card(), flags: { pf2e: { context: { type: "skill-check", outcome: "success", options: ["action:other"] } } } }, w.deps)).toBe(false);
+    expect(await onStrategistRecall(w.card("same"), w.deps)).toBe(true);
+    w.combat.turn = 5;
+    expect(await onStrategistRecall(w.card("same"), w.deps)).toBe(false);
+  });
+  it("uses the author's single hostile target when the card has no option", async () => {
+    const w = world();
+    expect(await onStrategistRecall(recallCard({}, { id: "uniq-author" }), { ...w.deps, authorTargets: () => ["Scene.s1.Token.te"] })).toBe(true);
+  });
+});
+
+describe("consumeStrategist / attack cards", () => {
+  const attack = (actor, token) => ({ id: "at", speaker: { scene: "s1", actor }, flags: { pf2e: { context: { type: "attack-roll", options: [], target: { token } } } } });
+  async function marked() {
+    const w = world();
+    await onStrategistRecall(w.card(), w.deps);
+    return w;
+  }
+  it("an attack by the marshal or by a mark-holding ally on the target spends every mark", async () => {
+    let w = await marked();
+    expect(await onAttackSpendsStrategist(attack("a1", "Scene.s1.Token.te"), w.deps)).toBe(true);
+    expect([w.marshalActor, w.allyIn].map((a) => marksOn(a).length)).toEqual([0, 0]);
+    w = await marked();
+    expect(await onAttackSpendsStrategist(attack("m1", "Scene.s1.Token.te"), w.deps)).toBe(true);
+    expect(marksOn(w.allyIn)).toHaveLength(0);
+  });
+  it("a stranger, or an attack on a different creature, spends nothing", async () => {
+    const w = await marked();
+    expect(await onAttackSpendsStrategist(attack("a2", "Scene.s1.Token.te"), w.deps)).toBe(false);
+    expect(await onAttackSpendsStrategist(attack("m1", "Scene.s1.Token.other"), w.deps)).toBe(false);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    expect(await consumeStrategist(w.combat, null, "Scene.s1.Token.te")).toBe(0);
+  });
+  it("a non-attack card or a non-GM client spends nothing", async () => {
+    const w = await marked();
+    expect(await onAttackSpendsStrategist({ ...attack("m1", "Scene.s1.Token.te"), flags: { pf2e: { context: { type: "skill-check", target: { token: "Scene.s1.Token.te" } } } } }, w.deps)).toBe(false);
+    expect(await onAttackSpendsStrategist(attack("m1", "Scene.s1.Token.te"), { ...w.deps, isGm: () => false })).toBe(false);
+  });
+  it("the marshal leaving the stance deletes its marks; an ally's copy leaving does not", async () => {
+    const w = await marked();
+    const copy = w.allyIn.itemTypes.effect.find((e) => e.slug === STRATEGIST.effectSlug);
+    copy.parent = w.allyIn;
+    expect(await onStanceItemDeleted(copy, w.deps)).toBe(false);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    const own = w.marshalActor.itemTypes.effect.find((e) => e.slug === STRATEGIST.effectSlug);
+    w.marshalActor.itemTypes.effect = w.marshalActor.itemTypes.effect.filter((e) => e !== own);
+    own.parent = w.marshalActor;
+    expect(await onStanceItemDeleted(own, w.deps)).toBe(true);
+    expect([w.marshalActor, w.allyIn].map((a) => marksOn(a).length)).toEqual([0, 0]);
+  });
+});
+
+describe("stance item deleted while the marshal still holds the stance", () => {
+  it("deleting only the effect keeps the marks when the Stance item remains", async () => {
+    const w = world();
+    await onStrategistRecall(w.card(), w.deps);
+    w.marshalActor.items = [{ name: STRATEGIST.stanceName }];
+    const gone = { name: STRATEGIST.effectName, parent: w.marshalActor };
+    expect(await onStanceItemDeleted(gone, w.deps)).toBe(false);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+  });
+});
+
+describe("registration (Strategist)", () => {
+  it("the createChatMessage hook runs the Devrin, recall and attack handlers", () => {
+    const src = readFileSync(new URL("../scripts/marshal-stance-riders.mjs", import.meta.url), "utf8");
+    const body = src.slice(src.indexOf('Hooks.on("createChatMessage"'));
+    for (const fn of ["onDevrinsAttack(message)", "onStrategistRecall(message)", "onAttackSpendsStrategist(message)"]) expect(body).toContain(fn);
+  });
+  it("also registers deleteItem", () => {
+    const on = vi.fn();
+    globalThis.Hooks = { on };
+    registerMarshalStanceHooks();
+    expect(on).toHaveBeenCalledWith("deleteItem", expect.any(Function));
+  });
+  it("runRecallKnowledge adds the target option to its own check", () => {
+    const src = readFileSync(new URL("../scripts/combat-leaves.mjs", import.meta.url), "utf8");
+    expect(src).toContain("`${RECALL_TARGET_OPTION}:${target.token.uuid}`");
   });
 });

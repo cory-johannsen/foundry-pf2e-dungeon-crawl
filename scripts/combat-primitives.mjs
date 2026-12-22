@@ -1009,6 +1009,10 @@ export function itemHasRollOptionModifier(item, option) {
   );
 }
 
+/** #3326: the roll option the module's own Recall Knowledge checks carry (`<option>:<target token uuid>`), because the live pf2e Recall Knowledge card has
+ * `context.target: null` (a hidden numeric DC builds no target context); Strategist Stance reads the creature it was about from it. */
+export const RECALL_TARGET_OPTION = "pf2e-dungeon-crawl:recall-target";
+
 /** #1880: whether an attack-roll chat context is a Strike (live shape, 14.371: `action: "strike"` and the roll options
  * `action:strike` / `self:action:slug:strike`; a spell attack carries `action:cast-a-spell` instead). */
 export function isStrikeAttackContext(context) {
