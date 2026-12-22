@@ -287,6 +287,7 @@ import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./bat
 import { registerNoCauseForAlarmHooks, registerNoCauseForAlarmSocket } from "./no-cause-for-alarm.mjs"; // #2589
 import { registerMonsterHunterHooks, registerMonsterHunterSocket } from "./monster-hunter.mjs"; // #2593
 import { registerMarshalStanceHooks } from "./marshal-stance-riders.mjs"; // #3326
+import { runHazardTurn } from "./scratch-hazard-turn.mjs"; // #3458
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -746,6 +747,8 @@ Hooks.once("ready", async () => {
     probeLightFlatCheck: (opts) => probeLightFlatCheck(opts),
     // #3040: TEST/VERIFICATION entry point: starts a REAL combat on a scratch scene (scene or scene id); returns the Combat id.
     startCombat: (scene, flagKey, flagValue, opts) => startCombatEntry(scene, flagKey, flagValue, opts),
+    // #3458: TEST/VERIFICATION entry point: runs the production hazard turn once on a scratch combat held by holdAi (throws elsewhere).
+    runHazardTurn: (combatId, opts) => runHazardTurn(combatId, opts),
     applyAgentDecision: (
       combatId,
       combatantId,

@@ -107,6 +107,7 @@ const GROUPS = [
         "scripts/combat-rewards.mjs",
         "scripts/scratch-rewards.mjs", // #3076
         "scripts/scratch-hold-ai.mjs", // #3082
+        "scripts/scratch-hazard-turn.mjs", // #3458
         "scripts/vocabulary-caps.mjs", // #3082
         "scripts/combat-primitives.mjs",
         "scripts/combat-leaves.mjs",
