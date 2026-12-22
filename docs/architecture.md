@@ -2212,6 +2212,7 @@ graph LR
     scripts_troop_effect_verdicts_mjs["troop-effect-verdicts.mjs"]
     scripts_troop_movement_mjs["troop-movement.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
+    scripts_tumble_through_mjs["tumble-through.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
     scripts_two_element_blast_mjs["two-element-blast.mjs"]
     scripts_two_element_infusion_mjs["two-element-infusion.mjs"]
@@ -2842,6 +2843,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_effect_next_roll_patches_mjs
   scripts_combat_leaves_4_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_combat_leaves_4_mjs --> scripts_meteoric_spellstrike_mjs
+  scripts_combat_leaves_4_mjs --> scripts_tumble_through_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
@@ -3445,6 +3447,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_combat_mjs --> scripts_extra_reaction_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_condition_reads_mjs
+  scripts_dungeon_combat_mjs --> scripts_tumble_through_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_mjs
@@ -4714,6 +4717,11 @@ graph LR
   scripts_troop_movement_mjs --> scripts_placement_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
+  scripts_tumble_through_mjs --> scripts_combat_leaves_mjs
+  scripts_tumble_through_mjs --> scripts_combat_primitives_mjs
+  scripts_tumble_through_mjs --> scripts_condition_uuid_mjs
+  scripts_tumble_through_mjs --> scripts_incoming_attack_lifecycle_mjs
+  scripts_tumble_through_mjs --> scripts_troop_segments_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
