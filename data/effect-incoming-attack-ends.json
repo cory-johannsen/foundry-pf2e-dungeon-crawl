@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "effectSlug": "effect-create-opening",
+      "descriptionHash": "05f894e4fb4e1a",
+      "attackKinds": ["strike"],
+      "attacker": "any",
+      "ends": "afterAnyOutcome",
+      "reviewer": "worker-2 (#3599), against pf2e 8.7.2 bestiary-effects Effect: Create Opening: -2 status to AC against the next Strike made against the bearer"
+    }
+  ]
+}

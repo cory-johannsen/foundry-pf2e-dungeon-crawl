@@ -220,3 +220,25 @@ describe("the allyEvent requirement and the event-striker target rule, directly"
     expect(resolveAllyBuffTargets(w.combat, w.stooge, { ...full, requirements: [] }, w.item, "effect-obvious-flattery")).toEqual([]);
   });
 });
+
+describe("the incoming-attack stamp at the ally-effect creation seam (#3599)", () => {
+  it("a created effect listed in the incoming-attack table carries the stamp with the acting NPC as source; an unlisted one carries none", async () => {
+    const w = flatteryWorld();
+    const { setIncomingEndsTable } = await import("../scripts/incoming-attack-lifecycle.mjs");
+    const { descriptionHash } = await import("../scripts/npc-prose-table.mjs");
+    const row = { effectSlug: "effect-obvious-flattery", descriptionHash: descriptionHash(EFFECT.system.description.value), attackKinds: ["strike"], attacker: "any", ends: "afterAnyOutcome", reviewer: "t" };
+    setIncomingEndsTable([row]);
+    turnState(w.combat).maneuverPicks = [{ type: "npcSelf", slug: "obvious-flattery", targetId: "ally", rationale: "r" }];
+    await getPendingAgentTurn(w.combat);
+    await applyAgentDecision(w.combat, "stooge", `npcSelf:${w.item.id}:ally`, "r");
+    expect(w.ally.actor.itemTypes.effect[0].flags[MODULE_ID].endsOnIncomingAttack).toEqual({ attackKinds: ["strike"], attacker: "any", sourceId: "stooge" });
+    setIncomingEndsTable(null);
+  });
+  it("with no row for it the created effect has no stamp", async () => {
+    const w = flatteryWorld();
+    turnState(w.combat).maneuverPicks = [{ type: "npcSelf", slug: "obvious-flattery", targetId: "ally", rationale: "r" }];
+    await getPendingAgentTurn(w.combat);
+    await applyAgentDecision(w.combat, "stooge", `npcSelf:${w.item.id}:ally`, "r");
+    expect(w.ally.actor.itemTypes.effect[0].flags[MODULE_ID].endsOnIncomingAttack).toBeUndefined();
+  });
+});
