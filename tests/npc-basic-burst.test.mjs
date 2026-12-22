@@ -1,0 +1,185 @@
+// tests/npc-basic-burst.test.mjs
+import { readFileSync } from 'node:fs';
+import Ajv from 'ajv';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { descriptionHash } from '../scripts/npc-prose-table.mjs';
+import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
+import { parseBurstAbility } from '../tools/audit-basic-burst-saves.mjs';
+import {
+  BASIC_BURST_FAMILY, validateBasicBurstTable, basicBurstEntryFor, burstFeetFor, damageLinesFor, loadBasicBurstTable, getBasicBurstTable, setBasicBurstTable,
+} from '../scripts/npc-basic-burst.mjs';
+
+// #3481: the reviewed table of basic-save bursts (Sacred Salvo first), pure part.
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
+const RAW = load('data/npc-basic-burst-saves.json');
+const SCHEMA = load('data/schema/npc-basic-burst-saves.schema.json');
+const SLICE = load('tests/fixtures/npc-basic-burst-slice.json').entries;
+const { entries: TABLE, problems } = validateBasicBurstTable(RAW);
+const slice = (actor, name) => SLICE.find((e) => e.actor === actor && e.name === name);
+const row = (name) => TABLE.find((r) => r.name === name);
+const SALVO = () => structuredClone(slice('Orc Skullcrushers', 'Sacred Salvo').item);
+const clone = (v) => structuredClone(v);
+
+describe('the shipped table and the real pack texts (#3481)', () => {
+  it('loads cleanly, validates against the JSON schema, and holds the first batch', () => {
+    expect(problems).toEqual([]);
+    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales']);
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
+    expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
+    expect(BASIC_BURST_FAMILY).toBe('basicBurst');
+  });
+  it('Sacred Salvo: range 50, burst 10 (5 at 2 or fewer segments), Reflex DC 22, 3d6 bludgeoning plus 1d6 vitality to undead', () => {
+    expect(row('Sacred Salvo')).toEqual({
+      name: 'Sacred Salvo', descriptionHash: '1e487e901419b8', rangeFeet: 50,
+      burst: [{ feet: 5, whenSegmentsAtMost: 2 }, { feet: 10 }],
+      save: { type: 'reflex', dc: 22 },
+      damage: [{ formula: '3d6', type: 'bludgeoning' }, { formula: '1d6', type: 'vitality', onlyTraits: ['undead'] }],
+    });
+  });
+  it('Sacred Salvo in the slice is the pf2e pack item, and both its damage lines carry options:area-damage', () => {
+    const check = checkPf2eDataDir();
+    if (!check.ok) throw new Error(check.reason);
+    const actor = JSON.parse(readFileSync(`${check.packsDir}/pathfinder-npc-core/ancestry-npcs/orc/orc-skullcrushers.json`, 'utf8'));
+    const real = actor.items.find((i) => i.name === 'Sacred Salvo');
+    expect(real.system.description.value).toBe(SALVO().system.description.value);
+    expect([...real.system.description.value.matchAll(/@Damage\[[^\]]*\]*\|options:area-damage\]/g)]).toHaveLength(2);
+  });
+  it.each(TABLE.map((r) => [r.name]))('%s: every number of the row is what the item text says, and every @Damage line carries options:area-damage', (name) => {
+    const entry = SLICE.find((e) => e.name === name);
+    const text = entry.item.system.description.value;
+    expect(descriptionHash(text)).toBe(row(name).descriptionHash);
+    const p = parseBurstAbility(text);
+    const shrink = p.segmentShrink ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
+    expect(row(name)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save, damage: p.damage });
+    const damages = [...text.matchAll(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/g)].map((m) => m[1]);
+    expect(damages.length).toBe(row(name).damage.length);
+    for (const d of damages) expect(d).toMatch(/\|options:area-damage$/);
+  });
+  it('matches the real item by name and hash; a changed text, name or an unrelated item matches nothing', () => {
+    const item = SALVO();
+    expect(basicBurstEntryFor(item, TABLE)).toBe(row('Sacred Salvo'));
+    const changed = clone(item);
+    changed.system.description.value = changed.system.description.value.replace('dc:22', 'dc:23');
+    expect(changed.system.description.value).not.toBe(item.system.description.value);
+    expect(basicBurstEntryFor(changed, TABLE)).toBeNull();
+    expect(basicBurstEntryFor({ ...item, name: 'Sacred Salvo!' }, TABLE)).toBeNull();
+    expect(basicBurstEntryFor(null, TABLE)).toBeNull();
+    expect(basicBurstEntryFor(item, [])).toBeNull();
+  });
+});
+
+describe('validateBasicBurstTable (#3481)', () => {
+  const good = () => clone(row('Sacred Salvo'));
+  const run = (mut) => { const r = good(); mut(r); return validateBasicBurstTable({ entries: [r] }); };
+  it('keeps a good row', () => {
+    expect(validateBasicBurstTable({ entries: [good()] })).toEqual({ entries: [good()], problems: [] });
+  });
+  it('a burst with no unconditional entry is dropped with a problem', () => {
+    const out = run((r) => { r.burst = [{ feet: 5, whenSegmentsAtMost: 2 }]; });
+    expect(out.entries).toEqual([]);
+    expect(out.problems.join('\n')).toMatch(/exactly one unconditional entry/);
+  });
+  it('two unconditional entries, a repeated whenSegmentsAtMost, or a bad number is dropped', () => {
+    expect(run((r) => { r.burst = [{ feet: 5 }, { feet: 10 }]; }).entries).toEqual([]);
+    expect(run((r) => { r.burst = [{ feet: 5, whenSegmentsAtMost: 2 }, { feet: 6, whenSegmentsAtMost: 2 }, { feet: 10 }]; }).problems.join()).toMatch(/duplicate whenSegmentsAtMost/);
+    expect(run((r) => { r.burst = [{ feet: 0 }]; }).entries).toEqual([]);
+    expect(run((r) => { r.burst = []; }).entries).toEqual([]);
+    expect(run((r) => { r.burst[0].whenSegmentsAtMost = 1.5; }).entries).toEqual([]);
+  });
+  it('a second damage line no trait limits, or a trait-limited first line, is dropped', () => {
+    expect(run((r) => { delete r.damage[1].onlyTraits; }).problems.join()).toMatch(/must be limited by onlyTraits/);
+    expect(run((r) => { r.damage[0].onlyTraits = ['undead']; }).problems.join()).toMatch(/damage\[0\] may not be trait-limited/);
+    expect(run((r) => { r.damage[1].onlyTraits = []; }).entries).toEqual([]);
+  });
+  it('a bad save, DC, hash, range, formula, type, unknown field, or an empty damage list is dropped', () => {
+    for (const mut of [
+      (r) => { r.save.type = 'dex'; }, (r) => { r.save.dc = 0; }, (r) => { r.descriptionHash = 'xyz'; }, (r) => { r.rangeFeet = -5; },
+      (r) => { r.damage[0].formula = '3d6[fire]'; }, (r) => { r.damage[0].type = ''; }, (r) => { r.extra = 1; }, (r) => { r.damage = []; }, (r) => { r.name = ''; },
+    ]) expect(run(mut).entries).toEqual([]);
+  });
+  it('a duplicate name and hash is dropped; a non-object table or row is reported', () => {
+    const out = validateBasicBurstTable({ entries: [good(), good()] });
+    expect(out.entries).toHaveLength(1);
+    expect(out.problems.join()).toMatch(/duplicate name and descriptionHash/);
+    expect(validateBasicBurstTable(null).problems).toHaveLength(1);
+    expect(validateBasicBurstTable({ entries: [null] }).entries).toEqual([]);
+  });
+});
+
+describe('burstFeetFor: the burst shrinks with the troop (#3481)', () => {
+  const salvo = () => row('Sacred Salvo');
+  it('10 at 3 or 4 segments, 5 at 2 or fewer', () => {
+    expect([4, 3].map((n) => burstFeetFor(salvo(), n))).toEqual([10, 10]);
+    expect([2, 1].map((n) => burstFeetFor(salvo(), n))).toEqual([5, 5]);
+  });
+  it('an unreadable segment count (null, undefined, NaN: a non-troop) is the larger burst', () => {
+    expect([null, undefined, Number.NaN].map((n) => burstFeetFor(salvo(), n))).toEqual([10, 10, 10]);
+  });
+  it('several conditional entries: the smallest feet that applies', () => {
+    const r = { burst: [{ feet: 20 }, { feet: 10, whenSegmentsAtMost: 3 }, { feet: 5, whenSegmentsAtMost: 2 }] };
+    expect([4, 3, 2].map((n) => burstFeetFor(r, n))).toEqual([20, 10, 5]);
+  });
+  it('a row with no shrink is the same at every segment count', () => {
+    expect([null, 4, 2].map((n) => burstFeetFor(row('Trash the Place'), n))).toEqual([20, 20, 20]);
+  });
+});
+
+describe('damageLinesFor: a trait-limited line hits only a creature with the trait (#3481)', () => {
+  const actor = (traits) => ({ system: { traits: { value: traits } } });
+  it('an undead target (live Array) takes both lines, a living target only the first', () => {
+    expect(damageLinesFor(row('Sacred Salvo'), actor(['undead', 'mindless']))).toEqual([{ formula: '3d6', type: 'bludgeoning' }, { formula: '1d6', type: 'vitality' }]);
+    expect(damageLinesFor(row('Sacred Salvo'), actor(['humanoid', 'orc']))).toEqual([{ formula: '3d6', type: 'bludgeoning' }]);
+  });
+  it('reads a Set, a missing or throwing traits list and a null actor as no traits', () => {
+    expect(damageLinesFor(row('Sacred Salvo'), actor(new Set(['undead'])))).toHaveLength(2);
+    expect(damageLinesFor(row('Sacred Salvo'), {})).toHaveLength(1);
+    expect(damageLinesFor(row('Sacred Salvo'), null)).toHaveLength(1);
+    expect(damageLinesFor(row('Sacred Salvo'), { system: { get traits() { throw new Error('boom'); } } })).toHaveLength(1);
+  });
+  it('returns copies without onlyTraits, and a single-line row is unaffected by traits', () => {
+    const lines = damageLinesFor(row('Sacred Salvo'), actor(['undead']));
+    expect(lines[1]).not.toHaveProperty('onlyTraits');
+    lines[0].formula = '99d6';
+    expect(row('Sacred Salvo').damage[0].formula).toBe('3d6');
+    expect(damageLinesFor(row('Sling Barrage'), actor(['undead']))).toEqual([{ formula: '3d6', type: 'bludgeoning' }]);
+  });
+  it('matches any one of several onlyTraits', () => {
+    const r = { damage: [{ formula: '1d6', type: 'fire' }, { formula: '1d6', type: 'vitality', onlyTraits: ['undead', 'fiend'] }] };
+    expect(damageLinesFor(r, actor(['fiend']))).toHaveLength(2);
+    expect(damageLinesFor(r, actor(['fey']))).toHaveLength(1);
+  });
+});
+
+describe('the loader and the test seam (#3481)', () => {
+  afterEach(() => { setBasicBurstTable(null); vi.restoreAllMocks(); delete globalThis.fetch; });
+  it('loads and validates the shipped file once, from the module data path', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
+    expect(getBasicBurstTable()).toEqual([]);
+    const first = await loadBasicBurstTable();
+    expect(first).toHaveLength(5);
+    expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
+    expect(await loadBasicBurstTable()).toBe(first);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(getBasicBurstTable()).toBe(first);
+  });
+  it('a failed load logs, yields no rows and is not cached', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
+    expect(await loadBasicBurstTable()).toEqual([]);
+    expect(err).toHaveBeenCalled();
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
+    expect(await loadBasicBurstTable()).toHaveLength(5);
+  });
+  it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bad = { ...RAW, entries: [{ ...RAW.entries[0], burst: [{ feet: 5, whenSegmentsAtMost: 2 }] }, RAW.entries[1]] };
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => bad }));
+    expect((await loadBasicBurstTable()).map((r) => r.name)).toEqual(['Sling Barrage']);
+    expect(err.mock.calls.flat().join()).toMatch(/skipping basic-burst table/);
+  });
+  it('setBasicBurstTable replaces the cache', () => {
+    setBasicBurstTable(TABLE);
+    expect(getBasicBurstTable()).toBe(TABLE);
+    expect(basicBurstEntryFor(SALVO())).toBe(row('Sacred Salvo'));
+  });
+});
