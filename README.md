@@ -844,7 +844,7 @@ Regions behaves exactly as before; generated dungeons do not place any.
 
 #### Hazard reactions fired by an event (#2311)
 
-Seven reviewed hazard reactions fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
+Eight reviewed hazard reactions (seven below, plus the Poisoned Dart Gallery's Continuous Barrage, next section) fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
 
 - **Steam Jet** (Steaming Fields): any failed skill check by a creature standing on the hazard's token fires it; discard the jet if the check was unrelated.
 - **Topple, Apple Turnover**: a party character's failed secret Perception check rolls the better of Reflex and Fortitude (the creature's choice is approximated); a failure leaves Clumsy 1, which you remove when the adventure ends. The 1 AP accrual is not tracked.
@@ -855,6 +855,15 @@ Seven reviewed hazard reactions fire from an event the module sees (the table is
 - Spew Toxins and Toss end with "the hazard rolls initiative": the module posts a GM note, it does not add the hazard to the combat.
 
 A hazard with such a reaction is no longer set off by walking onto it (only the Viper Urn's trip wire is).
+
+#### Poisoned Dart Gallery: Continuous Barrage and Flesset Poison (#3446)
+
+The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, the module room the hazard stands in) runs on the hazard's turn, and its **Continuous Barrage** free action ("a creature within the active gallery finishes an action") is automated like this, once the gallery has joined the combat:
+
+- **AI creatures** in the gallery draw one Poisoned Dart Strike (+21, 3d4 piercing, no multiple attack penalty) after each action they take. It is a free action, so it costs the hazard no reaction. A disabled or destroyed gallery fires nothing, and neither do the hazard's own darts (no loop).
+- **Player characters** are never shot automatically, because the module cannot see where a player's action ends. Each action-use message (an attack, a spell cast, a skill check or an action card; never a damage or save roll) in the gallery whispers you a **Continuous Barrage** button: click it once per action the character finished to fire the dart.
+- A dart that hits starts **Flesset Poison** (Fortitude DC 22, up to 6 rounds, Clumsy 1 to 3 with 1d6 to 3d6 poison) through the module's affliction tracker.
+- **Dart Volley** (the reaction when a creature enters or ends its turn in the hallway) stays with you.
 
 #### GM inputs for the timed self-state and teleport abilities
 
