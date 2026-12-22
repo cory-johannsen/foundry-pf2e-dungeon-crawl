@@ -1090,6 +1090,8 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
     const own = Number(actor?.system?.details?.level?.value ?? actor?.level);
     return Number.isFinite(level) && Number.isFinite(own) && level < own;
   }
+  // #3356: an auditory effect's recipient must not be Deafened (troop-aware, #3445); unreadable conditions -> false.
+  if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorIsDeafened(allyActor);
   // #1949: "can perceive her" is PF2e's any-sense rule (a precise or imprecise sense): no line of effect is needed (a hearing-only ally
   // perceives), a Deafened-only or Blinded-only ally still perceives, one both Blinded and Deafened has no sense the module models, and
   // the module's detection state of the user for that ally (stateFor, the matrix detectableOpponents reads; absent = observed) is

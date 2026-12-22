@@ -1039,6 +1039,27 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       }),
     }),
   }),
+  // #3356: Mercy Stroke -- two glaive Strikes against the creature another wild hunt creature critically hit (the `allyEvent` requirement,
+  // scripts/ally-event-targets.mjs). The target planner narrows the Strike targets to the required creatures in reach; the executor is the
+  // multiStrikeVariant one (the same limb twice, one target, both at the deferred MAP). "A creature within reach" is the glaive's own reach.
+  Object.freeze({
+    name: "Mercy Stroke",
+    text: "The wild hunt monarch makes two monarch's glaive Strikes against the required creature. The monarch's multiple attack penalty doesn't increase until after they make all their attacks.",
+    review: "Feybound Bestiary, Wild Hunt Monarch (2 actions, once per round): Requirements 'A creature within reach was critically hit by another wild hunt creature since the end of the wild hunt monarch's last turn'; two Glaive Strikes against that creature, MAP rising only after both.",
+    requirement: Object.freeze({ allyEvent: Object.freeze({ type: "allyEvent", kind: "strike", outcome: "criticalHit", subject: "target", traitOfStriker: "wild-hunt" }) }),
+    descriptor: Object.freeze({
+      shape: "multiStrikeVariant",
+      params: Object.freeze({
+        limb: "glaive",
+        count: 2,
+        limbMode: "same",
+        penalty: 0,
+        targetMode: "same",
+        mapRule: "deferredIncrease",
+        allHitRider: null,
+      }),
+    }),
+  }),
   // #1048: long-tail entries -- whole ability text maps onto an existing shape.
   Object.freeze({
     name: "Twin Bites",
@@ -1163,7 +1184,7 @@ function parseUnsafe(item) {
       shape: override.descriptor.shape,
       cost,
       frequency: item.system?.frequency ?? null,
-      requirement: { grabbed: false, grabLimb: null, item: null },
+      requirement: { grabbed: false, grabLimb: null, item: null, ...(override.requirement ? { allyEvent: { ...override.requirement.allyEvent } } : {}) }, // #3356
       params: structuredClone(override.descriptor.params),
     };
   }

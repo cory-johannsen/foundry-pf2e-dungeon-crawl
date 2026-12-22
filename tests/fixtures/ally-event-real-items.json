@@ -1,0 +1,121 @@
+{
+ "note": "#3356: the real pf2e 8.7.2 items (feybound-bestiary): Wild Hunt Monarch's Mercy Stroke and Spriggan Stooge's Obvious Flattery with the linked Effect: Obvious Flattery (bestiary-effects), so no test reads the pack directory.",
+ "mercyStroke": {
+  "actor": "Wild Hunt Monarch",
+  "item": {
+   "_id": "kwdt2bt2JOeuDQyN",
+   "img": "systems/pf2e/icons/actions/TwoActions.webp",
+   "name": "Mercy Stroke",
+   "sort": 3500000,
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
+    },
+    "category": "offensive",
+    "description": {
+     "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> A creature within reach was critically hit by another wild hunt creature since the end of the wild hunt monarch's last turn</p><hr /><p><strong>Effect</strong> The wild hunt monarch makes two monarch's glaive Strikes against the required creature. The monarch's multiple attack penalty doesn't increase until after they make all their attacks.</p>"
+    },
+    "frequency": {
+     "max": 1,
+     "per": "round"
+    },
+    "publication": {
+     "license": "OGL",
+     "remaster": false,
+     "title": ""
+    },
+    "rules": [],
+    "slug": null,
+    "traits": {
+     "value": [
+      "death"
+     ]
+    }
+   },
+   "type": "action"
+  }
+ },
+ "obviousFlattery": {
+  "actor": "Spriggan Stooge",
+  "item": {
+   "_id": "rqeYjQraIg41ApUj",
+   "img": "systems/pf2e/icons/actions/OneAction.webp",
+   "name": "Obvious Flattery",
+   "sort": 1100000,
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "category": "offensive",
+    "description": {
+     "value": "<p><strong>Requirements</strong> An ally succeeded at a Strike against an opponent within the last round</p><hr /><p><strong>Effect</strong> The spriggan stooge croons unctuous praise to the required ally, granting them a +1 circumstance bonus to the next saving throw they attempt before the end of their next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Obvious Flattery]</p>"
+    },
+    "publication": {
+     "license": "OGL",
+     "remaster": false,
+     "title": ""
+    },
+    "rules": [],
+    "slug": null,
+    "traits": {
+     "value": [
+      "auditory"
+     ]
+    }
+   },
+   "type": "action"
+  }
+ },
+ "effect": {
+  "_id": "eyexFwHFWpEFxAZo",
+  "img": "icons/skills/social/diplomacy-offering-ritual.webp",
+  "name": "Effect: Obvious Flattery",
+  "system": {
+   "description": {
+    "value": "<p>You gain a +1 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "fromSpell": false,
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Feybound"
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "saving-throw"
+     ],
+     "type": "circumstance",
+     "value": 1
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  },
+  "type": "effect"
+ }
+}

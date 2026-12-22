@@ -17,7 +17,7 @@
       "additionalProperties": false,
       "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
       "not": { "required": ["whileAdjacent", "endsWhenNotAdjacent"] },
-      "if": { "properties": { "targetFilter": { "const": "bond-target" } }, "required": ["targetFilter"] },
+      "if": { "properties": { "targetFilter": { "enum": ["bond-target", "event-striker"] } }, "required": ["targetFilter"] },
       "then": { "properties": { "rangeFeet": { "type": "null" } }, "required": ["requirements"] },
       "else": { "properties": { "rangeFeet": { "not": { "type": "null" } } } },
       "properties": {
@@ -38,7 +38,7 @@
           "items": {
             "oneOf": [
               { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } },
-              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["lowerLevelThanSelf", "perceivesUser", "userSeesAndHearsTarget"] } } }
+              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["lowerLevelThanSelf", "perceivesUser", "userSeesAndHearsTarget", "notDeafened"] } } }
             ]
           }
         },
@@ -69,7 +69,8 @@
           "items": {
             "oneOf": [
               { "type": "object", "required": ["type", "kind"], "additionalProperties": false, "properties": { "type": { "const": "lastActionWas" }, "kind": { "const": "cast" } } },
-              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["bondedWithHost", "bondedOrAdjacentToWard"] } } }
+              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["bondedWithHost", "bondedOrAdjacentToWard"] } } },
+              { "type": "object", "required": ["type", "kind", "outcome", "subject"], "additionalProperties": false, "properties": { "type": { "const": "allyEvent" }, "kind": { "const": "strike" }, "outcome": { "enum": ["hit", "criticalHit"] }, "subject": { "enum": ["striker", "target"] }, "traitOfStriker": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } } }
             ]
           }
         },

@@ -69,7 +69,8 @@ describe("the shipped table", () => {
   });
   it("LEFT_OUT lists each left-out ability with a reason", () => {
     const names = LEFT_OUT.map((l) => l.name);
-    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)", "Obvious Flattery"]) expect(names).toContain(n);
+    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)"]) expect(names).toContain(n);
+    expect(names).not.toContain("Obvious Flattery"); // #3356: modeled by the single-ally table (event-striker)
     expect(names).not.toContain("Feed on Sorrow"); // #2033: built
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(20);
     const builtNames = new Set(entries.map((e) => `${e.name}`));
@@ -318,14 +319,12 @@ describe("Feed on Sickness (#3234)", () => {
   });
 });
 
-describe("Obvious Flattery (#3234): recorded, never offered", () => {
+describe("Obvious Flattery (#3234, #3356): moved to the single-ally table", () => {
   const left = () => LEFT_OUT.find((l) => l.name === "Obvious Flattery");
-  it("has no entry, and a LEFT_OUT row giving both reasons", () => {
+  it("has no nearby entry and no LEFT_OUT row any more (tests/npc-ally-event-abilities.test.mjs builds it)", () => {
     expect(entryOf("Spriggan Stooge")).toBeNull();
     expect(fx("Spriggan Stooge").name).toBe("Obvious Flattery");
-    expect(left().reason).toMatch(/another creature's/);
-    expect(left().reason).toMatch(/next saving throw/);
-    expect(left().reason).toMatch(/remove-after-roll|no remove/);
+    expect(left()).toBeUndefined();
   });
   it("the reasons are true of the real text and effect", () => {
     expect(textOf(fx("Spriggan Stooge"))).toMatch(/An ally succeeded at a Strike against an opponent within the last round/);
@@ -338,6 +337,7 @@ describe("Obvious Flattery (#3234): recorded, never offered", () => {
   it("every item in the slice is an entry or a LEFT_OUT row (completeness)", () => {
     const leftNames = new Set(LEFT_OUT.map((l) => l.name.replace(/ \(.*\)$/, "")));
     for (const f of slice.entries) {
+      if (f.name === "Obvious Flattery") continue; // #3356: built by the single-ally table
       expect(Boolean(entryOf(f.actor)) || leftNames.has(f.name), `${f.actor}: ${f.name}`).toBe(true);
     }
   });

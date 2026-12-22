@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "#3356: reviewed patches that give a pack effect pf2e's own removeAfterRoll on the listed rules, for an effect whose item text says 'the next <roll>' but whose pack rules carry no flag (so it would bonus every roll for its whole duration). An entry applies only while effectSlug names the effect and descriptionHash still matches the pack effect's own description; a changed pack text disables the entry. addRemoveAfterRoll lists rule indices; each must be a FlatModifier or DamageDice rule (the two rule keys that accept the flag). The effect's own duration is kept. Never an invented lifecycle: the flag is the system's, 145 pack effects use it.",
+  "entries": [
+    {
+      "effectSlug": "effect-obvious-flattery",
+      "descriptionHash": "1954ab323cf061",
+      "addRemoveAfterRoll": [0],
+      "reviewer": "#3356 worker, read against the real pf2e 8.7.2 pack (bestiary-effects, Effect: Obvious Flattery, one FlatModifier on saving-throw, circumstance +1, turn-end 1 round) and the Spriggan Stooge's Obvious Flattery text: 'a +1 circumstance bonus to the next saving throw they attempt before the end of their next turn'. The pack effect's own description is an AC line that disagrees with its rules; the rules decide, the text pin is on the description as shipped."
+    }
+  ]
+}

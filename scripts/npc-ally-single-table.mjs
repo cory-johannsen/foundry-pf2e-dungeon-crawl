@@ -9,6 +9,7 @@
  * Pure: no Foundry globals except `fetch` in the loader.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { predicateProblems } from "./creature-events.mjs"; // #3356
 import { EFFECT_IMMUNITY_TRAITS } from "./effect-trait-immunity.mjs"; // #3122
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -43,8 +44,10 @@ const TARGET_FILTER_RE = /^[a-z][a-z-]*$/;
 /** #1673: the targetFilter slug whose one legal target is the creature the actor's bond record names (bond.mjs). */
 const BOND_TARGET = "bond-target";
 const BOND_REQUIREMENTS = ["bondedWithHost", "bondedOrAdjacentToWard"];
+/** #3356: the targetFilter slug whose legal targets are the allies the entry's `allyEvent` requirement names (Obvious Flattery: the striker). */
+const EVENT_STRIKER = "event-striker";
 /** #1949: the reviewed single-ally filters that take no parameter (evaluated in allyMatchesBuffFilter, combat-leaves-2.mjs). */
-const PARAMETERLESS_FILTERS = ["lowerLevelThanSelf", "perceivesUser", "userSeesAndHearsTarget"]; // #3224: userSeesAndHearsTarget (the user sees and hears the ally)
+const PARAMETERLESS_FILTERS = ["lowerLevelThanSelf", "perceivesUser", "userSeesAndHearsTarget", "notDeafened"]; // #3224: userSeesAndHearsTarget (the user sees and hears the ally)
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -67,8 +70,8 @@ function entryProblems(e) {
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
   // #1673: a bond-target entry (Interpose) has one legal target, the creature its bond record names, so it has no range.
-  if (e.targetFilter === BOND_TARGET) {
-    if (e.rangeFeet !== null) p.push('a bond-target entry has no range: rangeFeet must be null');
+  if (e.targetFilter === BOND_TARGET || e.targetFilter === EVENT_STRIKER) {
+    if (e.rangeFeet !== null) p.push(`a ${e.targetFilter} entry has no range: rangeFeet must be null`);
   } else if (!(posInt(e.rangeFeet) || e.rangeFeet === "reach")) p.push('rangeFeet must be a positive integer or "reach" (the creature\'s own melee reach; null only with targetFilter "bond-target")');
   if (!(isStr(e.targetFilter) && (e.targetFilter === "creature" || TARGET_FILTER_RE.test(e.targetFilter)))) p.push('targetFilter must be "creature" or a trait slug (undead, kobold, minion)');
   if (e.filters !== undefined) {
@@ -139,10 +142,13 @@ function entryProblems(e) {
     else e.requirements.forEach((r, i) => {
       // #1673: the two bond predicates (bond.mjs) are reviewed requirements too.
       if (isObj(r) && BOND_REQUIREMENTS.includes(r.type)) return noExtra(r, ["type"], `requirements[${i}]`, p);
+      // #3356: the allyEvent predicate (creature-events.mjs validates its shape).
+      if (isObj(r) && r.type === "allyEvent") return p.push(...predicateProblems(r).map((m) => `requirements[${i}]: ${m}`));
       if (!isObj(r) || r.type !== "lastActionWas" || r.kind !== "cast") p.push(`requirements[${i}]: only { type: "lastActionWas", kind: "cast" } or a bond predicate is a reviewed requirement`);
       else noExtra(r, ["type", "kind"], `requirements[${i}]`, p);
     });
   }
+  if (e.targetFilter === EVENT_STRIKER && !(Array.isArray(e.requirements) && e.requirements.some((r) => isObj(r) && r.type === "allyEvent" && r.subject === "striker"))) p.push("an event-striker entry needs an allyEvent requirement with subject striker");
   if (e.targetFilter === BOND_TARGET && !(Array.isArray(e.requirements) && e.requirements.some((r) => isObj(r) && BOND_REQUIREMENTS.includes(r.type)))) p.push("a bond-target entry needs a bond requirement");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
