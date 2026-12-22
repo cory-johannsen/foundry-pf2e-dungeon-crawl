@@ -2495,7 +2495,7 @@ export async function sweepAntagonizeFloors(combat) {
         await removeAntagonizeEntries(combat, combatant, ids, "it is defeated");
         continue;
       }
-      if (!troopHasCondition(combatant.actor, "frightened")) {
+      if (!troopHasCondition(combatant.actor, "frightened", { rethrow: true })) { // #3480: an unreadable creature keeps its floors (the catch below logs), it does not read as "not Frightened"
         await removeAntagonizeEntries(combat, combatant, ids, "it is no longer Frightened");
         continue;
       }
