@@ -10,14 +10,19 @@ const FRIGHTEN = load("tests/fixtures/poltergeist-frighten-items.json");
 const { entries, problems } = validateNaturalInvisibilityTable(load("data/npc-natural-invisibility.json"));
 const M = "pf2e-dungeon-crawl";
 
-function actor({ invisible = false, withPassive = true } = {}) {
+// #3328: the condition item the pack ships on Poltergeist, Pathfinder Sentinel and Erissa (live shape: an embedded condition item).
+const SHIPPED_INVISIBLE = { _id: "cEtedKLuFRVTGjvK", name: "Invisible", type: "condition", system: { slug: "invisible" }, _stats: { compendiumSource: "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML" } };
+
+// `shipped` embeds the pack's condition item (its removal drops the condition); `unlinked` models a token actor (a plain object either way).
+function actor({ invisible = false, withPassive = true, shipped = false, unlinked = false } = {}) {
   const flags = {};
   const a = {
-    conditions: new Set(invisible ? ["invisible"] : []),
-    items: withPassive ? [structuredClone(REAL.naturalInvisibility)] : [],
+    conditions: new Set(invisible || shipped ? ["invisible"] : []),
+    items: [...(withPassive ? [structuredClone(REAL.naturalInvisibility)] : []), ...(shipped ? [structuredClone(SHIPPED_INVISIBLE)] : [])],
+    isToken: unlinked,
     hasCondition: (s) => a.conditions.has(s),
     increaseCondition: async (s) => { a.conditions.add(s); },
-    decreaseCondition: async (s, o) => { if (o?.forceRemove) a.conditions.delete(s); },
+    decreaseCondition: async (s, o) => { if (o?.forceRemove) { a.conditions.delete(s); a.items = a.items.filter((i) => i.system?.slug !== s); } },
     getFlag: (m, k) => flags[`${m}.${k}`],
     setFlag: async (m, k, v) => { flags[`${m}.${k}`] = structuredClone(v); },
     unsetFlag: async (m, k) => { delete flags[`${m}.${k}`]; },
@@ -59,10 +64,43 @@ describe("grantNaturalInvisibility", () => {
     expect(a.conditions.has("invisible")).toBe(true);
     expect(a.getFlag(M, "naturalInvisibility")).toEqual({ addedByModule: true, combatId: "c1" });
   });
-  it("adds nothing and sets no flag when already Invisible from another source", async () => {
+  it.each([["world actor", false], ["unlinked token actor", true]])("#3328 adopts the shipped Invisible item on a %s, adding nothing", async (_n, unlinked) => {
+    const a = actor({ shipped: true, unlinked });
+    let added = 0;
+    a.increaseCondition = async () => { added += 1; };
+    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, adopted: true });
+    expect(added).toBe(0);
+    expect(a.getFlag(M, "naturalInvisibility")).toEqual({ addedByModule: false, adopted: true, combatId: "c1" });
+  });
+  it("#3328 adopts a plain Invisible (no item shape) on a listed creature too", async () => {
     const a = actor({ invisible: true });
-    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, reason: "alreadyInvisible" });
+    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, adopted: true });
+    expect(a.getFlag(M, "naturalInvisibility")).toEqual({ addedByModule: false, adopted: true, combatId: "c1" });
+  });
+  it("#3328 a creature that is not listed but is Invisible is never flagged, adopted or revealed", async () => {
+    const a = actor({ withPassive: false, shipped: true });
+    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, reason: "notListed" });
     expect(a.getFlag(M, "naturalInvisibility")).toBeUndefined();
+    expect(await revealForFrighten({ round: 1 }, combatant(a), frighten(), entries)).toBeNull();
+    expect(a.conditions.has("invisible")).toBe(true);
+  });
+  it("#3328 a changed Natural Invisibility text adopts nothing", async () => {
+    const a = actor({ shipped: true });
+    a.items[0].system.description.value = a.items[0].system.description.value.replace("naturally", "sometimes");
+    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, reason: "notListed" });
+    expect(a.getFlag(M, "naturalInvisibility")).toBeUndefined();
+  });
+  it("#3328 a creature with a frightenRevealed record is not adopted again", async () => {
+    const a = actor({ shipped: true });
+    await a.setFlag(M, "frightenRevealed", { combatantId: "poltergeist", round: 1 });
+    expect(await grantNaturalInvisibility(a, { id: "c2" })).toEqual({ added: false, reason: "revealed" });
+    expect(a.getFlag(M, "naturalInvisibility")).toBeUndefined();
+  });
+  it("#3328 a creature already flagged addedByModule and Invisible keeps its flag", async () => {
+    const a = actor({ invisible: true });
+    await a.setFlag(M, "naturalInvisibility", { addedByModule: true, combatId: "c0" });
+    expect(await grantNaturalInvisibility(a, { id: "c1" })).toEqual({ added: false, reason: "alreadyInvisible" });
+    expect(a.getFlag(M, "naturalInvisibility")).toEqual({ addedByModule: true, combatId: "c0" });
   });
   it("a creature without the reviewed passive gets nothing", async () => {
     const a = actor({ withPassive: false });
@@ -92,6 +130,26 @@ describe("revealForFrighten", () => {
     expect(await revealForFrighten({ round: 1 }, combatant(a), other, entries)).toBeNull();
     expect(await revealForFrighten({ round: 1 }, combatant(a), { name: "Slam", system: { description: { value: "<p>x</p>" } } }, entries)).toBeNull();
     expect(a.conditions.has("invisible")).toBe(true);
+  });
+  it.each([["world actor", false], ["unlinked token actor", true]])("#3328 Frighten reveals an adopted shipped Invisible on a %s and the next turn restores it", async (_n, unlinked) => {
+    const a = actor({ shipped: true, unlinked });
+    await grantNaturalInvisibility(a, { id: "c1" });
+    const line = await revealForFrighten({ round: 2 }, combatant(a), frighten(), entries);
+    expect(line).toMatch(/Poltergeist appears/);
+    expect(a.conditions.has("invisible")).toBe(false);
+    expect(a.items.some((i) => i.system?.slug === "invisible")).toBe(false);
+    expect(a.getFlag(M, "frightenRevealed")).toEqual({ combatantId: "poltergeist", round: 2 });
+    expect(await restoreAtTurnStart({ round: 3, combatant: combatant(a) })).toMatch(/fades from sight/);
+    expect(a.conditions.has("invisible")).toBe(true);
+    expect(a.getFlag(M, "frightenRevealed")).toBeUndefined();
+  });
+  it("#3328 a defeated adopted creature: the record clears and nothing is added", async () => {
+    const a = actor({ shipped: true });
+    await grantNaturalInvisibility(a, { id: "c1" });
+    await revealForFrighten({ round: 1 }, combatant(a), frighten(), entries);
+    expect(await restoreInvisibility(combatant(a, { isDefeated: true }))).toBeNull();
+    expect(a.conditions.has("invisible")).toBe(false);
+    expect(a.getFlag(M, "frightenRevealed")).toBeUndefined();
   });
   it("never removes an Invisible the module did not add", async () => {
     const a = actor({ invisible: true });

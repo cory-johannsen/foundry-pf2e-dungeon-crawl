@@ -112,12 +112,15 @@ describe("a poltergeist in a combat", () => {
     expect(b.conds.has("invisible")).toBe(true);
     expect(b.actor.getFlag(M, "frightenRevealed")).toBeUndefined();
   });
-  it("a creature the GM made Invisible by other means keeps that Invisible through Frighten", async () => {
+  it("#3328 an Invisible already on the poltergeist (the pack's shipped item) is adopted: Frighten reveals it and its next turn restores it", async () => {
     const b = board();
-    b.conds.add("invisible"); // the GM's, before the poltergeist joins
+    b.conds.add("invisible"); // the shipped condition, before the poltergeist joins
     await hooks.createCombatant(b.c);
-    expect(b.actor.getFlag(M, "naturalInvisibility")).toBeUndefined();
+    expect(b.actor.getFlag(M, "naturalInvisibility")).toEqual({ addedByModule: false, adopted: true, combatId: expect.anything() });
     await applyAgentDecision(b.combat, "pg", "npcAbility:ab1", "r");
+    expect(b.conds.has("invisible")).toBe(false);
+    b.combat.round = 2;
+    await hooks.updateCombat(b.combat, { turn: 0, round: 2 });
     expect(b.conds.has("invisible")).toBe(true);
   });
 });

@@ -3,8 +3,10 @@
  * Frighten's own text: "The poltergeist becomes visible ... At the start of its next turn, the poltergeist becomes invisible again."
  * The reviewed table (data/npc-natural-invisibility.json) pins the passive by `descriptionHash` and names the Frighten texts that reveal;
  * the native Invisible condition is the model (the #1394 Go Dark precedent), so every rule and module check that reads Invisible
- * behaves as printed. Actor flags record that the MODULE added the condition (`naturalInvisibility`) and that Frighten revealed it
- * (`frightenRevealed`), so an Invisible from any other source is never removed or re-added. A leaf: imports only the hash helper.
+ * behaves as printed. Actor flags record that the MODULE added (or, #3328, adopted) the condition (`naturalInvisibility`) and that Frighten
+ * revealed it (`frightenRevealed`), so an Invisible on an unlisted creature is never removed or re-added. #3328 deviates from #2874's "left
+ * alone": an Invisible already on a reviewed creature is adopted, because Frighten's unqualified "becomes visible" removes any Invisible and
+ * the next turn restores the module's. A leaf: imports only the hash helper.
  * Every function never throws.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
@@ -99,13 +101,21 @@ const flagOf = (actor, key) => {
 };
 
 /**
- * A matching creature joins a combat: add the native Invisible and remember the module did. Nothing when the creature is already Invisible
- * (from the GM or another source: its condition is never ours to remove) or has no reviewed passive.
+ * A matching creature joins a combat: add the native Invisible and remember the module did. A reviewed creature that is already Invisible
+ * (#3328: the pack ships the condition item on Poltergeist, Pathfinder Sentinel and Erissa) has it adopted as its natural one (flag
+ * `adopted`), so Frighten reveals it and the next turn restores the module's own. Nothing for a creature with no reviewed passive.
  */
 export async function grantNaturalInvisibility(actor, combat, table = getNaturalInvisibilityTable()) {
   try {
     if (!naturalInvisibilityEntry(actor, table)) return { added: false, reason: "notListed" };
-    if (isInvisible(actor)) return { added: false, reason: "alreadyInvisible" };
+    if (isInvisible(actor)) {
+      // #3328: the pack ships an Invisible item on these creatures. A reviewed creature's Invisible is adopted as its natural one so
+      // Frighten reveals it; a creature mid-reveal, or one the module already flagged, is left as it is.
+      if (flagOf(actor, REVEALED_FLAG)) return { added: false, reason: "revealed" };
+      if (flagOf(actor, NATURAL_FLAG)?.addedByModule) return { added: false, reason: "alreadyInvisible" };
+      await actor.setFlag(MODULE_ID, NATURAL_FLAG, { addedByModule: false, adopted: true, combatId: combat?.id ?? null });
+      return { added: false, adopted: true };
+    }
     await actor.increaseCondition("invisible");
     await actor.setFlag(MODULE_ID, NATURAL_FLAG, { addedByModule: true, combatId: combat?.id ?? null });
     return { added: true };
@@ -129,7 +139,8 @@ export async function revealForFrighten(combat, combatant, item, table = null) {
     const actor = combatant?.actor;
     const entry = naturalInvisibilityEntry(actor, table ?? (await loadNaturalInvisibilityTable()));
     if (!entry || !isFrighten(item, entry)) return null;
-    if (!flagOf(actor, NATURAL_FLAG)?.addedByModule || !isInvisible(actor)) return null;
+    const natural = flagOf(actor, NATURAL_FLAG);
+    if (!(natural?.addedByModule || natural?.adopted) || !isInvisible(actor)) return null;
     await actor.decreaseCondition("invisible", { forceRemove: true });
     await actor.setFlag(MODULE_ID, REVEALED_FLAG, { combatantId: combatant.id, round: combat?.round ?? 0 });
     return `${combatant.name ?? combatant.id} appears, a skeletal, ghostlike humanoid`;
