@@ -10,6 +10,7 @@ import {
   selectChoice,
   applyChoice,
   testPredicate,
+  NO_SKILL_RANKS_OPTION,
   OFF_GUARD_UUID,
 } from "../scripts/feat-effect-choices.mjs";
 
@@ -556,7 +557,8 @@ describe("owned-item feats against the real pack (#3213)", () => {
 // an NPC throws (the ChoiceSet is dropped, never defaulted to untrained): NPC-owned feats using this atom are never offered (known limit).
 describe("testPredicate skill rank (#3214)", () => {
   const character = (...ranks) => new Set(ranks.map(([slug, n]) => `skill:${slug}:rank:${n}`));
-  const npc = new Set(["self:level:3", "self:size:2", "self:trait:humanoid"]); // no skill:* options
+  // #3348: what actorRollOptions produces for an unlinked NPC: no skill:* option, plus the module's marker.
+  const npc = new Set(["self:level:3", "self:size:2", "self:trait:humanoid", NO_SKILL_RANKS_OPTION]);
   it("gte/gt/lte/lt compare the character's rank at the boundary", () => {
     const o = character(["crafting", 4], ["acrobatics", 2], ["arcana", 3]);
     expect(testPredicate({ gte: ["skill:crafting:rank", 4] }, o)).toBe(true);
@@ -570,8 +572,32 @@ describe("testPredicate skill rank (#3214)", () => {
     expect(testPredicate({ lte: ["skill:stealth:rank", 0] }, character(["stealth", 0]))).toBe(true);
     expect(testPredicate({ gte: ["skill:stealth:rank", 1] }, character(["stealth", 0]))).toBe(false);
   });
-  it("an NPC (no skill options), an unknown slug or an unreadable rank throws, never defaulting to untrained", () => {
-    expect(() => testPredicate({ lte: ["skill:crafting:rank", 2] }, npc)).toThrow();
+  it("an NPC's rank is unproven: every comparison is false (#3348)", () => {
+    for (const op of ["gte", "gt", "lte", "lt"]) expect(testPredicate({ [op]: ["skill:religion:rank", 2] }, npc), op).toBe(false);
+  });
+  it("a negated unproven rank throws, never reading true by default (#3348)", () => {
+    expect(() => testPredicate({ not: { gte: ["skill:religion:rank", 4] } }, npc)).toThrow();
+    expect(() => testPredicate({ nor: [{ lte: ["skill:arcana:rank", 2] }] }, npc)).toThrow();
+    expect(() => testPredicate({ not: { or: [{ gte: ["skill:religion:rank", 4] }, "x"] } }, npc)).toThrow();
+    expect(() => testPredicate({ not: { and: ["self:trait:humanoid", { gte: ["skill:religion:rank", 4] }] } }, npc)).toThrow();
+  });
+  it("an NPC's unrelated predicates evaluate normally (#3348)", () => {
+    expect(testPredicate({ not: "self:trait:humanoid" }, npc)).toBe(false);
+    expect(testPredicate({ not: "self:trait:undead" }, npc)).toBe(true);
+    expect(testPredicate({ gte: ["self:size", 2] }, npc)).toBe(true);
+    expect(testPredicate({ lt: ["self:size", 2] }, npc)).toBe(false);
+    expect(testPredicate({ not: { gte: ["self:level", 5] } }, npc)).toBe(true);
+    expect(testPredicate({ or: [{ gte: ["skill:religion:rank", 4] }, "self:trait:humanoid"] }, npc)).toBe(true);
+  });
+  it("a negation after an unproven comparison elsewhere is not poisoned (#3348)", () => {
+    expect(testPredicate([{ gte: ["skill:religion:rank", 4] }, { not: "self:trait:undead" }], npc)).toBe(false);
+    expect(testPredicate({ and: [{ lt: ["skill:religion:rank", 1] }, { not: { gte: ["self:level", 9] } }] }, npc)).toBe(false);
+  });
+  it("a character without the marker keeps its ranks, and an unreadable one throws (#3348)", () => {
+    expect(testPredicate({ not: { gte: ["skill:religion:rank", 4] } }, character(["religion", 3]))).toBe(true);
+    expect(() => testPredicate({ gte: ["skill:crafting:rank", 1] }, new Set(["self:level:3"]))).toThrow();
+  });
+  it("an unknown slug or an unreadable rank throws, never defaulting to untrained", () => {
     expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, character(["arcana", 4]))).toThrow();
     expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, new Set(["skill:crafting:rank:expert", "skill:crafting:rank"]))).toThrow();
     expect(() => testPredicate({ gte: ["skill:crafting:rank", 4] }, new Set(["skill:crafting:rank:"]))).toThrow();
@@ -606,12 +632,26 @@ describe("skill rank against the real pack (#3214)", () => {
     expect(applyChoice(eff, actor, { ruleIndex: 0, value: "athletics" })).toBeNull();
     expect(applyChoice(eff, actor, { ruleIndex: 0, value: "arcana" }).flags.pf2e.rulesSelections).toEqual({ skill: "arcana" });
   });
-  it.skipIf(pf2e.missing)("Memory of Skill on an NPC (no skill options) drops the ChoiceSet: never offered", () => {
+  it.skipIf(pf2e.missing)("Memory of Skill on an NPC offers no option (every lte is unproven), not an error (#3348)", () => {
     withSkills();
     const eff = packJson("feat-effects/effect-memory-of-skill.json");
     const npc = stub("npc", ["self:level:4", "self:size:2"]);
-    expect(legalChoices(eff, npc)).toBeNull();
+    const result = legalChoices(eff, npc);
+    expect(result).not.toBeNull();
+    expect(result[0].options).toEqual([]);
     expect(applyChoice(eff, npc, { ruleIndex: 0, value: "arcana" })).toBeNull();
+  });
+  it.skipIf(pf2e.missing)("Memory of Skill on a hazard also offers nothing (#3348)", () => {
+    withSkills();
+    const eff = packJson("feat-effects/effect-memory-of-skill.json");
+    expect(legalChoices(eff, stub("hazard", ["self:level:4"]))[0].options).toEqual([]);
+  });
+  it.skipIf(pf2e.missing)("Sacred Defense: the NPC gets only the DC 30 option, the character both (#3348)", () => {
+    const eff = packJson("feat-effects/effect-sacred-defense.json");
+    const dcOf = (actor) => legalChoices(eff, actor).find((s) => s.flag === "dc" || s.options.some((o) => o.value === 1)).options.map((o) => o.value);
+    expect(dcOf(stub("npc", ["self:level:4", "self:size:2"]))).toEqual([1]);
+    expect(dcOf(stub("character", ["skill:religion:rank:4"]))).toEqual([1, 3]);
+    expect(dcOf(stub("character", ["skill:religion:rank:3"]))).toEqual([1]);
   });
   it.skipIf(pf2e.missing)("Inventive Offensive's second-trait ChoiceSet is skipped below Crafting rank 4 (rule-level skill predicate)", () => {
     const eff = packJson("feat-effects/effect-inventive-offensive.json");
