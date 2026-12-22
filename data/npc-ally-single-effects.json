@@ -622,6 +622,35 @@
         "cost": 0,
         "descriptionHash": "063ef904640999"
       }
+    },
+    {
+      "key": "ally-single|obvious-flattery",
+      "name": "Obvious Flattery",
+      "descriptionHash": "1b8b213a4d0338",
+      "cost": 1,
+      "rangeFeet": null,
+      "targetFilter": "event-striker",
+      "filters": [
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "requirements": [
+        {
+          "type": "allyEvent",
+          "kind": "strike",
+          "outcome": "hit",
+          "subject": "striker"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.eyexFwHFWpEFxAZo",
+      "note": "No range is given in the text, so none is applied; the auditory trait means a Deafened ally is skipped.",
+      "reviewer": "#3356 worker, read against the real pf2e 8.7.2 item text (feybound-bestiary Spriggan Stooge, 1 action, auditory): Requirements 'An ally succeeded at a Strike against an opponent within the last round'; Effect: the required ally gets a +1 circumstance bonus to the next saving throw they attempt before the end of their next turn. The linked Effect: Obvious Flattery (eyexFwHFWpEFxAZo) is one FlatModifier on saving-throw, circumstance +1, turn-end 1 round, with no removeAfterRoll: data/effect-next-roll-patches.json adds it so the first saving throw consumes it. The target is the striker named by the allyEvent requirement (scripts/ally-event-targets.mjs), not a chosen ally in range.",
+      "fixture": {
+        "name": "Obvious Flattery",
+        "cost": 1,
+        "descriptionHash": "1b8b213a4d0338"
+      }
     }
   ]
 }

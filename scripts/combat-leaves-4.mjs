@@ -140,6 +140,8 @@ import { grantAnchoriteQuickened } from "./npc-ambush.mjs";
 import { isUnarmedMeleeStrike } from "./flurry-of-blows-logic.mjs";
 import { DETECTION, applySeekOutcome, canTargetState, initialDetection, stateFor, uniformCondition } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, finishing, DISPLAY_CONDITIONS, stealthDefaults, findSneakers, unpauseIfGmLessRun, gmNote, postPublicChat, isDownedCharacter, combatantAllies, REACH_EPSILON, isBreathWeaponInScope, actionItemSlug, actorActionItems, hpBeforeUpdate, actorKey, reactionDecisionNote, attackReactionsInFlight, isGmLessCombat, tokenCenter, SELF_EFFECT_VOCABULARY_CAP, isUnsafeSelfEffect, isUnsafeSelfEffectForNpc, FEAT_EXCLUDED_TRAITS, featActionCost, hasUnresolvedChoiceSet, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, heldItemsOf, requirementNeedsOpponents, npcMeleeReachFeet, hpMissing, corpseArmorClass, indefiniteArticle, summonSlug, mountBaseChoice, TARGETED_SELF_EFFECT_VOCABULARY_CAP, actorHasFeatSlug, strikeUsable, SPELLSTRIKE_ACTIONS, SPELLSTRIKE_VOCABULARY_CAP, WHIRLWIND_TARGET_CAP, SPLIT_ASSIGNMENT_CAP, CASCADING_RAY_RANGE_FEET, spellstrikeSpellChoices, spellCastsLeft, spontaneousSlotPool, GUNSLINGER_VOCABULARY_CAP, headshotTargetOk, trainedInDeception, pistolTwirlWeapon, misfireStrikeFor, reloadsWithOneInteract, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, posturePath, rawPosition, pathCost, forcedStepBlocked, sameSideAs, SCUTTLE_HAZARD_KINDS, LEAP_BLOCKING_CONDITIONS, stealthCoverClause, markedAudience, FIRE_SELF_FAMILIES, namesOf, ruptureMessagesUsed, damageOfMessage, SWALLOW_CUT_ACTION, impaleActionEntry, stepsBeforeForbidden, positionAt, timedMoveLookup, teleportPlaceGate, TOW_IMMOBILE_CONDITIONS, grabLimbMatches, byHpThenId, npcNetItem, actorSizeOf, isAirborne, actorHasAnyTrait, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, findFeatItem, timedCombatOf, writeLargerTempHp, degreeVsDc, postNpcSelfUsage, grabbedLivingTarget, ownStateHealBlocked, VOLCANIC_PURGE_KEY, escHtml, sweepOrphanedGrantedConditions, MAGUS_ANALYSIS_SLUG, MAGUS_ANALYSIS_IMMUNITY_SECONDS, endOfTargetsNextTurn, rollDiceTotal, whisperGmContent } from "./combat-primitives.mjs";
+import { requiredCombatants } from "./ally-event-targets.mjs"; // #3356
+import { loadNextRollPatchTable, patchEffectSource } from "./effect-next-roll-patches.mjs"; // #3356
 import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs"; // #2225
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
@@ -4171,7 +4173,12 @@ export function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const actor = combatant.actor;
   const { shape, params, requirement } = descriptor;
-  const live = targets.filter((t) => t?.token && !t.isDefeated);
+  let live = targets.filter((t) => t?.token && !t.isDefeated);
+  // #3356: an ability that names a required creature by another creature's logged Strike (Mercy Stroke) targets only those creatures.
+  if (requirement?.allyEvent) {
+    const required = new Set(requiredCombatants(combat, combatant, requirement.allyEvent).map((c) => c.id));
+    live = live.filter((t) => required.has(t.id));
+  }
 
   if (requirement?.grabbed) {
     const grab = currentGrabTarget(combat, combatant);
@@ -4505,6 +4512,7 @@ export async function endRageOnDefeat(actor) {
 export function applyNpcAllyEffect(...args) { return withModuleRoll(() => applyNpcAllyEffectMarked(...args)); } // #2543: the marker for the human-combat-sound hook
 async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, candidate) {
   const params = descriptor.params;
+  await loadNextRollPatchTable(); // #3356
   const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
   if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };
   const immuneOut = []; // #3130: allies the live board now finds immune to the ability's emotion / mental traits (named in the summary)
@@ -4541,7 +4549,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     const timed = rolledRounds ? withRolledDuration(source, rolledRounds) : source;
     const expired = withExpiry(timed, params.expiry); // #3044: the table's turn-end expiry
     const marked = params.forcedStrike ? withForcedStrikeFlag(expired, item) : expired;
-    return withBadge(marked, params.badge); // #1946: Prepare Fangs' counter
+    return patchEffectSource(withBadge(marked, params.badge)); // #1946: Prepare Fangs' counter; #3356: pf2e's removeAfterRoll for a reviewed "next roll" effect
   };
   // #2271: a replacesPrevious entry (the Theater Phantasm's Spotlight) first ends this designator's earlier effect and flags the new one.
   const designator = params.replacesPrevious ? spotlightKeyOf(combatant) : null;

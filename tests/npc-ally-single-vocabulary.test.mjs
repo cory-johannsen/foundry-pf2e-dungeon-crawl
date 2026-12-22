@@ -10,7 +10,7 @@ const slice = load("tests/fixtures/npc-ally-single-slice.json");
 const { entries: allEntries } = validateAllySingleTable(load("data/npc-ally-single-effects.json"));
 // #1673: the Interpose entries (bond-target) are checked in tests/npc-interpose-table.test.mjs and tests/interpose-target.test.mjs.
 // #2271: the Theater Phantasm's Spotlight is checked in tests/dungeon-combat-spotlight.test.mjs against the real items.
-const entries = allEntries.filter((e) => e.targetFilter !== "bond-target" && e.key !== "ally-single|spotlight-theater-phantasm");
+const entries = allEntries.filter((e) => e.targetFilter !== "bond-target" && e.targetFilter !== "event-striker" && e.key !== "ally-single|spotlight-theater-phantasm");
 
 beforeAll(() => setAllySingleTable(allEntries));
 afterAll(() => setAllySingleTable(null));

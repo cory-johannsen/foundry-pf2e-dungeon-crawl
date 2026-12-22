@@ -258,7 +258,7 @@ describe("which table rows are checked (real item traits)", () => {
     expect(checked.length).toBe(27); // #1946: + Stay in the Fight! (auditory, mental: a mental-immune ally is skipped); #3044: + No Quarter! and Reminder of Doom (auditory, emotion, mental)
     expect([...new Set(checked)].sort()).toEqual(["Battle Cry", "Bosun's Command", "Call to Blood", "Captain's Command", "Dire Warning", "Inspiring Display", "Lantern of Hope", "Leader's Command", "No Quarter!", "Plunderer's Command", "Reminder of Doom", "Spotlight", "Stay in the Fight!", "Stoke the Fervent", "Word of Caution", "Word of Heroism", "Words of Encouragement"]);
     expect(unchecked.filter((n) => !n.includes("no fixture item")).sort()).toEqual(["Activate Defenses", "Activate Defenses", "Artificer's Command", "Bodyguard's Defense", "Bodyguard's Defense", "Call Dancers", "Chaotic Spawning", "Commanding Shout", "Damned Restoration", "Enraging Whistle", "Healing Pulse", "Inspired Recitation", "Medic!", "Prepare Fangs", "Prepare Fangs", "Prepare Fangs", "Raise Defenses", "Scraping Clamor", "Sting of the Lash"]); // #1946: the three Prepare Fangs texts carry neither trait; #3142: Call Dancers carries auditory and healing, neither emotion nor mental
-    expect(unchecked.filter((n) => n.includes("no fixture item")).length).toBe(3); // the three Interpose rows: the pack items carry no traits (checked by hand against the pack)
+    expect(unchecked.filter((n) => n.includes("no fixture item")).length).toBe(4); // the three Interpose rows: the pack items carry no traits (checked by hand against the pack); #3356: Obvious Flattery (auditory only, not emotion/mental; its fixture is tests/fixtures/ally-event-real-items.json)
   });
 });
 

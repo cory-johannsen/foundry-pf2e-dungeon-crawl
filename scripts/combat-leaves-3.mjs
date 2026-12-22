@@ -59,6 +59,7 @@ import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
 import { MOUNT_BLOCKING_CONDITIONS, mountLockoutActive, activeMountOf, findMountSpot, mountPartnerIds } from "./mount.mjs";
 import { currentForm, formSharesSpaces } from "./form-state.mjs";
 import { getAbilityMemory } from "./ability-memory.mjs";
+import { requiredCombatants } from "./ally-event-targets.mjs"; // #3356
 import { rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, lastActionWas, usedAbilityRecently, heldCreatureTookDamage, dealtDamageSince } from "./creature-events.mjs";
 import { hasTakenDamage } from "./damage-taken-record.mjs"; // #2833
 import { footprint, overlaps } from "./placement.mjs";
@@ -1022,6 +1023,11 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         conditionsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.conditions ?? []).map((c) => c.slug),
         traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
       });
+    // #3356: another creature on the side Struck (and hit / critically hit) in the last round (ally-event-targets.mjs); needs the live combat.
+    case "allyEvent": {
+      const me = combatantById(ctx.combat, ctx.combatantId);
+      return !!me && requiredCombatants(ctx.combat, me, predicate).length > 0;
+    }
     case "usedAbilityRecently":
       return usedAbilityRecently(eventsOfCtx(ctx), predicate, { round: ctx.combat?.round ?? 0, worldTime: globalThis.game?.time?.worldTime ?? 0, heldIds: predicate.target === "held" ? (heldCreaturesOf(ctx.combat, ctx.combatantId).grabbed ?? []).map((c) => c.id) : [] }); // #2397
     case "heldCreatureTookDamage": {
@@ -1185,6 +1191,14 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
     const token = bondTargetToken(actor, combat.scene);
     const host = token ? Array.from(combat.combatants).find((c) => c !== combatant && c.actor && (c.token?.id ?? c.tokenId) === token.id) : null;
     return host && !host.isDefeated && !actorAlreadyHasEffectFrom(host.actor, item, effectSlug) ? [host] : [];
+  }
+  // #3356: an event-striker entry (Obvious Flattery) has one kind of legal target, the ally whose logged Strike the requirement names, at any range.
+  if (!isArea && params.targetFilter === "event-striker") {
+    const predicate = (descriptor.requirements ?? []).find((r) => r?.type === "allyEvent"); // none: allyEvents matches nothing, so no target
+    const strikers = requiredCombatants(combat, combatant, predicate).filter(
+      (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying") && !actorAlreadyHasEffectFrom(c.actor, item, effectSlug) && (params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, { combat, combatant, ally: c })),
+    );
+    return dedupeTroopCombatants(strikers.filter((c) => !immuneTraitsOf(c.actor, buffEffectTraits(params, item)).length));
   }
   // #1759: a table entry's "reach" range is the creature's own melee reach.
   const reach = isArea ? params.distanceFeet : params.rangeFeet === "reach" ? npcMeleeReachFeet(actor) : params.rangeFeet;
