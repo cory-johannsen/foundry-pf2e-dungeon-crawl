@@ -1963,6 +1963,7 @@ graph LR
     scripts_kinetic_requires_mjs["kinetic-requires.mjs"]
     scripts_kinetic_state_mjs["kinetic-state.mjs"]
     scripts_last_strike_followups_mjs["last-strike-followups.mjs"]
+    scripts_lava_surface_mjs["lava-surface.mjs"]
     scripts_leap_move_mjs["leap-move.mjs"]
     scripts_light_adapter_mjs["light-adapter.mjs"]
     scripts_light_model_mjs["light-model.mjs"]
@@ -3883,6 +3884,8 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_fresh_produce_mjs
   scripts_kinetic_state_mjs --> scripts_conflagration_walk_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
+  scripts_lava_surface_mjs --> scripts_water_walking_mjs
+  scripts_lava_surface_mjs --> scripts_terrain_mjs
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
   scripts_light_adapter_mjs --> scripts_counteract_mjs
@@ -3933,6 +3936,7 @@ graph LR
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
   scripts_module_mjs --> scripts_mount_sink_mjs
+  scripts_module_mjs --> scripts_lava_surface_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
