@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { STATUSES, unlistedEffects } from "../tools/lib/choice-effect-classify.mjs";
 import { loadChoiceEffectAudit, renderAudit, allowedSlugs } from "../tools/audit-choice-effects.mjs";
-import { CHOICE_EFFECT_ALLOWLIST } from "../scripts/feat-effect-choices.mjs";
+import { CHOICE_EFFECT_ALLOWLIST, unreadableAtoms } from "../scripts/feat-effect-choices.mjs";
 
 const text = readFileSync(new URL("./fixtures/choice-effects-audit.json", import.meta.url), "utf8");
 const committed = JSON.parse(text);
@@ -27,6 +27,27 @@ describe("committed choice-effect audit (no pf2e data needed)", () => {
     expect(got).toEqual(want);
     // one row per effect: Twinned Defense (Fighter) and (Swashbuckler) share one effect (#3209); Twin Parry and Dueling Parry (#3331) share "Effect: Parry"
     expect(committed.rows.filter((r) => r.status === "allowed")).toHaveLength(want.length - 2);
+  });
+  it("multi-ChoiceSet candidates are allow-list-only; the 2x2 and over-cap rows differ in needsNarrowing (#3364)", () => {
+    const row = (n) => committed.rows.find((r) => r.name === n && r.pack === "feat-effects");
+    for (const n of ["Effect: Energy Ablation", "Effect: Energy Ward", "Effect: Exploding Bullet", "Effect: Mineral Deposits", "Effect: Mutate Weapon"]) {
+      expect(row(n), n).toMatchObject({ allowlistOnly: true, needsNarrowing: true });
+    }
+    // 2 x 2 options fit the combination cap, so an entry needs no per-flag narrowing
+    for (const n of ["Effect: Shielding Wave", "Effect: Sacred Defense"]) expect(row(n), n).toMatchObject({ allowlistOnly: true, needsNarrowing: false });
+    // not interpretable (needs module support)
+    expect(row("Effect: Bespell Strikes")).toMatchObject({ allowlistOnly: false, needsNarrowing: false });
+  });
+  it("needsNarrowing only marks multi-set allow-list-only rows, and an allowed row is never a candidate flag (#3364)", () => {
+    for (const r of committed.rows) {
+      if (r.needsNarrowing) expect(r, r.name).toMatchObject({ allowlistOnly: true });
+      if (r.needsNarrowing) expect(r.choiceSets, r.name).toBeGreaterThan(1);
+      if (r.status === "allowed") expect(r.allowlistOnly, r.name).toBe(false);
+    }
+  });
+  it("the atoms a row's predicates read decide allowlistOnly: Inventive Offensive's item:hands-held is readable now (#3360, #3364)", () => {
+    expect(unreadableAtoms({ gt: ["item:hands-held", 0] })).toEqual([]);
+    expect(committed.rows.find((r) => r.name === "Effect: Inventive Offensive")).toMatchObject({ status: "allowed", allowlistOnly: false });
   });
   it("allowedSlugs is the allowlist plus the targeted unfazed-assessment", () => {
     expect([...allowedSlugs()].sort()).toEqual([...Object.keys(CHOICE_EFFECT_ALLOWLIST), "unfazed-assessment"].sort());

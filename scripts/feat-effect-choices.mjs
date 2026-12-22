@@ -347,6 +347,30 @@ const comparableReader = (atom) => {
 };
 
 /**
+ * #3364: every comparison atom (the first argument of `gte`/`gt`/`lte`/`lt`) in a predicate that no reader exists for, in walk order.
+ * `testPredicate` throws on such an atom, so a ChoiceSet carrying one is dropped. A `{choice|value}` placeholder is replaced by a plain
+ * slug first, as `substituteChoiceValue` does at resolve time (Memory of Skill's `skill:{choice|value}:rank`). Roll-option strings never count.
+ */
+export function unreadableAtoms(predicate) {
+  const out = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") return;
+    for (const [op, arg] of Object.entries(node)) {
+      if (op === "and" || op === "or" || op === "nor") walk(arg);
+      else if (op === "not") walk(arg);
+      else if (Object.hasOwn(NUMERIC_COMPARISONS, op) && Array.isArray(arg)) {
+        const atom = arg[0];
+        const probe = typeof atom === "string" ? atom.replaceAll("{choice|value}", "placeholder") : atom;
+        if (!comparableReader(probe)) out.push(atom);
+      }
+    }
+  };
+  walk(predicate);
+  return out;
+}
+
+/**
  * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
  * strings, `and`/`or`/`not`/`nor`) against a set of roll options. Throws on
  * any other shape so the caller treats the ChoiceSet as uninterpretable.

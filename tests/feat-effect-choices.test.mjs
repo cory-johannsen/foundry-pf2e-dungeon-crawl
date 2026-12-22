@@ -14,6 +14,7 @@ import {
   OFF_GUARD_UUID,
   CHOICE_ENTRIES_PER_FEAT_CAP,
   traitFamily,
+  unreadableAtoms,
 } from "../scripts/feat-effect-choices.mjs";
 import { choiceSelfEffectEntries } from "../scripts/combat-leaves-2.mjs";
 
@@ -886,5 +887,28 @@ describe("Inventive Offensive offer cap (#3611)", () => {
     expect(out).toEqual([]);
     expect(dbg.mock.calls.flat().join(" ")).toMatch(/CHOICE_ENTRIES_PER_FEAT_CAP/);
     dbg.mockRestore();
+  });
+});
+
+describe("unreadableAtoms (#3364)", () => {
+  it("plain roll-option strings never count", () => {
+    expect(unreadableAtoms(["item:weapon", "not:self:flat-footed"])).toEqual([]);
+    expect(unreadableAtoms(undefined)).toEqual([]);
+    expect(unreadableAtoms(null)).toEqual([]);
+  });
+  it("lists a comparison on an atom the module cannot read", () => {
+    expect(unreadableAtoms({ gte: ["self:perception", 2] })).toEqual(["self:perception"]);
+  });
+  it("reads the atoms the module reads (size, level, skill rank, hands-held)", () => {
+    expect(unreadableAtoms([{ gte: ["self:size", 2] }, { lt: ["self:level", 14] }, { gte: ["skill:religion:rank", 4] }])).toEqual([]);
+    expect(unreadableAtoms({ gt: ["item:hands-held", 0] })).toEqual([]);
+  });
+  it("reads a {choice|value} placeholder as the skill-rank atom (Memory of Skill)", () => {
+    expect(unreadableAtoms({ lte: ["skill:{choice|value}:rank", 2] })).toEqual([]);
+    expect(unreadableAtoms({ lte: ["self:{choice|value}:rank", 2] })).toEqual(["self:{choice|value}:rank"]);
+  });
+  it("recurses through and / or / not / nor and arrays", () => {
+    const p = [{ or: [{ gte: ["self:perception", 1] }, { and: [{ not: { lt: ["self:wisdom", 3] } }, { nor: [{ gt: ["self:level", 1] }, { lte: ["foo", 1] }] }] }] }];
+    expect(unreadableAtoms(p)).toEqual(["self:perception", "self:wisdom", "foo"]);
   });
 });

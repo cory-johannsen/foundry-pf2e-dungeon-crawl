@@ -54,7 +54,7 @@
 **Interfaces:**
 - Produces: `unreadableAtoms(predicate): string[]` (exported from `feat-effect-choices.mjs`): every comparison atom (`gte/gt/lte/lt` first argument) in the predicate, after replacing `{choice|value}` with a placeholder slug, for which `comparableReader` returns null; plain roll-option strings never count. `classifyChoiceEffect` rows gain `needsNarrowing: boolean`; `allowlistOnly` becomes `interpretable === true && no unreadable atom anywhere in the effect (every rule predicate and every choice predicate, including the ownedItems and resolver predicates) && no TokenMark && no foreign GrantItem`, for one set or several.
 
-- [ ] **Step 1: Write the failing tests** with small synthetic effects (the file's `cs`, `effect`, `feat` helpers; pack names `feat-effects`):
+- [x] **Step 1: Write the failing tests** with small synthetic effects (the file's `cs`, `effect`, `feat` helpers; pack names `feat-effects`):
   - two fixed lists of 2 options each: `allowlistOnly: true`, `needsNarrowing: false`.
   - two lists whose product is over 8 (3 x 3): `allowlistOnly: true`, `needsNarrowing: true`; exactly 8 (2 x 4): `needsNarrowing: false`.
   - one list plus an `ownedItems` set: `needsNarrowing: true` (unknown count).
@@ -63,16 +63,16 @@
   - `needsNarrowing` is false for every single-set row (decision: the array form of `allowedChoices` works for one set and the code slices at the cap, so narrowing is only required for several sets).
   In `feat-effect-choices.test.mjs` add direct `unreadableAtoms` cases (the atoms above, nested `and`/`or`/`not`).
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/choice-effect-classify.test.mjs tests/feat-effect-choices.test.mjs`
 Expected: new cases FAIL.
 
-- [ ] **Step 3: Implement.** Export `unreadableAtoms` next to `comparableReader` (walk the predicate like `testPredicate`; `and`/`or`/`not`/`nor` recurse; comparison ops check `arg[0]`). In the classifier compute the option count per set: an Array `choices` gives its length, anything else is unknown; `needsNarrowing = choiceSets.length > 1 && (some count unknown || product > CHOICE_ENTRIES_PER_FEAT_CAP)` (import the constant). Set `allowlistOnly` per Global Constraints. Rewrite the multi-set note: `N ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and ${needsNarrowing ? "its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices" : "its option counts fit the combination cap"})`. Keep the earlier test strings that still apply ("ordered pick list", "combination cap") so the #3361 tests still pass; update the two #3361 assertions only where the new wording requires.
+- [x] **Step 3: Implement.** Export `unreadableAtoms` next to `comparableReader` (walk the predicate like `testPredicate`; `and`/`or`/`not`/`nor` recurse; comparison ops check `arg[0]`). In the classifier compute the option count per set: an Array `choices` gives its length, anything else is unknown; `needsNarrowing = choiceSets.length > 1 && (some count unknown || product > CHOICE_ENTRIES_PER_FEAT_CAP)` (import the constant). Set `allowlistOnly` per Global Constraints. Rewrite the multi-set note: `N ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and ${needsNarrowing ? "its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices" : "its option counts fit the combination cap"})`. Keep the earlier test strings that still apply ("ordered pick list", "combination cap") so the #3361 tests still pass; update the two #3361 assertions only where the new wording requires.
 
-- [ ] **Step 4: Run to verify pass** (same command). Expected: PASS.
+- [x] **Step 4: Run to verify pass** (same command). Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/feat-effect-choices.mjs tools/lib/choice-effect-classify.mjs tests/choice-effect-classify.test.mjs tests/feat-effect-choices.test.mjs
@@ -87,16 +87,16 @@ git commit -m "feat(#3364): a multi-ChoiceSet row counts as allow-list-only; nee
 **Interfaces:**
 - Consumes: Task 1's classifier.
 
-- [ ] **Step 1: Regenerate:** `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-choice-effects.mjs`, then `git diff --stat tests/fixtures/choice-effects-audit.json`. Read the diff: every row gains `needsNarrowing` (false for most); the `allowlistOnly` flips are exactly the spec's: Energy Ablation, Energy Ward (feat), Exploding Bullet, Mineral Deposits, Mutate Weapon, Shielding Wave true with `needsNarrowing` true; Sacred Defense true; Bespell Strikes false; Inventive Offensive true only if #3360's atom has landed. Any other flip is listed in the PR body with its cause (an unreadable atom on a single-set row); an unexplained flip is a bug to fix before committing.
+- [x] **Step 1: Regenerate:** `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-choice-effects.mjs`, then `git diff --stat tests/fixtures/choice-effects-audit.json`. Read the diff: every row gains `needsNarrowing` (false for most); the `allowlistOnly` flips are exactly the spec's: Energy Ablation, Energy Ward (feat), Exploding Bullet, Mineral Deposits, Mutate Weapon, Shielding Wave true with `needsNarrowing` true; Sacred Defense true; Bespell Strikes false; Inventive Offensive true only if #3360's atom has landed. Any other flip is listed in the PR body with its cause (an unreadable atom on a single-set row); an unexplained flip is a bug to fix before committing.
 
-- [ ] **Step 2: Add ratchet tests** (committed-fixture block, no pf2e data needed): the six rows above are `allowlistOnly` and `needsNarrowing`; Sacred Defense is `allowlistOnly` and not `needsNarrowing`... (read from the fixture: assert what the regenerated rows say for the nine multi-set candidates, one assertion per row); Inventive Offensive's `allowlistOnly` equals `unreadableAtoms` of its rules being empty (not hard-coded); no multi-set row is `allowed` by this change (`byStatus.allowed` unchanged at 23 plus whatever other merged tickets added: assert it equals the `allowed` rows in the fixture of the base commit by reading `CHOICE_EFFECT_ALLOWLIST`, as the existing "allowed rows are exactly the allowlist" test does).
+- [x] **Step 2: Add ratchet tests** (committed-fixture block, no pf2e data needed): the six rows above are `allowlistOnly` and `needsNarrowing`; Sacred Defense is `allowlistOnly` and not `needsNarrowing`... (read from the fixture: assert what the regenerated rows say for the nine multi-set candidates, one assertion per row); Inventive Offensive's `allowlistOnly` equals `unreadableAtoms` of its rules being empty (not hard-coded); no multi-set row is `allowed` by this change (`byStatus.allowed` unchanged at 23 plus whatever other merged tickets added: assert it equals the `allowed` rows in the fixture of the base commit by reading `CHOICE_EFFECT_ALLOWLIST`, as the existing "allowed rows are exactly the allowlist" test does).
 
-- [ ] **Step 3: Run**
+- [x] **Step 3: Run**
 
 Run: `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/choice-effects-audit-ratchet.test.mjs tests/choice-effect-classify.test.mjs tests/choice-effect-code-groups.test.mjs tests/choice-granted-item-effects-coverage.test.mjs`
 Expected: PASS (the real-data block runs locally with `~/pf2e-data`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add tests/fixtures/choice-effects-audit.json tests/choice-effects-audit-ratchet.test.mjs

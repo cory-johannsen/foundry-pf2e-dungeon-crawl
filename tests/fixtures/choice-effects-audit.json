@@ -45,7 +45,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: -2 circumstance penalty to attack rolls with this weapon",
@@ -63,7 +64,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Acupuncturist",
@@ -91,7 +93,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Aeon Stone Resonance (Amplifying)",
@@ -109,7 +112,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Aid",
@@ -136,7 +140,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Aldori Swordlord (Temporary Hit Points)",
@@ -163,7 +168,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Alloy Orb (Exquisite High-Grade)",
@@ -181,7 +187,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Alloy Orb (Exquisite Standard-Grade)",
@@ -199,7 +206,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Alloy Orb (High-Grade)",
@@ -217,7 +225,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Alloy Orb (Low-Grade)",
@@ -235,7 +244,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Alloy Orb (Standard-Grade)",
@@ -253,7 +263,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Amulet's Abeyance (Adept)",
@@ -271,7 +282,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ancestral Geometry",
@@ -292,7 +304,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ancestral Might",
@@ -310,7 +323,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Animalistic Brutality",
@@ -337,7 +351,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "animalistic-brutality is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Animate Net",
@@ -367,7 +382,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Antidote",
@@ -386,7 +402,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Antifungal Salve",
@@ -405,7 +422,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Antiplague",
@@ -424,7 +442,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Apparition's Enhancement",
@@ -451,7 +470,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Apricot of Bestial Might",
@@ -472,7 +492,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Aquatic Combat",
@@ -492,7 +513,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Arcane Standard",
@@ -510,7 +532,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Armor Tampered With (Critical Success)",
@@ -539,7 +562,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Armor Tampered With (Success)",
@@ -568,7 +592,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Art 'Collector'",
@@ -587,7 +612,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ashes of the War God (Armor or Weapon)",
@@ -606,7 +632,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Assisted Flight",
@@ -624,7 +651,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Assisting Shot",
@@ -651,7 +679,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Aura of Protection",
@@ -669,7 +698,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Azarim",
@@ -687,7 +717,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Beastmaster's Sigil - Armor",
@@ -705,7 +736,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Beastmaster's Sigil - Melee Weapon",
@@ -723,7 +755,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Beastmaster's Sigil - Ranged Weapon",
@@ -741,7 +774,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Become as Shadow",
@@ -771,7 +805,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bespell Strikes",
@@ -797,8 +832,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); choices legalChoices cannot resolve (needs module support)",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set); choices legalChoices cannot resolve (needs module support)",
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blade Byrnie",
@@ -819,7 +855,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blade of the Heart",
@@ -846,7 +883,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "12 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blast Suit",
@@ -866,7 +904,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blessed Armament",
@@ -901,7 +940,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blood and Spirit",
@@ -928,7 +968,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blood Booster",
@@ -946,7 +987,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Blooded by the Dead",
@@ -965,7 +1007,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bloodseeker Beak",
@@ -983,7 +1026,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Boaster's Challenge",
@@ -1010,7 +1054,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Boaster's Challenge (Critical Success)",
@@ -1037,7 +1082,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bolera's Interrogation",
@@ -1064,7 +1110,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bolster Flesh",
@@ -1083,7 +1130,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bolster Life",
@@ -1102,7 +1150,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bomber's Eye Elixir",
@@ -1120,7 +1169,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bon Mot",
@@ -1147,7 +1197,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Book of Warding Prayers",
@@ -1165,7 +1216,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Boost",
@@ -1183,7 +1235,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Boozy Bottle",
@@ -1203,7 +1256,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bounce Boost",
@@ -1230,7 +1284,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bracers of Devotion",
@@ -1248,7 +1303,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bragging Rights (Failure or Worse)",
@@ -1266,7 +1322,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Bravo's Brew",
@@ -1285,7 +1342,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Brewer's Regret",
@@ -1304,7 +1362,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Brightness Seeker",
@@ -1331,7 +1390,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Burial Oil",
@@ -1349,7 +1409,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Called Shot",
@@ -1381,7 +1442,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Called Shot (Critical)",
@@ -1403,7 +1465,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Caltrops",
@@ -1423,7 +1486,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Catfolk Dance",
@@ -1453,7 +1517,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Celestial Armaments",
@@ -1481,7 +1546,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Celestial Armaments (Allies)",
@@ -1508,7 +1574,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cerebral Barbell - Weapon",
@@ -1526,7 +1593,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Change Shape (Werecreature)",
@@ -1544,7 +1612,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Channel Divine Spark",
@@ -1573,7 +1642,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Channeled Protection",
@@ -1600,7 +1670,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cheery Chime - Armor",
@@ -1618,7 +1689,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cheery Chime - Weapon",
@@ -1636,7 +1708,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Chivalric Emblem",
@@ -1655,7 +1728,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Chromatic Jellyfish Oil",
@@ -1673,7 +1747,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Class Might",
@@ -1691,7 +1766,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Clay Sphere - Armor",
@@ -1709,7 +1785,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Clay Sphere - Weapon",
@@ -1730,7 +1807,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cloak of Elvenkind",
@@ -1748,7 +1826,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cloak of Swiftness",
@@ -1769,7 +1848,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Clockwork Goggles",
@@ -1790,7 +1870,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cold Iron Blanch (Greater)",
@@ -1809,7 +1890,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cold Iron Blanch (Lesser)",
@@ -1827,7 +1909,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cold Iron Blanch (Moderate)",
@@ -1845,7 +1928,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Come and Get Me",
@@ -1874,7 +1958,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "come-and-get-me is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Come and Get Me (Temporary Hit Points)",
@@ -1892,7 +1977,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Commandant's Scabbard",
@@ -1910,7 +1996,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Commander's Signet",
@@ -1928,7 +2015,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Commanding Draw",
@@ -1946,7 +2034,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Commitment to Protection",
@@ -1973,7 +2062,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Commitment to Protection (Lasting Protection)",
@@ -2000,7 +2090,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Condemn Soul",
@@ -2027,7 +2118,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Conduct Energy",
@@ -2054,7 +2146,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Connect the Dots",
@@ -2081,7 +2174,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Consult the Spirits",
@@ -2112,7 +2206,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Consume Energy (Augment Strike)",
@@ -2139,7 +2234,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Convert Arrows",
@@ -2157,7 +2253,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Core Cannon",
@@ -2187,7 +2284,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Cover",
@@ -2238,7 +2336,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "choices legalChoices cannot resolve (needs module support); 4 options; options gated by roll-option predicates",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crash Against Me",
@@ -2265,7 +2364,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "crash-against-me is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crash Against Me (Clang)",
@@ -2286,7 +2386,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Creeping Ashes",
@@ -2306,7 +2407,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crimson Godsblood Serum",
@@ -2324,7 +2426,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crimson Shroud",
@@ -2353,7 +2456,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crushing",
@@ -2374,7 +2478,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Crushing (Greater)",
@@ -2395,7 +2500,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Current Spell",
@@ -2422,7 +2528,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse Maelstrom State",
@@ -2451,7 +2558,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Ancestral Meddling",
@@ -2471,7 +2579,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Creeping Ashes",
@@ -2491,7 +2600,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Engulfing Flames",
@@ -2511,7 +2621,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Living Death",
@@ -2532,7 +2643,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of the Hero's Burden",
@@ -2552,7 +2664,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of the Sky's Call",
@@ -2572,7 +2685,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Torrential Knowledge",
@@ -2592,7 +2706,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Curse of Turbulent Moments",
@@ -2613,7 +2728,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Daring Attempt",
@@ -2631,7 +2747,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dazzled until end of your next turn",
@@ -2651,7 +2768,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deadly Poison Weapon",
@@ -2670,7 +2788,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deadweight Mutagen (Greater)",
@@ -2691,7 +2810,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deadweight Mutagen (Lesser)",
@@ -2711,7 +2831,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deadweight Mutagen (Major)",
@@ -2732,7 +2853,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deadweight Mutagen (Moderate)",
@@ -2752,7 +2874,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deafened until end of your next turn",
@@ -2772,7 +2895,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deathbane Crescent - Weapon",
@@ -2790,7 +2914,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deathdrinking",
@@ -2808,7 +2933,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Debilitating Bomb",
@@ -2836,7 +2962,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deck of Destiny",
@@ -2854,7 +2981,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Decry Thief",
@@ -2881,7 +3009,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dedication of the Five",
@@ -2908,7 +3037,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deep Freeze",
@@ -2938,7 +3068,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Demoralizing Charge",
@@ -2965,7 +3096,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Desolation Locket - Armor",
@@ -2983,7 +3115,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Deteriorated",
@@ -3020,7 +3153,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Devilwing Badge (Armor)",
@@ -3038,7 +3172,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Devilwing Badge (Weapon)",
@@ -3056,7 +3191,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dinosaur Boots",
@@ -3077,7 +3213,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Disarm (Success)",
@@ -3104,7 +3241,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Distant Wandering",
@@ -3134,7 +3272,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Divine Rebuttal",
@@ -3161,7 +3300,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Divine Weapon",
@@ -3188,7 +3328,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "divine-weapon is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Do No Harm",
@@ -3206,7 +3347,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon Breath Scale",
@@ -3224,7 +3366,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon Throat Scale",
@@ -3242,7 +3385,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon Turtle Scale",
@@ -3260,7 +3404,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon's Blood Pudding",
@@ -3281,7 +3426,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon's Blood Pudding (Major)",
@@ -3301,7 +3447,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragon's Eye Charm",
@@ -3319,7 +3466,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dragonscale Amulet",
@@ -3337,7 +3485,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drakeheart Mutagen (Greater)",
@@ -3358,7 +3507,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drakeheart Mutagen (Lesser)",
@@ -3378,7 +3528,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drakeheart Mutagen (Major)",
@@ -3399,7 +3550,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drakeheart Mutagen (Moderate)",
@@ -3419,7 +3571,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drink from the Chalice",
@@ -3446,7 +3599,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Drop of Convergent Waters",
@@ -3464,7 +3618,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Dwarven Reinforcement",
@@ -3492,7 +3647,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Eagle Eye Elixir",
@@ -3511,7 +3667,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ebon Fulcrum Lens (2 Action)",
@@ -3531,7 +3688,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ebon Fulcrum Lens (Incorporeal)",
@@ -3551,7 +3709,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Edict of Mortality",
@@ -3578,7 +3737,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Egg Cream Fizz",
@@ -3596,7 +3756,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Electromuscular Stimulator",
@@ -3618,7 +3779,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Electromuscular Stimulator (Failure)",
@@ -3639,7 +3801,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Elemental Assault",
@@ -3674,7 +3837,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "elemental-assault is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Elemental Bulwark",
@@ -3701,7 +3865,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a reaction: the AI vocabulary offers only 1 to 3 action and free feats",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Elementalist Dedication",
@@ -3729,7 +3894,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Elixir of Life",
@@ -3747,7 +3913,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Emblazon Antimagic",
@@ -3774,7 +3941,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Emblazon Armament",
@@ -3801,7 +3969,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Emblazon Energy",
@@ -3828,7 +3997,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Emetic Paste",
@@ -3847,7 +4017,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Empowered Onslaught",
@@ -3874,7 +4045,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Endemic Herbs",
@@ -3901,7 +4073,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energized Cartridge",
@@ -3919,7 +4092,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energizing Rune",
@@ -3937,7 +4111,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energizing Vial - Weapon",
@@ -3955,7 +4130,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Ablation",
@@ -3981,8 +4157,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices)",
+   "allowlistOnly": true,
+   "needsNarrowing": true
   },
   {
    "name": "Effect: Energy Adaptive",
@@ -4000,7 +4177,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Mutagen (Greater)",
@@ -4019,7 +4197,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Mutagen (Lesser)",
@@ -4037,7 +4216,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Mutagen (Major)",
@@ -4056,7 +4236,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Mutagen (Moderate)",
@@ -4074,7 +4255,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Ointment (Greater)",
@@ -4093,7 +4275,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Ointment (Lesser)",
@@ -4111,7 +4294,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Ointment (Moderate)",
@@ -4130,7 +4314,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Shield Tunic",
@@ -4149,7 +4334,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Vulnerability",
@@ -4167,7 +4353,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Energy Ward",
@@ -4193,8 +4380,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices)",
+   "allowlistOnly": true,
+   "needsNarrowing": true
   },
   {
    "name": "Effect: Enjoy the Show",
@@ -4221,7 +4409,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Erraticannon",
@@ -4241,7 +4430,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ethereal Crescent",
@@ -4259,7 +4449,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Even the Odds",
@@ -4288,7 +4479,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Expel Maelstrom (Failure or Critical Failure)",
@@ -4318,7 +4510,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Exploding Bullet",
@@ -4344,8 +4537,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices)",
+   "allowlistOnly": true,
+   "needsNarrowing": true
   },
   {
    "name": "Effect: Exsanguinating Ammunition",
@@ -4363,7 +4557,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Extravagant Parry",
@@ -4390,7 +4585,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "extravagant-parry is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Familiar of Balanced Luck",
@@ -4408,7 +4604,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Familiar of Keen Senses",
@@ -4426,7 +4623,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fanged Rune Animal Form",
@@ -4444,7 +4642,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Featherlight Fletching",
@@ -4462,7 +4661,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Filling Porridge",
@@ -4480,7 +4680,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Five-Feather Wreath - Armor",
@@ -4498,7 +4699,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Flaming Star - Armor",
@@ -4516,7 +4718,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Flaming Star - Weapon",
@@ -4534,7 +4737,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Flensing Slice",
@@ -4568,7 +4772,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Focus on the Doomed (Fear Penalty)",
@@ -4586,7 +4791,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Follow The Expert",
@@ -4613,7 +4819,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Forcible Energy",
@@ -4640,7 +4847,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Form a Flock",
@@ -4660,7 +4868,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fortify Shield",
@@ -4689,7 +4898,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Frost Vial",
@@ -4707,7 +4917,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Full of Life",
@@ -4727,7 +4938,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fulminating Shot",
@@ -4754,7 +4966,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "fulminating-shot is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fuming Cloak",
@@ -4774,7 +4987,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Furious Finish",
@@ -4801,7 +5015,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "10 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fury Cocktail (Greater)",
@@ -4823,7 +5038,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fury Cocktail (Lesser)",
@@ -4844,7 +5060,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Fury Cocktail (Moderate)",
@@ -4866,7 +5083,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghost Oil",
@@ -4884,7 +5102,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghost Slayer's Caress",
@@ -4902,7 +5121,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghost Strike",
@@ -4929,7 +5149,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "ghost-strike is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghostbane Fulu",
@@ -4947,7 +5168,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghostcaller's Planchette - Armor",
@@ -4965,7 +5187,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghostcaller's Planchette - Weapon",
@@ -4983,7 +5206,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ghosts in the Storm (Move)",
@@ -5012,7 +5236,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Giant's Stature",
@@ -5042,7 +5267,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Glue Bomb",
@@ -5060,7 +5286,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Glue Bullet",
@@ -5081,7 +5308,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Goading Feint",
@@ -5108,7 +5336,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Godspeed",
@@ -5137,7 +5366,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Goo Grenade",
@@ -5155,7 +5385,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Great Bear",
@@ -5176,7 +5407,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Great Tengu Form",
@@ -5205,7 +5437,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Grim Sandglass - Armor",
@@ -5223,7 +5456,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Grim Sandglass - Weapon",
@@ -5241,7 +5475,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Grudgestone",
@@ -5259,7 +5494,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Guide the Timeline",
@@ -5286,7 +5522,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Guided by the Stars",
@@ -5313,7 +5550,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Guiding Shot",
@@ -5340,7 +5578,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Gunpowder Gauntlet",
@@ -5367,7 +5606,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hamstringing Strike",
@@ -5394,7 +5634,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hand of Mercy",
@@ -5412,7 +5653,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Harbinger's Armament",
@@ -5440,7 +5682,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Harpy's Talon",
@@ -5458,7 +5701,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Harrow Omen",
@@ -5502,7 +5746,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Harrow-Chosen",
@@ -5520,7 +5765,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hasty Celebration",
@@ -5549,7 +5795,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Healer's Gel",
@@ -5567,7 +5814,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Helpful Tinkering",
@@ -5594,7 +5842,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Helping Hand - Armor",
@@ -5612,7 +5861,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Helping Hand - Weapon",
@@ -5630,7 +5880,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Herald's Weapon",
@@ -5657,7 +5908,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hobbling Snare",
@@ -5675,7 +5927,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hot Foot (Critical Success)",
@@ -5704,7 +5957,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hunt Runelord",
@@ -5732,7 +5986,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "hunt-runelord is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hunter's Brooch",
@@ -5750,7 +6005,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hydra Mutagen",
@@ -5770,7 +6026,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Hydrating Pinwheel - Weapon",
@@ -5788,7 +6045,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Imp Shot",
@@ -5808,7 +6066,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Impelling Symbol",
@@ -5826,7 +6085,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Imperial Blood Magic",
@@ -5844,7 +6104,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Improved Poison Weapon",
@@ -5863,7 +6124,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Indomitable Spirit",
@@ -5892,7 +6154,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Inflammation Flask",
@@ -5910,7 +6173,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Insight Coffee",
@@ -5929,7 +6193,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Inspiring Recitation",
@@ -5956,7 +6221,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Instinct Crown",
@@ -5977,7 +6243,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Instrument of Death",
@@ -6004,7 +6271,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Invented Vulnerability",
@@ -6031,7 +6299,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Inventive Offensive",
@@ -6058,7 +6327,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "inventive-offensive is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Invincible Army",
@@ -6085,7 +6355,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Invoke Defense",
@@ -6112,7 +6383,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "3 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Invoke Movement",
@@ -6139,7 +6411,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "4 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jann's Prism (Jann's Light)",
@@ -6157,7 +6430,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jester's Bell - Armor",
@@ -6175,7 +6449,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jolt Coil - Armor",
@@ -6193,7 +6468,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jolt Coil - Weapon",
@@ -6211,7 +6487,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jyoti's Feather - Armor",
@@ -6229,7 +6506,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Jyoti's Feather - Weapon",
@@ -6247,7 +6525,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Kindling",
@@ -6265,7 +6544,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Kinetic Aura",
@@ -6292,7 +6572,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "6 options; options gated by roll-option predicates",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Kneecap",
@@ -6319,7 +6600,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Lastwall Soup",
@@ -6338,7 +6620,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Leech-Clip",
@@ -6365,7 +6648,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Left-Hand Blood",
@@ -6392,7 +6676,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Legendary Monster",
@@ -6422,7 +6707,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Life Shot",
@@ -6440,7 +6726,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Life-Boosting Oil",
@@ -6458,7 +6745,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Lightning Armillary",
@@ -6476,7 +6764,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Lightweave Scarf (Armor)",
@@ -6494,7 +6783,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Living Fortification",
@@ -6521,7 +6811,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Lock On",
@@ -6548,7 +6839,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Lost in the Crowd",
@@ -6575,7 +6867,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Magnetic Bola (Damage)",
@@ -6593,7 +6886,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Malleable Clay",
@@ -6611,7 +6905,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Manacles",
@@ -6629,7 +6924,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Memory of Skill",
@@ -6656,7 +6952,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Merchant's Bludgeon",
@@ -6676,7 +6973,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Merciful Balm",
@@ -6695,7 +6993,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Merciful Charm",
@@ -6713,7 +7012,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mighty Counterweight",
@@ -6731,7 +7031,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mineral Deposits",
@@ -6757,8 +7058,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices); options gated by roll-option predicates",
+   "allowlistOnly": true,
+   "needsNarrowing": true
   },
   {
    "name": "Effect: Mirrored Wall",
@@ -6785,7 +7087,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Misty Chill",
@@ -6805,7 +7108,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Morph Jewel",
@@ -6823,7 +7127,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mudrock Snare",
@@ -6844,7 +7149,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mutate Weapon",
@@ -6870,8 +7176,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices); options gated by roll-option predicates",
+   "allowlistOnly": true,
+   "needsNarrowing": true
   },
   {
    "name": "Effect: Mythic Allies",
@@ -6900,7 +7207,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Nanite Surge",
@@ -6929,7 +7237,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a reaction: the AI vocabulary offers only 1 to 3 action and free feats",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Null Field",
@@ -6956,7 +7265,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "8 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Numbing Tonic",
@@ -6974,7 +7284,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Oath of the Devoted",
@@ -6992,7 +7303,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Off-Guard until end of your next turn",
@@ -7012,7 +7324,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Offensive Boost",
@@ -7030,7 +7343,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Offer Story",
@@ -7060,7 +7374,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Oil of Keen Edges",
@@ -7078,7 +7393,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Oil of Potency",
@@ -7096,7 +7412,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: One with the Spirits",
@@ -7125,7 +7442,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Oni Form",
@@ -7154,7 +7472,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Ooze Ammunition",
@@ -7178,7 +7497,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Oracular Warning",
@@ -7207,7 +7527,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Osteo Armaments",
@@ -7238,7 +7559,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "an hours duration is never allowed (isUnsafeChoiceEffect)",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Overdrive",
@@ -7265,7 +7587,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Overextending Feint",
@@ -7283,7 +7606,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pale Horse",
@@ -7310,7 +7634,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pallesthetic Mutagen",
@@ -7330,7 +7655,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Panache (Temporary)",
@@ -7391,7 +7717,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Parry",
@@ -7450,7 +7777,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "dueling-parry is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Peace in Dreams Tea",
@@ -7469,7 +7797,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pearl Dragonet Breath",
@@ -7496,7 +7825,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Perfect Droplet - Armor",
@@ -7514,7 +7844,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Phantasmal Doorknob - Armor",
@@ -7532,7 +7863,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Phantasmal Doorknob - Weapon",
@@ -7550,7 +7882,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Phasing Trine",
@@ -7568,7 +7901,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pickled Demon Tongue - Armor",
@@ -7586,7 +7920,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pickled Demon Tongue - Weapon",
@@ -7604,7 +7939,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pistolero's Challenge",
@@ -7631,7 +7967,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Poet's Fritter",
@@ -7650,7 +7987,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Pointed Question",
@@ -7677,7 +8015,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Poison Fizz",
@@ -7696,7 +8035,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Poison Weapon",
@@ -7723,7 +8063,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Polished Demon Horn - Armor",
@@ -7741,7 +8082,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Polished Demon Horn - Weapon",
@@ -7759,7 +8101,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potency Crystal",
@@ -7777,7 +8120,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Acid Resistance",
@@ -7796,7 +8140,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Cold Resistance",
@@ -7815,7 +8160,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Electricity Resistance",
@@ -7834,7 +8180,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Emergency Escape",
@@ -7854,7 +8201,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Fire Resistance",
@@ -7873,7 +8221,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Sonic Resistance",
@@ -7892,7 +8241,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Potion of Stable Form",
@@ -7911,7 +8261,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prayer-Touched Weapon",
@@ -7938,7 +8289,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "prayer-touched-weapon is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Precious Ammunition",
@@ -7965,7 +8317,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "precious-ammunition is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Predator's Claw",
@@ -7983,7 +8336,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Predictable!",
@@ -8013,7 +8367,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prepare Elemental Medicine",
@@ -8041,7 +8396,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prepared Camouflage Suit",
@@ -8060,7 +8416,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prey Mutagen",
@@ -8082,7 +8439,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prey Mutagen (Lesser)",
@@ -8102,7 +8460,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Prey Mutagen (Moderate)",
@@ -8122,7 +8481,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Protective Pose",
@@ -8149,7 +8509,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Psi Strikes",
@@ -8176,7 +8537,8 @@
    "source": "action-feat",
    "status": "candidate: query",
    "reason": "single interpretable ChoiceSet",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Rainbow Vinegar",
@@ -8194,7 +8556,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Raise Menhir",
@@ -8221,7 +8584,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Raise Symbol",
@@ -8250,7 +8614,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Recall Under Pressure",
@@ -8277,7 +8642,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Regional Specialty",
@@ -8305,7 +8671,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Renewed Vigor",
@@ -8332,7 +8699,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "renewed-vigor is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Replenishment of War",
@@ -8359,7 +8727,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Resonating Fork - Armor",
@@ -8377,7 +8746,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Resounding Bravery",
@@ -8404,7 +8774,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Resurrection Tea",
@@ -8423,7 +8794,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Rime Crystal - Armor",
@@ -8441,7 +8813,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Rime Crystal - Weapon",
@@ -8459,7 +8832,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Roaring Heart",
@@ -8486,7 +8860,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Runelord Researcher",
@@ -8505,7 +8880,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sacred Defense",
@@ -8531,8 +8907,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list); options gated by roll-option predicates",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts fit the combination cap); options gated by roll-option predicates",
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sakura's Sprig",
@@ -8550,7 +8927,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sanctify Armament",
@@ -8577,7 +8955,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sanguine Fang - Armor",
@@ -8595,7 +8974,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sanguine Fang - Weapon",
@@ -8613,7 +8993,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sanguine Revitalization",
@@ -8640,7 +9021,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sash of Books (Bonus)",
@@ -8658,7 +9040,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Saurian Spike - Armor",
@@ -8676,7 +9059,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Shadow Blood Magic",
@@ -8694,7 +9078,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Shadow Sheath Weapon",
@@ -8712,7 +9097,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Shielding Wave",
@@ -8738,8 +9124,9 @@
    ],
    "source": "action-feat",
    "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
-   "allowlistOnly": false
+   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts fit the combination cap)",
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Shining Arms",
@@ -8766,7 +9153,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Show Off",
@@ -8793,7 +9181,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Siegebreaker",
@@ -8823,7 +9212,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Signature Weapon",
@@ -8841,7 +9231,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silver Crescent",
@@ -8860,7 +9251,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silver Salve",
@@ -8879,7 +9271,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silver Tongue - Armor",
@@ -8897,7 +9290,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silver Tongue - Weapon",
@@ -8915,7 +9309,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silvertongue Mutagen (Greater)",
@@ -8934,7 +9329,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silvertongue Mutagen (Lesser)",
@@ -8952,7 +9348,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silvertongue Mutagen (Major)",
@@ -8971,7 +9368,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Silvertongue Mutagen (Moderate)",
@@ -8989,7 +9387,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Slayer's Stone",
@@ -9007,7 +9406,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Soothing Toddy",
@@ -9026,7 +9426,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Soothing Tonic",
@@ -9044,7 +9445,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Spiny Lodestone - Armor",
@@ -9062,7 +9464,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Spiny Lodestone - Weapon",
@@ -9080,7 +9483,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Spirit Guide Form",
@@ -9107,7 +9511,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Spirit's Mercy",
@@ -9134,7 +9539,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a reaction: the AI vocabulary offers only 1 to 3 action and free feats",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Staggering Fire",
@@ -9161,7 +9567,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Stalk Goggles",
@@ -9179,7 +9586,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Stalwart's Banner",
@@ -9197,7 +9605,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Starlit Transformation",
@@ -9224,7 +9633,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "starlit-transformation is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Starshot Arrow",
@@ -9254,7 +9664,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Starstone Aspirant Dedication",
@@ -9282,7 +9693,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Strum of Thunder",
@@ -9301,7 +9713,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Stymie the Gods",
@@ -9328,7 +9741,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Swift Standard",
@@ -9346,7 +9760,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sword Practice",
@@ -9373,7 +9788,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Sympathetic Strike",
@@ -9400,7 +9816,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Tail Toxin",
@@ -9427,7 +9844,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "tail-toxin is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Taper of Sanctification",
@@ -9446,7 +9864,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Targeting Finisher",
@@ -9478,7 +9897,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Targeting Finisher (Critical)",
@@ -9500,7 +9920,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Terrain Attunement (Arctic)",
@@ -9527,7 +9948,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: The Bigger They Are (Commander)",
@@ -9554,7 +9976,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: The Hollow Star",
@@ -9574,7 +9997,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Thirsty Chalice - Weapon",
@@ -9592,7 +10016,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Thorn of Milani (Spirit Damage)",
@@ -9610,7 +10035,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Thorn Triad - Armor",
@@ -9628,7 +10054,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Thorn Triad - Weapon",
@@ -9646,7 +10073,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Thurible of Revelation",
@@ -9665,7 +10093,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Tiger Menuki",
@@ -9683,7 +10112,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Timepiece Standard",
@@ -9701,7 +10131,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Titan's Standard",
@@ -9722,7 +10153,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Tome of Restorative Cleansing",
@@ -9741,7 +10173,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Toothy Knife",
@@ -9759,7 +10192,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Towering Presence",
@@ -9788,7 +10222,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Tracing Trance",
@@ -9817,7 +10252,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Transformative Polish",
@@ -9836,7 +10272,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Transmuting Ingot",
@@ -9854,7 +10291,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Treat Disease",
@@ -9881,7 +10319,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Treat Poison",
@@ -9908,7 +10347,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Trinity Geode - Armor",
@@ -9926,7 +10366,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Trinity Geode - Weapon",
@@ -9944,7 +10385,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Trudd's Strength",
@@ -9962,7 +10404,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Turn Aside Ambient Magic",
@@ -9989,7 +10432,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "turn-aside-ambient-magic is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Unbreaking Castle",
@@ -10016,7 +10460,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Unfaltering Ranks",
@@ -10043,7 +10488,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Unfazed Assessment",
@@ -10070,7 +10516,8 @@
    "source": "action-feat",
    "status": "allowed",
    "reason": "unfazed-assessment is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Unleash Yaoguai Might",
@@ -10101,7 +10548,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Valorous Coin",
@@ -10119,7 +10567,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Velicarn's Cursed Coin",
@@ -10138,7 +10587,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Vermin Repellent Agent",
@@ -10157,7 +10607,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Vicious Debilitations",
@@ -10184,7 +10635,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Viper Rapier",
@@ -10204,7 +10656,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Walking the Cardinal Paths",
@@ -10222,7 +10675,8 @@
    "source": "other",
    "status": "out of scope",
    "reason": "no feat or action links it through system.selfEffect",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: War Blood Mutagen (Greater)",
@@ -10241,7 +10695,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: War Blood Mutagen (Lesser)",
@@ -10259,7 +10714,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: War Blood Mutagen (Major)",
@@ -10278,7 +10734,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: War Blood Mutagen (Moderate)",
@@ -10296,7 +10753,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Warding Statuette - Armor",
@@ -10314,7 +10772,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Weapon Siphon",
@@ -10332,7 +10791,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Weapon Siphon Bomb Fitted",
@@ -10350,7 +10810,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Weapon Tampered With (Critical Success)",
@@ -10377,7 +10838,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Weapon Tampered With (Success)",
@@ -10404,7 +10866,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Whisker's Sense",
@@ -10424,7 +10887,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Wither Away",
@@ -10455,7 +10919,8 @@
    "source": "action-feat",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Worm Form",
@@ -10482,7 +10947,8 @@
    "source": "action-feat",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Wounding Oil",
@@ -10500,7 +10966,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Wyrm Claw - Armor",
@@ -10518,7 +10985,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Wyrm Spindle - Armor",
@@ -10536,7 +11004,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Your Attacks Are but Raindrops",
@@ -10556,7 +11025,8 @@
    "source": "equipment",
    "status": "out of scope",
    "reason": "an equipment effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Aberrant Form",
@@ -10574,7 +11044,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Adapt Self",
@@ -10592,7 +11063,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Adaptive Ablation",
@@ -10610,7 +11082,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Aerial Form",
@@ -10637,7 +11110,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Anchoring Air",
@@ -10655,7 +11129,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Angel Form",
@@ -10673,7 +11148,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Anima Invocation",
@@ -10692,7 +11168,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Animal Feature",
@@ -10710,7 +11187,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Animal Form",
@@ -10737,7 +11215,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Animate Rope",
@@ -10755,7 +11234,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Anointed Ground",
@@ -10774,7 +11254,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Appeal to Authority",
@@ -10792,7 +11273,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Ash-Strewn Ending",
@@ -10811,7 +11293,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Augmented Body",
@@ -10829,7 +11312,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Beseech the Sphinx",
@@ -10847,7 +11331,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Blessing of Defiance",
@@ -10865,7 +11350,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Blink Charge",
@@ -10883,7 +11369,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Blood Ward",
@@ -10901,7 +11388,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Bone Flense (Damage)",
@@ -10919,7 +11407,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Bone Flense (Reaction)",
@@ -10939,7 +11428,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Calcification (Failure)",
@@ -10961,7 +11451,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Calcification (Success)",
@@ -10981,7 +11472,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Canticle of Everlasting Grief (Critical Failure)",
@@ -11001,7 +11493,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Canticle of Everlasting Grief (Failure)",
@@ -11022,7 +11515,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Canticle of Everlasting Grief (Success)",
@@ -11042,7 +11536,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Chromatic Armor",
@@ -11060,7 +11555,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Circle of Weakness",
@@ -11081,7 +11577,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Clinging Ice",
@@ -11099,7 +11596,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Commune with Corazal (Critical Failure)",
@@ -11121,7 +11619,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Community Repair",
@@ -11140,7 +11639,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Community Restoration",
@@ -11158,7 +11658,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Conductive Weapon",
@@ -11176,7 +11677,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Cosmic Form",
@@ -11194,7 +11696,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Crushing Ground",
@@ -11216,7 +11719,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Curse of Recoil (Critical Failure)",
@@ -11236,7 +11740,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Cutting Eye",
@@ -11254,7 +11759,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Daemon Form",
@@ -11272,7 +11778,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Dancing Shield",
@@ -11290,7 +11797,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Demon Form",
@@ -11308,7 +11816,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Devil Form",
@@ -11326,7 +11835,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Devouring Dark Form",
@@ -11344,7 +11854,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Diabolic Edict",
@@ -11362,7 +11873,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Distracting Decoy",
@@ -11383,7 +11895,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Divine Dragon's Watch",
@@ -11404,7 +11917,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Divine Vessel",
@@ -11425,7 +11939,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Divine Vessel (9th level)",
@@ -11446,7 +11961,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Dragon Form",
@@ -11476,7 +11992,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Draw Ire",
@@ -11494,7 +12011,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Draw the Lightning",
@@ -11512,7 +12030,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Dread Ambience",
@@ -11530,7 +12049,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Absorption",
@@ -11548,7 +12068,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Betrayal",
@@ -11566,7 +12087,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Form",
@@ -11593,7 +12115,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Gift",
@@ -11611,7 +12134,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Motion",
@@ -11629,7 +12153,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Elemental Sheath",
@@ -11647,7 +12172,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Embodiment of Battle",
@@ -11667,7 +12193,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Energy Absorption",
@@ -11685,7 +12212,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Enlarge",
@@ -11706,7 +12234,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Enlarge Companion",
@@ -11727,7 +12256,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Entreat Spirit",
@@ -11745,7 +12275,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Equal Footing (Failure or Critical Failure)",
@@ -11767,7 +12298,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Equal Footing (Success)",
@@ -11787,7 +12319,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Evolution Surge",
@@ -11805,7 +12338,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Extract Poison",
@@ -11823,7 +12357,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fey Disappearance",
@@ -11844,7 +12379,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fey Form",
@@ -11862,7 +12398,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fishing Spot",
@@ -11881,7 +12418,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Flashy Disappearance",
@@ -11901,7 +12439,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Foresight",
@@ -11922,7 +12461,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fortifying Brew",
@@ -11941,7 +12481,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fortissimo Composition",
@@ -11959,7 +12500,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Frozen Fog",
@@ -11980,7 +12522,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Funeral Flames",
@@ -11998,7 +12541,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Fungal Infestation",
@@ -12016,7 +12560,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Ghostly Weapon",
@@ -12034,7 +12579,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Halcyon Mists",
@@ -12054,7 +12600,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Halt Death",
@@ -12073,7 +12620,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Hand of the Apprentice",
@@ -12091,7 +12639,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Harrowing",
@@ -12110,7 +12659,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Haste",
@@ -12139,7 +12689,8 @@
    "source": "reaction",
    "status": "out of scope",
    "reason": "a reaction: the AI vocabulary offers only 1 to 3 action and free feats",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Helpful Reload",
@@ -12157,7 +12708,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Humanoid Form",
@@ -12178,7 +12730,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Ibex's Harvest",
@@ -12196,7 +12749,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Ill Omen",
@@ -12214,7 +12768,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Infectious Enthusiasm",
@@ -12232,7 +12787,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Inner Upheaval",
@@ -12250,7 +12806,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Insect Form",
@@ -12277,7 +12834,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Instant Armor",
@@ -12298,7 +12856,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Kgalaserke's Axes",
@@ -12316,7 +12875,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Leaden Steps",
@@ -12337,7 +12897,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Life Connection",
@@ -12358,7 +12919,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Lucky Number",
@@ -12378,7 +12940,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Magic's Vessel (Resistance)",
@@ -12396,7 +12959,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Manifest Will",
@@ -12417,7 +12981,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Mantle of the Unwavering Heart",
@@ -12437,7 +13002,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Mind of Menace",
@@ -12458,7 +13024,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Monstrosity Form",
@@ -12488,7 +13055,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Musical Shift",
@@ -12509,7 +13077,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Nature Incarnate",
@@ -12527,7 +13096,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Necrotize (Failure)",
@@ -12549,7 +13119,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Necrotize (Success)",
@@ -12571,7 +13142,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Object Memory (Weapon)",
@@ -12589,7 +13161,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Ooze Form",
@@ -12607,7 +13180,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Overstuff",
@@ -12628,7 +13202,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Overwhelming Perfume",
@@ -12648,7 +13223,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Pact Broker",
@@ -12666,7 +13242,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Plant Form",
@@ -12693,7 +13270,8 @@
    "source": "passive",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Pocket Library",
@@ -12712,7 +13290,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Precious Gleam",
@@ -12730,7 +13309,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Precious Metals",
@@ -12748,7 +13328,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Primal Summons",
@@ -12766,7 +13347,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Qi Form",
@@ -12784,7 +13366,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Rapid Adaptation",
@@ -12803,7 +13386,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Remake Physiology (Critical Failure)",
@@ -12827,7 +13411,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Remake Physiology (Failure)",
@@ -12851,7 +13436,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Remake Physiology (Success)",
@@ -12875,7 +13461,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Resist Energy",
@@ -12893,7 +13480,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Revel in Retribution",
@@ -12913,7 +13501,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Runic Impression",
@@ -12931,7 +13520,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Runic Weapon",
@@ -12949,7 +13539,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Sage's Curse (Failure)",
@@ -12967,7 +13558,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Scintillating Safeguard",
@@ -12985,7 +13577,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Seal Fate",
@@ -13003,7 +13596,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Serrate",
@@ -13021,7 +13615,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Shields of the Spirit",
@@ -13041,7 +13636,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Shifting Form",
@@ -13059,7 +13655,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Shillelagh",
@@ -13077,7 +13674,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Song of Silver",
@@ -13096,7 +13694,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Spiral of Horrors",
@@ -13116,7 +13715,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Spirit of the Beast",
@@ -13134,7 +13734,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Spirit Ward",
@@ -13152,7 +13753,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Summon Instrument",
@@ -13174,7 +13776,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Sun's Fury",
@@ -13192,7 +13795,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Swampcall",
@@ -13213,7 +13817,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Sweet Dream",
@@ -13232,7 +13837,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Sweetest Solstice",
@@ -13251,7 +13857,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Synesthesia (Failure)",
@@ -13273,7 +13880,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Synesthesia (Success)",
@@ -13293,7 +13901,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Tangle Vine",
@@ -13314,7 +13923,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Tempest Form",
@@ -13332,7 +13942,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Tempest Touch",
@@ -13350,7 +13961,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Tenebrous Freedom",
@@ -13373,7 +13985,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: The Four Hunters",
@@ -13394,7 +14007,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Thermal Remedy",
@@ -13413,7 +14027,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Thrall Charge",
@@ -13431,7 +14046,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Thundering Dominance",
@@ -13451,7 +14067,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Tiny Wings",
@@ -13470,7 +14087,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Traveler's Transit",
@@ -13488,7 +14106,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Unblinking Flame Ignition",
@@ -13508,7 +14127,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Unbreaking Wave Vapor",
@@ -13528,7 +14148,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Untamed Form",
@@ -13549,7 +14170,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Untamed Shift",
@@ -13567,7 +14189,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Variable Gravity (High Gravity)",
@@ -13587,7 +14210,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Veil of Spirits",
@@ -13608,7 +14232,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Volcanic Eruption",
@@ -13628,7 +14253,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Warding Aggression",
@@ -13649,7 +14275,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Warshard Shot",
@@ -13669,7 +14296,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Weapon Surge",
@@ -13687,7 +14315,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Wish-Twisted Form (Failure)",
@@ -13705,7 +14334,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Spell Effect: Wish-Twisted Form (Success)",
@@ -13723,7 +14353,8 @@
    "source": "spell",
    "status": "out of scope",
    "reason": "a spell effect: the AI vocabulary does not offer it as a feat action",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Arcane Cascade",
@@ -13750,7 +14381,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "arcane-cascade is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Assume Earth's Mantle",
@@ -13777,7 +14409,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "assume-earths-mantle is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Bullet Dancer Stance",
@@ -13806,7 +14439,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Defy Hell",
@@ -13835,7 +14469,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Devrin's Cunning Stance",
@@ -13862,7 +14497,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Duelist's Form",
@@ -13891,7 +14527,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Fane's Fourberie",
@@ -13918,7 +14555,8 @@
    "source": "stance",
    "status": "candidate: list",
    "reason": "2 options",
-   "allowlistOnly": true
+   "allowlistOnly": true,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Golden Erinys Stance",
@@ -13947,7 +14585,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Intensified Element Stance",
@@ -13974,7 +14613,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "intensified-element-stance is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Kaiju Stance",
@@ -14003,7 +14643,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "GrantItem gate: only Off-Guard is reviewed (#991); this grant is not decided here",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Masquerade of Seasons Stance",
@@ -14030,7 +14671,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "masquerade-of-seasons-stance is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Strategist Stance",
@@ -14057,7 +14699,8 @@
    "source": "stance",
    "status": "out of scope",
    "reason": "a feat's text links it but system.selfEffect does not: the AI vocabulary never reads it",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Thermal Nimbus",
@@ -14084,7 +14727,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "thermal-nimbus is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Stance: Twinned Defense",
@@ -14119,7 +14763,8 @@
    "source": "stance",
    "status": "allowed",
    "reason": "twinned-defense-fighter is on the AI choice-effect allowlist",
-   "allowlistOnly": false
+   "allowlistOnly": false,
+   "needsNarrowing": false
   }
  ]
 }

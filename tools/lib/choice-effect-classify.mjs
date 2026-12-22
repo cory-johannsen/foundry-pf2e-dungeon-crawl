@@ -5,7 +5,7 @@
 //
 // Input shapes: compendium JSON (`system.slug` null, `system.rules` an Array) and live documents
 // (`slug` on the document, `traits.value` possibly a Set) both classify the same.
-import { isInterpretableChoiceSet, isOffGuardUuid } from "../../scripts/feat-effect-choices.mjs";
+import { CHOICE_ENTRIES_PER_FEAT_CAP, isInterpretableChoiceSet, isOffGuardUuid, unreadableAtoms } from "../../scripts/feat-effect-choices.mjs";
 
 export const STATUSES = ["allowed", "candidate: list", "candidate: query", "out of scope"];
 
@@ -15,6 +15,9 @@ export const sluggify = (name) =>
 
 const slugOf = (doc) => doc?.slug ?? doc?.system?.slug ?? sluggify(doc?.name);
 const rulesOf = (doc) => (Array.isArray(doc?.system?.rules) ? doc.system.rules : []);
+/** Every predicate an effect carries: each rule's own, each static choice's, and a resolver or `ownedItems` set's `choices.predicate`. */
+const predicatesOf = (rules) =>
+  rules.flatMap((r) => [r?.predicate, Array.isArray(r?.choices) ? r.choices.map((c) => c?.predicate) : r?.choices?.predicate].flat()).filter((p) => p !== undefined && p !== null);
 export const carriesChoice = (doc) => rulesOf(doc).some((r) => r?.key === "ChoiceSet" || r?.key === "GrantItem");
 
 /** The effect-uuid forms a self-effect or a text link may use: `Compendium.pf2e.<pack>.Item.<name or id>`. */
@@ -77,6 +80,7 @@ export function classifyChoiceEffect(effectDoc, { feats = [], allowedSlugs = new
   let status;
   let reason;
   let allowlistOnly = false;
+  let needsNarrowing = false;
   const done = (s, r) => { status = s; reason = r; };
   const allowedFeat = viaSelf.find((f) => allowedSlugs.has(f.slug));
   const offered = viaSelf.filter((f) => ["stance", "action-feat"].includes(kindOf(f)));
@@ -93,12 +97,17 @@ export function classifyChoiceEffect(effectDoc, { feats = [], allowedSlugs = new
   else if (!choiceSets.length) done("out of scope", "Off-Guard GrantItem only (the Come and Get Me shape): no choice to list");
   else {
     const notes = [];
-    if (choiceSets.length > 1) notes.push(`${choiceSets.length} ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)`);
+    // #3364: "allow-list-only" means an entry alone admits the row (no module code). Several sets are fine (applyChoice takes an ordered
+    // pick list); an atom no reader exists for is not. The entry must use the per-flag object form of allowedChoices when the option
+    // product is over the combination cap or a set's count is unknown (not a static Array).
+    allowlistOnly = interpretable === true && !predicatesOf(rules).some((p) => unreadableAtoms(p).length);
+    const counts = choiceSets.map((r) => (Array.isArray(r.choices) ? r.choices.length : null));
+    needsNarrowing = allowlistOnly && choiceSets.length > 1 && (counts.includes(null) || counts.reduce((a, b) => a * b, 1) > CHOICE_ENTRIES_PER_FEAT_CAP);
+    if (choiceSets.length > 1) notes.push(`${choiceSets.length} ChoiceSets (applyChoice takes an ordered pick list, one pick per set${allowlistOnly ? `; an entry alone admits it, and ${needsNarrowing ? "its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices" : "its option counts fit the combination cap"}` : ""})`);
     if (!interpretable) notes.push("choices legalChoices cannot resolve (needs module support)");
     if (unit === "days") notes.push("days duration (needs allowDays)");
     if (shape === "fixed-list" && choiceSets.length === 1) notes.push(`${choiceSets[0].choices.length} options`);
     if (shape === "fixed-list" && choiceSets.some((r) => r.choices.some((c) => c?.predicate))) notes.push("options gated by roll-option predicates");
-    allowlistOnly = choiceSets.length === 1 && interpretable === true;
     done(shape === "fixed-list" ? "candidate: list" : "candidate: query", notes.length ? notes.join("; ") : "single interpretable ChoiceSet");
   }
 
@@ -117,6 +126,7 @@ export function classifyChoiceEffect(effectDoc, { feats = [], allowedSlugs = new
     status,
     reason,
     allowlistOnly,
+    needsNarrowing,
   };
 }
 
