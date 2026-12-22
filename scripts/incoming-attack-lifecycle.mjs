@@ -173,8 +173,7 @@ export function makeIncomingAttackHandler(deps = {}) {
   };
 }
 
-/** Registers the one handler (and loads the table). `hooks` is the Foundry `Hooks`. */
+/** Registers the one handler. It needs no table (the stamp on the effect says what ends it); the table loads where the stamp is made. `hooks` is the Foundry `Hooks`. */
 export function registerIncomingAttackLifecycle(hooks = globalThis.Hooks, deps = {}) {
-  loadIncomingEndsTable();
   hooks.on("createChatMessage", makeIncomingAttackHandler(deps));
 }
