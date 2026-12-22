@@ -134,7 +134,12 @@ export function recallTarget(message, deps = {}) {
   return targets.length === 1 ? targets[0] : null;
 }
 
-const markSlug = (targetTokenUuid) => `strategist-${String(targetTokenUuid).split(".").pop()}`;
+/**
+ * The mark's slug. pf2e's TokenMark rule element runs its `slug` through a SlugField (lower-case, hyphenated) and, at item creation, throws
+ * "Unexpected rule element passed" unless the cleaned slug equals the one in the rule source. A token id is mixed case, so the id must be
+ * slugified here, the same way, or every mark creation fails (#3326, live).
+ */
+export const markSlug = (targetTokenUuid) => `strategist-${String(targetTokenUuid).split(".").pop()}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 /** The effect source of one recipient's mark: Off-Guard to that actor's attack rolls against the target while the TokenMark holds. */
 export function strategistSource({ marshal, targetTokenUuid, targetName, recipientName }) {
@@ -206,17 +211,28 @@ async function markStrategistTarget(combat, marshal, target, targetUuid, d) {
   const counters = combat.getFlag(MODULE_ID, STRATEGIST_FLAG) ?? {};
   const key = turnKey(combat);
   if (counters[marshal.id] === key) return false;
-  await combat.setFlag(MODULE_ID, STRATEGIST_FLAG, { ...counters, [marshal.id]: key });
   const marshalUuid = marshal.actor?.uuid;
   const covered = combatantAllies(combat, marshal).filter((a) => effectsOf(a.actor).some((e) => isStrategistEffect(e) && e.flags?.pf2e?.aura?.origin === marshalUuid));
   const targetName = target.name ?? target.actor?.name ?? "The enemy";
   let created = 0;
-  for (const recipient of [marshal, ...covered]) {
-    const source = strategistSource({ marshal, targetTokenUuid: targetUuid, targetName, recipientName: recipient.name ?? recipient.actor?.name ?? "an ally" });
-    const made = await recipient.actor.createEmbeddedDocuments("Item", [source]);
-    if (made?.length) created++;
+  const madeDocs = [];
+  try {
+    for (const recipient of [marshal, ...covered]) {
+      const source = strategistSource({ marshal, targetTokenUuid: targetUuid, targetName, recipientName: recipient.name ?? recipient.actor?.name ?? "an ally" });
+      const made = await recipient.actor.createEmbeddedDocuments("Item", [source]);
+      if (made?.length) {
+        created++;
+        madeDocs.push({ actor: recipient.actor, effect: made[0] });
+      }
+    }
+  } catch (err) {
+    // a failed creation takes back the marks already made and leaves the once-per-turn counter unspent, so the GM can retry (#3326)
+    await deleteMarks(madeDocs);
+    throw err;
   }
   if (!created) return false;
+  // the once-per-turn counter is spent only now that a mark exists
+  await combat.setFlag(MODULE_ID, STRATEGIST_FLAG, { ...(combat.getFlag(MODULE_ID, STRATEGIST_FLAG) ?? {}), [marshal.id]: key });
   await d.post(`<p>${esc(targetName)} is Off-Guard to the next attack by ${esc(marshal.name ?? marshal.actor?.name)} or an ally in the aura (Strategist Stance); an ally who is outside the aura now, or enters it later, is not covered.</p>`);
   return true;
 }
@@ -251,6 +267,7 @@ export async function chooseStrategistTarget(message, tokenUuid, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
   // #3326: a click that does nothing must say why (a live click once produced no sign at all), so every non-mark outcome tells the GM
   const say = (text) => { try { d.notify?.(text); } catch { /* a notification failure never hides the result */ } };
+  let spentKey = null;
   try {
     if (!d.isGm()) {
       say("Strategist mark: only the active GM can choose the enemy.");
@@ -265,7 +282,7 @@ export async function chooseStrategistTarget(message, tokenUuid, deps = {}) {
       say("Strategist mark: that enemy is not one of this card's targets.");
       return "refused";
     }
-    const spentKey = message.id ?? `${card.combatId}:${card.sourceMessageId}`;
+    spentKey = message.id ?? `${card.combatId}:${card.sourceMessageId}`;
     if (card.spent || cardSpent.has(spentKey)) {
       say("Strategist mark: this card has already been used.");
       return "already";
@@ -289,7 +306,8 @@ export async function chooseStrategistTarget(message, tokenUuid, deps = {}) {
     return "marked";
   } catch (err) {
     console.error(`${MODULE_ID} | #3326: the Strategist Recall button failed:`, err?.message);
-    say("Strategist mark: the button failed; see the console.");
+    if (spentKey && !message?.flags?.[MODULE_ID]?.[STRATEGIST_CARD_FLAG]?.spent) cardSpent.delete(spentKey); // a throw before the mark exists leaves the card usable
+    say(`Strategist mark: the button failed (${err?.message ?? "see the console"}); nothing was spent, you can click again.`);
     return "failed";
   }
 }

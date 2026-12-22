@@ -2,7 +2,7 @@
 // `speaker.token` (#3154), effects sit in `itemTypes.effect` with a slug; one compendium-shaped effect has a name only.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { chooseStrategistTarget, bindStrategistCard, STRATEGIST_CARD_FLAG, holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS, STRATEGIST, RECALL_TARGET_OPTION, holdsStrategist, recallTarget, turnKey, onStrategistRecall, onAttackSpendsStrategist, onStanceItemDeleted, consumeStrategist } from "../scripts/marshal-stance-riders.mjs";
+import { markSlug, chooseStrategistTarget, bindStrategistCard, STRATEGIST_CARD_FLAG, holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS, STRATEGIST, RECALL_TARGET_OPTION, holdsStrategist, recallTarget, turnKey, onStrategistRecall, onAttackSpendsStrategist, onStanceItemDeleted, consumeStrategist } from "../scripts/marshal-stance-riders.mjs";
 
 const effect = (slug, name) => ({ type: "effect", slug, name });
 const actorWith = (effects = [], extra = {}) => ({ id: "a1", type: "npc", itemTypes: { effect: effects }, items: effects, ...extra });
@@ -569,5 +569,61 @@ describe("bindStrategistCard", () => {
     globalThis.Hooks = { on };
     registerMarshalStanceHooks();
     expect(on).toHaveBeenCalledWith("renderChatMessageHTML", expect.any(Function));
+  });
+});
+
+// #3326 (live): creating the mark threw pf2e's "Unexpected rule element passed". TokenMarkRuleElement.preCreate (pf2e 8.7.2) cleans the rule's `slug` through a
+// SlugField (lower-case, hyphenated) and throws unless the cleaned slug equals the rule source's own. A token id is MIXED case, so the module's raw id slug failed.
+// This fixture applies that same check at creation, with live-shaped (mixed-case, 16-character) token ids.
+describe("the mark effect passes pf2e's TokenMark creation check (#3326, live)", () => {
+  const pf2eSlug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); // SlugField / sluggify
+  const tokenCheck = (src) => {
+    for (const rule of src.system.rules) if (rule.key === "TokenMark" && rule.slug !== pf2eSlug(rule.slug)) throw new Error("Unexpected rule element passed");
+  };
+  const LIVE_UUID = "Scene.kDsGq1Zx9tWlM3oP.Token.Xy7AbQ2mNcT4RzUe";
+  function liveWorld() {
+    const w = world();
+    w.enemy.token.uuid = LIVE_UUID;
+    for (const a of [w.marshalActor, w.allyIn]) {
+      const inner = a.createEmbeddedDocuments;
+      a.createEmbeddedDocuments = vi.fn(async (t, srcs) => { srcs.forEach(tokenCheck); return inner(t, srcs); });
+    }
+    return w;
+  }
+  const secretLive = (w) => ({ ...w.card(), flags: { pf2e: { context: { type: "skill-check", options: ["action:recall-knowledge"], outcome: null } } } });
+  it("markSlug is the pf2e-cleaned form of a mixed-case token id", () => {
+    expect(markSlug(LIVE_UUID)).toBe("strategist-xy7abq2mnct4rzue");
+    expect(markSlug(LIVE_UUID)).toBe(pf2eSlug(markSlug(LIVE_UUID)));
+  });
+  it("the GM's button creates the marks on a mixed-case token id (marshal and in-aura ally), rule slug and predicate in step", async () => {
+    const w = liveWorld();
+    const card = { id: "c-live", flags: { [MODULE_ID_]: { [STRATEGIST_CARD_FLAG]: { combatId: "cb", marshalCombatantId: "c-m", sourceMessageId: "x", targets: [{ tokenUuid: LIVE_UUID, name: "Ogre" }], spent: false } } } };
+    expect(await chooseStrategistTarget(card, LIVE_UUID, w.deps)).toBe("marked");
+    const rules = marksOn(w.marshalActor)[0].system.rules;
+    expect(rules[0]).toMatchObject({ key: "TokenMark", slug: "strategist-xy7abq2mnct4rzue", uuid: LIVE_UUID });
+    expect(rules[1].predicate).toEqual(["self:mark:strategist-xy7abq2mnct4rzue"]);
+    expect(marksOn(w.allyIn)).toHaveLength(1);
+  });
+  it("the automatic (outcome-bearing) path marks a mixed-case token id too: it shares the same creation", async () => {
+    const w = liveWorld();
+    const c = w.card();
+    c.flags.pf2e.context.options = ["action:recall-knowledge", `${RECALL_TARGET_OPTION}:${LIVE_UUID}`];
+    expect(await onStrategistRecall(c, w.deps)).toBe(true);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+  });
+  it("a failed creation spends neither the once-per-turn counter nor the card: the GM can click again, and marks already made are taken back", async () => {
+    const w = liveWorld();
+    const real = w.allyIn.createEmbeddedDocuments;
+    w.allyIn.createEmbeddedDocuments = vi.fn(async () => { throw new Error("Unexpected rule element passed"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const card = { id: "c-retry", flags: { [MODULE_ID_]: { [STRATEGIST_CARD_FLAG]: { combatId: "cb", marshalCombatantId: "c-m", sourceMessageId: "x", targets: [{ tokenUuid: LIVE_UUID, name: "Ogre" }], spent: false } } } };
+    expect(await chooseStrategistTarget(card, LIVE_UUID, w.deps)).toBe("failed");
+    err.mockRestore();
+    expect(w.flags.marshalStrategist?.["c-m"]).toBeUndefined();
+    expect(marksOn(w.marshalActor)).toHaveLength(0); // the marshal's mark made before the ally's failure was removed
+    w.allyIn.createEmbeddedDocuments = real;
+    expect(await chooseStrategistTarget(card, LIVE_UUID, w.deps)).toBe("marked");
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    expect(w.flags.marshalStrategist["c-m"]).toBe(turnKey(w.combat));
   });
 });
