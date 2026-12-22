@@ -85,12 +85,17 @@ export async function writeSinkSteps(actor, steps) {
   await actor.setFlag(MODULE_ID, SINK_STEPS_FLAG, [...steps].map(([id, step]) => ({ id, step })));
 }
 
+/** Whether a hazard token's own footprint can be read: a live TokenDocument has numeric x/y (pixels) and positive width/height (grid squares). */
+export function footprintReadable(token) {
+  return !!token && [token.x, token.y].every(Number.isFinite) && [token.width, token.height].every((n) => Number.isFinite(n) && n > 0);
+}
+
 /**
  * The live creature combatants with any square on the hazard token's own footprint (Quicksand's 15-foot patch). A token's x/y are pixels
- * (top-left) and width/height grid squares; a creature that only touches the patch's edge is not on it. [] when the hazard token has no position.
+ * (top-left) and width/height grid squares; a creature that only touches the patch's edge is not on it. [] when the footprint cannot be read (`footprintReadable`).
  */
 export function creaturesInFootprint(scene, hazardToken, combatants = []) {
-  if (!hazardToken || ![hazardToken.x, hazardToken.y].every(Number.isFinite)) return [];
+  if (!footprintReadable(hazardToken)) return [];
   const grid = scene?.grid?.size ?? 100;
   const rect = (t) => ({ x0: t.x, y0: t.y, x1: t.x + (t.width ?? 1) * grid, y1: t.y + (t.height ?? 1) * grid });
   const h = rect(hazardToken);

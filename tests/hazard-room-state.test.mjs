@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  readRoomState, initialRoomState, raiseRoom, hardenLava, actionsFor, inLava, nextSinkStep, writeRoomState, isFull, creaturesInFootprint, readHazardFlag, readSinkSteps, writeSinkSteps,
+  readRoomState, initialRoomState, raiseRoom, hardenLava, actionsFor, inLava, nextSinkStep, writeRoomState, isFull, creaturesInFootprint, footprintReadable, readHazardFlag, readSinkSteps, writeSinkSteps,
 } from "../scripts/hazard-room-state.mjs";
 
 // #3448 capability E: the room-state leaf. Live shape: a hazard actor (`type: "hazard"`) with the module's flags read through getFlag(scope, key)
@@ -136,7 +136,24 @@ describe("creaturesInFootprint (the hazard token's own footprint)", () => {
     const list = { contents: [cb("dead", tok("t1", 600, 600), { isDefeated: true }), cb("none", null), cb("ok", tok("t2", 600, 600))] };
     expect(creaturesInFootprint(scene, hazardToken, list).map((c) => c.id)).toEqual(["ok"]);
   });
+  it("returns [] for a hazard token with no size (never a default 1x1 guess)", () => {
+    expect(creaturesInFootprint(scene, { id: "x", x: 500, y: 500 }, [cb("a", tok("t", 500, 500))])).toEqual([]);
+  });
   it("returns [] for a hazard token with no position", () => {
     expect(creaturesInFootprint(scene, { id: "x" }, [cb("a", tok("t", 0, 0))])).toEqual([]);
+  });
+});
+
+describe("footprintReadable (a live token has numeric x/y and positive width/height)", () => {
+  it("is true for a positioned, sized token and false for anything else", () => {
+    expect(footprintReadable({ x: 0, y: 0, width: 2, height: 2 })).toBe(true);
+    for (const t of [null, undefined, {}, { x: 0, y: 0 }, { x: 0, y: 0, width: 0, height: 1 }, { x: "0", y: 0, width: 1, height: 1 }, { x: 0, y: NaN, width: 1, height: 1 }, { x: 0, y: 0, width: 1, height: -1 }]) expect(footprintReadable(t), JSON.stringify(t)).toBe(false);
+  });
+  it("a 2x2 token's footprint takes a creature on each of its four squares and not one a square off", () => {
+    const tok = (id, x, y) => ({ id, x, y, width: 1, height: 1 });
+    const cb = (id, x, y) => ({ id, token: tok(`t-${id}`, x, y), isDefeated: false });
+    const two = { id: "pit", x: 400, y: 400, width: 2, height: 2 };
+    const list = [cb("a", 400, 400), cb("b", 500, 400), cb("c", 400, 500), cb("d", 500, 500), cb("e", 300, 400), cb("f", 600, 500), cb("g", 400, 600)];
+    expect(creaturesInFootprint({ grid: { size: 100 } }, two, list).map((c) => c.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

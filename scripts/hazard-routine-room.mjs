@@ -31,7 +31,7 @@ export function validateRoomStep(step) {
   if (step.action === "raise") {
     p.push(...unknownKeys(step, ["action", "feet", "targets", "channelBurst"]));
     if (!(Number.isInteger(step.feet) && step.feet > 0)) p.push("feet must be a positive integer");
-    if (step.targets !== "hazardArea") p.push("targets must be hazardArea (the creatures in the room)");
+    if (!["hazardArea", "hazardFootprint"].includes(step.targets)) p.push("targets must be hazardArea (the creatures in the room) or hazardFootprint (the creatures on the hazard's own footprint)");
     if (step.channelBurst !== undefined) {
       const b = step.channelBurst;
       if (!isObj(b)) p.push("channelBurst must be an object");
@@ -69,6 +69,8 @@ export function roomRowProblems(row) {
   }
   if (!(Number.isInteger(row.actions) && row.actions > 0 && row.actions === raises.length)) p.push(`actions must equal the number of raise steps (${raises.length})`);
   if (row.needsChannels !== undefined && typeof row.needsChannels !== "boolean") p.push("needsChannels must be true or false");
+  const want = r?.kind === "water" ? "hazardFootprint" : r?.kind === "lava" ? "hazardArea" : null; // pack: "creatures in the pit" (a 10-foot-square pit) / "in the room"
+  if (want && raises.some((s) => s.targets !== want)) p.push(`a ${r.kind} room's raise steps must target ${want}`);
   if (steps.some((s) => s?.action === "startOfTurn") && r?.kind !== "lava") p.push("startOfTurn belongs to a lava room");
   if (raises.some((s) => s.channelBurst !== undefined) && !(row.needsChannels === true && r?.kind === "lava")) p.push("a channelBurst needs needsChannels and a lava room");
   return p;

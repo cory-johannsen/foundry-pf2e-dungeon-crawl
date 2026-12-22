@@ -47,6 +47,7 @@ describe("validation of the room steps and rows", () => {
   });
   it("accepts raise, startOfTurn and sink; rejects a raise with no feet, a bad target, an unknown key", () => {
     expect(validateRoomStep({ action: "raise", feet: 5, targets: "hazardArea" })).toEqual([]);
+    expect(validateRoomStep({ action: "raise", feet: 5, targets: "hazardFootprint" })).toEqual([]);
     expect(validateRoomStep({ action: "startOfTurn" })).toEqual([]);
     expect(validateRoomStep({ action: "sink", targets: "hazardFootprint" })).toEqual([]);
     expect(validateRoomStep({ action: "raise", targets: "hazardArea" }).join("|")).toMatch(/feet/);
@@ -72,6 +73,12 @@ describe("validation of the room steps and rows", () => {
     expect(bad({ actions: undefined })).toMatch(/actions/);
     expect(bad({ needsChannels: "yes" })).toMatch(/needsChannels/);
   });
+  it("a water room's raises target the pit's own footprint and a lava room's the room (the pack: \"creatures in the pit\" / \"in the room\")", () => {
+    const water = rowFor("Drowning Pit");
+    expect(roomRowProblems({ ...water, steps: water.steps.map((s) => ({ ...s, targets: "hazardArea" })) }).join("|")).toMatch(/water.*hazardFootprint/);
+    const lava = rowFor("Lava Flume Tube");
+    expect(roomRowProblems({ ...lava, steps: lava.steps.map((s) => (s.action === "raise" ? { ...s, targets: "hazardFootprint" } : s)) }).join("|")).toMatch(/lava.*hazardArea/);
+  });
   it("startOfTurn is lava only and a channelBurst needs needsChannels", () => {
     const water = rowFor("Drowning Pit");
     expect(roomRowProblems({ ...water, steps: [{ action: "startOfTurn" }, ...water.steps] }).join("|")).toMatch(/startOfTurn/);
@@ -86,7 +93,7 @@ describe("validation of the room steps and rows", () => {
   });
   it("validateRoutineTable drops a bad room row with the step index and loads the rest", () => {
     const good = rowFor("Quicksand");
-    const bad = { ...rowFor("Drowning Pit"), steps: [{ action: "raise", targets: "hazardArea" }] };
+    const bad = { ...rowFor("Drowning Pit"), steps: [{ action: "raise", targets: "hazardFootprint" }] };
     const { entries, problems } = validateRoutineTable({ entries: [good, bad] });
     expect(entries.map((e) => e.name)).toEqual(["Quicksand"]);
     expect(problems.join("|")).toMatch(/entries\[1\] \(Drowning Pit\)/);
@@ -95,9 +102,11 @@ describe("validation of the room steps and rows", () => {
 
 describe("Drowning Pit (through hazardTurn)", () => {
   const NAME = "Drowning Pit";
+  // The pit is "a 10-foot-square pit" (pack): the live hazard token covers 2x2 squares, pixels 400..600 on both axes. The room tile covers 0..1000.
+  const PIT = { w: 2, h: 2 };
   it("raises the water 5 ft on each of its 4 actions from the 5 ft start and ends its turn", async () => {
-    const pit = mkHazard(NAME);
-    const pc = mkCreature("pc", 300, 300);
+    const pit = mkHazard(NAME, PIT);
+    const pc = mkCreature("pc", 400, 400);
     const deps = mkDeps(NAME);
     expect(await hazardTurn(mkCombat([pit, pc]), pit, deps)).toEqual({ ran: true });
     expect(readRoomState(pit.actor)).toEqual({ kind: "water", depthFeet: 25, maxFeet: 30, hardenedFeet: 0 });
@@ -109,28 +118,30 @@ describe("Drowning Pit (through hazardTurn)", () => {
   });
   it("each disabled spout costs an action: 1 disabled gives three raises, more than 4 gives none and never below 0", async () => {
     for (const [disabled, depth] of [[1, 20], [2, 15], [4, 5], [9, 5]]) {
-      const pit = mkHazard(NAME, { flags: { disabledParts: disabled } });
+      const pit = mkHazard(NAME, { ...PIT, flags: { disabledParts: disabled } });
       const deps = mkDeps(NAME);
       await hazardTurn(mkCombat([pit]), pit, deps);
       expect(readRoomState(pit.actor)?.depthFeet ?? 5, `disabled ${disabled}`).toBe(depth);
     }
   });
-  it("a turn that reaches 30 ft stops raising and starts Remaining Air for each breather in the room, never an aquatic or non-breathing creature or one outside the room", async () => {
-    const pit = mkHazard(NAME, { flags: { hazardRoomState: { kind: "water", depthFeet: 25, maxFeet: 30, hardenedFeet: 0 } } });
-    const human = mkCreature("human", 300, 300);
-    const fish = mkCreature("fish", 500, 300, { aquatic: true });
-    const golem = mkCreature("golem", 600, 300, { noBreath: true });
+  it("a turn that reaches 30 ft stops raising and starts Remaining Air for each breather ON THE PIT's footprint, never an aquatic or non-breathing one, one in the room beside the pit, or one outside the room", async () => {
+    const pit = mkHazard(NAME, { ...PIT, flags: { hazardRoomState: { kind: "water", depthFeet: 25, maxFeet: 30, hardenedFeet: 0 } } });
+    const human = mkCreature("human", 400, 400); // a footprint square (the corner)
+    const fish = mkCreature("fish", 500, 500, { aquatic: true }); // on the pit
+    const golem = mkCreature("golem", 500, 400, { noBreath: true }); // on the pit
+    const inRoom = mkCreature("inRoom", 300, 300); // in the module room, one square off the pit: NOT in the pit
+    const beside = mkCreature("beside", 600, 400); // touching the pit's east edge only: NOT in the pit
     const away = mkCreature("away", 1500, 300);
     const deps = mkDeps(NAME);
-    await hazardTurn(mkCombat([pit, human, fish, golem, away]), pit, deps);
+    await hazardTurn(mkCombat([pit, human, fish, golem, inRoom, beside, away]), pit, deps);
     expect(readRoomState(pit.actor).depthFeet).toBe(30);
     expect(deps.createAir.mock.calls.map((c) => c[0].id)).toEqual(["a-human"]);
     expect(cards(deps)).toMatch(/human/);
     expect(cards(deps)).toMatch(/30 ft/);
   });
   it("a later turn at full raises nothing, writes nothing and does not stack a second counter", async () => {
-    const pit = mkHazard(NAME, { flags: { hazardRoomState: { kind: "water", depthFeet: 30, maxFeet: 30, hardenedFeet: 0 } } });
-    const human = mkCreature("human", 300, 300);
+    const pit = mkHazard(NAME, { ...PIT, flags: { hazardRoomState: { kind: "water", depthFeet: 30, maxFeet: 30, hardenedFeet: 0 } } });
+    const human = mkCreature("human", 500, 500);
     human.actor.itemTypes.effect.push({ flags: { [SCOPE]: { saveOutcome: { kind: "remainingAir" } } } }); // already holding its breath (live shape: itemTypes.effect)
     const packs = { get: () => ({ index: { find: () => ({ _id: "e1" }) }, getDocument: async () => ({ toObject: () => ({ name: "Effect: Remaining Air", system: {} }) }) }) };
     const saved = globalThis.game;
@@ -143,8 +154,8 @@ describe("Drowning Pit (through hazardTurn)", () => {
     expect(human.actor.createEmbeddedDocuments).toBeUndefined();
   });
   it("the real Remaining Air seam creates the counter once, flagged remainingAir, not region-bound", async () => {
-    const pit = mkHazard(NAME, { flags: { hazardRoomState: { kind: "water", depthFeet: 30, maxFeet: 30, hardenedFeet: 0 } } });
-    const human = mkCreature("human", 300, 300);
+    const pit = mkHazard(NAME, { ...PIT, flags: { hazardRoomState: { kind: "water", depthFeet: 30, maxFeet: 30, hardenedFeet: 0 } } });
+    const human = mkCreature("human", 500, 500);
     human.actor.createEmbeddedDocuments = vi.fn(async (_t, docs) => { for (const d of docs) human.actor.itemTypes.effect.push(d); });
     human.actor.system.abilities = { con: { mod: 2 } };
     const packs = { get: () => ({ index: { find: () => ({ _id: "e1" }) }, getDocument: async () => ({ toObject: () => ({ name: "Effect: Remaining Air", system: {} }) }) }) };
@@ -157,11 +168,22 @@ describe("Drowning Pit (through hazardTurn)", () => {
     const made = human.actor.createEmbeddedDocuments.mock.calls[0][1][0];
     expect(made.flags[SCOPE].saveOutcome).toEqual({ kind: "remainingAir", whileGrabbed: false });
   });
-  it("a scene with no module room at the pit stays a GM card and writes nothing", async () => {
-    const pit = mkHazard(NAME);
-    const deps = mkDeps(NAME);
-    expect(await hazardTurn(mkCombat([pit], []), pit, deps)).toEqual({ ran: false, reason: "noArea" });
-    expect(pit.actor.setFlag).not.toHaveBeenCalled();
+  it("the pit needs no module room: its own footprint is the area", async () => {
+    const pit = mkHazard(NAME, PIT);
+    expect(await hazardTurn(mkCombat([pit, mkCreature("pc", 400, 400)], []), pit, mkDeps(NAME))).toEqual({ ran: true });
+    expect(readRoomState(pit.actor).depthFeet).toBe(25);
+  });
+  it("a hazard token whose footprint cannot be read (no token, no position, no size) stays a GM card with the reason and writes nothing, never the whole room", async () => {
+    const broken = [["no token", (p) => { p.token = null; }], ["no position", (p) => { p.token.x = undefined; }], ["no size", (p) => { p.token.width = undefined; p.token.height = undefined; }], ["zero size", (p) => { p.token.width = 0; }]];
+    for (const [label, breakIt] of broken) {
+      const pit = mkHazard(NAME, { ...PIT, flags: { hazardRoomState: { kind: "water", depthFeet: 25, maxFeet: 30, hardenedFeet: 0 } } });
+      breakIt(pit);
+      const deps = mkDeps(NAME);
+      expect(await hazardTurn(mkCombat([pit, mkCreature("pc", 400, 400)]), pit, deps), label).toEqual({ ran: false, reason: "noArea" });
+      expect(pit.actor.setFlag, label).not.toHaveBeenCalled();
+      expect(deps.createAir, label).not.toHaveBeenCalled();
+      expect(deps.whisper.mock.calls.join(" "), label).toMatch(/footprint/);
+    }
   });
   it("a changed routine text matches no row and stays a GM card", async () => {
     const pit = mkHazard(NAME);
@@ -367,6 +389,14 @@ describe("Quicksand (through hazardTurn)", () => {
     const gm = deps.whisper.mock.calls.map((c) => c[0]).join("\n");
     expect(gm).toMatch(/Swim/);
     expect(gm).toMatch(/Athletics DC 20/);
+  });
+  it("a patch token whose footprint cannot be read stays a GM card with the reason", async () => {
+    const { sand, combat } = setup();
+    sand.token.width = undefined;
+    const deps = mkDeps(NAME);
+    expect(await hazardTurn(combat, sand, deps)).toEqual({ ran: false, reason: "noArea" });
+    expect(sand.actor.setFlag).not.toHaveBeenCalled();
+    expect(deps.whisper.mock.calls.join(" ")).toMatch(/footprint/);
   });
   it("an empty patch still ends the turn", async () => {
     const sand = mkHazard(NAME, patch);

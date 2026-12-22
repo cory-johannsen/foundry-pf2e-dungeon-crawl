@@ -57,6 +57,6 @@ describe("hazard room state wiring (#3448)", () => {
     const s = src("hazard-turn.mjs");
     expect(s).toMatch(/import \{ ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep \} from "\.\/hazard-routine-room\.mjs";/);
     expect(s).toMatch(/!roomStepsUnwired\(found, actor, deps\)/);
-    expect(s).toMatch(/targets === "hazardFootprint"\) return creaturesInFootprint\(/);
+    expect(s).toMatch(/targets === "hazardFootprint"\) return footprintReadable\(combatant\.token\) \? creaturesInFootprint\(/);
   });
 });

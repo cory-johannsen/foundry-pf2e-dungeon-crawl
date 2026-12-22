@@ -23,15 +23,15 @@
     {
       "name": "Drowning Pit",
       "descriptionHash": "08215cfa9181f5",
-      "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(4 actions) The trap loses 1 action each turn for each disabled water spout. On each of the trap's actions, a spout pours water, increasing the depth of the water by 5 feet. Once the pit is full of water, the pit stops using actions, but creatures in the pit begin drowning.\" Four raise steps of 5 ft (the pit starts with 5 ft of water and is 30 ft deep); the GM sets the hazard flag disabledParts (one action lost per sealed spout, never below 0). Once the water reaches 30 ft the raises stop and every creature in the module room that breathes air starts Remaining Air (aquatic, amphibious and non-breathing creatures do not; a creature already holding its breath keeps its counter). How deep a creature is submerged below full stays with the GM (the card shows the depth), and the Pitfall reaction (no row in hazard-reactions.json), sealing a spout and the reset stay with the GM",
+      "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(4 actions) The trap loses 1 action each turn for each disabled water spout. On each of the trap's actions, a spout pours water, increasing the depth of the water by 5 feet. Once the pit is full of water, the pit stops using actions, but creatures in the pit begin drowning.\" Four raise steps of 5 ft (the pit starts with 5 ft of water and is 30 ft deep); the GM sets the hazard flag disabledParts (one action lost per sealed spout, never below 0). Once the water reaches 30 ft the raises stop and every creature on the pit's own footprint (the grid squares of the hazard token, read live: the pack says \"a 10-foot-square pit\", so \"creatures in the pit\" are those on it, not those elsewhere in the room) that breathes air starts Remaining Air (aquatic, amphibious and non-breathing creatures do not; a creature already holding its breath keeps its counter). How deep a creature is submerged below full stays with the GM (the card shows the depth), and the Pitfall reaction (no row in hazard-reactions.json), sealing a spout and the reset stay with the GM",
       "fixture": { "name": "Drowning Pit", "descriptionHash": "08215cfa9181f5" },
       "room": {"kind": "water", "startFeet": 5, "maxFeet": 30},
       "actions": 4,
       "steps": [
-        {"action": "raise", "feet": 5, "targets": "hazardArea"},
-        {"action": "raise", "feet": 5, "targets": "hazardArea"},
-        {"action": "raise", "feet": 5, "targets": "hazardArea"},
-        {"action": "raise", "feet": 5, "targets": "hazardArea"}
+        {"action": "raise", "feet": 5, "targets": "hazardFootprint"},
+        {"action": "raise", "feet": 5, "targets": "hazardFootprint"},
+        {"action": "raise", "feet": 5, "targets": "hazardFootprint"},
+        {"action": "raise", "feet": 5, "targets": "hazardFootprint"}
       ]
     },
     {

@@ -23,7 +23,7 @@
    "name": "Drowning Pit",
    "descriptionHash": "08215cfa9181f5",
    "decision": "entered",
-   "reason": "capability E (#3448): four raise steps of 5 ft from the pit's 5 ft start (room state in the hazard flag hazardRoomState, one action lost per GM-set disabledParts); at 30 ft the raises stop and the room's creatures that breathe air start Remaining Air; how deep a creature is below full, the Pitfall reaction and sealing a spout stay with the GM"
+   "reason": "capability E (#3448): four raise steps of 5 ft from the pit's 5 ft start (room state in the hazard flag hazardRoomState, one action lost per GM-set disabledParts); at 30 ft the raises stop and the creatures on the pit's own footprint (the hazard token's squares, read live; a token with no readable footprint keeps a GM card) that breathe air start Remaining Air; how deep a creature is below full, the Pitfall reaction and sealing a spout stay with the GM"
   },
   {
    "name": "Eternal Flame",

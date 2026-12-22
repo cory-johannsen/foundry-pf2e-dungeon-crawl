@@ -69,8 +69,9 @@ describe("the room rows (#3448)", () => {
   const by = Object.fromEntries(entries.map((e) => [e.name, e]));
   it("Drowning Pit: four raises of 5 ft in a 5/30 ft water room, 4 actions", () => {
     expect(by["Drowning Pit"]).toMatchObject({ room: { kind: "water", startFeet: 5, maxFeet: 30 }, actions: 4 });
-    expect(by["Drowning Pit"].steps).toEqual(Array(4).fill({ action: "raise", feet: 5, targets: "hazardArea" }));
+    expect(by["Drowning Pit"].steps).toEqual(Array(4).fill({ action: "raise", feet: 5, targets: "hazardFootprint" }));
     expect(by["Drowning Pit"].reviewer).toMatch(/increasing the depth of the water by 5 feet/);
+    expect(by["Drowning Pit"].reviewer).toMatch(/a 10-foot-square pit/);
     expect(by["Drowning Pit"].reviewer).toMatch(/Pitfall reaction \(no row in hazard-reactions\.json\).*GM/);
   });
   it("Lava Flume Tube: harden, then four 1 ft raises each with the 4d6 fire Reflex DC 27 basic burst within 10 ft, only when the channels are set", () => {
