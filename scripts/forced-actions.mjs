@@ -159,3 +159,97 @@ export async function lockReactions(combat, combatant, deps = {}) {
     return false;
   }
 }
+
+// ---- spending the actions at the start of a creature's turn --------------------------------------------------------------------------------------------
+
+/** AI tuning or reading, dispatcher to accept: the text lets the dancing creature choose where it Strides; an AI creature Strides toward the nearest opponent (the heuristic's own approach). */
+export const DANCE_STRIDE_TOWARD = "nearestOpponent";
+
+const turnStampOf = (combat) => `${combat?.id}:${combat?.round}:${combat?.turn}`;
+const MODULE_FLAG_SPENT = "spent";
+
+/** A creature's land Speed in feet (`system.movement.speeds.land`, where stepToward reads it too); 0 when it has none (a form that only flies is not Strided: fail closed). */
+const landSpeedOf = (actor) => Number(actor?.system?.movement?.speeds?.land?.value) || 0;
+
+/** Stamps the record: this turn's dancing was handled (`spent` Strides, `used` actions gone from the turn). Written BEFORE the Strides, so a re-fired hook cannot spend twice. */
+async function stampSpent(actor, combat, spent, used) {
+  const rec = readForcedActions(actor);
+  if (!rec) return;
+  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, [MODULE_FLAG_SPENT]: { stamp: turnStampOf(combat), spent, used } });
+}
+
+/**
+ * The actions of the current turn already used up by dancing (0 when the creature has no record or this turn has not been handled). The heuristic
+ * turn reads it for the actions it plans with; never throws.
+ */
+export function dancingActionsUsed(combat, combatant) {
+  try {
+    const rec = readForcedActions(combatant?.actor);
+    return rec?.spent?.stamp === turnStampOf(combat) ? Math.max(0, Number(rec.spent.used) || 0) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * The start of a dancing creature's turn. An AI creature spends `min(count, actions it can use)` of its actions first, each a Stride of up to half
+ * its Speed (DANCE_STRIDE_TOWARD), and the rest of its turn plans with the actions left; a player character gets only a card to the GM (the module
+ * cannot spend a player's actions). Either way its reaction stays spent (it cannot use reactions). Idempotent per turn. Never throws.
+ * `deps = { isPlayerTurn(combatant), stepToward, nearestOpponent, getTurnState, setTurnState, lockReactions?, whisper }` (module.mjs hands the core
+ * over once through setForcedActionsCore). Resolves to `{ spent, damaged }`: `damaged` is always false here, the overload damage is the routine's.
+ */
+export async function spendDancingActions(combat, combatant, deps = {}) {
+  const none = { spent: 0, damaged: false };
+  try {
+    const d = { ...(core ?? {}), ...deps };
+    const actor = combatant?.actor;
+    const rec = readForcedActions(actor);
+    if (!rec || !combat || combatant.isDefeated) return none;
+    if (rec.spent?.stamp === turnStampOf(combat)) return none;
+    const available = actionsAvailable(actor);
+    const isPlayer = (d.isPlayerTurn ?? (() => true))(combatant); // fail closed: with no way to tell, only the card
+    await (d.lockReactions ?? lockReactions)(combat, combatant, d);
+    if (isPlayer) {
+      await stampSpent(actor, combat, 0, 0);
+      await d.whisper?.("PF2EDC.Dungeon.Trap.Reaction.DancingCard", { name: combatant.name ?? actor.name, count: rec.count });
+      return none;
+    }
+    const spent = Math.min(rec.count, available);
+    const used = Math.min(ACTIONS_PER_TURN, ACTIONS_PER_TURN - available + spent);
+    await stampSpent(actor, combat, spent, used);
+    const maxFeet = strideFeet(landSpeedOf(actor), rec.fraction);
+    for (let i = 0; i < spent; i += 1) {
+      const nearest = maxFeet > 0 ? d.nearestOpponent?.(combat, combatant) : null; // a Stride of 0 feet is not asked for: stepToward reads 0 as "no cap"
+      if (!nearest) continue; // nothing to Stride toward: the action is still spent dancing
+      try {
+        await d.stepToward(combat, combatant, nearest.combatant, nearest.distanceSquares, { maxFeet });
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #3450: ${combatant.name}'s dancing Stride failed:`, err?.message ?? err);
+      }
+    }
+    const state = d.getTurnState?.(combat, combatant.id);
+    if (state && d.setTurnState) await d.setTurnState(combat, combatant.id, { ...state, actionsRemaining: Math.max(0, ACTIONS_PER_TURN - used) });
+    return { spent, damaged: false };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3450: spending the dancing actions failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/**
+ * module.mjs's updateCombat turn-start chain: the current combatant's dancing, before its turn is played. Active GM client and a module combat
+ * only (`deps.isActiveGm()`, `deps.isModuleCombat(combat)`); a hazard combatant never dances. Never throws.
+ */
+export async function startTurnDancing(combat, deps = {}) {
+  try {
+    const d = { ...(core ?? {}), ...deps };
+    if (!d.isActiveGm?.() || !d.isModuleCombat?.(combat)) return none0();
+    const combatant = combat?.combatant;
+    if (!combatant?.actor || combatant.getFlag?.(MODULE_ID, "hazardCombatant") === true) return none0();
+    return await spendDancingActions(combat, combatant, d);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3450: the turn-start dancing failed:`, err?.message ?? err);
+    return none0();
+  }
+}
+const none0 = () => ({ spent: 0, damaged: false });

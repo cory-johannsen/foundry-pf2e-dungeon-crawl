@@ -46,6 +46,7 @@ import { totalCombatXp } from "./combat-rewards.mjs";
 import { skipScratchRewards } from "./scratch-rewards.mjs"; // #3076
 import { aiTurnsHeld, holdAgentTurn, buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082
 import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082
+import { dancingActionsUsed } from "./forced-actions.mjs"; // #3450
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
@@ -7214,7 +7215,7 @@ export async function playHeuristicTurn(
     await endUnawareTurn(combat, combatant);
     return;
   }
-  let actionsLeft = 3;
+  let actionsLeft = 3 - dancingActionsUsed(combat, combatant); // #3450: a dancing creature has already spent its counted actions
   let target = nearestOpponent(combat, combatant);
   while (!target && actionsLeft > 0 && seekableSneakerIds(combat, combatant).length) {
     const sought = await seek(combat, combatant);
@@ -7223,7 +7224,7 @@ export async function playHeuristicTurn(
     target = nearestOpponent(combat, combatant);
     if (!target && actionsLeft > 0) await pace();
   }
-  if (target) {
+  if (target && actionsLeft > 0) { // #3450: a creature whose actions all went to dancing acts no further
     // Unchanged behavior at a full 3 actions (move + strike). After Seeking,
     // a single action left is spent on the strike if adjacent, else the move.
     const strideAllowed = target.distanceSquares <= 1 || heuristicThrallOrders(combat, combatant, target.combatant); // #3531: a thrall's Stride obeys the self-destruction filter

@@ -9,7 +9,14 @@ import {
   actionsAvailable,
   overloadDamage,
   strideFeet,
+  spendDancingActions,
+  startTurnDancing,
+  dancingActionsUsed,
+  setForcedActionsCore,
+  lockReactions,
+  DANCE_STRIDE_TOWARD,
 } from "../scripts/forced-actions.mjs";
+import { readFileSync } from "node:fs";
 
 // #3450: the per-creature forced-actions record (Dance of Death's dancing count). Fixtures are LIVE-shaped: a flag store behind
 // getFlag/setFlag/unsetFlag (v14: unsetFlag is a ForcedDeletion in an update diff, so nothing here reads a diff), a numeric record (no Set),
@@ -150,5 +157,171 @@ describe("strideFeet", () => {
     expect(strideFeet(25)).toBe(12.5);
     expect(strideFeet(30, 1)).toBe(30);
     expect(strideFeet(0)).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+// spending the actions at the start of the turn (#3450 Task 3)
+
+/** A live-shaped combatant: the NPC's land Speed is at `system.movement.speeds.land.value` (the derived path stepToward reads; the source `attributes.speed` is not it). */
+function turnOf({ count = 2, speed = 30, conditions = [], player = false, flags = {}, id = "n1" } = {}) {
+  const a = actor({ id, flags: { [FORCED_ACTIONS_FLAG]: { source: "htok", count, kind: "stride", fraction: 0.5 } }, conditions });
+  a.system = { movement: { speeds: { land: { value: speed } } }, attributes: { speed: { value: speed } } };
+  const combatant = { id: `cb-${id}`, name: id, actor: a, isDefeated: false, getFlag: (m, k) => (m === MODULE_ID ? flags[k] : undefined) };
+  const combat = { id: "c1", round: 2, turn: 1, combatant, combatants: [combatant] };
+  let state = { actionsRemaining: 3, mapIncrement: 0 };
+  const foe = { combatant: { id: "foe" }, distanceSquares: 8 };
+  const deps = {
+    isPlayerTurn: () => player,
+    stepToward: vi.fn(async () => "moved"),
+    nearestOpponent: vi.fn(() => foe),
+    getTurnState: vi.fn(() => ({ ...state })),
+    setTurnState: vi.fn(async (_c, _id, next) => { state = next; }),
+    lockReactions: vi.fn(async () => true),
+    whisper: vi.fn(async () => {}),
+  };
+  return { a, combatant, combat, deps, foe, state: () => state };
+}
+
+describe("spendDancingActions", () => {
+  it("an AI creature with count 2 and Speed 30 spends exactly 2 Strides of at most 15 ft toward the nearest foe and plans the rest of its turn with 1 action", async () => {
+    const t = turnOf({ count: 2, speed: 30 });
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 2, damaged: false });
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(2);
+    for (const call of t.deps.stepToward.mock.calls) expect(call).toEqual([t.combat, t.combatant, t.foe.combatant, 8, { maxFeet: 15 }]);
+    expect(t.state().actionsRemaining).toBe(1);
+    expect(t.deps.lockReactions).toHaveBeenCalledOnce();
+    expect(t.deps.whisper).not.toHaveBeenCalled();
+    expect(DANCE_STRIDE_TOWARD).toBe("nearestOpponent");
+  });
+  it.each([[1, 2], [2, 1], [3, 0]])("a count of %i leaves %i of the 3 actions", async (count, left) => {
+    const t = turnOf({ count });
+    const r = await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(r.spent).toBe(count);
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(count);
+    expect(t.state().actionsRemaining).toBe(left);
+  });
+  it("a count above the actions it can use leaves 0 and Strides only as many times as it has actions; the damage is the routine's, never doubled here", async () => {
+    const t = turnOf({ count: 3, conditions: [["slowed", 1]] }); // 2 available
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 2, damaged: false });
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(2);
+    expect(t.state().actionsRemaining).toBe(0);
+    expect(t.a.applyDamage).toBeUndefined(); // nothing here can damage it
+  });
+  it("a stunned creature with a count has no action to spend: no Stride, 0 left", async () => {
+    const t = turnOf({ count: 2, conditions: [["stunned", 3]] });
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 0, damaged: false });
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+    expect(t.state().actionsRemaining).toBe(0);
+  });
+  it("a player character gets only the card: no Stride, no action lost, its reaction still held", async () => {
+    const t = turnOf({ count: 2, player: true });
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 0, damaged: false });
+    expect(t.deps.whisper).toHaveBeenCalledWith("PF2EDC.Dungeon.Trap.Reaction.DancingCard", { name: "n1", count: 2 });
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+    expect(t.deps.setTurnState).not.toHaveBeenCalled();
+    expect(t.deps.lockReactions).toHaveBeenCalledOnce();
+    expect(dancingActionsUsed(t.combat, t.combatant)).toBe(0);
+  });
+  it("with no way to tell who plays the creature it is treated as a player (the card, never a silent Stride)", async () => {
+    const t = turnOf({ count: 2 });
+    delete t.deps.isPlayerTurn;
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.whisper).toHaveBeenCalledOnce();
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+  });
+  it("a creature with no record is untouched", async () => {
+    const t = turnOf({ count: 2 });
+    await clearForcedActions(t.a);
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 0, damaged: false });
+    for (const k of ["stepToward", "setTurnState", "lockReactions", "whisper"]) expect(t.deps[k], k).not.toHaveBeenCalled();
+  });
+  it("is idempotent within a turn (a second hook fire spends nothing) and fresh on the next turn", async () => {
+    const t = turnOf({ count: 1 });
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(1);
+    expect(dancingActionsUsed(t.combat, t.combatant)).toBe(1);
+    expect(dancingActionsUsed({ ...t.combat, round: 3 }, t.combatant)).toBe(0);
+    await spendDancingActions({ ...t.combat, round: 3 }, t.combatant, t.deps);
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(2);
+  });
+  it("with no foe in sight the action is still spent dancing, with no Stride asked for", async () => {
+    const t = turnOf({ count: 2 });
+    t.deps.nearestOpponent = vi.fn(() => null);
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toMatchObject({ spent: 2 });
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+    expect(t.state().actionsRemaining).toBe(1);
+  });
+  it("a creature with no land Speed asks for no Stride (stepToward reads a 0 cap as no cap), and the source attributes.speed path is not read", async () => {
+    const t = turnOf({ count: 1, speed: 0 });
+    t.a.system.attributes.speed.value = 30; // pack shape only
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+    expect(t.state().actionsRemaining).toBe(2);
+  });
+  it("one Stride failing is logged and the next still goes; a failing hook never throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const t = turnOf({ count: 2 });
+    t.deps.stepToward = vi.fn().mockRejectedValueOnce(new Error("blocked")).mockResolvedValue("moved");
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toMatchObject({ spent: 2 });
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(2);
+    t.deps.getTurnState = () => { throw new Error("flag"); };
+    await expect(spendDancingActions({ ...t.combat, round: 9 }, t.combatant, t.deps)).resolves.toEqual({ spent: 0, damaged: false });
+    warn.mockRestore();
+  });
+  it("a defeated combatant is skipped", async () => {
+    const t = turnOf({ count: 2 });
+    t.combatant.isDefeated = true;
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 0, damaged: false });
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+  });
+});
+
+describe("lockReactions", () => {
+  it("records the combatant's reaction as used for the combat's current round, through the injected markReactionUsed", async () => {
+    const mark = vi.fn(async () => {});
+    expect(await lockReactions({ round: 4 }, { id: "cb1" }, { markReactionUsed: mark })).toBe(true);
+    expect(mark).toHaveBeenCalledWith({ round: 4 }, "cb1", 4);
+  });
+  it("is a quiet false with nothing wired or a failing write", async () => {
+    setForcedActionsCore(null);
+    expect(await lockReactions({ round: 1 }, { id: "x" })).toBe(false);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await lockReactions({ round: 1 }, { id: "x" }, { markReactionUsed: async () => { throw new Error("w"); } })).toBe(false);
+    warn.mockRestore();
+  });
+});
+
+describe("startTurnDancing: the turn-start hook entry", () => {
+  const gate = (t, over = {}) => ({ ...t.deps, isActiveGm: () => true, isModuleCombat: () => true, ...over });
+  it("plays the current combatant's dancing on the active GM client in a module combat", async () => {
+    const t = turnOf({ count: 1 });
+    expect(await startTurnDancing(t.combat, gate(t))).toEqual({ spent: 1, damaged: false });
+    expect(t.deps.stepToward).toHaveBeenCalledOnce();
+  });
+  it("does nothing off the active GM, outside a module combat, for a hazard combatant, or with no combatant", async () => {
+    const t = turnOf({ count: 1 });
+    await startTurnDancing(t.combat, gate(t, { isActiveGm: () => false }));
+    await startTurnDancing(t.combat, gate(t, { isModuleCombat: () => false }));
+    await startTurnDancing({ ...t.combat, combatant: { ...t.combatant, getFlag: () => true } }, gate(t));
+    await startTurnDancing({ ...t.combat, combatant: null }, gate(t));
+    expect(t.deps.stepToward).not.toHaveBeenCalled();
+    expect(t.deps.lockReactions).not.toHaveBeenCalled();
+  });
+});
+
+describe("wiring (source reads; the combat core is frozen, #2388)", () => {
+  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  it("module.mjs hands the combat core over once and plays the dancing in the updateCombat chain before the AI turn is played", () => {
+    const m = src("module.mjs");
+    expect(m).toMatch(/setForcedActionsCore\(\{[^}]*stepToward[^}]*nearestOpponent[^}]*\}\)/);
+    const chain = m.slice(m.indexOf('Hooks.on("updateCombat", async (combat, changes) => {'));
+    const at = (needle) => chain.indexOf(needle);
+    expect(at("await startTurnDancing(combat)")).toBeGreaterThan(-1);
+    expect(at("await startTurnDancing(combat)")).toBeLessThan(at("autoPlayCombatantTurnIfDue(combat);"));
+  });
+  it("the heuristic turn plans with the actions the dancing left (one call line in dungeon-combat.mjs)", () => {
+    expect(src("dungeon-combat.mjs")).toMatch(/let actionsLeft = 3 - dancingActionsUsed\(combat, combatant\);/);
   });
 });
