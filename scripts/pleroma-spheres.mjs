@@ -476,6 +476,8 @@ export const PROPEL_IMMUNITY_BYPASS = Object.freeze([Object.freeze({ source: "Pr
 const defaultWrapperInstalled = () => isDamageWrapperInstalled();
 
 const hpOf = (c) => Number(c?.actor?.system?.attributes?.hp?.value ?? c?.actor?.attributes?.hp?.value);
+/** Hit points plus temporary hit points: what a damage application can draw down. */
+const poolOf = (c) => hpOf(c) + (Number(c?.actor?.system?.attributes?.hp?.temp ?? c?.actor?.attributes?.hp?.temp) || 0);
 
 /**
  * One creature the sphere enters: the DC save (incapacitation, a death effect), then by degree -- success or critical success: pushed out; failure: the damage
@@ -505,7 +507,10 @@ async function resolveEntered(combat, combatant, item, entry, kind, victim, path
         // the wrapper's own count of keys received is the proof the bypass reached it (the real counter unless a test injects wrapperInstalled without one)
         const keysSeen = deps.keysSeen ?? (deps.wrapperInstalled ? null : iwrKeysSeen);
         const before = wrapped && keysSeen ? keysSeen() : null;
+        const poolBefore = poolOf(victim);
         await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, wrapped ? { iwrBypass: PROPEL_IMMUNITY_BYPASS } : { skipIWR: true }); // not-area: Propel Sphere hits the one creature (immunities only, #3329; skipIWR only as the wrapper-absent fallback)
+        // #3329 (live): the damage landed and removed nothing (with the immunity bypass sent, the wrapper said it ignored the immunity, yet the system still dealt nothing): never silent
+        if (Number(roll.total) > 0 && Number.isFinite(poolBefore) && poolOf(victim) >= poolBefore) out.note = `${who}: the sphere's damage was applied with the immunity bypass but the creature lost no Hit Points (the system still treated it as immune); apply the damage by hand`;
         if (before !== null && keysSeen() === before) out.note = `${who}: the applyDamage wrapper did not receive the immunity bypass (another module's wrapper may be bypassing it), so the sphere's damage was applied with the creature's normal immunities; check its Hit Points and apply the damage by hand if it was immune`;
       } catch (err) {
         // the damage may have landed before a later step (the defeat seam) threw: the hit points below still decide slain or pushed

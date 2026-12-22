@@ -251,6 +251,42 @@ describe("pf2edcIwr one-shot immunity bypass (#3329)", () => {
     expect(target.attributes.weaknesses[0]).toBe(before.weak[0]);
   });
 
+  it("#3329 (live): the immunity stays off until the original SETTLES, so a layer below that awaits before pf2e reads it still sees it gone; then everything is restored", async () => {
+    const seen = [];
+    install(async function () {
+      await null; // a libWrapper layer between the module's wrapper and pf2e's applyDamage that yields first
+      await null;
+      seen.push(view(this));
+    });
+    const before = { imm: [...target.attributes.immunities], res: [...target.attributes.resistances], weak: [...target.attributes.weaknesses] };
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(seen[0]).toEqual({ imm: [], res: [["fire", 5]], weak: [["cold", 3]] });
+    expect(target.attributes.immunities).toEqual(before.imm);
+    target.attributes.immunities.forEach((e, i) => expect(e).toBe(before.imm[i]));
+    expect(target.attributes.resistances).toEqual(before.res);
+    expect(target.attributes.weaknesses).toEqual(before.weak);
+  });
+
+  it("#3329: the arrays are restored when the original throws synchronously", async () => {
+    install(function () { throw new Error("sync boom"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = [...target.attributes.immunities];
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY })).catch(() => {});
+    expect(target.attributes.immunities).toEqual(before);
+    err.mockRestore();
+  });
+  it("#3329: the arrays are restored when the original rejects after yielding", async () => {
+    install(async function () {
+      await null;
+      throw new Error("boom");
+    });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = [...target.attributes.immunities];
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY })).catch(() => {});
+    expect(target.attributes.immunities).toEqual(before);
+    err.mockRestore();
+  });
+
   it("an immune target with no resistance just loses the immunity", async () => {
     target = liveActor("a-9", { immunities: [new LiveImmunity("fire")] });
     const seen = seeing();
