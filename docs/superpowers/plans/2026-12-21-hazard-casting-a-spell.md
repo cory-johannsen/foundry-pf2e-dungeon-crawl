@@ -74,10 +74,10 @@
 
 **Files:** Modify `tests/fixtures/hazard-routine-audit.json`, `docs/architecture.md`, GROUPS.
 
-- [ ] **Step 1:** Flip the Wheel of Misery row to `entered` with its reason; rewrite Banshee's Symphony's reason (the Scream presence timer, a creature wailing as the caster, drained values that increase). If the audit fixture holds no row named for either, add it in the same shape.
-- [ ] **Step 2:** `update-architecture-docs`: `hazard-cast.mjs` imported by `hazard-turn.mjs`, `castCore` wired from `module.mjs`; GROUPS and prose; no Mermaid edit.
+- [x] **Step 1:** Flip the Wheel of Misery row to `entered` with its reason; rewrite Banshee's Symphony's reason (the Scream presence timer, a creature wailing as the caster, drained values that increase). If the audit fixture holds no row named for either, add it in the same shape.
+- [x] **Step 2:** `update-architecture-docs`: `hazard-cast.mjs` imported by `hazard-turn.mjs`, `castCore` wired from `module.mjs`; GROUPS and prose; no Mermaid edit.
 - [ ] **Step 3: Ops-verifier live check (zz scratch scope, `noRewards`, `holdAi`):** a scratch Wheel of Misery in a module room with two creatures: the turn rolls the d6, casts the face at the nearer creature with DC 24, leaves no proxy in the combat or the actors directory, and a forced face 3 draws the 100-foot line.
-- [ ] **Step 4: Commit** `git commit -m "feat(#3449): audit the Wheel of Misery and record why Banshee's Symphony stays a GM card"`.
+- [x] **Step 4: Commit** `git commit -m "feat(#3449): audit the Wheel of Misery and record why Banshee's Symphony stays a GM card"`.
 
 ## Gate
 

@@ -39,13 +39,14 @@ describe("hazard routine audit (#2664)", () => {
 // #3446: capability C enters the Poisoned Dart Gallery as the third (13 stay GM cards).
 // #3448: capability E enters Drowning Pit, Lava Flume Tube and Quicksand (8 of 16 entered, 8 stay GM cards); Perilous Flash Flood stays a GM card with its reason naming the flood kinds and #3562.
 // #3450: capability G enters the Dance of Death (9 of 16 entered, 7 stay GM cards).
+// #3449: capability F enters the Wheel Of Misery (10 of 16 entered, 6 stay GM cards); Banshee's Symphony stays a GM card with its Scream, wailing-caster and drained-value reason.
 // #3447: capability D enters Spinning Blade Pillar and Flensing Blades (5 of 16 entered, 11 stay GM cards); Telekinetic Swarm Trap's reason names H (#3451).
 describe("hazard routine audit after #3251", () => {
   const file = JSON.parse(readFileSync(new URL("./fixtures/hazard-routine-audit.json", import.meta.url), "utf8"));
-  it("exactly 10 of the 16 hazards-pack hazards are entered (plus Aethusa's Prison, #3452): Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand, (#3450) Dance Of Death and (#3451) Malevolent Mannequins", () => {
+  it("exactly 11 of the 16 hazards-pack hazards are entered (plus Aethusa's Prison, #3452): Confounding Betrayal, Gravehall Trap, (#3446) Poisoned Dart Gallery, (#3447) Flensing Blades and Spinning Blade Pillar, (#3448) Drowning Pit, Lava Flume Tube and Quicksand, (#3450) Dance Of Death (#3451) Malevolent Mannequins and (#3449) Wheel Of Misery", () => {
     const pack = audit.filter((a) => !a.outsideHazardsPack);
     expect(pack).toHaveLength(16);
-    expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Malevolent Mannequins", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar"]);
+    expect(pack.filter((a) => a.decision === "entered").map((a) => a.name).sort()).toEqual(["Confounding Betrayal", "Dance Of Death", "Drowning Pit", "Flensing Blades", "Gravehall Trap", "Lava Flume Tube", "Malevolent Mannequins", "Poisoned Dart Gallery", "Quicksand", "Spinning Blade Pillar", "Wheel Of Misery"]);
     // #3452: the one hazard outside the pack (Revenge of the Runelords bestiary): entered, named and with its pack recorded
     expect(audit.filter((a) => a.outsideHazardsPack)).toEqual([expect.objectContaining({ name: "Aethusa's Prison", decision: "entered", outsideHazardsPack: "revenge-of-the-runelords-bestiary" })]);
     expect(audit.filter((a) => a.decision === "gmCard")).toHaveLength(6);
@@ -71,6 +72,13 @@ describe("hazard routine audit after #3251", () => {
     expect(by["Lava Flume Tube"].reason).toMatch(/channel points/);
     expect(by["Dance Of Death"].decision).toBe("entered"); // #3450
     expect(by["Dance Of Death"].reason).toMatch(/capability G \(#3450\)/);
+    expect(by["Wheel Of Misery"].decision).toBe("entered"); // #3449
+    expect(by["Wheel Of Misery"].reason).toMatch(/capability F \(#3449\)/);
+    expect(by["Wheel Of Misery"].reason).toMatch(/Sleep, Paralyze, Blindness and Enfeeble/);
+    expect(by["Banshee's Symphony"].decision).toBe("gmCard"); // #3449
+    expect(by["Banshee's Symphony"].reason).toMatch(/Scream reaction's presence timer/);
+    expect(by["Banshee's Symphony"].reason).toMatch(/a creature wailing as the caster/);
+    expect(by["Banshee's Symphony"].reason).toMatch(/drained values that increase/);
     expect(by["Perilous Flash Flood"].decision).toBe("gmCard");
     expect(by["Perilous Flash Flood"].reason).toMatch(/five flood kinds/);
     expect(by["Perilous Flash Flood"].reason).toMatch(/#3562/);
