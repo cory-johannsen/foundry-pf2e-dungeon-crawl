@@ -66,6 +66,15 @@
           "properties": {
             "type": { "const": "dealtDamageSince" }
           }
+        },
+        {
+          "type": "object",
+          "required": ["type", "atLeast"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "actionsTaken" },
+            "atLeast": { "$ref": "#/definitions/posInt" }
+          }
         }
       ]
     },
@@ -117,6 +126,12 @@
             "endsOnHealing": { "const": true },
             "targets": { "const": "damaged" }
           }
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "tumbleThenEffect" } }
         },
         {
           "type": "object",

@@ -6,6 +6,9 @@ import { validateEventTable, setEventTable } from '../scripts/npc-event-history.
 import { setIncomingEndsTable, validateIncomingEndsTable } from '../scripts/incoming-attack-lifecycle.mjs';
 import { appendEvent, rollTurn } from '../scripts/creature-events.mjs';
 import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate, applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
+import { conditionItemUuid } from '../scripts/condition-uuid.mjs';
+import { DISTRACTING_HALFLING_TEXT } from '../scripts/tumble-through.mjs';
+import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 import { installGlobals, makeCombatant, makeCombat, MODULE_ID } from './helpers/feat-execution-fixture.mjs';
 
 // #1688 Task 5: executing the event-history abilities, against the real pf2e 8.7.2 items and the reviewed table.
@@ -827,5 +830,119 @@ describe('Create Opening (#3609)', () => {
     const out = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'eventHistory', itemId: item.id, targetId: live.targetId });
     expect(out).toEqual({ performed: false });
     expect(item.toMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("Distracting Halfling (#3610)", () => {
+  const INCOMING = validateIncomingEndsTable(load('data/effect-incoming-attack-ends.json')).entries;
+  const two = () => logOf(ev(), ev({ index: 1, kind: 'move', name: 'stride', targetIds: [], damagedIds: [] }));
+  let outcome;
+  beforeEach(() => {
+    setIncomingEndsTable(INCOMING);
+    outcome = 'success';
+    globalThis.game.pf2e = { actions: { tumbleThrough: vi.fn((o) => { if (outcome === 'throw') throw new Error('no action'); o.callback({ outcome }); }) } };
+  });
+  afterEach(() => setIncomingEndsTable(null));
+  function krell(opts = {}) {
+    const item = realItem('Distracting Halfling');
+    const w = world(item, { log: two(), ...opts });
+    w.actor.system.attributes.speed = { value: 25 };
+    w.npc.token.update = vi.fn(async function (c) { Object.assign(this, c); });
+    const foe = w.foe('f1');
+    for (const c of w.combat.combatants) if (c.id !== 'c1') c.actor.getStatistic = (s) => (s === 'reflex' ? { dc: { value: 19 } } : null);
+    return { item, w, foe };
+  }
+  it('is offered at two actions this turn and not at one, nor on previous-turn actions alone', async () => {
+    const { item, w } = krell();
+    expect(await eventHistoryCandidate(w.combat, w.npc, item)).toMatchObject({ targetId: 'f1' });
+    const one = world(item, { log: logOf(ev()) });
+    one.actor.system.attributes.speed = { value: 25 };
+    expect(await eventHistoryCandidate(one.combat, one.npc, item)).toBeNull();
+    const prev = world(item, { log: { current: [], previous: [ev(), ev({ index: 1 })], heldHpAtTurnEnd: {} } });
+    prev.actor.system.attributes.speed = { value: 25 };
+    expect(await eventHistoryCandidate(prev.combat, prev.npc, item)).toBeNull();
+  });
+  it('chooses the nearest standing opponent within Speed, never one past it, one already affected or a defeated one', async () => {
+    const { item, w } = krell({ foes: [{ id: 'near', square: 2 }, { id: 'adj', square: 1 }, { id: 'far', square: 9 }, { id: 'dead', square: 1, defeated: true }] });
+    expect((await eventHistoryCandidate(w.combat, w.npc, item)).targetId).toBe('adj');
+    w.foe('adj').actor.itemTypes.effect.push({ flags: { [MODULE_ID]: { distractingHalfling: { sourceActorId: 'c1' } } } });
+    expect((await eventHistoryCandidate(w.combat, w.npc, item)).targetId).toBe('near');
+    const lone = krell({ foes: [{ id: 'far', square: 9 }] });
+    expect(await eventHistoryCandidate(lone.w.combat, lone.w.npc, lone.item)).toBeNull();
+  });
+  it('a success rolls the system Tumble Through at the target\'s Reflex DC, applies the stamped Off-Guard effect and places Krell past the target', async () => {
+    const { item, w, foe } = krell();
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true, tone: 'success', attacks: 0 });
+    const call = globalThis.game.pf2e.actions.tumbleThrough.mock.calls[0][0];
+    expect(call.difficultyClass).toEqual({ value: 19 });
+    expect(call.actors).toEqual([w.actor]);
+    const [type, [source]] = foe.actor.createEmbeddedDocuments.mock.calls[0];
+    expect(type).toBe('Item');
+    expect(source.system.slug).toBe('effect-distracting-halfling');
+    expect(source.system.rules).toEqual([{ key: 'GrantItem', uuid: conditionItemUuid('off-guard'), inMemoryOnly: true }]);
+    expect(source.system.duration).toMatchObject({ unit: 'rounds', value: 1, expiry: 'turn-start' });
+    expect(source.system.context.origin.actor).toBe('Actor.c1');
+    expect(source.system.context.target.actor).toBe('Actor.f1');
+    expect(source.flags[MODULE_ID].endsOnIncomingAttack).toEqual({ attackKinds: ['strike', 'spell'], attacker: 'any', sourceId: 'c1' });
+    expect(w.npc.token.update).toHaveBeenCalledWith({ x: 200, y: expect.any(Number) }, { teleport: true });
+    expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(item.toMessage).toHaveBeenCalledTimes(1);
+  });
+  it('a failed check applies nothing and moves nobody, but the action is spent (the roll was made)', async () => {
+    for (const degree of ['failure', 'criticalFailure']) {
+      outcome = degree;
+      const { item, w, foe } = krell();
+      const { result } = await run(w, item);
+      expect(result).toMatchObject({ performed: true, tone: 'failure' });
+      expect(foe.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+      expect(w.npc.token.update).not.toHaveBeenCalled();
+    }
+  });
+  it('no outcome (the action throws or times out) does nothing and spends nothing', async () => {
+    outcome = 'throw';
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { item, w, foe } = krell();
+    const live = await eventHistoryCandidate(w.combat, w.npc, item);
+    const res = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'eventHistory', itemId: item.id, targetId: live.targetId });
+    err.mockRestore();
+    expect(res).toMatchObject({ performed: false });
+    expect(foe.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(item.toMessage).not.toHaveBeenCalled();
+  });
+  it('with no free square past the target the effect still applies and the GM is told to place Krell', async () => {
+    const { item, w, foe } = krell({ foes: [{ id: 'f1', square: 1 }, { id: 'b1', square: 2 }, { id: 'b2', square: 2 }, { id: 'b3', square: 2 }] });
+    for (const [i, id] of ['b1', 'b2', 'b3'].entries()) w.foe(id).token.y = (i - 1) * 100;
+    const { result } = await run(w, item);
+    expect(result).toMatchObject({ performed: true });
+    expect(result.gmNote).toMatch(/the GM places c1/);
+    expect(foe.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(w.npc.token.update).not.toHaveBeenCalled();
+  });
+  it('an effect that cannot be created leaves a GM note to apply it by hand, and a refused move is reported too', async () => {
+    const { item, w, foe } = krell();
+    foe.actor.createEmbeddedDocuments = vi.fn(async () => []);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = await run(w, item);
+    err.mockRestore();
+    expect(result).toMatchObject({ performed: true, tone: 'failure' });
+    expect(result.gmNote).toMatch(/could not apply its effect to f1/);
+  });
+  it('a changed pack text is not offered, and the module text is the one the incoming-attack row pins', async () => {
+    const { item, w } = krell();
+    item.system.description.value += '<p>Extra.</p>';
+    expect(await eventHistoryCandidate(w.combat, w.npc, item)).toBeNull();
+    expect(INCOMING.find((e) => e.effectSlug === 'effect-distracting-halfling').descriptionHash).toBe(descriptionHash(DISTRACTING_HALFLING_TEXT));
+  });
+  it('a troop target gets the effect on every segment', async () => {
+    const { item, w, foe } = krell();
+    const segs = [troopSeg('s2'), troopSeg('s3')];
+    foe.actor.type = 'npc';
+    foe.actor.system.traits.value = ['troop'];
+    foe.actor.otherSegments = segs;
+    foe.tokens = [foe.token];
+    await run(w, item);
+    expect(foe.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    for (const sg of segs) expect(sg.createEmbeddedDocuments, sg.id).toHaveBeenCalledTimes(1);
   });
 });

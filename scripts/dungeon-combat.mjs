@@ -643,6 +643,7 @@ import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeNam
 import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { spendReactionFor, stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
 import { troopPresent, selfConditionSlugs, carriedCondition, troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
+import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
 import {
   DETECTION,
   applySeekOutcome,
@@ -13346,6 +13347,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
   const target = combatantById(combat, candidate.targetId);
   const slug = actionItemSlug(item);
   const deps = {
+    ...tumbleThroughDeps(combat, combatant, item), // #3610
     createEffect: async (recipient, uuid, until = null) => {
       try {
         const effect = await fromUuid(uuid);

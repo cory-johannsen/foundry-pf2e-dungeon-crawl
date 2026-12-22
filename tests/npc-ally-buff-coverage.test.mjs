@@ -40,7 +40,7 @@ const KNOWN_REASONS = new Set([
 
 describe('ally-buff parser coverage audit (#981)', () => {
   it('covers the whole ally-naming population', () => {
-    expect(entries).toHaveLength(159);
+    expect(entries).toHaveLength(158); // #3610: Krell's Distracting Halfling left the audit (an event-history row now)
   });
 
   it("matches every entry's golden classification", () => {

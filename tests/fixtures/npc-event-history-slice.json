@@ -585,6 +585,43 @@
      }
     }
    }
+  },
+  {
+   "pack": "the-dead-gods-hand-bestiary",
+   "name": "Distracting Halfling",
+   "descriptionHash": "011d317be455ab",
+   "actors": [
+    "Krell"
+   ],
+   "item": {
+    "_id": "VtvfMEj7sNai2SBT",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "name": "Distracting Halfling",
+    "sort": 300000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Requirements</strong> Krell has taken 2 actions</p><hr /><p><strong>Effect</strong> Krell scuttles around underfoot and behind a foe to leave them open to an attack by an ally. He attempts to [[/act tumble-through]] a single creature's space. If he's successful, that creature is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] to the next attack made against them before Krell's next turn.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "action"
+   }
   }
  ],
  "leftOut": [
