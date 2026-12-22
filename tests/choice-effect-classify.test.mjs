@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { readPackDocs } from "../tools/lib/pf2e-pack-docs.mjs";
+import { unreadableAtoms } from "../scripts/feat-effect-choices.mjs";
 import { classifyChoiceEffect, buildChoiceEffectAudit, sluggify } from "../tools/lib/choice-effect-classify.mjs";
 
 const ALLOWED = new Set(["arcane-cascade", "unfazed-assessment"]);
@@ -149,5 +150,57 @@ describe.skipIf(needsData)("real pf2e 8.7.2 effects classify as the audit expect
   });
   it("Unfazed Assessment needs a target (TokenMark) and is allowed through the targeted list", () => {
     expect(row("Effect: Unfazed Assessment")).toMatchObject({ shape: "needs-target", status: "allowed" });
+  });
+});
+
+describe("multi-ChoiceSet allow-list-only and needsNarrowing (#3364)", () => {
+  const pick = (n) => Array.from({ length: n }, (_, i) => ({ value: `v${i}`, label: `V${i}` }));
+  const run = (name, rules, unit = "encounter") =>
+    classifyChoiceEffect(effect(name, rules, unit), { feats: [feat(name)], allowedSlugs: ALLOWED, pack: "feat-effects" });
+
+  it("two small fixed lists: allowlistOnly, no narrowing", () => {
+    const r = run("Two", [cs(pick(2)), cs(pick(2), { flag: "g" })]);
+    expect(r).toMatchObject({ allowlistOnly: true, needsNarrowing: false });
+    expect(r.reason).toMatch(/an entry alone admits it/);
+    expect(r.reason).toMatch(/fit the combination cap/);
+  });
+  it("a product over the cap needs narrowing; exactly the cap does not", () => {
+    const over = run("Over", [cs(pick(3)), cs(pick(3), { flag: "g" })]);
+    expect(over).toMatchObject({ allowlistOnly: true, needsNarrowing: true });
+    expect(over.reason).toMatch(/per-flag object form of allowedChoices/);
+    expect(run("Cap", [cs(pick(2)), cs(pick(4), { flag: "g" })]).needsNarrowing).toBe(false);
+  });
+  it("an ownedItems set beside a list is an unknown count, so it needs narrowing", () => {
+    const r = run("Owned", [cs(pick(2)), cs({ ownedItems: true, types: ["weapon"] }, { flag: "g" })]);
+    expect(r).toMatchObject({ allowlistOnly: true, needsNarrowing: true });
+  });
+  it("an uninterpretable set is never allowlistOnly", () => {
+    const r = run("Bad", [cs(pick(2)), cs({ config: "other" }, { flag: "g" })]);
+    expect(r).toMatchObject({ allowlistOnly: false, needsNarrowing: false });
+    expect(r.reason).not.toMatch(/an entry alone admits it/);
+    expect(r.reason).toMatch(/ordered pick list.*; choices legalChoices cannot resolve \(needs module support\)/);
+  });
+  it("needsNarrowing is false for every single-set row", () => {
+    expect(run("One", [cs(pick(12))])).toMatchObject({ allowlistOnly: true, needsNarrowing: false });
+    expect(run("OneQ", [cs({ ownedItems: true, types: ["weapon"] })])).toMatchObject({ allowlistOnly: true, needsNarrowing: false });
+  });
+  it("a comparison on an unreadable atom turns allowlistOnly off, on a choice predicate, in a set, in a rule", () => {
+    const bad = { gte: ["self:perception", 2] };
+    expect(run("A", [cs([{ value: "a", predicate: [bad] }, { value: "b" }])]).allowlistOnly).toBe(false);
+    expect(run("B", [cs(pick(2), { predicate: [bad] })]).allowlistOnly).toBe(false);
+    expect(run("C", [cs(pick(2)), { key: "RollOption", domain: "all", option: "x", predicate: [bad] }]).allowlistOnly).toBe(false);
+    expect(run("D", [cs({ ownedItems: true, types: ["weapon"], predicate: [bad] })]).allowlistOnly).toBe(false);
+    expect(run("D2", [cs({ config: "skills", predicate: [bad] })]).allowlistOnly).toBe(false);
+  });
+  it("readable atoms keep allowlistOnly (skill rank, {choice|value} rank, hands-held per unreadableAtoms)", () => {
+    expect(run("E", [cs([{ value: "a", predicate: [{ gte: ["skill:religion:rank", 4] }] }])]).allowlistOnly).toBe(true);
+    expect(run("F", [cs({ config: "skills", predicate: [{ lte: ["skill:{choice|value}:rank", 2] }] })]).allowlistOnly).toBe(true);
+    const hands = { gt: ["item:hands-held", 0] };
+    const r = run("G", [cs({ ownedItems: true, types: ["weapon"], predicate: [hands] })]);
+    expect(r.allowlistOnly).toBe(unreadableAtoms([hands]).length === 0);
+  });
+  it("a TokenMark row stays out of scope and not allowlistOnly", () => {
+    const r = run("Mark", [cs(pick(2)), { key: "TokenMark", slug: "x" }]);
+    expect(r).toMatchObject({ status: "out of scope", allowlistOnly: false, needsNarrowing: false });
   });
 });
