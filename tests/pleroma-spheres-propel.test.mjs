@@ -181,6 +181,26 @@ describe("a creature the sphere enters", () => {
       state.resetDamageWrapperState();
     }
   });
+  it("#3329 (live): damage that was sent with the bypass but removed no Hit Points is flagged to the GM, never silent", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9, immune: ["void"] }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    deps.applyBasicSaveDamage = vi.fn(async (roll, outcome, target, attacker, opts) => { deps.calls.damage.push({ target: target.id, outcome, opts }); }); // the system dealt nothing
+    const r = await fly(w, deps, "creation");
+    expect(r.gmNote).toMatch(/lost no Hit Points/);
+  });
+  it("#3329: damage that lowers the pool carries no such note, and temporary Hit Points that absorbed it are not mistaken for none", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const r = await fly(w, makeDeps(w, { saves: { a: "failure" } }), "creation");
+    expect(r.gmNote ?? "").not.toMatch(/lost no Hit Points/);
+    const w2 = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w2, "creation", 12, 9);
+    const deps2 = makeDeps(w2, { saves: { a: "failure" } });
+    w2.who("a").actor.system.attributes.hp.temp = 50;
+    deps2.applyBasicSaveDamage = vi.fn(async (roll, outcome, target) => { target.actor.system.attributes.hp.temp = 0; }); // the temporary pool took it
+    expect((await fly(w2, deps2, "creation")).gmNote ?? "").not.toMatch(/lost no Hit Points/);
+  });
   it("#3329: when the wrapper never counted the key the GM is told the bypass did not land", async () => {
     const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
     await sphereAt(w, "creation", 12, 9);

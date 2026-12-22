@@ -328,10 +328,11 @@ export function applyViewAdjustments(actor, adjustments) {
  * adjusted values are never visible to anything else. Bypassed (plain call)
  * for plain-number damage, `skipIWR`/`final`, no relevant adjustment, or a
  * shape-broken actor (`onShapeBroken` is told). Any failure while applying the
- * view restores it and still calls the original with the original args.
+ * view restores it and still calls the original with the original args. `hold` (#3329: the one-shot immunity bypass) keeps the view until the
+ * original's promise settles instead of restoring at once.
  * `onChange(changes)` receives what changed (fire-and-forget; errors ignored).
  */
-export function withIwrAdjustments(actor, args, callOriginal, { adjustments, onChange, onShapeBroken } = {}) {
+export function withIwrAdjustments(actor, args, callOriginal, { adjustments, onChange, onShapeBroken, hold = false } = {}) {
   if (!args || typeof args.damage === "number" || !args.damage || args.skipIWR || args.final) return callOriginal(args);
   if (!hasIwrRelevantAdjustments(adjustments)) return callOriginal(args);
   if (!iwrShapeOk(actor)) {
@@ -352,9 +353,14 @@ export function withIwrAdjustments(actor, args, callOriginal, { adjustments, onC
   let promise;
   try {
     promise = callOriginal(args);
-  } finally {
+  } catch (err) {
     view.restore();
+    throw err;
   }
+  // #3329: `hold` keeps the view until the original SETTLES. The system reads the IWR arrays before its own first await, but another module's
+  // wrapper between ours and the system may yield first (live: a libWrapper layer), and a view restored before that read is never seen.
+  if (hold) promise = Promise.resolve(promise).finally(() => view.restore());
+  else view.restore();
   if (view.changes.length) {
     try {
       onChange?.(view.changes);

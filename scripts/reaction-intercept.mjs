@@ -683,6 +683,7 @@ function iwrContext(actor, args) {
     if (!adjustments.length) return {};
     return {
       adjustments,
+      hold: keyAdjustments.length > 0, // #3329: the one-shot bypass stays in force until the original settles
       onShapeBroken: () => {
         if (warnedIwr) return;
         warnedIwr = true;
