@@ -1860,6 +1860,7 @@ graph LR
     scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
+    scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
@@ -4486,6 +4487,7 @@ graph LR
   scripts_pleroma_spheres_mjs --> scripts_placement_mjs
   scripts_pleroma_spheres_mjs --> scripts_spell_region_mjs
   scripts_pleroma_spheres_mjs --> scripts_effect_trait_immunity_mjs
+  scripts_pleroma_spheres_mjs --> scripts_damage_wrapper_state_mjs
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
@@ -4512,6 +4514,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_npc_regeneration_mjs
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
   scripts_reaction_intercept_mjs --> scripts_troop_combatants_mjs
+  scripts_reaction_intercept_mjs --> scripts_damage_wrapper_state_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
