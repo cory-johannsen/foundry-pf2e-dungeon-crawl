@@ -2002,6 +2002,7 @@ graph LR
     scripts_meteoric_spellstrike_mjs["meteoric-spellstrike.mjs"]
     scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
     scripts_mist_escape_mjs["mist-escape.mjs"]
+    scripts_module_off_guard_effect_mjs["module-off-guard-effect.mjs"]
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
     scripts_mortal_reflection_live_mjs["mortal-reflection-live.mjs"]
     scripts_mortal_reflection_mjs["mortal-reflection.mjs"]
@@ -3284,6 +3285,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_check_self_mjs
   scripts_dungeon_combat_mjs --> scripts_heal_args_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
+  scripts_dungeon_combat_mjs --> scripts_module_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fire_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_rider_mjs
@@ -3991,6 +3993,9 @@ graph LR
   scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
   scripts_mist_escape_runtime_mjs --> scripts_clear_flag_mjs
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_module_off_guard_effect_mjs --> scripts_condition_uuid_mjs
+  scripts_module_off_guard_effect_mjs --> scripts_incoming_attack_lifecycle_mjs
+  scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
@@ -4853,7 +4858,7 @@ graph LR
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_tumble_through_mjs --> scripts_combat_leaves_mjs
   scripts_tumble_through_mjs --> scripts_combat_primitives_mjs
-  scripts_tumble_through_mjs --> scripts_condition_uuid_mjs
+  scripts_tumble_through_mjs --> scripts_module_off_guard_effect_mjs
   scripts_tumble_through_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_tumble_through_mjs --> scripts_troop_segments_mjs
   scripts_tumble_through_mjs --> scripts_hazard_buffs_mjs
