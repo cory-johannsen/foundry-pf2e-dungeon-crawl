@@ -1942,7 +1942,9 @@ graph LR
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
+    scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
+    scripts_hazard_reset_mjs["hazard-reset.mjs"]
     scripts_hazard_room_state_mjs["hazard-room-state.mjs"]
     scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
     scripts_hazard_routine_room_mjs["hazard-routine-room.mjs"]
@@ -3826,6 +3828,7 @@ graph LR
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
   scripts_hazard_cast_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_hazard_damage_seam_mjs --> scripts_hazard_reset_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
@@ -3837,6 +3840,9 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_routine_save_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reset_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_damage_seam_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_save_speaker_combatant_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_forced_actions_mjs
@@ -3845,6 +3851,8 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
+  scripts_hazard_reset_mjs --> scripts_heal_args_mjs
+  scripts_hazard_reset_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
@@ -3856,6 +3864,8 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_routine_save_mjs --> scripts_forced_actions_mjs
   scripts_hazard_routine_save_mjs --> scripts_troop_segments_mjs
+  scripts_hazard_routine_save_mjs --> scripts_area_damage_option_mjs
+  scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
@@ -3867,6 +3877,9 @@ graph LR
   scripts_hazard_turn_mjs --> scripts_hazard_routine_move_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_room_state_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_reactions_mjs
+  scripts_hazard_turn_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_reset_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
   scripts_hp_tier_effect_mjs --> scripts_npc_prose_table_mjs
@@ -3971,6 +3984,7 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
+  scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_forced_actions_mjs
@@ -4603,6 +4617,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
   scripts_reaction_intercept_mjs --> scripts_troop_combatants_mjs
   scripts_reaction_intercept_mjs --> scripts_damage_wrapper_state_mjs
+  scripts_reaction_intercept_mjs --> scripts_hazard_damage_seam_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
