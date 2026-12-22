@@ -28,6 +28,7 @@ describe('the wording of each entry names its targets (#1761)', () => {
       const f = SLICE.find((x) => x.name === e.name && x.descriptionHash === e.descriptionHash);
       const id = `item${nextId++}`;
       const item = { ...structuredClone(f.item), id, uuid: `Actor.c1.Item.${id}`, slug: null, toMessage: vi.fn(), update: vi.fn(), getOriginData: () => ({ rollOptions: [] }) };
+      const near = e.targets.rangeFeet <= 5; // #3627: Threatening Dance reaches one creature in the dancer's own reach: only the foe beside her is in range
       const mkFoe = (fid, square) => ({
         id: fid, name: `Foe ${fid}`, isDefeated: false,
         actor: {
@@ -47,13 +48,13 @@ describe('the wording of each entry names its targets (#1761)', () => {
       const npc = { id: 'c1', name: 'Caster', isDefeated: false, actor, token: { id: 't-c1', uuid: 'Scene.s.Token.c1', x: 0, y: 0, width: 1, height: 1, disposition: -1 } };
       const combat = {
         round: 2, turn: 0, scene: { grid: { size: 100, distance: 5 }, walls: { contents: [] } },
-        combatants: [npc, mkFoe('a', 2), mkFoe('b', 3), mkFoe('c', 4)],
+        combatants: [npc, mkFoe('a', near ? 1 : 2), mkFoe('b', 3), mkFoe('c', 4)],
         getFlag: (_m, k) => ({ agentTurnState: { combatantId: 'c1', round: 2, turn: 0, mapIncrement: 0, actionsRemaining: 3, lastAction: null } })[k], setFlag: vi.fn(),
       };
       combat.turns = combat.combatants;
       const found = (await computeNpcSelfEntries(combat, npc, 3)).filter((x) => x.family === 'checkVsDc');
       const mode = e.targets.mode;
-      expect(found, e.key).toHaveLength(mode === 'one' ? 3 : 1);
+      expect(found, e.key).toHaveLength(near ? 1 : mode === 'one' ? 3 : 1);
       expect(found[0], e.key).toMatchObject({ name: e.name, cost: e.cost, targetId: 'a' });
       const want = { one: ['a'], two: ['a', 'b'], area: ['a', 'b', 'c'] }[mode];
       expect(found[0].affectedIds, e.key).toEqual(want);

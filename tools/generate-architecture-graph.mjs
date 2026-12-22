@@ -503,6 +503,7 @@ const GROUPS = [
         "scripts/damage-wrapper-state.mjs", // #3329
         "scripts/combat-condition-reads.mjs", // #3602
         "scripts/tumble-through.mjs", // #3610
+        "scripts/module-off-guard-effect.mjs", // #3627
         "scripts/effect-next-roll-patches.mjs", // #3356
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",

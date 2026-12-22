@@ -7,7 +7,7 @@
  */
 import { runManeuverCheck } from "./combat-leaves.mjs";
 import { tokenCell, sceneBounds, sceneWallBlockedEdges, footprintCells } from "./combat-primitives.mjs";
-import { conditionItemUuid } from "./condition-uuid.mjs";
+import { offGuardUntilSourceTurnSource } from "./module-off-guard-effect.mjs"; // #3627
 import { loadIncomingEndsTable, stampIncomingEnds } from "./incoming-attack-lifecycle.mjs";
 import { createCopiesOnEachSegment } from "./troop-segments.mjs";
 import { landSpeedFeet } from "./hazard-buffs.mjs";
@@ -99,21 +99,10 @@ export const DISTRACTING_HALFLING_TEXT = "<p>This creature is off-guard to the n
  * `createDistractingEffect` stamps it from the reviewed table.
  */
 export function distractingHalflingEffectSource(sourceActorId, { start = null, origin = null } = {}) {
-  return {
-    name: "Effect: Distracting Halfling",
-    type: "effect",
-    img: "systems/pf2e/icons/conditions/off-guard.webp",
-    system: {
-      slug: DISTRACTING_HALFLING_SLUG,
-      description: { value: DISTRACTING_HALFLING_TEXT },
-      duration: { value: 1, unit: "rounds", expiry: "turn-start", sustained: false },
-      rules: [{ key: "GrantItem", uuid: conditionItemUuid("off-guard"), inMemoryOnly: true }],
-      traits: { value: [] },
-      ...(start ? { start } : {}),
-      ...(origin ? { context: { origin, target: null, roll: null } } : {}),
-    },
-    flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true, distractingHalfling: { sourceActorId } } },
-  };
+  // #3627: the generalised builder (module-off-guard-effect.mjs); this wrapper keeps #3610's output exactly (its own marker flag, no shared one)
+  return offGuardUntilSourceTurnSource(sourceActorId, {
+    slug: DISTRACTING_HALFLING_SLUG, text: DISTRACTING_HALFLING_TEXT, name: "Effect: Distracting Halfling", start, origin, marker: false, extraFlags: { distractingHalfling: { sourceActorId } },
+  });
 }
 
 /** Whether `actor` already carries a Distracting Halfling effect from `sourceActorId`. */

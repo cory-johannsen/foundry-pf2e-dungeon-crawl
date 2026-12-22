@@ -19,7 +19,7 @@ const ATTACKERS = ["any", "notSource"];
 export const LEFT_OUT = Object.freeze([
   // #3626: Sythi: Nervous Retreat is now modelled: its effect is built by the module (scripts/ally-move-reactions.mjs) and pinned here by its own fixed text
   // #3610: Distracting Halfling is now modelled: its effect is built by the module (scripts/tumble-through.mjs) and pinned here by its own fixed text
-  { ability: "Threatening Dance", reason: "the battle dancer's Off-Guard to the next attack by anyone but her is inline text: no pack effect, so no stamp site" },
+  // #3627: Threatening Dance is now modelled: its effect is built by the module (scripts/module-off-guard-effect.mjs) and pinned here by its own fixed text
   { ability: "Pent-Up Taunt / Pragmatic Aid / Coordinated Distraction / I'll Get You into Position", reason: "tied to an ally's attacks, not the next attack against the bearer" },
   { ability: "Baffling Bluff / Counter Feint / Focus Hatred and the like", reason: "attacker-side: Off-Guard against the actor's own next attack" },
   { ability: "Create Opening's extra Reactive Strike", reason: "a separate capability; this lifecycle models only the -2 AC and its end" },

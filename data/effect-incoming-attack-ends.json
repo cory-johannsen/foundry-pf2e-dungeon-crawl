@@ -23,6 +23,14 @@
       "attacker": "any",
       "ends": "afterAnyOutcome",
       "reviewer": "#3626 worker: the MODULE-built Effect: Sythi: Nervous Retreat (scripts/ally-move-reactions.mjs; its fixed NERVOUS_RETREAT_TEXT is what the hash pins, not a pack text). pf2e 8.7.2 The Saboteur (3-4, 5-6): \"+2 circumstance bonus to his AC against the next attack that targets him\", so any Strike or spell attack from any attacker ends it"
+    },
+    {
+      "effectSlug": "effect-threatening-dance",
+      "descriptionHash": "131708ca37eb0c",
+      "attackKinds": ["strike", "spell"],
+      "attacker": "notSource",
+      "ends": "afterAnyOutcome",
+      "reviewer": "#3627 worker: the MODULE-built Effect: Threatening Dance (scripts/module-off-guard-effect.mjs; its fixed THREATENING_DANCE_TEXT is what the hash pins, not a pack text). pf2e 8.7.2 Amihan and Maalya: on a success the creature is off-guard to the next attack by a creature other than the battle dancer before the start of her next turn, so a Strike or spell attack from anyone but the dancer ends it (the dancer's own attack leaves it). The critical-success effect is the same builder and is not stamped."
     }
   ]
 }

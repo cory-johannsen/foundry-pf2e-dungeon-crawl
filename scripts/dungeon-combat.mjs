@@ -175,7 +175,8 @@ import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { applyNpcSelfCheck } from "./npc-check-self.mjs"; // #3215
 import { healApplyArgs } from "./heal-args.mjs"; // #3228, #3277
-import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, stepsOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
+import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, stepsOf, moduleEffectsOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
+import { runModuleEffectOutcome } from "./module-off-guard-effect.mjs"; // #3627
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
@@ -13521,6 +13522,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
   const apply = async (target, outcomes) => {
     const text = [await applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null })];
     text.push(...(await applyMarkOutcomes({ combatant, item, target, outcomes }, MARK_HOST))); // #3268: replaces / endsOnCritHit / selection
+    for (const fx of moduleEffectsOf(outcomes)) text.push(await runModuleEffectOutcome(combatant, item, target, fx)); // #3627: the module-built Off-Guard
     for (const step of stepsOf(outcomes)) text.push(await runStepOutcome(combat, combatant, target, step, STEP_CORE)); // #3267
     return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
   };

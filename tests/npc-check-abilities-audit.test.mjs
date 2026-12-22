@@ -26,7 +26,7 @@ describe("the check-ability audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(12); // #3268: + Conduct the Experiment and Medical Malpractice; #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode); #3266: + Sage's Analysis; #3267: + Accelerating Inquest
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(13); // #3627: + Threatening Dance; #3268: + Conduct the Experiment and Medical Malpractice; #3215: + Devrin's Cunning Stance and Strategist Stance (marshal archetype feats, self mode); #3266: + Sage's Analysis; #3267: + Accelerating Inquest
     expect(rows.filter((r) => r.status === "left out")).toHaveLength(6);
   });
   it("lists the aura-style, uncovered-benefit and unmodelable abilities with the part the table cannot express", () => {

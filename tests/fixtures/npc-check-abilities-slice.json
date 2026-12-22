@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Call to Halt, Goblin Song, Fiery Rhetoric, Hunted Fear, Pyre's Mercy, Remember, You're Under Oath, Cite Precedent, Fickle Prophecy, Kharnas's Blessing, Hypnotic Stare, Unbelievable Connection, Conduct the Experiment, Medical Malpractice, Sage's Analysis and Accelerating Inquest on npc actors across all packs (#1761); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Call to Halt, Goblin Song, Fiery Rhetoric, Hunted Fear, Pyre's Mercy, Remember, You're Under Oath, Cite Precedent, Fickle Prophecy, Kharnas's Blessing, Hypnotic Stare, Unbelievable Connection, Conduct the Experiment, Medical Malpractice, Sage's Analysis and Accelerating Inquest and Threatening Dance on npc actors across all packs (#1761); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
  "entries": [
   {
    "pack": "book-of-the-dead-bestiary",
@@ -624,6 +624,35 @@
        }
       ]
      }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Threatening Dance",
+   "descriptionHash": "072f342cbc1adb",
+   "actors": [
+    "Amihan",
+    "Maalya"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Threatening Dance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "description": {
+      "value": "<p>The battle dancer either Steps and then [[/act perform variant=dance dc=will]]{Performs}, or Performs and then Steps. Compare the Performance result to the Will DC of one creature in the battle dancer's reach.</p><hr /><p><strong>Critical Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] to all attacks until the start of the battle dancer's next turn.</p>\n<p><strong>Success</strong> The creature is off-guard to the next attack by a creature other than the battle dancer before the start of the battle dancer's next turn.</p>"
+     },
+     "rules": []
     }
    }
   }

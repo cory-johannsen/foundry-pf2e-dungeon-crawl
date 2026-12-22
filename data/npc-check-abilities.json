@@ -568,6 +568,65 @@
         "cost": 1,
         "descriptionHash": "1e23e77a7e0e5a"
       }
+    },
+    {
+      "key": "check-vs-dc|threatening-dance",
+      "name": "Threatening Dance",
+      "descriptionHash": "072f342cbc1adb",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "performance",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 5
+      },
+      "effectOnTarget": true,
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "moduleEffect",
+            "id": "off-guard-until-source-turn"
+          },
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ],
+        "success": [
+          {
+            "kind": "moduleEffect",
+            "id": "off-guard-until-source-turn",
+            "endsOnIncomingAttack": {
+              "attacker": "notSource"
+            }
+          },
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ],
+        "failure": [
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ],
+        "criticalFailure": [
+          {
+            "kind": "step",
+            "feet": 5
+          }
+        ]
+      },
+      "reviewer": "#3627 worker, read against the real pf2e 8.7.2 Amihan and Maalya (fists-of-the-ruby-phoenix-bestiary, book 2; both texts hash alike, one row serves both): 1 action; Performance against the Will DC of one creature in reach (both wield a Scimitar with no reach trait: 5 feet); critical success Off-Guard to all attacks until the start of the battle dancer's next turn, success Off-Guard to the next attack by a creature other than the battle dancer before then; no immunity clause. The text lets the dancer Step then Perform or Perform then Step: the family runs the Step after the check, so the module takes Perform then Step and offers it only with a foe in reach now; a Step happens in every degree. The Off-Guard is the module's own effect (module-off-guard-effect.mjs), the success one stamped for #3599's next-attack end.",
+      "fixture": {
+        "name": "Threatening Dance",
+        "cost": 1,
+        "descriptionHash": "072f342cbc1adb"
+      }
     }
   ]
 }

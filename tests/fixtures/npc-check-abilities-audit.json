@@ -162,5 +162,15 @@
   ],
   "status": "accepted",
   "key": "check-vs-dc|strategist-stance"
+ },
+ {
+  "name": "Threatening Dance",
+  "descriptionHash": "072f342cbc1adb",
+  "actors": [
+   "Amihan",
+   "Maalya"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|threatening-dance"
  }
 ]
