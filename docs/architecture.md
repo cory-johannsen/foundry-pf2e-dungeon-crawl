@@ -1922,6 +1922,7 @@ graph LR
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
     scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
+    scripts_inventive_offensive_mjs["inventive-offensive.mjs"]
     scripts_isolating_lash_mjs["isolating-lash.mjs"]
     scripts_item_destruction_dialog_mjs["item-destruction-dialog.mjs"]
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
@@ -3766,6 +3767,7 @@ graph LR
   scripts_inhabit_body_mjs --> scripts_clear_flag_mjs
   scripts_instant_backup_mjs --> scripts_npc_reactions_mjs
   scripts_instant_backup_mjs --> scripts_firearm_state_mjs
+  scripts_inventive_offensive_mjs --> scripts_combat_primitives_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
   scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs
@@ -3936,6 +3938,7 @@ graph LR
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
   scripts_module_mjs --> scripts_marshal_stance_riders_mjs
+  scripts_module_mjs --> scripts_inventive_offensive_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
