@@ -109,3 +109,53 @@ export function strideFeet(speedFeet, fraction = DANCING_FRACTION) {
 
 /** The pack UUID of the Off-Guard condition the dancing effect grants. */
 export const OFF_GUARD_UUID = `${CONDITION_PACK_UUID}.${CONDITION_IDS["off-guard"]}`;
+
+/**
+ * The Prelude's "The creature is Off-Guard" (and "cannot use reactions", which the caller records with markReactionUsed): an unlimited effect
+ * that grants the Off-Guard condition, flagged with the record's `source` so `clearForcedActions` removes exactly it. Idempotent per source.
+ * Resolves to true when it created the effect. A failing write is logged and resolves false (the count still stands).
+ */
+export async function applyDancingEffect(actor, source) {
+  try {
+    const have = Array.from(actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.[FORCED_ACTIONS_EFFECT_FLAG] === source);
+    if (have) return false;
+    await actor.createEmbeddedDocuments("Item", [{
+      name: "Effect: Compelled to Dance",
+      type: "effect",
+      img: "icons/svg/downgrade.svg",
+      system: {
+        slug: "effect-compelled-to-dance",
+        description: { value: "<p>Off-Guard while the orchestra compels this creature to dance; it also cannot use reactions.</p>" },
+        duration: { value: -1, unit: "unlimited", sustained: false, expiry: null },
+        rules: [{ key: "GrantItem", uuid: OFF_GUARD_UUID }],
+      },
+      flags: { [MODULE_ID]: { [FORCED_ACTIONS_EFFECT_FLAG]: source } },
+    }]);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3450: applying Off-Guard to ${actor?.name ?? "a creature"} failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+let core = null;
+/**
+ * Hands over what the combat core owns (module.mjs, once at load; this leaf cannot import it): `{ stepToward, nearestOpponent, markReactionUsed }`.
+ * null clears it.
+ */
+export function setForcedActionsCore(next) {
+  core = next ?? null;
+}
+
+/** "Cannot use reactions": records the combatant's reaction as used for the combat's current round. Resolves to true when it did. Never throws. */
+export async function lockReactions(combat, combatant, deps = {}) {
+  try {
+    const mark = deps.markReactionUsed ?? core?.markReactionUsed;
+    if (typeof mark !== "function" || !combat || !combatant?.id) return false;
+    await mark(combat, combatant.id, combat.round);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3450: locking ${combatant?.name ?? "a creature"}'s reaction failed:`, err?.message ?? err);
+    return false;
+  }
+}

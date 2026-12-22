@@ -9,13 +9,13 @@ import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir
 const table = JSON.parse(readFileSync(new URL("../data/hazard-routines.json", import.meta.url), "utf8"));
 const { entries, problems } = validateRoutineTable(table);
 const pack = checkPf2eDataDir();
-const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855", "Poisoned Dart Gallery": "0da78b5cee914e", "Flensing Blades": "19c1ea7e41e4dd", "Spinning Blade Pillar": "0bb4f722b9e907", "Drowning Pit": "08215cfa9181f5", "Lava Flume Tube": "014534e36af37d", Quicksand: "1e7d0cb172ba04" }; // #3446 adds the third, #3447 the fourth and fifth, #3448 the sixth to eighth
+const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855", "Poisoned Dart Gallery": "0da78b5cee914e", "Flensing Blades": "19c1ea7e41e4dd", "Spinning Blade Pillar": "0bb4f722b9e907", "Drowning Pit": "08215cfa9181f5", "Lava Flume Tube": "014534e36af37d", Quicksand: "1e7d0cb172ba04", "Dance Of Death": "1833c0a26b2bc1" }; // #3446 adds the third, #3447 the fourth and fifth, #3448 the sixth to eighth, #3450 the ninth (Dance Of Death)
 
 describe("data/hazard-routines.json", () => {
   it("every shipped row validates", () => {
     expect(problems).toEqual([]);
   });
-  it("the shipped rows are exactly the eight reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
+  it("the shipped rows are exactly the nine reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
     expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual(ROWS);
     const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
     for (const e of entries.filter((x) => reaction[x.name])) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));

@@ -18,6 +18,8 @@ import {
   shelfChain,
   parseDegreeSaveAction,
   resolveDegreeSave,
+  parseForcedActionsAction, // #3450
+  feetBetween, // #3450
 } from "./hazard-reactions.mjs";
 import {
   triggerTrap,
@@ -41,9 +43,11 @@ import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
 import { joinHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #3186
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReactions } from "./forced-actions.mjs"; // #3450
+import { footprintGapSquares } from "./combat-primitives.mjs"; // #3450
 
 const MODULE_ID = "pf2e-dungeon-crawl";
-import { troopConditions } from "./troop-segments.mjs"; // #3480
+import { troopConditions, actorIsDeafened } from "./troop-segments.mjs"; // #3480, #3450
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
 const LATCH_FLAG = "hazardReactionLatch";
 const PENDING_HIT_FLAG = "hazardPendingHit";
@@ -446,6 +450,101 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
   await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
 }
 
+// ---- Dance of Death: the Prelude, a creature approaching within 30 feet of the orchestra (#3450) ----
+
+/** The combatant of `combat` for a token (a creature the Prelude reached before it joined the combat has none). */
+const combatantOfToken = (combat, tokenId) => Array.from(combat?.combatants?.contents ?? combat?.combatants ?? []).find((c) => c.tokenId === tokenId || c.token?.id === tokenId) ?? null;
+
+/**
+ * The Prelude's save and what each degree does: the count (the reviewed table of the entry), Off-Guard and no reactions on anything but a critical
+ * success. The save and its DC are read from the item's own text; the haunt then rolls initiative (joinOrNote), whatever the degree.
+ */
+async function firePrelude(entry, { hazardToken, hazardActor, scene, mover }, svc, deps) {
+  const item = itemFor(hazardActor, entry);
+  const spec = parseForcedActionsAction(item?.system?.description?.value);
+  const actor = mover.actor;
+  const stat = spec && actor.saves?.[spec.save];
+  if (!spec || !stat?.roll) {
+    await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save: spec?.save ?? "?" });
+    return;
+  }
+  await announceFired(entry, hazardActor, actor.name, svc);
+  await postNotes(entry, hazardActor, actor.name, svc);
+  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, createMessage: true }));
+  const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
+  const count = outcome === null ? undefined : entry.resolve.degrees[outcome];
+  if (count === undefined) {
+    await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save: spec.save });
+    return;
+  }
+  if (count > 0) {
+    await setForcedActions(actor, { source: hazardToken.id, count });
+    if (entry.resolve.offGuard) await applyDancingEffect(actor, hazardToken.id);
+    if (entry.resolve.noReactions) {
+      const combat = moduleCombatOn(scene);
+      const combatant = combatantOfToken(combat, mover.id);
+      if (combatant) await (deps.lockReactions ?? lockReactions)(combat, combatant);
+      else await svc.whisper(`${KEY}NoReactionsNote`, { trap: hazardActor.name, name: actor.name });
+    }
+  }
+  await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
+}
+
+/**
+ * `updateToken`: a creature that settles within an approachesWithin entry's distance of the orchestra makes the Prelude save once. Any creature
+ * (a character or an NPC); a Deafened one (a troop with a Deafened segment too) cannot hear it and is unaffected. Active GM only; a disabled or
+ * destroyed hazard never fires. Never throws.
+ */
+export async function handleHazardApproach(tokenDoc, changes, deps = {}) {
+  try {
+    if (!isPositionChange(changes ?? {})) return;
+    if (!isGM(deps)) return;
+    const actor = tokenDoc?.actor;
+    const scene = tokenDoc?.parent;
+    if (!scene || !actor || actor.type === "hazard" || !isAffectableCreature(actor)) return;
+    const svc = services(deps);
+    const size = scene.grid?.size ?? 100;
+    const gridFeet = scene.grid?.distance ?? 5;
+    for (const hazardToken of Array.from(scene.tokens)) {
+      const hazardActor = hazardToken.actor;
+      if (!isHazardToken(hazardToken) || hazardToken.id === tokenDoc.id || hazardActor.type !== "hazard" || hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) continue;
+      if (hazardActor.system?.attributes?.hasHealth && hazardActor.system?.attributes?.hp?.value <= 0) continue;
+      for (const entry of entriesFor(hazardActor, "approachesWithin", deps, svc)) {
+        if (feetBetween(footprintGapSquares(hazardToken, tokenDoc, size), gridFeet) > entry.trigger.feet) continue;
+        await latched(hazardActor, `${entry.key}|approach|${tokenDoc.id}`, true, async () => {
+          if (actorIsDeafened(actor)) return await svc.whisper(`${KEY}CannotHearNote`, { trap: hazardActor.name, name: actor.name }); // it cannot hear the orchestra: unaffected
+          await firePrelude(entry, { hazardToken, hazardActor, scene, mover: tokenDoc }, svc, deps);
+        });
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3450: hazard approach reaction failed:`, err?.message ?? err);
+  }
+}
+
+/** The orchestra is disabled or destroyed: every creature it set dancing is released (the records of that hazard token only). Never throws. */
+export async function clearHazardDancers({ hazardToken, scene }, deps = {}) {
+  try {
+    if (!hazardToken?.id) return;
+    await (deps.clearAllForcedActions ?? clearAllForcedActions)(moduleCombatOn(scene ?? hazardToken.parent), hazardToken.id, { scene: scene ?? hazardToken.parent });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3450: releasing the dancers failed:`, err?.message ?? err);
+  }
+}
+
+/** `updateActor`: a hazard reduced to 0 HP is destroyed, so its dancers are released. Active GM only. Never throws. */
+export async function handleHazardDestroyed(actor, changes, deps = {}) {
+  try {
+    if (!isGM(deps)) return;
+    const hp = changes?.system?.attributes?.hp?.value;
+    if (typeof hp !== "number" || hp > 0 || actor?.type !== "hazard") return;
+    const tokens = deps.tokensOf?.(actor) ?? (actor.getActiveTokens?.() ?? []).map((t) => t.document ?? t);
+    for (const hazardToken of tokens) await clearHazardDancers({ hazardToken, scene: hazardToken.parent }, deps);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3450: hazard destroyed handler failed:`, err?.message ?? err);
+  }
+}
+
 /** trap-combat hook: a skill check to disable the hazard, before the check resolves (any result, success included). */
 export async function onDisableAttempt({ hazardToken, hazardActor, actor, scene }, deps = {}) {
   if (hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) return;
@@ -467,5 +566,6 @@ export function installHazardReactions(deps = {}) {
     onDetectionFailed: (payload) => onDetectionFailed(payload, deps),
     onTripWire: (payload) => onTripWire(payload, deps),
     onDisableAttempt: (payload) => onDisableAttempt(payload, deps),
+    onHazardDisabled: (payload) => clearHazardDancers(payload, deps), // #3450
   });
 }

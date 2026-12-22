@@ -143,6 +143,33 @@
       "status": "on",
       "reason": null,
       "reviewer": "worker-3, #3446, from the pf2e 8.7.2 pack text: a free action (not the reaction budget) that makes the Poisoned Dart Strike (+21, no multiple attack penalty) at a creature in the active gallery that finishes an action; the AI's actions fire it, a player character's action only whispers the GM a one-click button (the module cannot see a player's action boundaries); Dart Volley (a reaction on entering or ending a turn in the hallway) has no row here and stays with the GM"
+    },
+    {
+      "key": "dance-of-death-prelude",
+      "hazard": "Dance Of Death",
+      "reaction": "Prelude",
+      "descriptionHash": "013ac1f44faf7d",
+      "trigger": {
+        "kind": "approachesWithin",
+        "feet": 30
+      },
+      "resolve": {
+        "kind": "forcedActions",
+        "degrees": {
+          "criticalSuccess": 0,
+          "success": 1,
+          "failure": 2,
+          "criticalFailure": 3
+        },
+        "offGuard": true,
+        "noReactions": true
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.DanceOfDeathNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3, #3450, from the pf2e 8.7.2 pack text: a creature approaching within 30 feet of the orchestra makes the Will save the item names (DC read from the text, not typed here); critical success unaffected, success Off-Guard, cannot use reactions and 1 dancing action a round, failure as success with 2, critical failure with 3, then the haunt rolls initiative. Modelled once per creature that settles within 30 feet (the text's reaction is the hazard's, and compels every creature that can hear it: a creature farther away that can hear it is not compelled until it comes within 30 feet); a Deafened creature (a troop with a Deafened segment too) cannot hear it and is unaffected. The disable checks (Frighten the Orchestra, Disrupt Compulsion, Banish Spirits) stay with the GM."
     }
   ]
 }

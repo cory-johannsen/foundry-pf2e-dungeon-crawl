@@ -21,6 +21,28 @@
       ]
     },
     {
+      "name": "Dance Of Death",
+      "descriptionHash": "1833c0a26b2bc1",
+      "reviewer": "worker-3, #3450, from the pf2e 8.7.2 pack text: each round every creature that can hear the orchestra makes the Will save the routine names (DC read from the text), which changes the number of actions it must spend dancing: critical success decreases it by 1, success no change, failure increases it by 1, critical failure by 2 (never below 0). A creature that cannot hear it (Deafened, a troop with a Deafened segment too) makes no save. If the count is then more than the actions the creature can use on its turn (3, fewer when slowed or stunned), it takes the routine's 10d6 damage, doubled on a critical failure of that save (one damage roll for the step). The Prelude (the reviewed reaction row dance-of-death-prelude) sets the first count; the dancing itself (a Stride of up to half the creature's Speed for each counted action) is played for an AI creature at the start of its turn and shown to the GM as a card for a player character. The disable checks stay with the GM",
+      "fixture": { "name": "Dance Of Death", "descriptionHash": "1833c0a26b2bc1" },
+      "steps": [
+        {
+          "action": "save",
+          "targets": "hazardArea",
+          "save": { "type": "will", "dc": 37 },
+          "traits": ["auditory", "incapacitation", "mental", "occult"],
+          "hearing": true,
+          "overload": { "formula": "10d6" },
+          "degrees": {
+            "criticalSuccess": { "count": -1 },
+            "success": { "count": 0 },
+            "failure": { "count": 1 },
+            "criticalFailure": { "count": 2 }
+          }
+        }
+      ]
+    },
+    {
       "name": "Drowning Pit",
       "descriptionHash": "08215cfa9181f5",
       "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(4 actions) The trap loses 1 action each turn for each disabled water spout. On each of the trap's actions, a spout pours water, increasing the depth of the water by 5 feet. Once the pit is full of water, the pit stops using actions, but creatures in the pit begin drowning.\" Four raise steps of 5 ft (the pit starts with 5 ft of water and is 30 ft deep); the GM sets the hazard flag disabledParts (one action lost per sealed spout, never below 0). Once the water reaches 30 ft the raises stop and every creature on the pit's own footprint (the grid squares of the hazard token, read live: the pack says \"a 10-foot-square pit\", so \"creatures in the pit\" are those on it, not those elsewhere in the room) that breathes air starts Remaining Air (aquatic, amphibious and non-breathing creatures do not; a creature already holding its breath keeps its counter). How deep a creature is submerged below full stays with the GM (the card shows the depth), and the Pitfall reaction (no row in hazard-reactions.json), sealing a spout and the reset stay with the GM",

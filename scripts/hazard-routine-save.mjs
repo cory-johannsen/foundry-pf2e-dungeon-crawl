@@ -1,17 +1,20 @@
 import { CONDITION_IDS } from "./condition-uuid.mjs";
+import { adjustForcedActions, actionsAvailable, overloadDamage } from "./forced-actions.mjs"; // #3450
+import { actorIsDeafened } from "./troop-segments.mjs"; // #3450: hearing is the Deafened read, troop-aware
 
 // #3251 capability B: a hazard routine step with its own save and a reviewed per-degree table (`degrees`), e.g. Confounding Betrayal and
 // Gravehall Trap. Never imports dungeon-combat.mjs (#2388): the save roller, the degree applier, the damage applier and the immunity reader
 // arrive in `deps` (hazard-turn-runtime.mjs setHazardSaveCore, wired from module.mjs).
 const MODULE_ID = "pf2e-dungeon-crawl";
 const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
-const DEGREE_FIELDS = new Set(["damageMultiplier", "conditions", "penalties", "immuneSeconds", "persistent", "increaseConditions"]); // #3447: persistent damage and a condition raised by 1 (Flensing Blades' bleed and Wounded)
+const DEGREE_FIELDS = new Set(["damageMultiplier", "conditions", "penalties", "immuneSeconds", "persistent", "increaseConditions", "count"]); // #3447: persistent damage and a condition raised by 1 (Flensing Blades' bleed and Wounded)
 const SAVE_TYPES = new Set(["fortitude", "reflex", "will"]);
 const PENALTY_TYPES = new Set(["status", "circumstance", "item", "untyped"]);
 // The FlatModifier selectors of npc-ability-parse.mjs PENALTY_SELECTORS (its values; that file is not imported, it pulls in the whole NPC parser).
 const PENALTY_SELECTORS = new Set(["all", "attack-roll", "saving-throw", "skill-check", "fortitude", "reflex", "will", "perception", "ac", "all-speeds"]);
 const CONDITION_SLUGS = new Set(Object.keys(CONDITION_IDS));
 const PERSISTENT_TYPES = new Set(["bleed", "fire", "acid", "cold", "electricity", "poison", "mental", "force", "sonic", "spirit", "vitality", "void", "piercing", "slashing", "bludgeoning"]);
+const MAX_COUNT_STEP = 3; // #3450: a creature has three actions, so no degree moves a dancing count by more than that
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
 
@@ -36,6 +39,7 @@ function degreeProblems(d, where, { durationRequired = false } = {}) {
   if (keys.length === 0) p.push(`${where} must not be empty`);
   for (const k of keys) if (!DEGREE_FIELDS.has(k)) p.push(`${where}.${k} is not a degree field`);
   if (d.damageMultiplier !== undefined && ![0, 0.5, 1, 2].includes(d.damageMultiplier)) p.push(`${where}.damageMultiplier must be 0, 0.5, 1 or 2`);
+  if (d.count !== undefined && !(Number.isInteger(d.count) && Math.abs(d.count) <= MAX_COUNT_STEP)) p.push(`${where}.count must be a whole number of actions from -${MAX_COUNT_STEP} to ${MAX_COUNT_STEP}`); // #3450
   if (d.immuneSeconds !== undefined && !posNum(d.immuneSeconds)) p.push(`${where}.immuneSeconds must be a positive number`);
   if (d.persistent !== undefined && !(isObj(d.persistent) && /^[\dd+\-() ]+$/.test(String(d.persistent.formula ?? "")) && /\d/.test(String(d.persistent.formula ?? "")) && PERSISTENT_TYPES.has(d.persistent.type))) p.push(`${where}.persistent must be { formula, type } with a damage type`);
   if (d.increaseConditions !== undefined && !(Array.isArray(d.increaseConditions) && d.increaseConditions.length > 0 && d.increaseConditions.every((c) => CONDITION_SLUGS.has(c)))) p.push(`${where}.increaseConditions must be a non-empty list of known condition slugs`);
@@ -82,8 +86,11 @@ export function validateSaveStep(step, allowedTargets = null) {
   if (!isObj(step.save) || !SAVE_TYPES.has(step.save.type) || !(Number.isInteger(step.save.dc) && step.save.dc > 0)) p.push("save must be { type: fortitude | reflex | will, dc: a positive integer }");
   if (step.damage !== undefined && !(isObj(step.damage) && /^[\dd+\-() ]+$/.test(String(step.damage.formula ?? "")) && /\d/.test(String(step.damage.formula ?? "")) && nonEmpty(step.damage.type))) p.push("damage must be { formula, type }");
   if (step.traits !== undefined && !(Array.isArray(step.traits) && step.traits.every(nonEmpty))) p.push("traits must be an array of strings");
+  if (step.hearing !== undefined && typeof step.hearing !== "boolean") p.push("hearing must be true or false"); // #3450
+  if (step.overload !== undefined && !(isObj(step.overload) && /^[\dd+\-() ]+$/.test(String(step.overload.formula ?? "")) && /\d/.test(String(step.overload.formula ?? "")) && Object.keys(step.overload).length === 1)) p.push("overload must be { formula }");
   const d = validateDegrees(step.degrees);
   p.push(...d);
+  if (step.overload !== undefined && d.length === 0) for (const k of DEGREE_KEYS) if (step.degrees[k].count === undefined) p.push(`degrees.${k}.count is required when the step has an overload`); // #3450
   if (step.damage !== undefined && d.length === 0) for (const k of DEGREE_KEYS) if (step.degrees[k].damageMultiplier === undefined) p.push(`degrees.${k}.damageMultiplier is required when the step has damage`);
   return p;
 }
@@ -132,6 +139,29 @@ async function applyRiders(target, row, deps, itemName) {
   return out;
 }
 
+/**
+ * #3450: a degree row's `count` moves the creature's dancing count (Dance of Death's routine), and when the step has an `overload` and the new
+ * count is more than the actions the creature can use, it takes that damage (doubled on a critical failure of this save). `shared.roll` holds
+ * the one damage roll of the step (a hazard rolls its damage once). Returns the card lines; a failure is logged and never stops the step.
+ */
+async function applyDancingCount(target, row, outcome, step, combatant, deps, shared, itemName) {
+  if (row.count === undefined) return [];
+  const source = combatant?.tokenId ?? combatant?.token?.id ?? combatant?.token?.document?.id ?? null;
+  const count = await (deps.adjustForcedActions ?? adjustForcedActions)(target.actor, row.count, source);
+  const out = [`dancing ${count}`];
+  const hit = step.overload ? overloadDamage(count, (deps.actionsAvailable ?? actionsAvailable)(target.actor), outcome, step.overload.formula) : null;
+  if (!hit) return out;
+  try {
+    shared.roll ??= await (deps.rollDamage ?? rollHazardDamage)(hit.formula, "untyped", { combatant, flavor: `${itemName} (${hit.formula})` });
+    await deps.applyBasicSaveDamage(shared.roll, SAVE_OUTCOME_FOR_MULTIPLIER[hit.multiplier], target, combatant); // not-area: Dance of Death's @Damage[10d6] ("from moving faster than its body can manage") carries no options:area-damage in the pack and names no area; it is a creature's own overload, not a burst
+    out.push(`${hit.formula} damage${hit.multiplier === 2 ? " (doubled)" : ""}`);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3450: ${itemName}'s overload damage to ${target.name} failed:`, err?.message ?? err);
+    out.push(`${hit.formula} damage FAILED -- apply by hand`);
+  }
+  return out;
+}
+
 const slugOf = (s) => String(s ?? "hazard").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The stand-in ability item a hazard routine hands the degree applier: a hazard has no ability item, so the id keys the temporary immunity by the hazard's name. */
@@ -166,7 +196,9 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
   try {
     const item = routineItemFor(combatant, step);
     const now = deps.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
-    const targets = (deps.targets ?? []).filter((t) => !(now < (deps.getImmunityUntil?.(combat, item.id, t.id) ?? 0)));
+    const targets = (deps.targets ?? [])
+      .filter((t) => !(step.hearing && actorIsDeafened(t.actor))) // #3450: only a creature that can hear makes the save (Deafened, a troop's segments too)
+      .filter((t) => !(now < (deps.getImmunityUntil?.(combat, item.id, t.id) ?? 0)));
     if (!targets.length) return 0;
     let damageRoll = null;
     if (step.damage) {
@@ -177,6 +209,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
       }
     }
     const lines = [];
+    const sharedOverload = { roll: null }; // #3450
     for (const target of targets) {
       try {
         const outcome = await deps.rollSave(combatant, target, null, { save: step.save.type, dc: step.save.dc, traits: [...(step.traits ?? [])], rollOptions: [] });
@@ -195,6 +228,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         }
         const applied = await deps.applyDegree(combat, combatant, item, target, degreeFor(row));
         const riders = await applyRiders(target, row, deps, item.name); // #3447
+        riders.push(...(await applyDancingCount(target, row, outcome, step, combatant, deps, sharedOverload, item.name))); // #3450
         handled += 1;
         lines.push(`${target.name}: ${outcome} (${[applied, ...riders].filter((x) => x && x !== "no effect").join(", ") || "no effect"})`);
       } catch (err) {

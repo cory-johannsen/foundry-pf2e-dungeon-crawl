@@ -2,6 +2,7 @@ import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_S
 import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
+import { clearAllForcedActions } from "./forced-actions.mjs"; // #3450
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
@@ -343,6 +344,8 @@ import {
   handleHazardSkillCheck,
   handleHazardAttack,
   handleHazardHpChange,
+  handleHazardApproach, // #3450
+  handleHazardDestroyed, // #3450
   handleHazardRoomEntry,
 } from "./hazard-reaction-runtime.mjs"; // #2311
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
@@ -1505,6 +1508,7 @@ Hooks.on("updateActor", async (actor, changes, options) => {
 Hooks.on("updateActor", handleTroopUpdate);
 Hooks.on("updateActor", handleDamageTakenUpdate); // #2833: the per-combat "has taken damage" record (Fanatical Frenzy); active GM only, inside
 Hooks.on("updateActor", (actor, changes) => handleHazardHpChange(actor, changes)); // #2311: a hit that leaves the shelf standing
+Hooks.on("updateActor", (actor, changes) => handleHazardDestroyed(actor, changes)); // #3450: a destroyed orchestra releases its dancers
 /** #1065: the core `dead` status effect appearing on / leaving a party
  * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */
 Hooks.on("createActiveEffect", (effect) => {
@@ -1757,6 +1761,7 @@ Hooks.on("updateToken", resnapDriftedTokens);
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
 Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
+Hooks.on("updateToken", (tokenDoc, changes) => handleHazardApproach(tokenDoc, changes)); // #3450: the Dance of Death's Prelude (a creature within 30 feet)
 safeRegister("registerBlindheimLightHook", () => registerBlindheimLightHook(Hooks, BLINDHEIM_CORE)); // #2271: a creature enters the Blindheim's light
 safeRegister("registerAuraEnterHooks", () => registerAuraEnterHooks(Hooks, AURA_ENTER_CORE)); // #2545: a creature enters the Bioluminescent Maelstrom
 safeRegister("registerWallOfFireHooks", () => registerWallOfFireHooks(Hooks, WALL_OF_FIRE_CORE)); // #1991: a creature crosses a Wall of Fire
@@ -1951,6 +1956,7 @@ Hooks.on("deleteCombat", async (combat) => {
     console.error("pf2e-dungeon-crawl | #1188: expiring soul-ability cards failed:", err?.message),
   );
   await clearDetection(combat);
+  await clearAllForcedActions(combat).catch((err) => console.error("pf2e-dungeon-crawl | #3450: releasing the dancers at combat end failed:", err?.message)); // the Dance of Death's records end with the fight
   // #1083: restore names/rings of force-spawned tokens.
   await clearForceDecorations(combat);
   // #1743: round-counted timed self-states (Ectoplasmic Form, Death Gasp) end with the fight, flags cleared.
