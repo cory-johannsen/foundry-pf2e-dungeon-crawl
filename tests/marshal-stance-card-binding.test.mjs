@@ -100,7 +100,7 @@ describe("every refusal tells the GM why", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const d = deps({ combats: () => { throw new Error("boom"); } });
     expect(await chooseStrategistTarget(message(), uuid, d)).toBe("failed");
-    expect(d.notify.mock.calls.at(-1)[0]).toMatch(/failed; see the console/);
+    expect(d.notify.mock.calls.at(-1)[0]).toMatch(/button failed \(boom\)/);
     err.mockRestore();
   });
 });
