@@ -229,6 +229,16 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "the chosen weapon gets a +1 status bonus to damage for 10 minutes (once per hour); the starlight bolt Strike option stays a toggle that is off by default",
   }),
+  // #3360: add up to two traits to a held melee weapon. The pack does not stop a trait the weapon already has; the text does, so
+  // `dropWeaponTraits` filters the trait lists per chosen weapon (legalChoices). The ending (first damaging hit, unwield, one weapon at a
+  // time) is scripts/inventive-offensive.mjs; combat end is `endsWithCombat`.
+  "inventive-offensive": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    dropWeaponTraits: true,
+    note: "add up to two traits (two only at legendary Crafting) to a held melee weapon until it deals damage, you stop wielding it or the encounter ends; one weapon at a time",
+  }),
 });
 
 /**
@@ -425,6 +435,13 @@ export function legalChoices(effectSource, actor, localize = (s) => s, config = 
         options = rule.choices
           .filter((c) => testPredicate(c.predicate, rollOptions))
           .map((c) => ({ value: c.value, label: localize(String(c.label ?? c.value)) }));
+        if (config?.dropWeaponTraits === true) {
+          // #3360: the chosen weapon is an earlier pick of an `ownedItems` set; its own traits are not offered again.
+          const pick = (priorPicks ?? []).find((p) => rules[p?.ruleIndex]?.choices?.ownedItems === true);
+          const weapon = pick ? Array.from(actor?.items ?? []).find((i) => i?.id === pick.value) : null;
+          const have = new Set((weapon?.system?.traits?.value ?? []).map(traitFamily));
+          if (have.size) options = options.filter((o) => !have.has(traitFamily(o.value)));
+        }
       } else if (rule.choices.ownedItems !== true) {
         // #3214: the closed resolver table. A choice's own predicate, else the set's, with `{choice|value}` replaced by that choice's
         // value; the value is the system's own config key or Strike slug and must be a plain slug to substitute at all.
@@ -467,6 +484,12 @@ function substituteChoiceValue(predicate, value) {
   if (!JSON.stringify(predicate ?? null).includes("{choice|value}")) return predicate;
   if (typeof value !== "string" || !SLUG_VALUE.test(value)) throw new Error("choice value is not a plain slug");
   return walk(predicate);
+}
+
+/** #3360: a trait's family for "cannot add a trait the weapon already has": only `deadly-*` and `fatal-*` collapse (any die size), every other trait stands alone. */
+export function traitFamily(trait) {
+  const m = /^(deadly|fatal)-/.exec(String(trait ?? ""));
+  return m ? m[1] : String(trait ?? "");
 }
 
 /** #3213: whether an item counts as equipped: `system.equipped.value` true, or `carryType` held or worn (live shape: carryType a

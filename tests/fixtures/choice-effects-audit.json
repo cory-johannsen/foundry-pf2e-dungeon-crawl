@@ -9,9 +9,9 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 23,
+   "allowed": 24,
    "candidate: list": 18,
-   "candidate: query": 10,
+   "candidate: query": 9,
    "out of scope": 594
   },
   "bySource": {
@@ -6056,8 +6056,8 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "3 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; more than the combination cap stays off; no entry exists unless the feat is on the allow-list)",
+   "status": "allowed",
+   "reason": "inventive-offensive is on the AI choice-effect allowlist",
    "allowlistOnly": false
   },
   {

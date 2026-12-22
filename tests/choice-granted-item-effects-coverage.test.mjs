@@ -44,6 +44,7 @@ const REVIEWED = {
   "starlit-transformation": { effect: "Effect: Starlit Transformation", status: "supported" },
   "prayer-touched-weapon": { effect: "Effect: Prayer-Touched Weapon", status: "supported" },
   "tail-toxin": { effect: "Effect: Tail Toxin", status: "supported" },
+  "inventive-offensive": { effect: "Effect: Inventive Offensive", status: "supported" }, // #3360
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {
