@@ -774,6 +774,68 @@
     }
   },
   {
+    "name": "Vargouille Transformation",
+    "slug": "vargouille-transformation",
+    "traits": [
+      "disease"
+    ],
+    "level": 2,
+    "save": {
+      "type": "fortitude",
+      "dc": 18
+    },
+    "haltedBy": [
+      {
+        "kind": "sunlight"
+      },
+      {
+        "kind": "magicalLight",
+        "minRank": 3
+      }
+    ],
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d6",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no effect (1d6 hours)"
+      },
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d6",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 2: the victim's hair falls out (1d6 hours)"
+      },
+      {
+        "conditions": [],
+        "duration": 86400,
+        "text": "Stage 3: the victim's ears grow into leathery wings, tentacles sprout on the chin and scalp, and the teeth become long, pointed fangs (1 day)"
+      },
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d6",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 4: the victim's mind regresses to a vicious and unintelligent shell of its former self (1d6 hours); no condition is applied: the GM plays the victim"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: the victim's head breaks free of the body (which dies) and becomes a new vargouille (the GM places it)"
+      }
+    ],
+    "reviewed": {
+      "book": "agents-of-edgewatch-bestiary",
+      "textHash": "19b0e2ad0e85cc",
+      "sourceText": "<p>Exposing the victim to sunlight or any light spell of 3rd level or higher pauses the progression of the disease until the victim is no longer in light.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:18]</p>\n<p><strong>Stage 1</strong> carrier with no effect ([[/gmr 1d6 #hours]] hours)</p>\n<p><strong>Stage 2</strong> victim's hair falls out ([[/gmr 1d6 #hours]] hours)</p>\n<p><strong>Stage 3</strong> victim's ears grow into leathery wings, tentacles sprout on the chin and scalp, and the teeth become long, pointed fangs (1 day)</p>\n<p><strong>Stage 4</strong> victim's mind regresses to a vicious and unintelligent shell of its former self ([[/gmr 1d6 #hours]] hours)</p>\n<p><strong>Stage 5</strong> victim's head breaks free of the body (which dies) and becomes a new vargouille</p>"
+    }
+  },
+  {
     "name": "Filth Fever",
     "slug": "filth-fever-dc14",
     "traits": [

@@ -1601,6 +1601,35 @@
       }
     },
     {
+      "key": "grab-save|kiss-052d4d",
+      "ability": "willingCard",
+      "name": "Kiss",
+      "descriptionHash": "052d4d27966823",
+      "cardKind": "expose",
+      "states": [
+        "paralyzed",
+        "unconscious"
+      ],
+      "targetTraits": [],
+      "exposure": {
+        "affliction": "Vargouille Transformation",
+        "slug": "vargouille-transformation"
+      },
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "#3698: the Agents of Edgewatch Vargouille (Pathfinder #157); the crown-of-the-kobold-king Vargouille's Kiss is its own row above. Both actors are in pf2e 8.7.2 and a by-name lookup returns this one live.",
+        "The text names an adjacent creature that is asleep, Paralyzed or Unconscious, with no humanoid or willing clause. A sleeping creature is Unconscious in PF2e (there is no separate asleep condition), so Paralyzed and Unconscious are the readable states; a creature merely narrated as asleep with no Unconscious condition is not detectable and is not offered.",
+        "The save, DC and stages are the reviewed vargouille-transformation row of data/npc-afflictions.json (the passive Vargouille Transformation item): Fortitude DC 18; stages of 1d6 hours, 1d6 hours, 1 day and 1d6 hours; stage 5 is death; held in sunlight or a 3rd-rank or higher light. A creature already carrying it is not offered again."
+      ],
+      "reviewer": "#3698 worker, read against the real pf2e 8.7.2 Vargouille item (agents-of-edgewatch-bestiary, book-1-devil-at-the-dreaming-palace): Kiss, 1 action, no traits, no @Check and no @Damage in its text; the disease is the separate passive Vargouille Transformation item (the #3698 afflictions row).",
+      "fixture": {
+        "name": "Kiss",
+        "descriptionHash": "052d4d27966823"
+      }
+    },
+    {
       "key": "grab-save|implant-15f92a",
       "ability": "willingCard",
       "name": "Implant",
