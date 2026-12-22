@@ -230,6 +230,7 @@ describe("npcStrike: grab follow-ups", () => {
     expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 22 } }));
     expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "(1d8+6)[bludgeoning]" }), outcome: "failure" }));
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 2, mapIncrement: 1 });
+    expect(pc.actor.applyDamage.mock.calls[0][0].rollOptions, "#3385: Constrict hits the one grabbed creature, not an area").toBeUndefined();
   });
 
   it("a grabber that Strides releases its grab (RAW: 'unless you move')", async () => {

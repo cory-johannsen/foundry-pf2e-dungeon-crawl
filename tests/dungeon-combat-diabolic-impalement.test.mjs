@@ -179,6 +179,7 @@ describe.each(SHAPES)("the dispatch (executeNpcSelfCandidate): $name", ({ live, 
     const pc = board.who("pc");
     expect(pc.actor.applyDamage).toHaveBeenCalledTimes(1);
     const call = pc.actor.applyDamage.mock.calls[0][0];
+    expect(call.rollOptions, "#3385: the one impaled creature is not an area-damage target").toBeUndefined();
     expect(call.damage.formula).toBe("(7d10)[piercing]");
     expect(call.damage.multiplier).toBe(1);
     expect(call.outcome).toBe("failure");
@@ -502,6 +503,7 @@ describe.each(SHAPES)("the turn-end spirit damage through the real runProximityT
     await endTurn(board);
     expect(spirit(board)).toHaveLength(1);
     expect(rollCalls).toHaveLength(1);
+    expect(spirit(board)[0].rollOptions, "#3385: the end-of-turn spirit damage hits the one impaled creature, not an area").toBeUndefined();
   });
 
   it("only the active GM deals it (through the handler and through the function itself)", async () => {

@@ -179,6 +179,23 @@ describe.runIf(hasPack)("Strangleroot: engorged, bleed immunity, Blood Spray, ho
     expect(spray.toMessage).toHaveBeenCalledTimes(1);
     for (const e of [e1, e2]) expect(e.actor.saves.reflex.roll.mock.calls[0][0].dc.value).toBe(25);
   });
+  it("#3385: Blood Spray's emanation is area damage: applyDamage receives the area-damage roll option as a Set", async () => {
+    const { actor, spray } = root();
+    actor.addEffect({ name: "Blood Engorged", type: "effect", system: {}, flags: { [MODULE]: { bloodEngorged: { expiresAtWorldTime: 1000 + H } } } });
+    spraySaves.e1 = "failure";
+    const e1 = foe("e1", 2);
+    const seen = [];
+    const real = e1.actor.applyDamage;
+    e1.actor.applyDamage = vi.fn(async (args) => { seen.push(args.rollOptions); return real.call(e1.actor, args); });
+    const w = worldOf(actor, { victims: [e1], grabbed: [] });
+    const entries = await computeNpcSelfEntries(w.combat, w.npc, 3);
+    const vocabulary = buildNpcSelfVocabulary({ npcSelfEntries: entries, turnState: null });
+    const candidate = buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "blood-spray" }] }).find((c) => c.family === "bloodSpray");
+    await executeNpcSelfCandidate(w.combat, w.npc, candidate);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeInstanceOf(Set);
+    expect([...seen[0]]).toEqual(["area-damage"]);
+  });
   it("Blood Spray ends the engorged state even when every save succeeds; with the effect gone at execution nothing is spent", async () => {
     const { actor, spray } = root();
     actor.addEffect({ name: "Blood Engorged", type: "effect", system: {}, flags: { [MODULE]: { bloodEngorged: { expiresAtWorldTime: 1000 + H } } } });

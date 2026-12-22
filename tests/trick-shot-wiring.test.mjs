@@ -119,6 +119,7 @@ describe("the real decision path executes the pick", () => {
     expect(dmg("saver")).toEqual([0.5]);
     expect(dmg("critfail")).toEqual([2]);
     expect(dmg("critsave")).toEqual([]); // no damage
+    expect([...s.foes.find((f) => f.id === "failer").actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: Trick Shot's @Damage carries options:area-damage").toEqual(["area-damage"]);
     expect(s.foes.find((f) => f.id === "dead").actor.saves.reflex.roll).not.toHaveBeenCalled();
     expect(s.actor.saves.reflex.roll).toHaveBeenCalledTimes(1); // the shooter at 20 ft is in the burst
     expect(s.actor.applyDamage.mock.calls.map((c) => c[0].damage.scaled)).toEqual([0.5]);

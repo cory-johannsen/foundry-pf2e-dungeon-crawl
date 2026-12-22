@@ -16,6 +16,7 @@
 import { ammoLoaded, firearmFunctional, isRangedFirearm, maxRangeFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { markerRegionsOf, markerSlugsOf, SCENE_MARKER_BEHAVIOR_TYPE } from "./scene-marker.mjs";
 import { easyDcForLevel } from "./skill-challenge-mechanics.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TRICK_SHOT_KIND = "trickShot";
@@ -206,7 +207,7 @@ export async function executeTrickShot(combat, combatant, candidate, now, core) 
       notes.push(`${now.item.name}: no class DC could be read -- roll ${dice}d6 ${object.damageType} (basic Reflex save) by hand for ${victims.map((v) => v.name).join(", ") || "anyone in the burst"}.`);
     } else {
       const shared = await core.rollSharedDamageAndSaves(combat, combatant, victims, {
-        parts: [{ formula: `${dice}d6`, type: object.damageType }], save: "reflex", dc: dcClass, flavor: `(Trick Shot: the ${object.name} explodes)`, lead: "Explosion",
+        parts: [{ formula: `${dice}d6`, type: object.damageType }], save: "reflex", dc: dcClass, flavor: `(Trick Shot: the ${object.name} explodes)`, lead: "Explosion", rollOptions: areaDamageOptionsFor({ area: "burst" }), // #3385: Trick Shot's @Damage carries options:area-damage
       });
       text.push(`a ${TRICK_SHOT_BURST_FEET}-foot burst of ${dice}d6 ${object.damageType}${victims.length ? "" : " (nobody in it)"}`);
       for (const r of shared.results) results.push({ targetId: r.targetId, text: `${combat.combatants.get?.(r.targetId)?.name ?? r.targetId}: ${r.text}`, tone: "neutral" });

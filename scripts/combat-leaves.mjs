@@ -17,6 +17,7 @@ import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { parseAreaSpellTierOverrides, parseSpellEffectUuid, AGENT_MELEE_REACH_SQUARES, DEMORALIZE_RANGE_SQUARES, MANEUVER_DEFS } from "./agent-candidates.mjs";
 import { raiseDyingCapped } from "./npc-regeneration.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { parseSaveAbility, describeNpcPenalty } from "./npc-ability-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer } from "./undying-myth.mjs";
 import { loadTriggerTable, neverFallOffer, getTriggerTable } from "./npc-trigger-abilities.mjs";
@@ -2813,7 +2814,7 @@ export function shieldWallDescriptor(combatant, item) {
       kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
       elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
       postMoveSave: null, grabOnHit: null, strideStrikes: null, postHitSave: null, demoralizeOnHit: null, strikeDamageBonus: null,
-      pathDamage: { formula, type, save, dc, feet: 0, carryOnFailure, enemiesOnly: true },
+      pathDamage: { formula, type, save, dc, feet: 0, carryOnFailure, enemiesOnly: true, ...(areaDamageOptionsFor({ item }).length ? { rollOptions: ["area-damage"] } : {}) }, // #3385: Shoving Shield Wall's @Damage carries options:area-damage
       passThroughEnemies: true,
     },
   };

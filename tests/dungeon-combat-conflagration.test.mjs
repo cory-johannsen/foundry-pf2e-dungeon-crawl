@@ -332,6 +332,13 @@ describe.skipIf(!data.ok)("executing Walk Through the Conflagration through the 
     expect(w.attacker.token.move).not.toHaveBeenCalled();
     expect(await executeConflagrationFeat(w.combat, w.attacker, { itemId: "cf1", choice: { value: "depart" } }, deps)).toMatchObject({ performed: true });
   });
+  it("#3385: the whorl is an emanation, so its damage passes the area-damage roll option", async () => {
+    const w = world();
+    const deps = { rollNpcAbilitySave: vi.fn(async () => "failure"), applyBasicSaveDamage: vi.fn(async () => {}) };
+    expect(await executeConflagrationFeat(w.combat, w.attacker, { itemId: "cf1", choice: { value: "depart" } }, deps)).toMatchObject({ performed: true });
+    expect(deps.applyBasicSaveDamage).toHaveBeenCalled();
+    for (const call of deps.applyBasicSaveDamage.mock.calls) expect(call[4]).toEqual({ rollOptions: ["area-damage"] });
+  });
   it("a throwing save for one creature is logged and the others still resolve", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const w = world({ picks: pickSlug("depart") });

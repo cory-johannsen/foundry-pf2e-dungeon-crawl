@@ -166,6 +166,12 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     return combat;
   };
 
+  it("#3385: the parser does not accept the options:area-damage form (Avatar of Yig), so the option path is dormant and Guthallath's text (no option) is the one applied", () => {
+    const yig = EROSION_AURA_HTML.replace("@Damage[6d6[bludgeoning]]", "@Damage[6d6[bludgeoning]|options:area-damage]");
+    expect(yig).toContain("options:area-damage");
+    expect(parseErosionAura({ system: { description: { value: yig } } })).toBeNull();
+  });
+
   it("rolls the aura's Fortitude DC 39 basic save and applies the damage to a creature starting its turn in range", async () => {
     const bearer = bearerAt(0);
     const pc = creature("pc", 300);
@@ -173,6 +179,7 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     await applyErosionAuraTurnStart(combat);
     expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 39 } }));
     expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "6d6[bludgeoning]" }), outcome: "failure" }));
+    expect([...pc.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: the aura text has no options:area-damage (Guthallath)").toEqual([]);
     expect(created.some((m) => !m.whisper && m.content.includes("Erosion Aura"))).toBe(true);
   });
 

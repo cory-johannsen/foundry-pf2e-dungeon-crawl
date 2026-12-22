@@ -97,6 +97,17 @@ describe('executePointAreaSave (#1063)', () => {
     expect(out.gmLines).toEqual([]);
   });
 
+  it('#3385: a point-centered burst is area damage: applyDamage gets the area-damage roll option as a Set (a burst and an emanation alike)', async () => {
+    for (const shape of ['burst', 'emanation']) {
+      const a = makeCombatant('a', 1, 0, { outcome: 'failure' });
+      const combat = makeCombat([caster, a]);
+      await executePointAreaSave(combat, caster, item, params({ shape }));
+      const opts = a.actor.applyDamage.mock.calls[0][0].rollOptions;
+      expect(opts, shape).toBeInstanceOf(Set);
+      expect([...opts], shape).toEqual(['area-damage']);
+    }
+  });
+
   it('a critical success takes no damage', async () => {
     const a = makeCombatant('a', 1, 0, { outcome: 'criticalSuccess' });
     const out = await executePointAreaSave(makeCombat([caster, a]), caster, item, params());

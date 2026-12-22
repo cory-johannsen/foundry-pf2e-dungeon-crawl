@@ -22,11 +22,13 @@ const CELL = 100;
 
 let degrees; // creature id -> degreeOfSuccess index (0 crit fail .. 3 crit success)
 let damaged; // [{ id, formula }]
+let damageOptions; // the rollOptions each applyDamage received (#3385)
 beforeEach(() => {
   installGlobals();
   setTriggerTable(TABLE);
   degrees = {};
   damaged = [];
+  damageOptions = [];
   globalThis.CONFIG.Dice.rolls = [class DamageRoll {
     constructor(formula) { this.formula = formula; }
     async evaluate() { this.total = 7; return this; }
@@ -45,7 +47,7 @@ function creature(id, { type = 'npc', at = [0, 0], disposition = 1, hp = 60, max
     getCondition: (slug) => conditions.get(slug) ?? null,
     increaseCondition: vi.fn(async (slug, { value = 1 } = {}) => { const c = conditions.get(slug) ?? { slug, value: 0, system: {}, setFlag: async () => {} }; c.value += value; conditions.set(slug, c); return c; }),
     toggleStatusEffect: vi.fn(async (slug, { active } = {}) => { if (active) conditions.set(slug, { slug, value: null, system: {} }); }),
-    applyDamage: vi.fn(async ({ damage }) => { damaged.push({ id, formula: damage.formula }); }),
+    applyDamage: vi.fn(async ({ damage, rollOptions }) => { damaged.push({ id, formula: damage.formula }); damageOptions.push(rollOptions ? [...rollOptions] : undefined); }),
     update: vi.fn(async () => {}), getRollData: () => ({}),
     createEmbeddedDocuments: vi.fn(async (_t, sources) => sources.map((s, i) => ({ id: `new-${i}`, ...s }))),
     deleteEmbeddedDocuments: vi.fn(async () => []),
@@ -125,6 +127,8 @@ describe('Unleash Psyche (3-4) through emitTurnStart (#2845)', () => {
     expect(damaged.sort((x, y) => x.id.localeCompare(y.id))).toEqual([
       { id: 'ally', formula: '(2d6)[force]' }, { id: 'e1', formula: '(2d6)[force]' },
     ]);
+    // #3385: Tisbah's pack text is @Damage[2d6[force]] with no options:area-damage, so the damage is not area damage (an empty option Set)
+    expect(damageOptions).toEqual([[], []]);
     expect(a.item.toMessage).toHaveBeenCalledTimes(1);
   });
   it('the save is Reflex DC 21 (no basic): a critical failure is not doubled and a success is not halved', async () => {
@@ -239,6 +243,15 @@ describe('the pure seams on their own (#2845)', () => {
     expect(unleashPsycheOptions({ ...base, trigger: 'ownDamageDealt' }, entry)).toEqual([]);
     expect(unleashPsycheOptions({ ...base, trigger: 'turnStart' }, null)).toEqual([]);
     expect(unleashPsycheOptions({ ...base, trigger: 'turnStart' }, { ...entry, psyche: undefined })).toEqual([]);
+  });
+  it('#3385: executeUnleashPsyche hands the ability item to applyFullDamage so the core can read its @Damage options', async () => {
+    const entry = TABLE.find((e) => e.key === 'unleash-psyche|tisbah-3-4');
+    const a = arena({ others: { e1: [1, 0, 'foe'] } });
+    const foe = a.who('e1');
+    const deps = { emanation: vi.fn(() => ({ allies: [], enemies: [foe] })), rollSave: vi.fn(async () => 'failure'), applyFullDamage: vi.fn(async () => {}), applyCondition: vi.fn(async () => true), postUsage: vi.fn(async () => {}) };
+    await executeUnleashPsyche({ combat: a.combat, reactor: a.tisbah, item: a.item, entry }, deps);
+    expect(deps.applyFullDamage).toHaveBeenCalledTimes(1);
+    expect(deps.applyFullDamage.mock.calls[0][3]).toBe(a.item);
   });
   it('executeUnleashPsyche refuses a defeated Tisbah, one above half HP, and spends nothing', async () => {
     const entry = TABLE.find((e) => e.key === 'unleash-psyche|tisbah-3-4');

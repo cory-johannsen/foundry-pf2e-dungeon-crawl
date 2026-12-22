@@ -125,6 +125,8 @@ describe('Feed on Despair (#1687)', () => {
       expect(rolled).toEqual(['(3d8)[void]']);
       expect(w.foe('f1').actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
       expect(result.gmNote).toMatch(/Gone Dark/);
+      // #3385: Feed on Despair's pack @Damage[3d8[void]] has no options:area-damage, so the rider is not area damage
+      if (degree !== 3) expect([...w.foe('f1').actor.applyDamage.mock.calls[0][0].rollOptions]).toEqual([]);
     });
   }
   it('frequency is decremented exactly once and the usage card posted once', async () => {

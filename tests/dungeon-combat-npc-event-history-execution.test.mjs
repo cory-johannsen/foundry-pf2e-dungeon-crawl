@@ -434,6 +434,7 @@ describe('Feed, the Vampire Rival Necromancer (#1587)', () => {
     expect(victim.applyDamage).toHaveBeenCalledTimes(1);
     const [{ damage }] = victim.applyDamage.mock.calls[0];
     expect(damage.evaluateOptions).toEqual({ minimize: true });
+    expect(victim.applyDamage.mock.calls[0][0].rollOptions, "#3385: a Strike's own damage is not area damage").toBeUndefined();
     expect(damage.formula).toBe('(3d4+7)[piercing]');
     expect(damage.total).toBe(10);
     expect(result.text).toMatch(/takes 10 damage \(the minimum\)/);

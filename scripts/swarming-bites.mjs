@@ -22,6 +22,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { footprintGapSquares, REACH_EPSILON, actionItemSlug, FEAT_TURN_GATING_TRAITS } from "./combat-primitives.mjs";
 import { applyExposure } from "./afflictions.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { grabSaveEntryFor, loadGrabSaveTable } from "./npc-grab-save.mjs";
 import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
@@ -297,7 +298,7 @@ export async function executeSwarmingBites(combat, combatant, candidate, item, d
         continue;
       }
       const before = hitPointsOf(victim.actor);
-      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant, { rollOptions: ["area-damage"] }); // #3248: it is area damage (pf2e tests a weakness against the option)
+      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3248/#3385: area iff the ability text says options:area-damage (a few swarms have none)
       const after = hitPointsOf(victim.actor);
       const lost = before !== null && after !== null ? before - after : 0;
       const damaged = outcome !== "criticalSuccess" && lost > 0;
