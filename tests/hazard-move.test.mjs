@@ -115,6 +115,8 @@ describe("nearestDirection", () => {
     expect(nearestDirection(pillar, [creature("c", 550, 100)])).toBe("north");
     expect(nearestDirection(pillar, [creature("c", 500, 900)])).toBe("south");
     expect(nearestDirection(pillar, [])).toBeNull();
+    expect(nearestDirection(pillar, [creature("diag", 700, 700)])).toBe("south"); // equal gaps: the vertical axis
+    expect(nearestDirection(pillar, [creature("diag", 300, 300)])).toBe("north");
   });
   it("picks the nearest creature first (Chebyshev squares), ties keep list order, and a creature on the same square gives null", () => {
     expect(nearestDirection(pillar, [creature("far", 100, 500), creature("near", 500, 700)])).toBe("south");
