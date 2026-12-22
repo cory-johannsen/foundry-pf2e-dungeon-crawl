@@ -1,4 +1,5 @@
-import { hazardTurn } from "./hazard-turn.mjs";
+import { hazardTurn, isHazardCombatant, routineFor } from "./hazard-turn.mjs";
+import { applyLavaTurnStart } from "./hazard-routine-room.mjs"; // #3448
 import { triggerHazardStrike } from "./hazard-action-trigger.mjs"; // #3446: triggerTrap, then the dart's affliction
 import { rollDirectionRoll, teleportToken } from "./hazard-routine-move.mjs"; // #3447
 import { isGmLessCombat, whisperGmContent, postPublicChat } from "./combat-primitives.mjs";
@@ -25,4 +26,24 @@ export function playHazardTurn(combat, combatant, deps = {}) {
     moveToken: teleportToken, // #3447: { teleport: true }, never a wall-constrained update
     ...deps,
   });
+}
+
+/**
+ * #3448: a creature that starts its turn in a Lava Flume Tube's lava takes 8d6 fire and is Immobilized. module.mjs calls this from its
+ * `pf2e.startTurn` hook (active GM client only; dungeon-combat.mjs is not touched, #2388). Applies the reviewed row's lava rooms of the creature's
+ * combat through the wired save core's damage applier; resolves to the number of creatures hit. Never throws.
+ */
+export async function playHazardLavaTurnStart(combatant, deps = {}) {
+  try {
+    const combat = combatant?.combat;
+    if (!combat || !combatant.token || combatant.isDefeated || isHazardCombatant(combatant) || typeof saveCore?.applyBasicSaveDamage !== "function") return 0;
+    let n = 0;
+    for (const hazard of Array.from(combat.combatants?.contents ?? combat.combatants ?? []).filter(isHazardCombatant)) {
+      if (routineFor(hazard.actor, deps.table)?.room?.kind === "lava") n += await applyLavaTurnStart(combat, combatant, hazard, { applyBasicSaveDamage: saveCore.applyBasicSaveDamage, post: postPublicChat, ...deps });
+    }
+    return n;
+  } catch (err) {
+    console.warn("pf2e-dungeon-crawl | #3448: the lava turn start failed:", err?.message ?? err);
+    return 0;
+  }
 }

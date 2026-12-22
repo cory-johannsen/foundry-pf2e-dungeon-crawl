@@ -1,5 +1,5 @@
 {
- "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against what the module models. decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. #3251/#3028: capabilities A and B are built, so Confounding Betrayal and Gravehall Trap are entered (2 of 16); #3446 adds the Poisoned Dart Gallery (3 of 16); #3447 adds capability D's two rows, Spinning Blade Pillar and Flensing Blades (5 of 16); the rest stay GM cards. Ranked capabilities (by hazards unlocked): A: the hazard's area, the module room its token stands in (hazard-area.mjs; built; unlocks Confounding Betrayal and Gravehall Trap, and Poisoned Dart Gallery with C; Eternal Flame is blocked by its undead fire infusion). B: a routine step's own save with a reviewed per-degree table (hazard-routine-save.mjs; built; Confounding Betrayal, Gravehall Trap). C: a free action when a creature finishes an action (Poisoned Dart Gallery's Continuous Barrage; built in #3446: actionFinished trigger kind, hazard-action-trigger.mjs). D: hazard movement and a random 1d4 direction (built in #3447: the move step, hazard-move.mjs and hazard-routine-move.mjs; Spinning Blade Pillar, Flensing Blades; Telekinetic Swarm Trap needs H as well). E: room state, depth, submersion, hardening lava across rounds (Drowning Pit, Lava Flume Tube, Quicksand, Perilous Flash Flood). F: a hazard casting a spell, with a d6 spell table (Wheel of Misery, Banshee's Symphony). G: forced actions (Dance of Death). H: several actors in one hazard (Malevolent Mannequins, Telekinetic Swarm Trap). I: a hazard healing itself and deactivating then resetting (Aethusa's Prison, which is outside this pack: #3061). Remaining routines: #3028.",
+ "note": "#2664 Task 4: every complex hazard in the pf2e 8.7.2 hazards pack, decided against what the module models. decision 'entered' means a row in data/hazard-routines.json; 'gmCard' keeps the GM card. #3251/#3028: capabilities A and B are built, so Confounding Betrayal and Gravehall Trap are entered (2 of 16); #3446 adds the Poisoned Dart Gallery (3 of 16); #3447 adds capability D's two rows, Spinning Blade Pillar and Flensing Blades (5 of 16); #3448 adds capability E's three rows, Drowning Pit, Lava Flume Tube and Quicksand (8 of 16); the rest stay GM cards. Ranked capabilities (by hazards unlocked): A: the hazard's area, the module room its token stands in (hazard-area.mjs; built; unlocks Confounding Betrayal and Gravehall Trap, and Poisoned Dart Gallery with C; Eternal Flame is blocked by its undead fire infusion). B: a routine step's own save with a reviewed per-degree table (hazard-routine-save.mjs; built; Confounding Betrayal, Gravehall Trap). C: a free action when a creature finishes an action (Poisoned Dart Gallery's Continuous Barrage; built in #3446: actionFinished trigger kind, hazard-action-trigger.mjs). D: hazard movement and a random 1d4 direction (built in #3447: the move step, hazard-move.mjs and hazard-routine-move.mjs; Spinning Blade Pillar, Flensing Blades; Telekinetic Swarm Trap needs H as well). E: room state, depth, submersion, hardening lava across rounds (built in #3448: hazard-room-state.mjs and hazard-routine-room.mjs; Drowning Pit, Lava Flume Tube, Quicksand; Perilous Flash Flood stays a GM card, see its reason and #3562). F: a hazard casting a spell, with a d6 spell table (Wheel of Misery, Banshee's Symphony). G: forced actions (Dance of Death). H: several actors in one hazard (Malevolent Mannequins, Telekinetic Swarm Trap). I: a hazard healing itself and deactivating then resetting (Aethusa's Prison, which is outside this pack: #3061). Remaining routines: #3028.",
  "hazards": [
   {
    "name": "Banshee's Symphony",
@@ -22,8 +22,8 @@
   {
    "name": "Drowning Pit",
    "descriptionHash": "08215cfa9181f5",
-   "decision": "gmCard",
-   "reason": "water depth and drowning state of the room, with actions lost per disabled spout; no model for room depth"
+   "decision": "entered",
+   "reason": "capability E (#3448): four raise steps of 5 ft from the pit's 5 ft start (room state in the hazard flag hazardRoomState, one action lost per GM-set disabledParts); at 30 ft the raises stop and the creatures on the pit's own footprint (the hazard token's squares, read live; a token with no readable footprint keeps a GM card) that breathe air start Remaining Air; how deep a creature is below full, the Pitfall reaction and sealing a spout stay with the GM"
   },
   {
    "name": "Eternal Flame",
@@ -46,8 +46,8 @@
   {
    "name": "Lava Flume Tube",
    "descriptionHash": "014534e36af37d",
-   "decision": "gmCard",
-   "reason": "lava depth, per-channel action loss and hardening lava across rounds; no room-state model"
+   "decision": "entered",
+   "reason": "capability E (#3448): last round's lava hardens at the start of the turn, four raise steps of 1 ft each with the 4d6 Reflex DC 27 channel burst within 10 ft of that channel, and a creature starting its turn in lava takes 8d6 fire and is Immobilized (pf2e.startTurn hook); the pack gives no channel positions, so the row runs only when the GM has set four channel points (flag channels) and otherwise stays a GM card; the Escape, suffocation, the Flume Activation reaction and the floor latch stay with the GM"
   },
   {
    "name": "Malevolent Mannequins",
@@ -59,7 +59,7 @@
    "name": "Perilous Flash Flood",
    "descriptionHash": "098b02807d4c60",
    "decision": "gmCard",
-   "reason": "flood variant chosen per placement, forced movement along the water and Swim checks each round; no model"
+   "reason": "five flood kinds (acidic runoff, battering waves, repulsive refuse, sharp debris, sticky goo) need a GM choice per placement, the creatures are moved 10 or 20 feet along the water and must Swim each round (forced movement, a separate capability), and the refuse flood's filth fever is an hours-scale disease (#3562); no model"
   },
   {
    "name": "Poisoned Dart Gallery",
@@ -70,8 +70,8 @@
   {
    "name": "Quicksand",
    "descriptionHash": "1e7d0cb172ba04",
-   "decision": "gmCard",
-   "reason": "graded submersion steps and Swim checks; no submersion model"
+   "decision": "entered",
+   "reason": "capability E (#3448): each creature on the hazard token's own footprint sinks one step per turn (waist, neck, under; hazard flag sinkSteps) and starts Remaining Air at step 3 if it breathes air; the Swim rise, Aid, the critical-failure step, leaving Prone and the Submerge reaction stay with the GM"
   },
   {
    "name": "Spinning Blade Pillar",

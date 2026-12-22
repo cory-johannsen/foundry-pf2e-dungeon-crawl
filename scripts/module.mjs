@@ -1,6 +1,7 @@
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
 import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
+import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
@@ -2116,6 +2117,11 @@ Hooks.on("pf2e.startTurn", function lavaStartTurn(combatant) {
     applyDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker ?? null), // not-area: surface heat/immersion, no area text (#3472)
     post: (html) => ChatMessage.create({ content: html }),
   });
+});
+/** #3448: a creature that starts its turn in a Lava Flume Tube's lava takes 8d6 fire and is Immobilized (active GM client only). */
+Hooks.on("pf2e.startTurn", function hazardLavaStartTurn(combatant) {
+  if (!isActiveGmForRegeneration()) return null;
+  return playHazardLavaTurnStart(combatant);
 });
 Hooks.on("pf2e.startTurn", function npcRegenerationStartTurn(combatant) {
   if (!isActiveGmForRegeneration()) return null;

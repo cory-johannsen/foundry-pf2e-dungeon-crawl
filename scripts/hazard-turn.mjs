@@ -2,6 +2,8 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
 import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routine-move.mjs"; // #3447
+import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep } from "./hazard-routine-room.mjs"; // #3448
+import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
 // (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
@@ -76,7 +78,7 @@ export async function leaveAllHazards(combat) {
 // ---------------------------------------------------------------------------------------------------
 // The routine table (data/hazard-routines.json): pinned by hazard name + routine descriptionHash, whole-or-nothing per row.
 
-export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "hazardArea"]);
+export const ROUTINE_TARGETS = Object.freeze(["allCreatures", "adjacentCreatures", "oneRandomCreature", "hazardArea", "hazardFootprint"]);
 const HASH_RE = /^[0-9a-f]{14}$/;
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -93,8 +95,10 @@ function rowProblems(e) {
   else e.steps.forEach((s, i) => {
     if (isObj(s) && s.action === "save") p.push(...validateSaveStep(s, ROUTINE_TARGETS).map((m) => `steps[${i}]: ${m}`)); // #3251
     else if (isObj(s) && s.action === "move") p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`)); // #3447
-    else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save" | "move", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
+    else if (isObj(s) && ROOM_STEP_ACTIONS.includes(s.action)) p.push(...validateRoomStep(s).map((m) => `steps[${i}]: ${m}`)); // #3448
+    else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save" | "move" | "raise" | "startOfTurn" | "sink", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
   });
+  p.push(...roomRowProblems(e)); // #3448: the room block, the actions and the channels of a row with room steps
   return p;
 }
 
@@ -149,6 +153,7 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
   const live = listOf(combat?.combatants).filter((c) => c.id !== combatant.id && !isHazardCombatant(c) && !c.isDefeated && c.token);
   if (targets === "allCreatures") return live;
   if (targets === "hazardArea") return hazardAreaFor(combat?.scene, combatant.token, { combatants: live });
+  if (targets === "hazardFootprint") return footprintReadable(combatant.token) ? creaturesInFootprint(combat?.scene, combatant.token, live) : null; // #3448: null (an unreadable token) keeps the routine a GM card // #3448: Quicksand's own patch
   if (targets === "adjacentCreatures") {
     const reach = (a, b) => {
       const ax = a.x / gridSize, ay = a.y / gridSize, bx = b.x / gridSize, by = b.y / gridSize;
@@ -166,7 +171,7 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
  * null when a `hazardArea` step has no module room (#3251): nothing runs then, the whole routine stays a GM card.
  */
 export async function runRoutine(combat, combatant, row, deps) {
-  if (row.steps.some((s) => s.targets === "hazardArea" && routineTargets(combat, combatant, "hazardArea", deps) === null)) return null;
+  if (row.steps.some((s) => (s.targets === "hazardArea" || s.targets === "hazardFootprint") && routineTargets(combat, combatant, s.targets, deps) === null)) return null;
   let n = 0;
   for (const step of row.steps) {
     if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
@@ -175,6 +180,10 @@ export async function runRoutine(combat, combatant, row, deps) {
     }
     if (step.action === "move") { // #3447: the hazard moves; the next step reads its new place (routineTargets re-reads combatant.token)
       n += await runMoveStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", deps) });
+      continue;
+    }
+    if (ROOM_STEP_ACTIONS.includes(step.action)) { // #3448: the room's depth and sinking, kept in flags on the hazard across rounds
+      n += await runRoomStep(combat, combatant, step, { ...deps, row, targets: step.targets ? routineTargets(combat, combatant, step.targets, deps) : [] });
       continue;
     }
     for (const target of routineTargets(combat, combatant, step.targets, deps)) {
@@ -198,7 +207,7 @@ export async function hazardTurn(combat, combatant, deps) {
   try {
     const actor = combatant.actor;
     const found = routineFor(actor, deps.table ?? TABLE);
-    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too
+    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) && !roomStepsUnwired(found, actor, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too; #3448: a room row with no channels set or no save core for its burst too
     const ran = row ? await runRoutine(combat, combatant, row, deps) : null;
     if (row && ran !== null) {
       await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);
@@ -207,7 +216,7 @@ export async function hazardTurn(combat, combatant, deps) {
     }
     const noArea = row && ran === null; // #3251: the routine is reviewed but its room is not on this scene
     const routine = actor?.system?.details?.routine;
-    const why = noArea ? "this scene has no module room where the hazard stands" : "the module does not model this routine";
+    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token)" : "the module does not model this routine";
     await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>`);
     if (!deps.gmActive?.()) {
       await deps.endTurn();
