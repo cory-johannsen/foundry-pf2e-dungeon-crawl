@@ -2,7 +2,7 @@
 // `speaker.token` (#3154), effects sit in `itemTypes.effect` with a slug; one compendium-shaped effect has a name only.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS, STRATEGIST, RECALL_TARGET_OPTION, holdsStrategist, recallTarget, turnKey, onStrategistRecall, onAttackSpendsStrategist, onStanceItemDeleted, consumeStrategist } from "../scripts/marshal-stance-riders.mjs";
+import { chooseStrategistTarget, bindStrategistCard, STRATEGIST_CARD_FLAG, holdsDevrins, devrinsTrigger, onDevrinsAttack, registerMarshalStanceHooks, DEVRINS, STRATEGIST, RECALL_TARGET_OPTION, holdsStrategist, recallTarget, turnKey, onStrategistRecall, onAttackSpendsStrategist, onStanceItemDeleted, consumeStrategist } from "../scripts/marshal-stance-riders.mjs";
 
 const effect = (slug, name) => ({ type: "effect", slug, name });
 const actorWith = (effects = [], extra = {}) => ({ id: "a1", type: "npc", itemTypes: { effect: effects }, items: effects, ...extra });
@@ -386,5 +386,186 @@ describe("live shapes (#3326)", () => {
     expect(await onStrategistRecall(card, w.deps)).toBe(false);
     expect(w.deps.whisperGm).toHaveBeenCalledTimes(1);
     expect(w.made).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------- the real secret Recall card (#3326, live v0.134.491)
+// What the system posts for a Recall Knowledge: whispered to the GM, a secret check: outcome, dc and target are null, degreeOfSuccess unset,
+// the roll total is there, and the author's targets are an EMPTY object at read time.
+const secretCard = (id = `sec${++cardSeq}`) => ({
+  id,
+  whisper: ["gm1"],
+  speaker: { scene: "s1", actor: "m1", token: "tm" },
+  author: { targets: {} },
+  rolls: [{ total: 120 }],
+  flags: { pf2e: { context: { type: "skill-check", outcome: null, dc: null, target: null, options: ["action:recall-knowledge", "action:recall-knowledge:arcana", "feat:strategist-stance", "origin:effect:strategist-stance", "self:effect:strategist-stance"] } } },
+});
+const cardMessage = (call) => ({ id: "card1", flags: call[1], update: vi.fn(async function (patch) { this.flags["pf2e-dungeon-crawl"][STRATEGIST_CARD_FLAG].spent = patch[`flags.pf2e-dungeon-crawl.${STRATEGIST_CARD_FLAG}.spent`]; }) });
+const MODULE_ID_ = "pf2e-dungeon-crawl";
+
+describe("a secret Recall Knowledge (no outcome): the GM chooses the enemy", () => {
+  it("posts ONE GM-only card with a button per living hostile creature, and marks nothing itself", async () => {
+    const w = world();
+    expect(await onStrategistRecall(secretCard(), w.deps)).toBe(true);
+    expect(w.made).toHaveLength(0);
+    expect(w.deps.post).not.toHaveBeenCalled();
+    expect(w.deps.whisperGm).toHaveBeenCalledTimes(1);
+    const [html, flags] = w.deps.whisperGm.mock.calls[0];
+    expect(html).toContain('data-strategist-target="Scene.s1.Token.te"');
+    expect(html).toContain("Recall succeeded against Ogre");
+    expect(html.match(/<button/g)).toHaveLength(1); // allies are not offered
+    expect(flags[MODULE_ID_][STRATEGIST_CARD_FLAG]).toMatchObject({ combatId: "cb", marshalCombatantId: "c-m", spent: false, targets: [{ tokenUuid: "Scene.s1.Token.te", name: "Ogre" }] });
+  });
+  it("a defeated enemy is not offered; no living enemy whispers a note and posts no card", async () => {
+    const w = world();
+    w.enemy.isDefeated = true;
+    expect(await onStrategistRecall(secretCard(), w.deps)).toBe(false);
+    expect(w.deps.whisperGm.mock.calls[0][0]).toMatch(/no hostile creature/);
+    expect(w.deps.whisperGm.mock.calls[0][1]).toBeUndefined();
+  });
+  it("one card per roll: a replayed message posts nothing more", async () => {
+    const w = world();
+    const c = secretCard("same-secret");
+    await onStrategistRecall(c, w.deps);
+    await onStrategistRecall(c, w.deps);
+    expect(w.deps.whisperGm).toHaveBeenCalledTimes(1);
+  });
+  it("a non-GM client, an unrelated secret check, and a roller outside the stance post nothing", async () => {
+    const w = world();
+    expect(await onStrategistRecall(secretCard(), { ...w.deps, isGm: () => false })).toBe(false);
+    const other = secretCard();
+    other.flags.pf2e.context.options = ["action:seek"];
+    expect(await onStrategistRecall(other, w.deps)).toBe(false);
+    const stranger = secretCard();
+    stranger.speaker = { scene: "s1", actor: "a2" };
+    expect(await onStrategistRecall(stranger, w.deps)).toBe(false);
+    expect(w.deps.whisperGm).not.toHaveBeenCalled();
+  });
+  it("the card's button marks the enemy exactly as the automatic path does: marshal and in-aura ally, once-per-turn counter, one announcement", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-a";
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", w.deps)).toBe("marked");
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    expect(marksOn(w.allyIn)).toHaveLength(1);
+    expect(marksOn(w.allyOut)).toHaveLength(0);
+    expect(w.deps.post.mock.calls[0][0]).toMatch(/Off-Guard to the next attack/);
+    expect(w.flags.marshalStrategist["c-m"]).toBe(turnKey(w.combat));
+  });
+  it("is idempotent: a second click (same card) marks nothing more, even after the flag was written", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-b";
+    const deps = { ...w.deps, markCardSpent: (m) => m.update({ [`flags.${MODULE_ID_}.${STRATEGIST_CARD_FLAG}.spent`]: true }) };
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", deps)).toBe("marked");
+    const n = w.made.length;
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", deps)).toBe("already");
+    expect(w.made).toHaveLength(n);
+    expect(message.flags[MODULE_ID_][STRATEGIST_CARD_FLAG].spent).toBe(true);
+  });
+  it("a card whose spent flag was saved (a reload, a second GM client) refuses a new click; without the flag writer the process remembers the card", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const saved = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    saved.id = "card-h";
+    saved.flags[MODULE_ID_][STRATEGIST_CARD_FLAG].spent = true;
+    expect(await chooseStrategistTarget(saved, "Scene.s1.Token.te", w.deps)).toBe("already");
+    const fresh = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    fresh.id = "card-i";
+    fresh.flags[MODULE_ID_][STRATEGIST_CARD_FLAG].spent = false;
+    const deps = { ...w.deps, markCardSpent: undefined };
+    expect(await chooseStrategistTarget(fresh, "Scene.s1.Token.te", deps)).toBe("marked");
+    expect(await chooseStrategistTarget(fresh, "Scene.s1.Token.te", deps)).toBe("already");
+    expect(w.made.length).toBe(2);
+  });
+  it("refuses a non-GM click, a token the card did not offer, and a card with no flag", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-c";
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", { ...w.deps, isGm: () => false })).toBe("refused");
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.ta1", w.deps)).toBe("refused");
+    expect(await chooseStrategistTarget({ id: "x", flags: {} }, "Scene.s1.Token.te", w.deps)).toBe("refused");
+    expect(w.made).toHaveLength(0);
+  });
+  it("a second pick the same turn is refused by the counter and can be retried later (the card stays usable)", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-d";
+    w.flags.marshalStrategist = { "c-m": turnKey(w.combat) }; // already marked this turn
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", w.deps)).toBe("failed");
+    expect(w.made).toHaveLength(0);
+    w.combat.turn = 4;
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", w.deps)).toBe("marked");
+  });
+  it("fails (and stays usable) when the marshal left the stance or the enemy was defeated before the click", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-e";
+    w.marshalActor.itemTypes.effect = [];
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", w.deps)).toBe("failed");
+    w.marshalActor.itemTypes.effect = [strat()];
+    w.enemy.isDefeated = true;
+    expect(await chooseStrategistTarget(message, "Scene.s1.Token.te", w.deps)).toBe("failed");
+  });
+  it("a card that DOES carry an outcome (module-rolled, non-secret) still marks automatically", async () => {
+    const w = world();
+    expect(await onStrategistRecall(w.card(), w.deps)).toBe(true);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    expect(w.deps.whisperGm).not.toHaveBeenCalled();
+  });
+});
+
+describe("bindStrategistCard", () => {
+  const dom = () => {
+    const handlers = [];
+    const button = { disabled: false, dataset: { strategistTarget: "Scene.s1.Token.te" }, removed: false, remove() { this.removed = true; }, addEventListener: (_e, h) => handlers.push(h) };
+    return { root: { querySelectorAll: () => [button] }, button, handlers };
+  };
+  it("a GM's click runs the choice and disables the buttons; a player's client has the buttons removed", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-f";
+    const gm = dom();
+    bindStrategistCard(message, gm.root, { ...w.deps, notify: vi.fn() });
+    await gm.handlers[0]({ preventDefault() {} });
+    expect(gm.button.disabled).toBe(true);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    const player = dom();
+    bindStrategistCard(message, player.root, { ...w.deps, isGm: () => false });
+    expect(player.button.removed).toBe(true);
+    expect(player.handlers).toHaveLength(0);
+  });
+  it("a spent card renders its buttons disabled, a failed click notifies the GM, and a message with no card is ignored", async () => {
+    const w = world();
+    await onStrategistRecall(secretCard(), w.deps);
+    const message = cardMessage(w.deps.whisperGm.mock.calls[0]);
+    message.id = "card-g";
+    message.flags[MODULE_ID_][STRATEGIST_CARD_FLAG].spent = true;
+    const spent = dom();
+    bindStrategistCard(message, spent.root, w.deps);
+    expect(spent.button.disabled).toBe(true);
+    message.flags[MODULE_ID_][STRATEGIST_CARD_FLAG].spent = false;
+    w.flags.marshalStrategist = { "c-m": turnKey(w.combat) };
+    const notify = vi.fn();
+    const failing = dom();
+    bindStrategistCard(message, failing.root, { ...w.deps, notify });
+    await failing.handlers[0]({ preventDefault() {} });
+    expect(notify).toHaveBeenCalled();
+    expect(failing.button.disabled).toBe(false);
+    const none = dom();
+    bindStrategistCard({ id: "z", flags: {} }, none.root, w.deps);
+    expect(none.handlers).toHaveLength(0);
+  });
+  it("registerMarshalStanceHooks also binds the card on renderChatMessageHTML", () => {
+    const on = vi.fn();
+    globalThis.Hooks = { on };
+    registerMarshalStanceHooks();
+    expect(on).toHaveBeenCalledWith("renderChatMessageHTML", expect.any(Function));
   });
 });
