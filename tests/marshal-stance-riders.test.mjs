@@ -523,8 +523,10 @@ describe("a secret Recall Knowledge (no outcome): the GM chooses the enemy", () 
 describe("bindStrategistCard", () => {
   const dom = () => {
     const handlers = [];
-    const button = { disabled: false, dataset: { strategistTarget: "Scene.s1.Token.te" }, removed: false, remove() { this.removed = true; }, addEventListener: (_e, h) => handlers.push(h) };
-    return { root: { querySelectorAll: () => [button] }, button, handlers };
+    const button = { disabled: false, dataset: { strategistTarget: "Scene.s1.Token.te" }, removed: false, remove() { this.removed = true; }, closest: () => button };
+    // the click is delegated from the root (#3326): the handler is the root's own, and receives the clicked element as event.target
+    const root = { querySelectorAll: () => [button], addEventListener: (_e, h) => handlers.push((ev) => h({ ...ev, target: button })) };
+    return { root, button, handlers };
   };
   it("a GM's click runs the choice and disables the buttons; a player's client has the buttons removed", async () => {
     const w = world();

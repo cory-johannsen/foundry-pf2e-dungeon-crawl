@@ -248,56 +248,84 @@ const cardSpent = new Set();
  * in-process set), re-reading the combat and the marshal at click time. Returns "marked" | "already" | "failed" | "refused". Never throws.
  */
 export async function chooseStrategistTarget(message, tokenUuid, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  // #3326: a click that does nothing must say why (a live click once produced no sign at all), so every non-mark outcome tells the GM
+  const say = (text) => { try { d.notify?.(text); } catch { /* a notification failure never hides the result */ } };
   try {
-    const d = { ...defaultDeps(), ...deps };
-    if (!d.isGm()) return "refused";
+    if (!d.isGm()) {
+      say("Strategist mark: only the active GM can choose the enemy.");
+      return "refused";
+    }
     const card = message?.flags?.[MODULE_ID]?.[STRATEGIST_CARD_FLAG];
-    if (!card || !card.targets?.some((t) => t.tokenUuid === tokenUuid)) return "refused";
+    if (!card) {
+      say("Strategist mark: this card carries no Strategist record (its flag is missing).");
+      return "refused";
+    }
+    if (!card.targets?.some((t) => t.tokenUuid === tokenUuid)) {
+      say("Strategist mark: that enemy is not one of this card's targets.");
+      return "refused";
+    }
     const spentKey = message.id ?? `${card.combatId}:${card.sourceMessageId}`;
-    if (card.spent || cardSpent.has(spentKey)) return "already";
+    if (card.spent || cardSpent.has(spentKey)) {
+      say("Strategist mark: this card has already been used.");
+      return "already";
+    }
     cardSpent.add(spentKey);
     const combat = d.combats().find((c) => c.id === card.combatId);
     const marshal = combat ? Array.from(combat.combatants ?? []).find((c) => c.id === card.marshalCombatantId) : null;
     const target = combat && marshal ? combatantOpponents(combat, marshal).find((o) => o.token?.uuid === tokenUuid) : null;
     if (!combat || !marshal || !target || !holdsStrategist(marshal.actor)) {
       cardSpent.delete(spentKey);
+      say(`Strategist mark: no mark made because ${!combat ? "the combat is gone" : !marshal ? "the marshal is not a combatant of it" : !target ? "that enemy is no longer a valid target" : "the marshal no longer holds Strategist Stance"}.`);
       return "failed";
     }
     const done = await markStrategistTarget(combat, marshal, target, tokenUuid, d);
     if (!done) {
       cardSpent.delete(spentKey);
+      say("Strategist mark: no mark made (already marked this turn, or the stance's marks could not be created).");
       return "failed";
     }
     await d.markCardSpent?.(message, tokenUuid);
     return "marked";
   } catch (err) {
     console.error(`${MODULE_ID} | #3326: the Strategist Recall button failed:`, err?.message);
+    say("Strategist mark: the button failed; see the console.");
     return "failed";
   }
 }
 
-/** renderChatMessageHTML: binds the card's buttons (GM only; a player never sees them). deps as `chooseStrategistTarget`, plus notify(text). */
+const BOUND = new WeakSet();
+
+/**
+ * renderChatMessageHTML: binds the card's buttons (GM only; a player never sees them). deps as `chooseStrategistTarget`.
+ * The click is delegated from the message's root element (not bound on each button) so a re-render or a script that replaces the card's inner
+ * markup after this hook cannot leave the buttons dead (#3326: a live click did nothing). Every outcome but a mark notifies the GM with its reason.
+ */
 export function bindStrategistCard(message, html, deps = {}) {
   const card = message?.flags?.[MODULE_ID]?.[STRATEGIST_CARD_FLAG];
   if (!card) return;
   const root = html?.querySelectorAll ? html : html?.[0];
   if (!root?.querySelectorAll) return;
-  const buttons = Array.from(root.querySelectorAll("[data-strategist-target]"));
+  const buttons = () => Array.from(root.querySelectorAll("[data-strategist-target]"));
   const gm = (deps.isGm ?? isActiveGmClient)();
   if (!gm) {
-    for (const b of buttons) b.remove?.();
+    for (const b of buttons()) b.remove?.();
     return;
   }
-  if (card.spent) for (const b of buttons) b.disabled = true;
-  for (const button of buttons) {
-    button.addEventListener("click", async (event) => {
-      event.preventDefault();
-      const result = await chooseStrategistTarget(message, button.dataset?.strategistTarget ?? button.getAttribute?.("data-strategist-target"), deps);
-      if (result === "marked") for (const b of buttons) b.disabled = true;
-      else if (result === "failed") deps.notify?.("The Strategist mark could not be made (already marked this turn, or the stance or enemy is gone).");
-    });
-  }
+  if (card.spent) for (const b of buttons()) b.disabled = true;
+  if (BOUND.has(root)) return;
+  BOUND.add(root);
+  root.addEventListener("click", async (event) => {
+    const button = event?.target?.closest?.("[data-strategist-target]");
+    if (!button) return;
+    event.preventDefault?.();
+    if (button.disabled) return;
+    const result = await chooseStrategistTarget(message, button.dataset?.strategistTarget ?? button.getAttribute?.("data-strategist-target"), { notify: defaultNotify, ...deps });
+    if (result === "marked") for (const b of buttons()) b.disabled = true;
+  });
 }
+
+const defaultNotify = (text) => globalThis.ui?.notifications?.warn?.(text);
 
 /** Strategist's recall rider. True when marks were created. Never throws. */
 export async function onStrategistRecall(message, deps = {}) {
