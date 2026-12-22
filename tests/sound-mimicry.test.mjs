@@ -253,6 +253,16 @@ describe.each([[false], [true]])("Luring Cry (live shape %s)", (live) => {
     expect(r.text).toMatch(/t2 succeeds the Will DC 19 save \(immune for 1 day\)/);
     expect(s.cry.toMessage).toHaveBeenCalledTimes(1);
   });
+  it("#3297: a failed save puts the Fascinated card line in the GM note; no failure, no line", async () => {
+    const f = setup({ live, degrees: { t1: "failure", t2: "success" } });
+    await mimic(f);
+    const [c] = await f.offerLc();
+    expect((await f.lc(c)).gmNote).toContain("Fascinated ends when a creature attacks it or an ally or damages it");
+    const ok = setup({ live, degrees: { t1: "success", t2: "success" } });
+    await mimic(ok);
+    const [c2] = await ok.offerLc();
+    expect((await ok.lc(c2)).gmNote).not.toContain("Fascinated ends when");
+  });
   it("a critical failure is treated as a failure (the text lists no critical failure), and a critical success as a success", async () => {
     const s = setup({ live, degrees: { t1: "criticalFailure", t2: "criticalSuccess" } });
     await mimic(s);

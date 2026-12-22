@@ -34,6 +34,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 import { carriedRecord, durationWords } from "./npc-ongoing-execute.mjs";
+import { fascinatedCardLine } from "./fascinated-ends.mjs"; // #3297
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SOUND_MIMICRY_FAMILY = "soundMimicry";
@@ -437,6 +438,7 @@ export async function executeLuringCry(combat, combatant, item, candidate, core)
     }
     if (!named) notes.push(`Speaking a creature's name gives it a -2 circumstance penalty to the save; set the flag ${NAMES_FLAG} on ${nameOf(combatant)} to apply it (DC ${entry.save.dc + entry.nameDcBonus}).`);
     notes.push(...entry.gmNotes);
+    if (lines.some((l) => / fails the Will DC /.test(l))) notes.push(fascinatedCardLine); // #3297: what ends the Fascinated this applied
     if (cardTargets.length) await postCard({ kind: "luringCry", combatId: combat.id ?? null, casterId: combatant.id, itemId: item.id ?? null, round: combat.round ?? 0, named, nameDcBonus: entry.nameDcBonus, targets: cardTargets, used: [] });
     return { performed: true, tone: "success", text: `${item.name}: ${lines.join("; ")}${named ? ` (speaking their names: a -2 circumstance penalty to the saves, DC ${dc})` : ""}`, gmNote: notes.join("\n") };
   } catch (err) {
