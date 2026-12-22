@@ -331,6 +331,10 @@ describe("live shapes (#3326)", () => {
     expect(holdsDevrins({ uuid: "Actor.A", items: [], itemTypes: { effect: [{ type: "effect", name: DEVRINS.effectName, slug: DEVRINS.effectSlug, flags: aura("Actor.M") }] } })).toBe(true);
     expect(holdsDevrins({ items: [{ name: "Stance: Strategist Stance (Success)" }], itemTypes: { effect: [] } })).toBe(false);
   });
+  it("the degree-named stance item alone is enough", () => {
+    expect(holdsDevrins({ items: [{ name: "Stance: Devrin's Cunning Stance (Critical Success)" }], itemTypes: { effect: [] } })).toBe(true);
+    expect(holdsStrategist({ items: [{ name: "Stance: Strategist Stance (Success)" }], itemTypes: { effect: [] } })).toBe(true);
+  });
   it("Strategist: the marshal holds it by the degree-named item or by its own aura effect; an ally's copy (origin = the marshal) does not make a marshal", () => {
     expect(holdsStrategist(marshal("Strategist Stance", STRATEGIST.effectName, STRATEGIST.effectSlug))).toBe(true);
     expect(holdsStrategist({ uuid: "Actor.M", items: [], itemTypes: { effect: [{ type: "effect", name: STRATEGIST.effectName, slug: STRATEGIST.effectSlug, flags: aura("Actor.M") }] } })).toBe(true);
