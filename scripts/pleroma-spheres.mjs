@@ -32,6 +32,7 @@ import { actionItemSlug, FEAT_TURN_GATING_TRAITS, footprintGapSquares } from "./
 import { footprint, freeSpot, isPositionChange } from "./placement.mjs";
 import { listOf } from "./spell-region.mjs";
 import { immuneToEffectTraits } from "./effect-trait-immunity.mjs";
+import { isDamageWrapperInstalled, iwrKeysSeen } from "./damage-wrapper-state.mjs"; // #3329
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPHERE_FLAG = "pleromaSphere";
@@ -471,8 +472,8 @@ export async function pushOutCell(combat, victim, blocked, deps) {
 
 /** #3329: the immunity-only bypass Propel Sphere sends (pack text: "regardless of its normal immunities"); the one `pf2edcIwr` adjustment, `immunityIgnore` for every type. */
 export const PROPEL_IMMUNITY_BYPASS = Object.freeze([Object.freeze({ source: "Propel Sphere", kind: "immunityIgnore", types: "all", appliesTo: "both" })]);
-/** #3329: whether the applyDamage wrapper (the only reader of the `pf2edcIwr` key) is installed. */
-const defaultWrapperInstalled = () => globalThis.CONFIG?.Actor?.documentClass?.prototype?.applyDamage?.__pf2edcWrapped === true;
+/** #3329: whether the applyDamage wrapper (the only reader of the `pf2edcIwr` key) is installed: the installer's own record, not a marker on the outer function (libWrapper can sit on top of it and hide the marker). */
+const defaultWrapperInstalled = () => isDamageWrapperInstalled();
 
 const hpOf = (c) => Number(c?.actor?.system?.attributes?.hp?.value ?? c?.actor?.attributes?.hp?.value);
 
@@ -501,7 +502,11 @@ async function resolveEntered(combat, combatant, item, entry, kind, victim, path
       try {
         const wrapped = (deps.wrapperInstalled ?? defaultWrapperInstalled)() === true;
         if (!wrapped) out.note = `${who}: the applyDamage wrapper is not installed, so the damage fell back to the system's skipIWR and resistances and weaknesses were ignored too; the ability text waives immunities only -- adjust by hand`;
+        // the wrapper's own count of keys received is the proof the bypass reached it (the real counter unless a test injects wrapperInstalled without one)
+        const keysSeen = deps.keysSeen ?? (deps.wrapperInstalled ? null : iwrKeysSeen);
+        const before = wrapped && keysSeen ? keysSeen() : null;
         await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, wrapped ? { iwrBypass: PROPEL_IMMUNITY_BYPASS } : { skipIWR: true }); // not-area: Propel Sphere hits the one creature (immunities only, #3329; skipIWR only as the wrapper-absent fallback)
+        if (before !== null && keysSeen() === before) out.note = `${who}: the applyDamage wrapper did not receive the immunity bypass (another module's wrapper may be bypassing it), so the sphere's damage was applied with the creature's normal immunities; check its Hit Points and apply the damage by hand if it was immune`;
       } catch (err) {
         // the damage may have landed before a later step (the defeat seam) threw: the hit points below still decide slain or pushed
         console.error(`${MODULE_ID} | #2981: applying the sphere's damage to ${who} failed:`, err?.message ?? err);

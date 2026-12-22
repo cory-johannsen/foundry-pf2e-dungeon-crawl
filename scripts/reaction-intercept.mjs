@@ -101,6 +101,7 @@ import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { markDamageWrapperInstalled, noteIwrKeySeen } from "./damage-wrapper-state.mjs"; // #3329
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -816,7 +817,10 @@ async function afterDamageApplied(actor, args) {
 export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.Actor?.documentClass } = {}) {
   const proto = documentClass?.prototype;
   if (typeof proto?.applyDamage !== "function") return false;
-  if (proto.applyDamage.__pf2edcWrapped) return true;
+  if (proto.applyDamage.__pf2edcWrapped) {
+    markDamageWrapperInstalled();
+    return true;
+  }
   const original = proto.applyDamage;
   async function wrapped(args, ...rest) {
     // #1052: every call to the original goes through the IWR adjust-call-restore
@@ -824,6 +828,7 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
     // #3329: the one-shot `pf2edcIwr` key is read for the context, then stripped before pf2e sees the args.
     const callOriginal = (a) => {
       const hasKey = a && typeof a === "object" && IWR_ARGS_KEY in a;
+      if (hasKey) noteIwrKeySeen(); // #3329: proof for the sender that this wrapper (not just a marker) received the key
       const { [IWR_ARGS_KEY]: _key, ...rest2 } = hasKey ? a : {};
       const clean = hasKey ? rest2 : a;
       return withIwrAdjustments(this, clean, (b) => original.call(this, b, ...rest), iwrContext(this, a));
@@ -866,6 +871,7 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
   wrapped.__pf2edcWrapped = true;
   wrapped.__pf2edcOriginal = original;
   proto.applyDamage = wrapped;
+  markDamageWrapperInstalled();
   return true;
 }
 

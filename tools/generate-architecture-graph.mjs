@@ -482,6 +482,7 @@ const GROUPS = [
         "scripts/ally-event-targets.mjs", // #3356
         "scripts/extra-reaction.mjs", // #3609
         "scripts/incoming-attack-lifecycle.mjs", // #3599
+        "scripts/damage-wrapper-state.mjs", // #3329
         "scripts/combat-condition-reads.mjs", // #3602
         "scripts/tumble-through.mjs", // #3610
         "scripts/effect-next-roll-patches.mjs", // #3356
