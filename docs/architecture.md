@@ -1927,6 +1927,7 @@ graph LR
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_impulse_sustain_deps_mjs["impulse-sustain-deps.mjs"]
     scripts_impulse_sustain_mjs["impulse-sustain.mjs"]
+    scripts_incoming_attack_lifecycle_mjs["incoming-attack-lifecycle.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
     scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
@@ -2826,6 +2827,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_4_mjs --> scripts_ally_event_targets_mjs
   scripts_combat_leaves_4_mjs --> scripts_effect_next_roll_patches_mjs
+  scripts_combat_leaves_4_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_combat_leaves_4_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
@@ -3790,6 +3792,9 @@ graph LR
   scripts_impulse_sustain_mjs --> scripts_npc_prose_table_mjs
   scripts_impulse_sustain_mjs --> scripts_sustained_effects_mjs
   scripts_impulse_sustain_mjs --> scripts_combat_primitives_mjs
+  scripts_incoming_attack_lifecycle_mjs --> scripts_npc_prose_table_mjs
+  scripts_incoming_attack_lifecycle_mjs --> scripts_combat_primitives_mjs
+  scripts_incoming_attack_lifecycle_mjs --> scripts_troop_combatants_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_flag_write_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
@@ -3968,6 +3973,7 @@ graph LR
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
   scripts_module_mjs --> scripts_marshal_stance_riders_mjs
+  scripts_module_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_mjs --> scripts_inventive_offensive_mjs
   scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
