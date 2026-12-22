@@ -87,16 +87,16 @@ git commit -m "feat(#3364): a multi-ChoiceSet row counts as allow-list-only; nee
 **Interfaces:**
 - Consumes: Task 1's classifier.
 
-- [ ] **Step 1: Regenerate:** `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-choice-effects.mjs`, then `git diff --stat tests/fixtures/choice-effects-audit.json`. Read the diff: every row gains `needsNarrowing` (false for most); the `allowlistOnly` flips are exactly the spec's: Energy Ablation, Energy Ward (feat), Exploding Bullet, Mineral Deposits, Mutate Weapon, Shielding Wave true with `needsNarrowing` true; Sacred Defense true; Bespell Strikes false; Inventive Offensive true only if #3360's atom has landed. Any other flip is listed in the PR body with its cause (an unreadable atom on a single-set row); an unexplained flip is a bug to fix before committing.
+- [x] **Step 1: Regenerate:** `PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-choice-effects.mjs`, then `git diff --stat tests/fixtures/choice-effects-audit.json`. Read the diff: every row gains `needsNarrowing` (false for most); the `allowlistOnly` flips are exactly the spec's: Energy Ablation, Energy Ward (feat), Exploding Bullet, Mineral Deposits, Mutate Weapon, Shielding Wave true with `needsNarrowing` true; Sacred Defense true; Bespell Strikes false; Inventive Offensive true only if #3360's atom has landed. Any other flip is listed in the PR body with its cause (an unreadable atom on a single-set row); an unexplained flip is a bug to fix before committing.
 
-- [ ] **Step 2: Add ratchet tests** (committed-fixture block, no pf2e data needed): the six rows above are `allowlistOnly` and `needsNarrowing`; Sacred Defense is `allowlistOnly` and not `needsNarrowing`... (read from the fixture: assert what the regenerated rows say for the nine multi-set candidates, one assertion per row); Inventive Offensive's `allowlistOnly` equals `unreadableAtoms` of its rules being empty (not hard-coded); no multi-set row is `allowed` by this change (`byStatus.allowed` unchanged at 23 plus whatever other merged tickets added: assert it equals the `allowed` rows in the fixture of the base commit by reading `CHOICE_EFFECT_ALLOWLIST`, as the existing "allowed rows are exactly the allowlist" test does).
+- [x] **Step 2: Add ratchet tests** (committed-fixture block, no pf2e data needed): the six rows above are `allowlistOnly` and `needsNarrowing`; Sacred Defense is `allowlistOnly` and not `needsNarrowing`... (read from the fixture: assert what the regenerated rows say for the nine multi-set candidates, one assertion per row); Inventive Offensive's `allowlistOnly` equals `unreadableAtoms` of its rules being empty (not hard-coded); no multi-set row is `allowed` by this change (`byStatus.allowed` unchanged at 23 plus whatever other merged tickets added: assert it equals the `allowed` rows in the fixture of the base commit by reading `CHOICE_EFFECT_ALLOWLIST`, as the existing "allowed rows are exactly the allowlist" test does).
 
-- [ ] **Step 3: Run**
+- [x] **Step 3: Run**
 
 Run: `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/choice-effects-audit-ratchet.test.mjs tests/choice-effect-classify.test.mjs tests/choice-effect-code-groups.test.mjs tests/choice-granted-item-effects-coverage.test.mjs`
 Expected: PASS (the real-data block runs locally with `~/pf2e-data`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add tests/fixtures/choice-effects-audit.json tests/choice-effects-audit-ratchet.test.mjs
