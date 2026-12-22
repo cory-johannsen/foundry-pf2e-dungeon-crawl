@@ -2,6 +2,7 @@ import { hazardTurn, isHazardCombatant, routineFor } from "./hazard-turn.mjs";
 import { applyLavaTurnStart } from "./hazard-routine-room.mjs"; // #3448
 import { triggerHazardStrike } from "./hazard-action-trigger.mjs"; // #3446: triggerTrap, then the dart's affliction
 import { rollDirectionRoll, teleportToken } from "./hazard-routine-move.mjs"; // #3447
+import { rollD6Roll } from "./hazard-routine-cast.mjs"; // #3449
 import { isGmLessCombat, whisperGmContent, postPublicChat } from "./combat-primitives.mjs";
 
 // #2664: the dispatcher's one call-through for a hazard combatant's turn (dungeon-combat.mjs stays a call-through, #2388).
@@ -16,6 +17,13 @@ export function setHazardSaveCore(core) {
 /** #3452: the wired save core (null before module.mjs hands it over), for the hazard reactions that run a routine step (Lockdown Protocol's eruption). */
 export const getHazardSaveCore = () => saveCore;
 
+// #3449: a castSpell step's spell resolvers, set once from module.mjs the same way (dungeon-combat.mjs cannot be imported from here).
+let castCore = null;
+/** `{ castAreaSpellAndApplySaves }` from the combat core (module.mjs); null clears it. */
+export function setHazardCastCore(core) {
+  castCore = core ?? null;
+}
+
 /** Plays `combatant`'s turn: a reviewed routine runs and ends the turn, otherwise a GM card and the GM ends it (offline play ends it). */
 export function playHazardTurn(combat, combatant, deps = {}) {
   return hazardTurn(combat, combatant, {
@@ -25,6 +33,8 @@ export function playHazardTurn(combat, combatant, deps = {}) {
     gmActive: () => !isGmLessCombat(combat),
     endTurn: () => combat.nextTurn(),
     saveCore,
+    castCore, // #3449: the spell resolvers of a castSpell step
+    rollD6: rollD6Roll, // #3449: the 1d6 of the Wheel of Misery
     rollDirection: rollDirectionRoll, // #3447: the 1d4 of a random-direction move step
     moveToken: teleportToken, // #3447: { teleport: true }, never a wall-constrained update
     ...deps,

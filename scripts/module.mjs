@@ -3,6 +3,7 @@ import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
 import { getHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3452
+import { setHazardCastCore } from "./hazard-turn-runtime.mjs"; // #3449
 import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
 import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
 import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
@@ -274,6 +275,7 @@ import {
   runAgentDecisionLoop, // #3082
   applyBasicSaveDamage, // #3251
   stepToward, // #3450
+  castAreaSpellAndApplySaves, // #3449
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -971,6 +973,7 @@ installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a pla
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
+setHazardCastCore({ castAreaSpellAndApplySaves }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster (a face whose spell applies a condition stays a GM card: no exported resolver applies one)
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => loadStanceRequirementTable()); // #3124: every stance's own Requirements, checked when a player enters it
 Hooks.once("ready", () => runArtMigration(game)); // #1992
