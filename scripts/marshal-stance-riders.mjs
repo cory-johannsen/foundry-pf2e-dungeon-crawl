@@ -30,11 +30,14 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const itemsOfType = (actor, type) => (Array.isArray(actor?.itemTypes?.[type]) ? actor.itemTypes[type] : Array.from(actor?.items ?? []).filter((i) => i?.type === type));
 const slugOf = (item) => item?.system?.slug ?? item?.slug ?? String(item?.name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** The marshal's aura item is named `Stance: <name> (Critical Success)` live (the degree rides in the name), so the stance item is matched by prefix. */
+const isStanceItem = (item, stanceName) => typeof item?.name === "string" && (item.name === stanceName || item.name.startsWith(`${stanceName} (`));
+
 /** True when `actor` carries the Devrin's Cunning Stance effect (an aura-granted copy) or holds the stance itself. Slug or name; the pack JSON has no `system.slug`. */
 export function holdsDevrins(actor) {
   const effect = itemsOfType(actor, "effect").some((e) => slugOf(e) === DEVRINS.effectSlug || e?.name === DEVRINS.effectName);
   if (effect) return true;
-  return Array.from(actor?.items ?? []).some((i) => i?.name === DEVRINS.stanceName);
+  return Array.from(actor?.items ?? []).some((i) => isStanceItem(i, DEVRINS.stanceName));
 }
 
 /** `{ victimTokenId }` for a Strike that hit (success or critical success) a target the card saw Off-Guard, else null. The options are an Array on a created message. */
@@ -104,8 +107,9 @@ const isStrategistEffect = (e) => slugOf(e) === STRATEGIST.effectSlug || e?.name
 
 /** True when `actor` is a marshal in Strategist Stance: the stance item itself, or its own (not aura-granted) stance effect. An ally's aura copy does not make it a marshal. */
 export function holdsStrategist(actor) {
-  if (Array.from(actor?.items ?? []).some((i) => i?.name === STRATEGIST.stanceName)) return true;
-  return effectsOf(actor).some((e) => isStrategistEffect(e) && !isAuraCopy(e));
+  if (Array.from(actor?.items ?? []).some((i) => isStanceItem(i, STRATEGIST.stanceName))) return true;
+  // live: the marshal also holds the effect through its own aura (flags.pf2e.aura.origin = its own uuid); an ally's copy has the marshal's uuid
+  return effectsOf(actor).some((e) => isStrategistEffect(e) && (!isAuraCopy(e) || e.flags.pf2e.aura.origin === actor?.uuid));
 }
 
 /** `"<round>:<turn>"`: the once-per-turn key of the combat's current turn. */
@@ -255,7 +259,7 @@ export async function onStanceItemDeleted(item, deps = {}) {
   try {
     const d = { ...defaultDeps(), ...deps };
     if (!d.isGm()) return false;
-    if (![STRATEGIST.stanceName, STRATEGIST.effectName].includes(item?.name)) return false;
+    if (!(isStanceItem(item, STRATEGIST.stanceName) || item?.name === STRATEGIST.effectName)) return false;
     const actor = item.parent ?? item.actor;
     if (!actor || holdsStrategist(actor)) return false;
     const combat = d.combats().find((c) => isModuleCombat(c) && Array.from(c.combatants ?? []).some((x) => x.actor === actor || x.actor?.uuid === actor.uuid));

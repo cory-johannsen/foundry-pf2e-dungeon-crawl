@@ -315,3 +315,43 @@ describe("registration (Strategist)", () => {
     expect(src).toContain("`${RECALL_TARGET_OPTION}:${target.token.uuid}`");
   });
 });
+
+// Live shapes read by the ops-verifier (live 481): the marshal holds `Stance: <name> (Critical Success)` (the Aura item) AND the stance effect through its
+// own aura; an ally's copy has flags.pf2e.aura { slug: "marshals-aura", origin: "Actor.<marshal>", removeOnExit: true }. A Recall Knowledge card has
+// context.target null and no target:* option; message.author.targets is a Set of Token objects (document.uuid), not an array of uuids.
+describe("live shapes (#3326)", () => {
+  const aura = (origin) => ({ pf2e: { aura: { slug: "marshals-aura", origin, removeOnExit: true } } });
+  const marshal = (stance, effectName, effectSlug) => ({
+    uuid: "Actor.M",
+    items: [{ type: "action", name: `Stance: ${stance} (Critical Success)` }],
+    itemTypes: { effect: [{ type: "effect", name: effectName, slug: effectSlug, flags: aura("Actor.M") }] },
+  });
+  it("Devrin's: the marshal (aura item named with the degree, own aura effect) and an ally copy both hold it", () => {
+    expect(holdsDevrins(marshal("Devrin's Cunning Stance", DEVRINS.effectName, DEVRINS.effectSlug))).toBe(true);
+    expect(holdsDevrins({ uuid: "Actor.A", items: [], itemTypes: { effect: [{ type: "effect", name: DEVRINS.effectName, slug: DEVRINS.effectSlug, flags: aura("Actor.M") }] } })).toBe(true);
+    expect(holdsDevrins({ items: [{ name: "Stance: Strategist Stance (Success)" }], itemTypes: { effect: [] } })).toBe(false);
+  });
+  it("Strategist: the marshal holds it by the degree-named item or by its own aura effect; an ally's copy (origin = the marshal) does not make a marshal", () => {
+    expect(holdsStrategist(marshal("Strategist Stance", STRATEGIST.effectName, STRATEGIST.effectSlug))).toBe(true);
+    expect(holdsStrategist({ uuid: "Actor.M", items: [], itemTypes: { effect: [{ type: "effect", name: STRATEGIST.effectName, slug: STRATEGIST.effectSlug, flags: aura("Actor.M") }] } })).toBe(true);
+    expect(holdsStrategist({ uuid: "Actor.A", items: [], itemTypes: { effect: [{ type: "effect", name: STRATEGIST.effectName, slug: STRATEGIST.effectSlug, flags: aura("Actor.M") }] } })).toBe(false);
+  });
+  it("the real card: one hostile target in author.targets (a Set of Token objects) is used; two go to the GM whisper", async () => {
+    const tok = (id) => ({ id, document: { uuid: `Scene.s1.Token.${id}`, disposition: -1 } });
+    let w = world();
+    let card = recallCard({}, { id: "live-one", author: { targets: new Set([tok("te")]) } });
+    expect(await onStrategistRecall(card, w.deps)).toBe(false); // deps.authorTargets is stubbed to [] in world(); use the default reader below
+    w = world();
+    delete w.deps.authorTargets;
+    card = recallCard({}, { id: "live-one-b", author: { targets: new Set([tok("te")]) } });
+    expect(await onStrategistRecall(card, w.deps)).toBe(true);
+    expect(marksOn(w.marshalActor)).toHaveLength(1);
+    w = world();
+    delete w.deps.authorTargets;
+    w.combat.combatants.push({ id: "c-e2", actor: w.enemyActor, name: "Ogre 2", token: { id: "te2", uuid: "Scene.s1.Token.te2", disposition: -1 }, isDefeated: false });
+    card = recallCard({}, { id: "live-two", author: { targets: new Set([tok("te"), tok("te2")]) } });
+    expect(await onStrategistRecall(card, w.deps)).toBe(false);
+    expect(w.deps.whisperGm).toHaveBeenCalledTimes(1);
+    expect(w.made).toHaveLength(0);
+  });
+});
