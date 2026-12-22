@@ -158,7 +158,8 @@ describe("runCastStep, one face at a time", () => {
     expect(calls[0].rest[0].map((t) => t.id)).toEqual(["near"]);
   });
   it("face 5 (Caustic Blast) bursts on the nearest creature and catches the creatures beside it, a reflex save at rank 3", async () => {
-    const { res, calls } = await run(5, [far, near, beside, off]);
+    const two = mkCreature("two", 5); // one square clear of the nearest creature: outside a 5-foot burst
+    const { res, calls } = await run(5, [far, near, beside, off, two]);
     expect(res).toBe(1);
     expect(calls[0].numbers).toEqual({ dc: 24, attack: 14 });
     expect(calls[0].spell).toMatchObject({ name: "Caustic Blast", rank: 3 });
