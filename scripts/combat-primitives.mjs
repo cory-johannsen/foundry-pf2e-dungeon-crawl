@@ -30,6 +30,7 @@ import { immunitySourceKey, readActorImmunity } from "./npc-ability-immunity-rec
 import { timedEffectDuration } from "./save-outcome-effects.mjs";
 import { escalate, extendMarkEffect } from "./sustained-effects.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopHasCondition, troopConditionValue } from "./troop-segments.mjs"; // #3480
 import { formRestrictsStrike } from "./form-state.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { getCreatureLog } from "./creature-events.mjs";
@@ -1482,8 +1483,14 @@ export async function findActiveStanceEffectId(actor) {
   return null;
 }
 
+/** #3480: whether the creature has condition `slug`; a troop is one creature, so any of its segment actors having it counts (see `troopHasCondition`). */
 export function actorHasCondition(actor, slug) {
-  return Array.from(actor?.conditions ?? []).some((c) => c.slug === slug);
+  return troopHasCondition(actor, slug);
+}
+
+/** #3480: the condition's value on the creature (0 absent, 1 for a valueless condition); a troop's value is the maximum across its segments. */
+export function actorConditionValue(actor, slug) {
+  return troopConditionValue(actor, slug);
 }
 
 export const localizeKey = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -1626,7 +1633,7 @@ export const DYING_TARGET_CAP = 3;
 
 export const actorLevelOf = (actor) => Number(actor?.system?.details?.level?.value ?? actor?.level ?? 0) || 0;
 
-export const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0;
+export const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0; // one actor, valued conditions (dying, doomed); #3480: actorConditionValue is the troop-aware read
 
 export const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
