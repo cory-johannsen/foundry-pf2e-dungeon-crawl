@@ -5609,11 +5609,11 @@ export function registerTriggerRuneWiring() {
  * down and bringing it up unlocks an allowlisted aura-dependent impulse that is
  * otherwise available (re-checked with one action fewer). Returns 0 or 1 entry
  * for buildFeatVocabulary's `kineticAuraEntries`. */
-export function computeKineticAuraEntries(actor, opponents, turnState, gridDistanceFt = 5) {
+export function computeKineticAuraEntries(actor, opponents, turnState, gridDistanceFt = 5, round) { // #3391: the acting combat's round
   try {
     if (actor?.type !== "character") return [];
     const actionsRemaining = turnState?.actionsRemaining ?? 0;
-    const probe = kineticAuraEntry(actor, [{}], { actionsRemaining });
+    const probe = kineticAuraEntry(actor, [{}], { actionsRemaining, round });
     if (!probe) return [];
     const unlocked = computeTargetedActionVocabularyEntries(
       actor,
@@ -5624,7 +5624,7 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
     ).filter((e) => e.requires?.some((p) => p.type === "auraActive"))
       .concat(shapedUnlocks(actor, { ...turnState, actionsRemaining: actionsRemaining - probe.cost })) // #2915: the shapes the targeted builder skips
       .concat(blastUnlockEntries(actor, opponents, { ...turnState, actionsRemaining: actionsRemaining - probe.cost }, gridDistanceFt)); // #3391: Elemental Blast needs the aura too
-    const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining });
+    const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining, round });
     return entry ? [entry] : [];
   } catch (err) {
     console.warn("#1120: skipping Channel Elements:", err.message);
@@ -7510,7 +7510,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
     kineticAuraEntries: timer.time("kineticAura", () =>
-      computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
+      computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt, combat.round),
     ),
     turnState,
   });

@@ -98,6 +98,28 @@ export function readyConfigs(blast) {
 }
 
 /**
+ * #3391: the blast configs the Gates WOULD write with the aura up. pf2e builds `ElementalBlast#configs` from
+ * `flags.pf2e.kineticist.elementalBlast`, which each Gate sets with an ActiveEffectLike predicated on `self:effect:kinetic-aura`
+ * (pf2e 8.7.2 air-gate.json...), so with the aura down the class holds only its not-ready fallback. Read the same rule values from
+ * the actor's own Gate items (a rule whose path is `flags.system.kineticist.elementalBlast.<element>` and whose value names an element).
+ */
+export function gateBlastConfigs(actor) {
+  const raw = actor?.items;
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.contents) ? raw.contents : raw && typeof raw[Symbol.iterator] === "function" ? [...raw] : [];
+  const out = [];
+  for (const item of list) {
+    const slug = String(item?.system?.slug ?? item?.slug ?? "");
+    if (!/-gate$/.test(slug)) continue;
+    for (const rule of Array.isArray(item.system?.rules) ? item.system.rules : []) {
+      const v = rule?.value;
+      if (rule?.key !== "ActiveEffectLike" || !String(rule.path ?? "").startsWith("flags.system.kineticist.elementalBlast.")) continue;
+      if (v && typeof v.element === "string" && Array.isArray(v.damageTypes) && !out.some((c) => c.element === v.element)) out.push({ ...v, ready: true });
+    }
+  }
+  return out;
+}
+
+/**
  * The vocabulary entries: one per enemy x ready config x damage type x melee/ranged x affordable cost (1, and 2 with two actions
  * left), best first (`rankBlasts`), capped at ELEMENTAL_BLAST_VOCABULARY_CAP, `preferred` on the first. Never throws.
  * `opponents` are dungeon-combat's featTargetOpponents ({ id, actor, distanceSquares, distanceFeet, hasLineOfSight }).
@@ -112,7 +134,8 @@ export function blastEntries(actor, opponents, turnState, gridDistanceFt, deps =
     const blast = (deps.makeBlast ?? defaultMakeBlast)(actor);
     const item = blast?.item;
     if (!item) return [];
-    const configs = readyConfigs(blast);
+    let configs = readyConfigs(blast);
+    if (!configs.length && deps.assumeAura) configs = gateBlastConfigs(actor); // #3391: the class has none while the aura is down
     if (!configs.length) return [];
     const costs = [1, 2].filter((c) => c <= remaining);
     const reach = Number(gridDistanceFt) > 0 ? Number(gridDistanceFt) : 5;
