@@ -1502,6 +1502,66 @@
         "name": "Bore into Brain",
         "descriptionHash": "0aeac2e09c89dd"
       }
+    },
+    {
+      "key": "grab-save|siphon-mind-144a78",
+      "ability": "siphonMind",
+      "name": "Siphon Mind",
+      "descriptionHash": "144a78c8d65502",
+      "save": "will",
+      "dc": 30,
+      "siphon": {
+        "damageType": "mental",
+        "success": "3d6",
+        "failure": "6d6",
+        "criticalFailure": "12d6",
+        "stupefied": {
+          "failure": 1,
+          "criticalFailure": 2,
+          "max": 4
+        },
+        "immunitySeconds": 86400
+      },
+      "variant": {
+        "cost": 2
+      },
+      "limitations": [
+        "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn. Helpless is the module's own list: Paralyzed, Restrained or Unconscious; Grabbed counts only when Ilakni itself holds the target (the text says Grabbed by Ilakni).",
+        "The save's damaging-effect and inflicts:stupefied roll options are not passed to the module's save path; its reaction hooks still see the ability's mental and occult traits.",
+        "A creature reduced to 0 Hit Points by a failed save gets a GM note (its body lives on, Osoyo may animate it); the module never animates a body.",
+        "Only a critical success records the 24-hour immunity, for that target alone; Stupefied rises by 1 (2 on a critical failure) to at most 4 and is never lowered."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Ilakni item (gatewalkers-bestiary, book-3-dreamers-of-the-nameless-spires): 2 actions, traits mental and occult; one @Check[will|dc:30|options:damaging-effect,inflicts:stupefied]; @Damage 3d6, 6d6, 12d6 mental.",
+      "fixture": {
+        "name": "Siphon Mind",
+        "descriptionHash": "144a78c8d65502"
+      }
+    },
+    {
+      "key": "grab-save|tissue-siphon-055fcf",
+      "ability": "tissueSiphon",
+      "name": "Tissue Siphon",
+      "descriptionHash": "055fcf79138f4e",
+      "save": "fortitude",
+      "dc": 26,
+      "siphon": {
+        "conditionSlug": "drained",
+        "value": 1,
+        "persistentType": "bleed"
+      },
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn. A target taking persistent bleed damage needs a persistent-damage condition item of type bleed.",
+        "Drained 1 is set, never lowered or stacked: a creature already Drained 1 or more keeps its value (as for the module's other becomes-Drained-N abilities).",
+        "The persistent bleed damage the target takes now (even though it is not the end of its turn) is a GM note on the card: the module cannot apply a creature's persistent damage outside its own turn end."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Fleshforged Conformer item (lost-omens-bestiary, impossible-lands): 1 action, traits manipulate and occult; one @Check[fortitude|dc:26] (not basic); no @Damage.",
+      "fixture": {
+        "name": "Tissue Siphon",
+        "descriptionHash": "055fcf79138f4e"
+      }
     }
   ]
 }
