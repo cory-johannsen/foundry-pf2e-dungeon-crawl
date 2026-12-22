@@ -110,8 +110,11 @@ function riderProblems(r) {
       }
       return p;
     }
+    case "tumbleThenEffect": // #3610: the creature Tumbles Through the target; on a success the module-built effect lands on it
+      noExtra(r, ["kind"], "rider tumbleThenEffect", p);
+      return p;
     default:
-      return [`rider kind ${JSON.stringify(r.kind)} is not one of condition/allyEffect/lastStrikeTargetEffect/healConditions/saveOutcomes`];
+      return [`rider kind ${JSON.stringify(r.kind)} is not one of condition/allyEffect/lastStrikeTargetEffect/healConditions/saveOutcomes/tumbleThenEffect`];
   }
 }
 

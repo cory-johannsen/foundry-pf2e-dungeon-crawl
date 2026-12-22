@@ -22,9 +22,9 @@ const entryOfActor = (actor) => matchEventEntry(entries, itemOf(byActor(actor)))
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 19 built texts (19 creatures; #2799 moved the Flea Swarm's Suck Blood in) and the 7 left-out items", () => {
-    expect(slice.entries).toHaveLength(19); // #3609: + the Chelaxian Fighter and Weaponmaster Create Opening; #2833: + Bully's Rage; #2799: + the Flea Swarm's Suck Blood
-    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(19);
+  it("holds the 20 built texts (20 creatures; #2799 moved the Flea Swarm's Suck Blood in) and the 7 left-out items", () => {
+    expect(slice.entries).toHaveLength(20); // #3610: + Krell's Distracting Halfling; #3609: + the Chelaxian Fighter and Weaponmaster Create Opening; #2833: + Bully's Rage; #2799: + the Flea Swarm's Suck Blood
+    expect(slice.entries.flatMap((f) => f.actors)).toHaveLength(20);
     expect(slice.deferred).toBeUndefined();
     expect(slice.leftOut).toHaveLength(7);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f))).toBe(f.descriptionHash);
@@ -33,7 +33,7 @@ describe("the slice of real pf2e items", () => {
     expect(counts).toEqual({
       "Paracountess's Parry": 1, "Rime Shield": 4, "Soulfire Inhalation": 2, "Feed on Blood": 1, "Feast on Illness": 1,
       "Keep Up With Me!": 1, "Rampant Growth": 1, "Consume Thoughts": 1, "Drain Dreams": 1, "Suck Blood": 2, "Feed": 1,
-      "Bully's Rage": 1, "Create Opening": 2,
+      "Bully's Rage": 1, "Create Opening": 2, "Distracting Halfling": 1,
     });
   });
 });
@@ -58,7 +58,7 @@ describe("the shipped table", () => {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
       expect(hits, f.actors.join()).toHaveLength(1);
       expect(matchEventEntry(entries, itemOf(f))).toBe(hits[0]);
-      const changed = textOf(f).replace(/\b(last|previous|just|regains?|gains?|bonus|Strike|Breath|damaged)\b/, "XXX");
+      const changed = textOf(f).replace(/\b(last|previous|just|regains?|gains?|bonus|Strike|Breath|damaged|attempts)\b/, "XXX");
       expect(changed).not.toBe(textOf(f));
       expect(matchEventEntry(entries, itemOf(f, changed)), f.actors.join()).toBeNull();
       expect(matchEventEntry(entries, { ...itemOf(f), name: `${f.name}!` })).toBeNull();
@@ -69,7 +69,7 @@ describe("the shipped table", () => {
     for (const e of entries) expect(slice.entries.some((f) => f.name === e.name && f.descriptionHash === e.descriptionHash), e.key).toBe(true);
   });
   it("uses only the predicate kinds of creature-events.mjs", () => {
-    expect([...PREDICATE_TYPES].sort()).toEqual(["allyEvent", "dealtDamageSince", "heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]); // #2833: + dealtDamageSince; #3356: + allyEvent
+    expect([...PREDICATE_TYPES].sort()).toEqual(["actionsTaken", "allyEvent", "dealtDamageSince", "heldCreatureTookDamage", "lastActionWas", "usedAbilityRecently"]); // #2833: + dealtDamageSince; #3356: + allyEvent
     for (const e of entries) {
       expect(e.requirements.length, e.key).toBeGreaterThan(0);
       for (const p of e.requirements) expect(PREDICATE_TYPES, e.key).toContain(p.type);

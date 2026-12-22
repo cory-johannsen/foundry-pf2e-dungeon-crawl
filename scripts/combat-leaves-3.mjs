@@ -60,7 +60,7 @@ import { MOUNT_BLOCKING_CONDITIONS, mountLockoutActive, activeMountOf, findMount
 import { currentForm, formSharesSpaces } from "./form-state.mjs";
 import { getAbilityMemory } from "./ability-memory.mjs";
 import { requiredCombatants } from "./ally-event-targets.mjs"; // #3356
-import { rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, lastActionWas, usedAbilityRecently, heldCreatureTookDamage, dealtDamageSince } from "./creature-events.mjs";
+import { rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, lastActionWas, usedAbilityRecently, heldCreatureTookDamage, dealtDamageSince, actionsTaken } from "./creature-events.mjs";
 import { hasTakenDamage } from "./damage-taken-record.mjs"; // #2833
 import { footprint, overlaps } from "./placement.mjs";
 import { removeRune } from "./trigger-rune.mjs";
@@ -1027,6 +1027,8 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         conditionsOf: (id) => troopConditions(combatantById(ctx.combat, id)?.actor).map((c) => c.slug),
         traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
       });
+    case "actionsTaken": // #3610: the creature's own log this turn
+      return actionsTaken(eventsOfCtx(ctx), predicate);
     // #3356: another creature on the side Struck (and hit / critically hit) in the last round (ally-event-targets.mjs); needs the live combat.
     case "allyEvent": {
       const me = combatantById(ctx.combat, ctx.combatantId);

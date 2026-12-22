@@ -144,6 +144,7 @@ import { requiredCombatants } from "./ally-event-targets.mjs"; // #3356
 import { loadNextRollPatchTable, patchEffectSource } from "./effect-next-roll-patches.mjs"; // #3356
 import { loadIncomingEndsTable, stampIncomingEnds } from "./incoming-attack-lifecycle.mjs"; // #3599
 import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs"; // #2225
+import { hasDistractingHalfling } from "./tumble-through.mjs";
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
@@ -2592,6 +2593,20 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     if (!target || target.isDefeated || !target.actor || target.id === combatant.id || hasAbilityImmunity(target.actor, slug)) return null;
     if (actorAlreadyHasEffectFrom(target.actor, item, effectSlug)) return null;
     targetId = target.id;
+  } else if (entry.rider?.kind === "tumbleThenEffect") {
+    // #3610: the nearest standing opponent within the creature's Speed (a Tumble Through is a Stride through its space) that does not already
+    // carry this creature's Distracting Halfling effect
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const speed = Number(actor?.system?.attributes?.speed?.value);
+    if (!Number.isFinite(speed) || !combatant.token) return null;
+    const foe = combatantOpponents(combat, combatant)
+      .filter((c) => !c.isDefeated && c.actor && c.token && !hasAbilityImmunity(c.actor, slug) && !hasDistractingHalfling(c.actor, actor.id))
+      .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+      .filter(({ d }) => d <= speed)
+      .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
+    if (!foe) return null;
+    targetId = foe.id;
   } else if (entry.rider?.kind === "allyEffect") {
     // the nearest eligible ally in range, never one carrying an excluded trait (a troop)
     const gridSize = combat.scene?.grid?.size ?? 100;

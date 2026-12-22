@@ -549,6 +549,22 @@
         "cost": 1,
         "descriptionHash": "190cb19e8c8ae7"
       }
+    },
+    {
+      "key": "event-history|distracting-halfling",
+      "name": "Distracting Halfling",
+      "descriptionHash": "011d317be455ab",
+      "cost": 1,
+      "requirements": [
+        { "type": "actionsTaken", "atLeast": 2 }
+      ],
+      "rider": { "kind": "tumbleThenEffect" },
+      "reviewer": "#3610 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Krell (the-dead-gods-hand-bestiary, adventuring-companions), 1 action, Requirements Krell has taken 2 actions; he attempts to Tumble Through a single creature's space (the system's own tumble-through action, rolled through tumbleThroughStep) and on a success that creature is Off-Guard to the next attack made against them before Krell's next turn: the module builds Effect: Distracting Halfling (a GrantItem of pf2e's Off-Guard, ends on the next incoming attack through data/effect-incoming-attack-ends.json, lapses at the start of Krell's next turn). A failed check applies nothing; the action is spent (the roll was made).",
+      "fixture": {
+        "name": "Distracting Halfling",
+        "cost": 1,
+        "descriptionHash": "011d317be455ab"
+      }
     }
   ]
 }

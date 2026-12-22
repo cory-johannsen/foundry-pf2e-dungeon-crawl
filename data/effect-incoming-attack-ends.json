@@ -7,6 +7,14 @@
       "attacker": "any",
       "ends": "afterAnyOutcome",
       "reviewer": "worker-2 (#3599), against pf2e 8.7.2 bestiary-effects Effect: Create Opening: -2 status to AC against the next Strike made against the bearer"
+    },
+    {
+      "effectSlug": "effect-distracting-halfling",
+      "descriptionHash": "07e5114639fe12",
+      "attackKinds": ["strike", "spell"],
+      "attacker": "any",
+      "ends": "afterAnyOutcome",
+      "reviewer": "#3610 worker: the MODULE-built Effect: Distracting Halfling (scripts/tumble-through.mjs; its fixed DISTRACTING_HALFLING_TEXT is what the hash pins, not a pack text): the bearer is off-guard to the next attack made against them by anyone, so a Strike or a spell attack from any attacker ends it"
     }
   ]
 }

@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { DISTRACTING_HALFLING_TEXT, distractingHalflingEffectSource } from "../scripts/tumble-through.mjs";
 import {
   validateIncomingEndsTable, incomingEndsFor, stampIncomingEnds, attackKindOf, attackMatches, endedEffectsFor,
   makeIncomingAttackHandler, registerIncomingAttackLifecycle, setIncomingEndsTable, getIncomingEndsTable, LEFT_OUT,
@@ -20,9 +21,18 @@ afterEach(() => setIncomingEndsTable(null));
 describe("the shipped table", () => {
   it("validates with no problems and holds the Create Opening row, pinned to the real pack text", () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(1);
+    expect(entries).toHaveLength(2); // #3610: + the module-built Distracting Halfling
     expect(entries[0]).toMatchObject({ effectSlug: "effect-create-opening", attackKinds: ["strike"], attacker: "any", ends: "afterAnyOutcome" });
     expect(descriptionHash(real.system.description.value)).toBe(entries[0].descriptionHash);
+  });
+  it("#3610: the Distracting Halfling row ends on a Strike or a spell attack from anyone, and pins the module's own fixed text", () => {
+    expect(entries[1]).toMatchObject({ effectSlug: "effect-distracting-halfling", attackKinds: ["strike", "spell"], attacker: "any", ends: "afterAnyOutcome" });
+    expect(descriptionHash(DISTRACTING_HALFLING_TEXT)).toBe(entries[1].descriptionHash);
+    setIncomingEndsTable(entries);
+    expect(stampIncomingEnds(distractingHalflingEffectSource("krell"), "krell").flags[MODULE_ID].endsOnIncomingAttack).toEqual({ attackKinds: ["strike", "spell"], attacker: "any", sourceId: "krell" });
+    const edited = distractingHalflingEffectSource("krell");
+    edited.system.description.value += "<p>Changed.</p>";
+    expect(stampIncomingEnds(edited, "krell")).toBe(edited);
   });
   it("the real effect is a -2 status FlatModifier on ac for 1 round with nothing that ends it on an attack", () => {
     expect(real.system.rules).toEqual([{ key: "FlatModifier", selector: "ac", type: "status", value: -2 }]);
@@ -36,7 +46,8 @@ describe("the shipped table", () => {
     expect(validateIncomingEndsTable({}).problems).toHaveLength(1);
   });
   it("names the abilities it leaves out, each with a reason", () => {
-    expect(LEFT_OUT.map((l) => l.ability).join("|")).toMatch(/Nervous Retreat.*Distracting Halfling.*Threatening Dance/);
+    expect(LEFT_OUT.map((l) => l.ability).join("|")).toMatch(/Nervous Retreat.*Threatening Dance/);
+    expect(LEFT_OUT.map((l) => l.ability).join("|")).not.toMatch(/Distracting Halfling/); // #3610: now modelled (its own module-built effect)
     for (const l of LEFT_OUT) expect(l.reason.length, l.ability).toBeGreaterThan(20);
   });
 });
@@ -128,6 +139,17 @@ describe("the handler", () => {
     await handler({ id: "m4", flags: { pf2e: { context: { type: "saving-throw", target: ctx().target } } } });
     expect(b.opening.delete).not.toHaveBeenCalled();
   });
+  it("#3610: Distracting Halfling ends on the first attack from any attacker, a spell attack included, and only that one", async () => {
+    const dh = { id: "dh-fx", name: "Effect: Distracting Halfling", type: "effect", flags: { [MODULE_ID]: { endsOnIncomingAttack: { attackKinds: ["strike", "spell"], attacker: "any", sourceId: "krell" } } } };
+    const b = bearer({ extra: [dh] });
+    dh.delete = vi.fn(async () => { b.actor.itemTypes.effect = b.actor.itemTypes.effect.filter((x) => x !== dh); });
+    const { handler } = world(b);
+    await handler(msg({ action: null, options: ["item:type:spell"], domains: ["spell-attack-roll"] }, "s1"));
+    expect(dh.delete).toHaveBeenCalledTimes(1);
+    expect(b.opening.delete).not.toHaveBeenCalled(); // the Strike-only Create Opening is not ended by a spell attack
+    await handler(msg({}, "s2"));
+    expect(dh.delete).toHaveBeenCalledTimes(1);
+  });
   it("a spell attack does not end a Strike-only effect", async () => {
     const b = bearer();
     await world(b).handler(msg({ action: null, options: ["item:type:spell"], domains: ["spell-attack-roll"] }));
@@ -193,7 +215,7 @@ describe("loading the shipped table", () => {
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     expect(await loadIncomingEndsTable()).toEqual([]);
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => shipped }));
-    expect((await loadIncomingEndsTable()).map((e) => e.effectSlug)).toEqual(["effect-create-opening"]);
+    expect((await loadIncomingEndsTable()).map((e) => e.effectSlug)).toEqual(["effect-create-opening", "effect-distracting-halfling"]);
     await loadIncomingEndsTable();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/effect-incoming-attack-ends.json");

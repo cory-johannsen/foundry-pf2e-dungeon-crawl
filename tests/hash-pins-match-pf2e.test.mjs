@@ -7,6 +7,8 @@ import { findHashRows, checkRows } from '../tools/lib/hash-pin-rows.mjs';
 // (a pf2e change or rename otherwise leaves a row pinned to text that no longer exists, and the
 // table silently stops applying). Locally the test skips without a pinned checkout; under CI it fails.
 export const KNOWN_LEGACY_PINS = [
+  // #3610: Effect: Distracting Halfling is built by the module (scripts/tumble-through.mjs), so no pf2e item carries its text; the row pins DISTRACTING_HALFLING_TEXT, which tests/incoming-attack-lifecycle.test.mjs checks against this hash.
+  { file: 'data/effect-incoming-attack-ends.json', hash: '07e5114639fe12', reason: "a module-built effect: the hash pins the module's own fixed description text (DISTRACTING_HALFLING_TEXT), not a pf2e item" },
   // #3219: the Goblin Song 8.5.0 row was deleted (no creature in the 8.7.2 packs carries that text); add a pin here only with a reason naming the creature that still carries an older text.
 ];
 

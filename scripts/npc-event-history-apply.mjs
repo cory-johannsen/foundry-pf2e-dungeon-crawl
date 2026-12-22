@@ -41,6 +41,27 @@ export async function applyEventHistory(ctx, deps) {
     done = true;
   }
 
+  // #3610 Distracting Halfling: Tumble Through the target first. No outcome (a timeout) spends nothing; a failed check spends the action (the
+  // roll was made, and a retry would reroll it) and applies nothing; a success places the creature past the target and applies the effect.
+  if (entry.rider?.kind === "tumbleThenEffect") {
+    if (!target?.actor) return { performed: false };
+    const tumble = await deps.tumbleThrough(target);
+    if (!tumble) return { performed: false };
+    if (!tumble.success) return { performed: true, text: `fails to Tumble Through ${nameOf(target)} (${tumble.degree})`, tone: "failure", target: { id: target.id, name: nameOf(target) } };
+    const placed = await deps.placeBeyond(target);
+    const applied = await deps.createTumbleEffect(target);
+    const notes2 = [];
+    if (!placed) notes2.push(`${item.name}: no free square past ${nameOf(target)}; the GM places ${nameOf(combatant)}.`);
+    if (!applied) notes2.push(`${item.name}: could not apply its effect to ${nameOf(target)}; make them off-guard to the next attack by hand.`);
+    return {
+      performed: true,
+      text: `Tumbles Through ${nameOf(target)}${applied ? `, who is off-guard to the next attack against them` : ""}`,
+      tone: applied ? "success" : "failure",
+      target: { id: target.id, name: nameOf(target) },
+      ...(notes2.length ? { gmNote: notes2.join("\n") } : {}),
+    };
+  }
+
   // #1587 Feed: the last Strike's own damage at its minimum, before the heal; nothing is spent when it cannot be dealt.
   if (entry.damage?.kind === "minimumOfStrike") {
     if (!target?.actor) return { performed: false };

@@ -157,6 +157,11 @@ function normalize(log) {
   };
 }
 
+/** `actionsTaken` (#3610): the creature has logged at least `atLeast` executed actions this turn (any kind; Krell's "has taken 2 actions"). Closed world: an unreadable log is false. */
+export function actionsTaken(log, predicate) {
+  return normalize(log).current.length >= (Number.isInteger(predicate?.atLeast) ? predicate.atLeast : Infinity);
+}
+
 /** `lastActionWas`: the previous action of this turn satisfies every given field. */
 export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = null } = {}) {
   const last = normalize(log).current.at(-1);
@@ -297,7 +302,7 @@ export function allyEvents(logsByCombatantId, predicate, { selfId = null, sideId
 // --- the predicate vocabulary (for the reviewed table's validator) -------------
 
 /** The closed set of requirement predicate kinds this module evaluates. */
-export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince", "allyEvent"]);
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage", "dealtDamageSince", "allyEvent", "actionsTaken"]);
 
 const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
 const WINDOWS = ["turn", "lastTurn", "minute"];
@@ -356,6 +361,10 @@ export function predicateProblems(p) {
       if (!ALLY_OUTCOMES.includes(p.outcome)) out.push(`allyEvent: outcome must be one of ${ALLY_OUTCOMES.join("/")}`);
       if (!ALLY_SUBJECTS.includes(p.subject)) out.push(`allyEvent: subject must be one of ${ALLY_SUBJECTS.join("/")}`);
       if (p.traitOfStriker !== undefined && !(isStr(p.traitOfStriker) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.traitOfStriker))) out.push("allyEvent: traitOfStriker must be a trait slug");
+      return out;
+    case "actionsTaken": // #3610
+      only(["atLeast"]);
+      if (!Number.isInteger(p.atLeast) || p.atLeast < 1) out.push("actionsTaken: atLeast must be a positive integer");
       return out;
     case "dealtDamageSince": // #2833: no fields
       only([]);
