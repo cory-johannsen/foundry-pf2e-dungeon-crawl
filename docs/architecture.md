@@ -1942,6 +1942,7 @@ graph LR
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
+    scripts_marshal_stance_riders_mjs["marshal-stance-riders.mjs"]
     scripts_metal_items_mjs["metal-items.mjs"]
     scripts_meteoric_spellstrike_mjs["meteoric-spellstrike.mjs"]
     scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
@@ -3802,6 +3803,10 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_combat_primitives_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_combat_leaves_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_save_speaker_combatant_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_troop_combatants_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_combat_primitives_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_cover_items_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_spellstrike_mjs
@@ -3909,6 +3914,7 @@ graph LR
   scripts_module_mjs --> scripts_battle_medicine_mjs
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
+  scripts_module_mjs --> scripts_marshal_stance_riders_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs
