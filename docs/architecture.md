@@ -2139,6 +2139,8 @@ graph LR
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
     scripts_pending_damagers_mjs["pending-damagers.mjs"]
     scripts_penetrating_fire_mjs["penetrating-fire.mjs"]
+    scripts_persistent_now_mjs["persistent-now.mjs"]
+    scripts_persistent_siphon_mjs["persistent-siphon.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
@@ -3326,6 +3328,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_summon_derive_mjs
   scripts_dungeon_combat_mjs --> scripts_mount_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_table_mjs
+  scripts_dungeon_combat_mjs --> scripts_persistent_now_mjs
   scripts_dungeon_combat_mjs --> scripts_afflictions_mjs
   scripts_dungeon_combat_mjs --> scripts_form_giggles_mjs
   scripts_dungeon_combat_mjs --> scripts_form_state_mjs
@@ -4300,6 +4303,7 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_apply_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_bore_into_brain_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_siphon_mind_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_persistent_siphon_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_tissue_siphon_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_willing_card_abilities_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_curse_abilities_mjs
@@ -4318,6 +4322,7 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_curse_abilities_mjs
   scripts_npc_grab_save_mjs --> scripts_bore_into_brain_mjs
   scripts_npc_grab_save_mjs --> scripts_siphon_mind_mjs
+  scripts_npc_grab_save_mjs --> scripts_persistent_siphon_mjs
   scripts_npc_grab_save_mjs --> scripts_tissue_siphon_mjs
   scripts_npc_grab_save_mjs --> scripts_willing_card_abilities_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
@@ -4524,6 +4529,8 @@ graph LR
   scripts_penetrating_fire_mjs --> scripts_npc_move_trailing_mjs
   scripts_penetrating_fire_mjs --> scripts_strike_damage_mjs
   scripts_persistent_damage_taken_mjs --> scripts_drain_blood_rider_mjs
+  scripts_persistent_now_mjs --> scripts_troop_segments_mjs
+  scripts_persistent_siphon_mjs --> scripts_tissue_siphon_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
