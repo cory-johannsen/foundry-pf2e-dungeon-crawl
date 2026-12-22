@@ -21,6 +21,20 @@
       ]
     },
     {
+      "name": "Drowning Pit",
+      "descriptionHash": "08215cfa9181f5",
+      "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(4 actions) The trap loses 1 action each turn for each disabled water spout. On each of the trap's actions, a spout pours water, increasing the depth of the water by 5 feet. Once the pit is full of water, the pit stops using actions, but creatures in the pit begin drowning.\" Four raise steps of 5 ft (the pit starts with 5 ft of water and is 30 ft deep); the GM sets the hazard flag disabledParts (one action lost per sealed spout, never below 0). Once the water reaches 30 ft the raises stop and every creature in the module room that breathes air starts Remaining Air (aquatic, amphibious and non-breathing creatures do not; a creature already holding its breath keeps its counter). How deep a creature is submerged below full stays with the GM (the card shows the depth), and the Pitfall reaction (no row in hazard-reactions.json), sealing a spout and the reset stay with the GM",
+      "fixture": { "name": "Drowning Pit", "descriptionHash": "08215cfa9181f5" },
+      "room": {"kind": "water", "startFeet": 5, "maxFeet": 30},
+      "actions": 4,
+      "steps": [
+        {"action": "raise", "feet": 5, "targets": "hazardArea"},
+        {"action": "raise", "feet": 5, "targets": "hazardArea"},
+        {"action": "raise", "feet": 5, "targets": "hazardArea"},
+        {"action": "raise", "feet": 5, "targets": "hazardArea"}
+      ]
+    },
+    {
       "name": "Flensing Blades",
       "descriptionHash": "19c1ea7e41e4dd",
       "reviewer": "worker-3, #3447, from the pf2e 8.7.2 pack text: \"The tornado of blades uses 3 actions to move, traveling up to 30 feet with each action and dealing (2d10+10)[slashing] damage. Each creature in its path must attempt a Reflex DC 33.\" Three 30 ft moves, each with the Reflex DC 33 save for the creatures its path crosses (critical success unaffected, success half, failure full plus 1d10 bleed, critical failure double plus 1d10 bleed and Wounded +1); the bleed is applied as persistent bleed damage. The text names no direction, so the hazard heads for the nearest creature (a specifier call) and the GM redirects it by hand; a creature in the path is swept over, never stopped by. The disable-success rider (each success reduces its movement by 30 feet, the fourth disables it) and the Whirling Blades reaction (no row in hazard-reactions.json) stay with the GM",
@@ -94,6 +108,22 @@
       ]
     },
     {
+      "name": "Lava Flume Tube",
+      "descriptionHash": "014534e36af37d",
+      "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(4 actions) The trap loses 1 action per disabled channel each turn. On each action, a different channel spews lava, dealing 4d6 fire damage to each creature within 10 feet of the channel (Reflex DC 27 basic save), and increasing the depth of the lava in the room by 1 foot (4 feet per round if all the channels are active). A creature that starts its turn in lava takes 8d6 fire damage and is Immobilized until it Escapes the hardening lava (DC 27). The creature might suffocate if covered in lava. Lava from the previous round hardens fully at the start of the trap's turn, effectively raising the floor of the room. Once the room is full of lava, the trap stops taking actions, but creatures in the room remain stuck until the floor opens and the trap resets.\" The pack gives no channel positions, so the row runs only when the GM has set the hazard flag channels to four { x, y } pixel points (a channel with disabled: true is skipped; disabledParts also costs actions); otherwise it stays a GM card. Each of the four actions spews the next channel (4d6 fire, Reflex DC 27 basic, creatures of the room within 10 ft by the 5/10/5 count) then raises the lava 1 ft (room 15 ft). The hazard's turn starts by hardening last round's lava (the startOfTurn step). The 8d6 fire and Immobilized of a creature starting its turn in lava (a creature standing above the hardened floor and below the surface) are applied at that creature's turn start by the pf2e.startTurn hook; the Escape (DC 27) stays the creature's own action, a creature embedded in hardened lava takes nothing further, and suffocation under lava, the Flume Activation reaction (no row in hazard-reactions.json), blocking a channel, releasing the floor latch and the reset stay with the GM",
+      "fixture": { "name": "Lava Flume Tube", "descriptionHash": "014534e36af37d" },
+      "room": {"kind": "lava", "startFeet": 0, "maxFeet": 15},
+      "actions": 4,
+      "needsChannels": true,
+      "steps": [
+        {"action": "startOfTurn"},
+        {"action": "raise", "feet": 1, "targets": "hazardArea", "channelBurst": {"radiusFeet": 10, "save": {"type": "reflex", "dc": 27}, "damage": {"formula": "4d6", "type": "fire"}, "degrees": {"criticalSuccess": {"damageMultiplier": 0}, "success": {"damageMultiplier": 0.5}, "failure": {"damageMultiplier": 1}, "criticalFailure": {"damageMultiplier": 2}}}},
+        {"action": "raise", "feet": 1, "targets": "hazardArea", "channelBurst": {"radiusFeet": 10, "save": {"type": "reflex", "dc": 27}, "damage": {"formula": "4d6", "type": "fire"}, "degrees": {"criticalSuccess": {"damageMultiplier": 0}, "success": {"damageMultiplier": 0.5}, "failure": {"damageMultiplier": 1}, "criticalFailure": {"damageMultiplier": 2}}}},
+        {"action": "raise", "feet": 1, "targets": "hazardArea", "channelBurst": {"radiusFeet": 10, "save": {"type": "reflex", "dc": 27}, "damage": {"formula": "4d6", "type": "fire"}, "degrees": {"criticalSuccess": {"damageMultiplier": 0}, "success": {"damageMultiplier": 0.5}, "failure": {"damageMultiplier": 1}, "criticalFailure": {"damageMultiplier": 2}}}},
+        {"action": "raise", "feet": 1, "targets": "hazardArea", "channelBurst": {"radiusFeet": 10, "save": {"type": "reflex", "dc": 27}, "damage": {"formula": "4d6", "type": "fire"}, "degrees": {"criticalSuccess": {"damageMultiplier": 0}, "success": {"damageMultiplier": 0.5}, "failure": {"damageMultiplier": 1}, "criticalFailure": {"damageMultiplier": 2}}}}
+      ]
+    },
+    {
       "name": "Poisoned Dart Gallery",
       "descriptionHash": "0da78b5cee914e",
       "reviewer": "worker-3, #3446, from the pf2e 8.7.2 pack text: the 1-action routine launches one dart (the hazard's Poisoned Dart Strike, which carries no multiple attack penalty) at every creature in the gallery, the module room the hazard stands in; Continuous Barrage is its own row in hazard-reactions.json and Dart Volley has none, so it stays with the GM",
@@ -106,6 +136,15 @@
           "action": "trigger",
           "targets": "hazardArea"
         }
+      ]
+    },
+    {
+      "name": "Quicksand",
+      "descriptionHash": "1e7d0cb172ba04",
+      "reviewer": "worker, #3448, from the pf2e 8.7.2 pack text: \"(1 action) On its initiative, the quicksand pulls down each creature within it. A creature that was submerged up to its waist becomes submerged up to its neck, and a creature that was submerged up to its neck is pulled under and has to hold its breath to avoid suffocation. A creature in the quicksand can attempt a Swim check (Athletics DC 20) to either raise itself by one step if it's submerged to its neck or worse, or to move 5 feet if it's submerged only up to its waist. On a critical failure, the creature is pulled down one step. A creature that Swims out of the quicksand escapes the hazard and is Prone in a space adjacent to the quicksand patch. Other creatures can Aid the creature, typically by using a rope or similar aid, or attempt to pull the creature out with their own Athletics DC 20 check, with the same results as if the creature attempted the check.\" The patch is the hazard token's own footprint (a creature with any square on it): on the hazard's initiative each creature in it sinks one step (1 waist, 2 neck, 3 under; the steps are kept in the hazard flag sinkSteps), and at step 3 a creature that breathes air starts Remaining Air. The Swim to rise or move, a critical failure's extra step, Aid, leaving the patch Prone and the Submerge reaction (no row in hazard-reactions.json) stay with the GM",
+      "fixture": { "name": "Quicksand", "descriptionHash": "1e7d0cb172ba04" },
+      "steps": [
+        {"action": "sink", "targets": "hazardFootprint"}
       ]
     },
     {
