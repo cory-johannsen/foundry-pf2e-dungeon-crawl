@@ -53,11 +53,11 @@
 **Interfaces:**
 - Produces: `readRoomState(actor): { kind, depthFeet, maxFeet, hardenedFeet } | null`; `initialRoomState(row): object` (water 5/30/0, lava 0/15/0 from the row's `room` block); `raiseRoom(state, feet): { state, full: boolean }` (clamped at `maxFeet`); `hardenLava(state): object` (adds the live lava above `hardenedFeet` into `hardenedFeet`); `actionsFor(actions, disabledParts): number`; `inLava(state, creatureElevationFeet = 0): boolean`; `nextSinkStep(step): 1|2|3` (capped at 3); `writeRoomState(actor, state): Promise<void>` (one `setFlag`). Pure except `readRoomState`/`writeRoomState` (flag `hazardRoomState`).
 
-- [ ] **Step 1: Write the failing tests** (live-shaped hazard actor with a `getFlag`/`setFlag` pair; a Set-free numeric state): `raiseRoom({water,5,30},5)` gives 10 and `full: false`, 25+5 gives 30 and `full: true`, 30+5 stays 30 and `full: true`; `actionsFor(4, 1)` is 3 and `actionsFor(4, 9)` is 0; `hardenLava` moves the live lava into `hardenedFeet`; `inLava` is true only above the hardened floor; `nextSinkStep` goes 1, 2, 3, 3; `readRoomState` returns null with no flag and `initialRoomState` matches the two starting depths.
-- [ ] **Step 2: Run to verify failure:** `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/hazard-room-state.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the exports; imports nothing from the combat core (a leaf).
-- [ ] **Step 4: Run to verify pass:** the same file. Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -m "feat(#3448): the hazard room-state helpers"`.
+- [x] **Step 1: Write the failing tests** (live-shaped hazard actor with a `getFlag`/`setFlag` pair; a Set-free numeric state): `raiseRoom({water,5,30},5)` gives 10 and `full: false`, 25+5 gives 30 and `full: true`, 30+5 stays 30 and `full: true`; `actionsFor(4, 1)` is 3 and `actionsFor(4, 9)` is 0; `hardenLava` moves the live lava into `hardenedFeet`; `inLava` is true only above the hardened floor; `nextSinkStep` goes 1, 2, 3, 3; `readRoomState` returns null with no flag and `initialRoomState` matches the two starting depths.
+- [x] **Step 2: Run to verify failure:** `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/hazard-room-state.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the exports; imports nothing from the combat core (a leaf).
+- [x] **Step 4: Run to verify pass:** the same file. Expected: PASS.
+- [x] **Step 5: Commit** `git commit -m "feat(#3448): the hazard room-state helpers"`.
 
 ### Task 2: The step kinds, the rows and the audit
 
