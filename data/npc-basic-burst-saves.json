@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "note": "#3481: reviewed basic-save burst abilities (pf2e 8.7.2; tests/fixtures/npc-basic-burst-slice.json). A row applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; a changed text disables it. Rows are written only for texts tools/audit-basic-burst-saves.mjs marks fully covered (a condition on a failure, a rider or a second damage line no trait limits stays out). The cost is the item's own action count; the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385).",
+  "entries": [
+    {
+      "name": "Sacred Salvo",
+      "descriptionHash": "1e487e901419b8",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "vitality",
+          "onlyTraits": [
+            "undead"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sling Barrage",
+      "descriptionHash": "068448bf61fba0",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Javelin Barrage",
+      "descriptionHash": "097410ae947742",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Trash the Place",
+      "descriptionHash": "19d777ac1208dd",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 20
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Jagged Scales",
+      "descriptionHash": "15b2b896f43454",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 29
+      },
+      "damage": [
+        {
+          "formula": "2d12+7",
+          "type": "slashing"
+        }
+      ]
+    }
+  ]
+}

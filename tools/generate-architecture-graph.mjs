@@ -272,6 +272,8 @@ const GROUPS = [
         "scripts/false-foe.mjs", // #2765
         "scripts/npc-area-degree.mjs", // #2846
         "scripts/npc-area-degree-execute.mjs", // #2846
+        "scripts/npc-basic-burst.mjs", // #3481
+        "scripts/npc-basic-burst-execute.mjs", // #3481
         "scripts/change-characters-logic.mjs", // #2130
         "scripts/change-characters.mjs", // #2130
         "scripts/npc-two-strike-save.mjs", // #2379

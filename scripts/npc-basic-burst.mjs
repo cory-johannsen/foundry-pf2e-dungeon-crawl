@@ -1,0 +1,143 @@
+/**
+ * #3481: reviewed basic-save bursts. A troop (or a swarm or a unit) with an ability like Sacred Salvo ("a burst, distance 10 within 50 feet that deals
+ * 3d6 bludgeoning plus 1d6 vitality damage to undead, with a Reflex DC 22 basic save; when the troop is reduced to 2 or fewer segments, this area
+ * decreases to a burst, distance 5", pf2e 8.7.2, Orc Skullcrushers) has no family: the generic parse reads no burst-with-range basic save. Each ability
+ * is a reviewed row of data/npc-basic-burst-saves.json pinned to its item text by `descriptionHash`; a changed text disables the row. Rows are written
+ * only for texts the audit tool (tools/audit-basic-burst-saves.mjs) marks fully covered: a condition on a failure, a rider, or a second damage line
+ * that no trait limits is never half-modeled.
+ *
+ * A row: `{ name, descriptionHash, rangeFeet, burst: [{ feet, whenSegmentsAtMost? }], save: { type, dc }, damage: [{ formula, type, onlyTraits? }] }`.
+ * The cost is the item's own `system.actions.value` and the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385), so
+ * neither is stored. This file is the pure part: the validator, loader and matcher, `burstFeetFor` and `damageLinesFor`; the offer and the execution
+ * are npc-basic-burst-execute.mjs. #2388: neither file imports the combat core.
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const BASIC_BURST_FAMILY = "basicBurst";
+const SAVES = ["fortitude", "reflex", "will"];
+const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const posInt = (v) => Number.isInteger(v) && v > 0;
+const noExtra = (o, allowed, where, p) => {
+  for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
+};
+
+function rowProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["row must be an object"];
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage"], "row", p);
+  if (!isStr(e.name)) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!posInt(e.rangeFeet)) p.push("rangeFeet must be a positive integer");
+  if (!Array.isArray(e.burst) || !e.burst.length) p.push("burst must be a non-empty list");
+  else {
+    let unconditional = 0;
+    const seen = new Set();
+    e.burst.forEach((b, i) => {
+      if (!isObj(b)) return p.push(`burst[${i}] must be an object`);
+      noExtra(b, ["feet", "whenSegmentsAtMost"], `burst[${i}]`, p);
+      if (!posInt(b.feet)) p.push(`burst[${i}].feet must be a positive integer`);
+      if (b.whenSegmentsAtMost === undefined) unconditional += 1;
+      else if (!posInt(b.whenSegmentsAtMost)) p.push(`burst[${i}].whenSegmentsAtMost must be a positive integer`);
+      else if (seen.has(b.whenSegmentsAtMost)) p.push(`burst[${i}]: duplicate whenSegmentsAtMost`);
+      else seen.add(b.whenSegmentsAtMost);
+    });
+    if (unconditional !== 1) p.push("burst must have exactly one unconditional entry (no whenSegmentsAtMost): the size at full strength and at an unreadable segment count");
+  }
+  if (!isObj(e.save)) p.push("save must be { type, dc }");
+  else {
+    noExtra(e.save, ["type", "dc"], "save", p);
+    if (!SAVES.includes(e.save.type)) p.push(`save.type must be one of ${SAVES.join("/")} (the save is always basic here)`);
+    if (!posInt(e.save.dc)) p.push("save.dc must be a positive integer");
+  }
+  if (!Array.isArray(e.damage) || !e.damage.length) p.push("damage must be a non-empty list");
+  else e.damage.forEach((d, i) => {
+    if (!isObj(d)) return p.push(`damage[${i}] must be an object`);
+    noExtra(d, ["formula", "type", "onlyTraits"], `damage[${i}]`, p);
+    if (!DAMAGE_RE.test(String(d.formula))) p.push(`damage[${i}].formula must be dice like 3d6 or 2d12+7`);
+    if (!isStr(d.type)) p.push(`damage[${i}].type required`);
+    if (d.onlyTraits !== undefined) {
+      if (!Array.isArray(d.onlyTraits) || !d.onlyTraits.length || !d.onlyTraits.every(isStr)) p.push(`damage[${i}].onlyTraits must be a non-empty list of trait slugs`);
+      if (i === 0) p.push("damage[0] may not be trait-limited (the first line hits every target)");
+    } else if (i > 0) p.push(`damage[${i}] must be limited by onlyTraits (a second line no trait limits is not modeled)`);
+  });
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad or duplicate row is dropped with a problem; the rest still load.
+ * Mirrors data/schema/npc-basic-burst-saves.schema.json. */
+export function validateBasicBurstTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const pins = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.name ? ` (${e.name})` : ""}`;
+    const bad = rowProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    pins.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no rows; failures are not cached. */
+export async function loadBasicBurstTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-basic-burst-saves.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateBasicBurstTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #3481: skipping basic-burst table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3481: basic-burst table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadBasicBurstTable` has resolved. */
+export function getBasicBurstTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setBasicBurstTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The row whose name and description hash both match `item`, or null. */
+export function basicBurstEntryFor(item, table = getBasicBurstTable()) {
+  if (!item || !Array.isArray(table) || !table.length) return null;
+  const hash = descriptionHash(item?.system?.description?.value);
+  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** The burst's size in feet at `segments`: the smallest `feet` among the conditional entries whose `whenSegmentsAtMost` is at least `segments`, else the
+ * unconditional entry. A null or unreadable segment count (a non-troop, thresholds not derived) is the larger, unconditional burst. */
+export function burstFeetFor(row, segments) {
+  const base = row.burst.find((b) => b.whenSegmentsAtMost === undefined);
+  if (!Number.isFinite(segments)) return base.feet;
+  const shrunk = row.burst.filter((b) => b.whenSegmentsAtMost !== undefined && segments <= b.whenSegmentsAtMost).map((b) => b.feet);
+  return shrunk.length ? Math.min(...shrunk) : base.feet;
+}
+
+/** The damage lines that hit `targetActor`: a line with `onlyTraits` only when the live `system.traits.value` (an Array; a Set is read too) holds one
+ * of them. Copies; never throws (an unreadable actor has no traits, so no limited line applies). */
+export function damageLinesFor(row, targetActor) {
+  let traits;
+  try {
+    traits = new Set(Array.from(targetActor?.system?.traits?.value ?? []));
+  } catch {
+    traits = new Set();
+  }
+  return row.damage.filter((d) => !d.onlyTraits || d.onlyTraits.some((t) => traits.has(t))).map((d) => ({ formula: d.formula, type: d.type }));
+}

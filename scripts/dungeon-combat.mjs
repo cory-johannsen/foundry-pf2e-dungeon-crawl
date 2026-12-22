@@ -633,6 +633,8 @@ import { postInteractCard } from "./ended-by-gm-card.mjs"; // #2382
 import { ongoingEntries, executeOngoing, ONGOING_FAMILY } from "./npc-ongoing-execute.mjs"; // #2381
 import { loadAreaDegreeTable, areaDegreeEntryFor, getAreaDegreeTable, AREA_DEGREE_FAMILY } from "./npc-area-degree.mjs"; // #2846
 import { areaDegreeEntries, executeAreaDegree } from "./npc-area-degree-execute.mjs"; // #2846
+import { loadBasicBurstTable, basicBurstEntryFor, getBasicBurstTable, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs"; // #3481
+import { basicBurstEntries, executeBasicBurst } from "./npc-basic-burst-execute.mjs"; // #3481
 import { changeCharactersEntries, executeChangeCharacters, secondActAtTurnStart, CHANGE_CHARACTERS_FAMILY } from "./change-characters.mjs"; // #2130
 import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
@@ -5010,6 +5012,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadSoundMimicryTable(); // #2765: the Leucrotta's Sound Mimicry and Luring Cry
   await loadEndedByTable(); // #2382: the reviewed ended-by texts
   await loadAreaDegreeTable(); // #2846: Zogototaru's Thrash
+  await loadBasicBurstTable(); // #3481: Sacred Salvo and the other reviewed basic-save bursts
   await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadPleromaTable(); // #2981: the Pleroma's Generate Sphere and Propel Sphere
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
@@ -5262,6 +5265,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...(await areaDegreeEntries(combat, combatant, item, areaDegreeEntryFor(item, getAreaDegreeTable()), actionsRemaining, AREA_DEGREE_CORE)));
         continue;
       }
+      if (basicBurstEntryFor(item, getBasicBurstTable())) { entries.push(...(await basicBurstEntries(combat, combatant, item, basicBurstEntryFor(item, getBasicBurstTable()), actionsRemaining, BASIC_BURST_CORE))); continue; } // #3481: a reviewed basic-save burst (Sacred Salvo), offered by its own rule and never the parser
       // #2130: Taljjae's reviewed Change Characters (offered by its own rule, never the parser).
       if (isChangeCharactersItem(item)) {
         entries.push(...changeCharactersEntries(combat, combatant, item, actionsRemaining, CHANGE_CHARACTERS_CORE));
@@ -13012,6 +13016,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadAreaDegreeTable();
     return executeAreaDegree(combat, combatant, item, candidate, AREA_DEGREE_CORE);
   }
+  if (candidate.family === BASIC_BURST_FAMILY) { await loadBasicBurstTable(); return executeBasicBurst(combat, combatant, item, candidate, BASIC_BURST_CORE); } // #3481: re-resolved live inside npc-basic-burst-execute.mjs
   // #2130: Taljjae's Change Characters (re-resolved live inside change-characters.mjs).
   if (candidate.family === CHANGE_CHARACTERS_FAMILY) return executeChangeCharacters(combat, combatant, item, candidate, CHANGE_CHARACTERS_CORE);
   // #2271: the Blindheim's Spotlight (re-resolved live inside blindheim-light.mjs).
@@ -14363,6 +14368,8 @@ const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSki
 /** #2381: the collaborators the ongoing-effect clock (ongoing-schedule.mjs scheduleDeps) gets: the table, a Will save rolled by the creature itself, the posted line and the GM whisper. */
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), setImmunity: setNpcAbilityImmunityUntil, post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent }); // #2764: setImmunity
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
+/** #3481: the core collaborators npc-basic-burst-execute.mjs gets (it never imports this file, #2388). */
+const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });
