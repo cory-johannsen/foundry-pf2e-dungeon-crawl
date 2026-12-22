@@ -5,6 +5,10 @@
  *    an unsettling transformation into a vargouille ..." The disease itself is the reviewed `vargouilles-kiss` row of data/npc-afflictions.json
  *    (#3562: five 2-hour stages, the sunlight / 3rd-rank light halt, the out-of-combat clock); this ability only decides WHO may be kissed, then hands
  *    the exposure to afflictions.mjs `applyExposure` (which rolls the Fortitude DC 18 save and starts the stage track) through `deps.exposeAffliction`.
+ *  - #3698: the Agents of Edgewatch Vargouille (Pathfinder #157) is a second actor in the same pf2e 8.7.2 and a by-name lookup returns IT live. Its "Kiss" is 1 action,
+ *    has no @Check and no humanoid or willing clause: "The vargouille kisses an adjacent creature that's asleep, Paralyzed, or Unconscious, exposing it to the vargouille
+ *    transformation disease." That is cardKind `expose`: the save, DC and stages are the DISEASE row's (`vargouille-transformation`, the passive "Vargouille Transformation"
+ *    item), so the entry carries no save or dc. A sleeping creature is Unconscious in PF2e (no separate "asleep" condition): a creature merely narrated as asleep is not detectable.
  *  - the Xill's Implant (pf2e 8.7.2 pathfinder-bestiary-2, 2 actions, manipulate): "Requirements The xill is adjacent to an Unconscious, willing, or
  *    Paralyzed creature. Effect The xill implants xill eggs in the creature's flesh." No save, no number: the module posts one card and a GM note
  *    (the GM rules the gestation); an AI-tuning guard keeps the AI from implanting the same creature every turn (a one-day window per target).
@@ -25,7 +29,7 @@ import { isWilling } from "./willing-signal.mjs"; // #3244
 import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 export const CARD_ABILITY = "willingCard";
-export const CARD_KINDS = Object.freeze(["vargouilleKiss", "implant", "wardingShift"]);
+export const CARD_KINDS = Object.freeze(["vargouilleKiss", "expose", "implant", "wardingShift"]);
 export const CARD_STATES = Object.freeze(["paralyzed", "unconscious", "willing"]);
 const MODULE_ID = "pf2e-dungeon-crawl";
 const IMPLANT_WINDOW_SECONDS = 86400;
@@ -57,6 +61,7 @@ export function cardProblems(e) {
   if (e.cardKind === "wardingShift") {
     if (e.states !== undefined) p.push("a wardingShift entry has no states (its targets are the user's willing allies)");
   } else if (!(Array.isArray(e.states) && e.states.length > 0 && new Set(e.states).size === e.states.length && e.states.every((s) => CARD_STATES.includes(s)))) p.push(`states must be a non-empty list of ${CARD_STATES.join("/")}`);
+  else if (e.cardKind === "expose" && e.states.includes("willing")) p.push("an expose entry's states are conditions only: its text has no willing clause");
   if (e.targetTraits !== undefined && !(Array.isArray(e.targetTraits) && e.targetTraits.every((t) => /^[a-z][a-z-]*$/.test(String(t))))) p.push("targetTraits must be an array of trait slugs");
   if (e.cardKind === "vargouilleKiss") {
     if (e.save !== "fortitude") p.push("a vargouilleKiss entry's save must be fortitude");
@@ -64,6 +69,11 @@ export function cardProblems(e) {
     const x = e.exposure;
     if (!isObj(x) || !isStr(x.affliction) || !/^[a-z0-9-]+$/.test(String(x.slug)) || Object.keys(x).some((k) => !["affliction", "slug"].includes(k))) p.push("a vargouilleKiss entry needs exposure: { affliction, slug }");
     if (e.card !== undefined) p.push("a vargouilleKiss entry has no card");
+  } else if (e.cardKind === "expose") {
+    // #3698: the disease row owns the save, DC and stages; this entry only decides who may be exposed.
+    for (const k of ["save", "dc", "card"]) if (e[k] !== undefined) p.push(`an expose entry has no ${k}`);
+    const x = e.exposure;
+    if (!isObj(x) || !isStr(x.affliction) || !/^[a-z0-9-]+$/.test(String(x.slug)) || Object.keys(x).some((k) => !["affliction", "slug"].includes(k))) p.push("an expose entry needs exposure: { affliction, slug }");
   } else if (e.cardKind === "implant" || e.cardKind === "wardingShift") {
     for (const k of ["save", "dc", "exposure"]) if (e[k] !== undefined) p.push(`${e.cardKind} entry has no ${k}`);
     const c = e.card;
@@ -89,7 +99,7 @@ export function cardMatches(item, entry) {
   if (item?.system?.actions?.value !== entry.variant?.cost) return false; // the action cost is part of what was reviewed
   if (/@Damage\[/.test(html)) return false;
   const checks = [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => m[1].split("|"));
-  if (entry.cardKind === "implant" || entry.cardKind === "wardingShift") return checks.length === 0;
+  if (entry.cardKind === "implant" || entry.cardKind === "wardingShift" || entry.cardKind === "expose") return checks.length === 0; // expose: the save is the disease row's, never in the item
   if (checks.length !== 1) return false;
   const [type, ...opts] = checks[0];
   return type === entry.save && opts.includes(`dc:${entry.dc}`) && !opts.includes("basic");
@@ -125,7 +135,7 @@ export function cardTargets({ combatant, entry, pool, deps }) {
     if (entry.cardKind === "wardingShift") return allyRuleHolds(target) && safe(deps.adjacent, combatant, target) === true;
     if (!inLegalState(target.actor, entry, deps.hasCondition)) return false;
     if (!list(entry.targetTraits).every((t) => safe(deps.targetHasTrait, target.actor, t) === true)) return false;
-    if (entry.cardKind === "vargouilleKiss" && afflictedWith(target.actor, entry.exposure.slug)) return false;
+    if ((entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose") && afflictedWith(target.actor, entry.exposure.slug)) return false;
     if (entry.cardKind === "implant" && safe(deps.isImmune, combatant, target) !== false) return false; // AI tuning: not the same creature every turn; unreadable fails closed
     return safe(deps.adjacent, combatant, target) === true;
   });
@@ -135,6 +145,7 @@ export function cardTargets({ combatant, entry, pool, deps }) {
 export function describeCardOffer(entry, targetName) {
   const states = (entry.states ?? []).join(", ").replace(/, ([^,]*)$/, " or $1");
   if (entry.cardKind === "vargouilleKiss") return `${targetName} (an adjacent ${list(entry.targetTraits).join(" ")} that is ${states}): Fortitude DC ${entry.dc} or it begins the transformation into a vargouille (${entry.exposure.affliction}: five 2-hour stages, halted in sunlight)`;
+  if (entry.cardKind === "expose") return `${targetName} (an adjacent creature that is ${states}): exposed to ${entry.exposure.affliction} (the disease's own save and stages)`;
   if (entry.cardKind === "wardingShift") return `${targetName} (an adjacent willing ally): the user ${entry.card.text}; the GM moves the tokens`;
   return `${targetName} (adjacent and ${states}): the user ${entry.card.text}; the GM rules what follows`;
 }
@@ -154,12 +165,12 @@ export async function applyWillingCard(ctx, deps) {
   const stateOk = entry.cardKind === "wardingShift" ? allyRuleHolds(target) : entry.states.some((state) => (state === "willing" ? isWilling(target.actor) : troopHasCondition(target.actor, state)));
   if (!stateOk) return { performed: false };
   if (entry.cardKind === "wardingShift") return { performed: true, tone: "success", ...base, text: `${user} ${entry.card.text} (${victim})`, gmNote: entry.card.gmNote };
-  if (entry.cardKind === "vargouilleKiss") {
+  if (entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose") {
     try {
       const result = await deps.exposeAffliction(target, entry.exposure.affliction);
       return { performed: true, tone: "success", ...base, text: `${user} kisses ${victim}: ${result}` };
     } catch (err) {
-      return { performed: true, tone: "failure", ...base, text: `${user} kisses ${victim}`, gmNote: `${victim}: the ${entry.exposure.affliction} exposure could not be applied (${err?.message ?? err}); roll the Fortitude DC ${entry.dc} save and apply the disease by hand.` };
+      return { performed: true, tone: "failure", ...base, text: `${user} kisses ${victim}`, gmNote: `${victim}: the ${entry.exposure.affliction} exposure could not be applied (${err?.message ?? err}); roll ${entry.cardKind === "expose" ? "the disease's saving throw" : `the Fortitude DC ${entry.dc} save`} and apply the disease by hand.` };
     }
   }
   const notes = [entry.card.gmNote];
