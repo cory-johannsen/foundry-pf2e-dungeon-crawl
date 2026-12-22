@@ -17,13 +17,14 @@
  * numbers; a changed text drops only its row.
  *
  * Named limits (also in the rows' `limitations`): the matter a sphere of creation makes and the objects a sphere of oblivion destroys are GM notes on the
- * Propel Sphere card; Reality Twist is another reaction; the damage bypasses immunities through pf2e's `skipIWR`, the system's only immunity bypass, which
- * also skips resistances and weaknesses.
+ * Propel Sphere card; Reality Twist is another reaction; the damage bypasses immunities only (#3329): `applyBasicSaveDamage` passes the one-shot
+ * `pf2edcIwr` key (PROPEL_IMMUNITY_BYPASS) that the applyDamage wrapper (reaction-intercept.mjs) honours, so resistances and weaknesses still apply. With the wrapper
+ * absent (its interception check failed) it falls back to pf2e's `skipIWR`, which skips resistances and weaknesses too, and the GM note says so.
  *
  * #2388: this file imports no combat module. `deps` (dungeon-combat.mjs PLEROMA_CORE, plus per-call overrides): isActiveGM(), worldTime(),
  * opponents(combat, c), allies(combat, c), footprints(combat, c) -> footprints of every other creature, lineOfSight(combat, a, b),
  * creaturesInShapeAt(combat, center, { feet }), rollSave(combatant, target, item, descriptor) -> outcome | null, applyBasicSaveDamage(roll, outcome, target,
- * attacker, { skipIWR }), applyCondition(combat, target, condition, { source }), kill(combatant), combatsOf(), scenesOf(), actionItems(actor),
+ * attacker, { iwrBypass | skipIWR }), wrapperInstalled() (optional), applyCondition(combat, target, condition, { source }), kill(combatant), combatsOf(), scenesOf(), actionItems(actor),
  * whisperGm(html), postChat(html).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
@@ -468,6 +469,11 @@ export async function pushOutCell(combat, victim, blocked, deps) {
   return { gx: spot.gx, gy: spot.gy };
 }
 
+/** #3329: the immunity-only bypass Propel Sphere sends (pack text: "regardless of its normal immunities"); the one `pf2edcIwr` adjustment, `immunityIgnore` for every type. */
+export const PROPEL_IMMUNITY_BYPASS = Object.freeze([Object.freeze({ source: "Propel Sphere", kind: "immunityIgnore", types: "all", appliesTo: "both" })]);
+/** #3329: whether the applyDamage wrapper (the only reader of the `pf2edcIwr` key) is installed. */
+const defaultWrapperInstalled = () => globalThis.CONFIG?.Actor?.documentClass?.prototype?.applyDamage?.__pf2edcWrapped === true;
+
 const hpOf = (c) => Number(c?.actor?.system?.attributes?.hp?.value ?? c?.actor?.attributes?.hp?.value);
 
 /**
@@ -493,11 +499,13 @@ async function resolveEntered(combat, combatant, item, entry, kind, victim, path
         console.warn(`${MODULE_ID} | #2981: posting the sphere's damage roll failed:`, err?.message ?? err);
       }
       try {
-        await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, { skipIWR: true }); // not-area: Propel Sphere hits the one creature (its immunity bypass, "regardless of its normal immunities", is #3329)
+        const wrapped = (deps.wrapperInstalled ?? defaultWrapperInstalled)() === true;
+        if (!wrapped) out.note = `${who}: the applyDamage wrapper is not installed, so the damage fell back to the system's skipIWR and resistances and weaknesses were ignored too; the ability text waives immunities only -- adjust by hand`;
+        await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, wrapped ? { iwrBypass: PROPEL_IMMUNITY_BYPASS } : { skipIWR: true }); // not-area: Propel Sphere hits the one creature (immunities only, #3329; skipIWR only as the wrapper-absent fallback)
       } catch (err) {
         // the damage may have landed before a later step (the defeat seam) threw: the hit points below still decide slain or pushed
         console.error(`${MODULE_ID} | #2981: applying the sphere's damage to ${who} failed:`, err?.message ?? err);
-        out.note = `${who}: applying the damage failed (${err?.message ?? err}) -- check its Hit Points`;
+        out.note = `${out.note ? `${out.note}; ` : ""}${who}: applying the damage failed (${err?.message ?? err}) -- check its Hit Points`;
       }
       if (hpOf(victim) <= 0) {
         if (immuneToEffectTraits(victim.actor, ["death"])) out.note = `${out.note ? `${out.note}; ` : ""}${who} is immune to death effects: reduced to 0 HP, not slain`;

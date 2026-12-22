@@ -102,6 +102,7 @@ export function makeDeps(world, { saves = {}, damageTotal = 70, time = null } = 
     lineOfSight: () => true,
     creaturesInShapeAt: (combat, center, { feet }) => combat.combatants.filter((x) => alive(x) && chebyshevSquares(center, x.token, GRID) <= Math.floor(feet / 5)),
     rollSave: vi.fn(async (combatant, target, item, descriptor) => { calls.saves.push({ by: combatant.id, target: target.id, item: item?.name, descriptor }); return saves[target.id] ?? "failure"; }),
+    wrapperInstalled: () => true, // #3329: the applyDamage wrapper is present (the immunity-only bypass); a test overrides it for the fallback
     applyBasicSaveDamage: vi.fn(async (roll, outcome, target, attacker, opts) => {
       const total = outcome === "criticalFailure" ? roll.total * 2 : roll.total;
       calls.damage.push({ target: target.id, outcome, total, formula: roll.formula, opts });

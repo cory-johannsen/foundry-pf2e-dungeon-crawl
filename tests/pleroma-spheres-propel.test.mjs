@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { squareLabel, pathSquares, validatePleromaTable, setPleromaTable, spheresOf, buildSphereRegionData, pleromaEntries, executePropelSphere, flightPath, bestPropel, pushOutCell, PROPEL_FAMILY, DIRECTIONS, pleromaEntryFor } from "../scripts/pleroma-spheres.mjs";
+import { squareLabel, pathSquares, validatePleromaTable, setPleromaTable, spheresOf, buildSphereRegionData, pleromaEntries, executePropelSphere, flightPath, bestPropel, pushOutCell, PROPEL_FAMILY, DIRECTIONS, pleromaEntryFor, PROPEL_IMMUNITY_BYPASS } from "../scripts/pleroma-spheres.mjs";
 import { makeWorld, makeDeps, installDamageRoll, GRID } from "./helpers/pleroma-world.mjs";
 
 // #2981 Task 3: Propel Sphere. Real pf2e 8.7.2 items; a live-shaped board. STUBS (disclosed): dice (a DamageRoll totals 70, so a critical failure is 140), saves (a
@@ -110,17 +110,63 @@ describe("a creature the sphere enters", () => {
     expect(r.text).toMatch(/a (succeeds at|critically succeeds at) the save, takes no damage, pushed to \(13,8\)/);
     expect(r.results[0]).toMatchObject({ targetId: "a", outcome: degree });
   });
-  it("failure: 20d6 damage of the sphere's type, immunities bypassed through skipIWR, then pushed; creation is vitality, oblivion void", async () => {
+  it("failure: 20d6 damage of the sphere's type, immunities bypassed through the wrapper's immunity-only key (#3329), then pushed; creation is vitality, oblivion void", async () => {
     for (const [kind, type] of [["creation", "vitality"], ["oblivion", "void"]]) {
       const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9, immune: [type] }] });
       await sphereAt(w, kind, 12, 9);
       const deps = makeDeps(w, { saves: { a: "failure" } });
       const r = await fly(w, deps, kind);
-      expect(deps.calls.damage).toEqual([{ target: "a", outcome: "failure", total: 70, formula: `(20d6)[${type}]`, opts: { skipIWR: true } }]);
+      expect(deps.calls.damage).toEqual([{ target: "a", outcome: "failure", total: 70, formula: `(20d6)[${type}]`, opts: { iwrBypass: PROPEL_IMMUNITY_BYPASS } }]);
       expect(hp(w, "a")).toBe(30);
       expect(at(w, "a")).not.toEqual({ gx: 14, gy: 9 });
       expect(r.text).toMatch(new RegExp(`a fails the save, takes ${type} damage, pushed to`));
       expect(w.who("a").actor.statuses.size).toBe(0);
+    }
+  });
+  it("#3329: the bypass is immunities only: the exact adjustment, frozen, no skipIWR", async () => {
+    expect(PROPEL_IMMUNITY_BYPASS).toEqual([{ source: "Propel Sphere", kind: "immunityIgnore", types: "all", appliesTo: "both" }]);
+    expect(Object.isFrozen(PROPEL_IMMUNITY_BYPASS)).toBe(true);
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    await fly(w, deps, "creation");
+    expect(deps.calls.damage[0].opts).toEqual({ iwrBypass: PROPEL_IMMUNITY_BYPASS });
+    expect(deps.calls.damage[0].opts).not.toHaveProperty("skipIWR");
+  });
+  it("#3329: with the applyDamage wrapper absent it falls back to skipIWR and the GM note says resistances and weaknesses were ignored too", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9, immune: ["vitality"] }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    deps.wrapperInstalled = () => false;
+    const r = await fly(w, deps, "creation");
+    expect(deps.calls.damage[0].opts).toEqual({ skipIWR: true });
+    expect(r.gmNote).toMatch(/resistances and weaknesses were ignored too/);
+  });
+  it("#3329: with the wrapper present the GM note does not claim the wider bypass", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const r = await fly(w, makeDeps(w, { saves: { a: "failure" } }), "creation");
+    expect(r.gmNote).not.toMatch(/resistances and weaknesses were ignored/);
+  });
+  it("#3329: the default wrapperInstalled reads the live marker on applyDamage", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    delete deps.wrapperInstalled;
+    const saved = globalThis.CONFIG;
+    try {
+      globalThis.CONFIG = { ...(saved ?? {}), Actor: { documentClass: { prototype: { applyDamage: Object.assign(() => {}, { __pf2edcWrapped: true }) } } } };
+      await fly(w, deps, "creation");
+      expect(deps.calls.damage[0].opts).toEqual({ iwrBypass: PROPEL_IMMUNITY_BYPASS });
+      const w2 = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+      await sphereAt(w2, "creation", 12, 9);
+      const deps2 = makeDeps(w2, { saves: { a: "failure" } });
+      delete deps2.wrapperInstalled;
+      globalThis.CONFIG = { ...(saved ?? {}), Actor: { documentClass: { prototype: { applyDamage: () => {} } } } };
+      await fly(w2, deps2, "creation");
+      expect(deps2.calls.damage[0].opts).toEqual({ skipIWR: true });
+    } finally {
+      globalThis.CONFIG = saved;
     }
   });
   it("critical failure: double damage (the roll scaled by applyBasicSaveDamage's own critical-failure doubling), then pushed", async () => {
@@ -128,7 +174,7 @@ describe("a creature the sphere enters", () => {
     await sphereAt(w, "oblivion", 12, 9);
     const deps = makeDeps(w, { saves: { a: "criticalFailure" } });
     const r = await fly(w, deps, "oblivion");
-    expect(deps.calls.damage[0]).toMatchObject({ outcome: "criticalFailure", total: 140, opts: { skipIWR: true } });
+    expect(deps.calls.damage[0]).toMatchObject({ outcome: "criticalFailure", total: 140, opts: { iwrBypass: PROPEL_IMMUNITY_BYPASS } });
     expect(hp(w, "a")).toBe(60);
     expect(r.text).toMatch(/critically fails the save, takes double void damage, pushed to/);
   });
@@ -176,6 +222,18 @@ describe("a creature the sphere enters", () => {
     const r = await fly(w, deps);
     expect(deps.calls.kills).toEqual(["a"]);
     expect(r.gmNote).toMatch(/applying the damage failed \(defeat seam\)/);
+    err.mockRestore();
+  });
+  it("#3329: the wrapper-absent fallback note survives a failed damage application (both notes are kept)", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9, hp: 500 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    deps.wrapperInstalled = () => false;
+    deps.applyBasicSaveDamage = vi.fn(async () => { throw new Error("boom"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await fly(w, deps);
+    expect(r.gmNote).toMatch(/resistances and weaknesses were ignored too/);
+    expect(r.gmNote).toMatch(/applying the damage failed \(boom\)/);
     err.mockRestore();
   });
   it("one creature that throws does not stop the others", async () => {

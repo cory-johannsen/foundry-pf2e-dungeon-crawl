@@ -191,3 +191,161 @@ describe("applyDamage wrapper IWR adjustments (#1052)", () => {
     expect(ChatMessage.create).not.toHaveBeenCalled();
   });
 });
+
+// #3329: the one-shot `pf2edcIwr` key (Propel Sphere's immunity-only bypass).
+// Live shape: prepared IWR entries are class instances (numeric `value` on the
+// resistances/weaknesses), the arrays are mutated in place and restored.
+class LiveImmunity {
+  constructor(type) {
+    this.type = type;
+    this.exceptions = [];
+  }
+}
+class LiveResistance {
+  constructor(type, value) {
+    this.type = type;
+    this.value = value;
+    this.exceptions = [];
+    this.doubleVs = [];
+  }
+}
+const KEY = [{ source: "Propel Sphere", kind: "immunityIgnore", types: "all", appliesTo: "both" }];
+const liveActor = (id, { immunities = [], resistances = [], weaknesses = [] } = {}) => ({
+  id,
+  name: id,
+  type: "npc",
+  attributes: { immunities, resistances, weaknesses },
+});
+const view = (a) => ({
+  imm: a.attributes.immunities.map((e) => e.type),
+  res: a.attributes.resistances.map((e) => [e.type, e.value]),
+  weak: a.attributes.weaknesses.map((e) => [e.type, e.value]),
+});
+
+describe("pf2edcIwr one-shot immunity bypass (#3329)", () => {
+  let target;
+  beforeEach(() => {
+    target = liveActor("a-9", {
+      immunities: [new LiveImmunity("fire"), new LiveImmunity("poison")],
+      resistances: [new LiveResistance("fire", 5)],
+      weaknesses: [new LiveResistance("cold", 3)],
+    });
+  });
+  const seeing = () => {
+    const seen = [];
+    install(async function () {
+      seen.push(view(this));
+    });
+    return seen;
+  };
+
+  it("drops the immunity for the call but keeps resistances and weaknesses, then restores", async () => {
+    const seen = seeing();
+    const before = { imm: [...target.attributes.immunities], res: [...target.attributes.resistances], weak: [...target.attributes.weaknesses] };
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(seen[0]).toEqual({ imm: [], res: [["fire", 5]], weak: [["cold", 3]] });
+    expect(target.attributes.immunities).toEqual(before.imm);
+    target.attributes.immunities.forEach((e, i) => expect(e).toBe(before.imm[i]));
+    expect(target.attributes.resistances[0]).toBe(before.res[0]);
+    expect(target.attributes.resistances[0].value).toBe(5);
+    expect(target.attributes.weaknesses[0]).toBe(before.weak[0]);
+  });
+
+  it("an immune target with no resistance just loses the immunity", async () => {
+    target = liveActor("a-9", { immunities: [new LiveImmunity("fire")] });
+    const seen = seeing();
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(seen[0]).toEqual({ imm: [], res: [], weak: [] });
+  });
+
+  it("leaves a weakness untouched (no weakness added by the key)", async () => {
+    const seen = seeing();
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(seen[0].weak).toEqual([["cold", 3]]);
+  });
+
+  it("never passes the key to the original (plain path)", async () => {
+    seeing();
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+    expect(original.mock.calls[0][0].damage).toBe(roll);
+  });
+
+  it("never passes the key to the original (__allyProtection path)", async () => {
+    seeing();
+    mocks.allyProtection.mockResolvedValue({ resistance: 5, negate: false, after: vi.fn() });
+    const args = dmg("tok-9", { pf2edcIwr: KEY, item: { type: "weapon", actor: { id: "a-b" } } });
+    const seen = [];
+    install(async function () {
+      seen.push(view(this));
+    });
+    await wrapped.call(target, args);
+    expect(original).toHaveBeenCalled();
+    for (const [a] of original.mock.calls) expect("pf2edcIwr" in a).toBe(false);
+    expect(seen[0].imm).toEqual([]);
+  });
+
+  it("a call without the key is untouched: same args object, immunities intact", async () => {
+    const seen = seeing();
+    const args = dmg("tok-9");
+    await wrapped.call(target, args);
+    expect(original.mock.calls[0][0]).toBe(args);
+    expect(seen[0].imm).toEqual(["fire", "poison"]);
+  });
+
+  it("is honoured with the interception layer off", async () => {
+    setting = false;
+    const seen = seeing();
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(seen[0].imm).toEqual([]);
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+  });
+
+  it("is honoured for a target in a module combat, merged with the combat's own adjustments", async () => {
+    one.actor.attributes.immunities = [new LiveImmunity("fire")];
+    one.actor.attributes.resistances = [new LiveResistance("fire", 10)];
+    one.actor.attributes.resistances[0].exceptions = ["magical"];
+    const seen = seeing();
+    await wrapped.call(one.actor, dmg("tok-1", { pf2edcIwr: KEY }));
+    expect(seen[0].imm).toEqual([]); // key
+    expect(seen[0].res).toEqual([]); // the aura's own reduction (10 - 10)
+  });
+
+  it("a shape-broken actor takes a plain call (damage still lands, immunities untouched)", async () => {
+    target.attributes.resistances = undefined;
+    install(async () => "ok");
+    await expect(wrapped.call(target, dmg("tok-9", { pf2edcIwr: KEY }))).resolves.toBe("ok");
+    expect(original).toHaveBeenCalledTimes(1);
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+    expect(target.attributes.immunities.map((e) => e.type)).toEqual(["fire", "poison"]);
+    // the once-per-session shape whisper is latched module-wide and pinned by the #1052 test above
+  });
+
+  it.each([
+    ["a non-array", { kind: "immunityIgnore", types: "all" }],
+    ["entries of another kind", [{ source: "x", kind: "resistanceReduction", type: "fire", amount: 5, types: "all" }]],
+    ["junk entries", [null, 7, "x"]],
+  ])("a malformed key (%s) is ignored", async (_n, bad) => {
+    const seen = seeing();
+    await wrapped.call(target, dmg("tok-9", { pf2edcIwr: bad }));
+    expect(seen[0]).toEqual({ imm: ["fire", "poison"], res: [["fire", 5]], weak: [["cold", 3]] });
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+  });
+
+  it("non-object args pass through to the original unchanged", async () => {
+    seeing();
+    await wrapped.call(target, undefined);
+    expect(original.mock.calls[0][0]).toBeUndefined();
+  });
+
+  it("exports the key name", () => {
+    expect(mod.IWR_ARGS_KEY).toBe("pf2edcIwr");
+  });
+
+  it("honours skipIWR over the key (plain call, key still stripped)", async () => {
+    const seen = seeing();
+    await wrapped.call(target, dmg("tok-9", { skipIWR: true, pf2edcIwr: KEY }));
+    expect(seen[0].imm).toEqual(["fire", "poison"]);
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+  });
+});

@@ -653,6 +653,11 @@ function moduleCombatFor(actor, args) {
   return target ? { combat, target } : null;
 }
 
+/** #3329: the module-owned, one-shot applyDamage arg key carrying `immunityIgnore`
+ * adjustments (Propel Sphere); the wrapper merges it inside its synchronous IWR
+ * window and strips it before pf2e sees the args. */
+export const IWR_ARGS_KEY = "pf2edcIwr";
+
 /** One-time GM whisper per session when the IWR shape check fails. */
 let warnedIwr = false;
 
@@ -660,11 +665,21 @@ let warnedIwr = false;
  * adjustment) when the layer is off, there is no module combat, or it throws. */
 function iwrContext(actor, args) {
   try {
-    if (!interceptionEnabled("applyDamage")) return {};
-    const found = moduleCombatFor(actor, args);
-    if (!found) return {};
-    const { combat, target } = found;
-    const adjustments = adjustmentsFor(combat, target, { timed: getTimedAdjustments(combat) });
+    // #3329: the one-shot bypass key in the args; a closed list of kinds, so it can never carry a resistance reduction.
+    const raw = args?.[IWR_ARGS_KEY];
+    const keyAdjustments = Array.isArray(raw) ? raw.filter((a) => a && typeof a === "object" && a.kind === "immunityIgnore") : [];
+    let combatAdjustments = [];
+    let targetName = null;
+    if (interceptionEnabled("applyDamage")) {
+      const found = moduleCombatFor(actor, args);
+      if (found) {
+        const { combat, target } = found;
+        combatAdjustments = adjustmentsFor(combat, target, { timed: getTimedAdjustments(combat) });
+        targetName = target.name ?? null;
+      }
+    }
+    const adjustments = [...combatAdjustments, ...keyAdjustments];
+    if (!adjustments.length) return {};
     return {
       adjustments,
       onShapeBroken: () => {
@@ -673,7 +688,7 @@ function iwrContext(actor, args) {
         whisperGm(`<p>IWR adjustments (#1052) were skipped: ${escapeHtml(actor?.name)}'s resistances, weaknesses or immunities have an unexpected shape. Apply any aura resistance change by hand.</p>`);
       },
       onChange: (changes) => {
-        const lines = describeChanges(target.name ?? actor?.name ?? "the target", changes, adjustments);
+        const lines = describeChanges(targetName ?? actor?.name ?? "the target", changes, adjustments);
         if (lines.length) whisperGm(lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(""));
       },
     };
@@ -806,7 +821,13 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
   async function wrapped(args, ...rest) {
     // #1052: every call to the original goes through the IWR adjust-call-restore
     // window (context resolved at call time; synchronous around the call).
-    const callOriginal = (a) => withIwrAdjustments(this, a, (b) => original.call(this, b, ...rest), iwrContext(this, a));
+    // #3329: the one-shot `pf2edcIwr` key is read for the context, then stripped before pf2e sees the args.
+    const callOriginal = (a) => {
+      const hasKey = a && typeof a === "object" && IWR_ARGS_KEY in a;
+      const { [IWR_ARGS_KEY]: _key, ...rest2 } = hasKey ? a : {};
+      const clean = hasKey ? rest2 : a;
+      return withIwrAdjustments(this, clean, (b) => original.call(this, b, ...rest), iwrContext(this, a));
+    };
     let adjusted = args;
     if (!inIntercept) {
       inIntercept = true;
