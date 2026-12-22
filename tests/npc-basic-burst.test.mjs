@@ -70,11 +70,23 @@ const BATCH3 = [
   { name: 'Short Salvo', hash: '0935fc950bba5f', pack: 'pfs-season-7-bestiary/7-22/marcoss-marauders.json', range: 60, burst: [10, 5], dc: 27, formula: '4d8', type: 'piercing', actions: 2 },
 ];
 
+// #3481 batch 4 (the last): same shape, hand-written from the pack text.
+const BATCH4 = [
+  { name: 'Short Salvo', hash: '17de629600be02', pack: 'hells-destiny-bestiary/special-forces-unit.json', range: 60, burst: [10, 5], dc: 34, formula: '5d8', type: 'piercing', actions: 2 },
+  { name: 'Shortbow Volley', hash: '148a64e6e9b39b', pack: 'battlecry-bestiary/hobgoblin-veteran-regiment.json', range: 60, burst: [10, 5], dc: 25, formula: '4d6', type: 'piercing', actions: 2 },
+  { name: 'Sling Barrage', hash: '0a2b774bbd6a18', pack: 'battlecry-bestiary/kobold-trap-squad.json', range: 50, burst: [10, 5], dc: 18, formula: '3d4', type: 'bludgeoning', actions: 2 },
+  { name: 'Snap Shot', hash: '13ac572f2b65e5', pack: 'lost-omens-bestiary/hellfire-dispatches/twilight-talon-infiltrator-team.json', range: 60, burst: [10, 5], dc: 23, formula: '5d6', type: 'piercing', actions: 2 },
+  { name: 'Spinning Stones', hash: '1f4a072a7fa653', pack: 'rage-of-elements-bestiary/avalanche-legion.json', range: 30, burst: [10, 5], dc: 28, formula: '1d12+8', type: 'bludgeoning', actions: 2 },
+  { name: 'Storm of Blades', hash: '1dbf955f822caa', pack: 'lost-omens-bestiary/hellfire-dispatches/golden-erinys-novitiate-circle.json', range: 20, burst: [10, 5], dc: 19, formula: '3d8', type: 'slashing', actions: 2 },
+  { name: 'Throw Detritus', hash: '0ae562c2331554', pack: 'pathfinder-npc-core/villain/deluded-mob.json', range: 30, burst: [10, 5], dc: 18, formula: '2d8', type: 'bludgeoning', actions: 2 },
+  { name: 'Unleash Hell', hash: '02fa7ef2d50544', pack: 'lost-omens-bestiary/hellfire-dispatches/thrune-champion-army.json', range: 100, burst: [10, 5], dc: 27, formula: '5d8', type: 'piercing', actions: 2 },
+];
+
 describe('the shipped table and the real pack texts (#3481)', () => {
   it('loads cleanly, validates against the JSON schema, and holds the first batches', () => {
     expect(problems).toEqual([]);
-    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name), ...BATCH3.map((b) => b.name)]);
-    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2, ...BATCH3].map((b) => b.hash));
+    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name), ...BATCH3.map((b) => b.name), ...BATCH4.map((b) => b.name)]);
+    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4].map((b) => b.hash));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     expect(BASIC_BURST_FAMILY).toBe('basicBurst');
@@ -120,7 +132,7 @@ describe('the shipped table and the real pack texts (#3481)', () => {
   });
 });
 
-describe.each([['batch 1', BATCH1], ['batch 2', BATCH2], ['batch 3', BATCH3]])('%s rows: pinned to the real pack text (#3481)', (_batch, BATCH) => {
+describe.each([['batch 1', BATCH1], ['batch 2', BATCH2], ['batch 3', BATCH3], ['batch 4', BATCH4]])('%s rows: pinned to the real pack text (#3481)', (_batch, BATCH) => {
   const R = (b) => rowH(b.hash);
   const TEXT = (b) => SLICE.find((e) => e.descriptionHash === b.hash).item;
   it.each(BATCH.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the row is exactly the hand-checked numbers, no trait limit, one damage line', (_l, b) => {
@@ -253,7 +265,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(41);
+    expect(first).toHaveLength(49);
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -265,7 +277,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(41);
+    expect(await loadBasicBurstTable()).toHaveLength(49);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});

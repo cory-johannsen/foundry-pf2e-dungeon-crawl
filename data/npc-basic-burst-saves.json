@@ -984,6 +984,198 @@
           "type": "piercing"
         }
       ]
+    },
+    {
+      "name": "Short Salvo",
+      "descriptionHash": "17de629600be02",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 34
+      },
+      "damage": [
+        {
+          "formula": "5d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Shortbow Volley",
+      "descriptionHash": "148a64e6e9b39b",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Sling Barrage",
+      "descriptionHash": "0a2b774bbd6a18",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "3d4",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Snap Shot",
+      "descriptionHash": "13ac572f2b65e5",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "5d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Spinning Stones",
+      "descriptionHash": "1f4a072a7fa653",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 28
+      },
+      "damage": [
+        {
+          "formula": "1d12+8",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Storm of Blades",
+      "descriptionHash": "1dbf955f822caa",
+      "rangeFeet": 20,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 19
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "name": "Throw Detritus",
+      "descriptionHash": "0ae562c2331554",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "name": "Unleash Hell",
+      "descriptionHash": "02fa7ef2d50544",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 27
+      },
+      "damage": [
+        {
+          "formula": "5d8",
+          "type": "piercing"
+        }
+      ]
     }
   ]
 }

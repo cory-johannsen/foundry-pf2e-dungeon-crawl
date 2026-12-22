@@ -1328,6 +1328,214 @@
      }
     }
    }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Special Forces Unit",
+   "name": "Short Salvo",
+   "descriptionHash": "17de629600be02",
+   "item": {
+    "type": "action",
+    "name": "Short Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The special forces unit draws and fires a barrage of arrows from their shortbows. The salvo is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[5d8[piercing]|options:area-damage] damage (@Check[reflex|dc:34|basic|options:area-effect] save). When the special forces unit is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Hobgoblin Veteran Regiment",
+   "name": "Shortbow Volley",
+   "descriptionHash": "148a64e6e9b39b",
+   "item": {
+    "type": "action",
+    "name": "Shortbow Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The hobgoblins draw their shortbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[4d6[piercing]|options:area-damage] damage with a @Check[reflex|dc:25|basic|options:area-effect] save. When the regiment is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Kobold Trap Squad",
+   "name": "Sling Barrage",
+   "descriptionHash": "0a2b774bbd6a18",
+   "item": {
+    "type": "action",
+    "name": "Sling Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The kobolds draw their slings, then launch a ranged barrage of stones. This barrage is a @Template[type:burst|distance:10] within 50 feet that deals @Damage[3d4[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:18|basic|options:area-effect] save. When the squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Twilight Talon Infiltrator Team",
+   "name": "Snap Shot",
+   "descriptionHash": "13ac572f2b65e5",
+   "item": {
+    "type": "action",
+    "name": "Snap Shot",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The infiltrators draw or reload concealed hand crossbows and launch a hail of bolts in a @Template[type:burst|distance:10] within 60 feet that deals @Damage[5d6[piercing]|options:area-damage] damage (@Check[reflex|dc:23|basic] save). When the unit is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Avalanche Legion",
+   "name": "Spinning Stones",
+   "descriptionHash": "1f4a072a7fa653",
+   "item": {
+    "type": "action",
+    "name": "Spinning Stones",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The avalanche legion spins in place, kicking up a barrage of stones. Each creature in a @Template[burst|distance:10] within 30 feet of the troop takes @Damage[(1d12+8)[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:28|basic|options:area-effect] save). When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Golden Erinys Novitiate Circle",
+   "name": "Storm of Blades",
+   "descriptionHash": "1dbf955f822caa",
+   "item": {
+    "type": "action",
+    "name": "Storm of Blades",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The novitiates unleash a hail of thrown blades, dealing @Damage[3d8[slashing]|options:area-damage] damage in a @Template[type:burst|distance:10] within 20 feet (@Check[reflex|dc:19|basic] save). When the novitiates are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Deluded Mob",
+   "name": "Throw Detritus",
+   "descriptionHash": "0ae562c2331554",
+   "item": {
+    "type": "action",
+    "name": "Throw Detritus",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The deluded mob hurls detritus in a @Template[type:burst|distance:10] within 30 feet that deals @Damage[2d8[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:18|basic|options:area-effect] save. When the mob is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Thrune Champion Army",
+   "name": "Unleash Hell",
+   "descriptionHash": "02fa7ef2d50544",
+   "item": {
+    "type": "action",
+    "name": "Unleash Hell",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The champions draw or reload their longbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 100 feet that deals @Damage[5d8[piercing]|options:area-damage] damage (@Check[reflex|dc:27|basic] save). When the troop is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
   }
  ]
 }
