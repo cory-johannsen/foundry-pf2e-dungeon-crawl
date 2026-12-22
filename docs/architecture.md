@@ -2170,6 +2170,7 @@ graph LR
     scripts_shadow_chain_mjs["shadow-chain.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
+    scripts_siphon_mind_mjs["siphon-mind.mjs"]
     scripts_smoke_cone_execute_mjs["smoke-cone-execute.mjs"]
     scripts_smoke_cone_mjs["smoke-cone.mjs"]
     scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
@@ -2215,6 +2216,7 @@ graph LR
     scripts_text_hash_mjs["text-hash.mjs"]
     scripts_timed_fatigued_mjs["timed-fatigued.mjs"]
     scripts_timed_setup_flags_mjs["timed-setup-flags.mjs"]
+    scripts_tissue_siphon_mjs["tissue-siphon.mjs"]
     scripts_token_destination_mjs["token-destination.mjs"]
     scripts_toss_move_mjs["toss-move.mjs"]
     scripts_tracker_scripted_moves_mjs["tracker-scripted-moves.mjs"]
@@ -2253,6 +2255,7 @@ graph LR
     scripts_water_walking_mjs["water-walking.mjs"]
     scripts_weapon_material_mjs["weapon-material.mjs"]
     scripts_while_grabbed_mjs["while-grabbed.mjs"]
+    scripts_willing_card_abilities_mjs["willing-card-abilities.mjs"]
     scripts_willing_signal_mjs["willing-signal.mjs"]
     scripts_word_of_advice_mjs["word-of-advice.mjs"]
     scripts_zone_effect_region_behavior_mjs["zone-effect-region-behavior.mjs"]
@@ -4294,6 +4297,9 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_held_heal_apply_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_bore_into_brain_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_siphon_mind_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_tissue_siphon_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_willing_card_abilities_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_curse_abilities_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_death_curse_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_wasting_curse_mjs
@@ -4309,6 +4315,9 @@ graph LR
   scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_grab_save_mjs --> scripts_curse_abilities_mjs
   scripts_npc_grab_save_mjs --> scripts_bore_into_brain_mjs
+  scripts_npc_grab_save_mjs --> scripts_siphon_mind_mjs
+  scripts_npc_grab_save_mjs --> scripts_tissue_siphon_mjs
+  scripts_npc_grab_save_mjs --> scripts_willing_card_abilities_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_npc_held_heal_mjs
   scripts_npc_held_heal_apply_mjs --> scripts_effect_trait_immunity_mjs
@@ -4614,6 +4623,10 @@ graph LR
   scripts_siegebreaker_mjs --> scripts_firearm_state_mjs
   scripts_siegebreaker_mjs --> scripts_combat_leaves_mjs
   scripts_siegebreaker_mjs --> scripts_condition_uuid_mjs
+  scripts_siphon_mind_mjs --> scripts_willing_signal_mjs
+  scripts_siphon_mind_mjs --> scripts_npc_helpless_target_mjs
+  scripts_siphon_mind_mjs --> scripts_effect_trait_immunity_mjs
+  scripts_siphon_mind_mjs --> scripts_troop_segments_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
@@ -4716,6 +4729,8 @@ graph LR
   scripts_timed_fatigued_mjs --> scripts_condition_uuid_mjs
   scripts_timed_fatigued_mjs --> scripts_save_outcome_effects_mjs
   scripts_timed_setup_flags_mjs --> scripts_clear_flag_mjs
+  scripts_tissue_siphon_mjs --> scripts_willing_signal_mjs
+  scripts_tissue_siphon_mjs --> scripts_troop_segments_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
@@ -4870,6 +4885,8 @@ graph LR
   scripts_weapon_material_mjs --> scripts_metal_items_mjs
   scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
   scripts_while_grabbed_mjs --> scripts_troop_segments_mjs
+  scripts_willing_card_abilities_mjs --> scripts_willing_signal_mjs
+  scripts_willing_card_abilities_mjs --> scripts_troop_segments_mjs
   scripts_willing_signal_mjs --> scripts_clear_flag_mjs
   scripts_word_of_advice_mjs --> scripts_npc_prose_table_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
