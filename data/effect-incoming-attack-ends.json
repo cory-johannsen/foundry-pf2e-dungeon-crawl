@@ -15,6 +15,14 @@
       "attacker": "any",
       "ends": "afterAnyOutcome",
       "reviewer": "#3610 worker: the MODULE-built Effect: Distracting Halfling (scripts/tumble-through.mjs; its fixed DISTRACTING_HALFLING_TEXT is what the hash pins, not a pack text): the bearer is off-guard to the next attack made against them by anyone, so a Strike or a spell attack from any attacker ends it"
+    },
+    {
+      "effectSlug": "effect-sythi-nervous-retreat",
+      "descriptionHash": "1891db2d3d4561",
+      "attackKinds": ["strike", "spell"],
+      "attacker": "any",
+      "ends": "afterAnyOutcome",
+      "reviewer": "#3626 worker: the MODULE-built Effect: Sythi: Nervous Retreat (scripts/ally-move-reactions.mjs; its fixed NERVOUS_RETREAT_TEXT is what the hash pins, not a pack text). pf2e 8.7.2 The Saboteur (3-4, 5-6): \"+2 circumstance bonus to his AC against the next attack that targets him\", so any Strike or spell attack from any attacker ends it"
     }
   ]
 }

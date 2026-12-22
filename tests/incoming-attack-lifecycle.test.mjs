@@ -21,7 +21,7 @@ afterEach(() => setIncomingEndsTable(null));
 describe("the shipped table", () => {
   it("validates with no problems and holds the Create Opening row, pinned to the real pack text", () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(2); // #3610: + the module-built Distracting Halfling
+    expect(entries).toHaveLength(3); // #3610: + the module-built Distracting Halfling; #3626: + Nervous Retreat
     expect(entries[0]).toMatchObject({ effectSlug: "effect-create-opening", attackKinds: ["strike"], attacker: "any", ends: "afterAnyOutcome" });
     expect(descriptionHash(real.system.description.value)).toBe(entries[0].descriptionHash);
   });
@@ -46,7 +46,7 @@ describe("the shipped table", () => {
     expect(validateIncomingEndsTable({}).problems).toHaveLength(1);
   });
   it("names the abilities it leaves out, each with a reason", () => {
-    expect(LEFT_OUT.map((l) => l.ability).join("|")).toMatch(/Nervous Retreat.*Threatening Dance/);
+    expect(LEFT_OUT.map((l) => l.ability).join("|")).toMatch(/Threatening Dance/);
     expect(LEFT_OUT.map((l) => l.ability).join("|")).not.toMatch(/Distracting Halfling/); // #3610: now modelled (its own module-built effect)
     for (const l of LEFT_OUT) expect(l.reason.length, l.ability).toBeGreaterThan(20);
   });
@@ -215,7 +215,7 @@ describe("loading the shipped table", () => {
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     expect(await loadIncomingEndsTable()).toEqual([]);
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => shipped }));
-    expect((await loadIncomingEndsTable()).map((e) => e.effectSlug)).toEqual(["effect-create-opening", "effect-distracting-halfling"]);
+    expect((await loadIncomingEndsTable()).map((e) => e.effectSlug)).toEqual(["effect-create-opening", "effect-distracting-halfling", "effect-sythi-nervous-retreat"]);
     await loadIncomingEndsTable();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/effect-incoming-attack-ends.json");

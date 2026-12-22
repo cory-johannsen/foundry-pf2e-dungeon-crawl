@@ -2279,19 +2279,15 @@ export function collectDeathReactionOptions(combat, reactor, { allowDefeated = f
 }
 
 /**
- * The deterministic Scuttle Away destination for `combatant`: every Step
- * (5 ft, ordinary ground) and Stride (up to its land Speed) cell the same
- * wall-, occupancy- and terrain-aware pathing a Stride uses can reach, scored
- * by ostovite-chariot's scoreScuttleCell, best Stride only past STRIDE_MARGIN.
- * Returns `{ cell, mode, steps, score }` or null when no cell is legal.
+ * #3626: the wall-, occupancy- and terrain-aware ground pathing a Stride uses, as `walkable(cell)` -> `{ cost, steps }` | null for
+ * `combatant`, plus the grid and the mover's own start cell and footprint. Shared by the Scuttle Away planner and the Step planner.
  */
-export function planScuttleMove(combat, combatant) {
+export function groundWalkability(combat, combatant) {
   const token = combatant.token;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const start = tokenCell(token, gridSize);
   const fp = footprint(token, gridSize);
-  const speedFeet = moverSpeedsOf(combatant.actor).land ?? 0; // #1972: none in a fly-only form
   const bounds = sceneBounds(combat, gridSize);
   const isBlocked = movementBlockedEdges(combat, combatant, null);
   const cellCost = buildMoverCellCost(combat, combatant, "land");
@@ -2304,6 +2300,19 @@ export function planScuttleMove(combat, combatant) {
     const cost = cellCost ? steps.reduce((n, c) => n + stepCostOf(cellCost, c), 0) : steps.length;
     return Number.isFinite(cost) ? { cost, steps } : null;
   };
+  return { gridSize, gridDistanceFt, start, fp, walkable };
+}
+
+/**
+ * The deterministic Scuttle Away destination for `combatant`: every Step
+ * (5 ft, ordinary ground) and Stride (up to its land Speed) cell the same
+ * wall-, occupancy- and terrain-aware pathing a Stride uses can reach, scored
+ * by ostovite-chariot's scoreScuttleCell, best Stride only past STRIDE_MARGIN.
+ * Returns `{ cell, mode, steps, score }` or null when no cell is legal.
+ */
+export function planScuttleMove(combat, combatant) {
+  const { gridSize, gridDistanceFt, start, fp, walkable } = groundWalkability(combat, combatant);
+  const speedFeet = moverSpeedsOf(combatant.actor).land ?? 0; // #1972: none in a fly-only form
   const candidates = scuttleCandidates({ origin: start, speedFeet, gridDistanceFt, walkable });
   const opponents = combatantOpponents(combat, combatant).filter((o) => o.token).map((o) => footprint(o.token, gridSize));
   const wallBlocked = sceneWallBlockedEdges(combat);
