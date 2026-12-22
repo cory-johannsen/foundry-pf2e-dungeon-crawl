@@ -2002,6 +2002,8 @@ graph LR
     scripts_npc_aura_enter_mjs["npc-aura-enter.mjs"]
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_aura_save_mjs["npc-aura-save.mjs"]
+    scripts_npc_basic_burst_execute_mjs["npc-basic-burst-execute.mjs"]
+    scripts_npc_basic_burst_mjs["npc-basic-burst.mjs"]
     scripts_npc_blood_drain_apply_mjs["npc-blood-drain-apply.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_rider_mjs["npc-carry-rider.mjs"]
@@ -3438,6 +3440,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_degree_execute_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_basic_burst_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_basic_burst_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
   scripts_dungeon_combat_mjs --> scripts_change_characters_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
@@ -4170,6 +4174,11 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_troop_segments_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_area_damage_option_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_basic_burst_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_quickened_minute_mjs
   scripts_npc_carry_rider_mjs --> scripts_troop_segments_mjs
