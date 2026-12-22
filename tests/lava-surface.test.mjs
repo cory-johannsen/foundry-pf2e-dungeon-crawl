@@ -39,7 +39,7 @@ describe("walksOnLiquid (#3472)", () => {
     expect(walksOnLiquid(waterWalker())).toBe(true);
     expect(walksOnLiquid(actorOf({ items: [spellItem("Water Walk (At Will)")] }))).toBe(false);
     expect(walksOnLiquid(plain())).toBe(false);
-    expect(walksOnLiquid(actorOf({ flag: true }))).toBe(false);
+    expect(walksOnLiquid(actorOf({ flag: true, items: [passive("Darkvision", "<p>x</p>")] }))).toBe(false);
     expect(walksOnLiquid(null)).toBe(false);
     expect(walksOnLiquid({ get items() { throw new Error("x"); } })).toBe(false);
   });
