@@ -276,7 +276,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash, matchProseEntry } from "./npc-prose-table.mjs";
-import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
+import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage, applyExposure } from "./afflictions.mjs";
 import { runGiggles } from "./form-giggles.mjs";
 import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
@@ -13592,8 +13592,9 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     return (Number(hp?.value) || 0) + (Number.isFinite(hp?.temp) ? hp.temp : 0);
   };
   const deps = {
-    rollSave: async (dc) => {
-      const outcome = await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
+    rollSave: async (dc, descriptor = null) => {
+      // #3377: Siphon Mind's Will save carries the ability's traits and the check's own roll options (the NPC-ability save the inline @Check button takes)
+      const outcome = descriptor ? await rollNpcAbilitySave(combatant, target, item, { save: descriptor.save, dc, traits: descriptor.traits ?? [], rollOptions: descriptor.rollOptions ?? [] }) : await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
       return outcome ? { outcome } : null;
     },
     conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }),
@@ -13641,6 +13642,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       }
     },
     applyUntilHealed: (victim, value, conditionSlug) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value, conditionSlug }), // #2367, #2730: Gnaw's Clumsy (undefined: Drained)
+    exposeAffliction: async (victim, affliction) => applyExposure({ combatant, item, target: victim, afflictions: await afflictionDeps(combat) }, { affliction }), // #3377: the Vargouille's Kiss starts the reviewed disease (afflictions.mjs rolls the save)
     grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
     targetHasTrait, // #2367
     // #2369: the Drain Blood variants (npc-drain-variants-apply.mjs): each held creature rolls its own save; the held list is read fresh at resolution.

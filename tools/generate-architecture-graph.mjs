@@ -219,6 +219,9 @@ const GROUPS = [
         "scripts/npc-held-heal.mjs", // #3041
         "scripts/npc-held-heal-apply.mjs", // #3041
         "scripts/bore-into-brain.mjs", // #2764
+        "scripts/siphon-mind.mjs", // #3377
+        "scripts/tissue-siphon.mjs", // #3377
+        "scripts/willing-card-abilities.mjs", // #3377
         "scripts/curse-common.mjs", // #2763
         "scripts/curse-abilities.mjs", // #2763
         "scripts/death-curse.mjs", // #2763

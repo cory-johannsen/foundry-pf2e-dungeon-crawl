@@ -36,10 +36,128 @@
       "properties": { "conditionSlug": { "enum": ["drained", "enfeebled"] }, "value": { "enum": [1, 2] }, "damageMultiplier": { "const": 2 } }
     },
     "entry": {
-      "description": "#2764: a boreIntoBrain entry has its own shape (boreEntry); every other ability is the legacy entry",
+      "description": "#2764: a boreIntoBrain entry has its own shape (boreEntry); #3377: so does a siphonMind entry (siphonMindEntry); every other ability is the legacy entry",
       "if": { "properties": { "ability": { "const": "boreIntoBrain" } }, "required": ["ability"] },
       "then": { "$ref": "#/definitions/boreEntry" },
-      "else": { "$ref": "#/definitions/legacyEntry" }
+      "else": {
+        "if": { "properties": { "ability": { "const": "siphonMind" } }, "required": ["ability"] },
+        "then": { "$ref": "#/definitions/siphonMindEntry" },
+        "else": {
+          "if": { "properties": { "ability": { "const": "tissueSiphon" } }, "required": ["ability"] },
+          "then": { "$ref": "#/definitions/tissueSiphonEntry" },
+          "else": {
+            "if": { "properties": { "ability": { "const": "willingCard" } }, "required": ["ability"] },
+            "then": { "$ref": "#/definitions/willingCardEntry" },
+            "else": { "$ref": "#/definitions/legacyEntry" }
+          }
+        }
+      }
+    },
+    "willingCardEntry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "cardKind", "variant", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "const": "willingCard" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cardKind": { "enum": ["vargouilleKiss", "implant", "wardingShift"] },
+        "states": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["paralyzed", "unconscious", "willing"] } },
+        "targetTraits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } },
+        "save": { "const": "fortitude" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "exposure": {
+          "type": "object",
+          "required": ["affliction", "slug"],
+          "additionalProperties": false,
+          "properties": { "affliction": { "type": "string", "minLength": 1 }, "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" } }
+        },
+        "card": {
+          "type": "object",
+          "required": ["text", "gmNote"],
+          "additionalProperties": false,
+          "properties": { "text": { "type": "string", "minLength": 1 }, "gmNote": { "type": "string", "minLength": 1 } }
+        },
+        "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    },
+    "tissueSiphonEntry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "save", "dc", "siphon", "variant", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "const": "tissueSiphon" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "save": { "const": "fortitude" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "siphon": {
+          "type": "object",
+          "required": ["conditionSlug", "value", "persistentType"],
+          "additionalProperties": false,
+          "properties": { "conditionSlug": { "const": "drained" }, "value": { "enum": [1, 2, 3, 4] }, "persistentType": { "type": "string", "minLength": 1 } }
+        },
+        "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    },
+    "siphonMindEntry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "save", "dc", "siphon", "variant", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "const": "siphonMind" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "save": { "const": "will" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "siphon": {
+          "type": "object",
+          "required": ["damageType", "success", "failure", "criticalFailure", "stupefied", "immunitySeconds", "rollOptions"],
+          "additionalProperties": false,
+          "properties": {
+            "damageType": { "type": "string", "minLength": 1 },
+            "success": { "type": "string", "pattern": "^\\d+d\\d+$" },
+            "failure": { "type": "string", "pattern": "^\\d+d\\d+$" },
+            "criticalFailure": { "type": "string", "pattern": "^\\d+d\\d+$" },
+            "stupefied": {
+              "type": "object",
+              "required": ["failure", "criticalFailure", "max"],
+              "additionalProperties": false,
+              "properties": { "failure": { "$ref": "#/definitions/posInt" }, "criticalFailure": { "$ref": "#/definitions/posInt" }, "max": { "$ref": "#/definitions/posInt" } }
+            },
+            "immunitySeconds": { "$ref": "#/definitions/posInt" },
+            "rollOptions": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z:-]*$" } }
+          }
+        },
+        "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
     },
     "boreEntry": {
       "type": "object",

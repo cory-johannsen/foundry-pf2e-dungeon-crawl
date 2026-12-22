@@ -5,8 +5,8 @@
 //
 // Rows that change: the drain family's `helpless` rule (Drink Blood, Drink Essence, Slurp Blood, Drain Blood: all real
 // texts say "A Grabbed, Paralyzed, Restrained, Unconscious, or willing creature"), Extract Memory (Nymolus), Suck Innards
-// (Rakkatak) and the Middenworm's Blood Drain. Rows that do not exist in the module (Implant, Siphon Mind, Tissue Siphon,
-// Vargouille's Kiss, Warding Shift) and Bond with Host (already handles willing: an ally, or a GM-marked PC) are untouched.
+// (Rakkatak) and the Middenworm's Blood Drain. The five that had no row (Implant, Siphon Mind, Tissue Siphon,
+// Vargouille's Kiss, Warding Shift) got theirs in #3377 (siphon-mind.test.mjs, tissue-siphon.test.mjs, willing-card-abilities.test.mjs); Bond with Host (already handles willing: an ally, or a GM-marked PC) are untouched.
 //
 // SHAPES. Live: the flag is read with actor.getFlag(scope, key) (a boolean). Compendium: a pack actor has no flag and no
 // getFlag, so it is never willing. Unlinked-token shape: two synthetic actors of one base actor, only one flagged.
