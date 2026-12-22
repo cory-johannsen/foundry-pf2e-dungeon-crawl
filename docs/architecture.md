@@ -1070,7 +1070,7 @@ no module, so the side helpers can import it without a cycle; imported by `comba
 `updateCombatant`, `deleteCombatant` and `deleteCombat` on the active GM, called by `module.mjs` with `controlledCore` from `dungeon-combat.mjs`).
 `controlled-creature-turn.mjs` (imports `combat-leaves-4.mjs`'s `planPostureWalk`, `combat-leaves.mjs`, `combat-primitives.mjs` and `terrain.mjs`; never
 imports `dungeon-combat.mjs`, #2388; imported by `dungeon-combat.mjs`) feeds the filter the module's own walk destination and hazard kinds
-(`withThrallOrders`, one wrapper on the candidate chain). The strike-save table gains `requiresDamage` and `selfTempHp` on a `strike` entry and a
+(`withThrallOrders`, one wrapper on the candidate chain). #3531 adds `heuristicThrallOrders` (the single approach Stride the no-AI-service fallback would play, run through `withThrallOrders`) and `heuristicTurnRefused` (a refused Stride with nothing else done); `dungeon-combat.mjs` imports both for `playHeuristicTurn`, which ends a refused thrall turn through `endRefusedThrallTurn`. The strike-save table gains `requiresDamage` and `selfTempHp` on a `strike` entry and a
 `control` degree outcome (`npc-strike-save.mjs`, schema updated); `npc-strike-save-execute.mjs` reads the target's HP pool across the Strike (`core.poolOf`),
 grants the larger temporary HP (`core.tempHp`) and calls `core.control`; `dungeon-combat.mjs` hands those in through `strikeSaveCore` and the
 turn seams (`announceControlledTurn` before the auto-play exclusion, `controlledTurnMode` in the agent branch and `buildPendingAgentTurn`).

@@ -56,10 +56,10 @@ export function thrallOrdersDeps(combat, thrall, impl = {}) {
 }
 
 /** The candidate chain's thrall step: unchanged for a creature that is not a thrall; never throws. */
-export function withThrallOrders(list, combat, combatant) {
+export function withThrallOrders(list, combat, combatant, impl = {}) {
   try {
     if (!controllerOf(combat, combatant)) return list;
-    return thrallCandidateFilter(combat, combatant, list, thrallOrdersDeps(combat, combatant));
+    return thrallCandidateFilter(combat, combatant, list, thrallOrdersDeps(combat, combatant, impl));
   } catch (err) {
     console.error(`${MODULE_ID} | #2965: narrowing a thrall's candidates failed:`, err?.message ?? err);
     return list;
@@ -72,4 +72,25 @@ export function endRefusedThrallTurn(combat, combatant, deps = {}) {
     post: deps.post ?? ((html) => globalThis.ChatMessage?.create?.({ content: html })),
     endTurn: deps.endTurn ?? endUnawareTurn,
   });
+}
+
+/**
+ * #3531: whether the no-AI-service fallback turn (`playHeuristicTurn`) may play its one Stride toward `target` (the combatant it approaches).
+ * The single candidate it would play goes through `withThrallOrders`, so a thrall's fallback Stride obeys the same self-destruction filter
+ * as the AI path. True for a creature that is not a thrall (nothing is built), for a missing target, and when anything throws.
+ */
+export function heuristicThrallOrders(combat, combatant, target, impl = {}) {
+  try {
+    if (!target?.id || !controllerOf(combat, combatant)) return true;
+    const candidate = { id: `stride:approach:${target.id}`, type: "stride", posture: "approach", targetId: target.id };
+    return withThrallOrders([candidate], combat, combatant, impl).length > 0;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3531: filtering the fallback Stride failed:`, err?.message ?? err);
+    return true;
+  }
+}
+
+/** #3531: the fallback turn did nothing because its Stride was refused: no Stride played, no Spellstrike, and no Strike result. */
+export function heuristicTurnRefused(strideAllowed, moved, spellstruck, strikeOutcome) {
+  return !strideAllowed && (moved ?? "already-there") === "already-there" && !spellstruck && !strikeOutcome;
 }
