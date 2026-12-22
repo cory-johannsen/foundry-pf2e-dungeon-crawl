@@ -1814,6 +1814,7 @@ graph LR
     scripts_clear_as_air_feat_mjs["clear-as-air-feat.mjs"]
     scripts_clear_as_air_mjs["clear-as-air.mjs"]
     scripts_clear_flag_mjs["clear-flag.mjs"]
+    scripts_combat_condition_reads_mjs["combat-condition-reads.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
     scripts_combat_leaves_3_mjs["combat-leaves-3.mjs"]
@@ -2506,6 +2507,7 @@ graph LR
   scripts_clear_as_air_feat_mjs --> scripts_clear_as_air_mjs
   scripts_clear_as_air_mjs --> scripts_npc_prose_table_mjs
   scripts_clear_as_air_mjs --> scripts_combat_scoped_effect_mjs
+  scripts_combat_condition_reads_mjs --> scripts_troop_segments_mjs
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
@@ -3435,6 +3437,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_combat_mjs --> scripts_extra_reaction_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_condition_reads_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_mjs
