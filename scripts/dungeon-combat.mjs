@@ -642,6 +642,7 @@ import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; //
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { spendReactionFor, stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
+import { troopPresent, selfConditionSlugs, carriedCondition, troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import {
   DETECTION,
   applySeekOutcome,
@@ -3884,7 +3885,7 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
     });
     if (outcome.choice === "kneel") {
       try {
-        if (!attacker.actor.hasCondition?.("prone")) await attacker.actor.increaseCondition("prone");
+        if (!troopPresent(attacker.actor, "prone", { rethrow: true })) await attacker.actor.increaseCondition("prone");
         notes.push(`${attacker.name} kneels (${outcome.source}) and drops Prone.`);
       } catch (err) {
         console.error(`${MODULE_ID} | #1030: Iron Command Kneel failed:`, err?.message ?? err);
@@ -8175,9 +8176,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const self = {
     name: combatant.name,
     hp: combatant.actor?.system?.attributes?.hp?.value ?? null,
-    conditions: Array.from(combatant.actor?.conditions ?? []).map(
-      (c) => c.slug,
-    ),
+    conditions: selfConditionSlugs(combatant.actor),
     // #1077: e.g. "in Crystalline Dust Form: cannot Strike".
     ...(formNote(combatant.actor) ? { formNote: formNote(combatant.actor) } : {}),
     // #1668: e.g. "raging: can't use concentrate actions except Seek and rage actions".
@@ -8407,7 +8406,7 @@ async function applyNpcAreaSaveCondition(combat, combatant, item, live) {
         lines.push(`${name}: ${outcome}, unaffected`);
         continue;
       }
-      const carried = foe.actor?.getCondition?.(entry.escalation.whenCarrying);
+      const carried = carriedCondition(foe.actor, entry.escalation.whenCarrying, { rethrow: true });
       const escalate = !!carried && sourceFamilyOf(carried) === entry.escalation.source && sourceActorOf(carried) === (combatant.actor?.id ?? null);
       const condition = escalate
         ? { slug: entry.escalation.condition, value: null, durationSeconds: entry.escalation.durationSeconds, sourceFamily: entry.escalation.source }
@@ -10209,7 +10208,7 @@ async function executeStrikePlusSelfBuff(combat, combatant, item, descriptor, ta
     const buff = params.buff;
     try {
       if (buff.kind === "extraAction") {
-        if (combatant.actor?.getCondition?.("quickened")) {
+        if (troopPresent(combatant.actor, "quickened", { rethrow: true })) {
           text.push("already quickened");
         } else {
           const turnState = getAgentTurnState(combat, combatant.id);
@@ -13317,7 +13316,7 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
     kill: killCombatant,
     tempHp: (amount) => writeLargerTempHp(actor, amount),
     raiseCondition: async (slug, value) => {
-      const existing = actor.getCondition?.(slug) ?? null;
+      const existing = actor.getCondition?.(slug) ?? null; // per-actor: the raise edits this segment's own condition item
       const current = existing?.value ?? 0;
       if (existing && current >= value) return { applied: false };
       await actor.increaseCondition(slug, { value: existing ? value - current : value });
@@ -13369,9 +13368,9 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       await applyBasicSaveDamage(roll, "failure", victim, combatant);
       return { performed: true, total: roll.total };
     },
-    conditionValue: (actor, condition) => actor.getCondition?.(condition)?.value ?? 0,
+    conditionValue: (actor, condition) => troopConditionValueOf(actor, condition, { rethrow: true }),
     raiseCondition: async (actor, condition, value, flags = null) => {
-      const existing = actor.getCondition?.(condition) ?? null;
+      const existing = actor.getCondition?.(condition) ?? null; // per-actor: the raise edits this segment's own condition item
       const current = existing?.value ?? 0;
       if (existing && current >= value) return { applied: false };
       const made = await actor.increaseCondition(condition, { value: existing ? value - current : value });
@@ -13380,7 +13379,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
     },
     removeCondition: (actor, condition) => actor.decreaseCondition(condition, { forceRemove: true }),
     lowerCondition: async (actor, condition, by) => {
-      for (let i = 0; i < by && actor.getCondition?.(condition); i += 1) await actor.decreaseCondition(condition);
+      for (let i = 0; i < by && actor.getCondition?.(condition); i += 1) await actor.decreaseCondition(condition); // per-actor: each decrease edits this segment's own condition item
     },
     rollSave: (saveTarget, descriptor) => rollNpcAbilitySave(combatant, saveTarget, item, descriptor),
     recordExpiry: recordNpcAbilityExpiry,
@@ -13419,7 +13418,7 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit, cou
     },
     applyBasicSave: (roll, outcome, saveTarget) => applyBasicSaveDamage(roll, outcome, saveTarget, combatant),
     raiseCondition: async (actor, condition, value) => {
-      const existing = actor.getCondition?.(condition) ?? null;
+      const existing = actor.getCondition?.(condition) ?? null; // per-actor: the raise edits this segment's own condition item
       const current = existing?.value ?? 0;
       if (existing && current >= value) return { applied: false };
       await actor.increaseCondition(condition, { value: existing ? value - current : value });
@@ -13547,7 +13546,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
 async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, dc }) {
   const deps = {
     rollCheck: (checkDc) => rollSkillAgainstDc(combatant.actor, "athletics", checkDc),
-    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }),
     applyCondition: (victim, slug, value) => applyConditionWithReactions(combat, victim, { slug, value }, { source: combatant }),
     kill: killCombatant,
     rollDamage: async (formula, damageType) => {
@@ -13579,7 +13578,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
       const outcome = await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
       return outcome ? { outcome } : null;
     },
-    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }),
     applyCondition: (victim, slug, value) => applyConditionWithReactions(combat, victim, { slug, value }, { source: combatant }),
     kill: killCombatant,
     rollDamage: async (formula, damageType) => {
@@ -14325,7 +14324,7 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
-const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => actor?.getCondition?.(slug)?.value ?? 0, kill: killCombatant });
+const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }), kill: killCombatant });
 
 /** #2831: the core collaborators word-of-advice.mjs gets (it never imports this file, #2388). */
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
@@ -15743,7 +15742,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
     const name = condition.value != null ? `${condition.slug} ${condition.value}` : condition.slug;
     try {
       // #1102: a Sustain refreshes a condition already in place; it is not a new incoming condition.
-      const present = refresh ? target.actor?.getCondition?.(condition.slug) : null;
+      const present = refresh ? target.actor?.getCondition?.(condition.slug) : null; // per-actor: whether THIS segment receives the condition (a segment without it must still get it)
       const conditionResult =
         present && (condition.value == null || (present.value ?? 0) >= condition.value)
           ? false
