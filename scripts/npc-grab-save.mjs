@@ -19,10 +19,11 @@ import { DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY, CURSE_ABILITIES, curseProblems
 import { BORE_ABILITY, boreProblems, boreMatches, boreTargets, describeBoreOffer } from "./bore-into-brain.mjs"; // #2764
 import { SIPHON_MIND_ABILITY, siphonMindProblems, siphonMindMatches, siphonMindTargets, describeSiphonMindOffer } from "./siphon-mind.mjs"; // #3377
 import { TISSUE_SIPHON_ABILITY, tissueSiphonProblems, tissueSiphonMatches, tissueSiphonTargets, describeTissueSiphonOffer } from "./tissue-siphon.mjs"; // #3377
+import { CARD_ABILITY, cardProblems, cardMatches, cardTargets, describeCardOffer } from "./willing-card-abilities.mjs"; // #3377
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY, DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY, BORE_ABILITY, SIPHON_MIND_ABILITY, TISSUE_SIPHON_ABILITY]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY, GNAW_ABILITY, FOLLOWUP_ABILITY, HELD_HEAL_ABILITY, DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY, BORE_ABILITY, SIPHON_MIND_ABILITY, TISSUE_SIPHON_ABILITY, CARD_ABILITY]);
 export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "attachedTo", "swarmingBites"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
@@ -51,6 +52,7 @@ function entryProblems(e) {
   if (e.ability === BORE_ABILITY) return boreProblems(e); // #2764
   if (e.ability === SIPHON_MIND_ABILITY) return siphonMindProblems(e); // #3377
   if (e.ability === TISSUE_SIPHON_ABILITY) return tissueSiphonProblems(e); // #3377
+  if (e.ability === CARD_ABILITY) return cardProblems(e); // #3377
   if (CURSE_ABILITIES.includes(e.ability)) return curseProblems(e); // #2763
   if (e.ability === FOLLOWUP_ABILITY) return followupProblems(e); // #2792, #2794, #2795
   if (e.ability === REFLECTION_ABILITY) return reflectionProblems(e); // #2372
@@ -264,6 +266,7 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (entry.ability === BORE_ABILITY) return boreMatches(item, entry) ? entry : null; // #2764
   if (entry.ability === SIPHON_MIND_ABILITY) return siphonMindMatches(item, entry) ? entry : null; // #3377
   if (entry.ability === TISSUE_SIPHON_ABILITY) return tissueSiphonMatches(item, entry) ? entry : null; // #3377
+  if (entry.ability === CARD_ABILITY) return cardMatches(item, entry) ? entry : null; // #3377
   if (CURSE_ABILITIES.includes(entry.ability)) return curseMatches(item, entry) ? entry : null; // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return followupMatches(item, entry) ? entry : null; // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionMatches(item, entry) ? entry : null; // #2372
@@ -306,6 +309,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (entry.ability === BORE_ABILITY) return boreTargets({ combatant, entry, pool, deps }); // #2764
   if (entry.ability === SIPHON_MIND_ABILITY) return siphonMindTargets({ combatant, entry, pool, deps }); // #3377
   if (entry.ability === TISSUE_SIPHON_ABILITY) return tissueSiphonTargets({ combatant, entry, pool, deps }); // #3377
+  if (entry.ability === CARD_ABILITY) return cardTargets({ combatant, entry, pool, deps }); // #3377
   if (CURSE_ABILITIES.includes(entry.ability)) return curseTargets({ combatant, entry, pool, deps }); // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return followupTargets({ combatant, entry, pool, deps }); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return reflectionTargets({ combatant, entry, pool, deps }); // #2372
@@ -371,6 +375,7 @@ export function describeGrabSaveOffer(entry, targetName) {
   if (entry.ability === BORE_ABILITY) return describeBoreOffer(entry, targetName); // #2764
   if (entry.ability === SIPHON_MIND_ABILITY) return describeSiphonMindOffer(entry, targetName); // #3377
   if (entry.ability === TISSUE_SIPHON_ABILITY) return describeTissueSiphonOffer(entry, targetName); // #3377
+  if (entry.ability === CARD_ABILITY) return describeCardOffer(entry, targetName); // #3377
   if (CURSE_ABILITIES.includes(entry.ability)) return describeCurseOffer(entry, targetName); // #2763
   if (entry.ability === FOLLOWUP_ABILITY) return describeFollowupOffer(entry, targetName); // #2792, #2794, #2795
   if (entry.ability === REFLECTION_ABILITY) return describeReflectionOffer(entry, targetName); // #2372

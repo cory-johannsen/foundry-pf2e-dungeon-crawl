@@ -1565,6 +1565,115 @@
         "name": "Tissue Siphon",
         "descriptionHash": "055fcf79138f4e"
       }
+    },
+    {
+      "key": "grab-save|vargouilles-kiss-1ba9f7",
+      "ability": "willingCard",
+      "name": "Vargouille's Kiss",
+      "descriptionHash": "1ba9f788ed99fa",
+      "cardKind": "vargouilleKiss",
+      "states": [
+        "paralyzed",
+        "unconscious",
+        "willing"
+      ],
+      "targetTraits": [
+        "humanoid"
+      ],
+      "save": "fortitude",
+      "dc": 18,
+      "exposure": {
+        "affliction": "Vargouille's Kiss",
+        "slug": "vargouilles-kiss"
+      },
+      "variant": {
+        "cost": 3
+      },
+      "limitations": [
+        "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn.",
+        "The disease is the reviewed vargouilles-kiss row of data/npc-afflictions.json (#3562): afflictions.mjs rolls the Fortitude DC 18 save, starts the five 2-hour stages, holds them in sunlight or a 3rd-rank light and advances them out of combat. A creature already carrying it is not offered again.",
+        "The humanoid trait is read from the target (a creature whose traits cannot be read is not offered)."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Vargouille item (crown-of-the-kobold-king-bestiary): 3 actions, traits disease and occult; one @Check[fortitude|dc:18]; the stage text is the #3562 row.",
+      "fixture": {
+        "name": "Vargouille's Kiss",
+        "descriptionHash": "1ba9f788ed99fa"
+      }
+    },
+    {
+      "key": "grab-save|implant-15f92a",
+      "ability": "willingCard",
+      "name": "Implant",
+      "descriptionHash": "15f92ada664e40",
+      "cardKind": "implant",
+      "states": [
+        "unconscious",
+        "willing",
+        "paralyzed"
+      ],
+      "card": {
+        "text": "implants xill eggs in the creature's flesh",
+        "gmNote": "Xill eggs were implanted: the GM rules the gestation (the module tracks nothing further)."
+      },
+      "variant": {
+        "cost": 2
+      },
+      "limitations": [
+        "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn.",
+        "The text gives no save and no numbers: the card and a GM note are all the module posts; the gestation is the GM's.",
+        "AI tuning, dispatcher to accept: a creature that was implanted is not offered Implant again for a day (so the AI does not implant the same creature every turn)."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Xill item (pathfinder-bestiary-2): 2 actions, trait manipulate; no @Check, no @Damage.",
+      "fixture": {
+        "name": "Implant",
+        "descriptionHash": "15f92ada664e40"
+      }
+    },
+    {
+      "key": "grab-save|warding-shift-1f435e",
+      "ability": "willingCard",
+      "name": "Warding Shift",
+      "descriptionHash": "1f435e5103a839",
+      "cardKind": "wardingShift",
+      "card": {
+        "text": "moves an adjacent willing ally 5 feet in any direction and Steps into the space the ally vacated",
+        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand (the module has no single-creature forced move plus a free Step)."
+      },
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "The targets are the user's allies: an ally on its own side counts as willing (the AI plays it), a player character on its side needs the GM-set willing flag (isWilling, #3244).",
+        "The move and the Step are the GM's: the card posts the legal pair and a GM note; the module moves no token (no single-creature forced move and free Step exists yet)."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Knight item (pathfinder-npc-core, courtier): 1 action, no traits; no @Check, no @Damage.",
+      "fixture": {
+        "name": "Warding Shift",
+        "descriptionHash": "1f435e5103a839"
+      }
+    },
+    {
+      "key": "grab-save|warding-shift-00e757",
+      "ability": "willingCard",
+      "name": "Warding Shift",
+      "descriptionHash": "00e7579b9dcfaa",
+      "cardKind": "wardingShift",
+      "card": {
+        "text": "moves an adjacent willing ally 5 feet in any direction and Steps into the space the ally vacated",
+        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand (the module has no single-creature forced move plus a free Step)."
+      },
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "The targets are the user's allies: an ally on its own side counts as willing (the AI plays it), a player character on its side needs the GM-set willing flag (isWilling, #3244).",
+        "The move and the Step are the GM's: the card posts the legal pair and a GM note; the module moves no token (no single-creature forced move and free Step exists yet)."
+      ],
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Hellknight Field-Maralictor item (hellbreakers-bestiary): 1 action, no traits; no @Check, no @Damage.",
+      "fixture": {
+        "name": "Warding Shift",
+        "descriptionHash": "00e7579b9dcfaa"
+      }
     }
   ]
 }

@@ -16,6 +16,7 @@ import { applyHeldHeal } from "./npc-held-heal-apply.mjs"; // #3041
 import { BORE_ABILITY, applyBoreIntoBrain } from "./bore-into-brain.mjs"; // #2764
 import { SIPHON_MIND_ABILITY, applySiphonMind } from "./siphon-mind.mjs"; // #3377
 import { TISSUE_SIPHON_ABILITY, applyTissueSiphon } from "./tissue-siphon.mjs"; // #3377
+import { CARD_ABILITY, applyWillingCard } from "./willing-card-abilities.mjs"; // #3377
 import { DEATH_GRIP_ABILITY, DEVOUR_LIFE_ABILITY } from "./curse-abilities.mjs"; // #2763
 import { applyDeathGripCurse } from "./death-curse.mjs"; // #2763
 import { applyDevourLife } from "./wasting-curse.mjs"; // #2763
@@ -51,6 +52,7 @@ export async function applyGrabSave(ctx, deps) {
   if (ctx.entry?.ability === BORE_ABILITY) return applyBoreIntoBrain(ctx, deps); // #2764
   if (ctx.entry?.ability === SIPHON_MIND_ABILITY) return applySiphonMind(ctx, deps); // #3377
   if (ctx.entry?.ability === TISSUE_SIPHON_ABILITY) return applyTissueSiphon(ctx, deps); // #3377
+  if (ctx.entry?.ability === CARD_ABILITY) return applyWillingCard(ctx, deps); // #3377
   if (ctx.entry?.ability === DEATH_GRIP_ABILITY) return applyDeathGripCurse(ctx, deps); // #2763
   if (ctx.entry?.ability === DEVOUR_LIFE_ABILITY) return applyDevourLife(ctx, deps); // #2763
   if (ctx.entry?.ability === FOLLOWUP_ABILITY) return applyLastStrikeFollowup(ctx, deps); // #2792, #2794, #2795

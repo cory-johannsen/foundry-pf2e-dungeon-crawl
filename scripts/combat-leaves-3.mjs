@@ -2193,7 +2193,8 @@ export async function grabSaveCandidates(combat, combatant, item) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const reachFeet = npcMeleeReachFeet(combatant.actor);
-  const pool = combatantOpponents(combat, combatant).filter((c) => c.actor && !c.isDefeated);
+  // #3377: Warding Shift's targets are the user's allies (a card ability: entry.cardKind), every other grab-save ability's are its opponents
+  const pool = (entry.cardKind === "wardingShift" ? combatantAllies(combat, combatant) : combatantOpponents(combat, combatant)).filter((c) => c.actor && !c.isDefeated);
   return grabSaveTargets({
     combatant, entry, pool,
     deps: {
