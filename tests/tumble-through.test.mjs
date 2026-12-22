@@ -82,6 +82,14 @@ describe("farSideSquare", () => {
     const far = krellAt(0, 5);
     expect(farSideSquare({ scene: sceneOf(), combatants: [{ ...far, actor: slow.actor }, t] }, { ...far, actor: slow.actor }, t)).toBeNull(); // two squares away at 5 ft Speed
   });
+  it("#3610 (live): a live NPC has only the prepared system.movement.speeds.land.value, no attributes.speed", () => {
+    const live = (feet) => ({ system: { attributes: {}, movement: { speeds: { land: { value: feet, type: "land" } } } } });
+    const t = cmb("t", 2, 5);
+    const k = { ...krellAt(1, 5), actor: live(25) };
+    expect(farSideSquare({ scene: sceneOf(), combatants: [k, t] }, k, t)).not.toBeNull();
+    const far = { ...krellAt(0, 5), actor: live(5) };
+    expect(farSideSquare({ scene: sceneOf(), combatants: [far, t] }, far, t)).toBeNull();
+  });
   it("a defeated creature does not block, the mover's own square is free, and unreadable inputs are null", () => {
     const k = krellAt(1, 5), t = cmb("t", 2, 5);
     const dead = cmb("d", 3, 5, { isDefeated: true });

@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { executeNpcSelfCandidate, eventHistoryCandidate, computeNpcSelfEntries, applyAgentDecision } from '../scripts/dungeon-combat.mjs';
 import { validateEventTable, setEventTable } from '../scripts/npc-event-history.mjs';
 import { setIncomingEndsTable, validateIncomingEndsTable } from '../scripts/incoming-attack-lifecycle.mjs';
-import { appendEvent, rollTurn } from '../scripts/creature-events.mjs';
+import { appendEvent, rollTurn, buildEvent } from '../scripts/creature-events.mjs';
 import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate, applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
 import { conditionItemUuid } from '../scripts/condition-uuid.mjs';
 import { DISTRACTING_HALFLING_TEXT } from '../scripts/tumble-through.mjs';
@@ -861,6 +861,28 @@ describe("Distracting Halfling (#3610)", () => {
     const prev = world(item, { log: { current: [], previous: [ev(), ev({ index: 1 })], heldHpAtTurnEnd: {} } });
     prev.actor.system.attributes.speed = { value: 25 };
     expect(await eventHistoryCandidate(prev.combat, prev.npc, item)).toBeNull();
+  });
+  it('#3610 (live): a log written by the real event builder from a Stride ("moved") and a Demoralize maneuver result counts as two actions, and the ability is listed with one action left', async () => {
+    const stride = buildEvent({ type: 'stride', posture: 'approach', targetId: 'f1' }, 'moved', { round: 2, index: 0, worldTime: 990, move: { mode: 'land', feet: 10 } });
+    const demoralize = buildEvent({ type: 'maneuver', slug: 'demoralize', targetId: 'f1' }, { outcome: 'success', text: 'frightened 1', targetWasProne: undefined }, { round: 2, index: 1, worldTime: 990 });
+    expect(stride).not.toBeNull();
+    expect(demoralize).not.toBeNull();
+    const { item, w } = krell({ log: logOf(stride, demoralize), foes: [{ id: 'f1', square: 1 }, { id: 'f2', square: 6 }] });
+    const entries = await computeNpcSelfEntries(w.combat, w.npc, 1);
+    expect(entries.map((e) => e.name)).toContain('Distracting Halfling');
+    expect(await computeNpcSelfEntries(w.combat, w.npc, 0)).toEqual([]);
+    expect(item.name).toBe('Distracting Halfling');
+  });
+  it('#3610 (live): the live NPC has no system.attributes.speed (the derived land speed is system.movement.speeds.land.value), and the ability is still offered', async () => {
+    const { item, w } = krell();
+    delete w.actor.system.attributes.speed;
+    w.actor.system.movement = { speeds: { land: { value: 25, type: 'land' } } };
+    expect(await eventHistoryCandidate(w.combat, w.npc, item)).toMatchObject({ targetId: 'f1' });
+    w.actor.system.movement.speeds.land.value = 5; // a foe past the Speed is still refused
+    const far = krell({ foes: [{ id: 'far', square: 9 }] });
+    delete far.w.actor.system.attributes.speed;
+    far.w.actor.system.movement = { speeds: { land: { value: 25 } } };
+    expect(await eventHistoryCandidate(far.w.combat, far.w.npc, far.item)).toBeNull();
   });
   it('chooses the nearest standing opponent within Speed, never one past it, one already affected or a defeated one', async () => {
     const { item, w } = krell({ foes: [{ id: 'near', square: 2 }, { id: 'adj', square: 1 }, { id: 'far', square: 9 }, { id: 'dead', square: 1, defeated: true }] });

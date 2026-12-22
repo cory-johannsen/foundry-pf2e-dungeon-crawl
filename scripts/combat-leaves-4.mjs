@@ -2607,14 +2607,20 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     // carry this creature's Distracting Halfling effect
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const speed = Number(actor?.system?.attributes?.speed?.value);
-    if (!Number.isFinite(speed) || !combatant.token) return null;
+    const speed = landSpeedFeet(actor); // #3610 (live): the prepared system.movement.speeds.land.value; a live NPC has no attributes.speed
+    if (!(speed > 0) || !combatant.token) {
+      console.debug(`${MODULE_ID} | #3610: ${item.name} not offered to ${combatant.name ?? combatant.id}: ${combatant.token ? "no readable land Speed (system.movement.speeds.land.value)" : "no token"}`);
+      return null;
+    }
     const foe = combatantOpponents(combat, combatant)
       .filter((c) => !c.isDefeated && c.actor && c.token && !hasAbilityImmunity(c.actor, slug) && !hasDistractingHalfling(c.actor, actor.id))
       .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
       .filter(({ d }) => d <= speed)
       .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
-    if (!foe) return null;
+    if (!foe) {
+      console.debug(`${MODULE_ID} | #3610: ${item.name} not offered to ${combatant.name ?? combatant.id}: no standing opponent within ${speed} ft without its effect`);
+      return null;
+    }
     targetId = foe.id;
   } else if (entry.rider?.kind === "allyEffect") {
     // the nearest eligible ally in range, never one carrying an excluded trait (a troop)
