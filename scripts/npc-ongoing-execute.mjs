@@ -35,6 +35,7 @@ import { ongoingEntryFor, ongoingOf, stackStep, extendStep, OFFERED_GROUPS } fro
 import { buildCurseRecord } from "./curse.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
 import { createCopiesOnEachSegment } from "./troop-segments.mjs"; // #3479
+import { fascinatedCardLine, grantsFascinatedEntry } from "./fascinated-ends.mjs"; // #3297
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ONGOING_FAMILY = "ongoing";
@@ -497,5 +498,6 @@ export async function executeOngoing(combat, combatant, item, candidate, core) {
     }
   }
   notes.push(...entry.gmNotes);
+  if (grantsFascinatedEntry(entry)) notes.push(fascinatedCardLine); // #3297: what ends the Fascinated this may apply
   return { performed: true, tone: "success", text: `${item.name}: ${lines.join("; ")}`, gmNote: notes.join("\n") };
 }

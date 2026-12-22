@@ -17,6 +17,15 @@ const recordOf = (b, id = "t1") => ongoingOf(b.effectsOn(id)[0]);
 const curseOf = (b, id = "t1") => b.effectsOn(id).find((e) => e.flags?.[MODULE_ID]?.curse)?.flags[MODULE_ID].curse; // #3479: the granted pack effect is on the actor too (live shape), so the record is not always first
 const degreeApplied = (b) => b.calls.applied.at(-1).degree;
 
+describe.each([[false], [true]])("#3297: the Fascinated card line (live shape %s)", (live) => {
+  it("an ability that applies Fascinated (Beckoning Call) tells the GM what ends it; one that does not (Braincloud) does not", async () => {
+    const f = board({ ability: "beckoning-27", live, degrees: { t1: "failure" } });
+    expect((await run(f)).gmNote).toContain("Fascinated ends when a creature attacks it or an ally or damages it");
+    const n = board({ ability: "braincloud", live, degrees: { t1: "failure" } });
+    expect((await run(n)).gmNote ?? "").not.toContain("Fascinated ends when");
+  });
+});
+
 describe.each([[false], [true]])("the words (live shape %s)", () => {
   it("names durations and degrees", () => {
     expect(durationWords(null)).toBe("unlimited duration");

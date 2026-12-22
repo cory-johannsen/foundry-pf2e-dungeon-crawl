@@ -8,6 +8,7 @@ import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // #2381
+import { registerFascinatedDamageHooks } from "./fascinated-ends.mjs"; // #3297
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
 import { registerClearAsAirHooks } from "./clear-as-air-feat.mjs"; // #2167
@@ -372,7 +373,7 @@ import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
 import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
-import { isActiveGmClient, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc } from "./combat-primitives.mjs"; // #2845, #2763, #3294
+import { isActiveGmClient, combatantAllies, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc } from "./combat-primitives.mjs"; // #2845, #2763, #3294
 import { setNpcAbilityImmunityUntil } from "./combat-leaves-2.mjs"; // #3294: the "name spoken" correction removes the 24-hour immunity
 import { naturalD20 } from "./dungeon-critical-deck.mjs"; // #3294: the natural d20 of a stored save roll
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
@@ -1736,6 +1737,7 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 // #2127: Mist Escape ends at the world-clock limit or when the combat is deleted.
 safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
+safeRegister("registerFascinatedDamageHooks", () => registerFascinatedDamageHooks(Hooks, { isActiveGM: isActiveGmClient, isModuleCombat, combatantAllies })); // #3297: Fascinated ends on damage from a creature (the updateActor pending-damager stamp, a PC Apply's damage-taken message origin)
 // #2381: the ongoing effects' clock (repeat saves, decay, Vanth's dying rule): updateWorldTime, a turn change and a gained condition.
 safeRegister("registerOngoingHooks", () => registerOngoingHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, deps: () => scheduleDeps(ONGOING_SCHEDULE_CORE) }));
 // #2240: Arcane Shroud ends with the stance (its effect deleted, a turn boundary).
