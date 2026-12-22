@@ -2117,6 +2117,7 @@ graph LR
     scripts_save_speaker_combatant_mjs["save-speaker-combatant.mjs"]
     scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
     scripts_scene_marker_mjs["scene-marker.mjs"]
+    scripts_scratch_hazard_turn_mjs["scratch-hazard-turn.mjs"]
     scripts_scratch_hold_ai_mjs["scratch-hold-ai.mjs"]
     scripts_scratch_rewards_mjs["scratch-rewards.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
@@ -3570,6 +3571,7 @@ graph LR
   scripts_false_foe_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_false_foe_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_fascinated_ends_mjs --> scripts_ongoing_schedule_mjs
+  scripts_fascinated_ends_mjs --> scripts_pending_damagers_mjs
   scripts_fated_duel_feat_mjs --> scripts_fated_duel_mjs
   scripts_fated_duel_feat_mjs --> scripts_mythic_points_mjs
   scripts_fated_duel_feat_mjs --> scripts_combat_primitives_mjs
@@ -3828,6 +3830,7 @@ graph LR
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_ongoing_schedule_mjs
+  scripts_module_mjs --> scripts_fascinated_ends_mjs
   scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_arcane_cascade_type_mjs
   scripts_module_mjs --> scripts_clear_as_air_feat_mjs
@@ -3920,6 +3923,7 @@ graph LR
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
   scripts_module_mjs --> scripts_marshal_stance_riders_mjs
+  scripts_module_mjs --> scripts_scratch_hazard_turn_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs
@@ -4194,6 +4198,7 @@ graph LR
   scripts_npc_ongoing_execute_mjs --> scripts_curse_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_inline_dc_bonus_mjs
   scripts_npc_ongoing_execute_mjs --> scripts_troop_segments_mjs
+  scripts_npc_ongoing_execute_mjs --> scripts_fascinated_ends_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_npc_move_trailing_mjs
   scripts_npc_opportune_dodge_mjs --> scripts_clear_flag_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
@@ -4433,6 +4438,10 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_save_speaker_combatant_mjs --> scripts_troop_combatants_mjs
   scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
+  scripts_scratch_hazard_turn_mjs --> scripts_scratch_hold_ai_mjs
+  scripts_scratch_hazard_turn_mjs --> scripts_scratch_rewards_mjs
+  scripts_scratch_hazard_turn_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_scratch_hazard_turn_mjs --> scripts_hazard_turn_mjs
   scripts_scratch_hold_ai_mjs --> scripts_scratch_rewards_mjs
   scripts_scratch_hold_ai_mjs --> scripts_vocabulary_caps_mjs
   scripts_scratch_rewards_mjs --> scripts_combat_rewards_mjs
@@ -4473,6 +4482,7 @@ graph LR
   scripts_sound_mimicry_mjs --> scripts_npc_prose_table_mjs
   scripts_sound_mimicry_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_mjs --> scripts_npc_ongoing_execute_mjs
+  scripts_sound_mimicry_mjs --> scripts_fascinated_ends_mjs
   scripts_sound_slots_mjs --> scripts_spell_cast_sounds_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
