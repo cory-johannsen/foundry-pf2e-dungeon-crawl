@@ -479,6 +479,7 @@ const GROUPS = [
         "scripts/ally-event-targets.mjs", // #3356
         "scripts/extra-reaction.mjs", // #3609
         "scripts/incoming-attack-lifecycle.mjs", // #3599
+        "scripts/combat-condition-reads.mjs", // #3602
         "scripts/effect-next-roll-patches.mjs", // #3356
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",

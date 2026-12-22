@@ -368,11 +368,29 @@ function readableActors(actor) {
  * #3480: every condition item of the creature (a troop: of every segment actor), for a read that looks inside the items (persistent-damage type,
  * a slug list, a set of ids). One list, the actor's own first. Never throws; an unreadable actor gives [].
  */
-export function troopConditions(actor) {
+export function troopConditions(actor, { rethrow = false } = {}) {
   try {
     return readableActors(actor).flatMap(ownConditions);
-  } catch {
+  } catch (err) {
+    if (rethrow) throw err; // #3602: a caller inside a try/catch that leaves state alone decides what an unreadable creature means
     return [];
+  }
+}
+
+/**
+ * #3602: the creature's condition item for `slug` (a troop: from the first segment that carries it, the actor's own first), or null. The ITEM, so a
+ * caller can read its flags (`sourceFamilyOf`). Never throws unless `{ rethrow: true }`.
+ */
+export function troopCondition(actor, slug, { rethrow = false } = {}) {
+  try {
+    for (const a of readableActors(actor)) {
+      const c = ownCondition(a, slug);
+      if (c != null) return c;
+    }
+    return null;
+  } catch (err) {
+    if (rethrow) throw err;
+    return null;
   }
 }
 
@@ -391,13 +409,14 @@ export function troopHasCondition(actor, slug, { rethrow = false } = {}) {
 }
 
 /** #3480: the condition's value across a troop's segments: the maximum (a valueless condition that is present is 1, an absent one 0). Never throws. */
-export function troopConditionValue(actor, slug) {
+export function troopConditionValue(actor, slug, { rethrow = false } = {}) {
   try {
     return readableActors(actor).reduce((max, a) => {
       const c = ownCondition(a, slug);
       return c == null ? max : Math.max(max, conditionItemValue(c));
     }, 0);
-  } catch {
+  } catch (err) {
+    if (rethrow) throw err;
     return 0;
   }
 }

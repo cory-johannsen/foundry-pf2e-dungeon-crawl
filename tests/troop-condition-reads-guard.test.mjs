@@ -39,7 +39,7 @@ export const ALLOWED = {
   "suspend-soul.mjs": { count: 1, reason: "reads a dying creature's own Dying item value (a creature is never a troop while dying)" },
   "npc-suspended-effects.mjs": { count: 1, reason: "reads the Dying condition of the creature drawing its Death Gasp breath (a dying creature is not a troop)" },
   "stance-requirements.mjs": { count: 1, reason: "the readability guard (null when the conditions cannot be iterated) in front of troopHasCondition" },
-  "dungeon-combat.mjs": { count: 13, reason: "frozen file (#2388, call-through lines only): the apply/increase/decrease/set condition internals read the item on the actor they write, a display list of the combatant's own slugs, and a few presence reads (prone before its own increase, quickened, escalation) left for a follow-up" },
+  "dungeon-combat.mjs": { count: 5, reason: "frozen file (#2388, call-through lines only): #3602 moved the decide-only reads to combat-condition-reads.mjs; the five left are the raise (three) and lower reads that edit the segment's own condition item and the Sustain refresh check, each marked `// per-actor:` (tests/dungeon-combat-condition-reads-guard.test.mjs)" },
 };
 
 /** The flagged lines of one file's source: `[{ line, text }]`. */

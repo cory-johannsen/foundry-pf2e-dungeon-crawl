@@ -35,7 +35,7 @@ function board({ actor, name, outcomes = ["success", "success"], save = "failure
   const foe = s.foes[0];
   const roll = vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(save) }));
   foe.actor.saves = { fortitude: { roll }, reflex: { roll }, will: { roll } };
-  foe.actor.getCondition = (slug) => (conditions[slug] != null ? { value: conditions[slug] } : null);
+  foe.actor.getCondition = (slug) => (conditions[slug] > 0 ? { slug, value: conditions[slug] } : null); // live: an absent condition is null, a present valued one has value >= 1
   foe.actor.update = vi.fn(async (c) => { if (c["system.attributes.hp.value"] === 0) foe.actor.system.attributes.hp.value = 0; });
   const killed = [];
   foe.toggleDefeated = vi.fn(async function () { this.isDefeated = true; killed.push(foe.id); });
