@@ -32,11 +32,12 @@ export function lavaDiceFrom(setting, fallback) {
   return fallback;
 }
 
-/** The live shape is `system.attributes.speed.otherSpeeds`, an Array of `{type, value}`; a fly Speed has type "fly". */
-const hasFlySpeed = (actor) => {
-  const other = actor?.system?.attributes?.speed?.otherSpeeds;
-  return Array.isArray(other) && other.some((s) => s?.type === "fly");
-};
+/**
+ * #3694: the live shape. pf2e 8.7.2 builds `system.movement.speeds.<type>.value` in prepareBaseData from the source
+ * `attributes.speed` and then DELETES the prepared `system.attributes.speed` (NPCs and characters alike), so a live
+ * actor has no `otherSpeeds`; a fly Speed is `movement.speeds.fly.value > 0`.
+ */
+const hasFlySpeed = (actor) => Number(actor?.system?.movement?.speeds?.fly?.value) > 0;
 
 const kindSet = (kinds) => (kinds instanceof Set ? kinds : Array.isArray(kinds) ? new Set(kinds) : null);
 

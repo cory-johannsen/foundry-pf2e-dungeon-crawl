@@ -8,7 +8,9 @@ function ctx(zones, difficulty = 0) {
 const cell = { gx: 0, gy: 0 };
 const zone = { kind: "rubble", levels: { fly: 2, land: 1, climb: 1 }, exemptIfSpeed: "swim" };
 const plain = {};
-const swimmer = { system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "swim", value: 25 }] } } } };
+// #3694: the LIVE prepared shape: movement.speeds.<type>.value (pf2e deletes the prepared attributes.speed).
+const swimmer = { system: { movement: { speeds: { land: { value: 25 }, swim: { value: 25 } } } } };
+const oldShapeOnly = { system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "swim", value: 25 }] } } } };
 const ignoresAll = { system: { movement: { terrain: { difficult: { ignored: [{ environment: "all", feature: "all" }] }, greater: { ignored: [] } } } } };
 const costFor = (z, mode, actor = plain) => buildCellCost(ctx([z]), mode, actor, 0)(cell);
 
@@ -23,8 +25,16 @@ describe("zone terrain levels / exemptIfSpeed (#1762)", () => {
     expect(costFor(zone, "land", swimmer)).toBe(1);
     expect(costFor(zone, "fly", swimmer)).toBe(1);
   });
+  it("exemptIfSpeed swim does not exempt a creature with no swim Speed, no movement at all, or only the old attributes.speed shape (#3694)", () => {
+    const walkerOnly = { system: { movement: { speeds: { land: { value: 25 }, fly: { value: 40 } } } } };
+    for (const a of [walkerOnly, plain, oldShapeOnly]) {
+      expect(costFor(zone, "land", a)).toBe(2);
+      expect(costFor(zone, "fly", a)).toBe(3);
+    }
+    expect(costFor(zone, "fly", { system: { movement: { speeds: { swim: { value: 0 } } } } })).toBe(3);
+  });
   it("exemptIfSpeed land exempts by speed.value", () => {
-    const walker = { system: { attributes: { speed: { value: 25 } } } };
+    const walker = { system: { movement: { speeds: { land: { value: 25 } } } } };
     expect(costFor({ ...zone, exemptIfSpeed: "land" }, "land", walker)).toBe(1);
   });
   it("an actor that ignores difficult terrain pays per difficultExtra", () => {

@@ -1,7 +1,7 @@
 // #3472: a creature that walks on liquids in general may cross lava; lava heat / immersion damage at turn start.
 // Rules (GM Core, Lava Flows): heat "minor fire damage", immersion "massive fire damage each round"; defaults 2d6 / 20d6 are the owner's
 // specifier calls inside the printed Environmental Damage ranges. Live shapes (pf2e 8.7.2): NPC immunities / resistances are Arrays of
-// {type, value?}; `system.attributes.speed.otherSpeeds` is an Array of {type, value}; a spell entry is `type: "spell"`, slug "water-walk";
+// {type, value?}; a prepared Speed is `system.movement.speeds.<type>.value` (#3694; `attributes.speed` is deleted live); a spell entry is `type: "spell"`, slug "water-walk";
 // terrainAt returns `{ kinds: Set, difficulty, zones }`; actor flags are read with getFlag. UNVERIFIED LIVE: the worker makes no live call.
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -23,7 +23,8 @@ const STRIDE_WATER_ONLY = "<p>The scout can stride over watery surfaces and igno
 
 const actorOf = ({ items = [], flag, fly = false, immunities = [], resistances = [] } = {}) => ({
   name: "Test", type: "npc", items: { contents: items },
-  system: { attributes: { immunities, resistances, speed: { value: 25, otherSpeeds: fly ? [{ type: "fly", value: 40 }] : [] } } },
+  // #3694: the LIVE prepared shape (pf2e 8.7.2 prepareBaseData builds movement.speeds and deletes attributes.speed).
+  system: { attributes: { immunities, resistances }, movement: { speeds: { land: { value: 25, base: 25 }, ...(fly ? { fly: { value: 40, base: 40 } } : {}) } } },
   getFlag: (scope, key) => (scope === MOD && key === "walkOnWater" ? flag : undefined),
 });
 const waterWalker = (extra) => actorOf({ items: [spellItem("Water Walk (Constant)")], ...extra });
@@ -228,5 +229,19 @@ describe("module.mjs wires lava damage (#3472)", () => {
     expect(line).toMatch(/\/\/ not-area: surface heat\/immersion, no area text \(#3472\)/);
     expect(line).not.toMatch(/skipIWR|bypass/);
     expect(src).toMatch(/new DamageRollClass\(`\(\$\{formula\}\)\[fire\]`\)/);
+  });
+});
+
+describe("fly Speed live shape (#3694)", () => {
+  const dice = { heat: "2d6", immersion: "20d6" };
+  it("a flier (movement.speeds.fly.value 60, a Harpy-like NPC) takes heat, a walker immersion, a liquid-walker heat", () => {
+    expect(lavaDamageFor({ type: "npc", system: { movement: { speeds: { land: { value: 20 }, fly: { value: 60 } } } } }, ["lava"], dice)).toEqual({ formula: "2d6", kind: "heat" });
+    expect(lavaDamageFor(plain(), ["lava"], dice)).toEqual({ formula: "20d6", kind: "immersion" });
+    expect(lavaDamageFor(waterWalker(), ["lava"], dice)).toEqual({ formula: "2d6", kind: "heat" });
+  });
+  it("a character-shaped actor with a fly Speed takes heat; fly 0 or the old otherSpeeds-only shape does not count", () => {
+    expect(lavaDamageFor({ type: "character", system: { movement: { speeds: { land: { value: 25 }, fly: { value: 30 } } } } }, ["lava"], dice).kind).toBe("heat");
+    expect(lavaDamageFor({ type: "npc", system: { movement: { speeds: { land: { value: 25 }, fly: { value: 0 } } } } }, ["lava"], dice).kind).toBe("immersion");
+    expect(lavaDamageFor({ type: "npc", system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 40 }] } } } }, ["lava"], dice).kind).toBe("immersion");
   });
 });
