@@ -700,3 +700,35 @@ describe("choiceSelfEffectEntries for an NPC with unproven skill ranks (#3348)",
     expect(lines(dbg)).toHaveLength(1);
   });
 });
+
+// #3360 Task 1: the item:hands-held atom. Live: item.getRollOptions("item") is an Array holding item:melee and item:hands-held:<n> for a held weapon
+// and no hands-held option for a stowed one (pf2e.mjs: handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0, emitted only when > 0).
+describe("the item:hands-held atom (#3360)", () => {
+  const pred = { gt: ["item:hands-held", 0] };
+  it("reads :1 and :2, treats a missing hands-held option as 0 when item options are present, throws with no item options", () => {
+    expect(testPredicate(pred, new Set(["item:melee", "item:hands-held:1"]))).toBe(true);
+    expect(testPredicate(pred, new Set(["item:melee", "item:hands-held:2"]))).toBe(true);
+    expect(testPredicate(pred, new Set(["item:melee"]))).toBe(false);
+    expect(testPredicate({ gte: ["item:hands-held", 2] }, new Set(["item:hands-held:1"]))).toBe(false);
+    expect(() => testPredicate(pred, new Set(["self:level:3"]))).toThrow(/hands held unreadable/);
+    expect(() => testPredicate(pred, new Set())).toThrow();
+  });
+  const weapon = (id, over = {}) => ({ id, name: `W-${id}`, type: "weapon", system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held", handsHeld: 1 } }, ...over });
+  const live = (id, options, over = {}) => weapon(id, { getRollOptions: () => options, ...over });
+  const owner = (items) => ({ type: "character", getRollOptions: () => ["self:level:5", "skill:crafting:rank:1"], items });
+  it.skipIf(pf2e.missing)("the first set offers only a held melee weapon: live shape (getRollOptions) and compendium shape (equipped data only)", () => {
+    const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects/effect-inventive-offensive.json"), "utf8"));
+    const items = [
+      live("held", ["item:melee", "item:hands-held:1"]),
+      live("two", ["item:melee", "item:hands-held:2"]),
+      live("stowed", ["item:melee"]),
+      live("bow", ["item:ranged", "item:hands-held:1"]),
+      weapon("c-held", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held", handsHeld: 2 } } }),
+      weapon("c-held-nohands", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held" } } }),
+      weapon("c-stowed", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "stowed" } } }),
+      weapon("c-ranged", { system: { category: "simple", traits: { value: [] }, range: { value: 60 }, equipped: { carryType: "held", handsHeld: 1 } } }),
+    ];
+    const first = legalChoices(eff, owner(items))[0];
+    expect(first.options.map((o) => o.value)).toEqual(["held", "two", "c-held", "c-held-nohands"]);
+  });
+});

@@ -298,9 +298,25 @@ const numericOptionReader = (atom, what, nullWhenMarked = false) => (options) =>
   }
   throw new Error(`actor ${what} unreadable`);
 };
+/**
+ * #3360: `item:hands-held` (Inventive Offensive: the chosen weapon must be held). pf2e emits `item:hands-held:<n>` in an item's roll options only
+ * when `handsHeld > 0` (`handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0`), so a missing option means 0 as long as the options are the
+ * item's own (they hold some `item:*` option); a set with no `item:*` option at all (an actor's options) is unreadable and throws, dropping the ChoiceSet.
+ */
+const handsHeldReader = (options) => {
+  let sawItemOption = false;
+  for (const o of options) {
+    const m = /^item:hands-held:(\d+)$/.exec(o);
+    if (m) return Number(m[1]);
+    if (typeof o === "string" && o.startsWith("item:")) sawItemOption = true;
+  }
+  if (sawItemOption) return 0;
+  throw new Error("item hands held unreadable");
+};
 const COMPARABLE_ATOMS = Object.freeze({
   "self:size": numericOptionReader("self:size", "size rank"),
   "self:level": numericOptionReader("self:level", "level"),
+  "item:hands-held": handsHeldReader,
 });
 const SKILL_RANK_ATOM = /^skill:([a-z][a-z0-9]*(?:-[a-z0-9]+)*):rank$/;
 /** The reader for a comparable atom, or null: a row of COMPARABLE_ATOMS, or (#3214) a skill rank atom over a plain skill slug. */
@@ -463,7 +479,14 @@ function isEquippedItem(item) {
 /** Minimal `item:*` roll options for an item that can't produce its own
  * (`item:equipped` is the one Divine Weapon's predicate reads). */
 function itemRollOptions(item) {
-  return isEquippedItem(item) ? ["item:equipped"] : [];
+  const options = isEquippedItem(item) ? ["item:equipped"] : [];
+  if (item?.type === "weapon" && !item?.system?.range) options.push("item:melee"); // #3360: a weapon with no range is melee (the compendium shape has no getRollOptions)
+  const equipped = item?.system?.equipped;
+  if (equipped?.carryType === "held") {
+    const hands = Number(equipped.handsHeld ?? 1); // pf2e: handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0
+    if (hands > 0) options.push(`item:hands-held:${hands}`);
+  }
+  return options;
 }
 
 /** pf2e's `sluggify(text, {camel: "dromedary"})` for a slug or name: `effect-tail-toxin` -> `effectTailToxin`. */
