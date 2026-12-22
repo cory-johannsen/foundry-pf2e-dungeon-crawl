@@ -1956,6 +1956,7 @@ graph LR
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
     scripts_mortal_reflection_live_mjs["mortal-reflection-live.mjs"]
     scripts_mortal_reflection_mjs["mortal-reflection.mjs"]
+    scripts_mount_sink_mjs["mount-sink.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
     scripts_mundane_item_restore_mjs["mundane-item-restore.mjs"]
@@ -3840,6 +3841,7 @@ graph LR
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
+  scripts_module_mjs --> scripts_mount_sink_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
@@ -4028,6 +4030,9 @@ graph LR
   scripts_mortal_reflection_mjs --> scripts_npc_drain_variants_mjs
   scripts_mortal_reflection_mjs --> scripts_npc_counteract_targets_mjs
   scripts_mortal_reflection_mjs --> scripts_save_outcome_effects_mjs
+  scripts_mount_sink_mjs --> scripts_npc_summon_mjs
+  scripts_mount_sink_mjs --> scripts_terrain_mjs
+  scripts_mount_sink_mjs --> scripts_clear_flag_mjs
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
