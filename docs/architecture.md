@@ -2903,6 +2903,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_enemy_choice_mjs
   scripts_combat_leaves_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_leaves_mjs --> scripts_last_strike_followups_mjs
   scripts_combat_leaves_mjs --> scripts_encounter_participants_mjs
@@ -3805,6 +3806,8 @@ graph LR
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_primitives_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_leaves_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_monster_hunter_mjs
+  scripts_marshal_stance_riders_mjs --> scripts_feat_action_shapes_mjs
   scripts_marshal_stance_riders_mjs --> scripts_save_speaker_combatant_mjs
   scripts_marshal_stance_riders_mjs --> scripts_troop_combatants_mjs
   scripts_meteoric_spellstrike_mjs --> scripts_combat_primitives_mjs
