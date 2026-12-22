@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { controlledTurnMode, announceControlledTurn, thrallCandidateFilter } from "../scripts/controlled-creature.mjs";
-import { withThrallOrders, thrallOrdersDeps } from "../scripts/controlled-creature-turn.mjs";
+import { withThrallOrders, thrallOrdersDeps, heuristicThrallOrders, heuristicTurnRefused, endRefusedThrallTurn } from "../scripts/controlled-creature-turn.mjs";
 import { getPendingAgentTurn, autoPlayCombatantTurnIfDue } from "../scripts/dungeon-combat.mjs";
 import { takeAgentPhase } from "../scripts/combat-leaves.mjs";
 import { combatant, combatOf, M } from "./helpers/controlled-fixture.mjs";
@@ -118,6 +118,58 @@ describe("withThrallOrders / thrallOrdersDeps (the adapter over the module's own
     expect(deps.isHazardCell(dest)).toBe(true);
     expect(deps.isHazardCell({ gx: 1, gy: 0 })).toBe(false);
     expect(deps.destinationOf({ id: "stride:reposition", type: "stride", posture: "reposition", targetId: null })).toBeNull(); // away from a hazard already
+  });
+});
+
+// #3531: the no-AI-service fallback's one Stride goes through the same filter as the AI path.
+describe("heuristicThrallOrders / heuristicTurnRefused (#3531)", () => {
+  const setup = (walkTo, { shape = "collection" } = {}) => {
+    const { S, T, combat } = world();
+    combat.scene = { grid: { size: 100, distance: 5 } };
+    if (shape === "array") combat.combatants = [S, T];
+    T.actor.items = new Map(); // live shape: a Collection-style items store (a Map here, read through .get)
+    const walk = vi.fn(() => ({ status: "ok", waypoint: { steps: [{ gx: 1, gy: 0 }, walkTo] } }));
+    const impl = { planPostureWalk: walk, terrainContext: () => ({ at: (cell) => ({ kinds: new Set(cell.gx === 9 ? ["lava"] : ["stone"]) }) }), moverSpeedsOf: () => ({ land: 30 }), combatantById: (c, id) => (c.combatants.get ? c.combatants.get(id) : c.combatants.find((x) => x.id === id)) };
+    return { S, T, combat, walk, impl };
+  };
+  for (const shape of ["collection", "array"]) {
+    it(`an approach ending in lava is refused (${shape} combatants)`, () => {
+      const { S, T, combat, impl } = setup({ gx: 9, gy: 0 }, { shape });
+      expect(heuristicThrallOrders(combat, T, S, impl)).toBe(false);
+    });
+    it(`an approach ending on safe ground is kept (${shape} combatants)`, () => {
+      const { S, T, combat, impl } = setup({ gx: 2, gy: 0 }, { shape });
+      expect(heuristicThrallOrders(combat, T, S, impl)).toBe(true);
+    });
+  }
+  it("a combatant that is not a thrall is never evaluated", () => {
+    const { S, combat, walk, impl } = setup({ gx: 9, gy: 0 });
+    const P = combat.combatants.get("T");
+    delete P.flags[M].controlled;
+    expect(heuristicThrallOrders(combat, P, S, impl)).toBe(true);
+    expect(walk).not.toHaveBeenCalled();
+  });
+  it("a throwing planner keeps the move; a missing target keeps the move", () => {
+    const { S, T, combat, impl } = setup({ gx: 9, gy: 0 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(heuristicThrallOrders(combat, T, S, { ...impl, planPostureWalk: () => { throw new Error("boom"); } })).toBe(true);
+    expect(heuristicThrallOrders(combat, T, null, impl)).toBe(true);
+  });
+  it("heuristicTurnRefused: only a refused Stride with nothing done refuses", () => {
+    expect(heuristicTurnRefused(false, "already-there", false, null)).toBe(true);
+    expect(heuristicTurnRefused(true, "already-there", false, null)).toBe(false); // the Stride was allowed
+    expect(heuristicTurnRefused(false, "moved", false, null)).toBe(false);
+    expect(heuristicTurnRefused(false, "already-there", true, null)).toBe(false); // Spellstrike played
+    expect(heuristicTurnRefused(false, "already-there", false, { hit: true })).toBe(false); // Strike played
+  });
+  it("the AI path then the fallback refusing in one turn posts one card and ends the turn without a second nextTurn", async () => {
+    const { T, combat } = world();
+    const post = vi.fn();
+    const endTurn = vi.fn();
+    await endRefusedThrallTurn(combat, T, { post, endTurn });
+    await endRefusedThrallTurn(combat, T, { post, endTurn });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(endTurn).toHaveBeenCalledTimes(2); // endUnawareTurn is guarded by "still the current combatant", so the second is a no-op live
   });
 });
 

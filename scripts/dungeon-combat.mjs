@@ -132,7 +132,7 @@ import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
 import { revealForFrighten } from "./natural-invisibility.mjs"; // #2874
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
 import { controlledTurnMode, announceControlledTurn, applyControlOutcome, sideCombatant } from "./controlled-creature.mjs"; // #2965
-import { withThrallOrders, endRefusedThrallTurn } from "./controlled-creature-turn.mjs"; // #2965, #3291
+import { withThrallOrders, endRefusedThrallTurn, heuristicThrallOrders, heuristicTurnRefused } from "./controlled-creature-turn.mjs"; // #2965, #3291, #3531
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { CORPSE_HEAL_EFFECT_FAMILY, applyCorpseHealEffect } from "./npc-corpse-heal-effect.mjs"; // #3041
@@ -7210,8 +7210,10 @@ export async function playHeuristicTurn(
   if (target) {
     // Unchanged behavior at a full 3 actions (move + strike). After Seeking,
     // a single action left is spent on the strike if adjacent, else the move.
-    const canMove = actionsLeft >= 2 || target.distanceSquares > 1;
+    const strideAllowed = target.distanceSquares <= 1 || heuristicThrallOrders(combat, combatant, target.combatant); // #3531: a thrall's Stride obeys the self-destruction filter
+    const canMove = (actionsLeft >= 2 || target.distanceSquares > 1) && strideAllowed;
     const canStrike = actionsLeft >= 2 || target.distanceSquares <= 1;
+    let outcome = null;
     let moved = "already-there";
     if (canMove) {
       moved = await move(combat, combatant, target.combatant, target.distanceSquares);
@@ -7227,12 +7229,13 @@ export async function playHeuristicTurn(
     // #2801: an offered Spellstrike is played instead of the plain Strike (the Stride above, if made, spent one action).
     const spellstruck = canStrike && await playHeuristicSpellstrike(combat, combatant, { actionsLeft: actionsLeft - (canMove && moved !== "already-there" ? 1 : 0), preferTargetId: target.combatant.id }, { getPendingAgentTurn, applyAgentDecision, getAgentTurnState, setAgentTurnState });
     if (canStrike && !spellstruck) {
-      const outcome = await strike(combat, combatant, target.combatant);
+      outcome = await strike(combat, combatant, target.combatant);
       await report(
         { id: `strike:${target.combatant.id}`, type: "strike", targetId: target.combatant.id, summary: "Strike", cost: 1 },
         outcome ?? { skipped: "no Strike in reach" },
       );
     }
+    if (heuristicTurnRefused(strideAllowed, moved, spellstruck, outcome) && await endRefusedThrallTurn(combat, combatant)) return; // #3531
   }
   if (game.combats.has(combat.id) && combat.combatant?.id === combatant.id) {
     await combat.nextTurn();

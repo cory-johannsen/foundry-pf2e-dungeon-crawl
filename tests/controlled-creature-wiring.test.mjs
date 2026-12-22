@@ -100,3 +100,15 @@ describe("Spectral Corruption through the real seams", () => {
     }
   });
 });
+
+// #3531: the fallback turn's call sites in dungeon-combat.mjs (call-through lines only, #2388).
+describe("#3531 playHeuristicTurn call sites", () => {
+  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export async function playHeuristicTurn("), src.indexOf("// --- Task 3: external agent-controlled turn decisions"));
+  it("imports heuristicThrallOrders once and calls it once inside playHeuristicTurn", () => {
+    expect(src.match(/\bheuristicThrallOrders\b/g).length).toBe(2); // the import and the one call
+    expect(body.match(/heuristicThrallOrders\(combat, combatant, target\.combatant\)/g)).toHaveLength(1);
+    expect(body).toMatch(/endRefusedThrallTurn\(combat, combatant\)/);
+    expect(body).toMatch(/canMove = .*strideAllowed/);
+  });
+});
