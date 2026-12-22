@@ -7,7 +7,7 @@
 import { aiTurnsHeld } from "./scratch-hold-ai.mjs";
 import { isRealPlayScene } from "./scratch-rewards.mjs";
 import { playHazardTurn } from "./hazard-turn-runtime.mjs";
-import { isHazardCombatant, routineFor, routineTargets } from "./hazard-turn.mjs";
+import { isHazardCombatant, HAZARD_COMBATANT_FLAG, routineFor, routineTargets } from "./hazard-turn.mjs";
 
 const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false; // as scratch-hold-ai.mjs / combat-primitives isActiveGmClient
 
@@ -15,12 +15,31 @@ let inFlight = false;
 
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * #3458: a scratch scene that may carry the built-room tile an AREA hazard routine needs (#3251 finds the hall from it): the scene is
+ * flagged `holdAi` AND its name starts with "zz" (case-insensitive), and its ONLY real-play marker is a `dungeonRoomBuilt` tile. An
+ * `encounterScene` flag, a `dungeonRuns` entry or a `dungeonSlot` token still make it real play. Runner only; isRealPlayScene is unchanged for
+ * markHoldAi / markNoRewards.
+ */
+export function isScratchHallScene(scene) {
+  if (!scene || !aiTurnsHeld({ scene })) return false;
+  if (!/^zz/i.test(typeof scene.name === "string" ? scene.name : "")) return false;
+  return !isRealPlayScene(scene, { ignoreRoomTiles: true });
+}
+
+/** A hazard-type actor's combatant, flagged or not (the harness's startCombat does not set `hazardCombatant`; joinHazard does). */
+const isHazardActorCombatant = (c) => isHazardCombatant(c) || c?.actor?.type === "hazard";
+
 /** Throws ("holdAi: ... refusing ...") unless `combat` is a held scratch combat and `combatant` a hazard combatant on it. Touches nothing. */
 export function assertScratchHazardTurn(combat, combatant) {
   const where = `scene "${combat?.scene?.name ?? combat?.scene?.id ?? "?"}"`;
   if (!aiTurnsHeld(combat)) throw new Error(`holdAi: ${where} is not flagged holdAi; refusing to run a hazard turn, nothing run`);
-  if (isRealPlayScene(combat.scene)) throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run); refusing to run a hazard turn, nothing run`);
-  if (!combatant || !isHazardCombatant(combatant)) throw new Error(`holdAi: ${combatant?.name ?? "the current combatant"} is not a hazard combatant; refusing to run a hazard turn, nothing run`);
+  if (isRealPlayScene(combat.scene) && !isScratchHallScene(combat.scene)) {
+    throw new Error(`holdAi: ${where} is a real-play scene (encounter scene or dungeon run, or a room tile on a scene not named "zz..." and flagged holdAi); refusing to run a hazard turn, nothing run`);
+  }
+  if (!combatant || !isHazardActorCombatant(combatant)) throw new Error(`holdAi: ${combatant?.name ?? "the current combatant"} is not a hazard combatant; refusing to run a hazard turn, nothing run`);
 }
 
 const messageIdsNow = () => listOf(globalThis.game?.messages).map((m) => m.id);
@@ -31,7 +50,7 @@ const messageIdsNow = () => listOf(globalThis.game?.messages).map((m) => m.id);
  * its steps name, read BEFORE the turn (the turn moves things); `messages` the ids of chat messages created during the call.
  */
 export async function runHazardTurn(combatId, opts = {}, deps = {}) {
-  const d = { isGm: activeGm, getCombat: (id) => globalThis.game?.combats?.get?.(id), play: playHazardTurn, messageIds: messageIdsNow, ...deps };
+  const d = { isGm: activeGm, getCombat: (id) => globalThis.game?.combats?.get?.(id), play: playHazardTurn, setHazardFlag: (c) => c.setFlag(MODULE_ID, HAZARD_COMBATANT_FLAG, true), messageIds: messageIdsNow, ...deps };
   if (!d.isGm()) throw new Error("holdAi: runHazardTurn is GM only; refusing, nothing run");
   const combat = d.getCombat(combatId ?? globalThis.game?.combat?.id);
   if (!combat) throw new Error(`holdAi: no combat "${combatId}"; refusing, nothing run`);
@@ -44,6 +63,8 @@ export async function runHazardTurn(combatId, opts = {}, deps = {}) {
   if (inFlight) throw new Error("holdAi: a hazard turn is already running; refusing a second call, nothing run");
   inFlight = true;
   try {
+    // routineTargets drops other hazards by the flag, so a hazard the harness added unflagged gets it (the join path's own flag) before the turn; guards have passed.
+    if (!isHazardCombatant(combatant)) await d.setHazardFlag(combatant);
     const found = routineFor(combatant.actor);
     const seen = new Map();
     for (const step of found?.steps ?? []) {

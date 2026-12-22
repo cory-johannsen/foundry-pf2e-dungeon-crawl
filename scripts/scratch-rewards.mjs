@@ -22,12 +22,12 @@ export function noRewardsScene(scene) {
 
 /** Real play: an encounter scene, a scene with a `dungeonRuns` world-setting entry (dungeon-runner.mjs getRunState), or one holding a
  * built-room tile (`dungeonRoomBuilt`) or a `dungeonSlot` token (dungeon-scene.mjs). */
-export function isRealPlayScene(scene) {
+export function isRealPlayScene(scene, { ignoreRoomTiles = false } = {}) { // #3458: only the hazard runner passes ignoreRoomTiles (see isScratchHallScene)
   if (!scene) return false;
   if (REAL_PLAY_SCENE_FLAGS.some((k) => readFlag(scene, k) != null)) return true;
   if (scene.id && globalThis.game?.settings?.get?.(MODULE_ID, "dungeonRuns")?.[scene.id]) return true;
   const some = (coll, key) => Array.from(coll ?? []).some((d) => d?.getFlag?.(MODULE_ID, key) != null);
-  return some(scene.tiles, "dungeonRoomBuilt") || some(scene.tokens, "dungeonSlot");
+  return (!ignoreRoomTiles && some(scene.tiles, "dungeonRoomBuilt")) || some(scene.tokens, "dungeonSlot");
 }
 
 /** Flags the scene `noRewards`; throws (and sets nothing) for a real-play scene or no scene. */

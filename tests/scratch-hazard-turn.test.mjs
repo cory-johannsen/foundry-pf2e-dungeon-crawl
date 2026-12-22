@@ -2,7 +2,7 @@
 // `.contents`, a hazard combatant carries the module flag `hazardCombatant` with a `type: "hazard"` actor, `game.messages` a Collection-like.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { runHazardTurn, assertScratchHazardTurn } from "../scripts/scratch-hazard-turn.mjs";
+import { runHazardTurn, assertScratchHazardTurn, isScratchHallScene } from "../scripts/scratch-hazard-turn.mjs";
 import { setRoutineTable } from "../scripts/hazard-turn.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 
@@ -131,5 +131,113 @@ describe("assertScratchHazardTurn and the wiring", () => {
     const src = readFileSync(new URL("../scripts/scratch-hazard-turn.mjs", import.meta.url), "utf8");
     expect(src).toContain('import { playHazardTurn } from "./hazard-turn-runtime.mjs";');
     expect(src).not.toMatch(/hazardTurn\(|runRoutine\(|nextTurn\(/);
+  });
+});
+
+// #3458 follow-up: an area hazard needs the room tile; a zz-named holdAi scene may carry it. Live shapes: tiles/tokens are Collections
+// (`.contents`, iterable) of documents with getFlag; scene flags read by getFlag or plain `flags[MODULE]`; dungeonRuns is a world setting keyed by scene id.
+const tileColl = (...docs) => ({ contents: docs, [Symbol.iterator]: () => docs[Symbol.iterator]() });
+const roomTile = { getFlag: (m, k) => (m === MODULE && k === "dungeonRoomBuilt" ? { room: 1 } : undefined) };
+const slotToken = { getFlag: (m, k) => (m === MODULE && k === "dungeonSlot" ? 2 : undefined) };
+const plainHazard = (over = {}) => hazard({ getFlag: () => undefined, flags: {}, setFlag: vi.fn(async () => {}), ...over });
+
+function hallWorld({ name = "zzHall", flags = { holdAi: true }, plain = false, tiles = [roomTile], tokens = [], current = plainHazard() } = {}) {
+  const w = world({ flags, current });
+  const scene = { id: "sc1", name, tiles: tileColl(...tiles), tokens: tileColl(...tokens), grid: { size: 100 } };
+  if (plain) scene.flags = { [MODULE]: flags };
+  else scene.getFlag = (m, k) => (m === MODULE ? flags[k] : undefined);
+  w.combat.scene = scene;
+  return w;
+}
+
+describe("a zz-named holdAi scratch scene may carry the hall's room tile (#3458)", () => {
+  it("runs on a zz scene with a dungeonRoomBuilt tile (getFlag shape), setting the missing hazard flag first", async () => {
+    const w = hallWorld();
+    const order = [];
+    const setHazardFlag = vi.fn(async () => order.push("flag"));
+    w.play.mockImplementation(async () => { order.push("play"); return { ran: true }; });
+    await expect(runHazardTurn("cb1", {}, { ...w.deps, setHazardFlag })).resolves.toMatchObject({ ok: true, ran: true });
+    expect(setHazardFlag).toHaveBeenCalledWith(w.combat.combatant);
+    expect(order).toEqual(["flag", "play"]);
+  });
+  it("accepts the plain scene.flags shape, ZZ in any case, and a bare 'zz' name", () => {
+    for (const name of ["zzHall", "ZZ hall", "Zz-x", "zz"]) {
+      const w = hallWorld({ name, plain: true });
+      expect(() => assertScratchHazardTurn(w.combat, w.combat.combatant), name).not.toThrow();
+    }
+  });
+  it("still refuses a tile on a non-zz scene, a name that only contains zz, and a zz scene without holdAi", async () => {
+    for (const name of ["Hall", "azz", " zz", "Zoo zz", null]) {
+      const w = hallWorld({ name }); // one world per name: each hallWorld replaces globalThis.game
+      await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/real-play scene/);
+      expect(w.play).not.toHaveBeenCalled();
+    }
+    const w = hallWorld({ flags: {} });
+    await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/not flagged holdAi/);
+    const w2 = hallWorld({ flags: { holdAi: false } });
+    await expect(runHazardTurn("cb1", {}, w2.deps)).rejects.toThrow(/holdAi/);
+    expect(w2.play).not.toHaveBeenCalled();
+  });
+  it("still refuses a zz holdAi scene that is also an encounter scene, a dungeon run, or holds a dungeonSlot token", async () => {
+    let w = hallWorld({ flags: { holdAi: true, encounterScene: { x: 1 } } });
+    await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/real-play scene/);
+    w = hallWorld();
+    globalThis.game.settings.get = () => ({ sc1: { run: true } });
+    await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/real-play scene/);
+    w = hallWorld({ tokens: [slotToken] });
+    await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/real-play scene/);
+    expect(w.play).not.toHaveBeenCalled();
+  });
+  it("the refusal names the zz rule", async () => {
+    const w = hallWorld({ name: "Hall" });
+    await expect(runHazardTurn("cb1", {}, w.deps)).rejects.toThrow(/zz/);
+  });
+});
+
+describe("isScratchHallScene (#3458)", () => {
+  it("needs holdAi true, a zz-prefixed name and no other real-play marker", () => {
+    const mk = (over) => hallWorld(over).combat.scene;
+    expect(isScratchHallScene(mk({}))).toBe(true);
+    expect(isScratchHallScene(mk({ flags: {} }))).toBe(false);
+    expect(isScratchHallScene(mk({ flags: { holdAi: false } }))).toBe(false);
+    expect(isScratchHallScene(mk({ name: "Hall" }))).toBe(false);
+    expect(isScratchHallScene(mk({ tokens: [slotToken] }))).toBe(false);
+    expect(isScratchHallScene(null)).toBe(false);
+  });
+});
+
+describe("a hazard actor without the join flag (#3458)", () => {
+  it("is accepted on a held scratch combat and flagged before the turn; a flagged hazard is not re-flagged", async () => {
+    const w = world({ current: plainHazard() });
+    const setHazardFlag = vi.fn(async () => {});
+    await runHazardTurn("cb1", {}, { ...w.deps, setHazardFlag });
+    expect(setHazardFlag).toHaveBeenCalledTimes(1);
+    const w2 = world();
+    const spy = vi.fn(async () => {});
+    await runHazardTurn("cb1", {}, { ...w2.deps, setHazardFlag: spy });
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it("the default seam sets the module flag with combatant.setFlag", async () => {
+    const c = plainHazard();
+    const w = world({ current: c });
+    await runHazardTurn("cb1", {}, w.deps);
+    expect(c.setFlag).toHaveBeenCalledWith(MODULE, "hazardCombatant", true);
+  });
+  it("a non-hazard actor without the flag still refuses and sets nothing; so does a hazard on a scene that is not held", async () => {
+    const setHazardFlag = vi.fn(async () => {});
+    const w = world({ current: creature("x") });
+    await expect(runHazardTurn("cb1", {}, { ...w.deps, setHazardFlag })).rejects.toThrow(/not a hazard combatant/);
+    const w2 = world({ flags: {}, current: plainHazard() });
+    await expect(runHazardTurn("cb1", {}, { ...w2.deps, setHazardFlag })).rejects.toThrow(/not flagged holdAi/);
+    const w3 = hallWorld({ name: "Hall", current: plainHazard() });
+    await expect(runHazardTurn("cb1", {}, { ...w3.deps, setHazardFlag })).rejects.toThrow(/real-play/);
+    expect(setHazardFlag).not.toHaveBeenCalled();
+    expect(w.play).not.toHaveBeenCalled();
+  });
+  it("assertScratchHazardTurn alone writes nothing", () => {
+    const c = plainHazard();
+    const w = world({ current: c });
+    expect(() => assertScratchHazardTurn(w.combat, c)).not.toThrow();
+    expect(c.setFlag).not.toHaveBeenCalled();
   });
 });
