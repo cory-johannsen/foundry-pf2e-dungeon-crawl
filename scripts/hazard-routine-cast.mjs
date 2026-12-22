@@ -9,6 +9,9 @@ import { withProxyCaster, proxyNumbers } from "./hazard-cast.mjs";
 // A face of kind `gmCard` is a spell whose effect is a condition (Sleep, Paralyze, Blindness, Enfeeble): the exported resolvers roll the save and apply
 // only damage, so casting it would roll a save and apply nothing. That face shows the roll and the segment and leaves the GM the cast.
 const MODULE_ID = "pf2e-dungeon-crawl";
+/** The ticket that will build the four condition-spell faces (per-degree durations, an area Sleep); named on the GM card once it exists. */
+export const GM_SPELL_TICKET = 3685;
+
 export const CAST_KINDS = Object.freeze(["area", "line", "gmCard"]);
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 const SPELL_UUID_RE = /^Compendium\.pf2e\.spells-srd\.Item\.[A-Za-z0-9]{16}$/;
@@ -129,7 +132,7 @@ export async function runCastStep(combat, combatant, step, deps = {}) {
     if (!face) return null;
     await deps.post?.(`<p>The <strong>${esc(name)}</strong> spins and stops on segment <strong>${roll}</strong> (1d6): ${esc(face.name)}.</p>`);
     if (face.kind === "gmCard" || typeof deps.castCore?.castAreaSpellAndApplySaves !== "function") {
-      await deps.post?.(`<p>The module does not resolve ${esc(face.name)} for a hazard: the GM casts it at ${esc(nearest.name ?? nearest.actor?.name ?? "the nearest creature")} (rank ${step.rank}, DC ${step.dc}, spell attack +${step.attack}, arcane).</p>`);
+      await deps.post?.(`<p>The module does not resolve ${esc(face.name)} for a hazard: GM applies the spell: cast it at ${esc(nearest.name ?? nearest.actor?.name ?? "the nearest creature")} (rank ${step.rank}, DC ${step.dc}, spell attack +${step.attack}, arcane)${GM_SPELL_TICKET ? ` (condition spells with their per-degree durations: #${GM_SPELL_TICKET})` : ""}.</p>`);
       return null;
     }
     const targets = face.kind === "line"

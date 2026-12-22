@@ -187,7 +187,8 @@ describe("runCastStep, one face at a time", () => {
     const { deps } = await run(2);
     const html = deps.post.mock.calls.map((c) => c[0]).join("");
     expect(html).toMatch(/Paralyze/);
-    expect(html).toMatch(/GM/);
+    expect(html).toMatch(/GM applies the spell/);
+    expect(html).toMatch(/#3685/);
   });
   it("the proxy is discarded after a success", async () => {
     const { p } = await run(5, [near]);
