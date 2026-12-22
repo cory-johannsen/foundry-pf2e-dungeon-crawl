@@ -10,7 +10,9 @@ const record = JSON.parse(readFileSync(new URL("./fixtures/stance-choice-review.
 const ownedRows = record.rows.filter((r) => r.group === "owned-item");
 // #3348: the two NPC skill-rank rows carry `group: "npc-skill-rank"`, also outside the stance and action-feat checks.
 const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
-const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank");
+// #3360: Inventive Offensive carries `group: "weapon-traits"`.
+const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
+const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits");
 const ROUTES = ["allow", "off"];
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "precious-ammunition", "renewed-vigor", "turn-aside-ambient-magic", "twin-parry"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "furious-finish", "guided-by-the-stars", "invoke-defense", "invoke-movement", "living-fortification", "null-field", "recall-under-pressure", "spirit-guide-form", "worm-form"];
@@ -142,5 +144,23 @@ describe("npc skill-rank review rows (#3348)", () => {
   });
   it("the stance and action-feat checks ignore these rows", () => {
     for (const r of npcRankRows) expect(rows).not.toContain(r);
+  });
+});
+
+// #3360: Inventive Offensive, admitted once the item:hands-held atom is readable.
+describe("weapon-trait review row (#3360)", () => {
+  it("has exactly one row, an `allow` row tracked by #3360, with an allow-list entry that ends with combat", () => {
+    expect(traitRows).toHaveLength(1);
+    const [r] = traitRows;
+    expect(r.featSlugs).toEqual(["inventive-offensive"]);
+    expect(r.issue).toBeNull();
+    expect(r.trackers).toEqual([3360]);
+    expect(r.route).toBe("allow");
+    expect(r.allowedValues).toBeNull();
+    expect(r.reason.length).toBeGreaterThan(20);
+    expect(CHOICE_EFFECT_ALLOWLIST["inventive-offensive"].endsWithCombat).toBe(true);
+  });
+  it("the stance and action-feat checks ignore this row", () => {
+    for (const r of traitRows) expect(rows).not.toContain(r);
   });
 });

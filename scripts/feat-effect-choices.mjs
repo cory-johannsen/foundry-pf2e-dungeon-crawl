@@ -229,6 +229,16 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     endsWithCombat: false,
     note: "the chosen weapon gets a +1 status bonus to damage for 10 minutes (once per hour); the starlight bolt Strike option stays a toggle that is off by default",
   }),
+  // #3360: add up to two traits to a held melee weapon. The pack does not stop a trait the weapon already has; the text does, so
+  // `dropWeaponTraits` filters the trait lists per chosen weapon (legalChoices). The ending (first damaging hit, unwield, one weapon at a
+  // time) is scripts/inventive-offensive.mjs; combat end is `endsWithCombat`.
+  "inventive-offensive": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    dropWeaponTraits: true,
+    note: "add up to two traits (two only at legendary Crafting) to a held melee weapon until it deals damage, you stop wielding it or the encounter ends; one weapon at a time",
+  }),
 });
 
 /**
@@ -298,9 +308,25 @@ const numericOptionReader = (atom, what, nullWhenMarked = false) => (options) =>
   }
   throw new Error(`actor ${what} unreadable`);
 };
+/**
+ * #3360: `item:hands-held` (Inventive Offensive: the chosen weapon must be held). pf2e emits `item:hands-held:<n>` in an item's roll options only
+ * when `handsHeld > 0` (`handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0`), so a missing option means 0 as long as the options are the
+ * item's own (they hold some `item:*` option); a set with no `item:*` option at all (an actor's options) is unreadable and throws, dropping the ChoiceSet.
+ */
+const handsHeldReader = (options) => {
+  let sawItemOption = false;
+  for (const o of options) {
+    const m = /^item:hands-held:(\d+)$/.exec(o);
+    if (m) return Number(m[1]);
+    if (typeof o === "string" && o.startsWith("item:")) sawItemOption = true;
+  }
+  if (sawItemOption) return 0;
+  throw new Error("item hands held unreadable");
+};
 const COMPARABLE_ATOMS = Object.freeze({
   "self:size": numericOptionReader("self:size", "size rank"),
   "self:level": numericOptionReader("self:level", "level"),
+  "item:hands-held": handsHeldReader,
 });
 const SKILL_RANK_ATOM = /^skill:([a-z][a-z0-9]*(?:-[a-z0-9]+)*):rank$/;
 /** The reader for a comparable atom, or null: a row of COMPARABLE_ATOMS, or (#3214) a skill rank atom over a plain skill slug. */
@@ -409,6 +435,13 @@ export function legalChoices(effectSource, actor, localize = (s) => s, config = 
         options = rule.choices
           .filter((c) => testPredicate(c.predicate, rollOptions))
           .map((c) => ({ value: c.value, label: localize(String(c.label ?? c.value)) }));
+        if (config?.dropWeaponTraits === true) {
+          // #3360: the chosen weapon is an earlier pick of an `ownedItems` set; its own traits are not offered again.
+          const pick = (priorPicks ?? []).find((p) => rules[p?.ruleIndex]?.choices?.ownedItems === true);
+          const weapon = pick ? Array.from(actor?.items ?? []).find((i) => i?.id === pick.value) : null;
+          const have = new Set((weapon?.system?.traits?.value ?? []).map(traitFamily));
+          if (have.size) options = options.filter((o) => !have.has(traitFamily(o.value)));
+        }
       } else if (rule.choices.ownedItems !== true) {
         // #3214: the closed resolver table. A choice's own predicate, else the set's, with `{choice|value}` replaced by that choice's
         // value; the value is the system's own config key or Strike slug and must be a plain slug to substitute at all.
@@ -453,6 +486,12 @@ function substituteChoiceValue(predicate, value) {
   return walk(predicate);
 }
 
+/** #3360: a trait's family for "cannot add a trait the weapon already has": only `deadly-*` and `fatal-*` collapse (any die size), every other trait stands alone. */
+export function traitFamily(trait) {
+  const m = /^(deadly|fatal)-/.exec(String(trait ?? ""));
+  return m ? m[1] : String(trait ?? "");
+}
+
 /** #3213: whether an item counts as equipped: `system.equipped.value` true, or `carryType` held or worn (live shape: carryType a
  * string, value a boolean; pack items may carry neither). The one rule behind both `item:equipped` and `equippedOnly`. */
 function isEquippedItem(item) {
@@ -463,7 +502,14 @@ function isEquippedItem(item) {
 /** Minimal `item:*` roll options for an item that can't produce its own
  * (`item:equipped` is the one Divine Weapon's predicate reads). */
 function itemRollOptions(item) {
-  return isEquippedItem(item) ? ["item:equipped"] : [];
+  const options = isEquippedItem(item) ? ["item:equipped"] : [];
+  if (item?.type === "weapon" && !item?.system?.range) options.push("item:melee"); // #3360: a weapon with no range is melee (the compendium shape has no getRollOptions)
+  const equipped = item?.system?.equipped;
+  if (equipped?.carryType === "held") {
+    const hands = Number(equipped.handsHeld ?? 1); // pf2e: handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0
+    if (hands > 0) options.push(`item:hands-held:${hands}`);
+  }
+  return options;
 }
 
 /** pf2e's `sluggify(text, {camel: "dromedary"})` for a slug or name: `effect-tail-toxin` -> `effectTailToxin`. */

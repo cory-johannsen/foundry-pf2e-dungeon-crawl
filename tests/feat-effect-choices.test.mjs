@@ -12,6 +12,8 @@ import {
   testPredicate,
   NO_SKILL_RANKS_OPTION,
   OFF_GUARD_UUID,
+  CHOICE_ENTRIES_PER_FEAT_CAP,
+  traitFamily,
 } from "../scripts/feat-effect-choices.mjs";
 import { choiceSelfEffectEntries } from "../scripts/combat-leaves-2.mjs";
 
@@ -698,5 +700,113 @@ describe("choiceSelfEffectEntries for an NPC with unproven skill ranks (#3348)",
     const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
     expect(await build(eff, stub("hazard", []))).toEqual([]);
     expect(lines(dbg)).toHaveLength(1);
+  });
+});
+
+// #3360 Task 1: the item:hands-held atom. Live: item.getRollOptions("item") is an Array holding item:melee and item:hands-held:<n> for a held weapon
+// and no hands-held option for a stowed one (pf2e.mjs: handsHeld = carryType === "held" ? equipped.handsHeld ?? 1 : 0, emitted only when > 0).
+describe("the item:hands-held atom (#3360)", () => {
+  const pred = { gt: ["item:hands-held", 0] };
+  it("reads :1 and :2, treats a missing hands-held option as 0 when item options are present, throws with no item options", () => {
+    expect(testPredicate(pred, new Set(["item:melee", "item:hands-held:1"]))).toBe(true);
+    expect(testPredicate(pred, new Set(["item:melee", "item:hands-held:2"]))).toBe(true);
+    expect(testPredicate(pred, new Set(["item:melee"]))).toBe(false);
+    expect(testPredicate({ gte: ["item:hands-held", 2] }, new Set(["item:hands-held:1"]))).toBe(false);
+    expect(() => testPredicate(pred, new Set(["self:level:3"]))).toThrow(/hands held unreadable/);
+    expect(() => testPredicate(pred, new Set())).toThrow();
+  });
+  const weapon = (id, over = {}) => ({ id, name: `W-${id}`, type: "weapon", system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held", handsHeld: 1 } }, ...over });
+  const live = (id, options, over = {}) => weapon(id, { getRollOptions: () => options, ...over });
+  const owner = (items) => ({ type: "character", getRollOptions: () => ["self:level:5", "skill:crafting:rank:1"], items });
+  it.skipIf(pf2e.missing)("the first set offers only a held melee weapon: live shape (getRollOptions) and compendium shape (equipped data only)", () => {
+    const eff = JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects/effect-inventive-offensive.json"), "utf8"));
+    const items = [
+      live("held", ["item:melee", "item:hands-held:1"]),
+      live("two", ["item:melee", "item:hands-held:2"]),
+      live("stowed", ["item:melee"]),
+      live("bow", ["item:ranged", "item:hands-held:1"]),
+      weapon("c-held", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held", handsHeld: 2 } } }),
+      weapon("c-held-nohands", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "held" } } }),
+      weapon("c-stowed", { system: { category: "simple", traits: { value: [] }, range: null, equipped: { carryType: "stowed" } } }),
+      weapon("c-ranged", { system: { category: "simple", traits: { value: [] }, range: { value: 60 }, equipped: { carryType: "held", handsHeld: 1 } } }),
+    ];
+    const first = legalChoices(eff, owner(items))[0];
+    expect(first.options.map((o) => o.value)).toEqual(["held", "two", "c-held", "c-held-nohands"]);
+  });
+});
+
+// #3360 Task 2: Inventive Offensive admitted, its trait lists filtered per weapon. Live shape: items carry getRollOptions("item"),
+// system.traits.value an Array of slugs; compendium shape: equipped data only (no getRollOptions).
+describe("Inventive Offensive (#3360)", () => {
+  const eff = () => JSON.parse(readFileSync(join(pf2e.packsDir, "feat-effects/effect-inventive-offensive.json"), "utf8"));
+  const cfg = CHOICE_EFFECT_ALLOWLIST["inventive-offensive"];
+  const W = (id, traits = [], live = true) => ({
+    id, name: `W-${id}`, type: "weapon",
+    system: { category: "simple", traits: { value: traits }, range: null, equipped: { carryType: "held", handsHeld: 1 } },
+    ...(live ? { getRollOptions: () => ["item:melee", "item:hands-held:1"] } : {}),
+  });
+  const owner = (type, items, extra = []) => ({ type, getRollOptions: () => ["self:level:5", ...extra], items });
+  const flags = (legal) => legal.map((s) => s.flag);
+  const vals = (set) => set.options.map((o) => o.value);
+  const EIGHT = ["deadly-d6", "disarm", "nonlethal", "shove", "trip", "versatile-b", "versatile-p", "versatile-s"];
+
+  it("has an allow-list entry: endsWithCombat, a note citing the text", () => {
+    expect(cfg).toBeTruthy();
+    expect(cfg.endsWithCombat).toBe(true);
+    expect(cfg.allowDays).toBe(false);
+    expect(cfg.dropWeaponTraits).toBe(true);
+    expect(cfg.note.length).toBeGreaterThan(20);
+  });
+  it("traitFamily collapses deadly-* and fatal-*, every other trait is its own family", () => {
+    expect(traitFamily("deadly-d6")).toBe("deadly");
+    expect(traitFamily("deadly-d10")).toBe("deadly");
+    expect(traitFamily("fatal-d12")).toBe("fatal");
+    expect(traitFamily("versatile-p")).toBe("versatile-p");
+    expect(traitFamily("trip")).toBe("trip");
+  });
+  it.skipIf(pf2e.missing)("a weapon with trip: neither trait list offers trip; deadly-d10 drops deadly-d6; a plain weapon keeps all eight", () => {
+    const actor = owner("character", [W("a", ["trip"]), W("b", ["deadly-d10"]), W("c")], ["skill:crafting:rank:4"]);
+    const second = (id, first) => legalChoices(eff(), actor, (x) => x, cfg, [{ ruleIndex: 0, value: id }, { ruleIndex: 1, value: first }]);
+    const afterWeapon = (id) => legalChoices(eff(), actor, (x) => x, cfg, [{ ruleIndex: 0, value: id }]);
+    expect(flags(afterWeapon("a"))).toEqual(["inventiveOffensiveWeapon", "inventiveOffensiveFirstTrait", "inventiveOffensiveSecondTrait"]);
+    expect(vals(afterWeapon("a")[1])).toEqual(EIGHT.filter((t) => t !== "trip"));
+    expect(vals(second("a", "shove")[2])).toEqual(EIGHT.filter((t) => t !== "trip" && t !== "shove"));
+    expect(vals(afterWeapon("b")[1])).toEqual(EIGHT.filter((t) => t !== "deadly-d6"));
+    expect(vals(afterWeapon("c")[1])).toEqual(EIGHT);
+  });
+  it.skipIf(pf2e.missing)("without a prior weapon pick nothing is filtered, and a config without dropWeaponTraits keeps every trait", () => {
+    const actor = owner("character", [W("a", ["trip"])], ["skill:crafting:rank:1"]);
+    expect(vals(legalChoices(eff(), actor, (x) => x, cfg)[1])).toEqual(EIGHT);
+    expect(vals(legalChoices(eff(), actor, (x) => x, { ...cfg, dropWeaponTraits: false }, [{ ruleIndex: 0, value: "a" }])[1])).toEqual(EIGHT);
+  });
+  it.skipIf(pf2e.missing)("compendium-shaped weapon (no getRollOptions): the trait filter reads system.traits.value the same way", () => {
+    const actor = owner("character", [W("a", ["shove"], false)], ["skill:crafting:rank:1"]);
+    const legal = legalChoices(eff(), actor, (x) => x, cfg, [{ ruleIndex: 0, value: "a" }]);
+    expect(vals(legal[0])).toEqual(["a"]);
+    expect(vals(legal[1])).toEqual(EIGHT.filter((t) => t !== "shove"));
+  });
+  it.skipIf(pf2e.missing)("an NPC gets two sets (weapon, first trait); a Crafting rank 4 character gets three; the second set hides the first pick", () => {
+    const npc = owner("npc", [W("a")]);
+    expect(flags(legalChoices(eff(), npc, (x) => x, cfg))).toEqual(["inventiveOffensiveWeapon", "inventiveOffensiveFirstTrait"]);
+    const pc = owner("character", [W("a")], ["skill:crafting:rank:4"]);
+    expect(legalChoices(eff(), pc, (x) => x, cfg)).toHaveLength(3);
+    const third = legalChoices(eff(), pc, (x) => x, cfg, [{ ruleIndex: 0, value: "a" }, { ruleIndex: 1, value: "trip" }])[2];
+    expect(vals(third)).not.toContain("trip");
+  });
+  it.skipIf(pf2e.missing)("the combination list for an NPC with one weapon stays within the cap; with two weapons it exceeds it and nothing is offered", async () => {
+    const { choiceSelfEffectEntries } = await import("../scripts/combat-leaves-2.mjs");
+    const item = { id: "i1", slug: "inventive-offensive", name: "Inventive Offensive", system: { traits: { value: [] }, frequency: null, actionType: { value: "action" } } };
+    const build = (actor) => choiceSelfEffectEntries(actor, item, { slug: "effect-inventive-offensive", toObject: () => structuredClone(eff()) }, cfg, { cost: 3, isStance: false });
+    globalThis.CONFIG = {};
+    const dbg = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const one = await build(owner("npc", [W("a", ["trip"])]));
+    expect(one).toHaveLength(7);
+    expect(one.length).toBeLessThanOrEqual(CHOICE_ENTRIES_PER_FEAT_CAP);
+    expect(one[0].entry.choice.picks.map((p) => p.ruleIndex)).toEqual([0, 1]);
+    expect(applyChoice(eff(), owner("npc", [W("a", ["trip"])]), one[0].entry.choice, undefined, cfg)).not.toBeNull();
+    expect(await build(owner("npc", [W("a"), W("b")]))).toEqual([]);
+    expect(dbg.mock.calls.flat().join(" ")).toMatch(/CHOICE_ENTRIES_PER_FEAT_CAP/);
+    dbg.mockRestore();
+    delete globalThis.CONFIG;
   });
 });
