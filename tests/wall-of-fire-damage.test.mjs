@@ -44,6 +44,12 @@ describe('start of turn', () => {
     expect(core.applyBasicSaveDamage.mock.calls[0][3]).toBe(w.caster); // the caster is the damage source
     expect(w.walls[0].flags[MODULE].wallOfFire.hits).toEqual({ in: '2:1' });
   });
+  it('#3385: the wall spell has no area (pf2e system.area is null), so its hit passes no area-damage option', async () => {
+    const w = await world({ enemies: [['in', 7, 3]] });
+    const core = wallCore(w);
+    await runWallTurnStart(w.combat, w.foes[0], core);
+    expect(core.applyBasicSaveDamage.mock.calls[0][4]).toBeUndefined();
+  });
   it('the next turn is a separate hit (the stamp is round:turn)', async () => {
     const w = await world({ enemies: [['in', 7, 3]] });
     const core = wallCore(w);

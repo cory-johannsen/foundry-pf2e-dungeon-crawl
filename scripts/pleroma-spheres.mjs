@@ -493,7 +493,7 @@ async function resolveEntered(combat, combatant, item, entry, kind, victim, path
         console.warn(`${MODULE_ID} | #2981: posting the sphere's damage roll failed:`, err?.message ?? err);
       }
       try {
-        await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, { skipIWR: true }); // "regardless of its normal immunities"
+        await deps.applyBasicSaveDamage(roll, outcome, victim, combatant, { skipIWR: true }); // not-area: Propel Sphere hits the one creature (its immunity bypass, "regardless of its normal immunities", is #3329)
       } catch (err) {
         // the damage may have landed before a later step (the defeat seam) threw: the hit points below still decide slain or pushed
         console.error(`${MODULE_ID} | #2981: applying the sphere's damage to ${who} failed:`, err?.message ?? err);

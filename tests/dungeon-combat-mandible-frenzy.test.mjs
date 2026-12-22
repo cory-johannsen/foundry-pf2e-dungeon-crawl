@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { computeNpcSelfEntries, executeNpcSelfCandidate } from "../scripts/dungeon-combat.mjs";
+import { computeNpcSelfEntries, executeNpcSelfCandidate, applyBasicSaveDamage } from "../scripts/dungeon-combat.mjs";
 import { buildNpcSelfVocabulary, buildNpcSelfCandidates } from "../scripts/agent-candidates.mjs";
 import { validateCostScaledTable, setCostScaledTable } from "../scripts/npc-cost-scaled-area-save.mjs";
 import { mandibleFrenzyFailures } from "../scripts/mandible-frenzy-record.mjs";
@@ -202,6 +202,25 @@ describe("Mandible Frenzy: the execution", () => {
       expect(args.dc.value).toBe(22);
       expect(args.extraRollOptions).toContain("area-effect");
     }
+  });
+  it("#3385: the burst is area damage: a swarm with area-damage weakness 15 takes 15 more, and a single-target caller (no rollOptions) takes none", async () => {
+    // pf2e's applyDamage tests a weakness against the roll option: it receives rollOptions as a Set (#3249). Model that here.
+    const model = (actor) => { actor.attributes.weaknesses = [{ type: "area-damage", value: 15 }]; actor.applyDamage = vi.fn(async ({ damage, rollOptions }) => {
+      const extra = (actor.attributes.weaknesses ?? []).some((x) => rollOptions?.has?.(x.type)) ? 15 : 0;
+      actor.system.attributes.hp.value -= damage.total + extra;
+    }); };
+    const w = world(antItem({ live: true }), { victims: [{ id: "e1", gx: 4, gy: 1 }, { id: "e2", gx: 2, gy: 4 }] });
+    model(w.who("e1").actor);
+    model(w.who("e2").actor);
+    await run(w, 1); // total 10, both fail
+    expect(hp(w, "e1")).toBe(100 - 10 - 15);
+    const opts = w.who("e1").actor.applyDamage.mock.calls[0][0].rollOptions;
+    expect(opts).toBeInstanceOf(Set);
+    expect([...opts]).toEqual(["area-damage"]);
+    // the contrast: a caller that passes no options (a single-target hit) takes the plain 10
+    const roll = await new globalThis.CONFIG.Dice.rolls[0]("(1d8)[slashing]").evaluate();
+    await applyBasicSaveDamage(roll, "failure", w.who("e2"), w.army);
+    expect(hp(w, "e2")).toBe(100 - 10 - 15 - 10);
   });
   it("applies basic-save damage by degree: none, half, full, double", async () => {
     const victims = ["cs", "su", "fa", "cf"].map((id, i) => ({ id, gx: 4, gy: i }));

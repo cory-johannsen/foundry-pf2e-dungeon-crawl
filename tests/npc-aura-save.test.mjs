@@ -212,7 +212,7 @@ describe("runAuraEndTurnSaves (#2145)", () => {
       distanceFeet: (center, token) => Math.abs(center.x - token.x) * 5,
       rollNpcAbilitySave: vi.fn(async (b, c, item, d) => { calls.saves.push(d); return typeof outcome === "function" ? outcome() : outcome; }),
       rollDamage: vi.fn(async (formula) => ({ formula, total: 7 })),
-      applyBasicSaveDamage: vi.fn(async (roll, out, target, source) => { calls.damage.push({ roll, out, target, source }); }),
+      applyBasicSaveDamage: vi.fn(async (roll, out, target, source, options) => { calls.damage.push({ roll, out, target, source, options }); }),
       applyCondition: vi.fn(async (_combat, target, cond, { source }) => { calls.conditions.push({ target, cond, source }); return true; }),
       recordExpiry: vi.fn(async (_combat, entry) => { calls.expiry.push(entry); }),
       scheduleRemoval: vi.fn(async (_combat, target, slug, opts) => { calls.removals.push({ target, slug, ...opts }); }),
@@ -234,6 +234,11 @@ describe("runAuraEndTurnSaves (#2145)", () => {
       expect(s.calls.damage[0]).toMatchObject({ out: "failure", target: s.creature, source: s.bearer });
       expect(s.calls.conditions).toEqual([{ target: s.creature, cond: { slug: "dazzled", value: null, sourceFamily: "solarFlare" }, source: s.bearer }]);
       expect(s.calls.removals).toEqual([expect.objectContaining({ target: s.creature, slug: "dazzled", until: "endOfNextTurn" })]);
+    });
+    it("#3385: an aura's damage is an emanation, so it passes the area-damage roll option", async () => {
+      const s = setup();
+      await run(s);
+      expect(s.calls.damage[0].options).toEqual({ rollOptions: ["area-damage"] });
     });
     it("a success applies the damage as a basic save and no condition", async () => {
       const s = setup({ outcome: "success" });

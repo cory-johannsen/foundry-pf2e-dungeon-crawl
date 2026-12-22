@@ -121,7 +121,7 @@ function mk({ outcomes = {}, immune = {}, extra = {} } = {}) {
     targets: [],
     rollSave: vi.fn(async (_c, target, item, descriptor) => { calls.saves.push({ id: target.id, item, descriptor }); const o = outcomes[target.id]; if (o instanceof Error) throw o; return o ?? null; }),
     applyDegree: vi.fn(async (_cb, _c, item, target, degree) => { calls.degrees.push({ id: target.id, item, degree }); return "ok"; }),
-    applyBasicSaveDamage: vi.fn(async (roll, outcome, target) => { calls.damage.push({ id: target.id, roll, outcome }); }),
+    applyBasicSaveDamage: vi.fn(async (roll, outcome, target, _attacker, options) => { calls.damage.push({ id: target.id, roll, outcome, options }); }),
     rollDamage: vi.fn(async (formula, type) => { calls.rolls += 1; return { formula, type, total: 14 }; }),
     getImmunityUntil: vi.fn((_c, itemId, targetId) => immune[`${itemId}|${targetId}`] ?? 0),
     worldTime: () => 1000,
@@ -167,6 +167,13 @@ describe("runSaveStep", () => {
     expect(byId.c.penalties).toEqual([{ type: "untyped", value: -10, selectors: ["all-speeds"], durationSeconds: 6 }]);
     expect(byId.d.conditions).toEqual([{ slug: "immobilized", durationSeconds: 6 }]);
     expect(byId.a.conditions).toEqual([]);
+  });
+  it("#3385: Gravehall Trap's @Damage[4d6[bludgeoning]] carries no options:area-damage in the pack, so its damage passes no area-damage option", async () => {
+    const { deps, calls } = mk({ outcomes: { a: "failure" } });
+    deps.targets = [cb("a")];
+    await runSaveStep(combat, hazard, gtStep(), deps);
+    expect(calls.damage).toHaveLength(1);
+    expect(calls.damage[0].options).toBeUndefined();
   });
   it("the multiplier-to-scaling map is exactly applyBasicSaveDamage's outcome vocabulary", () => {
     expect(SAVE_OUTCOME_FOR_MULTIPLIER).toEqual({ 0.5: "success", 1: "failure", 2: "criticalFailure" });

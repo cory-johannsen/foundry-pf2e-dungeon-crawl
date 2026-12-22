@@ -22,6 +22,7 @@ import { segmentLabel } from "./troop-segments.mjs"; // #3270
 import { usesLeft, spendUse } from "./npc-skill-reactions.mjs";
 import { recordMandibleFrenzyFailures, clearMandibleFrenzyFailures } from "./mandible-frenzy-record.mjs";
 import { trampleMultiplier, describeTrampleResult } from "./npc-trample.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const COST_SCALED_FAMILY = "costScaledAreaSave";
@@ -154,7 +155,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
         results.push({ targetId: victim.id, text: "no save result -- resolve by hand", tone: "neutral" });
         continue;
       }
-      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant);
+      await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: the 5-foot emanation
       const amount = Math.floor((Number(damageRoll.total) || 0) * trampleMultiplier(outcome));
       const text = describeTrampleResult({ name: `${segmentLabel(victim)}${nameOf(victim)}`, outcome, amount: Number.isFinite(damageRoll.total) ? amount : null });
       if (failedSave(outcome)) failedIds.push(victim.id);

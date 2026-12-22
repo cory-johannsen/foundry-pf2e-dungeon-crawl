@@ -144,7 +144,7 @@ export async function executeDiabolicImpalement(combat, combatant, item, candida
     if (rolled.degree !== "success" && rolled.degree !== "criticalSuccess") return { ...base, tone: "failure", text: `fails to impale ${targetName} (still grabbed)` };
     const critical = rolled.degree === "criticalSuccess";
     // A basic-save "criticalFailure" doubles, "failure" is unscaled (applyBasicSaveDamage); it also runs the defeat seam.
-    await core.applyBasicSaveDamage(await damageRoll(entry.impale.damage), critical ? "criticalFailure" : "failure", target, combatant);
+    await core.applyBasicSaveDamage(await damageRoll(entry.impale.damage), critical ? "criticalFailure" : "failure", target, combatant); // not-area: the one impaled creature
     const result = { ...base, tone: "success", text: `impales ${targetName}${critical ? " (critical hit, doubled)" : ""}` };
     const stillHeld = standing(target) && currentGrabTargets(combat, combatant).some((g) => g.target.id === target.id && g.record.impaled !== true);
     if (stillHeld) {
@@ -191,7 +191,7 @@ export async function applyImpaleTurnEnd(combat, previous, core) {
     for (const { dragon, entry } of holders) {
       if (previous.isDefeated) break;
       try {
-        await core.applyBasicSaveDamage(await damageRoll(entry.impale.endOfTurn), "failure", previous, dragon);
+        await core.applyBasicSaveDamage(await damageRoll(entry.impale.endOfTurn), "failure", previous, dragon); // not-area: the one impaled creature
       } catch (err) {
         console.error(`${MODULE_ID} | #2213: ${nameOf(dragon)}'s impaling damage to ${nameOf(previous)} failed:`, err?.message ?? err);
         continue;

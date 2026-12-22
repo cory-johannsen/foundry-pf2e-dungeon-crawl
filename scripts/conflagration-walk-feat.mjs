@@ -5,6 +5,7 @@
  * Foundry layer. Never imports dungeon-combat.mjs: the save and damage helpers arrive as `deps`.
  */
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import {
   findFeatItem, kineticImpulseRequirementsHold, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, positionAt, footprintCells, footprintGapSquares,
 } from "./combat-primitives.mjs";
@@ -153,7 +154,7 @@ async function runWhorl(combat, combatant, item, center, { dc, deps, gridSize, w
         lines.push(`${target.name}: no save result, apply the fire damage by hand`);
         continue;
       }
-      await deps.applyBasicSaveDamage(roll, outcome, target, combatant);
+      await deps.applyBasicSaveDamage(roll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: the whorl is an emanation
       lines.push(`${target.name}: ${SAVE_WORDS[outcome] ?? outcome}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #2168: the whorl against ${target?.name} failed:`, err?.message ?? err);

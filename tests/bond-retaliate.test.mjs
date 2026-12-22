@@ -300,6 +300,12 @@ describe("the Thorn Guardian's bleed", () => {
       expect(damageRolls.filter((r) => r.formula.includes("bleed")), guardian).toEqual([]);
     }
   });
+  it("#3385: the Retaliate bleed hits the one attacker, so it passes no area-damage option", async () => {
+    const applyBasicSaveDamage = vi.fn(async () => {});
+    await applyRetaliateRiders({ onHitDamage: { formula: "2d6", type: "bleed" } }, { attacker: { name: "gob" }, reactor: { name: "g" }, outcome: "success" }, { applyBasicSaveDamage });
+    expect(applyBasicSaveDamage).toHaveBeenCalledTimes(1);
+    expect(applyBasicSaveDamage.mock.calls[0][4]).toBeUndefined();
+  });
   it("applyRetaliateRiders: no damage rolled for a miss or a missing rider, and a failing damage roll is a note, not a throw", async () => {
     const applyBasicSaveDamage = vi.fn(async () => {});
     const rider = { onHitDamage: { formula: "2d6", type: "bleed" } };

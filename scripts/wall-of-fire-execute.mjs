@@ -207,7 +207,7 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 async function hurt(combat, rec, target, core, how) {
   const caster = listOf(combat.combatants).find((c) => c.id === rec.casterId) ?? null;
   const roll = await core.rollDamage(rec.damage);
-  await core.applyBasicSaveDamage(roll, "failure", target, caster);
+  await core.applyBasicSaveDamage(roll, "failure", target, caster); // not-area: the Wall of Fire spell has no area (pf2e system.area is null; a creature is hurt passing through the wall), so pf2e adds no area-damage option
   await core.chatLine?.(`<p><strong>Wall of Fire</strong>: ${esc(nameOf(target))} ${how} the wall and takes ${esc(roll?.total ?? "")} fire damage (${esc(rec.damage)}, no save).</p>`);
 }
 

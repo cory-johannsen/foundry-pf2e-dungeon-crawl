@@ -7,6 +7,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -240,7 +241,7 @@ async function runOne(combat, bearer, creature, item, entry, deps) {
   }
   if (entry.save.basic && entry.damage) {
     const roll = await deps.rollDamage(`${entry.damage.formula}[${entry.damage.type}]`);
-    await deps.applyBasicSaveDamage(roll, outcome, creature, bearer);
+    await deps.applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an aura is an emanation
   }
   const applied = outcome === "failure" || outcome === "criticalFailure" ? await applyDegreeConditions(combat, bearer, creature, item, entry, outcome, deps) : [];
   await deps.chatLine({ bearer: bearer.name, aura: item.name, creature: creature.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: applied.join(", ") });
