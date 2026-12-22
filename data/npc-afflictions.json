@@ -694,5 +694,487 @@
       "textHash": "02e51431156dc5",
       "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:22]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[2d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[3d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3} (1 round)</p>"
     }
+  },
+  {
+    "name": "Vargouille's Kiss",
+    "slug": "vargouilles-kiss",
+    "traits": [
+      "disease",
+      "occult"
+    ],
+    "level": 2,
+    "save": {
+      "type": "fortitude",
+      "dc": 18
+    },
+    "haltedBy": [
+      {
+        "kind": "sunlight"
+      },
+      {
+        "kind": "magicalLight",
+        "minRank": 3
+      }
+    ],
+    "stages": [
+      {
+        "conditions": [],
+        "duration": 7200,
+        "text": "Stage 1: no ill effect (2 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 7200,
+        "text": "Stage 2: the victim's hair falls out, Sickened 1 (2 hours). Sickened from Vargouille's Kiss doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "stupefied",
+            "value": 1
+          }
+        ],
+        "duration": 7200,
+        "text": "Stage 3: the victim's ears elongate into winglike shapes and their teeth grow tangled and sharp, Stupefied 1 (2 hours). Stupefied from Vargouille's Kiss doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "stupefied"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "stupefied",
+            "value": 1
+          },
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 7200,
+        "text": "Stage 4: as Stage 3, but the victim falls unconscious (2 hours). Stupefied and unconscious from Vargouille's Kiss don't improve on their own until the disease is cured.",
+        "lockedConditions": [
+          "stupefied",
+          "unconscious"
+        ]
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: death, and the victim's head transforms into a new vargouille that detaches from the body and flies off to spread evil on its own (the GM places it)"
+      }
+    ],
+    "reviewed": {
+      "book": "crown-of-the-kobold-king-bestiary",
+      "textHash": "1ba9f788ed99fa",
+      "sourceText": "<p><strong>Requirements</strong> The vargouille is adjacent to a @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], or willing humanoid creature</p>\n<p><strong>Effect</strong> The vargouille nuzzles up against a helpless or willing humanoid creature in a parody of a lover's kiss-the creature must then attempt a saving throw or begin an unsettling transformation into a vargouille. The sickened, stupefied, and unconscious conditions from Vargouille's Kiss don't improve on their own until the disease is cured. This disease can't progress in stage as long as the victim is in sunlight or in the area of a 3rd-rank or higher light effect.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:18]</p>\n<p><strong>Stage 1</strong> no ill effect (2 hours)</p>\n<p><strong>Stage 2</strong> victim's hair falls out, @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (2 hours)</p>\n<p><strong>Stage 3</strong> victim's ears elongate into winglike shapes and their teeth grow tangled and sharp, @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} (2 hours)</p>\n<p><strong>Stage 4</strong> as Stage 3, but the victim falls unconscious (2 hours)</p>\n<p><strong>Stage 5</strong> death, and the victim's head transforms into a new vargouille that detaches from the body and flies off to spread evil on its own.</p>"
+    }
+  },
+  {
+    "name": "Filth Fever",
+    "slug": "filth-fever-dc14",
+    "traits": [
+      "disease"
+    ],
+    "level": 3,
+    "save": {
+      "type": "fortitude",
+      "dc": 14
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day). Unconscious from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "unconscious"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "lost-omens-bestiary",
+      "textHash": "13918e024e8e0a",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever don't improve on their own until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:14]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #hours]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> Sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>",
+      "alternates": [
+        {
+          "book": "book-of-the-dead-bestiary",
+          "textHash": "1623752eeaebfc",
+          "sourceText": "<p>The sickened and unconscious conditions from filth fever can't end or be reduced until the disease is cured</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:14]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/r 1d4 #Stage 1]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Filth Fever",
+    "slug": "filth-fever-dc19",
+    "traits": [
+      "disease"
+    ],
+    "level": 4,
+    "save": {
+      "type": "fortitude",
+      "dc": 19
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day). Unconscious from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "unconscious"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-bestiary-2",
+      "textHash": "0439eec12d210f",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever can't end or be reduced until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:19]</p>\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #hours]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} as long as it remains sickened (1 day)</p>\n<p><strong>Stage 4</strong> unconscious (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Filth Fever",
+    "slug": "filth-fever-dc20",
+    "traits": [
+      "disease"
+    ],
+    "level": 5,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day). Unconscious from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "unconscious"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-bestiary",
+      "textHash": "05b609b6325cdb",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever don't improve on their own until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #hours]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} as long as it remains sickened (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>",
+      "alternates": [
+        {
+          "book": "blood-lords-bestiary",
+          "textHash": "0709194bfd921a",
+          "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever can't end or be reduced until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #hours]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} as long as it remains sickened (1 day)</p>\n<p><strong>Stage 4</strong> unconscious (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Filth Fever",
+    "slug": "filth-fever-dc20-day",
+    "traits": [
+      "disease"
+    ],
+    "level": 2,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "duration": 86400,
+        "text": "Stage 1: carrier with no ill effect (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day). Unconscious from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "unconscious"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pfs-season-1-bestiary",
+      "textHash": "0b4193252eebf8",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever don't improve on their own until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> Sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} as long as it remains Sickened (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Filth Fever",
+    "slug": "filth-fever-dc25",
+    "traits": [
+      "disease"
+    ],
+    "level": 9,
+    "save": {
+      "type": "fortitude",
+      "dc": 25
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day). Unconscious from filth fever doesn't improve on its own until the disease is cured.",
+        "lockedCondition": "unconscious"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "abomination-vaults-bestiary",
+      "textHash": "0b5f0733ddbace",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from filth fever don't improve on their own until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:25]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #Incubation]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> Sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} as long as the affected creature remains sickened (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Befouled Body",
+    "slug": "befouled-body",
+    "traits": [
+      "disease"
+    ],
+    "level": 5,
+    "save": {
+      "type": "fortitude",
+      "dc": 23
+    },
+    "onsetDice": {
+      "formula": "1d4",
+      "unitSeconds": 86400
+    },
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 1: Sickened 1 (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Drained 1 (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 2
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Drained 2 (1 day)"
+      }
+    ],
+    "reviewed": {
+      "book": "hellbreakers-bestiary",
+      "textHash": "06a40568dbe7d6",
+      "sourceText": "<p>Any water the sarcovalt touches becomes diseased with filth fever.</p><hr /><p><strong>Filth Fever</strong> (disease)</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:23|traits:disease]</p>\n<p><strong>Onset</strong> [[/br 1d4 #days]]{1d4 days}</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} (1 day)</p>"
+    }
   }
 ]

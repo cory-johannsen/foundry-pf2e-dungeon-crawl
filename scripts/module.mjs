@@ -271,6 +271,7 @@ import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./d
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
+import { registerAfflictionClock } from "./affliction-clock.mjs"; // #3562
 import { registerNaturalInvisibilityHooks } from "./natural-invisibility.mjs"; // #2874
 import { registerIsolationHooks } from "./isolating-lash.mjs"; // #2758
 import { registerControlledHooks, sideTokenDisposition } from "./controlled-creature.mjs"; // #2965
@@ -1398,6 +1399,7 @@ safeRegister("registerUntilHealedHooks", () => registerUntilHealedHooks(Hooks));
 safeRegister("registerIsolationHooks", () => registerIsolationHooks(Hooks)); // #2758: Isolating Lash's detection pairs end with the window or the target's defeat
 safeRegister("registerNaturalInvisibilityHooks", () => registerNaturalInvisibilityHooks(Hooks)); // #2874: a poltergeist is Invisible in combat, Frighten reveals it, its next turn hides it again
 safeRegister("registerDrainDecayHooks", () => registerDrainDecayHooks(Hooks)); // #2746: the Strangleroot's Drained decreases by 1 per hour (updateWorldTime, active GM only)
+safeRegister("registerAfflictionClock", () => registerAfflictionClock(Hooks, { afflictionDeps: HAZARD_AFFLICTION_CORE.afflictions })); // #3562: hour- and day-scale afflictions advance out of combat (updateWorldTime, active GM only)
 safeRegister("registerSuspendHooks", () => registerSuspendHooks(Hooks)); // #2766: Suspend Soul's HP and dying guards on every client (the revert and the expiry sweep are active GM only)
 Hooks.once("ready", () => safeRegister("installSuspendHealingWrapper", () => installSuspendHealingWrapper({ whisper: whisperGmContent, rollSave: async (actor, dc) => { const r = await rollSkillAgainstDc(actor, "will", dc); return r ? { outcome: r.degree } : null; } }))); // #2766: a magical heal on a suspended creature rolls a new Will save
 // #2763: the Death Grip / wasting curse endings and the rest save (pf2e.restForTheNight), active GM only; the halving wrapper runs on every client (a player's own Heal click).
