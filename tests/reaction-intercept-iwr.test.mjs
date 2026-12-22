@@ -349,3 +349,46 @@ describe("pf2edcIwr one-shot immunity bypass (#3329)", () => {
     expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
   });
 });
+
+// #3329 (live): another module's libWrapper registration sits on top of applyDamage, so the property read finds libWrapper's outer function (no
+// `__pf2edcWrapped`) while the module's own wrapper still runs inside the chain. The installer's record, not the marker, says it is installed.
+describe("the wrapper under a libWrapper-shaped outer function (#3329, live)", () => {
+  let dmgState;
+  beforeEach(async () => {
+    dmgState = await import("../scripts/damage-wrapper-state.mjs");
+    dmgState.resetDamageWrapperState();
+  });
+  const libWrapperOuter = (inner) => {
+    const outer = function (...args) { return inner.apply(this, args); };
+    Object.defineProperty(outer, "toString", { value: () => "/* WARNING: libWrapper wrappers present! */ function () {}" });
+    return outer;
+  };
+  it("installing records it; the outer function carries no marker, yet the key still reaches the wrapper and only immunities drop", async () => {
+    const seen = [];
+    original = vi.fn(async function () { seen.push(view(this)); });
+    const documentClass = { prototype: { applyDamage: original } };
+    expect(dmgState.isDamageWrapperInstalled()).toBe(false);
+    mod.installApplyDamageWrapper({ documentClass });
+    documentClass.prototype.applyDamage = libWrapperOuter(documentClass.prototype.applyDamage); // another module wraps on top afterwards
+    expect(documentClass.prototype.applyDamage.__pf2edcWrapped).toBeUndefined();
+    expect(dmgState.isDamageWrapperInstalled()).toBe(true);
+    const target = liveActor("a-9", { immunities: [new LiveImmunity("void")], resistances: [new LiveResistance("void", 5)] });
+    const before = dmgState.iwrKeysSeen();
+    await documentClass.prototype.applyDamage.call(target, dmg("tok-9", { pf2edcIwr: KEY }));
+    expect(dmgState.iwrKeysSeen()).toBe(before + 1);
+    expect(seen[0]).toEqual({ imm: [], res: [["void", 5]], weak: [] });
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+  });
+  it("a call without the key does not move the counter, and a repeated install stays recorded", async () => {
+    original = vi.fn(async () => {});
+    const documentClass = { prototype: { applyDamage: original } };
+    mod.installApplyDamageWrapper({ documentClass });
+    mod.installApplyDamageWrapper({ documentClass }); // the marker is on this one: the early return records it too
+    dmgState.resetDamageWrapperState();
+    mod.installApplyDamageWrapper({ documentClass });
+    expect(dmgState.isDamageWrapperInstalled()).toBe(true);
+    const before = dmgState.iwrKeysSeen();
+    await documentClass.prototype.applyDamage.call(liveActor("a-9"), dmg("tok-9"));
+    expect(dmgState.iwrKeysSeen()).toBe(before);
+  });
+});

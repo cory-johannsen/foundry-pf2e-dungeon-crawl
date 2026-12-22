@@ -148,26 +148,46 @@ describe("a creature the sphere enters", () => {
     const r = await fly(w, makeDeps(w, { saves: { a: "failure" } }), "creation");
     expect(r.gmNote).not.toMatch(/resistances and weaknesses were ignored/);
   });
-  it("#3329: the default wrapperInstalled reads the live marker on applyDamage", async () => {
-    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
-    await sphereAt(w, "creation", 12, 9);
-    const deps = makeDeps(w, { saves: { a: "failure" } });
-    delete deps.wrapperInstalled;
+  it("#3329: the default wrapperInstalled reads the installer's record, not a marker on the outer function (libWrapper hides the marker)", async () => {
+    const state = await import("../scripts/damage-wrapper-state.mjs");
     const saved = globalThis.CONFIG;
     try {
-      globalThis.CONFIG = { ...(saved ?? {}), Actor: { documentClass: { prototype: { applyDamage: Object.assign(() => {}, { __pf2edcWrapped: true }) } } } };
-      await fly(w, deps, "creation");
-      expect(deps.calls.damage[0].opts).toEqual({ iwrBypass: PROPEL_IMMUNITY_BYPASS });
+      // live shape: libWrapper's outer function, with no __pf2edcWrapped
+      globalThis.CONFIG = { ...(saved ?? {}), Actor: { documentClass: { prototype: { applyDamage: () => {} } } } };
+      state.resetDamageWrapperState();
       const w2 = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
       await sphereAt(w2, "creation", 12, 9);
       const deps2 = makeDeps(w2, { saves: { a: "failure" } });
       delete deps2.wrapperInstalled;
-      globalThis.CONFIG = { ...(saved ?? {}), Actor: { documentClass: { prototype: { applyDamage: () => {} } } } };
       await fly(w2, deps2, "creation");
-      expect(deps2.calls.damage[0].opts).toEqual({ skipIWR: true });
+      expect(deps2.calls.damage[0].opts).toEqual({ skipIWR: true }); // never installed: the fallback
+      state.markDamageWrapperInstalled();
+      const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+      await sphereAt(w, "creation", 12, 9);
+      const deps = makeDeps(w, { saves: { a: "failure" } });
+      delete deps.wrapperInstalled;
+      deps.keysSeen = (() => { let n = 0; return () => n++; })(); // the wrapper saw the key
+      const r = await fly(w, deps, "creation");
+      expect(deps.calls.damage[0].opts).toEqual({ iwrBypass: PROPEL_IMMUNITY_BYPASS });
+      expect(r.gmNote ?? "").not.toMatch(/did not receive/);
+      // with nothing injected the REAL counter decides: the fake damage seam never reaches the real wrapper, so the key is not counted
+      const w3 = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+      await sphereAt(w3, "creation", 12, 9);
+      const deps3 = makeDeps(w3, { saves: { a: "failure" } });
+      delete deps3.wrapperInstalled;
+      expect((await fly(w3, deps3, "creation")).gmNote).toMatch(/did not receive the immunity bypass/);
     } finally {
       globalThis.CONFIG = saved;
+      state.resetDamageWrapperState();
     }
+  });
+  it("#3329: when the wrapper never counted the key the GM is told the bypass did not land", async () => {
+    const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9 }] });
+    await sphereAt(w, "creation", 12, 9);
+    const deps = makeDeps(w, { saves: { a: "failure" } });
+    deps.keysSeen = () => 7; // unchanged across the call
+    const r = await fly(w, deps, "creation");
+    expect(r.gmNote).toMatch(/did not receive the immunity bypass/);
   });
   it("critical failure: double damage (the roll scaled by applyBasicSaveDamage's own critical-failure doubling), then pushed", async () => {
     const w = makeWorld({ creatures: [{ id: "a", gx: 14, gy: 9, hp: 200 }] });
