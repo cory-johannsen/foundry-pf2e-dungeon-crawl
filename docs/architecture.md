@@ -1782,6 +1782,7 @@ graph LR
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_air_counter_mjs["air-counter.mjs"]
     scripts_ally_event_targets_mjs["ally-event-targets.mjs"]
+    scripts_ally_move_reactions_mjs["ally-move-reactions.mjs"]
     scripts_ally_reaction_grants_mjs["ally-reaction-grants.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
     scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
@@ -2401,6 +2402,15 @@ graph LR
   scripts_air_counter_mjs --> scripts_placement_mjs
   scripts_ally_event_targets_mjs --> scripts_creature_events_mjs
   scripts_ally_event_targets_mjs --> scripts_combat_primitives_mjs
+  scripts_ally_move_reactions_mjs --> scripts_npc_reactions_mjs
+  scripts_ally_move_reactions_mjs --> scripts_npc_reactions_death_mjs
+  scripts_ally_move_reactions_mjs --> scripts_combat_leaves_3_mjs
+  scripts_ally_move_reactions_mjs --> scripts_combat_leaves_4_mjs
+  scripts_ally_move_reactions_mjs --> scripts_combat_leaves_mjs
+  scripts_ally_move_reactions_mjs --> scripts_combat_primitives_mjs
+  scripts_ally_move_reactions_mjs --> scripts_placement_mjs
+  scripts_ally_move_reactions_mjs --> scripts_ostovite_chariot_mjs
+  scripts_ally_move_reactions_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_step_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
@@ -3390,6 +3400,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_kinetic_overflow_mjs
   scripts_dungeon_combat_mjs --> scripts_fresh_produce_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_elemental_blast_mjs
+  scripts_dungeon_combat_mjs --> scripts_ally_move_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_two_element_blast_mjs
   scripts_dungeon_combat_mjs --> scripts_conflagration_walk_feat_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
