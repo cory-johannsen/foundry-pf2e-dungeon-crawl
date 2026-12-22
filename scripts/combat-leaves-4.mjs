@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened } from "./troop-segments.mjs"; // #3445
+import { createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened, isTroop } from "./troop-segments.mjs"; // #3445, #3491
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
@@ -2731,7 +2731,9 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   const silenced = actorIsSilenced(actor);
   const casterSees = actor.conditions != null && !actorHasCondition(actor, "blinded"); // #3268
   const byId = new Map();
-  const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
+  // #3491 (live FAIL: Goblin Song offered against a troop): a `one` / `two` row whose effect lands on the target covers fewer than 5 creatures, so a troop (any segment) is not a legal target (NPC Core, Troop Defenses); the pick takes the next legal foe. `area` (every foe in range) keeps it.
+  const troopImmune = entry.effectOnTarget === true && entry.targets.mode !== "area";
+  const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token && !(troopImmune && isTroop(c.actor))).map((c) => {
     const hp = c.actor.system?.attributes?.hp;
     byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
     const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
