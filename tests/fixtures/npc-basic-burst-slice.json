@@ -698,6 +698,324 @@
      }
     }
    }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Naval Crew",
+   "name": "Crossbow Salvo",
+   "descriptionHash": "10d9c7e1f32ea7",
+   "item": {
+    "type": "action",
+    "name": "Crossbow Salvo",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The naval crew draws, loads, and shoots its hand crossbows. The bolts hit in a @Template[type:burst|distance:10] within 60 feet that deals @Damage[5d6[piercing]|options:area-damage] damage with a @Check[reflex|dc:23|basic|options:area-effect] save. When the naval crew is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Pure Legion Regiment",
+   "name": "Crossbow Volley",
+   "descriptionHash": "00f138bb8116c4",
+   "item": {
+    "type": "action",
+    "name": "Crossbow Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The regiment draws or reloads their crossbows and concentrates fire on creatures in a @Template[type:burst|distance:10] within 60 feet that deals @Damage[4d8[piercing]|options:area-damage] damage (@Check[reflex|dc:26|basic] save). When the regiment is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Divine Warden Army",
+   "name": "Divine Lance Fusillade",
+   "descriptionHash": "06bb7112337cc0",
+   "item": {
+    "type": "action",
+    "name": "Divine Lance Fusillade",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "holy",
+       "magical"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The divine warden army unleashes beams of divine energy. This fusillade is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[9d6[spirit]|options:area-damage] damage with a @Check[reflex|dc:37|basic|traits:holy,magical] save. When the divine warden army is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Angelic Host",
+   "name": "Divine Lance Fusillade",
+   "descriptionHash": "0fc87219651910",
+   "item": {
+    "type": "action",
+    "name": "Divine Lance Fusillade",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "holy",
+       "magical"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The angels unleash beams of divine energy in a @Template[type:burst|distance:10] within 60 feet that deals @Damage[10d6[spirit]|options:area-damage] damage with a @Check[reflex|dc:39|basic|traits:holy,magical] save. When the angelic host is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Clockwork Runner Pack",
+   "name": "Fire Crossbows",
+   "descriptionHash": "1d390bad990c6d",
+   "item": {
+    "type": "action",
+    "name": "Fire Crossbows",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The clockwork runners reload the crossbows built onto their backs, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[2d8[piercing]|options:area-damage] damage (@Check[reflex|dc:19|basic|options:area-effect] save). When the clockwork runners are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Arrester Squadron",
+   "name": "Fire Longbows!",
+   "descriptionHash": "00d044d1bdc096",
+   "item": {
+    "type": "action",
+    "name": "Fire Longbows!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The arrester squadron fire a coordinated volley with their longbows against each enemy in a @Template[type:burst|distance:10] within 150 feet that deals @Damage[3d8[piercing]|options:area-damage] damage with a @Check[reflex|dc:23|basic|options:area-effect] save. When the arresters are reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Hobgoblin Battalion",
+   "name": "Focused Volley",
+   "descriptionHash": "07b4e965512839",
+   "item": {
+    "type": "action",
+    "name": "Focused Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The hobgoblin battalion's archers draw or reload their crossbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 120 feet that deals @Damage[2d8[piercing]|options:area-damage] damage with a @Check[reflex|dc:21|basic|options:area-effect] save. When the hobgoblin battalion is reduced to 2 or fewer segments, this area is reduced to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Goblin Get Gang",
+   "name": "Goblins Burn and Goblins Char!",
+   "descriptionHash": "003f8351053695",
+   "item": {
+    "type": "action",
+    "name": "Goblins Burn and Goblins Char!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop's members throw a barrage of burning torches. Each creature in a @Template[type:burst|distance:10] within 30 feet of the troop takes @Damage[2d8[fire]|options:area-damage] damage with a @Check[reflex|dc:20|basic|options:area-effect] save. When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "claws-of-the-tyrant-bestiary",
+   "actor": "Raised Cavalry",
+   "name": "Hail of Arrows",
+   "descriptionHash": "0f43fc67961544",
+   "item": {
+    "type": "action",
+    "name": "Hail of Arrows",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Members of the raised cavalry draw or reload their shortbows, then launch a ranged attack in the form of a volley. This volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[7d8[piercing]|options:area-damage] damage (@Check[reflex|dc:41|basic|options:area-effect] save). When the cavalry is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Phalanx Formation",
+   "name": "Hurl Javelins",
+   "descriptionHash": "04530851fbd3de",
+   "item": {
+    "type": "action",
+    "name": "Hurl Javelins",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop's members throw a volley of spears. Each creature in a @Template[type:burst|distance:10] within 30 feet of the troop takes @Damage[(2d6+5)[piercing]|options:area-damage] damage with a @Check[reflex|dc:21|basic|options:area-effect] save. When the phalanx formation is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Hellknight Hunter Squad",
+   "name": "Hurl Javelins",
+   "descriptionHash": "1f0d2953e13ff7",
+   "item": {
+    "type": "action",
+    "name": "Hurl Javelins",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The squad's members throw a volley of javelins. Each creature in a @Template[type:burst|distance:10] within 30 feet of the troop takes @Damage[(5d6+9)[piercing]|options:area-damage] damage with a @Check[reflex|dc:33|basic] save. When the Hellknight hunters are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Skeleton Infantry",
+   "name": "Hurl Javelins!",
+   "descriptionHash": "0b23add1edbfe3",
+   "item": {
+    "type": "action",
+    "name": "Hurl Javelins!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop's members throw a volley of javelins. Each creature in a @Template[type:burst|distance:10] within 30 feet of the troop takes @Damage[(2d6+10)[piercing]|options:area-damage] damage (@Check[reflex|dc:27|basic|options:area-effect] save). When the troop is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
   }
  ]
 }

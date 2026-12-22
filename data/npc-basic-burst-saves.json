@@ -408,6 +408,294 @@
           "type": "piercing"
         }
       ]
+    },
+    {
+      "name": "Crossbow Salvo",
+      "descriptionHash": "10d9c7e1f32ea7",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "5d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Crossbow Volley",
+      "descriptionHash": "00f138bb8116c4",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Divine Lance Fusillade",
+      "descriptionHash": "06bb7112337cc0",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 37
+      },
+      "damage": [
+        {
+          "formula": "9d6",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "name": "Divine Lance Fusillade",
+      "descriptionHash": "0fc87219651910",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 39
+      },
+      "damage": [
+        {
+          "formula": "10d6",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "name": "Fire Crossbows",
+      "descriptionHash": "1d390bad990c6d",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 19
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Fire Longbows!",
+      "descriptionHash": "00d044d1bdc096",
+      "rangeFeet": 150,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Focused Volley",
+      "descriptionHash": "07b4e965512839",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Goblins Burn and Goblins Char!",
+      "descriptionHash": "003f8351053695",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "fire"
+        }
+      ]
+    },
+    {
+      "name": "Hail of Arrows",
+      "descriptionHash": "0f43fc67961544",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 41
+      },
+      "damage": [
+        {
+          "formula": "7d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Hurl Javelins",
+      "descriptionHash": "04530851fbd3de",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "2d6+5",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Hurl Javelins",
+      "descriptionHash": "1f0d2953e13ff7",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 33
+      },
+      "damage": [
+        {
+          "formula": "5d6+9",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Hurl Javelins!",
+      "descriptionHash": "0b23add1edbfe3",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 27
+      },
+      "damage": [
+        {
+          "formula": "2d6+10",
+          "type": "piercing"
+        }
+      ]
     }
   ]
 }
