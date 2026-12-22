@@ -884,6 +884,16 @@ Aethusa's Prison (Revenge of the Runelords, not in the module's hazards pack, so
 - **Energy Immunity** (reaction: it takes acid, cold, electricity or fire damage). The immunity alone. The prison has one reaction a round, and the module spends it on Lockdown Protocol; Energy Immunity runs when there is no module combat on the scene to run the eruption in (you get a note to run the eruption and initiative by hand).
 - Left to you: two energy types in one hit (a note asks which one it becomes immune to), the disable checks and their feedback damage (the arcana and thievery checks, and removing an immunity), damage the module cannot see (a player who applies damage from a client that is not the GM's), and untyped damage that bypasses the prison's immunities.
 
+#### Malevolent Mannequins: three mannequins, one hazard (#3451)
+
+The Malevolent Mannequins (a complex haunt: one actor for three clockwork mannequins) runs its routine on the hazard's turn, pinned to the compendium text (a changed text turns the row off and you get a GM card):
+
+- **You place the three tokens.** Put exactly three tokens of the Malevolent Mannequins actor in the same dungeon room (the module's room, as for the other room-based hazards) and leave them **unlinked** (each token keeps its own Hit Points). The first one that joins the combat is the one on the tracker; the other two act with it. The module does not place them for you. Only one of the three should join the combat (set off one token): if a second mannequin joins as a combatant of its own, the others no longer count as its parts and both turns fall back to a GM card.
+- **Whole or nothing.** With fewer or more than three tokens in the room (or no module room under them, or a mannequin whose Hit Points cannot be read), the hazard stays a GM card and nothing is applied. A mannequin you delete leaves two tokens, so the hazard turns into a GM card: leave a destroyed mannequin on the map at 0 Hit Points instead.
+- **Its turn.** The haunt has 9 actions, 3 per mannequin. Each mannequin that is still acting Strides up to 50 feet toward the nearest creature (the text names no direction: this is the module's reading), then makes two clockwork fist Strikes at the nearest creature next to it (one target per Strike). Each mannequin has its own multiple attack penalty: its second Strike is at -5 and the next mannequin starts at 0. A mannequin with nobody in reach still moves; one that cannot move still Strikes. The turn card says how many mannequins are acting and how many actions that is.
+- **A disabled or destroyed mannequin costs 3 actions.** A mannequin at 0 Hit Points is destroyed. To mark one disabled (a successful Thievery or Religion disable), set the token flag `hazardPartDisabled` to `true`, for example `token.setFlag("pf2e-dungeon-crawl", "hazardPartDisabled", true)`; set it back to `false` to let it act again. There is no button for it yet.
+- **Left to you:** the **Awaken** reaction (a creature within 30 feet of a mannequin: all of them Stride toward it, then the haunt rolls initiative) and the two disable checks. The Telekinetic Swarm Trap stays a GM card.
+
 #### GM inputs for the timed self-state and teleport abilities
 
 - **Ride the Moonbeams** (Moon Hag): teleports 30 ft. Set the Scene flag

@@ -51,3 +51,84 @@ export function variantFor(strikeNumber) {
   if (!Number.isInteger(strikeNumber) || strikeNumber < 1) throw new Error(`a Strike number is a positive integer, got ${strikeNumber}`);
   return Math.min(strikeNumber - 1, 2);
 }
+
+// ---------------------------------------------------------------------------------------------------
+// The `perPart` routine step and the row's `parts` field (hazard-turn.mjs dispatches to these).
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
+/** The target kinds a part's nested `trigger` may name: the part's own reach (no module room or footprint is read for a part's Strike). */
+export const PART_TRIGGER_TARGETS = Object.freeze(["adjacentCreatures", "nearestAdjacentCreature"]);
+
+/** The problems with a row's `parts` field (empty when valid) and its pairing with a `perPart` step: each needs the other. */
+export function partsRowProblems(row) {
+  const p = [];
+  const hasStep = Array.isArray(row?.steps) && row.steps.some((s) => isObj(s) && s.action === "perPart");
+  if (row?.parts === undefined) {
+    if (hasStep) p.push("a perPart step needs the row's parts field { count, name }");
+    return p;
+  }
+  if (!isObj(row.parts)) return [...p, "parts must be { count, name }"];
+  if (!(Number.isInteger(row.parts.count) && row.parts.count >= 1)) p.push("parts.count must be an integer of at least 1");
+  if (!nonEmpty(row.parts.name)) p.push("parts.name required");
+  if (!hasStep) p.push("parts needs a perPart step (a row with parts and no perPart step runs nothing per part)");
+  return p;
+}
+
+/** The problems with a `{ action: "perPart", steps }` step. Nested steps are `move` (validated by validateMoveStep, no path save) or `trigger` at a part-reach target; no nested perPart. */
+export function validatePerPartStep(step, validateMoveStep) {
+  if (!isObj(step)) return ["step must be an object"];
+  if (!Array.isArray(step.steps) || step.steps.length === 0) return ["perPart steps must be a non-empty array"];
+  const p = [];
+  step.steps.forEach((s, i) => {
+    if (isObj(s) && s.action === "perPart") p.push(`steps[${i}]: a nested perPart is not allowed`);
+    else if (isObj(s) && s.action === "move") {
+      p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`));
+      if (s.saveOnPath !== undefined) p.push(`steps[${i}]: saveOnPath is not modelled inside a perPart step`);
+    } else if (isObj(s) && s.action === "trigger") {
+      if (!PART_TRIGGER_TARGETS.includes(s.targets)) p.push(`steps[${i}]: targets must be ${PART_TRIGGER_TARGETS.join(" | ")}`);
+    } else p.push(`steps[${i}]: a perPart step may only hold move or trigger steps`);
+  });
+  return p;
+}
+
+/** Whether `row` has a perPart step whose nested move has no token writer wired (the row then stays a GM card). */
+export function partsUnwired(row, deps = {}) {
+  return row.steps.some((s) => s.action === "perPart" && s.steps.some((n) => n.action === "move") && typeof deps.moveToken !== "function");
+}
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * Runs a perPart `step` once for each live part of `parts` (bindParts' order), from that part's OWN token: its nested `move` moves that token, its
+ * nested `trigger` Strikes with that token's own actor and `hazardToken`, and the Strike's `variant` is variantFor(the part's Strikes so far + 1),
+ * so each part has its own multiple attack penalty (0, then 1) and the next part starts at 0 again. A part with no creature in reach still moves
+ * and skips the Strikes; a part whose move was blocked still Strikes. `targetsFor(partCombatant, targets)` is hazard-turn's routineTargets for the
+ * part (a combatant-shaped `{ id, name, actor, token }`). `parts`/`partsRow` come from the row. Resolves to the number of steps that ran; never throws.
+ */
+export async function runPerPart(combat, combatant, step, parts, partsRow, deps, { targetsFor, runMove }) {
+  let n = 0;
+  const live = liveParts(parts).length;
+  await deps.post?.(`<p>The <strong>${esc(combatant.actor?.name)}</strong> acts: ${live} of ${parts.length} ${esc(partsRow.name)}${parts.length === 1 ? "" : "s"} still act, for ${actionBudget(parts)} actions.</p>`);
+  for (const [i, token] of parts.entries()) {
+    if (!isPartLive(token)) continue;
+    const part = { id: combatant.id, name: `${partsRow.name} ${i + 1}`, actor: token.actor, token, isDefeated: false };
+    let strikes = 0;
+    for (const s of step.steps) {
+      if (s.action === "move") {
+        n += await runMove(combat, part, s, { ...deps, creatures: targetsFor(part, "allCreatures") });
+        continue;
+      }
+      for (const target of targetsFor(part, s.targets) ?? []) {
+        strikes += 1;
+        try {
+          await deps.trigger(token.actor, { actor: target.actor, token: target.token?.object ?? target.token }, { hazardToken: token, scene: combat.scene, combat, variant: variantFor(strikes) });
+          n += 1;
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #3451: ${part.name}'s Strike failed:`, err?.message ?? err);
+        }
+      }
+    }
+  }
+  return n;
+}
