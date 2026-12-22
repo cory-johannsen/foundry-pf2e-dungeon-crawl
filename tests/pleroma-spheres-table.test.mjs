@@ -44,7 +44,8 @@ describe("the shipped table", () => {
     const text = JSON.stringify(entries.map((e) => e.limitations));
     expect(text).toMatch(/matter/i);
     expect(text).toMatch(/unattended objects/i);
-    expect(text).toMatch(/resistance/i); // skipIWR ignores weaknesses and resistances too (pf2e has no immunity-only bypass)
+    expect(text).toMatch(/ignores the creature's immunities as the text says[^"]*; its resistances and weaknesses apply/i); // #3329: immunity-only bypass
+    expect(text).not.toMatch(/skipIWR/);
   });
 });
 

@@ -236,7 +236,8 @@ describe("the source wiring (#2981)", () => {
   });
   it("applyBasicSaveDamage hands skipIWR to the system's applyDamage only when asked", () => {
     const src = text("dungeon-combat.mjs");
-    expect(src).toMatch(/\{ bypass = null, skipIWR = false, rollOptions = null \} = \{\}\) \{/); // #3248 added rollOptions
+    expect(src).toMatch(/\{ bypass = null, skipIWR = false, rollOptions = null, iwrBypass = null \} = \{\}\) \{/); // #3248 added rollOptions; #3329 iwrBypass
     expect(src).toMatch(/\.\.\.\(skipIWR \? \{ skipIWR: true \} : \{\}\)/);
+    expect(src).toMatch(/\.\.\.\(iwrBypass \? \{ pf2edcIwr: iwrBypass \} : \{\}\)/); // #3329: the one-shot immunity-only key the wrapper consumes
   });
 });

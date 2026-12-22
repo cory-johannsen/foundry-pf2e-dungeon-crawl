@@ -525,6 +525,22 @@ describe("castTargetCountSpellAndApply save branch basic-save damage scaling (#8
     await applyBasicSaveDamage(makeDamageRoll([]), "failure", target);
     expect(Object.keys(target.applyDamageCalls[0]).sort()).toEqual(["damage", "outcome", "token"]);
   });
+  it("#3329: iwrBypass is passed as the one-shot pf2edcIwr key, without skipIWR; absent, no key", async () => {
+    installFoundryStubs();
+    const iwrBypass = [{ source: "Propel Sphere", kind: "immunityIgnore", types: "all", appliesTo: "both" }];
+    const target = makeTarget("t1", "failure");
+    await applyBasicSaveDamage(makeDamageRoll([]), "failure", target, null, { iwrBypass });
+    expect(target.applyDamageCalls[0].pf2edcIwr).toEqual(iwrBypass);
+    expect(target.applyDamageCalls[0]).not.toHaveProperty("skipIWR");
+    for (const options of [undefined, {}, { iwrBypass: null }, { skipIWR: true }]) {
+      const t = makeTarget("t1", "failure");
+      await applyBasicSaveDamage(makeDamageRoll([]), "failure", t, null, options);
+      expect(Object.keys(t.applyDamageCalls[0]), JSON.stringify(options)).not.toContain("pf2edcIwr");
+    }
+    const s = makeTarget("t1", "success");
+    await applyBasicSaveDamage(makeDamageRoll([]), "success", s, null, { iwrBypass, rollOptions: ["area-damage"] });
+    expect(s.applyDamageCalls[0]).toMatchObject({ pf2edcIwr: iwrBypass, outcome: "success", damage: { altered: true } });
+  });
   it("#3248: rollOptions rides along with skipIWR and the scaled roll, on a success too", async () => {
     installFoundryStubs();
     const target = makeTarget("t1", "success");
