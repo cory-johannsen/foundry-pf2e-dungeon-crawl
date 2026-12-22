@@ -265,28 +265,52 @@ describe("the takesDamage reactions", () => {
   });
   const fire = (total = 40) => forwardHazardDamage(actor, { damage: FIRE(total) });
 
-  it("fire damage (past hardness) runs Lockdown Protocol: the eruption once, a fire immunity effect, the hazard's reaction spent; then a second fire hit is ignored", async () => {
+  it("fire damage (past hardness) runs Lockdown Protocol: the eruption once, the fire toggle on, the hazard's reaction spent; then a second fire hit is ignored", async () => {
     await fire(40);
     expect(reactionDeps.rollType).toHaveBeenCalledTimes(1);
     expect(saveCore.rollSave).toHaveBeenCalledTimes(2); // adjacent + near
     expect(hasHazardImmunity(actor, "fire")).toBe(true);
-    expect(actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(actor.toggleRollOption).toHaveBeenCalledWith("all", "energy-immunity-fire", true);
+    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled(); // pf2e would drop an effect: the prison is immune to effects (#3700)
     expect(reactionDeps.markReactionUsed).toHaveBeenCalledWith(combat, prisonCombatant().id, 1);
     expect(notes()).toEqual(["LockdownNote"]);
     saveCore.rollSave.mockClear();
-    await fire(40); // the Immunity effect makes pf2e ignore it; the module sees no energy damage it can react to
+    await fire(40); // pf2e now ignores it (the toggled Immunity rule); the module sees no energy damage it can react to
     expect(saveCore.rollSave).not.toHaveBeenCalled();
-    expect(actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(actor.toggleRollOption).toHaveBeenCalledTimes(1);
+    expect(notes()).toEqual(["LockdownNote"]);
   });
-  it("the effect carries the Immunity rule pf2e's IWR reads (live-shaped item: flag behind getFlag)", async () => {
+  it("the state is the pack's own toggle: the Energy Immunity item's fire rule is true, the other three stay false (live-shaped item, unlinked token's synthetic actor)", async () => {
     await fire(40);
-    const eff = Array.from(actor.items).find((i) => i.type === "effect");
-    expect(eff.system.rules).toEqual([{ key: "Immunity", type: ["fire"] }]);
-    expect(eff.getFlag(MODULE_ID, "hazardImmunity")).toBe("fire");
+    const rules = Array.from(actor.items).find((i) => i.name === "Energy Immunity").system.rules.filter((r) => r.key === "RollOption");
+    expect(Object.fromEntries(rules.map((r) => [r.option, r.value === true]))).toEqual({ "energy-immunity-acid": false, "energy-immunity-cold": false, "energy-immunity-electricity": false, "energy-immunity-fire": true });
+  });
+  describe("an immunity that cannot be added is never announced (#3700)", () => {
+    const failed = (reason) => reactionDeps.whisperGM.mock.calls.filter((c) => /ImmunityFailedNote$/.test(c[0])).map((c) => [c[0].split(".").pop(), c[1].reason]);
+    it.each([
+      ["no-toggle", () => { Array.from(actor.items).find((i) => i.name === "Energy Immunity").system.rules = []; }],
+      ["not-applied", () => { for (const i of actor.items.values()) i.update = vi.fn(async () => i); }], // the update returns without changing anything
+    ])("Lockdown with '%s': the eruption still ran, a GM warning says so, no LockdownNote, the reaction is still spent", async (reason, breakIt) => {
+      breakIt();
+      await fire(40);
+      expect(saveCore.rollSave).toHaveBeenCalledTimes(2);
+      expect(notes()).toEqual(["LockdownImmunityFailedNote"]);
+      expect(failed()).toEqual([["LockdownImmunityFailedNote", reason]]);
+      expect(hasHazardImmunity(actor, "fire")).toBe(false);
+      expect(reactionDeps.markReactionUsed).toHaveBeenCalledWith(combat, prisonCombatant().id, 1);
+    });
+    it("Energy Immunity (no module combat) with no toggle: the failure warning, never the EnergyImmunityNote", async () => {
+      world({ hp: 80, withCombat: false });
+      runtime.installHazardReactions(reactionDeps);
+      Array.from(actor.items).find((i) => i.name === "Energy Immunity").system.rules = [];
+      await fire(40);
+      expect(notes()).toEqual(["LockdownNoCombatNote", "ImmunityFailedNote"]);
+      expect(failed()).toEqual([["ImmunityFailedNote", "no-toggle"]]);
+    });
   });
   it("physical damage adds no immunity and runs no reaction (the prison is natively immune to all but the four energy types)", async () => {
     for (const type of ["slashing", "bludgeoning", "piercing", "untyped", "poison"]) await forwardHazardDamage(actor, { damage: roll(type, 60) });
-    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(actor.toggleRollOption).not.toHaveBeenCalled();
     expect(saveCore.rollSave).not.toHaveBeenCalled();
     expect(notes()).toEqual([]);
   });
@@ -341,7 +365,7 @@ describe("the takesDamage reactions", () => {
   it("two energy types at once is the GM's call: a note, no immunity, no eruption", async () => {
     await forwardHazardDamage(actor, { damage: FIRE(40, [{ type: "cold", total: 40, persistent: false }]) });
     expect(notes()).toEqual(["MultiTypeNote"]);
-    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(actor.toggleRollOption).not.toHaveBeenCalled();
     expect(saveCore.rollSave).not.toHaveBeenCalled();
   });
   it("a hazard reduced to 0 HP, a disabled one and a non-hazard do nothing", async () => {
@@ -360,13 +384,13 @@ describe("the takesDamage reactions", () => {
     globalThis.game.users.activeGM = { isSelf: false };
     await fire(40);
     expect(notes()).toEqual([]);
-    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(actor.toggleRollOption).not.toHaveBeenCalled();
   });
   it("the hazard's own eruption damage does not re-trigger it: damage events of the hazard during its reaction are ignored", async () => {
     saveCore.applyBasicSaveDamage.mockImplementation(async () => { await fire(60); }); // damage reaching the prison while its reaction runs
     await fire(40);
     expect(reactionDeps.rollType).toHaveBeenCalledTimes(1);
-    expect(actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(actor.toggleRollOption).toHaveBeenCalledTimes(1);
     expect(notes()).toEqual(["LockdownNote"]);
   });
   it("a changed Lockdown Protocol text turns that row off: Energy Immunity runs alone; with both changed nothing runs", async () => {
@@ -380,7 +404,7 @@ describe("the takesDamage reactions", () => {
     for (const n of ["Lockdown Protocol", "Energy Immunity"]) Array.from(actor.items).find((i) => i.name === n).system.description.value += "<p>x</p>";
     await fire(40);
     expect(notes()).toEqual([]);
-    expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(actor.toggleRollOption).not.toHaveBeenCalled();
   });
   it("a changed Chromatic Eruption text: Lockdown still adds the immunity but the eruption does not run (a GM card says so)", async () => {
     Array.from(actor.items).find((i) => i.name === "Chromatic Eruption").system.description.value += "<p>x</p>";
@@ -399,12 +423,14 @@ describe("the takesDamage reactions", () => {
     expect(saveCore.applyBasicSaveDamage).toHaveBeenCalled();
     for (const c of saveCore.applyBasicSaveDamage.mock.calls) expect(c[4]).toEqual({ rollOptions: [] }); // the text names no area-damage option, so none is passed
   });
-  it("the reset clears the immunities the reactions added", async () => {
+  it("the reset turns the toggles the reactions set back off", async () => {
     await fire(40);
     const { resetHazard } = await import("../scripts/hazard-reset.mjs");
     const { leaveHazard } = await import("../scripts/hazard-turn.mjs");
     expect(await resetHazard(combat, token, { leave: leaveHazard })).toEqual({ left: true, cleared: 1 });
     expect(hasHazardImmunity(actor, "fire")).toBe(false);
+    await fire(40); // a fresh cycle reacts again
+    expect(hasHazardImmunity(actor, "fire")).toBe(true);
   });
   it("the eruption below nothing to require: a Lockdown that finds the hazard at maximum HP runs no eruption (the Requirements) but still adds the immunity", async () => {
     actor.system.attributes.hp.value = MAX_HP;
@@ -422,7 +448,7 @@ describe("the damage seam (hazard-damage-seam.mjs)", () => {
     expect(hazardDamageOf(a, { damage: { total: 70, instances: [{ type: "fire", total: 30 }, { type: "cold", total: 30 }, { type: "slashing", total: 10 }] } })).toEqual({ types: ["fire", "cold"], amount: 60 - HARDNESS });
     expect(hazardDamageOf(a, { damage: roll("slashing", 90) })).toBeNull();
     expect(hazardDamageOf(a, { damage: 40 })).toBeNull(); // a plain number has no types
-    await addHazardImmunity(a, "fire");
+    expect(await addHazardImmunity(a, "fire")).toEqual({ ok: true });
     expect(hazardDamageOf(a, { damage: FIRE(90) })).toBeNull();
   });
   it("forwards only a hazard, and only once a handler is registered; a throwing handler never throws", async () => {

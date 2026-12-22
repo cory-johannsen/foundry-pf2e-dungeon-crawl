@@ -2,7 +2,7 @@ import { healApplyArgs } from "./heal-args.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 // #3452 capability I: a hazard that heals itself, deactivates and resets (Aethusa's Prison). A leaf: the `heal` routine step (validation and the
-// heal itself), the module-owned immunity effects ("gains immunity to that damage type until the hazard resets") and the reset. It never imports
+// heal itself), the immunity ("gains immunity to that damage type until the hazard resets": the prison's own Energy Immunity toggles, #3700) and the reset. It never imports
 // hazard-turn.mjs (which imports this file): `resetHazard` takes the combatant remover (`leaveHazard`) in its deps. Never imports dungeon-combat.mjs (#2388).
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const HAZARD_IMMUNITY_FLAG = "hazardImmunity";
@@ -55,22 +55,6 @@ export async function healHazard(actor, token, amount, item = undefined) {
   }
 }
 
-/** The effect source for an immunity to `damageType`: an Immunity rule pf2e's IWR reads, marked with the module flag the reset looks for. */
-export function immunityEffectSource(damageType) {
-  return {
-    name: `Immunity: ${damageType}`,
-    type: "effect",
-    img: "icons/svg/aura.svg",
-    system: {
-      slug: `hazard-immunity-${damageType}`,
-      description: { value: `<p>The hazard is immune to ${damageType} damage until it resets.</p>` },
-      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
-      rules: [{ key: "Immunity", type: [damageType] }],
-    },
-    flags: { [MODULE_ID]: { [HAZARD_IMMUNITY_FLAG]: damageType } },
-  };
-}
-
 /** #3452: the hazard's own action item a step's `ability` pin names, only while its text still hashes to the pin; undefined otherwise (live `items` is a Collection, in the pack an array). */
 export function pinnedAbilityItem(actor, ability) {
   const items = listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items);
@@ -78,42 +62,90 @@ export function pinnedAbilityItem(actor, ability) {
   return item && descriptionHash(item.system?.description?.value) === ability.descriptionHash ? item : undefined;
 }
 
-const effectsOf = (actor) => listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items).filter((i) => i?.type === "effect");
-const immunityOf = (item) => item?.getFlag?.(MODULE_ID, HAZARD_IMMUNITY_FLAG) ?? item?.flags?.[MODULE_ID]?.[HAZARD_IMMUNITY_FLAG];
-const immunityEffects = (actor) => effectsOf(actor).filter((e) => typeof immunityOf(e) === "string");
+const itemsOf = (actor) => listOf(typeof actor?.items?.values === "function" ? actor.items.values() : actor?.items);
+const optionOf = (damageType) => `energy-immunity-${damageType}`;
+const ALL_OPTIONS = IMMUNITY_TYPES.map(optionOf);
+const rulesOf = (item) => (Array.isArray(item?.system?.rules) ? item.system.rules : []);
+const isToggle = (r, option) => r?.key === "RollOption" && r.option === option;
 
-/** Whether `actor` carries the module's immunity effect for `damageType`. */
-export function hasHazardImmunity(actor, damageType) {
-  return immunityEffects(actor).some((e) => immunityOf(e) === damageType);
+/** The actor's own item carrying the pack's toggleable RollOption rule `option` (the prison's Energy Immunity item), as `{ item, index }`, or null. */
+function findToggle(actor, option) {
+  for (const item of itemsOf(actor)) {
+    const index = rulesOf(item).findIndex((r) => isToggle(r, option));
+    if (index >= 0) return { item, index };
+  }
+  return null;
 }
 
-/** Adds the immunity effect for `damageType` (one of IMMUNITY_TYPES); false when it exists already or the type is not one of them. Never throws. */
+/** Whether the toggle is on: the rule's own `value` is true, or pf2e's prepared roll option says so (the live actor re-prepares after the item update). */
+function toggleOn(actor, option) {
+  const found = findToggle(actor, option);
+  return (found !== null && rulesOf(found.item)[found.index].value === true) || actor?.rollOptions?.all?.[option] === true;
+}
+
+/** Old builds (before #3700) gave the immunity as a module effect item; pf2e dropped it silently (the prison's own Energy Immunity makes it immune to effects). Only used to sweep leftovers. */
+const legacyEffects = (actor) => itemsOf(actor).filter((i) => i?.type === "effect" && typeof (i.getFlag?.(MODULE_ID, HAZARD_IMMUNITY_FLAG) ?? i.flags?.[MODULE_ID]?.[HAZARD_IMMUNITY_FLAG]) === "string");
+
+/** Whether `actor` (the damaged actor: an unlinked token's synthetic actor) has the prison's own Energy Immunity toggle on for `damageType`. */
+export function hasHazardImmunity(actor, damageType) {
+  return IMMUNITY_TYPES.includes(damageType) && toggleOn(actor, optionOf(damageType));
+}
+
+/**
+ * Turns on the hazard's own Energy Immunity toggle (a RollOption rule `energy-immunity-<type>` on its Energy Immunity item; its Immunity rule for the type is
+ * predicated on it) through pf2e's `actor.toggleRollOption("all", option, true)`, which updates that item on the actor it is called on. An effect item cannot do
+ * this: the prison's own custom Immunity makes it immune to effects, so pf2e drops the item silently. Then READS the state back.
+ * Resolves to `{ ok: true }` or `{ ok: false, reason }`: "unknown-type", "no-toggle" (no such rule on the actor), "already", "not-applied" (it did not take), "error". Never throws.
+ */
 export async function addHazardImmunity(actor, damageType) {
   try {
-    if (!IMMUNITY_TYPES.includes(damageType) || hasHazardImmunity(actor, damageType)) return false;
-    await actor.createEmbeddedDocuments("Item", [immunityEffectSource(damageType)]);
-    return true;
+    if (!IMMUNITY_TYPES.includes(damageType)) return { ok: false, reason: "unknown-type" };
+    const option = optionOf(damageType);
+    const found = findToggle(actor, option);
+    if (!found) return { ok: false, reason: "no-toggle" };
+    if (toggleOn(actor, option)) return { ok: false, reason: "already" };
+    if (typeof actor.toggleRollOption === "function") await actor.toggleRollOption("all", option, true);
+    else {
+      const rules = rulesOf(found.item).map((r) => ({ ...r }));
+      rules[found.index].value = true;
+      await found.item.update({ "system.rules": rules });
+    }
+    return toggleOn(actor, option) ? { ok: true } : { ok: false, reason: "not-applied" };
   } catch (err) {
     console.warn(`${MODULE_ID} | #3452: adding the ${damageType} immunity failed:`, err?.message ?? err);
-    return false;
+    return { ok: false, reason: "error" };
   }
 }
 
 /**
- * The reset: deletes every module immunity effect of the hazard (an unrelated effect stays), then the hazard leaves the combat through
- * `deps.leave(combat, hazardToken)` (hazard-turn.mjs leaveHazard); its maximum HP is untouched. Resolves to `{ left, cleared }`. Never throws.
+ * The reset: turns the four Energy Immunity toggles back off in one update of the item that carries them (no other rule is touched), deletes any module
+ * immunity effect an earlier build left, then the hazard leaves the combat through `deps.leave(combat, hazardToken)` (hazard-turn.mjs leaveHazard); its
+ * maximum HP is untouched. Resolves to `{ left, cleared }` (`cleared`: toggles turned off plus leftover effects deleted). Never throws.
  */
 export async function resetHazard(combat, hazardToken, deps = {}) {
   let cleared = 0;
   let left = false;
+  const actor = hazardToken?.actor;
   try {
-    const ids = immunityEffects(hazardToken?.actor).map((e) => e.id);
-    if (ids.length) {
-      await hazardToken.actor.deleteEmbeddedDocuments("Item", ids);
-      cleared = ids.length;
+    for (const item of itemsOf(actor)) {
+      const rules = rulesOf(item).map((r) => ({ ...r }));
+      const on = rules.filter((r) => r.key === "RollOption" && ALL_OPTIONS.includes(r.option) && r.value === true);
+      if (!on.length) continue;
+      for (const r of on) r.value = false;
+      await item.update({ "system.rules": rules });
+      cleared += on.length;
     }
   } catch (err) {
     console.warn(`${MODULE_ID} | #3452: clearing the hazard's immunities failed:`, err?.message ?? err);
+  }
+  try {
+    const ids = legacyEffects(actor).map((e) => e.id);
+    if (ids.length) {
+      await actor.deleteEmbeddedDocuments("Item", ids);
+      cleared += ids.length;
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3452: clearing the hazard's old immunity effects failed:`, err?.message ?? err);
   }
   try {
     left = (await deps.leave?.(combat, hazardToken)) === true;

@@ -616,14 +616,14 @@ export async function onHazardDamaged(actor, { types = [], amount = 0 } = {}, de
       let spentId = combatant?.id ?? null;
       if (lockdown && combat) {
         await runEruption(actor, token, combat, combatant, svc, deps);
-        await addHazardImmunity(actor, type);
+        const added = await addHazardImmunity(actor, type);
         const joined = combatant ? null : await svc.join(token, scene);
         spentId = combatant?.id ?? joined?.combatantId ?? null;
-        await svc.whisper(`${KEY}LockdownNote`, { trap: actor.name, type });
+        await svc.whisper(added.ok ? `${KEY}LockdownNote` : `${KEY}LockdownImmunityFailedNote`, { trap: actor.name, type, reason: added.reason ?? "" }); // #3700: never announce an immunity that was not added
       } else if (energyImmunity) {
         if (lockdown) await svc.whisper(`${KEY}LockdownNoCombatNote`, { trap: actor.name, type }); // no module combat to run the eruption in
-        await addHazardImmunity(actor, type);
-        await svc.whisper(`${KEY}EnergyImmunityNote`, { trap: actor.name, type });
+        const added = await addHazardImmunity(actor, type);
+        await svc.whisper(added.ok ? `${KEY}EnergyImmunityNote` : `${KEY}ImmunityFailedNote`, { trap: actor.name, type, reason: added.reason ?? "" }); // #3700
       } else return;
       if (combat && spentId) await (deps.markReactionUsed ?? reactionCore?.markReactionUsed)?.(combat, spentId, combat.round);
     } finally {
