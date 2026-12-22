@@ -258,6 +258,12 @@ export const restrictChoices = (options, config, ctx = null) => {
 /** Most entries one feat contributes to the vocabulary. */
 export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
 
+/** #3348: the module-owned marker `actorRollOptions` adds for an actor type with no skill ranks (npc, hazard). Never written to an actor. */
+export const NO_SKILL_RANKS_OPTION = "pf2e-dungeon-crawl:no-skill-ranks";
+const NO_SKILL_RANK_TYPES = Object.freeze(["npc", "hazard"]);
+/** Comparisons that read a null (unproven) value so far; `not`/`nor` compare it before and after their argument. */
+let nullComparisons = 0;
+
 const NUMERIC_COMPARISONS = Object.freeze({
   gte: (a, b) => a >= b,
   gt: (a, b) => a > b,
@@ -278,10 +284,13 @@ const NUMERIC_COMPARISONS = Object.freeze({
  *   level is parsed).
  * - `skill:<slug>:rank` (#3214): the skill's proficiency rank 0-4, from `skill:<slug>:rank:<n>`. Live (v0.134.428) a CHARACTER's
  *   getRollOptions() exposes it (read live for crafting rank 1 and medicine rank 2); an NPC's skills have `rank: null` and its
- *   getRollOptions() has NO `skill:*` option, so every NPC throws here and the ChoiceSet is dropped, never defaulted to untrained
- *   (known limit: NPC-owned feats whose effect uses this atom are never offered).
+ *   getRollOptions() has NO `skill:*` option. #3348: an NPC's (or hazard's) rank is UNPROVEN, never 0 and never derived from modifier or
+ *   level: `actorRollOptions` adds NO_SKILL_RANKS_OPTION for such an actor, the reader returns null, and a comparison against null is
+ *   false for every operator. A `not`/`nor` over a null comparison throws (see testPredicate), so a negated rank test is never true by
+ *   default. A CHARACTER whose rank option is unreadable still throws and the ChoiceSet is dropped.
  */
-const numericOptionReader = (atom, what) => (options) => {
+const numericOptionReader = (atom, what, nullWhenMarked = false) => (options) => {
+  if (nullWhenMarked && options.has(NO_SKILL_RANKS_OPTION)) return null;
   const re = new RegExp(`^${atom}:(\\d+)$`);
   for (const o of options) {
     const m = re.exec(o);
@@ -299,7 +308,7 @@ const comparableReader = (atom) => {
   if (typeof atom !== "string") return null;
   if (Object.hasOwn(COMPARABLE_ATOMS, atom)) return COMPARABLE_ATOMS[atom];
   const m = SKILL_RANK_ATOM.exec(atom);
-  return m ? numericOptionReader(atom, `${m[1]} skill rank`) : null;
+  return m ? numericOptionReader(atom, `${m[1]} skill rank`, true) : null;
 };
 
 /**
@@ -318,11 +327,23 @@ export function testPredicate(predicate, options) {
     const arg = predicate[op];
     if (op === "and") return arg.every((p) => testPredicate(p, options));
     if (op === "or") return arg.some((p) => testPredicate(p, options));
-    if (op === "nor") return !arg.some((p) => testPredicate(p, options));
-    if (op === "not") return !testPredicate(arg, options);
+    if (op === "nor" || op === "not") {
+      // #3348: a negation over an unproven (null) comparison would read true by default; refuse instead.
+      const before = nullComparisons;
+      const inner = op === "nor" ? arg.some((p) => testPredicate(p, options)) : testPredicate(arg, options);
+      if (nullComparisons !== before) throw new Error("negated unproven skill rank");
+      return !inner;
+    }
     const compare = NUMERIC_COMPARISONS[op];
     const read = Array.isArray(arg) ? comparableReader(arg[0]) : null;
-    if (compare && read && arg.length === 2 && typeof arg[1] === "number") return compare(read(options), arg[1]);
+    if (compare && read && arg.length === 2 && typeof arg[1] === "number") {
+      const value = read(options);
+      if (value === null) {
+        nullComparisons += 1;
+        return false;
+      }
+      return compare(value, arg[1]);
+    }
   }
   throw new Error("unsupported predicate");
 }
@@ -344,7 +365,9 @@ export function isInterpretableChoiceSet(rule) {
 
 function actorRollOptions(actor) {
   try {
-    return new Set(actor?.getRollOptions?.() ?? []);
+    const set = new Set(actor?.getRollOptions?.() ?? []);
+    if (NO_SKILL_RANK_TYPES.includes(actor?.type)) set.add(NO_SKILL_RANKS_OPTION);
+    return set;
   } catch {
     return new Set();
   }

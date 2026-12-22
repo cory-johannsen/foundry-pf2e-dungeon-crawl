@@ -979,7 +979,11 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
     : legal.length
       ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
-  if (!options.length) return [];
+  if (!options.length) {
+    // #3348: an NPC or hazard has no skill ranks, so a rank-gated ChoiceSet can come up empty; say why instead of dropping it silently.
+    if (actor?.type === "npc" || actor?.type === "hazard") console.debug(`pf2e-dungeon-crawl | ${item.slug}: dropped: NPC has no skill ranks`);
+    return [];
+  }
   const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
   const summary = `${summarizeEffect(rules)} (${config.note})`;
   return options.map((option) => ({
