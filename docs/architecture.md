@@ -1878,6 +1878,7 @@ graph LR
     scripts_escape_map_mjs["escape-map.mjs"]
     scripts_exit_stage_core_mjs["exit-stage-core.mjs"]
     scripts_exit_stage_mjs["exit-stage.mjs"]
+    scripts_extra_reaction_mjs["extra-reaction.mjs"]
     scripts_false_foe_mjs["false-foe.mjs"]
     scripts_fascinated_ends_mjs["fascinated-ends.mjs"]
     scripts_fated_duel_feat_mjs["fated-duel-feat.mjs"]
@@ -2682,6 +2683,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_troop_cover_mjs
   scripts_combat_leaves_3_mjs --> scripts_cover_calc_mjs
   scripts_combat_leaves_3_mjs --> scripts_effect_trait_immunity_mjs
+  scripts_combat_leaves_3_mjs --> scripts_extra_reaction_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_scoped_effect_mjs
@@ -3430,6 +3432,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
+  scripts_dungeon_combat_mjs --> scripts_extra_reaction_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_mjs
@@ -3602,6 +3605,9 @@ graph LR
   scripts_exit_stage_core_mjs --> scripts_change_characters_mjs
   scripts_exit_stage_mjs --> scripts_npc_prose_table_mjs
   scripts_exit_stage_mjs --> scripts_change_characters_logic_mjs
+  scripts_extra_reaction_mjs --> scripts_incoming_attack_lifecycle_mjs
+  scripts_extra_reaction_mjs --> scripts_combat_leaves_mjs
+  scripts_extra_reaction_mjs --> scripts_dungeon_sound_mjs
   scripts_false_foe_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_false_foe_mjs --> scripts_npc_ongoing_execute_mjs
   scripts_fascinated_ends_mjs --> scripts_ongoing_schedule_mjs
