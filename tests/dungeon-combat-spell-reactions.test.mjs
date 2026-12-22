@@ -321,10 +321,12 @@ describe("Alter Dweomer (#1021)", () => {
     globalThis.CONFIG = { Dice: { rolls: [class DamageRoll { constructor(f) { this.formula = f; } async evaluate() { return this; } async alter() { return this; } }] } };
     const c = cat(catStat);
     const caster = mageWith(fireball(), { saveStat: casterStat });
-    caster.actor.applyDamage = async (a) => order.push(`feedback:${a.damage.formula}`);
+    const feedback = [];
+    caster.actor.applyDamage = async (a) => { feedback.push(a); order.push(`feedback:${a.damage.formula}`); };
     const combat = makeCombat([caster, c]);
     await castSpellAndApplySave(caster, c, "s1", "e1", "reflex");
     expect(order.slice(0, 3)).toEqual(["casterSave", "feedback:(4d6)[force]", "catSave"]);
+    expect(feedback[0].rollOptions, "#3385: the feedback hits the one caster, not an area").toBeUndefined();
     expect(getReactionUsed(combat, "cat", 1)).toBe(true);
   });
   it("primal: the cat gains the item's temporary Hit Points", async () => {

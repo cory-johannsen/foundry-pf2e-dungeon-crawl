@@ -96,7 +96,7 @@ describe("Shoving Shield Wall is offered as a 2-action Stride with path damage (
     const entries = computeNpcMoveEntries(b.combat, b.copse, [a, ally, far, b.gob], 3);
     const entry = entries.find((e) => e.slug === "shoving-shield-wall");
     expect(entry).toMatchObject({ kind: "move", cost: 2 });
-    expect(entry.plan.pathDamage).toMatchObject({ formula: "5d6", type: "bludgeoning", save: "fortitude", dc: 25, feet: 0, carryOnFailure: true, enemiesOnly: true });
+    expect(entry.plan.pathDamage).toMatchObject({ formula: "5d6", type: "bludgeoning", save: "fortitude", dc: 25, feet: 0, carryOnFailure: true, enemiesOnly: true, rollOptions: ["area-damage"] }); // #3385: its pack @Damage carries options:area-damage
     const option = entry.validPostures.find((v) => v.targetId === "gob");
     expect(option.hits).toEqual({ enemies: 1, allies: 0 });
     expect(describeNpcMove(entry.plan, { mode: "land", feet: entry.feet, posture: "approach", targetName: "Gob" }))
@@ -126,6 +126,7 @@ describe("executing Shoving Shield Wall (#1864)", () => {
       expect(c.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
       expect(c.actor.saves.fortitude.roll.mock.calls[0][0].dc).toEqual({ value: 25 });
       expect(c.actor.applyDamage).toHaveBeenCalledTimes(1);
+      expect([...c.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: area damage").toEqual(["area-damage"]);
     }
     for (const c of [ally, far, b.gob]) {
       expect(c.actor.saves.fortitude.roll).not.toHaveBeenCalled();

@@ -39,6 +39,7 @@ describe("lastActionFollowUp executor (Spreading Flames)", () => {
     expect(near.actor.saves.reflex.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 19 } }));
     expect(near.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "3d6[fire]" }), outcome: "failure" }));
     expect(ally.actor.applyDamage).toHaveBeenCalled();
+    expect([...near.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: Spreading Flames' @Damage has no options:area-damage in the pack").toEqual([]);
     expect(far.actor.applyDamage).not.toHaveBeenCalled();
     // "adjacent to that target": the struck creature itself is not in the area
     expect(pc.actor.applyDamage).not.toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "3d6[fire]" }) }));
@@ -293,6 +294,7 @@ describe("Pull Apart override executor", () => {
     expect(maws[1].variants[0].roll).toHaveBeenCalledTimes(1);
     expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 36 } }));
     expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ outcome: "success", damage: expect.objectContaining({ total: 3 }) }));
+    expect(pc.actor.applyDamage.mock.calls.at(-1)[0].rollOptions, "#3385: the Pull Apart rider hits the one target").toBeUndefined();
     expect(pc.toggleDefeated).not.toHaveBeenCalled();
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 1, mapIncrement: 2 });
   });

@@ -1622,6 +1622,7 @@ import {
 } from "./combat-leaves-4.mjs"; // #2388
 import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -6177,7 +6178,7 @@ const ownEventDeps = () => ({
 /** #2845: the collaborators unleash-psyche.mjs gets (it never imports this file, #2388): the plain-save damage is applyBasicSaveDamage's full-damage branch. */
 const UNLEASH_PSYCHE_CORE = Object.freeze({
   emanation: resolveAreaHealRecipients, rollSave: rollNpcAbilitySave, applyCondition: applyConditionWithReactions,
-  applyFullDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker),
+  applyFullDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }), // #3385
   postUsage: postNpcSelfUsage,
 });
 // #2166: the turn-start trigger (turn-start-feat-trigger.mjs) fires through these deps; module.mjs's updateCombat handler calls it.
@@ -6396,7 +6397,7 @@ function spellInterceptDeps(autoRedirect) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`(${formula})[force]`);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, caster, reactor);
+      await applyBasicSaveDamage(roll, outcome, caster, reactor); // not-area: the one caster takes the feedback
       return outcome;
     },
   };
@@ -6454,7 +6455,7 @@ async function applyRedirectedSpell(combatant, intercepted, spell, save, dc) {
   for (let i = 0; i < intercepted.redirects.length; i++) {
     const outcome = await rollSaveWithReactions(combatant.combat, combatant, combatant, save, dc, {});
     const damageRoll = await spell.rollDamage?.({ target: { document: combatant.token }, outcome, createMessage: true });
-    await applyBasicSaveDamage(damageRoll, outcome, combatant);
+    await applyBasicSaveDamage(damageRoll, outcome, combatant, null, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385
   }
 }
 
@@ -6730,7 +6731,7 @@ async function detonateBlast(combat, blast) {
           degree != null
             ? ["criticalFailure", "failure", "success", "criticalSuccess"][degree]
             : (game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? "failure");
-        await applyBasicSaveDamage(roll, outcome, target);
+        await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: areaDamageOptionsFor({ area: "burst" }) }); // #3385: the blast is a burst
       } catch (err) {
         console.error(`${MODULE_ID} | #959: Self-Destruct on ${target.name} failed:`, err?.message ?? err);
       }
@@ -6788,7 +6789,7 @@ export async function applyErosionAuraTurnStart(combat) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(aura.damage);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, creature, bearer);
+      await applyBasicSaveDamage(roll, outcome, creature, bearer, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an emanation aura
       await ChatMessage.create({
         content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
       });
@@ -8925,6 +8926,7 @@ export async function applyPathDamage(combat, mover, plan, path) {
     affected = affected.filter((c) => enemyIds.has(c.id));
   }
   return rollSharedDamageAndSaves(combat, mover, affected, {
+    rollOptions: rider.rollOptions ?? null, // #3385: set where the plan is built, from the ability's own text
     parts: [{ formula: rider.formula, type: rider.type }],
     save: rider.save,
     dc: rider.dc,
@@ -8990,7 +8992,7 @@ export async function applyCarryRider(combat, combatant, item, entry) {
  * `victims` empty -> no roll. Returns `{ results: [{ targetId, outcome,
  * text }], lines }`; a failed roll yields a hand-resolution line.
  */
-async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, dc, flavor, lead = "Damage" }) {
+async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, dc, flavor, lead = "Damage", rollOptions = null }) {
   const results = [];
   const lines = [];
   if (!victims.length) return { results, lines };
@@ -9031,7 +9033,7 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
           lines.push(`${victim.name}: no save result -- resolve by hand`);
           continue;
         }
-        await applyBasicSaveDamage(damageRoll, outcome, victim, mover);
+        await applyBasicSaveDamage(damageRoll, outcome, victim, mover, { rollOptions }); // area-option-from-caller: #3385 the caller's areaDamageOptionsFor( result
         results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
       } catch (err) {
         console.error(`${MODULE_ID} | #1037: damage to ${victim.name} failed:`, err.message);
@@ -9545,7 +9547,7 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
         gmLines.push(`${creature.name}: ${save} DC ${dc}: no save result -- resolve by hand`);
         continue;
       }
-      await applyBasicSaveDamage(roll, outcome, creature, combatant);
+      await applyBasicSaveDamage(roll, outcome, creature, combatant, { rollOptions: areaDamageOptionsFor({ item, area: shape }) }); // #3385
       const failed = outcome === "failure" || outcome === "criticalFailure";
       results.push({
         targetId: creature.id,
@@ -9732,7 +9734,7 @@ async function executeConstrictLike(combat, combatant, item, descriptor, target)
   if (outcome !== "criticalSuccess" && DamageRollClass) {
     const roll = new DamageRollClass(params.damage);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target, combatant);
+    await applyBasicSaveDamage(roll, outcome, target, combatant); // not-area: Constrict hits the one grabbed creature
   }
   const parts = [SAVE_OUTCOME_TEXT[outcome]];
   if (params.degrees && !target.isDefeated) {
@@ -10007,7 +10009,7 @@ async function executeLastActionFollowUp(combat, combatant, item, descriptor, ta
       gmLines.push(`${creature.name}: ${params.save} DC ${params.dc}: no save result -- resolve ${params.damage} by hand`);
       continue;
     }
-    await applyBasicSaveDamage(roll, outcome, creature, combatant);
+    await applyBasicSaveDamage(roll, outcome, creature, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the ability text says options:area-damage
     const failed = outcome === "failure" || outcome === "criticalFailure";
     results.push({ targetId: creature.id, text: SAVE_OUTCOME_TEXT[outcome], tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral" });
   }
@@ -10030,7 +10032,7 @@ async function applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, ta
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(rider.formula);
   await roll.evaluate();
-  await applyBasicSaveDamage(roll, outcome, target, combatant);
+  await applyBasicSaveDamage(roll, outcome, target, combatant); // not-area: Pull Apart rider hits the one target
   applied.push(`${SAVE_OUTCOME_TEXT[outcome]} ${rider.save} save, +${roll.total ?? rider.formula} damage`);
   if (outcome === "criticalFailure") {
     if (!target.isDefeated) {
@@ -10850,7 +10852,7 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
           await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
           await applyDefeatIfReducedToZero(target);
         } else {
-          await applyBasicSaveDamage(roll, outcome, target, combatant);
+          await applyBasicSaveDamage(roll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
         }
       }
     }
@@ -10890,7 +10892,7 @@ async function applySaveSpellOutcomeMarked(combatant, target, spell, entry, save
     createMessage: true,
   });
   damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
-  await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { bypass: castOptions?.bypass ?? null }); // #1871
+  await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { bypass: castOptions?.bypass ?? null, rollOptions: areaDamageOptionsFor({ item: spell }) }); // #1871, #3385
   await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
   await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
   return outcome;
@@ -11012,7 +11014,7 @@ async function castAreaSpellAndApplySavesMarked(
         createMessage: true,
       });
       damageRoll = await shapeDamageRoll(damageRoll, { castOptions, combatant, target, spell, core: CHAOTIC_CORE }); // #2163
-      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
       await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
       outcomes.push({ targetId: target.id, outcome });
     }
@@ -11361,7 +11363,7 @@ export async function castChainSpellAndApplySaves(
         outcome,
         createMessage: true,
       });
-      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
       outcomes.push({ targetId: target.id, outcome });
       if (outcome === "criticalSuccess") break;
     }
@@ -11574,7 +11576,7 @@ async function castDualAreaAndApplyMarked(
         outcome,
         createMessage: true,
       });
-      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
       outcomes.push({ targetId: target.id, effect: "harm", outcome });
     }
     for (const target of healTargets) {
@@ -11663,7 +11665,7 @@ async function castTargetCountSpellAndApplyMarked(
           outcome,
           createMessage: true,
         });
-        await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
+        await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { rollOptions: areaDamageOptionsFor({ item: spell }) }); // #3385: the spell rule
         outcomes.push({ targetId: target.id, outcome });
       } else {
         const healRoll = await spell.rollDamage?.({
@@ -13365,7 +13367,7 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       if (!formula || !DamageRollClass) return { performed: false };
       const roll = await new DamageRollClass(formula).evaluate({ minimize: true });
-      await applyBasicSaveDamage(roll, "failure", victim, combatant);
+      await applyBasicSaveDamage(roll, "failure", victim, combatant); // not-area: a Strike's damage
       return { performed: true, total: roll.total };
     },
     conditionValue: (actor, condition) => troopConditionValueOf(actor, condition, { rethrow: true }),
@@ -13416,7 +13418,7 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit, cou
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       return new DamageRollClass(`(${formula})[${damageType}]`).evaluate();
     },
-    applyBasicSave: (roll, outcome, saveTarget) => applyBasicSaveDamage(roll, outcome, saveTarget, combatant),
+    applyBasicSave: (roll, outcome, saveTarget) => applyBasicSaveDamage(roll, outcome, saveTarget, combatant, { rollOptions: areaDamageOptionsFor({ item }) }), // #3385: area iff the ability text says options:area-damage
     raiseCondition: async (actor, condition, value) => {
       const existing = actor.getCondition?.(condition) ?? null; // per-actor: the raise edits this segment's own condition item
       const current = existing?.value ?? 0;
@@ -15471,7 +15473,7 @@ export async function explodeFirearm(combat, combatant, weapon) {
     lines.push(`The ${weapon.name}'s damage could not be read: roll its normal damage by hand for ${victims.map((v) => v.name).join(", ")} (basic Reflex save, class DC ${classDcOf(actor) ?? "?"}).`);
     return { results: [], lines };
   }
-  const shared = await rollSharedDamageAndSaves(combat, combatant, victims, { parts, save: "reflex", dc: classDcOf(actor), flavor: "(Scatter Blast explosion)", lead: "Explosion" });
+  const shared = await rollSharedDamageAndSaves(combat, combatant, victims, { parts, save: "reflex", dc: classDcOf(actor), flavor: "(Scatter Blast explosion)", lead: "Explosion", rollOptions: areaDamageOptionsFor({ area: "burst" }) }); // #3385
   return { results: shared.results, lines: [...lines, ...shared.lines] };
 }
 
@@ -16195,7 +16197,7 @@ async function applyAuraBasicDamage(basic, outcome, target) {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     const roll = new DamageRollClass(`${basic.formula}[${basic.damageType}]`);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target);
+    await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: an aura is an emanation
     const scale = outcome === "success" ? "half" : outcome === "criticalFailure" ? "double" : "full";
     return `${label} damage (${scale})`;
   } catch (err) {

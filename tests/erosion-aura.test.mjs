@@ -173,6 +173,7 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     await applyErosionAuraTurnStart(combat);
     expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 39 } }));
     expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "6d6[bludgeoning]" }), outcome: "failure" }));
+    expect([...pc.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: an emanation aura is area damage").toEqual(["area-damage"]);
     expect(created.some((m) => !m.whisper && m.content.includes("Erosion Aura"))).toBe(true);
   });
 

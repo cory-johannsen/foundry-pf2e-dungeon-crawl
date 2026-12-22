@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 // resistance applies, pf2e tests the roll option) or carries a `// not-area: <reason>` marker. A new caller therefore cannot silently skip the
 // option. Whole-scripts scan like strike-damage-guard (#1284). The function's own definition and comments are not calls.
 const SCRIPTS = new URL("../scripts/", import.meta.url);
-const SKIP_FILES = new Set(["dungeon-combat.mjs"]); // widened to every file in the dungeon-combat commit (Task 2)
+const SKIP_FILES = new Set([]);
 
 /** The balanced `(...)` starting at `i`. */
 function balanced(text, i) {
@@ -17,7 +17,9 @@ function balanced(text, i) {
   return text.slice(i);
 }
 
-const MARKER = /\/\/\s*not-area:\s*\S/;
+// A call classifies itself with `// not-area: <reason>`, or, where it only hands on the options its caller chose (rollSharedDamageAndSaves), with
+// `// area-option-from-caller: <reason>`; that function's own callers pass areaDamageOptionsFor( (or nothing, for a not-area caller).
+const MARKER = /\/\/\s*(?:not-area|area-option-from-caller):\s*\S/;
 
 /** Every real call in `text`: { line, ok } where ok is true when the call (or the rest of its last line) classifies itself. */
 export function callsIn(text) {
@@ -55,6 +57,8 @@ describe("every applyBasicSaveDamage call classifies itself (#3385)", () => {
     expect(callsIn("await applyBasicSaveDamage(roll, outcome, t, a);\n")).toEqual([{ line: 1, ok: false }]);
     expect(callsIn("await deps.applyBasicSaveDamage(roll, outcome, t, a); // not-area:\n")).toEqual([{ line: 1, ok: false }]);
     expect(callsIn("await deps.applyBasicSaveDamage(roll, outcome, t, a); // not-area: one target\n")).toEqual([{ line: 1, ok: true }]);
+    expect(callsIn("await applyBasicSaveDamage(r, o, t, a, { rollOptions }); // area-option-from-caller: the caller's result\n")).toEqual([{ line: 1, ok: true }]);
+    expect(callsIn("await applyBasicSaveDamage(r, o, t, a, { rollOptions }); // area-option-from-caller:\n")).toEqual([{ line: 1, ok: false }]);
     expect(callsIn("await applyBasicSaveDamage(roll, outcome, t, a, { rollOptions: areaDamageOptionsFor({ area: \"burst\" }) });\n")).toEqual([{ line: 1, ok: true }]);
     expect(callsIn("await applyBasicSaveDamage(\n  roll, outcome, t, a,\n  { rollOptions: areaDamageOptionsFor({ item }) },\n);\n")).toEqual([{ line: 1, ok: true }]);
   });

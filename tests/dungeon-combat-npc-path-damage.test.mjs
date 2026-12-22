@@ -91,6 +91,32 @@ describe("Spine Rake through the move executor (#1037)", () => {
   });
 });
 
+describe("applyPathDamage roll options (#3385)", () => {
+  const base = { feet: "adjacent", save: "reflex", dc: 20, formula: "2d6", type: "fire" };
+  const run = async (pathDamage) => {
+    const c1 = withSave(makeCombatant({ id: "c1", gx: 1, gy: 0, disposition: 1 }), 1);
+    const mover = makeCombatant({ id: "m", gx: 0, gy: 0, disposition: -1 });
+    const combat = { combatants: [mover, c1], scene: { grid: { size: G, distance: 5 } } };
+    await applyPathDamage(combat, mover, { pathDamage }, [{ gx: 0, gy: 0 }]);
+    return c1.actor.applyDamage.mock.calls[0][0].rollOptions;
+  };
+  it("a rider carrying the area-damage option hands it to applyDamage as a Set", async () => {
+    const opts = await run({ ...base, rollOptions: ["area-damage"] });
+    expect(opts).toBeInstanceOf(Set);
+    expect([...opts]).toEqual(["area-damage"]);
+  });
+  it("a rider with no option (Spine Rake / Flaming Strafe: the pack's @Damage has none) passes none", async () => {
+    expect(await run(base)).toBeUndefined();
+  });
+  it("the parsed Spine Rake (pack text: @Damage[(4d6+8)[slashing]] has no options:area-damage) passes none", async () => {
+    const hit = withSave(makeCombatant({ id: "hit", gx: 3, gy: 1, disposition: 1 }), 1);
+    const { combat } = setup([hit], { picks: [{ type: "npcMove", slug: "spine-rake", targetId: "gob" }] });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:gob", "r");
+    expect(hit.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(hit.actor.applyDamage.mock.calls[0][0].rollOptions).toBeUndefined();
+  });
+});
+
 describe("applyPathDamage (#1037)", () => {
   const plan = { pathDamage: { feet: "adjacent", save: "reflex", dc: 20, formula: "2d6", type: "fire" } };
 

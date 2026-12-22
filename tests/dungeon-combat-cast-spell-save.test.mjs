@@ -145,6 +145,36 @@ describe("castSpellAndApplySave basic-save damage scaling (#81)", () => {
   });
 });
 
+describe("the area-damage roll option follows pf2e's rule: an area and a damaging effect (#3385)", () => {
+  // LIVE shape: spell.system.area an object, spell.damageKinds a Set; the compendium spell has system.area null for a single-target spell.
+  const areaSpell = (area) => ({ ...makeSpell(makeDamageRoll([])), system: { damage: { d1: { type: "fire" } }, area }, damageKinds: new Set(["damage"]) });
+  const optionsOf = (target) => target.applyDamageCalls.map((a) => (a.rollOptions === undefined ? undefined : [...a.rollOptions]));
+  it("castAreaSpellAndApplySaves with an area spell passes area-damage as a Set", async () => {
+    installFoundryStubs();
+    const spell = areaSpell({ type: "burst", value: 20 });
+    const target = makeTarget("t1", "failure");
+    await castAreaSpellAndApplySaves(makeCombatant(spell), [target], "spell1", "entry1", "reflex");
+    expect(target.applyDamageCalls[0].rollOptions).toBeInstanceOf(Set);
+    expect(optionsOf(target)).toEqual([["area-damage"]]);
+  });
+  it("castSpellAndApplySave with a single-target spell (area null) passes none, and with an area spell passes the option", async () => {
+    installFoundryStubs();
+    const single = makeTarget("t1", "failure");
+    await castSpellAndApplySave(makeCombatant(areaSpell(null)), single, "spell1", "entry1", "reflex");
+    expect(optionsOf(single)).toEqual([[]]); // an empty Set: applyBasicSaveDamage hands the (empty) options on
+    const burst = makeTarget("t2", "failure");
+    await castSpellAndApplySave(makeCombatant(areaSpell({ type: "burst", value: 10 })), burst, "spell1", "entry1", "reflex");
+    expect(optionsOf(burst)).toEqual([["area-damage"]]);
+  });
+  it("an area spell whose only effect is not damage (damageKinds without damage) passes none", async () => {
+    installFoundryStubs();
+    const spell = { ...areaSpell({ type: "burst", value: 20 }), damageKinds: new Set(["healing"]) };
+    const target = makeTarget("t1", "failure");
+    await castAreaSpellAndApplySaves(makeCombatant(spell), [target], "spell1", "entry1", "reflex");
+    expect(optionsOf(target)).toEqual([[]]);
+  });
+});
+
 describe("castAreaSpellAndApplySaves basic-save damage scaling (#81)", () => {
   it("criticalSuccess takes zero damage: no .alter() call and no applyDamage call at all", async () => {
     installFoundryStubs();

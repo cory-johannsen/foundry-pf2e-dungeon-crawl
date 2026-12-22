@@ -306,6 +306,7 @@ describe("Scatter Blast", () => {
     expect(down.actor.saves.reflex.roll).not.toHaveBeenCalled();
     expect(orc.actor.saves.reflex.roll.mock.calls[0][0].dc.value).toBe(24); // the class DC
     expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect([...orc.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: the explosion is a burst, so area damage").toEqual(["area-damage"]);
     expect(ally.actor.applyDamage.mock.calls[0][0].damage.scaled).toBe(0.5); // a success on a basic save halves it
     expect(result.results[0].text).toContain("explodes");
     expect(result.strikeRecords[0].outcome).toBe("criticalFailure");
