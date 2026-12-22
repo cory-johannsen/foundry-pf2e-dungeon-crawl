@@ -12,7 +12,7 @@ import { countedLink } from "./pack-links.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt"]);
+export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished"]);
 export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -104,7 +104,9 @@ export function hazardReactionsFor(hazardActor, table = getHazardReactionTable()
   const matched = [];
   for (const entry of table) {
     if (hazardActor.name !== entry.hazard) continue;
-    const item = items.find((i) => i?.type === "action" && i.name === entry.reaction && i.system?.actionType?.value === "reaction");
+    // #3446: Continuous Barrage is a FREE action (it does not spend the reaction budget); every other kind is a reaction item.
+    const wanted = entry.trigger.kind === "actionFinished" ? "free" : "reaction";
+    const item = items.find((i) => i?.type === "action" && i.name === entry.reaction && i.system?.actionType?.value === wanted);
     if (!item) continue;
     const hash = descriptionHash(item.system?.description?.value);
     if (hash !== entry.descriptionHash) {

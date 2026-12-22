@@ -39,6 +39,21 @@
           }
         }
       ]
+    },
+    {
+      "name": "Poisoned Dart Gallery",
+      "descriptionHash": "0da78b5cee914e",
+      "reviewer": "worker-3, #3446, from the pf2e 8.7.2 pack text: the 1-action routine launches one dart (the hazard's Poisoned Dart Strike, which carries no multiple attack penalty) at every creature in the gallery, the module room the hazard stands in; Continuous Barrage is its own row in hazard-reactions.json and Dart Volley has none, so it stays with the GM",
+      "fixture": {
+        "name": "Poisoned Dart Gallery",
+        "descriptionHash": "0da78b5cee914e"
+      },
+      "steps": [
+        {
+          "action": "trigger",
+          "targets": "hazardArea"
+        }
+      ]
     }
   ]
 }

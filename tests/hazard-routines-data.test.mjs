@@ -9,16 +9,16 @@ import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir
 const table = JSON.parse(readFileSync(new URL("../data/hazard-routines.json", import.meta.url), "utf8"));
 const { entries, problems } = validateRoutineTable(table);
 const pack = checkPf2eDataDir();
-const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855" };
+const ROWS = { "Confounding Betrayal": "16a02764351735", "Gravehall Trap": "0262eec6791855", "Poisoned Dart Gallery": "0da78b5cee914e" }; // #3446 adds the third
 
 describe("data/hazard-routines.json", () => {
   it("every shipped row validates", () => {
     expect(problems).toEqual([]);
   });
-  it("the shipped rows are exactly the two reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
+  it("the shipped rows are exactly the three reviewed ones, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
     expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual(ROWS);
     const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
-    for (const e of entries) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
+    for (const e of entries.filter((x) => reaction[x.name])) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
     expect(readFileSync(new URL("../data/hazard-reactions.json", import.meta.url), "utf8")).not.toMatch(/Unmask|Lunging Dead/); // if a row is ever added, this note must change
   });
   it("Confounding Betrayal: the Will DC 26 step over the hazard's room, with the pack's four degrees", () => {
