@@ -11,8 +11,8 @@
  *
  * "Willing" is the GM-set flag `isWilling` (#3244), never asked of a player mid-turn. "Helpless" is the module's own reading (#2944): Paralyzed,
  * Restrained or Unconscious (Grabbed counts only when the user itself holds the target, as the text says "Grabbed by Ilakni").
- * NOT modelled (named limits): the save's `damaging-effect` and `inflicts:stupefied` roll options (the module's save path passes none; its reaction
- * hooks still see the ability's traits), and the Osoyo animation (a GM note on the card; never a module-side animation).
+ * The save carries the check's own roll options (`damaging-effect`, `inflicts:stupefied`, from the entry's `siphon.rollOptions`, pinned by the matcher).
+ * NOT modelled (named limit): the Osoyo animation (a GM note on the card; never a module-side animation).
  */
 import { isWilling } from "./willing-signal.mjs"; // #3244
 import { HELPLESS_CONDITIONS } from "./npc-helpless-target.mjs"; // #2944
@@ -26,7 +26,7 @@ const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
 const DICE = /^\d+d\d+$/;
 const FIELDS = ["key", "ability", "name", "descriptionHash", "save", "dc", "siphon", "variant", "limitations", "reviewer", "fixture"];
-const SIPHON_FIELDS = ["damageType", "success", "failure", "criticalFailure", "stupefied", "immunitySeconds"];
+const SIPHON_FIELDS = ["damageType", "success", "failure", "criticalFailure", "stupefied", "immunitySeconds", "rollOptions"];
 /** The helpless conditions Siphon Mind reads: the module's list without Grabbed (which counts only when the user holds the target). */
 const HELPLESS_NOT_GRABBED = Object.freeze(HELPLESS_CONDITIONS.filter((slug) => slug !== "grabbed"));
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -53,9 +53,10 @@ export function siphonMindProblems(e) {
   const stup = s?.stupefied;
   if (
     !isObj(s) || !isStr(s.damageType) || !DICE.test(String(s.success)) || !DICE.test(String(s.failure)) || !DICE.test(String(s.criticalFailure)) ||
-    !isObj(stup) || !posInt(stup.failure) || !posInt(stup.criticalFailure) || !posInt(stup.max) || stup.criticalFailure < stup.failure || !posInt(s.immunitySeconds)
+    !isObj(stup) || !posInt(stup.failure) || !posInt(stup.criticalFailure) || !posInt(stup.max) || stup.criticalFailure < stup.failure || !posInt(s.immunitySeconds) ||
+    !(Array.isArray(s.rollOptions) && s.rollOptions.every((o) => /^[a-z][a-z:-]*$/.test(String(o))))
   ) {
-    p.push("siphon must be { damageType, success, failure, criticalFailure (dice), stupefied: { failure, criticalFailure, max }, immunitySeconds }");
+    p.push("siphon must be { damageType, success, failure, criticalFailure (dice), stupefied: { failure, criticalFailure, max }, immunitySeconds, rollOptions: [slug] }");
   } else {
     for (const k of Object.keys(s)) if (!SIPHON_FIELDS.includes(k)) p.push(`siphon: unknown field ${JSON.stringify(k)}`);
     for (const k of Object.keys(stup)) if (!["failure", "criticalFailure", "max"].includes(k)) p.push(`siphon.stupefied: unknown field ${JSON.stringify(k)}`);
@@ -78,6 +79,7 @@ export function siphonMindMatches(item, entry) {
   if (item?.system?.actions?.value !== entry.variant?.cost) return false; // the action cost is part of what was reviewed
   const [type, ...opts] = checks[0];
   if (type !== entry.save || !opts.includes(`dc:${entry.dc}`)) return false;
+  if (!opts.includes(`options:${entry.siphon.rollOptions.join(",")}`)) return false; // the save's own roll options (damaging-effect, inflicts:stupefied) are part of what was reviewed
   const damage = [...html.matchAll(/@Damage\[(\d+d\d+)\[([a-z]+)\]\]/g)].map((m) => `${m[1]}|${m[2]}`);
   const s = entry.siphon;
   const wanted = [s.success, s.failure, s.criticalFailure].map((d) => `${d}|${s.damageType}`);
@@ -114,7 +116,7 @@ export function describeSiphonMindOffer(entry, targetName) {
 const hpValue = (actor) => Number(actor?.system?.attributes?.hp?.value);
 
 /**
- * Runs Siphon Mind against `ctx.target`. `ctx`: { combatant, item, entry, target }. `deps`: rollSave(dc, { save, traits }) -> { outcome } | null (nothing
+ * Runs Siphon Mind against `ctx.target`. `ctx`: { combatant, item, entry, target }. `deps`: rollSave(dc, { save, traits, rollOptions }) -> { outcome } | null (nothing
  * rolled, nothing spent), rollDamage(formula, type), applyDamage(roll, target, { multiplier }), conditionValue(actor, slug) -> number,
  * applyCondition(target, slug, value) -> true | false | "negated", setImmunityUntil(target, seconds), heldTargets() -> combatants held by the user.
  * Returns `{ performed, text?, tone?, target?, gmNote? }`. Never throws: a failing step is a GM note. The target must still qualify (re-read now).
@@ -129,7 +131,7 @@ export async function applySiphonMind(ctx, deps) {
   const stateOk = heldHere || HELPLESS_NOT_GRABBED.some((slug) => troopHasCondition(target.actor, slug)) || isWilling(target.actor);
   if (!stateOk) return { performed: false };
   if (immuneToEffectTraits(target.actor, effectTraitsToCheck(item))) return { performed: false, gmNote: `${victim} is immune to ${item.name}'s mental trait: nothing was rolled.` };
-  const saved = await deps.rollSave(entry.dc, { save: entry.save, traits: [...(item?.system?.traits?.value ?? [])] });
+  const saved = await deps.rollSave(entry.dc, { save: entry.save, traits: [...(item?.system?.traits?.value ?? [])], rollOptions: [...s.rollOptions] });
   if (!saved) return { performed: false };
   const outcome = saved.outcome;
   const notes = [];

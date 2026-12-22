@@ -107,6 +107,7 @@ describe("Siphon Mind, through executeNpcSelfCandidate", () => {
     expect(victim.saves.will.roll).toHaveBeenCalledTimes(1);
     expect(victim.saves.will.roll.mock.calls[0][0].dc.value).toBe(30);
     expect(victim.saves.fortitude.roll).not.toHaveBeenCalled();
+    expect(victim.saves.will.roll.mock.calls[0][0].extraRollOptions).toEqual(expect.arrayContaining(["mental", "occult", "damaging-effect", "inflicts:stupefied"])); // the ability's traits and the @Check's own options
     expect(rolled).toEqual(["(6d6)[mental]"]);
     expect(victim.getCondition("stupefied").value).toBe(1);
   });

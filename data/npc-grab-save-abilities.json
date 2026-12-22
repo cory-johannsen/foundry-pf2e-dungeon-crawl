@@ -1520,14 +1520,17 @@
           "criticalFailure": 2,
           "max": 4
         },
-        "immunitySeconds": 86400
+        "immunitySeconds": 86400,
+        "rollOptions": [
+          "damaging-effect",
+          "inflicts:stupefied"
+        ]
       },
       "variant": {
         "cost": 2
       },
       "limitations": [
         "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn. Helpless is the module's own list: Paralyzed, Restrained or Unconscious; Grabbed counts only when Ilakni itself holds the target (the text says Grabbed by Ilakni).",
-        "The save's damaging-effect and inflicts:stupefied roll options are not passed to the module's save path; its reaction hooks still see the ability's mental and occult traits.",
         "A creature reduced to 0 Hit Points by a failed save gets a GM note (its body lives on, Osoyo may animate it); the module never animates a body.",
         "Only a critical success records the 24-hour immunity, for that target alone; Stupefied rises by 1 (2 on a critical failure) to at most 4 and is never lowered."
       ],

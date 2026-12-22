@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import Ajv from "ajv";
 import { validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer, ABILITIES } from "../scripts/npc-grab-save.mjs";
 import { applyGrabSave } from "../scripts/npc-grab-save-apply.mjs";
-import { SIPHON_MIND_ABILITY, siphonMindProblems, siphonMindTargets, applySiphonMind } from "../scripts/siphon-mind.mjs";
+import { SIPHON_MIND_ABILITY, siphonMindMatches, siphonMindProblems, siphonMindTargets, applySiphonMind } from "../scripts/siphon-mind.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { conditionItem } from "./helpers/ongoing-fixture.mjs";
@@ -51,7 +51,7 @@ describe("the entry", () => {
     const item = packItem();
     expect(descriptionHash(item.system.description.value)).toBe(HASH);
     expect(ENTRY()).toMatchObject({ key: "grab-save|siphon-mind-144a78", name: "Siphon Mind", descriptionHash: HASH, save: "will", dc: 30, variant: { cost: 2 } });
-    expect(ENTRY().siphon).toEqual({ damageType: "mental", success: "3d6", failure: "6d6", criticalFailure: "12d6", stupefied: { failure: 1, criticalFailure: 2, max: 4 }, immunitySeconds: 86400 });
+    expect(ENTRY().siphon).toEqual({ damageType: "mental", success: "3d6", failure: "6d6", criticalFailure: "12d6", stupefied: { failure: 1, criticalFailure: 2, max: 4 }, immunitySeconds: 86400, rollOptions: ["damaging-effect", "inflicts:stupefied"] });
     expect(grabSaveEntryFor(item, entries)).toBe(ENTRY());
   });
   it("a changed text, DC, dice, cost or name drops it (fails closed)", () => {
@@ -59,6 +59,9 @@ describe("the entry", () => {
     const text = item.system.description.value;
     const swap = (t) => ({ ...item, system: { ...item.system, description: { value: t } } });
     expect(grabSaveEntryFor(swap(text.replace("dc:30", "dc:31")), entries)).toBeNull();
+    expect(siphonMindMatches(item, ENTRY())).toBe(true);
+    expect(siphonMindMatches(swap(text.replace("inflicts:stupefied", "inflicts:slowed")), ENTRY())).toBe(false); // the matcher past the hash: the save's roll options were reviewed too
+    expect(siphonMindMatches(swap(text.replace("will|dc:30", "fortitude|dc:30")), ENTRY())).toBe(false);
     expect(grabSaveEntryFor(swap(text.replace("@Damage[6d6[mental]]", "@Damage[7d6[mental]]")), entries)).toBeNull();
     expect(grabSaveEntryFor({ ...item, name: "Siphon" }, entries)).toBeNull();
     expect(grabSaveEntryFor({ ...item, system: { ...item.system, actions: { value: 1 } } }, entries)).toBeNull();
@@ -74,6 +77,7 @@ describe("the entry", () => {
     expect(bad((e) => { e.siphon.stupefied.max = 0; })).toMatch(/siphon must be/);
     expect(bad((e) => { e.siphon.failure = "six"; })).toMatch(/siphon must be/);
     expect(bad((e) => { e.siphon.extra = 1; })).toMatch(/unknown field/);
+    expect(bad((e) => { delete e.siphon.rollOptions; })).toMatch(/siphon must be/);
     expect(bad((e) => { e.dc = "30"; })).toMatch(/dc/);
     expect(bad((e) => { delete e.variant; })).toMatch(/variant/);
     expect(bad((e) => { e.extra = 1; })).toMatch(/unknown field/);
@@ -137,10 +141,10 @@ const run = (t, d, over = {}) => applyGrabSave({ combatant: ilakni, item: item()
 const willingTarget = (extra = {}) => target({ willing: true, ...extra });
 
 describe.each([[true]])("executing it (live shape %s)", () => {
-  it("rolls a Will save at the entry's DC with the ability's traits", async () => {
+  it("rolls a Will save at the entry's DC with the ability's traits and the check's own roll options", async () => {
     const d = runDeps();
     await run(willingTarget(), d);
-    expect(d.rollSave).toHaveBeenCalledWith(30, { save: "will", traits: ["mental", "occult"] });
+    expect(d.rollSave).toHaveBeenCalledWith(30, { save: "will", traits: ["mental", "occult"], rollOptions: ["damaging-effect", "inflicts:stupefied"] });
   });
   it("critical success: no damage, no stupefied, and a 24-hour immunity for that target only", async () => {
     const d = runDeps({ rollSave: vi.fn(async () => ({ outcome: "criticalSuccess" })) });

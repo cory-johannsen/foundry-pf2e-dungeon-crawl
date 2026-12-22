@@ -90,7 +90,7 @@
         "dc": { "$ref": "#/definitions/posInt" },
         "siphon": {
           "type": "object",
-          "required": ["damageType", "success", "failure", "criticalFailure", "stupefied", "immunitySeconds"],
+          "required": ["damageType", "success", "failure", "criticalFailure", "stupefied", "immunitySeconds", "rollOptions"],
           "additionalProperties": false,
           "properties": {
             "damageType": { "type": "string", "minLength": 1 },
@@ -103,7 +103,8 @@
               "additionalProperties": false,
               "properties": { "failure": { "$ref": "#/definitions/posInt" }, "criticalFailure": { "$ref": "#/definitions/posInt" }, "max": { "$ref": "#/definitions/posInt" } }
             },
-            "immunitySeconds": { "$ref": "#/definitions/posInt" }
+            "immunitySeconds": { "$ref": "#/definitions/posInt" },
+            "rollOptions": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z:-]*$" } }
           }
         },
         "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },

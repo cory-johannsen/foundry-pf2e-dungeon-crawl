@@ -13592,8 +13592,9 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     return (Number(hp?.value) || 0) + (Number.isFinite(hp?.temp) ? hp.temp : 0);
   };
   const deps = {
-    rollSave: async (dc, { save = "fortitude", traits } = {}) => { // #3377: Siphon Mind rolls a Will save with the ability's traits
-      const outcome = await rollSaveWithReactions(combat, combatant, target, save, dc, traits ? { traits } : {});
+    rollSave: async (dc, descriptor = null) => {
+      // #3377: Siphon Mind's Will save carries the ability's traits and the check's own roll options (the NPC-ability save the inline @Check button takes)
+      const outcome = descriptor ? await rollNpcAbilitySave(combatant, target, item, { save: descriptor.save, dc, traits: descriptor.traits ?? [], rollOptions: descriptor.rollOptions ?? [] }) : await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
       return outcome ? { outcome } : null;
     },
     conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }),
