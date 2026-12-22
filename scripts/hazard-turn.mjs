@@ -1,6 +1,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
+import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routine-move.mjs"; // #3447
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
 // (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
@@ -91,7 +92,8 @@ function rowProblems(e) {
   if (!Array.isArray(e.steps) || e.steps.length === 0) p.push("steps must be a non-empty array");
   else e.steps.forEach((s, i) => {
     if (isObj(s) && s.action === "save") p.push(...validateSaveStep(s, ROUTINE_TARGETS).map((m) => `steps[${i}]: ${m}`)); // #3251
-    else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
+    else if (isObj(s) && s.action === "move") p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`)); // #3447
+    else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save" | "move", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
   });
   return p;
 }
@@ -171,6 +173,10 @@ export async function runRoutine(combat, combatant, row, deps) {
       n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, targets: routineTargets(combat, combatant, step.targets, deps) });
       continue;
     }
+    if (step.action === "move") { // #3447: the hazard moves; the next step reads its new place (routineTargets re-reads combatant.token)
+      n += await runMoveStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", deps) });
+      continue;
+    }
     for (const target of routineTargets(combat, combatant, step.targets, deps)) {
       try {
         await deps.trigger(combatant.actor, { actor: target.actor, token: target.token?.object ?? target.token }, { hazardToken: combatant.token, scene: combat.scene, combat });
@@ -192,7 +198,7 @@ export async function hazardTurn(combat, combatant, deps) {
   try {
     const actor = combatant.actor;
     const found = routineFor(actor, deps.table ?? TABLE);
-    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") ? found : null; // #3251: no save core wired, so a GM card
+    const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too
     const ran = row ? await runRoutine(combat, combatant, row, deps) : null;
     if (row && ran !== null) {
       await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);

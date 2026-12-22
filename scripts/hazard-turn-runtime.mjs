@@ -1,5 +1,6 @@
 import { hazardTurn } from "./hazard-turn.mjs";
 import { triggerHazardStrike } from "./hazard-action-trigger.mjs"; // #3446: triggerTrap, then the dart's affliction
+import { rollDirectionRoll, teleportToken } from "./hazard-routine-move.mjs"; // #3447
 import { isGmLessCombat, whisperGmContent, postPublicChat } from "./combat-primitives.mjs";
 
 // #2664: the dispatcher's one call-through for a hazard combatant's turn (dungeon-combat.mjs stays a call-through, #2388).
@@ -20,6 +21,8 @@ export function playHazardTurn(combat, combatant, deps = {}) {
     gmActive: () => !isGmLessCombat(combat),
     endTurn: () => combat.nextTurn(),
     saveCore,
+    rollDirection: rollDirectionRoll, // #3447: the 1d4 of a random-direction move step
+    moveToken: teleportToken, // #3447: { teleport: true }, never a wall-constrained update
     ...deps,
   });
 }

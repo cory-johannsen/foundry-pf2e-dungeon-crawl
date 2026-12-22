@@ -5,12 +5,13 @@ import { CONDITION_IDS } from "./condition-uuid.mjs";
 // arrive in `deps` (hazard-turn-runtime.mjs setHazardSaveCore, wired from module.mjs).
 const MODULE_ID = "pf2e-dungeon-crawl";
 const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
-const DEGREE_FIELDS = new Set(["damageMultiplier", "conditions", "penalties", "immuneSeconds"]);
+const DEGREE_FIELDS = new Set(["damageMultiplier", "conditions", "penalties", "immuneSeconds", "persistent", "increaseConditions"]); // #3447: persistent damage and a condition raised by 1 (Flensing Blades' bleed and Wounded)
 const SAVE_TYPES = new Set(["fortitude", "reflex", "will"]);
 const PENALTY_TYPES = new Set(["status", "circumstance", "item", "untyped"]);
 // The FlatModifier selectors of npc-ability-parse.mjs PENALTY_SELECTORS (its values; that file is not imported, it pulls in the whole NPC parser).
 const PENALTY_SELECTORS = new Set(["all", "attack-roll", "saving-throw", "skill-check", "fortitude", "reflex", "will", "perception", "ac", "all-speeds"]);
 const CONDITION_SLUGS = new Set(Object.keys(CONDITION_IDS));
+const PERSISTENT_TYPES = new Set(["bleed", "fire", "acid", "cold", "electricity", "poison", "mental", "force", "sonic", "spirit", "vitality", "void", "piercing", "slashing", "bludgeoning"]);
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
 
@@ -36,6 +37,8 @@ function degreeProblems(d, where, { durationRequired = false } = {}) {
   for (const k of keys) if (!DEGREE_FIELDS.has(k)) p.push(`${where}.${k} is not a degree field`);
   if (d.damageMultiplier !== undefined && ![0, 0.5, 1, 2].includes(d.damageMultiplier)) p.push(`${where}.damageMultiplier must be 0, 0.5, 1 or 2`);
   if (d.immuneSeconds !== undefined && !posNum(d.immuneSeconds)) p.push(`${where}.immuneSeconds must be a positive number`);
+  if (d.persistent !== undefined && !(isObj(d.persistent) && /^[\dd+\-() ]+$/.test(String(d.persistent.formula ?? "")) && /\d/.test(String(d.persistent.formula ?? "")) && PERSISTENT_TYPES.has(d.persistent.type))) p.push(`${where}.persistent must be { formula, type } with a damage type`);
+  if (d.increaseConditions !== undefined && !(Array.isArray(d.increaseConditions) && d.increaseConditions.length > 0 && d.increaseConditions.every((c) => CONDITION_SLUGS.has(c)))) p.push(`${where}.increaseConditions must be a non-empty list of known condition slugs`);
   if (d.conditions !== undefined) {
     if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
     else d.conditions.forEach((c, i) => {
@@ -98,6 +101,37 @@ export function degreeFor(d) {
   };
 }
 
+/** The persistent-damage condition pf2e itself builds when a persistent formula is dropped on an actor (formula, type, DC 15); the same shape hazard-reaction-runtime.mjs addPersistent writes. */
+export async function addPersistentDamage(actor, { formula, type }) {
+  const base = globalThis.game?.pf2e?.ConditionManager?.getCondition?.("persistent-damage")?.toObject?.();
+  if (!base) throw new Error("no persistent-damage condition");
+  await actor.createEmbeddedDocuments("Item", [{ ...base, system: { ...base.system, persistent: { ...base.system?.persistent, formula, damageType: type, dc: 15 } } }]);
+}
+
+/** The riders of a degree row beyond its damage and conditions: persistent damage and conditions raised by 1 (a hazard's "or increases its wounded value by 1"). Returns the card text of what was applied. */
+async function applyRiders(target, row, deps, itemName) {
+  const out = [];
+  if (row.persistent) {
+    try {
+      await (deps.addPersistent ?? addPersistentDamage)(target.actor, row.persistent);
+      out.push(`${row.persistent.formula} persistent ${row.persistent.type}`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3447: ${itemName}'s persistent damage to ${target.name} failed:`, err?.message ?? err);
+      out.push(`${row.persistent.formula} persistent ${row.persistent.type} FAILED -- apply by hand`);
+    }
+  }
+  for (const slug of row.increaseConditions ?? []) {
+    try {
+      await target.actor.increaseCondition(slug);
+      out.push(`${slug} +1`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3447: ${itemName}'s ${slug} on ${target.name} failed:`, err?.message ?? err);
+      out.push(`${slug} +1 FAILED -- apply by hand`);
+    }
+  }
+  return out;
+}
+
 const slugOf = (s) => String(s ?? "hazard").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The stand-in ability item a hazard routine hands the degree applier: a hazard has no ability item, so the id keys the temporary immunity by the hazard's name. */
@@ -154,14 +188,15 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         const scale = SAVE_OUTCOME_FOR_MULTIPLIER[row.damageMultiplier];
         if (damageRoll && scale) {
           try {
-            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant); // not-area: the only damaging step, Gravehall Trap, has @Damage[4d6[bludgeoning]] with no options:area-damage in the pack
+            await deps.applyBasicSaveDamage(damageRoll, scale, target, combatant); // not-area: Gravehall Trap's @Damage[4d6[bludgeoning]] and Flensing Blades' @Damage[(2d10+10)[slashing]] carry no options:area-damage in the pack, and Flensing Blades' text says "each creature in its path" (a path, not an area; #3452 handles area wording)
           } catch (err) {
             console.warn(`${MODULE_ID} | #3251: ${item.name}'s damage to ${target.name} failed:`, err?.message ?? err);
           }
         }
         const applied = await deps.applyDegree(combat, combatant, item, target, degreeFor(row));
+        const riders = await applyRiders(target, row, deps, item.name); // #3447
         handled += 1;
-        lines.push(`${target.name}: ${outcome} (${applied})`);
+        lines.push(`${target.name}: ${outcome} (${[applied, ...riders].filter((x) => x && x !== "no effect").join(", ") || "no effect"})`);
       } catch (err) {
         console.warn(`${MODULE_ID} | #3251: ${item.name} against ${target.name} failed:`, err?.message ?? err);
       }

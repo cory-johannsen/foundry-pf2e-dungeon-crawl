@@ -21,6 +21,59 @@
       ]
     },
     {
+      "name": "Flensing Blades",
+      "descriptionHash": "19c1ea7e41e4dd",
+      "reviewer": "worker-3, #3447, from the pf2e 8.7.2 pack text: \"The tornado of blades uses 3 actions to move, traveling up to 30 feet with each action and dealing (2d10+10)[slashing] damage. Each creature in its path must attempt a Reflex DC 33.\" Three 30 ft moves, each with the Reflex DC 33 save for the creatures its path crosses (critical success unaffected, success half, failure full plus 1d10 bleed, critical failure double plus 1d10 bleed and Wounded +1); the bleed is applied as persistent bleed damage. The text names no direction, so the hazard heads for the nearest creature (a specifier call) and the GM redirects it by hand; a creature in the path is swept over, never stopped by. The disable-success rider (each success reduces its movement by 30 feet, the fourth disables it) and the Whirling Blades reaction (no row in hazard-reactions.json) stay with the GM",
+      "fixture": { "name": "Flensing Blades", "descriptionHash": "19c1ea7e41e4dd" },
+      "steps": [
+        {
+          "action": "move",
+          "feet": 30,
+          "direction": "towardNearest",
+          "saveOnPath": {
+            "save": {"type": "reflex", "dc": 33},
+            "damage": {"formula": "2d10+10", "type": "slashing"},
+            "degrees": {
+              "criticalSuccess": {"damageMultiplier": 0},
+              "success": {"damageMultiplier": 0.5},
+              "failure": {"damageMultiplier": 1, "persistent": {"formula": "1d10", "type": "bleed"}},
+              "criticalFailure": {"damageMultiplier": 2, "persistent": {"formula": "1d10", "type": "bleed"}, "increaseConditions": ["wounded"]}
+            }
+          }
+        },
+        {
+          "action": "move",
+          "feet": 30,
+          "direction": "towardNearest",
+          "saveOnPath": {
+            "save": {"type": "reflex", "dc": 33},
+            "damage": {"formula": "2d10+10", "type": "slashing"},
+            "degrees": {
+              "criticalSuccess": {"damageMultiplier": 0},
+              "success": {"damageMultiplier": 0.5},
+              "failure": {"damageMultiplier": 1, "persistent": {"formula": "1d10", "type": "bleed"}},
+              "criticalFailure": {"damageMultiplier": 2, "persistent": {"formula": "1d10", "type": "bleed"}, "increaseConditions": ["wounded"]}
+            }
+          }
+        },
+        {
+          "action": "move",
+          "feet": 30,
+          "direction": "towardNearest",
+          "saveOnPath": {
+            "save": {"type": "reflex", "dc": 33},
+            "damage": {"formula": "2d10+10", "type": "slashing"},
+            "degrees": {
+              "criticalSuccess": {"damageMultiplier": 0},
+              "success": {"damageMultiplier": 0.5},
+              "failure": {"damageMultiplier": 1, "persistent": {"formula": "1d10", "type": "bleed"}},
+              "criticalFailure": {"damageMultiplier": 2, "persistent": {"formula": "1d10", "type": "bleed"}, "increaseConditions": ["wounded"]}
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Gravehall Trap",
       "descriptionHash": "0262eec6791855",
       "reviewer": "worker-3, #3251 plan, from the pf2e 8.7.2 pack text; the Lunging Dead Will fear reaction is not part of this routine row and has no row in hazard-reactions.json, so it stays with the GM",
@@ -53,6 +106,17 @@
           "action": "trigger",
           "targets": "hazardArea"
         }
+      ]
+    },
+    {
+      "name": "Spinning Blade Pillar",
+      "descriptionHash": "0bb4f722b9e907",
+      "reviewer": "worker-3, #3447, from the pf2e 8.7.2 pack text: \"The trap uses its first action to make a spinning blade Strike against each adjacent creature, its second action to move straight in a random direction (roll [[/gmr 1d4 #Direction]] to determine the direction), and its third to make a spinning blade Strike against each adjacent creature. This trap doesn't take a multiple attack penalty.\" Strike adjacent, move 10 ft (its Speed) in a random direction, Strike adjacent against the creatures adjacent after the move; the 1d4 maps 1 to 4 onto north, east, south, west (the text gives no mapping; a specifier call). Left to the GM: the Rising Pillar reaction (it has no row in hazard-reactions.json) and the disable-success movement reduction",
+      "fixture": { "name": "Spinning Blade Pillar", "descriptionHash": "0bb4f722b9e907" },
+      "steps": [
+        {"action": "trigger", "targets": "adjacentCreatures"},
+        {"action": "move", "feet": 10, "direction": "randomCardinal"},
+        {"action": "trigger", "targets": "adjacentCreatures"}
       ]
     }
   ]
