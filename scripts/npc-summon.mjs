@@ -201,6 +201,8 @@ export async function applyDerivedStats(actorId, stats, { name = null } = {}) {
     "system.attributes.speed.value": stats.speeds.land,
     "system.attributes.speed.otherSpeeds": stats.speeds.fly ? [{ type: "fly", value: stats.speeds.fly }] : [],
     [`flags.${MODULE_ID}.walkOnWater`]: !!stats.walkOnWater,
+    // #3471: rank 3 only; mount-sink.mjs sinks the mount when its owner ends a turn on water.
+    ...(stats.walkOnWaterEndsOnGround ? { [`flags.${MODULE_ID}.walkOnWaterEndsOnGround`]: true } : {}),
   };
   // pf2e's ActorPF2e._preUpdate clamps an incoming hp.value to the CURRENT max (the stock
   // creature's) unless allowHPOverage is set, so without it the steed came out 36/58 (live, #1069).

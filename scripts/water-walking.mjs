@@ -6,8 +6,8 @@
  * Sources (pf2e 8.7.2): the `walkOnWater` flag npc-summon.mjs writes; the passive Water Stride (Bog Strider, Ore Louse) and
  * Water Glide (Quoppopak, Quoppopak Mummy), each pinned by slug and `descriptionHash` so a changed text turns it off; a constant
  * Water Walk spell entry (Danava Titan, Rusalka, Gogiteth, Riekanoy, Davik Nettles), by slug. The 8.7.2 packs hold no Water Walk
- * effect item, so none is matched. Marvelous Mount's heightened "can walk on water" has an end-of-turn condition this module does
- * not model; it stays off.
+ * effect item, so none is matched. Marvelous Mount's heightened "can walk on water" is the `walkOnWater` flag; its 3rd-rank end-of-turn condition
+ * ("must end its turn on solid ground or sink") is mount-sink.mjs (#3471), which clears the flag when the mount sinks.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 
