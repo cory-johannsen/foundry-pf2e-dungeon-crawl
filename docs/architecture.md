@@ -2378,6 +2378,7 @@ graph LR
   end
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
+    scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
@@ -3819,6 +3820,7 @@ graph LR
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
+  scripts_hazard_cast_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
