@@ -20,6 +20,8 @@ import { ongoingOf } from "./npc-ongoing-effects.mjs";
 import { immuneToEffectTraits, effectTraitsToCheck, EFFECT_IMMUNITY_TRAITS } from "./effect-trait-immunity.mjs"; // #3122: the ability's mental trait
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopConditionValue, troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 export const BORE_ABILITY = "boreIntoBrain";
 /** The key of the Spray Pollen row (data/npc-ongoing-effects.json): its record on a creature is "Fascinated by Spray Pollen". */
 export const SPRAY_POLLEN_KEY = "ongoing|spray-pollen|yellow-musk-creeper-13f7";
@@ -85,7 +87,7 @@ export function fascinatedBySprayPollen(actor) {
 /** The creature's current Stupefied value (0 when it has none or the read fails). */
 const stupefiedOf = (actor) => {
   try {
-    return Number(actor?.getCondition?.("stupefied")?.value ?? 0) || 0;
+    return troopConditionValue(actor, "stupefied");
   } catch {
     return 0;
   }
@@ -169,7 +171,7 @@ export async function applyBoreIntoBrain(ctx, deps) {
   const base = { target: { id: target.id, name: victim } };
   if (!target?.actor || target.isDefeated) return { performed: false };
   const sizes = entry.boreTarget.sizes;
-  const stateOk = (typeof target.actor.getCondition === "function" && target.actor.getCondition("unconscious")) || fascinatedBySprayPollen(target.actor);
+  const stateOk = troopHasCondition(target.actor, "unconscious") || fascinatedBySprayPollen(target.actor);
   if (!sizes.includes(sizeOf(target.actor)) || !stateOk) return { performed: false };
   // AI tuning, dispatcher to accept: a mental-immune target is refused (fail-closed), the ability's own mental trait applied per #3122
   if (immuneToEffectTraits(target.actor, effectTraitsToCheck(item))) return { performed: false, gmNote: `${victim} is immune to ${item.name}'s mental trait: nothing was rolled.` };

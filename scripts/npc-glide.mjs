@@ -12,6 +12,7 @@
  * combat-glide.mjs and the wiring is in dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -130,7 +131,7 @@ export function planGlide({ elevation, entry }) {
 /** Whether `actor` cannot Glide: it is Immobilized, Grabbed or Restrained (plain array or a live Collection of conditions). */
 export function glideBlocked(actor) {
   try {
-    return Array.from(actor?.conditions ?? []).some((c) => GLIDE_BLOCKING_CONDITIONS.includes(c?.slug));
+    return troopConditions(actor).some((c) => GLIDE_BLOCKING_CONDITIONS.includes(c?.slug));
   } catch {
     return false;
   }

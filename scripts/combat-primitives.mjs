@@ -30,6 +30,7 @@ import { immunitySourceKey, readActorImmunity } from "./npc-ability-immunity-rec
 import { timedEffectDuration } from "./save-outcome-effects.mjs";
 import { escalate, extendMarkEffect } from "./sustained-effects.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopHasCondition, troopConditionValue } from "./troop-segments.mjs"; // #3480
 import { formRestrictsStrike } from "./form-state.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { getCreatureLog } from "./creature-events.mjs";
@@ -100,7 +101,7 @@ export const stealthDefaults = {
   rollStealth: (actor) =>
     withDialogsSuppressed(() => actor.skills.stealth.roll({ createMessage: true })),
   hasCondition: (actor, slug) =>
-    Boolean(actor.hasCondition?.(slug) ?? actor.conditions?.bySlug?.(slug)?.length),
+    Boolean(actor.hasCondition?.(slug) ?? actor.conditions?.bySlug?.(slug)?.length) || troopHasCondition(actor, slug), // #3480: any troop segment
   // #616: Statistic#roll resolves to the CheckRoll, which carries
   // degreeOfSuccess (0 crit fail .. 3 crit success). Falling back to the last
   // chat message's context outcome is racy under concurrent rolls, so it is
@@ -955,7 +956,7 @@ export function enemyChoiceSnapshot(enemy) {
   }
   const conditions = ["unconscious", "paralyzed", "dead"].filter((slug) => {
     try {
-      return !!actor?.hasCondition?.(slug) || Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+      return troopHasCondition(actor, slug);
     } catch {
       return false;
     }
@@ -1082,12 +1083,7 @@ export const FREEABLE_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", 
 
 export function actorHasAnyConditionOf(actor, slugs) {
   try {
-    if (typeof actor?.hasCondition === "function" && slugs.some((s) => actor.hasCondition(s))) return true;
-  } catch {
-    // fall through to the collection scan
-  }
-  try {
-    return Array.from(actor?.conditions ?? []).some((c) => slugs.includes(c?.slug));
+    return slugs.some((s) => troopHasCondition(actor, s));
   } catch {
     return false;
   }
@@ -1482,8 +1478,14 @@ export async function findActiveStanceEffectId(actor) {
   return null;
 }
 
+/** #3480: whether the creature has condition `slug`; a troop is one creature, so any of its segment actors having it counts (see `troopHasCondition`). */
 export function actorHasCondition(actor, slug) {
-  return Array.from(actor?.conditions ?? []).some((c) => c.slug === slug);
+  return troopHasCondition(actor, slug);
+}
+
+/** #3480: the condition's value on the creature (0 absent, 1 for a valueless condition); a troop's value is the maximum across its segments. */
+export function actorConditionValue(actor, slug) {
+  return troopConditionValue(actor, slug);
 }
 
 export const localizeKey = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -1626,7 +1628,7 @@ export const DYING_TARGET_CAP = 3;
 
 export const actorLevelOf = (actor) => Number(actor?.system?.details?.level?.value ?? actor?.level ?? 0) || 0;
 
-export const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0;
+export const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0; // one actor, valued conditions (dying, doomed); #3480: actorConditionValue is the troop-aware read
 
 export const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
@@ -2924,7 +2926,7 @@ export function tokenIdFromUuid(uuid) {
 export function whileConditionEnded(combat, entry) {
   const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry?.targetId);
   if (!target?.actor) return true;
-  return !Array.from(target.actor.conditions ?? []).some((c) => c?.slug === entry.expiry.whileCondition);
+  return !troopHasCondition(target.actor, entry.expiry.whileCondition);
 }
 
 export function remainingTimeLabel(seconds) {

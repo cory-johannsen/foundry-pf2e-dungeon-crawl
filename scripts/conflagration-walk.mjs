@@ -9,6 +9,7 @@
  * The reviewed text is pinned by name and description hash; a reworded feat is not offered.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 export const CONFLAGRATION_SLUG = "walk-through-the-conflagration";
 export const CONFLAGRATION_HASH = "1f535871cc4696";
@@ -38,11 +39,7 @@ export const whorlFormula = (level) => `${whorlDice(level)}d6`;
  */
 export function hasPersistentFire(actor) {
   try {
-    const lists = [actor?.itemTypes?.condition, actor?.conditions];
-    for (const list of lists) {
-      if (!list || typeof list[Symbol.iterator] !== "function") continue;
-      for (const c of list) if ((c?.slug ?? c?.system?.slug) === "persistent-damage" && c?.system?.persistent?.damageType === "fire") return true;
-    }
+    for (const c of troopConditions(actor)) if ((c?.slug ?? c?.system?.slug) === "persistent-damage" && c?.system?.persistent?.damageType === "fire") return true;
   } catch {
     // an unreadable actor is not burning
   }

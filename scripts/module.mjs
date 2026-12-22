@@ -23,7 +23,7 @@ import { handleStanceActorHook, handleStanceItemHook } from "./stance-requiremen
 import { loadStanceRequirementTable } from "./stance-requirements.mjs"; // #3124
 import { emitTurnStart } from "./turn-start-feat-trigger.mjs"; // #2166
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
-import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
+import { handleTroopDemoralizeMessage, handleTroopPreUpdate, handleTroopUpdate, troopConditionValue } from "./troop-segments.mjs";
 import { clearMandibleFrenzyOnTurnEnd } from "./mandible-frenzy.mjs"; // #2230
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
@@ -1411,7 +1411,7 @@ Hooks.once("ready", async () => {
     isActiveGm: isActiveGmClient,
     isLiving: isLivingActor,
     rollSaveFor: async (victim, dc, { combat, grabber }) => { const outcome = await rollSaveWithReactions(combat, grabber, victim, "fortitude", dc); return outcome ? { outcome } : null; },
-    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    conditionValue: (actor, slug) => troopConditionValue(actor, slug),
     applyCondition: (victim, slug, value, { combat, grabber }) => applyConditionWithReactions(combat, victim, { slug, value }, { source: grabber }),
     grantTempHp: writeLargerTempHp,
     post: (html) => ChatMessage.create({ content: html }),

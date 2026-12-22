@@ -10,7 +10,7 @@ import { isActiveGmClient } from "./combat-primitives.mjs";
 import { chebyshevSquares, cannotActNow } from "./combat-leaves.mjs";
 import { CANNOT_ACT_CONDITIONS } from "./npc-timed-self-state.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
-import { deleteOnEachSegment } from "./troop-segments.mjs"; // #3445
+import { deleteOnEachSegment, troopConditions } from "./troop-segments.mjs"; // #3445
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -72,7 +72,7 @@ export async function syncWhileAdjacentNow(scene, tokenId, deps = {}) {
 }
 
 /** Whether `actor` has a can't-act condition other than the one item `ignoreId` (deleteItem can fire while the deleted condition still reads on the actor). */
-const cannotActIgnoring = (actor, ignoreId) => CANNOT_ACT_CONDITIONS.some((slug) => Array.from(actor?.conditions ?? []).some((c) => c.slug === slug && (ignoreId == null || c.id !== ignoreId)));
+const cannotActIgnoring = (actor, ignoreId) => CANNOT_ACT_CONDITIONS.some((slug) => troopConditions(actor).some((c) => c.slug === slug && (ignoreId == null || c.id !== ignoreId)));
 
 /**
  * #3224: createItem / deleteItem of a condition that stops the bodyguard acting (CANNOT_ACT_CONDITIONS, as cannotActNow reads): re-syncs the

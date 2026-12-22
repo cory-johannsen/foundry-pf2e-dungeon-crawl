@@ -7,6 +7,7 @@
  * as persistent damage); the validator rejects any other predicate key and any value outside `PERSISTENT_TYPES`.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const PERSISTENT_TYPES = Object.freeze(["bleed"]);
@@ -107,8 +108,7 @@ export function riderNote(row) {
  * drain-blood-rider.mjs reads for the executor), or null when there are none (so the opponent view gains no key).
  */
 export function conditionFactsOf(actor) {
-  const list = actor?.conditions;
-  if (!iterable(list)) return null;
+  const list = troopConditions(actor);
   const persistent = [];
   for (const c of list) {
     if ((c?.slug ?? c?.system?.slug) !== "persistent-damage") continue;

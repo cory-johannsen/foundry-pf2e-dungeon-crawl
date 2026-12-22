@@ -18,6 +18,7 @@ import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 /** The actor's live rage record, or null. */
 export const rageRecordOf = (actor) => actor?.getFlag?.(MODULE_ID, RAGE_FLAG) ?? null;
@@ -50,7 +51,7 @@ export function rageCandidate(combat, combatant, item, deps) {
   return { descriptor: descriptorFromRageEntry(entry), entry, bleeding: ctx.bleeding ?? null };
 }
 
-const hasCondition = (actor, slug) => Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+const hasCondition = (actor, slug) => troopHasCondition(actor, slug);
 
 /**
  * #1669: the triggered frenzy `item` offers for the creature's own `ownDamageDealt` event `ctx` (`{ target,

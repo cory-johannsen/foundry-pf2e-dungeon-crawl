@@ -3,7 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
-import { createCopiesOnEachSegment, deleteOnEachSegment, actorIsDeafened, isTroop } from "./troop-segments.mjs"; // #3445, #3491
+import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { withBondedGuardians } from "./guardian-defenses.mjs"; // #2360
@@ -2259,7 +2259,7 @@ export function collectDeathReactionOptions(combat, reactor, { allowDefeated = f
     if (!def.triggers.includes("reducedToZero")) continue;
     if (def.kind === "cancelDefeat") {
       if (!ferocityOffered(item)) continue;
-      if ((reactor.actor.getCondition?.("wounded")?.value ?? 0) >= 3) continue;
+      if (troopConditionValue(reactor.actor, "wounded") >= 3) continue;
       options.push({ reactor, def, ctx: { item } });
     } else if (def.kind === "dyingStrike") {
       if (everHandled) continue;
@@ -4048,7 +4048,7 @@ export async function towFailedSaves(combat, mover, hit, path, { gridSize, gridD
     if (r.outcome !== "failure" && r.outcome !== "criticalFailure") continue;
     const creature = combatantById(combat, r.targetId);
     if (!creature?.token || creature.isDefeated || creature.id === mover.id) continue;
-    const slugs = Array.from(creature.actor?.conditions ?? []).map((c) => c?.slug);
+    const slugs = troopConditions(creature.actor).map((c) => c?.slug);
     if (TOW_IMMOBILE_CONDITIONS.some((c) => slugs.includes(c))) {
       notes.push(`${creature.name ?? "A creature"} is ${slugs.find((x) => TOW_IMMOBILE_CONDITIONS.includes(x))} and is not carried along.`);
       continue;
@@ -4200,7 +4200,7 @@ export function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     const grabbedId = currentGrabTarget(combat, combatant)?.target?.id ?? null;
     return live
       .filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize))
-      .filter((t) => params.targetMode !== "grabbedOrRestrained" || t.id === grabbedId || t.actor?.getCondition?.("restrained"))
+      .filter((t) => params.targetMode !== "grabbedOrRestrained" || t.id === grabbedId || troopHasCondition(t.actor, "restrained"))
       .map((t) => ({ targetIds: [t.id] }));
   }
 

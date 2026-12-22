@@ -9,6 +9,8 @@ import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs"
 import { sameSide } from "./force-hostility.mjs"; // #3289
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 const NOT_PERFORMED = Object.freeze({ performed: false });
 
 export const ICY_EFFECT_UUID = "Compendium.pf2e.bestiary-effects.Item.MwKc08dMPAFlAwrw";
@@ -24,7 +26,7 @@ export function spellHasTrait(spell, trait) {
 }
 
 const flagOf = (token, key) => token?.getFlag?.(MODULE_ID, key) ?? token?.flags?.[MODULE_ID]?.[key];
-const unconscious = (actor) => (typeof actor?.hasCondition === "function" ? actor.hasCondition("unconscious") : (actor?.conditions ?? []).some((c) => c?.slug === "unconscious"));
+const unconscious = (actor) => troopHasCondition(actor, "unconscious");
 
 /**
  * The bodyguards `reactor` can grant to: combatants on her side other than her, with a token, not defeated, not Unconscious,

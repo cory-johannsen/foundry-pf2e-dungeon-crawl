@@ -11,6 +11,7 @@
  * NAMED LIMITS: only creatures this ability drained carry a marker, so another source's Drained on a creature without one never decays here
  * (that is the system's rest rule); the scan covers the current scene's token actors and the world actors, not unlinked tokens of other scenes.
  */
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const DRAIN_DECAY_FLAG = "drainDecay";
 export const DECAY_SECONDS = 3600;
@@ -51,7 +52,7 @@ function effectsOf(actor) {
   return [];
 }
 const markersOf = (actor) => effectsOf(actor).filter((e) => e?.flags?.[MODULE_ID]?.[DRAIN_DECAY_FLAG] && typeof e.flags[MODULE_ID][DRAIN_DECAY_FLAG] === "object");
-const drainedValue = (actor) => Number(actor?.getCondition?.("drained")?.value ?? 0) || 0;
+const drainedValue = (actor) => troopConditionValue(actor, "drained");
 
 /** Puts the marker on `actor` unless it has one (the schedule is kept, never restarted). True when a marker is there afterwards. Never throws. */
 export async function markDrainDecay(actor, { sourceActorId, now = worldNow() } = {}) {

@@ -334,20 +334,79 @@ export async function deleteSegmentCopies(copies) {
   }
 }
 
+/** One actor's own condition items: the live ConditionCollection and `itemTypes.condition` (de-duplicated by identity; either may be absent in a lighter fixture). */
+function ownConditions(actor) {
+  const list = (c) => Array.from(c && typeof c.values === "function" ? c.values() : c ?? []);
+  return [...new Set([...list(actor?.conditions), ...list(actor?.itemTypes?.condition)])];
+}
+
+/** One actor's own condition item for `slug`: its condition items first, then `getCondition`, then `hasCondition` (a boolean-only actor yields a stand-in). */
+function ownCondition(actor, slug) {
+  const found = ownConditions(actor).find((c) => (c?.slug ?? c?.system?.slug) === slug);
+  if (found) return found;
+  const got = actor?.getCondition?.(slug);
+  if (got) return got;
+  const bySlug = actor?.conditions?.bySlug?.(slug); // a bySlug-only ConditionCollection stand-in (an Array of items, or one item)
+  if (Array.isArray(bySlug) ? bySlug.length > 0 : !!bySlug && typeof bySlug === "object") return (Array.isArray(bySlug) ? bySlug[0] : bySlug) ?? { slug };
+  return actor?.hasCondition?.(slug) === true ? { slug } : null;
+}
+
+/** The numeric value of a condition item: `value`, else `system.value.value`, 1 for a valueless condition that is present. */
+function conditionItemValue(c) {
+  const v = Number(c?.value ?? c?.system?.value?.value);
+  return Number.isFinite(v) && v > 0 ? v : 1;
+}
+
+/** The actors a condition read covers: the actor itself plus a troop's `otherSegments` (an Array of the other segments' actors live; [] or null otherwise). */
+function readableActors(actor) {
+  if (!actor) return [];
+  if (!isTroop(actor)) return [actor];
+  return [actor, ...Array.from(actor.otherSegments ?? [])];
+}
+
 /**
- * #3402/#3445: whether the creature is Deafened, read across a troop's segments. A condition is an item on ONE segment actor (pf2e copies no
- * item between segments), but a troop is one creature that hears or does not: Deafened on any segment actor (the reader's own or one of its
- * `otherSegments`) counts. A non-troop reads its own conditions only. Never throws.
+ * #3480: every condition item of the creature (a troop: of every segment actor), for a read that looks inside the items (persistent-damage type,
+ * a slug list, a set of ids). One list, the actor's own first. Never throws; an unreadable actor gives [].
  */
-export function actorIsDeafened(actor) {
-  const has = (a) => Array.from(a?.conditions ?? []).some((c) => c?.slug === "deafened");
+export function troopConditions(actor) {
   try {
-    if (has(actor)) return true;
-    if (!isTroop(actor)) return false;
-    return Array.from(actor.otherSegments ?? []).some(has);
+    return readableActors(actor).flatMap(ownConditions);
   } catch {
+    return [];
+  }
+}
+
+/**
+ * #3480: whether the creature has condition `slug`, read across a troop's segments. A condition is an item on ONE segment actor (pf2e copies
+ * no item between segments), but a troop is one creature: prone, deafened or frightened on any segment actor counts for all of it. A non-troop
+ * reads its own conditions only. Never throws (false), unless the caller passes `{ rethrow: true }`.
+ */
+export function troopHasCondition(actor, slug, { rethrow = false } = {}) {
+  try {
+    return readableActors(actor).some((a) => ownCondition(a, slug) != null);
+  } catch (err) {
+    if (rethrow) throw err; // a fail-closed caller (npc-reactions-ally isEncumbered) decides what an unreadable creature means
     return false;
   }
+}
+
+/** #3480: the condition's value across a troop's segments: the maximum (a valueless condition that is present is 1, an absent one 0). Never throws. */
+export function troopConditionValue(actor, slug) {
+  try {
+    return readableActors(actor).reduce((max, a) => {
+      const c = ownCondition(a, slug);
+      return c == null ? max : Math.max(max, conditionItemValue(c));
+    }, 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * #3402/#3445: whether the creature is Deafened, read across a troop's segments (see `troopHasCondition`; one implementation). Never throws.
+ */
+export function actorIsDeafened(actor) {
+  return troopHasCondition(actor, "deafened");
 }
 
 /** #2530: "segment i of n: " for a caught segment view (prefixed to its result line), "" for anything else. */

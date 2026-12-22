@@ -6,6 +6,7 @@
  * `deadPcCorpses` (corpses.mjs `pcCorpsesEnabled`).
  */
 import { buildCorpseRecord, readCorpseRecord, pcCorpsesEnabled, markConsumed } from "./corpses.mjs";
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "corpse";
@@ -31,7 +32,7 @@ export function isPcDead(actor) {
   const dying = actor.system?.attributes?.dying;
   const value = Number(dying?.value ?? 0);
   if (!(value > 0)) return false;
-  const doomed = Number(actor.getCondition?.("doomed")?.value ?? 0) || 0;
+  const doomed = troopConditionValue(actor, "doomed");
   // dying.max already has doomed subtracted; take the stricter of the two.
   const limit = Math.min(4 - doomed, Number.isFinite(Number(dying?.max)) ? Number(dying.max) : 4);
   return value >= Math.max(limit, 1);

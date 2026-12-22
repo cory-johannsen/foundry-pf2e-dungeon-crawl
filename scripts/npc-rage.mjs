@@ -10,6 +10,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const RAGE_MARKER_SLUG = "module-rage";
@@ -438,7 +439,7 @@ export function senseRangeFeet(actor, sense) {
  * (the read the drain table's `bleeding` rule uses; `actor.conditions` is an Array or a Collection-like). A rule-element
  * effect named Bleed is not a PF2e bleed condition and does not count. */
 export function takingBleedDamage(actor) {
-  return Array.from(actor?.conditions ?? []).some((k) => k?.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed");
+  return troopConditions(actor).some((k) => k?.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed");
 }
 
 /** #2260: the nearest creature taking bleed damage within `actor`'s own range of `sense`, or null (pure). `creatures` are

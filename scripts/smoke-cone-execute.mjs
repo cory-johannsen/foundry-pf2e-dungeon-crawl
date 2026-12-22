@@ -20,6 +20,7 @@
 import { tokenCenter } from "./combat-primitives.mjs";
 import { MODULE_ID, castKeyOf, listOf, moduleFlagOf } from "./spell-region.mjs";
 import { SMOKE_FLAG, smokeEntryFor, coneFromPlacement, buildSmokeRecord, buildConeRegionData, coneContains } from "./smoke-cone.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const worldNow = () => globalThis.game?.time?.worldTime ?? 0;
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -155,7 +156,7 @@ export async function runSmokeTurnEnd(combat, combatant, core) {
       let applied = "unaffected";
       if (outcome === "failure" || outcome === "criticalFailure") {
         const item = source.actor?.items?.get?.(smoke.itemId) ?? { name: smoke.itemName, system: {} };
-        applied = combatant.actor?.getCondition?.("blinded") ? "already Blinded" : await core.applyDegree(combat, source, item, combatant, { conditions: [{ slug: "blinded", durationSeconds: smoke.blindSeconds }], penalties: [], effects: [] });
+        applied = troopHasCondition(combatant.actor, "blinded") ? "already Blinded" : await core.applyDegree(combat, source, item, combatant, { conditions: [{ slug: "blinded", durationSeconds: smoke.blindSeconds }], penalties: [], effects: [] });
       }
       await gmCard(
         `<p><strong>${esc(smoke.itemName)}: smoke</strong>: ${esc(nameOf(combatant))} has spent a round in the smoke: Fortitude DC ${smoke.dcFortitude}, ${DEGREE_TEXT[outcome] ?? "no result"}${outcome === "failure" || outcome === "criticalFailure" ? `, ${esc(applied)}` : ""}.</p>` +

@@ -9,6 +9,7 @@
  * dungeon-combat.mjs and is passed in by the caller (no import cycle).
  */
 import { descriptionHash, LINKED_EFFECT_UUID_RE } from "./npc-prose-table.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -30,8 +31,7 @@ const slugOf = (i) => i?.slug ?? i?.system?.slug;
 const asList = (c) => (Array.isArray(c) ? c : c ? Array.from(c) : []);
 
 function conditionsOf(actor) {
-  const list = actor?.itemTypes?.condition ?? actor?.conditions;
-  return asList(list?.contents ?? list);
+  return troopConditions(actor);
 }
 function effectsOf(actor) {
   const list = actor?.itemTypes?.effect;

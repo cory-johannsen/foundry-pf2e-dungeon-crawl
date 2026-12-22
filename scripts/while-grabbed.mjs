@@ -11,6 +11,7 @@
  * Imports no combat module (#2388); every Foundry call is on the actor passed in, and `deps` defaults to the live world.
  */
 import { markModuleDeletion } from "./breath-hooks.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const GRAB_SLUGS = Object.freeze(["grabbed", "restrained"]);
@@ -22,7 +23,7 @@ export function whileGrabbedEffects(actor) {
   return (actor?.itemTypes?.effect ?? []).filter((e) => stateOf(e).whileGrabbed === true);
 }
 
-const isHeld = (actor) => GRAB_SLUGS.some((slug) => !!actor?.getCondition?.(slug));
+const isHeld = (actor) => GRAB_SLUGS.some((slug) => troopHasCondition(actor, slug));
 
 /**
  * When `actor` has neither Grabbed nor Restrained, deletes every whileGrabbed effect on it (marked as a module deletion so the air-restore

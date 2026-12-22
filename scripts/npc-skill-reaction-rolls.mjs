@@ -17,6 +17,7 @@ import {
 import { markReactionUsed } from "./dungeon-combat.mjs";
 import { skillReactionFor, spendUse, usesLeft } from "./npc-skill-reactions.mjs";
 import { unveilReactionAvailable } from "./reaction-intercept.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REROLL_KINDS = new Set(["ownReroll", "allyReroll"]);
@@ -83,8 +84,7 @@ export function collectSkillRerollOptions(combat, roller, rollContext) {
 /** Whether `actor` carries the condition `slug` (the live `actor.conditions` collection iterates the condition items). */
 function hasCondition(actor, slug) {
   try {
-    if (typeof actor?.hasCondition === "function" && actor.hasCondition(slug)) return true;
-    return Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+    return troopHasCondition(actor, slug);
   } catch {
     return false;
   }

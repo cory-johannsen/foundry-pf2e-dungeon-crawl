@@ -18,6 +18,8 @@ import { pickControlPair } from "./technology-control.mjs"; // #2340
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
+
 const TOGGLES_FLAG = "activeToggles";
 
 /** The recorded toggle state for `stateKey` on `actor`, or null. Shape:
@@ -44,8 +46,7 @@ export function isProseToggleOn(actor, entry) {
 
 /** Whether the actor holds `slug` as a condition. */
 function hasCondition(actor, slug) {
-  if (typeof actor?.hasCondition === "function") return !!actor.hasCondition(slug);
-  return Array.from(actor?.conditions ?? actor?.itemTypes?.condition ?? []).some((c) => c?.slug === slug);
+  return troopHasCondition(actor, slug);
 }
 
 /** #1931: whether the actor holds an effect item with this slug (the item's own slug, e.g. "effect-active-mutagen"). */

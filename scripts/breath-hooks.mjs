@@ -20,6 +20,7 @@
 
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
 import { subtractAir } from "./breath-math.mjs";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -247,7 +248,7 @@ export async function restoreAir(actor, _deps = {}) {
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
     let unconsciousRemoved = false;
     const hp = actor.system?.attributes?.hp?.value ?? 0;
-    if (hp > 0 && actor.getCondition?.("unconscious")) {
+    if (hp > 0 && troopHasCondition(actor, "unconscious")) {
       if (actor.decreaseCondition) await actor.decreaseCondition("unconscious", { forceRemove: true });
       else await actor.toggleStatusEffect?.("unconscious", { active: false });
       unconsciousRemoved = true;

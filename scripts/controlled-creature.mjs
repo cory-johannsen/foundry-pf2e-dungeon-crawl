@@ -13,6 +13,7 @@
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
+import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 export const CONTROLLED_FLAG = "controlled";
 /** `firstActionNextTurn` (#3290): controlled for the FIRST action of the thrall's next turn (Censorious Lash on a failure); it is armed at that turn's
  * start and `onActionSpent` releases it after the first action. */
@@ -74,7 +75,7 @@ export function sideTokenDisposition(combat, tokenId, fallback = 0) {
   return sideCombatant(combat, found)?.token?.disposition ?? fallback;
 }
 
-const hasCondition = (actor, slug) => !!(actor?.getCondition?.(slug) ?? actor?.hasCondition?.(slug));
+const hasCondition = (actor, slug) => troopHasCondition(actor, slug);
 
 /**
  * Makes `thrall` controlled by `controller`: writes the record and adds the native Controlled condition once (only a condition the

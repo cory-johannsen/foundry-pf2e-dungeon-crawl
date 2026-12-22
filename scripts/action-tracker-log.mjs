@@ -16,6 +16,8 @@
  * The tracker's slot data is not read (not observable offline); capacity is
  * computed from PF2e's own conditions, the same numbers the pips show.
  */
+import { troopConditionValue } from "./troop-segments.mjs"; // #3480
+
 export const TRACKER_ID = "pf2e-auto-action-tracker";
 const LOG_KEY = `flags.${TRACKER_ID}.log`;
 const SPENT_KEY = `flags.${TRACKER_ID}.actionsSpent`;
@@ -35,9 +37,7 @@ export function buildWastedEntry({ cost, label }) {
 }
 
 function conditionValue(actor, slug) {
-  const c = actor.getCondition(slug);
-  if (!c) return 0;
-  return typeof c.value === "number" ? c.value : 1;
+  return troopConditionValue(actor, slug); // #3480: a troop reads its maximum segment value (0 absent, 1 valueless)
 }
 
 /** Actions left this turn (capacity - actionsSpent), or null when the actor's

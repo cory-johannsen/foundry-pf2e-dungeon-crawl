@@ -10,6 +10,7 @@
 import { getGrabSaveTable } from "./npc-grab-save.mjs";
 import { variantMatches } from "./npc-drain-variants.mjs";
 import { restrictedQuickenedSource } from "./hear-and-understand.mjs";
+import { troopConditions } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const ABILITY = "anophilexDrain";
@@ -17,9 +18,7 @@ const HITS = new Set(["success", "criticalSuccess"]);
 
 /** True when `actor` is taking persistent `damageType` damage: a `persistent-damage` condition item with that `system.persistent.damageType`. Unreadable: false. */
 export function hasPersistentDamage(actor, damageType) {
-  const list = actor?.conditions;
-  if (!list || typeof list[Symbol.iterator] !== "function") return false;
-  for (const c of list) if (c?.slug === "persistent-damage" && c.system?.persistent?.damageType === damageType) return true;
+  for (const c of troopConditions(actor)) if (c?.slug === "persistent-damage" && c.system?.persistent?.damageType === damageType) return true;
   return false;
 }
 
