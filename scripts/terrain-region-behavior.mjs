@@ -19,7 +19,7 @@ export function buildTerrainRegionBehaviorType() {
     static defineSchema() {
       const { StringField, NumberField, ArrayField, BooleanField, SchemaField } = foundry.data.fields;
       return {
-        kind: new StringField({ required: true, blank: false, choices: [...TERRAIN_KINDS], initial: "rubble", label: "PF2EDC.Region.Terrain.Kind" }),
+        kind: new StringField({ required: true, blank: false, choices: [...TERRAIN_KINDS], initial: "rubble", label: "PF2EDC.Region.Terrain.Kind", hint: "PF2EDC.Region.Terrain.KindHint" }),
         // Zone parameters (#984): only meaningful for temporary prose zones.
         balanceDC: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
         appliesToModes: new ArrayField(new StringField({ required: true, blank: false, choices: MODES }), { required: false, nullable: true, initial: null }),
