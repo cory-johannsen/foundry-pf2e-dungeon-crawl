@@ -1765,6 +1765,7 @@ graph LR
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_air_counter_mjs["air-counter.mjs"]
+    scripts_ally_event_targets_mjs["ally-event-targets.mjs"]
     scripts_ally_reaction_grants_mjs["ally-reaction-grants.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
     scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
@@ -1858,6 +1859,7 @@ graph LR
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
+    scripts_effect_next_roll_patches_mjs["effect-next-roll-patches.mjs"]
     scripts_effect_start_stamp_mjs["effect-start-stamp.mjs"]
     scripts_effect_trait_immunity_mjs["effect-trait-immunity.mjs"]
     scripts_elemental_blast_mjs["elemental-blast.mjs"]
@@ -2372,6 +2374,8 @@ graph LR
   scripts_ai_history_store_mjs --> scripts_ai_history_journals_mjs
   scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_air_counter_mjs --> scripts_placement_mjs
+  scripts_ally_event_targets_mjs --> scripts_creature_events_mjs
+  scripts_ally_event_targets_mjs --> scripts_combat_primitives_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_step_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
@@ -2640,6 +2644,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_mount_mjs
   scripts_combat_leaves_3_mjs --> scripts_form_state_mjs
   scripts_combat_leaves_3_mjs --> scripts_ability_memory_mjs
+  scripts_combat_leaves_3_mjs --> scripts_ally_event_targets_mjs
   scripts_combat_leaves_3_mjs --> scripts_creature_events_mjs
   scripts_combat_leaves_3_mjs --> scripts_damage_taken_record_mjs
   scripts_combat_leaves_3_mjs --> scripts_placement_mjs
@@ -2812,6 +2817,8 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_combat_leaves_4_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_4_mjs --> scripts_ally_event_targets_mjs
+  scripts_combat_leaves_4_mjs --> scripts_effect_next_roll_patches_mjs
   scripts_combat_leaves_4_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
@@ -3500,6 +3507,7 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_npc_attach_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
+  scripts_effect_next_roll_patches_mjs --> scripts_npc_prose_table_mjs
   scripts_elemental_blast_mjs --> scripts_kinetic_state_mjs
   scripts_elemental_blast_mjs --> scripts_combat_leaves_mjs
   scripts_elemental_blast_mjs --> scripts_combat_leaves_2_mjs
@@ -4088,6 +4096,7 @@ graph LR
   scripts_npc_ally_area_apply_mjs --> scripts_forced_strike_mjs
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ally_single_table_mjs --> scripts_creature_events_mjs
   scripts_npc_ally_single_table_mjs --> scripts_effect_trait_immunity_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_area_degree_execute_mjs --> scripts_npc_area_degree_mjs
