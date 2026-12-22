@@ -51,6 +51,8 @@ CALLERS.push(
   { file: "gunslinger-ally-reactions.mjs", fn: "executeRedirectingShot", sound: "none" }, // #2288 Redirecting Shot
   { file: "spell-intercept.mjs", fn: "executeSpellCastReaction", sound: "none", count: 2 }, // via deps.markReactionUsed
   { file: "dungeon-combat.mjs", fn: "executeTwoUnarmedStrikes", sound: "none" }, // #1949: the ALLY_REACTION_GRANT_CORE const passes the function on (the callee, ally-reaction-grants.mjs, passes no slot); the scan names the last function declared above it
+  { file: "marshal-stance-riders.mjs", fn: "defaultDeps", sound: "none" }, // #3326 Devrin's Cunning Stance: passes the function through `deps`
+  { file: "marshal-stance-riders.mjs", fn: "onDevrinsAttack", sound: "none" }, // #3326: locks the struck enemy's reaction through deps
   { file: "ally-reaction-grants.mjs", fn: "spend", sound: "none" }, // #1949 I Am the Law! / Bark Orders: via core.markReactionUsed, the generic slot
 );
 /** Deliberate non-callers: npc-ambush.mjs bypasses markReactionUsed (its header says so) and stays silent. */

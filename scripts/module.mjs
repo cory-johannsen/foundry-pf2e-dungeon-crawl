@@ -285,6 +285,7 @@ import { registerWhileGrabbedHooks } from "./while-grabbed.mjs"; // #2371
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
 import { registerNoCauseForAlarmHooks, registerNoCauseForAlarmSocket } from "./no-cause-for-alarm.mjs"; // #2589
 import { registerMonsterHunterHooks, registerMonsterHunterSocket } from "./monster-hunter.mjs"; // #2593
+import { registerMarshalStanceHooks } from "./marshal-stance-riders.mjs"; // #3326
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -1895,6 +1896,7 @@ safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(
 safeRegister("registerBattleMedicineHooks", () => registerBattleMedicineHooks()); // #2588
 safeRegister("registerNoCauseForAlarmHooks", () => registerNoCauseForAlarmHooks()); // #2589
 safeRegister("registerMonsterHunterHooks", () => registerMonsterHunterHooks()); // #2593
+safeRegister("registerMarshalStanceHooks", () => registerMarshalStanceHooks()); // #3326
 safeRegister("registerFlurryOfBlowsHooks", () => registerFlurryOfBlowsHooks()); // #1718
 safeRegister("registerTriangleShotHooks", () => registerTriangleShotHooks()); // #1754
 safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());
