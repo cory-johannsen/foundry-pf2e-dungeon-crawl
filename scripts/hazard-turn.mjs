@@ -4,6 +4,7 @@ import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3
 import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routine-move.mjs"; // #3447
 import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep } from "./hazard-routine-room.mjs"; // #3448
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
+import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, abilityItemOf } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
 // (a reviewed routine runs, otherwise a GM card), stays out of the win condition, targeting and XP, and leaves the tracker when
@@ -96,8 +97,10 @@ function rowProblems(e) {
     if (isObj(s) && s.action === "save") p.push(...validateSaveStep(s, ROUTINE_TARGETS).map((m) => `steps[${i}]: ${m}`)); // #3251
     else if (isObj(s) && s.action === "move") p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`)); // #3447
     else if (isObj(s) && ROOM_STEP_ACTIONS.includes(s.action)) p.push(...validateRoomStep(s).map((m) => `steps[${i}]: ${m}`)); // #3448
+    else if (isObj(s) && s.action === "heal") p.push(...validateHealStep(s).map((m) => `steps[${i}]: ${m}`)); // #3452
     else if (!isObj(s) || s.action !== "trigger" || !ROUTINE_TARGETS.includes(s.targets)) p.push(`steps[${i}] must be { action: "trigger" | "save" | "move" | "raise" | "startOfTurn" | "sink", targets: ${ROUTINE_TARGETS.join(" | ")} }`);
   });
+  if (Array.isArray(e.steps)) e.steps.forEach((s, i) => { if (isObj(s) && s.requiresBelowMax !== undefined && s.requiresBelowMax !== true) p.push(`steps[${i}]: requiresBelowMax must be true when present`); }); // #3452
   p.push(...roomRowProblems(e)); // #3448: the room block, the actions and the channels of a row with room steps
   return p;
 }
@@ -174,6 +177,20 @@ export async function runRoutine(combat, combatant, row, deps) {
   if (row.steps.some((s) => (s.targets === "hazardArea" || s.targets === "hazardFootprint") && routineTargets(combat, combatant, s.targets, deps) === null)) return null;
   let n = 0;
   for (const step of row.steps) {
+    if (step.requiresBelowMax && !isBelowMaxHp(combatant.actor)) continue; // #3452: the step's Requirements ("less than its maximum Hit Points"), read live after the heal before it
+    if (step.action === "heal") { // #3452: Self-Repair; a separate branch so the other step kinds' branches stay untouched
+      const { healed, atMax } = await healHazard(combatant.actor, combatant.token, step.amount, abilityItemOf(combatant.actor, step.ability));
+      n += 1;
+      const hp = combatant.actor?.system?.attributes?.hp;
+      await deps.post?.(`<p>The <strong>${esc(combatant.actor?.name)}</strong> repairs itself${healed > 0 ? `, regaining ${healed} Hit Points (${hp?.value}/${hp?.max})` : ""}.</p>`);
+      if (step.thenResetAtMax && atMax) { // "if the prison is at maximum Hit Points, the hazard deactivates and immediately resets": the rest of the routine is skipped
+        if (deps.pending) deps.pending.reset = true; // hazardTurn removes the combatant after the turn ends (a turn that deletes its own combatant would skip a turn)
+        else await resetHazard(combat, combatant.token, { leave: leaveHazard });
+        await deps.post?.(`<p>The <strong>${esc(combatant.actor?.name)}</strong> is at its maximum Hit Points: it deactivates and resets.</p>`);
+        break;
+      }
+      continue;
+    }
     if (step.action === "save") { // #3251: the step rolls its own save and applies its reviewed degrees
       n += await runSaveStep(combat, combatant, step, { ...(deps.saveCore ?? {}), post: deps.post, targets: routineTargets(combat, combatant, step.targets, deps) });
       continue;
@@ -208,10 +225,12 @@ export async function hazardTurn(combat, combatant, deps) {
     const actor = combatant.actor;
     const found = routineFor(actor, deps.table ?? TABLE);
     const row = found && !(found.steps.some((s) => s.action === "save") && typeof deps.saveCore?.rollSave !== "function") && !moveStepsUnwired(found, deps) && !roomStepsUnwired(found, actor, deps) ? found : null; // #3251: no save core wired, so a GM card; #3447: a move with nothing to move the token or roll the direction too; #3448: a room row with no channels set or no save core for its burst too
-    const ran = row ? await runRoutine(combat, combatant, row, deps) : null;
+    const pending = { reset: false }; // #3452: a heal step that resets asks for the hazard to leave the combat once its turn has ended
+    const ran = row ? await runRoutine(combat, combatant, row, { ...deps, pending }) : null;
     if (row && ran !== null) {
       await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);
       await deps.endTurn();
+      if (pending.reset) await resetHazard(combat, combatant.token, { leave: leaveHazard }); // #3452
       return { ran: true };
     }
     const noArea = row && ran === null; // #3251: the routine is reviewed but its room is not on this scene
