@@ -468,6 +468,7 @@ import { selfSustainDeps } from "./impulse-sustain-deps.mjs"; // #2490
 import { afterOverflowImpulse } from "./kinetic-overflow.mjs"; // #2915
 import { computeFreshProduceEntries, computeEatProduceEntries, executeFreshProduceFeat, executeEatProduce } from "./fresh-produce-feat.mjs"; // #2170
 import { executeElementalBlast, blastUnlockEntries } from "./elemental-blast.mjs"; // #2494, #3391
+import { offerAllyMoveEndReactions } from "./ally-move-reactions.mjs"; // #3626
 import { blastVocabulary, executeTwoElementInfusion, executeTwoElementBlast } from "./two-element-blast.mjs"; // #2169
 import { computeConflagrationEntries, executeConflagrationFeat } from "./conflagration-walk-feat.mjs"; // #2168
 import {
@@ -5858,6 +5859,7 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
     gridSize,
   });
   await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+  await offerAllyMoveEndReactions(combat, combatant, ALLY_MOVE_CORE); // #3626: an ally of the mover adjacent to its end square (Nervous Retreat)
   // #1344: a Stride that ends adjacent also offers the end-of-turn trigger
   // (deduplicated against the turn end that follows).
   await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
@@ -6067,6 +6069,9 @@ async function walkScuttleMove(combat, reactor, plan) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   await walkNpcMoveSteps(combat, reactor, tokenCell(reactor.token, gridSize), plan.steps, gridSize, { suppressReactions: true });
 }
+
+/** #3626: the collaborators ally-move-reactions.mjs cannot import (dungeon-combat.mjs is the only home of the walker). */
+const ALLY_MOVE_CORE = Object.freeze({ walk: walkScuttleMove });
 
 // --- #1880: the Leap -------------------------------------------------------
 
@@ -8718,6 +8723,7 @@ export async function strideByPosture(
   });
   if (!suppressReactions) {
     await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+    await offerAllyMoveEndReactions(combat, combatant, ALLY_MOVE_CORE); // #3626
     // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
     await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
     // #1422: Overwhelming Light for a mover that entered magical darkness.

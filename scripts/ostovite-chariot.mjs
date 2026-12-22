@@ -151,7 +151,7 @@ export function strikeAvailable(strike, state) {
 const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
 
 /** Chebyshev gap in squares between two footprints (adjacent = 1, overlap = 0). */
-function gapSquares(a, b) {
+export function gapSquares(a, b) {
   const gx = Math.max(0, a.gx - (b.gx + (b.gw ?? 1) - 1), b.gx - (a.gx + (a.gw ?? 1) - 1));
   const gy = Math.max(0, a.gy - (b.gy + (b.gh ?? 1) - 1), b.gy - (a.gy + (a.gh ?? 1) - 1));
   return Math.max(gx, gy);

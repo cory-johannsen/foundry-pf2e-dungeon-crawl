@@ -58,6 +58,8 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *  - `chariotDestroyed` (#1156): the reactor's own bone chariot was just
  *    destroyed (the ostovite's Scuttle Away; a row with `subject:
  *    { relation: "self" }` answers it, only for the reactor itself).
+ *  - `allyMoveEnd` (#3626): an ally of the reactor ended a move action
+ *    adjacent to it (a row with `subject: { relation: "ally" }`).
  *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
  *    resolved (#961) -- against one of the reactor's allies, by a creature
  *    within the reactor's reach, or hitting the reactor.
@@ -74,6 +76,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   "reducedToZero",
   "died",
   "chariotDestroyed",
+  // #3626: an agent-controlled ally of the reactor just ended a module-driven move action adjacent to it (Sythi: Nervous Retreat; see ally-move-reactions.mjs).
+  "allyMoveEnd",
   "allyAttacked",
   "attackedInReach",
   // #1403: a creature in reach uses an action to Strike or attempt a skill check.
@@ -852,6 +856,19 @@ export const REACTION_DEFS = Object.freeze([
     priority: 10,
     policy: always,
     subject: Object.freeze({ relation: "self" }),
+  }),
+  // #3626: the Saboteur's Sythi: Nervous Retreat -- "an ally ends a move action adjacent to Sythi" -> a Step behind the ally and +2 circumstance
+  // AC against the next attack that targets it. Pinned to the pfs-season-2-bestiary text (3-4 and 5-6 are identical); always automatic.
+  Object.freeze({
+    id: "nervous-retreat",
+    label: "Nervous Retreat",
+    match: /^Sythi: Nervous Retreat\b/i,
+    triggers: ["allyMoveEnd"],
+    kind: "stepThenSelfEffect",
+    priority: 10,
+    policy: always,
+    descriptionHashes: ["0564a62b7e1aaa"],
+    subject: Object.freeze({ relation: "ally", alive: true, within: "adjacent" }),
   }),
   // #960: save-triggered reactions. The collector (dungeon-combat.mjs)
   // decides eligibility with saveReactionApplies (npc-reactions-saves.mjs);
