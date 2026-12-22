@@ -1942,11 +1942,13 @@ graph LR
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
+    scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
     scripts_hazard_parts_mjs["hazard-parts.mjs"]
     scripts_hazard_reset_mjs["hazard-reset.mjs"]
     scripts_hazard_room_state_mjs["hazard-room-state.mjs"]
+    scripts_hazard_routine_cast_mjs["hazard-routine-cast.mjs"]
     scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
     scripts_hazard_routine_room_mjs["hazard-routine-room.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
@@ -2382,7 +2384,6 @@ graph LR
   end
   subgraph "Other"
     scripts_form_giggles_mjs["form-giggles.mjs"]
-    scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
@@ -3855,6 +3856,7 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hazard_reset_mjs --> scripts_heal_args_mjs
   scripts_hazard_reset_mjs --> scripts_npc_prose_table_mjs
+  scripts_hazard_routine_cast_mjs --> scripts_hazard_cast_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
@@ -3872,12 +3874,14 @@ graph LR
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_move_mjs
+  scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_cast_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_area_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_move_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_routine_room_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_routine_cast_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_room_state_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_turn_mjs --> scripts_combat_primitives_mjs
@@ -3987,6 +3991,7 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
+  scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
