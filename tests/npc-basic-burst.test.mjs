@@ -17,13 +17,32 @@ const SLICE = load('tests/fixtures/npc-basic-burst-slice.json').entries;
 const { entries: TABLE, problems } = validateBasicBurstTable(RAW);
 const slice = (actor, name) => SLICE.find((e) => e.actor === actor && e.name === name);
 const row = (name) => TABLE.find((r) => r.name === name);
+const rowH = (hash) => TABLE.find((r) => r.descriptionHash === hash);
 const SALVO = () => structuredClone(slice('Orc Skullcrushers', 'Sacred Salvo').item);
 const clone = (v) => structuredClone(v);
+
+// #3481 batch 1: each row's numbers, written out by hand from the pack text (see the PR notes), not derived from the table.
+// feet/shrink: [burst feet, burst feet at 2 or fewer segments]; actions is the item's own cost.
+const BATCH1 = [
+  { name: 'Arrow Volley', hash: '0af903e69431f8', pack: 'pathfinder-npc-core/military/hellknight-cavalry-brigade.json', range: 100, burst: [10, 5], dc: 23, formula: '3d8', type: 'piercing', actions: 2 },
+  { name: 'Arrow Volley', hash: '0d88c7116cb561', pack: 'hells-destiny-bestiary/hellknight-dragoon-squad.json', range: 80, burst: [10, 5], dc: 25, formula: '4d8', type: 'piercing', actions: 2 },
+  { name: 'Arrow Volley', hash: '0fd0f8c7b2aa53', pack: 'hells-destiny-bestiary/hellknight-sea-brigade.json', range: 100, burst: [10, 5], dc: 23, formula: '3d8+2', type: 'piercing', actions: 2 },
+  { name: 'Bolt Salvo', hash: '03f8770b744dcc', pack: 'hells-destiny-bestiary/brimstone-corps.json', range: 120, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 3 },
+  { name: 'Bolt Salvo', hash: '0420eea1bd0e7e', pack: 'pathfinder-npc-core/military/line-infantry.json', range: 120, burst: [10, 5], dc: 21, formula: '2d8', type: 'piercing', actions: 3 },
+  { name: 'Bolt Salvo', hash: '0550f01f8efa06', pack: 'battlecry-bestiary/first-class-infantry.json', range: 120, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 3 },
+  { name: 'Bolt Salvo', hash: '05553c87cd6656', pack: 'hells-destiny-bestiary/first-class-vordines.json', range: 120, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 3 },
+  { name: 'Bolt Salvo', hash: '1296b56d68e89d', pack: 'hells-destiny-bestiary/first-class-cavalry.json', range: 120, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 3 },
+  { name: 'Bolt Salvo', hash: '14e27ab7bd84e4', pack: 'hells-destiny-bestiary/pure-legion-squad.json', range: 120, burst: [10, 5], dc: 30, formula: '4d8', type: 'piercing', actions: 3 },
+  { name: 'Bolts from the Blue', hash: '1b7aff8a853050', pack: 'battlecry-bestiary/dwarf-longshot-squad.json', range: 120, burst: [15, 10], dc: 26, formula: '6d6', type: 'piercing', actions: 2 },
+  { name: 'Bullets from the Blue', hash: '1683b5ac0e97cd', pack: 'battlecry-bestiary/dwarf-longshot-squad-guns.json', range: 120, burst: [15, 10], dc: 26, formula: '6d6', type: 'untyped', actions: 2 },
+  { name: 'Crossbow Array', hash: '1973ee11a63e01', pack: 'hells-destiny-bestiary/house-thrune-elite-infantry.json', range: 100, burst: [10, 5], dc: 34, formula: '5d8', type: 'piercing', actions: 2 },
+];
 
 describe('the shipped table and the real pack texts (#3481)', () => {
   it('loads cleanly, validates against the JSON schema, and holds the first batch', () => {
     expect(problems).toEqual([]);
-    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales']);
+    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name)]);
+    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual(BATCH1.map((b) => b.hash));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     expect(BASIC_BURST_FAMILY).toBe('basicBurst');
@@ -44,15 +63,16 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     expect(real.system.description.value).toBe(SALVO().system.description.value);
     expect([...real.system.description.value.matchAll(/@Damage\[[^\]]*\]*\|options:area-damage\]/g)]).toHaveLength(2);
   });
-  it.each(TABLE.map((r) => [r.name]))('%s: every number of the row is what the item text says, and every @Damage line carries options:area-damage', (name) => {
-    const entry = SLICE.find((e) => e.name === name);
+  it.each(TABLE.map((r) => [r.name, r.descriptionHash]))('%s [%s]: every number of the row is what the item text says, and every @Damage line carries options:area-damage', (name, hash) => {
+    const entry = SLICE.find((e) => e.descriptionHash === hash);
+    expect(entry.name).toBe(name);
     const text = entry.item.system.description.value;
-    expect(descriptionHash(text)).toBe(row(name).descriptionHash);
+    expect(descriptionHash(text)).toBe(hash);
     const p = parseBurstAbility(text);
     const shrink = p.segmentShrink ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
-    expect(row(name)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save, damage: p.damage });
+    expect(rowH(hash)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save, damage: p.damage });
     const damages = [...text.matchAll(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/g)].map((m) => m[1]);
-    expect(damages.length).toBe(row(name).damage.length);
+    expect(damages.length).toBe(rowH(hash).damage.length);
     for (const d of damages) expect(d).toMatch(/\|options:area-damage$/);
   });
   it('matches the real item by name and hash; a changed text, name or an unrelated item matches nothing', () => {
@@ -65,6 +85,51 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     expect(basicBurstEntryFor({ ...item, name: 'Sacred Salvo!' }, TABLE)).toBeNull();
     expect(basicBurstEntryFor(null, TABLE)).toBeNull();
     expect(basicBurstEntryFor(item, [])).toBeNull();
+  });
+});
+
+describe('batch 1 rows: pinned to the real pack text (#3481)', () => {
+  const R = (b) => rowH(b.hash);
+  const TEXT = (b) => SLICE.find((e) => e.descriptionHash === b.hash).item;
+  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the row is exactly the hand-checked numbers, no trait limit, one damage line', (_l, b) => {
+    expect(R(b)).toEqual({
+      name: b.name, descriptionHash: b.hash, rangeFeet: b.range,
+      burst: [{ feet: b.burst[1], whenSegmentsAtMost: 2 }, { feet: b.burst[0] }],
+      save: { type: 'reflex', dc: b.dc },
+      damage: [{ formula: b.formula, type: b.type }],
+    });
+    expect(TEXT(b).system.actions.value).toBe(b.actions);
+  });
+  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: the burst is the larger at 4 or 3 segments and the smaller at 2 or 1', (_l, b) => {
+    expect([4, 3].map((n) => burstFeetFor(R(b), n))).toEqual([b.burst[0], b.burst[0]]);
+    expect([2, 1].map((n) => burstFeetFor(R(b), n))).toEqual([b.burst[1], b.burst[1]]);
+    expect(burstFeetFor(R(b), null)).toBe(b.burst[0]);
+  });
+  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: every creature takes the one line, undead or not', (_l, b) => {
+    for (const traits of [['undead'], ['humanoid']]) {
+      expect(damageLinesFor(R(b), { system: { traits: { value: traits } } })).toEqual([{ formula: b.formula, type: b.type }]);
+    }
+  });
+  it.each(BATCH1.map((b) => [`${b.name} [${b.hash}]`, b]))('%s: matches its own item; a changed text or a different name matches no row', (_l, b) => {
+    const item = clone(TEXT(b));
+    expect(basicBurstEntryFor(item, TABLE)).toBe(R(b));
+    const changed = clone(item);
+    changed.system.description.value = changed.system.description.value.replace(`dc:${b.dc}`, `dc:${b.dc + 1}`);
+    expect(changed.system.description.value).not.toBe(item.system.description.value);
+    expect(basicBurstEntryFor(changed, TABLE)).toBeNull();
+    expect(basicBurstEntryFor({ ...item, name: `${b.name}!` }, TABLE)).toBeNull();
+  });
+  it('each slice item is the live pack item (same text), and the pack text carries options:area-damage', () => {
+    const check = checkPf2eDataDir();
+    if (!check.ok) throw new Error(check.reason);
+    for (const b of BATCH1) {
+      const actor = JSON.parse(readFileSync(`${check.packsDir}/${b.pack}`, 'utf8'));
+      const real = actor.items.find((i) => i.name === b.name && descriptionHash(i.system.description.value) === b.hash);
+      expect(real, `${b.name} in ${b.pack}`).toBeTruthy();
+      expect(real.system.description.value).toBe(TEXT(b).system.description.value);
+      expect(real.system.actions.value).toBe(b.actions);
+      expect([...real.system.description.value.matchAll(/@Damage\[[^\]]*\]*\|options:area-damage\]/g)]).toHaveLength(1);
+    }
   });
 });
 
@@ -156,7 +221,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(5);
+    expect(first).toHaveLength(17);
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -168,7 +233,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(5);
+    expect(await loadBasicBurstTable()).toHaveLength(17);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
