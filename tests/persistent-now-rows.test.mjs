@@ -50,11 +50,11 @@ function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, re
       const amount = typeof damage === "object" ? damage.total : damage; // a number is a heal when negative
       h.value = Math.max(0, Math.min(h.max, h.value - amount));
     }),
-    update: vi.fn(async (changes) => { for (const [k, v] of Object.entries(changes)) if (k === "system.attributes.hp.value") actor.system.attributes.hp.value = v; }),
+    update: vi.fn(async (changes) => { for (const [k, v] of Object.entries(changes)) { if (k === "system.attributes.hp.value") actor.system.attributes.hp.value = v; if (k === "system.attributes.hp.temp") actor.system.attributes.hp.temp = v; } }),
     toggleStatusEffect: vi.fn(async () => {}),
     getRollData: () => ({}),
     createEmbeddedDocuments: vi.fn(async () => []),
-    saves: { will: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } } }); return { total: 18, dice: [] }; }) }, fortitude: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } } }); return { total: 18, dice: [] }; }) } },
+    saves: { will: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } } }); return { total: 18, dice: [] }; }) }, reflex: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } } }); return { total: 18, dice: [] }; }) }, fortitude: { dc: { value: 20 }, roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } } }); return { total: 18, dice: [] }; }) } },
   };
   return actor;
 }
@@ -130,5 +130,71 @@ describe("Tissue Siphon, through executeNpcSelfCandidate (#3600)", () => {
     await run(w, item);
     expect(clean.actor.getCondition("drained").value).toBe(1);
     expect(clean.actor.applyDamage).not.toHaveBeenCalled();
+  });
+});
+
+const bushItem = () => realItem("fall-of-plaguestone/bloodlash-bush.json", "Blood Siphon");
+const thiefItem = () => realItem("pathfinder-monster-core-2/hārakasura.json", "Wound Thief");
+
+describe("Blood Siphon, through executeNpcSelfCandidate (#3600)", () => {
+  it("a failed basic Reflex save: the victim takes the roll of its bleed at once, the bush regains double the damage dealt; the bleed stays", async () => {
+    const item = bushItem();
+    const v = target();
+    const bleed = addBleed(v.actor, 5);
+    const w = worldOf(item, [v], { npcActor: { hp: 5, max: 100 } });
+    total = 4; // the persistent amount's evaluated roll
+    const r = await run(w, item);
+    expect(r.performed).toBe(true);
+    expect(rolled).toContain("(1d6)[persistent,bleed]".replace("1d6", rolled.find((f) => /persistent,bleed/.test(f))?.match(/\((\d+)\)/)?.[1] ?? "x"));
+    expect(hpOf(v.actor).value).toBe(56); // 60 - 4
+    expect(hpOf(w.actor).value).toBe(13); // 5 + 2 * 4
+    expect(v.actor.itemTypes.condition).toContain(bleed);
+    expect(bleed.onEndTurn).not.toHaveBeenCalled(); // not a tick
+  });
+  it("a success halves it; a victim with no bleed is not offered; one beyond 20 feet is not offered", async () => {
+    outcome = "success";
+    total = 4;
+    let item = bushItem();
+    const v = target();
+    addBleed(v.actor, 5);
+    const w = worldOf(item, [v], { npcActor: { hp: 5, max: 100 } });
+    await run(w, item);
+    expect(hpOf(v.actor).value).toBe(58);
+    expect(hpOf(w.actor).value).toBe(9);
+    item = bushItem();
+    const clean = target();
+    const w2 = worldOf(item, [clean]);
+    expect((await grabSaveCandidates(w2.combat, w2.npc, item)).map((c) => c.target.id)).toEqual([]);
+    item = bushItem();
+    const far = { ...target(), square: 6 }; // 30 feet
+    addBleed(far.actor, 5);
+    const w3 = worldOf(item, [far]);
+    expect((await grabSaveCandidates(w3.combat, w3.npc, item)).map((c) => c.target.id)).toEqual([]);
+  });
+});
+
+describe("Wound Thief, through executeNpcSelfCandidate (#3600)", () => {
+  it("an unholy harakasura: the adjacent bleeding target takes its bleed now (the system's tick), the harakasura gains that many temporary Hit Points", async () => {
+    const item = thiefItem();
+    const v = target();
+    const bleed = addBleed(v.actor, 6);
+    const w = worldOf(item, [v]);
+    w.actor.system.traits.value = ["unholy"];
+    w.actor.traits = new Set(["unholy"]);
+    const r = await run(w, item);
+    expect(r.performed).toBe(true);
+    expect(bleed.onEndTurn).toHaveBeenCalledTimes(1);
+    expect(hpOf(v.actor).value).toBe(54);
+    expect(hpOf(w.actor).temp).toBe(6);
+    expect(v.actor.itemTypes.condition).toContain(bleed);
+  });
+  it("a harakasura without the unholy trait is not offered the ability", async () => {
+    const item = thiefItem();
+    const v = target();
+    addBleed(v.actor, 6);
+    const w = worldOf(item, [v]);
+    w.actor.traits = new Set(["holy"]);
+    w.actor.system.traits.value = ["holy"];
+    expect((await grabSaveCandidates(w.combat, w.npc, item)).map((c) => c.target.id)).toEqual([]);
   });
 });

@@ -1674,6 +1674,49 @@
         "name": "Warding Shift",
         "descriptionHash": "00e7579b9dcfaa"
       }
+    },
+    {
+      "key": "grab-save|blood-siphon-10b2c0",
+      "ability": "persistentSiphon",
+      "name": "Blood Siphon",
+      "descriptionHash": "10b2c0522f9ca7",
+      "siphonKind": "bloodSiphon",
+      "persistentType": "bleed",
+      "save": "reflex",
+      "dc": 17,
+      "rangeFeet": 20,
+      "healMultiplier": 2,
+      "variant": {
+        "cost": 2
+      },
+      "limitations": [
+        "Offered only against a creature that has a persistent bleed condition, within 20 feet with line of sight. The damage is the victim's persistent bleed roll taken at once through the basic Reflex save (a critical failure doubles it, a success halves it); the persistent condition itself is untouched and still ticks at the end of the victim's turn. The bush regains double the damage actually dealt, up to its maximum Hit Points."
+      ],
+      "reviewer": "#3600 worker, read against the real pf2e 8.7.2 Bloodlash Bush item (fall-of-plaguestone): 2 actions; one @Check[reflex|dc:17|basic]; no @Damage.",
+      "fixture": {
+        "name": "Blood Siphon",
+        "descriptionHash": "10b2c0522f9ca7"
+      }
+    },
+    {
+      "key": "grab-save|wound-thief-03615",
+      "ability": "persistentSiphon",
+      "name": "Wound Thief",
+      "descriptionHash": "03615945d45510",
+      "siphonKind": "woundThief",
+      "persistentType": "bleed",
+      "userTrait": "unholy",
+      "variant": {
+        "cost": 1
+      },
+      "limitations": [
+        "Only the unholy branch is modelled: it is offered to a hārakasura with the unholy trait only. The holy branch (ends the bleed and restores 2d6 Hit Points to the target) is not offered, since the creature using it is an opponent. The damage is the system's own persistent tick (persistent-now.mjs), no save; the temporary Hit Points equal the damage actually taken and last until the start of the hārakasura's next turn."
+      ],
+      "reviewer": "#3600 worker, read against the real pf2e 8.7.2 Hārakasura item (pathfinder-monster-core-2): 1 action, traits divine; no @Check, no @Damage.",
+      "fixture": {
+        "name": "Wound Thief",
+        "descriptionHash": "03615945d45510"
+      }
     }
   ]
 }

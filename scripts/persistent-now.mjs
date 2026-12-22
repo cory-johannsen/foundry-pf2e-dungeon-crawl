@@ -96,3 +96,31 @@ export function persistentAmountNow(actor, type, { rollDice = defaultRoll } = {}
     return 0;
   }
 }
+
+/**
+ * `amount` of persistent `type` damage taken IMMEDIATELY (Blood Siphon: "immediately take that amount of bleed damage", through a basic save): a DamageRoll of the
+ * fixed amount built the way the system builds a tick (`[persistent,<type>]` with `evaluatePersistent: true`, so it counts as ordinary damage now instead of
+ * becoming a new condition), scaled by the basic-save `multiplier` (`alter`), posted and applied through `actor.applyDamage` (resistance and immunity are the
+ * system's). `DamageRoll` is the system's class (`CONFIG.Dice.rolls`), passed in so this file imports nothing. Returns `{ taken }`, the HP and temp HP lost.
+ */
+export async function applyPersistentAmount(actor, { type, amount, multiplier = 1, token = null, DamageRoll, flavor = "" }) {
+  if (!(amount > 0) || !(multiplier > 0)) return { taken: 0 };
+  const before = hpTotal(actor);
+  let roll = new DamageRoll(`(${amount})[persistent,${type}]`, {}, { evaluatePersistent: true });
+  await roll.evaluate();
+  if (multiplier !== 1) roll = await roll.alter(multiplier, 0);
+  await roll.toMessage?.({ flavor });
+  await actor.applyDamage({ damage: roll, token: token ?? actor.token ?? undefined });
+  return { taken: Math.max(0, before - hpTotal(actor)) };
+}
+
+/** #3600 audit: persistent-damage abilities this file's callers do NOT model, and why (a spell, a PC action, or recovery only: no damage dealt now). */
+export const LEFT_OUT = Object.freeze({
+  "Achaekek's Clutch": "a spell (cast by a creature, not an NPC ability row)",
+  "Take its Course": "a spell",
+  "Administer First Aid": "a PC action (the GM adjudicates a player's action)",
+  "Dousing Spell": "recovery only: rolls the flat check, deals no damage",
+  "Dig Quickly": "recovery only",
+  "Snuff": "recovery only",
+  "Come In From the Wilderness": "recovery only",
+});

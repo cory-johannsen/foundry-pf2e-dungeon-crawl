@@ -48,8 +48,39 @@
           "else": {
             "if": { "properties": { "ability": { "const": "willingCard" } }, "required": ["ability"] },
             "then": { "$ref": "#/definitions/willingCardEntry" },
-            "else": { "$ref": "#/definitions/legacyEntry" }
+            "else": {
+              "if": { "properties": { "ability": { "const": "persistentSiphon" } }, "required": ["ability"] },
+              "then": { "$ref": "#/definitions/persistentSiphonEntry" },
+              "else": { "$ref": "#/definitions/legacyEntry" }
+            }
           }
+        }
+      }
+    },
+    "persistentSiphonEntry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "siphonKind", "persistentType", "variant", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "const": "persistentSiphon" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "siphonKind": { "enum": ["bloodSiphon", "woundThief"] },
+        "persistentType": { "type": "string", "minLength": 1 },
+        "save": { "const": "reflex" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "rangeFeet": { "$ref": "#/definitions/posInt" },
+        "healMultiplier": { "$ref": "#/definitions/posInt" },
+        "userTrait": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "variant": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "enum": [1, 2, 3] } } },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
         }
       }
     },

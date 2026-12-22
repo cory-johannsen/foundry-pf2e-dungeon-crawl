@@ -2204,6 +2204,8 @@ export async function grabSaveCandidates(combat, combatant, item) {
       hasCondition: actorHasCondition,
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
       adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"
+      withinFeet: (user, target, feet) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= feet, // #3600: Blood Siphon's 20 feet
+      lineOfSight: (user, target) => hasLineOfSight(combat, user.token, target.token), // #3600
       isLiving: isLivingActor, // #2367
       targetHasTrait, // #2795: Taste Blood's "living humanoid"
       isImmune: (_user, target) => (globalThis.game?.time?.worldTime ?? 0) < getNpcAbilityImmunityUntil(combat, item.id, target.id), // #2795: its 1-day immunity (#1817)

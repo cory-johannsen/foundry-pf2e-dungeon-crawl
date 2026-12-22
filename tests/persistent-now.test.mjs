@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { applyPersistentNow, persistentAmountNow } from "../scripts/persistent-now.mjs";
+import { applyPersistentNow, persistentAmountNow, applyPersistentAmount, LEFT_OUT } from "../scripts/persistent-now.mjs";
 
 // #3600: persistent damage now through the system's own ConditionPF2e#onEndTurn. Live shape (pf2e 8.7.2): a condition item (slug persistent-damage,
 // system.persistent = { formula, damageType, dc }, uuid, active) in actor.itemTypes.condition; onEndTurn posts a chat message whose flags.pf2e.origin.uuid
@@ -135,5 +135,42 @@ describe("persistentAmountNow", () => {
     const actor = actorOf();
     bleedCondition(actor, { formula: "1d6+2" });
     for (let i = 0; i < 50; i += 1) { const n = persistentAmountNow(actor, "bleed"); expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(8); }
+  });
+});
+
+describe("applyPersistentAmount", () => {
+  class FakeRoll {
+    constructor(formula, data, options) { this.formula = formula; this.options = options; this.total = Number(/\((\d+)\)/.exec(formula)?.[1]); }
+    async evaluate() { return this; }
+    async alter(m) { const r = new FakeRoll(this.formula, {}, this.options); r.total = Math.floor(this.total * m); return r; }
+    async toMessage(d) { this.posted = d; }
+  }
+  it("rolls the fixed amount as an evaluated persistent roll, scales it by the multiplier, applies it and reports the HP lost", async () => {
+    const actor = actorOf({ hp: 20 });
+    const r = await applyPersistentAmount(actor, { type: "bleed", amount: 6, multiplier: 2, DamageRoll: FakeRoll, flavor: "x" });
+    const applied = actor.applyDamage.mock.calls[0][0].damage;
+    expect(applied.formula).toBe("(6)[persistent,bleed]");
+    expect(applied.options).toEqual({ evaluatePersistent: true });
+    expect(applied.total).toBe(12);
+    expect(r).toEqual({ taken: 12 });
+    expect(actor.system.attributes.hp.value).toBe(8);
+  });
+  it("a multiplier of 1 keeps the roll; a zero amount or multiplier does nothing", async () => {
+    const actor = actorOf({ hp: 20 });
+    expect(await applyPersistentAmount(actor, { type: "bleed", amount: 5, DamageRoll: FakeRoll })).toEqual({ taken: 5 });
+    expect(await applyPersistentAmount(actor, { type: "bleed", amount: 0, DamageRoll: FakeRoll })).toEqual({ taken: 0 });
+    expect(await applyPersistentAmount(actor, { type: "bleed", amount: 5, multiplier: 0, DamageRoll: FakeRoll })).toEqual({ taken: 0 });
+    expect(actor.applyDamage).toHaveBeenCalledTimes(1);
+  });
+  it("resistance reduces what is taken", async () => {
+    const actor = actorOf({ hp: 20, resist: 2 });
+    expect(await applyPersistentAmount(actor, { type: "bleed", amount: 5, DamageRoll: FakeRoll })).toEqual({ taken: 3 });
+  });
+});
+
+describe("the audit", () => {
+  it("names the abilities left out, each with a reason", () => {
+    expect(Object.keys(LEFT_OUT).sort()).toEqual(["Achaekek's Clutch", "Administer First Aid", "Come In From the Wilderness", "Dig Quickly", "Dousing Spell", "Snuff", "Take its Course"]);
+    for (const reason of Object.values(LEFT_OUT)) expect(reason.length).toBeGreaterThan(5);
   });
 });
