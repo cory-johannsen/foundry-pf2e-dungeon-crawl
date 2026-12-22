@@ -66,7 +66,9 @@ function defaultDeps() {
   isGm: () => isActiveGmClient(),
   markReactionUsed,
   post: (content) => globalThis.ChatMessage?.create?.({ content }),
-  whisperGm: (content) => globalThis.ChatMessage?.create?.({ content, whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) }),
+  whisperGm: (content, flags) => globalThis.ChatMessage?.create?.({ content, ...(flags ? { flags } : {}), whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) }),
+  markCardSpent: async (message) => { await message?.update?.({ [`flags.${MODULE_ID}.${STRATEGIST_CARD_FLAG}.spent`]: true }); },
+  notify: (text) => globalThis.ui?.notifications?.warn?.(text),
   combats: () => Array.from(globalThis.game?.combats?.contents ?? []),
   authorTargets: (message) => Array.from(message?.author?.targets ?? []).map((t) => t?.document?.uuid).filter(Boolean),
   // the actor that rolled: the token's actor (unlinked NPCs), else the world actor
@@ -195,6 +197,108 @@ export async function consumeStrategist(combat, attackerCombatantId, victimToken
   return marks.length;
 }
 
+/**
+ * Marks `target` for the marshal and the allies its aura covers: the once-per-marshal-turn counter, one per-attacker Off-Guard effect each, and
+ * the announcement. The one code path of the automatic rider and of the GM's button (#3326). Returns true when a mark was created, false when the
+ * marshal already marked this turn or nothing could be created. Throws only what the document writes throw (callers catch).
+ */
+async function markStrategistTarget(combat, marshal, target, targetUuid, d) {
+  const counters = combat.getFlag(MODULE_ID, STRATEGIST_FLAG) ?? {};
+  const key = turnKey(combat);
+  if (counters[marshal.id] === key) return false;
+  await combat.setFlag(MODULE_ID, STRATEGIST_FLAG, { ...counters, [marshal.id]: key });
+  const marshalUuid = marshal.actor?.uuid;
+  const covered = combatantAllies(combat, marshal).filter((a) => effectsOf(a.actor).some((e) => isStrategistEffect(e) && e.flags?.pf2e?.aura?.origin === marshalUuid));
+  const targetName = target.name ?? target.actor?.name ?? "The enemy";
+  let created = 0;
+  for (const recipient of [marshal, ...covered]) {
+    const source = strategistSource({ marshal, targetTokenUuid: targetUuid, targetName, recipientName: recipient.name ?? recipient.actor?.name ?? "an ally" });
+    const made = await recipient.actor.createEmbeddedDocuments("Item", [source]);
+    if (made?.length) created++;
+  }
+  if (!created) return false;
+  await d.post(`<p>${esc(targetName)} is Off-Guard to the next attack by ${esc(marshal.name ?? marshal.actor?.name)} or an ally in the aura (Strategist Stance); an ally who is outside the aura now, or enters it later, is not covered.</p>`);
+  return true;
+}
+
+const escAttr = (v) => esc(v).replace(/"/g, "&quot;");
+export const STRATEGIST_CARD_FLAG = "strategistCard";
+
+/**
+ * A secret Recall Knowledge has no outcome and no target (the GM sets success): one GM-only card with a button per living hostile creature of the
+ * combat, "Recall succeeded against <name>". The roll's own message id is the idempotency key (the caller's `firstTime`). True when posted.
+ */
+async function postRecallCard(message, combat, marshal, opponents, d) {
+  const targets = opponents.filter((o) => o.token?.uuid).map((o) => ({ tokenUuid: o.token.uuid, name: o.name ?? o.actor?.name ?? "Enemy" }));
+  if (!targets.length) {
+    await d.whisperGm("<p>Strategist Stance: no hostile creature to mark for this Recall Knowledge.</p>");
+    return false;
+  }
+  const marshalName = esc(marshal.name ?? marshal.actor?.name ?? "The marshal");
+  const buttons = targets.map((t) => `<button type="button" data-strategist-target="${escAttr(t.tokenUuid)}">Recall succeeded against ${esc(t.name)}</button>`).join("");
+  const content = `<p>${marshalName} rolled a secret Recall Knowledge in Strategist Stance. If it succeeded, choose the enemy it was about (once per turn):</p><div class="pf2e-dc-strategist-card">${buttons}</div>`;
+  await d.whisperGm(content, { [MODULE_ID]: { [STRATEGIST_CARD_FLAG]: { combatId: combat.id, marshalCombatantId: marshal.id, sourceMessageId: message.id ?? null, targets, spent: false } } });
+  return true;
+}
+
+const cardSpent = new Set();
+
+/**
+ * The GM's button: marks the chosen enemy through the same path as the automatic rider. Active GM only, once per card (the message flag and an
+ * in-process set), re-reading the combat and the marshal at click time. Returns "marked" | "already" | "failed" | "refused". Never throws.
+ */
+export async function chooseStrategistTarget(message, tokenUuid, deps = {}) {
+  try {
+    const d = { ...defaultDeps(), ...deps };
+    if (!d.isGm()) return "refused";
+    const card = message?.flags?.[MODULE_ID]?.[STRATEGIST_CARD_FLAG];
+    if (!card || !card.targets?.some((t) => t.tokenUuid === tokenUuid)) return "refused";
+    const spentKey = message.id ?? `${card.combatId}:${card.sourceMessageId}`;
+    if (card.spent || cardSpent.has(spentKey)) return "already";
+    cardSpent.add(spentKey);
+    const combat = d.combats().find((c) => c.id === card.combatId);
+    const marshal = combat ? Array.from(combat.combatants ?? []).find((c) => c.id === card.marshalCombatantId) : null;
+    const target = combat && marshal ? combatantOpponents(combat, marshal).find((o) => o.token?.uuid === tokenUuid) : null;
+    if (!combat || !marshal || !target || !holdsStrategist(marshal.actor)) {
+      cardSpent.delete(spentKey);
+      return "failed";
+    }
+    const done = await markStrategistTarget(combat, marshal, target, tokenUuid, d);
+    if (!done) {
+      cardSpent.delete(spentKey);
+      return "failed";
+    }
+    await d.markCardSpent?.(message, tokenUuid);
+    return "marked";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3326: the Strategist Recall button failed:`, err?.message);
+    return "failed";
+  }
+}
+
+/** renderChatMessageHTML: binds the card's buttons (GM only; a player never sees them). deps as `chooseStrategistTarget`, plus notify(text). */
+export function bindStrategistCard(message, html, deps = {}) {
+  const card = message?.flags?.[MODULE_ID]?.[STRATEGIST_CARD_FLAG];
+  if (!card) return;
+  const root = html?.querySelectorAll ? html : html?.[0];
+  if (!root?.querySelectorAll) return;
+  const buttons = Array.from(root.querySelectorAll("[data-strategist-target]"));
+  const gm = (deps.isGm ?? isActiveGmClient)();
+  if (!gm) {
+    for (const b of buttons) b.remove?.();
+    return;
+  }
+  if (card.spent) for (const b of buttons) b.disabled = true;
+  for (const button of buttons) {
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const result = await chooseStrategistTarget(message, button.dataset?.strategistTarget ?? button.getAttribute?.("data-strategist-target"), deps);
+      if (result === "marked") for (const b of buttons) b.disabled = true;
+      else if (result === "failed") deps.notify?.("The Strategist mark could not be made (already marked this turn, or the stance or enemy is gone).");
+    });
+  }
+}
+
 /** Strategist's recall rider. True when marks were created. Never throws. */
 export async function onStrategistRecall(message, deps = {}) {
   try {
@@ -202,7 +306,9 @@ export async function onStrategistRecall(message, deps = {}) {
     if (!d.isGm()) return false;
     if (!isRecallKnowledgeCard(message)) return false;
     const outcome = message.flags.pf2e.context.outcome;
-    if (outcome !== "success" && outcome !== "criticalSuccess") return false;
+    // A secret check (the system's own Recall Knowledge is whispered to the GM) carries no outcome and no DC: the GM decides whether it succeeded (#3326).
+    const secret = outcome == null;
+    if (!secret && outcome !== "success" && outcome !== "criticalSuccess") return false;
     const combat = d.combats().find((c) => c.scene?.id === message.speaker?.scene && isModuleCombat(c));
     const marshal = combat ? (findCombatantForSpeaker(message.speaker, [combat])?.combatant ?? null) : null;
     if (!marshal || !holdsStrategist(marshal.actor)) {
@@ -216,6 +322,7 @@ export async function onStrategistRecall(message, deps = {}) {
     }
     if (!firstTime(`strategist:${message.id}`)) return false;
     const opponents = combatantOpponents(combat, marshal);
+    if (secret) return await postRecallCard(message, combat, marshal, opponents, d);
     const targetUuid = recallTarget(message, { authorTargets: d.authorTargets, isHostile: (u) => opponents.some((o) => o.token?.uuid === u) });
     if (!targetUuid) {
       await d.whisperGm("<p>Strategist Stance: no single Recall Knowledge target, mark it by hand.</p>");
@@ -223,22 +330,7 @@ export async function onStrategistRecall(message, deps = {}) {
     }
     const target = opponents.find((o) => o.token?.uuid === targetUuid);
     if (!target) return false;
-    const counters = combat.getFlag(MODULE_ID, STRATEGIST_FLAG) ?? {};
-    const key = turnKey(combat);
-    if (counters[marshal.id] === key) return false;
-    await combat.setFlag(MODULE_ID, STRATEGIST_FLAG, { ...counters, [marshal.id]: key });
-    const marshalUuid = marshal.actor?.uuid;
-    const covered = combatantAllies(combat, marshal).filter((a) => effectsOf(a.actor).some((e) => isStrategistEffect(e) && e.flags?.pf2e?.aura?.origin === marshalUuid));
-    const targetName = target.name ?? target.actor?.name ?? "The enemy";
-    let created = 0;
-    for (const recipient of [marshal, ...covered]) {
-      const source = strategistSource({ marshal, targetTokenUuid: targetUuid, targetName, recipientName: recipient.name ?? recipient.actor?.name ?? "an ally" });
-      const made = await recipient.actor.createEmbeddedDocuments("Item", [source]);
-      if (made?.length) created++;
-    }
-    if (!created) return false;
-    await d.post(`<p>${esc(targetName)} is Off-Guard to the next attack by ${esc(marshal.name ?? marshal.actor?.name)} or an ally in the aura (Strategist Stance); an ally who is outside the aura now, or enters it later, is not covered.</p>`);
-    return true;
+    return markStrategistTarget(combat, marshal, target, targetUuid, d);
   } catch (err) {
     console.error(`${MODULE_ID} | #3326: Strategist Stance rider failed:`, err?.message);
     return false;
@@ -289,4 +381,5 @@ export function registerMarshalStanceHooks() {
     await onAttackSpendsStrategist(message);
   });
   Hooks.on("deleteItem", (item) => onStanceItemDeleted(item));
+  Hooks.on("renderChatMessageHTML", (message, html) => bindStrategistCard(message, html, defaultDeps()));
 }
