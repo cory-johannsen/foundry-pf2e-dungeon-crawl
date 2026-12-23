@@ -19,6 +19,7 @@ function liveDeps() {
     fromUuid: (uuid) => fromUuid(uuid),
     createActor: (data) => new CONFIG.Actor.documentClass(data),
     randomID: () => foundry.utils.randomID(),
+    setProperty: (obj, path, value) => foundry.utils.setProperty(obj, path, value),
   };
 }
 
@@ -32,6 +33,28 @@ async function loadSpellSource(uuid, deps) {
   } catch {
     return null;
   }
+}
+
+/**
+ * #3705: pf2e's SpellcastingEntry#consume spends an innate spell's use with `await spell.update({"system.location.uses.value": n - 1})` (pf2e.mjs
+ * ~55218), and `cast` only skips it for an at-will spell (a cantrip or ritual). That update is an embedded-document write on the UNPERSISTED proxy
+ * actor, which cannot be saved, so a rank-3 spell never cast. This gives the proxy's OWN spell item (never the compendium prototype, never a world
+ * document) an `update` that applies the changed paths to the in-memory item and resolves to it: nothing is persisted.
+ */
+function applyInMemory(item, changes, setProperty, prefix = "") {
+  for (const [key, value] of Object.entries(changes ?? {})) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype) applyInMemory(item, value, setProperty, path);
+    else setProperty(item, path, value);
+  }
+}
+function stubSpellUpdate(actor, spellId, setProperty) {
+  const item = actor?.items?.get?.(spellId);
+  if (!item || typeof setProperty !== "function") return;
+  item.update = async (changes) => {
+    applyInMemory(item, changes, setProperty);
+    return item;
+  };
 }
 
 /**
@@ -52,6 +75,7 @@ export async function buildProxyCaster({ name, dc, attack, tradition = "arcane",
     spell._id = spellId;
     const actor = d.createActor({ type: "npc", name, items: [entry, spell] });
     if (!actor) return null;
+    stubSpellUpdate(actor, spellId, d.setProperty); // #3705
     let discarded = false;
     const discard = async () => {
       if (discarded) return;

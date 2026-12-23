@@ -116,42 +116,45 @@ function casterView(combatant, actor) {
 /**
  * Runs one castSpell step: finds the nearest creature (none, or beyond `rangeFeet`: null, no roll), rolls the d6 and posts the roll with its segment, then
  * casts the face's spell at it through the proxy caster. `deps = { creatures, castCore, rollD6, post, proxyDeps? }`. Resolves to 1 when the cast ran and
- * to null (the routine stays a GM card, nothing applied) when the face is a GM-cast spell, the roll is bad, the proxy cannot be built or does not read DC
+ * to null (the routine stays a GM card, nothing applied; `deps.report(reason)` is called with the plain-words cause, #3705) when the face is a GM-cast spell, the roll is bad, the proxy cannot be built or does not read DC
  * and attack exactly, or the resolver refuses or throws. The proxy is always discarded. Never throws.
  */
 export async function runCastStep(combat, combatant, step, deps = {}) {
   const name = combatant.name ?? combatant.actor?.name ?? "Hazard";
+  const fail = (reason) => { try { deps.report?.(reason); } catch { /* the reason is a courtesy */ } return null; }; // #3705: a plain-words reason for the GM card
   try {
     const grid = combat?.scene?.grid?.size ?? 100;
     const feetPerSquare = combat?.scene?.grid?.distance ?? 5;
     const creatures = Array.from(deps.creatures ?? []);
     const nearest = nearestCreature(creatures, combatant.token, grid);
-    if (!nearest || footprintGap(combatant.token, nearest.token, grid) * feetPerSquare > step.rangeFeet) return null;
+    if (!nearest || footprintGap(combatant.token, nearest.token, grid) * feetPerSquare > step.rangeFeet) return fail(`no creature within ${step.rangeFeet} feet`);
     const roll = await deps.rollD6();
     const face = Number.isInteger(roll) ? step.faces.find((f) => f.face === roll) : null;
-    if (!face) return null;
+    if (!face) return fail("the d6 roll was unusable");
     await deps.post?.(`<p>The <strong>${esc(name)}</strong> spins and stops on segment <strong>${roll}</strong> (1d6): ${esc(face.name)}.</p>`);
     if (face.kind === "gmCard" || typeof deps.castCore?.castAreaSpellAndApplySaves !== "function") {
       await deps.post?.(`<p>The module does not resolve ${esc(face.name)} for a hazard: GM applies the spell: cast it at ${esc(nearest.name ?? nearest.actor?.name ?? "the nearest creature")} (rank ${step.rank}, DC ${step.dc}, spell attack +${step.attack}, arcane)${GM_SPELL_TICKET ? ` (condition spells with their per-degree durations: #${GM_SPELL_TICKET})` : ""}.</p>`);
-      return null;
+      return fail(face.kind === "gmCard" ? "that face is a GM-cast spell" : "the spell resolver is not wired");
     }
     const targets = face.kind === "line"
       ? lineTargets(creatures, combatant.token, nearest, grid, feetPerSquare, face.lengthFeet)
       : burstTargets(creatures, nearest, grid, feetPerSquare, face.areaFeet);
+    let inner = null; // why the cast stopped inside the proxy, when it did
     const out = await withProxyCaster(
       { name, dc: step.dc, attack: step.attack, tradition: step.tradition, spellUuid: face.spellUuid, rank: step.rank },
       async (proxy) => {
         const numbers = proxyNumbers(proxy);
-        if (numbers.dc !== step.dc || numbers.attack !== step.attack) return null; // the live proof's pin: a proxy that does not read DC and attack exactly casts nothing
+        if (numbers.dc !== step.dc || numbers.attack !== step.attack) { inner = `the proxy did not read DC ${step.dc} and attack +${step.attack}`; return null; } // the live proof's pin: a proxy that does not read DC and attack exactly casts nothing
         const outcomes = await deps.castCore.castAreaSpellAndApplySaves(casterView(combatant, proxy.actor), targets, proxy.spellId, proxy.entryId, face.save, { centerType: "combatant", centerId: nearest.id });
-        return Array.isArray(outcomes) ? outcomes : null;
+        if (!Array.isArray(outcomes)) { inner = "the spell resolver found no caster entry or spell"; return null; }
+        return outcomes;
       },
       deps.proxyDeps,
     );
-    return out ? 1 : null;
+    return out ? 1 : fail(inner ?? "the proxy caster could not be built");
   } catch (err) {
     console.warn(`${MODULE_ID} | #3449: ${name}'s castSpell step failed:`, err?.message ?? err);
-    return null;
+    return fail(`the cast threw: ${err?.message ?? err}`);
   }
 }
 
