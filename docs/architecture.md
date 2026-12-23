@@ -1948,6 +1948,7 @@ graph LR
     scripts_hazard_area_mjs["hazard-area.mjs"]
     scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
+    scripts_hazard_flood_exposure_mjs["hazard-flood-exposure.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
     scripts_hazard_parts_mjs["hazard-parts.mjs"]
     scripts_hazard_reset_mjs["hazard-reset.mjs"]
@@ -3837,6 +3838,9 @@ graph LR
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
   scripts_hazard_cast_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_hazard_damage_seam_mjs --> scripts_hazard_reset_mjs
+  scripts_hazard_flood_exposure_mjs --> scripts_hazard_room_state_mjs
+  scripts_hazard_flood_exposure_mjs --> scripts_afflictions_mjs
+  scripts_hazard_flood_exposure_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_area_mjs
@@ -3892,6 +3896,7 @@ graph LR
   scripts_hazard_turn_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_turn_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_parts_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_flood_exposure_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_reset_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_hidden_choice_log_mjs --> scripts_feat_effect_choices_mjs
@@ -4010,6 +4015,7 @@ graph LR
   scripts_module_mjs --> scripts_combat_leaves_4_mjs
   scripts_module_mjs --> scripts_combat_leaves_2_mjs
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
+  scripts_module_mjs --> scripts_hazard_flood_exposure_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_ui_physical_dice_tracker_mjs
   scripts_module_mjs --> scripts_mount_sink_mjs
