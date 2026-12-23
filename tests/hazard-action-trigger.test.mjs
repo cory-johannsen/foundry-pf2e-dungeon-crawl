@@ -288,7 +288,7 @@ describe("#3446 wiring", () => {
   it("recordAgentAction fires it after the record, wrapped so a failure never reaches the turn; dungeon-combat.mjs only hands over its afflictions deps", () => {
     const s = src("combat-leaves-2.mjs");
     expect(s).toMatch(/import \{ fireActionFinished \} from "\.\/hazard-action-trigger\.mjs";/);
-    expect(s).toMatch(/await renderAgentTurnCard\(combat, combatant\.id, round\);\n  try \{ await fireActionFinished\(combat, combatant, \{ executionResult \}\); \} catch \{/);
+    expect(s).toMatch(/await renderAgentTurnCard\(combat, combatant\.id, round\);\n  try \{ await fireActionFinished\(combat, combatant, \{ executionResult, candidate \}\); \} catch \{/);
     expect(src("dungeon-combat.mjs")).toMatch(/export const HAZARD_AFFLICTION_CORE = Object\.freeze\(\{ afflictions: afflictionDeps \}\);/);
   });
   it("module.mjs installs the chat hooks and hands the afflictions deps over; the routine's trigger goes through triggerHazardStrike", () => {
