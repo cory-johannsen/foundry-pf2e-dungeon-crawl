@@ -3497,9 +3497,9 @@ export async function extendSustainedMark(combat, source, target, t, entry, desi
 
 export const compulsionReported = new Set();
 
-export async function whisperGmContent(content) {
+export async function whisperGmContent(content, flags = null) {
   const gmIds = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
-  await ChatMessage.create({ content, whisper: gmIds });
+  await ChatMessage.create({ content, whisper: gmIds, ...(flags ? { flags } : {}) }); // #3606: an optional message-flag bag (a card button's used marker)
 }
 
 export const SOUL_CONFIRMATION_ANSWERS = new Set(["allowed", "alwaysAllowed", "declined", "timedOut", "expired"]);
