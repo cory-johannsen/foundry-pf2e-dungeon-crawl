@@ -3673,7 +3673,7 @@ export async function recordAgentAction(
       : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
-  try { await fireActionFinished(combat, combatant, { executionResult }); } catch { /* #3446: a hazard's free action never reaches the turn */ }
+  try { await fireActionFinished(combat, combatant, { executionResult, candidate }); } catch { /* #3446: a hazard's free action never reaches the turn */ }
 }
 
 /**

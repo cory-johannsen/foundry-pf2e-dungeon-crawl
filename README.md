@@ -860,7 +860,7 @@ A hazard with such a reaction is no longer set off by walking onto it (only the 
 
 The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, the module room the hazard stands in) runs on the hazard's turn, and its **Continuous Barrage** free action ("a creature within the active gallery finishes an action") is automated like this, once the gallery has joined the combat:
 
-- **AI creatures** in the gallery draw one Poisoned Dart Strike (+21, 3d4 piercing, no multiple attack penalty) after each action they take. It is a free action, so it costs the hazard no reaction. A disabled or destroyed gallery fires nothing, and neither do the hazard's own darts (no loop).
+- **AI creatures** in the gallery draw one Poisoned Dart Strike (+21, 3d4 piercing, no multiple attack penalty) after each action they take (a Stride, hit or miss with a Strike, a cast; an action the module did not charge, or End Turn, does not count). It is a free action, so it costs the hazard no reaction. A disabled or destroyed gallery fires nothing, and neither do the hazard's own darts (no loop).
 - **Player characters** are never shot automatically, because the module cannot see where a player's action ends. Each action-use message (an attack, a spell cast, a skill check or an action card; never a damage or save roll) in the gallery whispers you a **Continuous Barrage** button: click it once per action the character finished to fire the dart.
 - A dart that hits starts **Flesset Poison** (Fortitude DC 22, up to 6 rounds, Clumsy 1 to 3 with 1d6 to 3d6 poison) through the module's affliction tracker.
 - **Dart Volley** (the reaction when a creature enters or ends its turn in the hallway) stays with you.

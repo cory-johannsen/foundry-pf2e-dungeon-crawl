@@ -45,11 +45,29 @@ export function setHazardAfflictionCore(fn) {
   afflictionCore = typeof fn === "function" ? fn : null;
 }
 
-/** Whether `executionResult` (what an AI executor returned) is an action that was taken: it exists, was not skipped, and does not say `performed: false`. */
-export function actionWasPerformed(executionResult) {
-  if (!executionResult || typeof executionResult !== "object") return false;
-  if (executionResult.skipped) return false;
-  return executionResult.performed !== false;
+/**
+ * Every status string the AI Stride executor returns (strideByPosture, stepToward and the planners in combat-leaves-4.mjs). Live the executors return
+ * BARE values, not objects. The plain Stride branch of applyAgentDecision never rewrites the candidate it hands to applyCandidateToTurnState, so the
+ * module charges the action for each of these, a refusal included; the Barrage fires on each (it fires iff the action was deducted).
+ * AI tuning or reading, dispatcher to accept: a Stride that moved nothing still "finishes an action" because the module spends it.
+ */
+export const STRIDE_RESULT_STRINGS = Object.freeze([
+  "moved", "disrupted", "carry-blocked", "no-speed", "no-clear-square", "blocked-by-forbidden-zone", "blocked-by-terrain", "already-there", "no-route", "blocked", "no-closer",
+]);
+
+/**
+ * Whether what an AI executor returned (`executionResult`) is an action that was taken. Live shapes: an object (`{ skipped }` / `{ performed: false }`
+ * is not taken, any other is), an array or a number (taken), a bare string (a Stride status or a Strike outcome: taken), null/undefined (a Strike with
+ * no usable Strike, or no target: not taken). With `candidate`, an `endTurn` or a cost-0 candidate is never a finished action.
+ */
+export function actionWasPerformed(executionResult, candidate) {
+  if (candidate && (candidate.type === "endTurn" || (typeof candidate.cost === "number" && candidate.cost <= 0))) return false;
+  if (executionResult === null || executionResult === undefined) return false;
+  if (typeof executionResult === "object" && !Array.isArray(executionResult)) {
+    if (executionResult.skipped) return false;
+    return executionResult.performed !== false;
+  }
+  return typeof executionResult === "string" || typeof executionResult === "number" || Array.isArray(executionResult);
 }
 
 const strikeOf = (hazardActor) => listOf(hazardActor?.system?.actions).find((a) => a?.type === "strike" && a.ready !== false) ?? null;
@@ -122,14 +140,14 @@ export function barrageSources(combat, combatant, deps = {}) {
 
 /**
  * `combatant` finished an action: each hazard in `barrageSources` makes its dart Strike at it (the Strike resolves through the existing strike
- * service, so no multiple attack penalty and no reaction spent). `deps = { table?, isGM?, triggerTrap?, afflictions?, whisper?, announce?, executionResult? }`.
+ * service, so no multiple attack penalty and no reaction spent). `deps = { table?, isGM?, triggerTrap?, afflictions?, whisper?, announce?, executionResult?, candidate? }`.
  * Fires nothing when `deps.executionResult` is given and the action was not performed. Never throws. `{ fired }` lists the hazards that fired.
  */
 export async function fireActionFinished(combat, combatant, deps = {}) {
   const fired = [];
   try {
     if (!isGM(deps)) return { fired };
-    if ("executionResult" in deps && !actionWasPerformed(deps.executionResult)) return { fired };
+    if ("executionResult" in deps && !actionWasPerformed(deps.executionResult, deps.candidate)) return { fired };
     const whisper = deps.whisper ?? whisperGmContent;
     for (const { entry, hazardCombatant } of barrageSources(combat, combatant, { ...deps, onDrift: ({ hazard, reaction }) => whisper(`<p>${esc(hazard)}: the text of ${esc(reaction)} changed since it was reviewed, so it no longer fires by itself; run it by hand.</p>`) })) {
       const guard = hazardCombatant.actor?.id ?? hazardCombatant.id;
