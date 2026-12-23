@@ -8,6 +8,7 @@ import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs
 import { feetBetween } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count
 import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
 import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart } from "./hazard-parts.mjs"; // #3451
+import { floodCardHtml, floodCardFlags } from "./hazard-flood-exposure.mjs"; // #3606
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
@@ -269,7 +270,9 @@ export async function hazardTurn(combat, combatant, deps) {
     const noArea = row && ran === null && !castRefused; // #3251: the routine is reviewed but its room is not on this scene (#3452: or an ability text it pins has changed)
     const routine = actor?.system?.details?.routine;
     const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)" : "the module does not model this routine";
-    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>`);
+    const flood = floodCardHtml(actor); // #3606: a Perilous Flash Flood's kind line or hint and, for Repulsive Refuse, the filth fever button ("" for any other hazard)
+    const floodFlags = flood ? floodCardFlags(actor, { sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id, combatId: combat.id }) : null;
+    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flood}`, ...(floodFlags ? [floodFlags] : []));
     if (!deps.gmActive?.()) {
       await deps.endTurn();
       return { ran: false, reason: "noGm" };

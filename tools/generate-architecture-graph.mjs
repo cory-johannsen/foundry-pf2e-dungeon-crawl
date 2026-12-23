@@ -194,6 +194,7 @@ const GROUPS = [
         "scripts/hazard-routine-cast.mjs",
         "scripts/hazard-turn-runtime.mjs",
         "scripts/hazard-action-trigger.mjs",
+        "scripts/hazard-flood-exposure.mjs",
         "scripts/hazard-reset.mjs", // #3452
         "scripts/hazard-damage-seam.mjs", // #3452
         "scripts/forced-actions.mjs",
