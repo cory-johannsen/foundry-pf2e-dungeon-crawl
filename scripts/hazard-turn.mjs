@@ -227,7 +227,7 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (step.action === "castSpell") { // #3449: the hazard casts its rolled face's spell through a proxy caster; null (a GM-cast face, no creature, a refused cast) keeps the whole routine a GM card
-      const cast = await runCastStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", deps) });
+      const cast = await runCastStep(combat, combatant, step, { ...deps, creatures: routineTargets(combat, combatant, "allCreatures", deps), report: (reason) => { if (deps.pending) deps.pending.castReason = reason; } }); // #3705: the cause reaches the GM card
       if (cast === null) return null;
       n += cast;
       continue;
@@ -269,7 +269,7 @@ export async function hazardTurn(combat, combatant, deps) {
     const castRefused = row && ran === null && row.steps.some((s) => s.action === "castSpell"); // #3449: the spell was not cast (a GM-cast face, no creature in range, a proxy that could not be proven)
     const noArea = row && ran === null && !castRefused; // #3251: the routine is reviewed but its room is not on this scene (#3452: or an ability text it pins has changed)
     const routine = actor?.system?.details?.routine;
-    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)" : "the module does not model this routine";
+    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? (pending.castReason ? `the module did not cast its spell: ${esc(pending.castReason)}` : "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)") : "the module does not model this routine";
     const flood = floodCardHtml(actor); // #3606: a Perilous Flash Flood's kind line or hint and, for Repulsive Refuse, the filth fever button ("" for any other hazard)
     const floodFlags = flood ? floodCardFlags(actor, { sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id, combatId: combat.id }) : null;
     await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flood}`, ...(floodFlags ? [floodFlags] : []));
