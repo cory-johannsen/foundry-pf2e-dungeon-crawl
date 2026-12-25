@@ -54,6 +54,17 @@ export function staysAloft(actor, table = STAYS_ALOFT) {
   }
 }
 
+/** #3643: the Fly to the ground itself: the token's elevation to 0 (a teleport write, never a wall-constrained update). False, with a warning, when the write throws. */
+export async function landToken(combatant) {
+  try {
+    await tokenDocOf(combatant?.token).update({ elevation: 0 }, { teleport: true });
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3256: landing ${combatant?.name} failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
 /** Records that `actor` used a Fly action this turn. Never throws. */
 export async function markFlew(actor, combat) {
   try {
@@ -183,12 +194,7 @@ export async function executeHoverOrLand(combat, combatant, candidate, core) {
   if (!((core.moverSpeedsOf(actor).fly ?? 0) > 0)) return noop("no fly Speed");
   const land = candidate?.posture === "land";
   if (land) {
-    try {
-      await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | #3256: landing ${combatant.name} failed:`, err?.message ?? err);
-      return noop("could not land");
-    }
+    if (!(await landToken(combatant))) return noop("could not land");
   }
   await markFlew(actor, combat);
   return { performed: true, text: land ? "lands (Fly to the ground, no fall damage)" : "hovers in place (Fly 0 feet)" };

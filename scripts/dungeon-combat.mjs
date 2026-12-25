@@ -124,6 +124,7 @@ import { takeOptionalEndStrike } from "./npc-optional-end-strike.mjs"; // #2809
 import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
 import { takeoffFor, takeOff, hoverPreferred } from "./flyer-takeoff.mjs"; // #2917, #3256
 import { hoverLandFor, executeHoverOrLand, flyerFallAtEndOfTurn } from "./flyer-fall.mjs"; // #3256
+import { landMountFor, executeLandMount } from "./mount-land.mjs"; // #3643
 import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
 import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
@@ -8255,6 +8256,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
     takeoff, // #2917
+    landMount: landMountFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining }), // #3643: an NPC owner's AI lands its airborne Marvelous Mount
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   const offeredCandidates = withThrallOrders(candidates, combat, combatant); // #2965: a spectral thrall does not obey obviously self-destructive orders
   return {
@@ -16408,6 +16410,9 @@ export async function applyAgentDecision(
     executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal ?? rageRefusal };
   } else if (candidate.type === "stride" && candidate.posture === "takeoff") {
     executionResult = await takeOff(combatant); // #2917: Fly straight up; one action, and none when nothing changed
+    if (!executionResult.performed) applied = { ...candidate, cost: 0 };
+  } else if (candidate.type === "stride" && candidate.posture === "landMount") {
+    executionResult = await executeLandMount(combat, combatant, candidate); // #3643: Fly the mount to the ground; none when it is no longer airborne
     if (!executionResult.performed) applied = { ...candidate, cost: 0 };
   } else if (candidate.type === "stride" && (candidate.posture === "hover" || candidate.posture === "land")) {
     executionResult = await executeHoverOrLand(combat, combatant, candidate, FLYER_CORE); // #3256: Fly 0 feet or Fly to the ground; none when nothing changed

@@ -151,7 +151,7 @@ export function liveExtraActions(extraActions, { round = 0, turn = 0 } = {}) {
  * `candidate` (only cost-1 candidates spend one: Strike or Stride). #1967: and its `restrictToActions` names. */
 export function extraActionPermits(extra, candidate) {
   if (!extra || candidate?.cost !== 1) return false;
-  if (candidate.posture === 'takeoff' || candidate.posture === 'hover' || candidate.posture === 'land') return false; // #2917, #3256: a Fly is not a Stride
+  if (candidate.posture === 'takeoff' || candidate.posture === 'hover' || candidate.posture === 'land' || candidate.posture === 'landMount') return false; // #2917, #3256, #3643: a Fly is not a Stride
   // #1967: a named restriction (Chaotic Spawning: Ravenous Bites only) is a second check on the candidate's name;
   // when `restrictTo` is present too, both must permit.
   if (Array.isArray(extra.restrictToActions) && extra.restrictToActions.length && !extra.restrictToActions.includes(candidate.name)) return false;
@@ -167,7 +167,7 @@ export function extraActionPermits(extra, candidate) {
  * option (a pure melee brawler never wants to back off); `reposition` once,
  * only when a `hazard` is given and within 1 square.
  */
-export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null }) {
+export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null }) {
   const candidates = [];
   // #1385: a carrier whose move keeps its grab says whom it brings along.
   const along = carrying ? `, carrying ${carrying}` : '';
@@ -192,6 +192,7 @@ export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrR
   }
   // #2917: the precomputed take-off Fly (flyer-takeoff.mjs), offered only to set up a legal dive.
   if (takeoff) candidates.push(takeoff);
+  if (landMount) candidates.push(landMount); // #3643: the owner's AI lands its Marvelous Mount (mount-land.mjs)
   return candidates;
 }
 
@@ -2258,7 +2259,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {} }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {} }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2269,7 +2270,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
     readyAttackSpells = widenSpellRanges(readyAttackSpells, reach, gridDistanceFt);
   }
   const candidates = [
-    ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff }),
+    ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }),
     ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement, riders, grabHolds }),
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
