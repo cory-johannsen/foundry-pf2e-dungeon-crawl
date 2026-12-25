@@ -41,3 +41,248 @@ describe("every carrier's Filth Fever item resolves to a reviewed row (#3665)", 
     expect(strikes.sort()).toEqual([...c.strikes].sort());
   });
 });
+
+// ---- Task 2: the rider ----------------------------------------------------------------------------------------------------------------------
+import { vi, beforeEach, afterEach } from "vitest";
+import { findAfflictions, MODULE_ID } from "../scripts/afflictions.mjs";
+import { exposureSlugsFor, strikeExposureHandled, resolveStrikeExposureRider, settleStrikeExposure, pendingStrikeExposures } from "../scripts/strike-exposure-rider.mjs";
+import { finishOwnDamage } from "../scripts/npc-own-event.mjs";
+import { postStrikeRiderReminder } from "../scripts/dungeon-strike-riders.mjs";
+
+// Live shape (checked against the pack and pf2e): `actor.items` is a Collection (iterates values, has find), the Filth Fever ability is an `action`
+// item whose system.slug is null for most carriers (an Array fixture too, for the compendium shape), `attackEffects.value` an Array of slugs.
+class Collection {
+  constructor(items) { this.contents = items; }
+  [Symbol.iterator]() { return this.contents[Symbol.iterator](); }
+  find(fn) { return this.contents.find(fn); }
+  filter(fn) { return this.contents.filter(fn); }
+}
+const packActor = (c) => structuredClone(readPack(c.file));
+const strikeOf = (actor, name) => {
+  const item = actor.items.find((i) => i.type === "melee" && i.name === name);
+  return { slug: item.name.toLowerCase(), label: item.name, item: { slug: item.name.toLowerCase(), name: item.name, type: "melee", system: item.system } };
+};
+const fakeMarker = (data) => ({ id: `m${Math.random().toString(36).slice(2, 7)}`, name: data.name, type: "effect", flags: structuredClone(data.flags ?? {}), system: structuredClone(data.system ?? {}), update: vi.fn(async () => {}) });
+function victim({ immunities = [] } = {}) {
+  const actor = {
+    name: "Victim", uuid: "Actor.v", items: [], system: { attributes: { immunities } },
+    get itemTypes() { return { effect: actor.items.filter((i) => i.type === "effect") }; },
+    createEmbeddedDocuments: vi.fn(async (_t, docs) => { const made = docs.map(fakeMarker); actor.items.push(...made); return made; }),
+    deleteEmbeddedDocuments: vi.fn(async () => {}),
+  };
+  return { id: "pc", name: "Victim", actor, token: { id: "t-pc" } };
+}
+function afflictionDepsFor(overrides = {}) {
+  return {
+    table: TABLE, hashOf: descriptionHash, worldTime: () => 1000, round: () => 2,
+    rollSave: vi.fn(async () => "success"), rollDice: vi.fn(async () => 2), applyCondition: vi.fn(async () => true), removeCondition: vi.fn(async () => {}),
+    applyDamage: vi.fn(async () => {}), post: vi.fn(async () => {}), whisper: vi.fn(async () => {}), killTarget: vi.fn(async () => "defeated"), ...overrides,
+  };
+}
+function world(c, { collection = true, mutate = null, immunities = [] } = {}) {
+  const actor = packActor(c);
+  if (mutate) mutate(actor);
+  const combatant = { id: "atk", name: c.name, actor: { items: collection ? new Collection(actor.items) : actor.items }, token: { id: "t-atk" } };
+  return { actor, combatant, target: victim({ immunities }), combat: { id: "combat", round: 2 }, deps: afflictionDepsFor() };
+}
+const tracked = (w, strike, damaged) => ({ kind: "strike", attacker: w.combatant, target: w.target, limb: strike.slug, damaged, hpLost: damaged });
+const markerOf = (target) => findAfflictions(target.actor)[0]?.flags?.[MODULE_ID]?.affliction;
+const rider = (w, strike, outcome, extra = {}) => resolveStrikeExposureRider(w.combat, w.combatant, w.target, strike, outcome, { afflictions: w.deps, ...extra });
+
+beforeEach(() => { pendingStrikeExposures.clear(); });
+
+describe("exposureSlugsFor / strikeExposureHandled (#3665)", () => {
+  it.each(CARRIERS)("$name: every filth-fever Strike names one reviewed row at the creature's own DC (live shape: Collection, slug null)", (c) => {
+    const w = world(c);
+    for (const name of c.strikes) {
+      const found = exposureSlugsFor(strikeOf(w.actor, name), w.combatant.actor.items, TABLE, descriptionHash);
+      expect(found.map((f) => `${f.slug}:${f.def.save.dc}`)).toEqual([`filth-fever:${c.dc}`]);
+      expect(found[0].item.name).toBe("Filth Fever");
+      expect(strikeExposureHandled(found[0].item, strikeOf(w.actor, name), TABLE, descriptionHash)).toBe(true);
+    }
+  });
+  it("the same answer with a plain Array of items (compendium shape)", () => {
+    const w = world(CARRIERS[5], { collection: false });
+    expect(exposureSlugsFor(strikeOf(w.actor, "Jaws"), w.combatant.actor.items, TABLE, descriptionHash)).toHaveLength(1);
+  });
+  it("an item whose description changed is not reviewed: nothing found, not handled", () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items.find((i) => i.name === "Filth Fever").system.description.value += "<p>edited</p>"; } });
+    const strike = strikeOf(w.actor, "Jaws");
+    expect(exposureSlugsFor(strike, w.combatant.actor.items, TABLE, descriptionHash)).toEqual([]);
+    expect(strikeExposureHandled({ name: "Filth Fever", system: { description: { value: w.actor.items.find((i) => i.name === "Filth Fever").system.description.value } } }, strike, TABLE, descriptionHash)).toBe(false);
+  });
+  it("a creature with no Filth Fever item, and a slug with no item (grab, knockdown), find nothing", () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items = a.items.filter((i) => i.name !== "Filth Fever"); } });
+    expect(exposureSlugsFor(strikeOf(w.actor, "Jaws"), w.combatant.actor.items, TABLE, descriptionHash)).toEqual([]);
+    const enormous = world(CARRIERS[0]);
+    const slugs = exposureSlugsFor(strikeOf(enormous.actor, "Jaws"), enormous.combatant.actor.items, TABLE, descriptionHash).map((f) => f.slug);
+    expect(slugs).toEqual(["filth-fever"]); // gnaw-bones and knockdown stay GM reminders
+  });
+});
+
+describe("resolveStrikeExposureRider + settleStrikeExposure (#3665)", () => {
+  const strikes = CARRIERS.flatMap((c) => c.strikes.map((s) => [`${c.name} ${s}`, c, s]));
+  it.each(strikes)("%s: a hit that deals damage exposes once, with the creature's own DC and stage track", async (_n, c, name) => {
+    const w = world(c);
+    const strike = strikeOf(w.actor, name);
+    expect(await rider(w, strike, "success")).toEqual({ exposed: [], queued: ["filth-fever"] });
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled(); // nothing before the damage lands
+    const r = await settleStrikeExposure(tracked(w, strike, 6));
+    expect(r.exposed).toEqual(["Filth Fever"]);
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(w.deps.rollSave.mock.calls[0][1].save.dc).toBe(c.dc);
+    expect(markerOf(w.target).slug).toBe(c.slug ?? { 14: "filth-fever-dc14", 19: "filth-fever-dc19", 20: "filth-fever-dc20" }[c.dc]);
+    expect((await settleStrikeExposure(tracked(w, strike, 6)))).toBeNull(); // consumed: no second exposure
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+  });
+  it("a critical hit exposes once, at the same DC", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "criticalSuccess");
+    await settleStrikeExposure(tracked(w, strike, 12));
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(w.deps.rollSave.mock.calls[0][1].save.dc).toBe(20);
+  });
+  it("the Injured Weak Otyugh gets the day-length variant", async () => {
+    const w = world(CARRIERS[7]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    await settleStrikeExposure(tracked(w, strike, 3));
+    expect(markerOf(w.target).slug).toBe("filth-fever-dc20-day");
+  });
+  it.each(["failure", "criticalFailure", undefined])("a %s exposes nobody, queues nothing and clears an earlier queue", async (outcome) => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success"); // an earlier hit never reached its damage
+    expect(await rider(w, strike, outcome)).toBeNull();
+    expect(pendingStrikeExposures.size).toBe(0);
+    expect(await settleStrikeExposure(tracked(w, strike, 5))).toBeNull();
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a hit whose damage was fully negated (resistance, immunity, a negating reaction) exposes nobody and clears the queue", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    expect(await settleStrikeExposure(tracked(w, strike, 0))).toBeNull();
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(pendingStrikeExposures.size).toBe(0);
+  });
+  it("damage by another Strike, another target or another kind does not spend the queue", async () => {
+    const c = CARRIERS[4];
+    const w = world(c);
+    const jaws = strikeOf(w.actor, "Jaws");
+    await rider(w, jaws, "success");
+    expect(await settleStrikeExposure({ ...tracked(w, jaws, 5), limb: "claw" })).toBeNull();
+    expect(await settleStrikeExposure({ ...tracked(w, jaws, 5), target: { ...victim(), id: "other-pc" } })).toBeNull();
+    expect(await settleStrikeExposure({ ...tracked(w, jaws, 5), kind: "elementalBlast" })).toBeNull();
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect((await settleStrikeExposure(tracked(w, jaws, 5))).exposed).toEqual(["Filth Fever"]);
+  });
+  it("both Strikes of a Carrion Golem expose independently (the second is the target's already-affected check)", async () => {
+    const w = world(CARRIERS[4]);
+    for (const name of ["Jaws", "Claw"]) {
+      const strike = strikeOf(w.actor, name);
+      await rider(w, strike, "success");
+      expect((await settleStrikeExposure(tracked(w, strike, 4))).exposed).toEqual(["Filth Fever"]);
+    }
+    expect(w.deps.post.mock.calls.map((c) => c[0]).join()).toMatch(/already affected/);
+    const other = world(CARRIERS[4]); // a fresh target for each Strike: two markers, two saves
+    const claw = strikeOf(other.actor, "Claw");
+    await rider(other, claw, "success");
+    await settleStrikeExposure(tracked(other, claw, 4));
+    expect(other.deps.rollSave).toHaveBeenCalledTimes(1);
+  });
+  it("a target immune to disease is told it is unaffected and gets no marker", async () => {
+    const w = world(CARRIERS[5], { immunities: [{ type: "disease" }] });
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    await settleStrikeExposure(tracked(w, strike, 5));
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(w.deps.post.mock.calls[0][0]).toMatch(/unaffected by Filth Fever/);
+  });
+  it("an unreviewed item text exposes nobody and queues nothing", async () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items.find((i) => i.name === "Filth Fever").system.description.value += "<p>edited</p>"; } });
+    const strike = strikeOf(w.actor, "Jaws");
+    expect(await rider(w, strike, "success")).toEqual({ exposed: [], queued: [] });
+    expect(pendingStrikeExposures.size).toBe(0);
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a creature with no Filth Fever item exposes nobody", async () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items = a.items.filter((i) => i.name !== "Filth Fever"); } });
+    const strike = strikeOf(w.actor, "Jaws");
+    expect(await rider(w, strike, "success")).toEqual({ exposed: [], queued: [] });
+  });
+  it("a throwing exposure never aborts: the GM is whispered, the result is empty, nothing is thrown", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    const boom = vi.fn(async () => { throw new Error("no marker"); });
+    await rider(w, strike, "success", { applyExposure: boom });
+    await expect(settleStrikeExposure(tracked(w, strike, 5))).resolves.toEqual({ exposed: [] });
+    expect(boom).toHaveBeenCalledTimes(1);
+    expect(w.deps.whisper.mock.calls.join()).toMatch(/Filth Fever/);
+  });
+  it("an afflictions provider that is a function (the call-site thunk) is resolved with the combat, and a throwing provider is swallowed", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    const provider = vi.fn(async () => w.deps);
+    await resolveStrikeExposureRider(w.combat, w.combatant, w.target, strike, "success", { afflictions: provider });
+    await settleStrikeExposure(tracked(w, strike, 5));
+    expect(provider).toHaveBeenCalledWith(w.combat);
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    const bad = await resolveStrikeExposureRider(w.combat, w.combatant, w.target, strike, "success", { afflictions: async () => { throw new Error("table"); } });
+    expect(bad).toEqual({ exposed: [], queued: [] });
+  });
+});
+
+describe("finishOwnDamage settles the queue (#3665)", () => {
+  const own = { loadTriggerTable: async () => {}, resolveReactions: async () => [] };
+  it("a Strike's damage that removed Hit Points exposes the target; the damage seam is t.damaged from applyTrackedDamage", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    await finishOwnDamage(w.combat, { ...tracked(w, strike, 7), noted: false, damageTypes: ["piercing"], melee: true }, "success", own);
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+  });
+  it("damage that removed nothing exposes nobody", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    await finishOwnDamage(w.combat, { ...tracked(w, strike, 0), noted: false, damageTypes: ["piercing"], melee: true }, "success", own);
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(pendingStrikeExposures.size).toBe(0);
+  });
+  it("a throwing settle never stops the own-damage events", async () => {
+    const w = world(CARRIERS[5]);
+    const strike = strikeOf(w.actor, "Jaws");
+    await rider(w, strike, "success");
+    const emit = vi.fn(async () => []);
+    await expect(finishOwnDamage(w.combat, { ...tracked(w, strike, 7), noted: false, damageTypes: [], melee: true }, "success", { ...own, resolveReactions: emit, strikeExposure: async () => { throw new Error("x"); } })).resolves.toBeUndefined();
+  });
+});
+
+describe("postStrikeRiderReminder stops whispering a handled slug (#3665)", () => {
+  beforeEach(() => {
+    globalThis.foundry = { utils: {} };
+    globalThis.ChatMessage = { create: async (d) => { ChatMessage.calls.push(d); }, calls: [], getWhisperRecipients: () => [{ id: "gm1" }] };
+    globalThis.game = { i18n: { format: () => "", localize: (k) => k }, messages: { contents: [] } };
+    globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8")) });
+  });
+  afterEach(() => { delete globalThis.foundry; delete globalThis.ChatMessage; delete globalThis.game; delete globalThis.fetch; });
+  it("the Enormous Rat's reminder drops filth-fever and keeps its Gnaw Bones (knockdown has its own resolver)", async () => {
+    const w = world(CARRIERS[0]);
+    await postStrikeRiderReminder(w.combatant, strikeOf(w.actor, "Jaws"), "success");
+    const text = ChatMessage.calls.map((c) => c.content).join("");
+    expect(text).not.toMatch(/filth-fever|Filth Fever/);
+    expect(text).toMatch(/Gnaw Bones/i);
+  });
+  it("an edited Filth Fever item is still reminded", async () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items.find((i) => i.name === "Filth Fever").system.description.value += "<p>edited</p>"; } });
+    await postStrikeRiderReminder(w.combatant, strikeOf(w.actor, "Jaws"), "success");
+    expect(ChatMessage.calls.map((c) => c.content).join("")).toMatch(/Filth Fever/);
+  });
+  it("a creature with no Filth Fever item still gets the bare slug reminder", async () => {
+    const w = world(CARRIERS[5], { mutate: (a) => { a.items = a.items.filter((i) => i.name !== "Filth Fever"); } });
+    await postStrikeRiderReminder(w.combatant, strikeOf(w.actor, "Jaws"), "success");
+    expect(ChatMessage.calls.map((c) => c.content).join("")).toMatch(/filth-fever \(no matching ability item/);
+  });
+});

@@ -27,6 +27,7 @@ import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-fea
 import { unleashPsycheOptions } from "./unleash-psyche.mjs"; // #2845
 import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 import { runChantRider } from "./chant-rider.mjs"; // #3271
+import { settleStrikeExposure } from "./strike-exposure-rider.mjs"; // #3665
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 import { troopHasCondition } from "./troop-segments.mjs"; // #3480
@@ -411,6 +412,11 @@ export async function applyTrackedDamage(t, applyFn) {
 export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
     abortOwnDamage(t);
+    try {
+      await (deps?.strikeExposure ?? settleStrikeExposure)(t); // #3665: a Strike's queued disease exposure, now that the damage landed (or did not)
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3665: the Strike exposure failed:`, err?.message ?? err);
+    }
     if (!(t.damaged > 0) || !t.attacker) return;
     if (t.hpLost > 0) {
       try {

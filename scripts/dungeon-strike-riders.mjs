@@ -51,6 +51,8 @@ import { sizeRank, actorSizeOf, fallDamage, fallPhrase } from "./area-move.mjs";
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
 import { drainBloodRiderHandled } from "./drain-blood-rider.mjs"; // #2369
 import { attachRiderHandled } from "./npc-attach.mjs"; // #2738
+import { strikeExposureHandled, strikeExposureTable } from "./strike-exposure-rider.mjs"; // #3665
+import { descriptionHash } from "./npc-prose-table.mjs"; // #3665
 import { softLandingReduction, landingKinds, landingOccupant } from "./carry-landing.mjs"; // #2220
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
@@ -170,10 +172,9 @@ async function whisperGm(content) {
  */
 export async function postStrikeRiderReminder(combatant, strike, outcome) {
   if (outcome !== "success" && outcome !== "criticalSuccess") return;
-  const riders = extractRiderEffects(
-    strike,
-    combatant?.actor?.items ?? [],
-  ).filter(
+  const found = extractRiderEffects(strike, combatant?.actor?.items ?? []);
+  const exposureTable = found.some((rider) => rider.found) ? await strikeExposureTable() : null; // #3665
+  const riders = found.filter(
     (rider) =>
       !GRAB_RIDER_SLUGS.has(rider.slug) &&
       !KNOCKDOWN_RIDER_SLUGS.has(rider.slug) &&
@@ -181,7 +182,9 @@ export async function postStrikeRiderReminder(combatant, strike, outcome) {
       // #2369: the Anophilex's own Drain Blood is resolved by resolveDrainBloodRider right after this call.
       !(rider.found && drainBloodRiderHandled({ name: rider.name, system: { description: { value: rider.description } } }, undefined, strike)) &&
       // #2738: a reviewed Attach is resolved by resolveAttachRider right after this call.
-      !(rider.found && attachRiderHandled({ name: rider.name, system: { description: { value: rider.description } } }, undefined, strike)),
+      !(rider.found && attachRiderHandled({ name: rider.name, system: { description: { value: rider.description } } }, undefined, strike)) &&
+      // #3665: a reviewed affliction (filth fever) is exposed by resolveStrikeExposureRider once the damage lands.
+      !(rider.found && strikeExposureHandled({ name: rider.name, system: { description: { value: rider.description } } }, strike, exposureTable, descriptionHash)),
   );
   if (riders.length === 0) return;
 
