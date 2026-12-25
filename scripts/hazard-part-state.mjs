@@ -139,8 +139,13 @@ export async function setObjectsDice(actor, dice, { max = 4, option = OBJECTS_OP
     const rule = ruleOf();
     if (!rule?.item?.id) return { ok: false, reason: `the ${option} roll option was not found on the cloud` };
     if (typeof actor.toggleRollOption !== "function") return { ok: false, reason: "the cloud cannot set a roll option" };
-    const res = await actor.toggleRollOption(rule.domain ?? "all", option, rule.item.id, true, String(dice));
-    if (!res) return { ok: false, reason: `the system refused to set the ${option} roll option` };
+    // Already holding this selection (a cloud at the cap on turn 3+): there is nothing to write. pf2e's RollOption.toggle does `item.update(...) ? value : null`
+    // and a no-diff update resolves undefined, so toggleRollOption would return null and read as a refusal (#3581 live). A null is a refusal only for a NEEDED write.
+    const alreadySet = String(rule.selection) === String(dice) && rule.value === true;
+    if (!alreadySet) {
+      const res = await actor.toggleRollOption(rule.domain ?? "all", option, rule.item.id, true, String(dice));
+      if (!res) return { ok: false, reason: `the system refused to set the ${option} roll option` };
+    }
     const fresh = ruleOf();
     if (!fresh || String(fresh.selection) !== String(dice)) return { ok: false, reason: `the ${option} selection reads ${fresh?.selection} after setting ${dice}` };
     const flag = fresh.item?.flags?.pf2e?.rulesSelections?.[camel(option)];

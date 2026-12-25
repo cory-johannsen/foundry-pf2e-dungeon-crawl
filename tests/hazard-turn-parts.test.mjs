@@ -241,6 +241,14 @@ describe("towardDesignated move (#3581)", () => {
     const { token } = await run(far, [far]);
     expect(token.x).toBe(4000);
   });
+  it("an unaligned designated creature is walked to square by square, not past it, and the card reports the feet moved (#3581)", async () => {
+    const tgt = cr("tg", 1400, 800);
+    const { n, deps, token } = await run(tgt, [tgt], mkToken("part", 600, 600));
+    expect(n).toBe(1);
+    expect(Math.max(Math.abs(token.x - 1400), Math.abs(token.y - 800))).toBe(100);
+    expect(token.x).toBeLessThanOrEqual(1300);
+    expect(deps.post.mock.calls[0][0]).toMatch(/heads toward its designated creature and moves 40 ft\./);
+  });
   it("no designated creature posts the existing 'no creature to head for' line and does not move", async () => {
     const { n, deps } = await run(null, [cr("pc", 500, 0)]);
     expect(n).toBe(0);

@@ -229,6 +229,38 @@ describe("setObjectsDice (the pack's objects-damage roll option, read back)", ()
     expect(await setObjectsDice(actor, 3)).toEqual({ ok: true });
     expect(actor.toggleRollOption).toHaveBeenCalledWith("all", "objects-damage", "it", true, "3");
   });
+  // pf2e: RollOption.toggle = `item.update(...) ? value : null`; a no-diff update resolves undefined, so toggleRollOption returns null (#3581 live).
+  const noDiff = (m) => vi.fn(async (d, o, i, v, sel) => { if (m.rule.value === v && m.rule.selection === sel) return null; m.rule.value = v; m.rule.selection = sel; m.item.flags.pf2e.rulesSelections.objectsDamage = Number(sel); return v; });
+  it("a selection already held (value true, selection '4') writes nothing and is ok, with the read-backs still checked", async () => {
+    const m = mk();
+    Object.assign(m.rule, { selection: "4", value: true });
+    m.item.flags.pf2e.rulesSelections.objectsDamage = 4;
+    m.actor.toggleRollOption = noDiff(m);
+    m.actor.system.actions = [{ type: "strike", damage: async () => "4d12 + 10 bludgeoning" }];
+    expect(await setObjectsDice(m.actor, 4)).toEqual({ ok: true });
+    expect(await setObjectsDice(m.actor, 4)).toEqual({ ok: true });
+    expect(m.actor.toggleRollOption).not.toHaveBeenCalled();
+    m.item.flags.pf2e.rulesSelections.objectsDamage = 2; // unprepared flag at the cap is still caught
+    expect((await setObjectsDice(m.actor, 4)).reason).toMatch(/prepared selection flag/);
+    m.item.flags.pf2e.rulesSelections.objectsDamage = 4;
+    m.actor.system.actions = [{ type: "strike", damage: async () => "2d12 + 10 bludgeoning" }]; // a wrong Strike formula at the cap is still caught
+    expect((await setObjectsDice(m.actor, 4)).reason).toMatch(/damage reads/);
+  });
+  it("a different selection, or the same one with the option off, IS written; a null on that needed write is a refusal", async () => {
+    const m = mk();
+    Object.assign(m.rule, { selection: "3", value: true });
+    m.actor.toggleRollOption = noDiff(m);
+    expect(await setObjectsDice(m.actor, 4)).toEqual({ ok: true });
+    expect(m.actor.toggleRollOption).toHaveBeenCalledTimes(1);
+    const off = mk();
+    Object.assign(off.rule, { selection: "4", value: false });
+    off.actor.toggleRollOption = noDiff(off);
+    expect(await setObjectsDice(off.actor, 4)).toEqual({ ok: true });
+    expect(off.actor.toggleRollOption).toHaveBeenCalledTimes(1);
+    const refused = mk({ toggleRollOption: vi.fn(async () => null) });
+    Object.assign(refused.rule, { selection: "3", value: true });
+    expect((await setObjectsDice(refused.actor, 4)).reason).toMatch(/refused/);
+  });
   it("refuses a number outside 1..max or not among the suboptions, without calling the system", async () => {
     const { actor } = mk();
     expect((await setObjectsDice(actor, 5, { max: 4 })).ok).toBe(false);
