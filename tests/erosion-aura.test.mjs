@@ -34,6 +34,7 @@ describe("parseErosionAura (#979)", () => {
       save: "fortitude",
       dc: 39,
       rollOptions: [],
+      reduction: 10,
     });
   });
   it("returns null for text without the expected damage and save", () => {
@@ -41,20 +42,69 @@ describe("parseErosionAura (#979)", () => {
   });
 });
 
+describe("parseErosionAura reduction (#3636)", () => {
+  const YIG = JSON.parse(readFileSync(`${data.packsDir}/vaultlines-bestiary/chapter-9-rotten-to-the-core/avatar-of-yig.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
+  const reductionOf = (html) => parseErosionAura({ system: { description: { value: html } } })?.reduction;
+  it("reads the text's own number: Guthallath 10, Numerian Guthallah 10, Avatar of Yig 15", () => {
+    expect(reductionOf(EROSION_AURA_HTML)).toBe(10);
+    expect(reductionOf(YIG)).toBe(15);
+    const numerian = JSON.parse(readFileSync(`${data.packsDir}/kingmaker-bestiary/numerian-guthallah.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
+    expect(reductionOf(numerian)).toBe(10);
+  });
+  it("is null (the aura still parses; no reduction is applied) when the number is absent or unreadable, never 10", () => {
+    for (const html of [EROSION_AURA_HTML.replace("reduced by 10", "reduced"), EROSION_AURA_HTML.replace("reduced by 10", "reduced by ten"), EROSION_AURA_HTML.replace("reduced by 10.", "reduced by 10 and by 5."), EROSION_AURA_HTML.replace("Hardness and resistances reduced by 10", "Hardness reduced by 10"), EROSION_AURA_HTML.replace("<p>At the start", "<p>Hardness and resistances reduced by 5. At the start")]) {
+      expect(reductionOf(html)).toBeNull();
+      expect(parseErosionAura({ system: { description: { value: html } } })).toMatchObject({ dc: 39, reduction: null });
+    }
+  });
+});
+
+describe("erosionAuraBearers: an unreadable reduction is announced once to the GM (#3636)", () => {
+  it("whispers and warns once per aura item, still lists the bearer (the aura's damage is independent)", async () => {
+    const { erosionAuraBearers } = await import("../scripts/strike-equipment-riders.mjs");
+    const created = [];
+    globalThis.ChatMessage = { create: vi.fn(async (d) => created.push(d)), getWhisperRecipients: () => [{ id: "gm" }] };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bearer = bearerAt(0, { id: "odd" });
+    bearer.actor.itemTypes.action[0].system.description.value = EROSION_AURA_HTML.replace("reduced by 10", "reduced");
+    const combat = combatOf([bearer]);
+    expect(erosionAuraBearers(combat)).toHaveLength(1);
+    expect(erosionAuraBearers(combat)).toHaveLength(1);
+    await Promise.resolve();
+    expect(created).toHaveLength(1);
+    expect(created[0].whisper).toEqual(["gm"]);
+    expect(created[0].content).toContain("Erosion Aura");
+    expect(warn).toHaveBeenCalledTimes(1);
+    // a readable aura posts nothing
+    created.length = 0;
+    expect(erosionAuraBearers(combatOf([bearerAt(0, { id: "ok" })]))).toHaveLength(1);
+    await Promise.resolve();
+    expect(created).toHaveLength(0);
+    warn.mockRestore();
+  });
+});
+
 describe("auraHardnessReduction (#979)", () => {
   const combat = combatOf([]);
   it("is 10 inside a living bearer's 120-foot aura and 0 outside", () => {
-    const bearer = { token: tokenAt(0), isDefeated: false };
+    const bearer = bearerAt(0);
     expect(auraHardnessReduction(combat, bearer, { token: tokenAt(100) })).toBe(10);
     expect(auraHardnessReduction(combat, bearer, { token: tokenAt(24 * 100) })).toBe(10); // 24 squares = 120 ft edge gap
     expect(auraHardnessReduction(combat, bearer, { token: tokenAt(26 * 100) })).toBe(0);
     expect(auraHardnessReduction(combat, bearer, { token: tokenAt(10000) })).toBe(0);
   });
+  it("#3636: is the bearer's own text's number (Avatar of Yig 15), and 0 when that number is unreadable", () => {
+    const yig = bearerAt(0, { id: "yig" });
+    yig.actor.itemTypes.action[0].system.description.value = EROSION_AURA_HTML.replace("reduced by 10", "reduced by 15");
+    expect(auraHardnessReduction(combat, yig, { token: tokenAt(100) })).toBe(15);
+    yig.actor.itemTypes.action[0].system.description.value = EROSION_AURA_HTML.replace("reduced by 10", "reduced");
+    expect(auraHardnessReduction(combat, yig, { token: tokenAt(100) })).toBe(0);
+  });
   it("is 0 when the bearer is defeated", () => {
     expect(auraHardnessReduction(combat, { token: tokenAt(0), isDefeated: true }, { token: tokenAt(0) })).toBe(0);
   });
   it("is re-measured on every call from the current token positions", () => {
-    const bearer = { token: tokenAt(0), isDefeated: false };
+    const bearer = bearerAt(0);
     const target = { token: tokenAt(100) };
     expect(auraHardnessReduction(combat, bearer, target)).toBe(10);
     target.token.x = 10000; // the target moved out
@@ -176,7 +226,7 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     const html = JSON.parse(readFileSync(`${data.packsDir}/vaultlines-bestiary/chapter-9-rotten-to-the-core/avatar-of-yig.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
     expect(html).toContain("options:area-damage");
     expect(parseErosionAura({ type: "action", system: { description: { value: html } } })).toEqual({
-      radiusFeet: 120, damage: "6d10[bludgeoning]", save: "fortitude", dc: 43, rollOptions: ["area-damage"],
+      radiusFeet: 120, damage: "6d10[bludgeoning]", save: "fortitude", dc: 43, rollOptions: ["area-damage"], reduction: 15,
     });
   });
 

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { describe, it, expect, vi } from "vitest";
 import {
   adjustmentsFor,
@@ -10,6 +12,11 @@ import {
   gapSquares,
 } from "../scripts/iwr-adjustments.mjs";
 import * as riders from "../scripts/strike-equipment-riders.mjs";
+
+const data = checkPf2eDataDir();
+if (!data.ok) throw new Error(data.reason);
+const packAura = (rel) => JSON.parse(readFileSync(`${data.packsDir}/${rel}.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
+const YIG_HTML = packAura("vaultlines-bestiary/chapter-9-rotten-to-the-core/avatar-of-yig");
 
 // Real Monster Core text (Guthallath's Erosion Aura).
 const HTML =
@@ -52,6 +59,22 @@ describe("adjustmentsFor aura sources (#1052)", () => {
     ];
     expect(adjustmentsFor(combatOf([]), target(0), { timed, worldTime: 100 })).toHaveLength(1);
     expect(adjustmentsFor(combatOf([]), target(0), { timed, worldTime: 50 })).toHaveLength(2);
+  });
+  it("#3636: the reduction is the aura text's own number: Guthallath 10, Avatar of Yig 15 (real pack texts), resistance and Hardness alike", () => {
+    const guth = adjustmentsFor(combatOf([bearer(0)]), target(100));
+    expect([summarize(guth, "resistanceReduction"), summarize(guth, "hardnessReduction")]).toEqual([10, 10]);
+    const yig = adjustmentsFor(combatOf([bearer(0, { id: "yig", html: YIG_HTML })]), target(100));
+    expect([summarize(yig, "resistanceReduction"), summarize(yig, "hardnessReduction")]).toEqual([15, 15]);
+  });
+  it("#3636: no hard-coded Erosion reduction constant is exported any more (nothing can default to 10)", async () => {
+    const mod = await import("../scripts/iwr-adjustments.mjs");
+    const riders = await import("../scripts/strike-equipment-riders.mjs");
+    for (const m of [mod, riders]) expect(Object.keys(m).filter((k) => /^EROSION_AURA_.*REDUCTION$/.test(k))).toEqual([]);
+  });
+  it("#3636: an aura text with no readable `reduced by N` applies NO reduction (never a default of 10)", () => {
+    for (const html of [HTML.replace("reduced by 10", "reduced"), HTML.replace("reduced by 10", "reduced by ten"), HTML.replace("reduced by 10", "reduced by 10 and reduced by 5"), HTML.replace("Hardness and resistances reduced by 10", "Hardness reduced by 10")]) {
+      expect(adjustmentsFor(combatOf([bearer(0, { html })]), target(100)), html.slice(160, 260)).toEqual([]);
+    }
   });
   it("gives no adjustments for an unparseable Erosion Aura", () => {
     expect(adjustmentsFor(combatOf([bearer(0, { html: "<p>120 feet.</p><p>Other.</p>" })]), target(100))).toEqual([]);
