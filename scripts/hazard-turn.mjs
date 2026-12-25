@@ -7,7 +7,8 @@ import { validateCastStep, castStepsUnwired, runCastStep } from "./hazard-routin
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
 import { feetBetween } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count
 import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
-import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart } from "./hazard-parts.mjs"; // #3451
+import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart, rowIsStateful, partStatesReadable } from "./hazard-parts.mjs"; // #3451, #3581
+import { TARGET_SET_FLAG, readPartState, writePartState, readTargetSet, liveMembers, designateTargets, trapPointOf } from "./hazard-part-state.mjs"; // #3581
 import { floodCardHtml, floodCardFlags } from "./hazard-flood-exposure.mjs"; // #3606
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
@@ -47,10 +48,34 @@ export async function joinHazard(combat, hazardToken) {
     ]);
     if (!created) return { joined: false, reason: "noCombat" };
     await combat.rollInitiative([created.id], { skipDialog: true });
+    await designateParts(combat, hazardToken); // #3581: a stateful parts row (the Telekinetic Swarm Trap) names its targets once, here
     return { joined: true, combatantId: created.id };
   } catch (err) {
     console.warn(`${MODULE_ID} | #2664: joining the hazard to the combat failed:`, err?.message ?? err);
     return { joined: false, reason: "noCombat" };
+  }
+}
+
+/**
+ * #3581: when the hazard's row keeps per-part state, the creatures in its module room become the trap's target set (the anchor token's
+ * `hazardTargetSet`, token ids: "even if they leave or others enter") and each part gets `hazardPartState` { extraDice 0, targetId, home }, a different
+ * creature each when there are enough; a part that already holds a state keeps its `home` (its decoration's place). Never throws; a row that cannot be
+ * bound (wrong token count, no module room) writes nothing and stays a GM card.
+ */
+async function designateParts(combat, hazardToken) {
+  try {
+    const row = routineFor(hazardToken.actor);
+    if (!rowIsStateful(row)) return;
+    const parts = bindParts(combat.scene, hazardToken, { count: row.parts.count, combatants: listOf(combat.combatants) });
+    if (!parts) return;
+    const creatures = listOf(combat.combatants).filter((c) => !isHazardCombatant(c) && !c.isDefeated && c.token);
+    const inRoom = hazardAreaFor(combat.scene, hazardToken, { combatants: creatures }) ?? [];
+    const ids = inRoom.map((c) => c.token.id);
+    await hazardToken.setFlag(MODULE_ID, TARGET_SET_FLAG, ids);
+    const picks = designateTargets(parts, inRoom, { scene: combat.scene, trapToken: hazardToken });
+    for (const t of parts) await writePartState(t, { extraDice: 0, targetId: picks.get(t.id) ?? null, home: readPartState(t)?.home ?? { x: t.x, y: t.y } });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3581: designating the hazard's parts failed:`, err?.message ?? err);
   }
 }
 
@@ -185,6 +210,10 @@ export function routineTargets(combat, combatant, targets, { random = Math.rando
     const near = routineTargets(combat, combatant, "adjacentCreatures", { gridSize });
     return near.length ? [near.reduce((best, c) => (dist(c) < dist(best) ? c : best))] : [];
   }
+  if (targets === "designated") { // #3581: the part's designated creature (its state's targetId, or the id the runner holds this turn), only within 5 ft reach after its move; otherwise no Strike, no substitute
+    const id = combatant.designatedId !== undefined ? combatant.designatedId : readPartState(combatant.token)?.targetId;
+    return id ? routineTargets(combat, combatant, "adjacentCreatures", { gridSize }).filter((c) => c.token.id === id) : [];
+  }
   if (targets === "oneRandomCreature") return live.length ? [live[Math.floor(random() * live.length)]] : [];
   return [];
 }
@@ -198,6 +227,9 @@ export async function runRoutine(combat, combatant, row, deps) {
   if (row.steps.some((s) => s.ability && !pinnedAbilityItem(combatant.actor, s.ability))) return null; // #3452: an ability text changed since it was reviewed: the whole routine stays a GM card
   const parts = row.parts ? bindParts(combat?.scene, combatant.token, { count: row.parts.count, combatants: listOf(combat?.combatants) }) : null; // #3451: the hazard's tokens, bound once for the turn
   if (row.parts && !parts) return null; // #3451: fewer or more tokens than the row's count, no module room, or an unreadable part: the whole routine stays a GM card
+  const stateful = rowIsStateful(row);
+  const targetSet = stateful ? readTargetSet(combatant.token) : null;
+  if (stateful && (!targetSet || !partStatesReadable(parts, row))) return null; // #3581: a part with no readable state (a missing home) or no target set is never guessed: the routine stays a GM card
   let n = 0;
   for (const step of row.steps) {
     if (step.requiresBelowMax && !isBelowMaxHp(combatant.actor)) continue; // #3452: the step's Requirements ("less than its maximum Hit Points"), read live after the heal before it
@@ -219,7 +251,13 @@ export async function runRoutine(combat, combatant, row, deps) {
       continue;
     }
     if (step.action === "perPart") { // #3451: a separate dispatch branch: the nested steps run once per live part from that part's own token
-      n += await runPerPart(combat, combatant, step, parts, row.parts, deps, { targetsFor: (part, targets) => routineTargets(combat, part, targets, deps), runMove: runMoveStep });
+      if (stateful && !liveMembers(routineTargets(combat, combatant, "allCreatures", deps), targetSet, { scene: combat.scene, trapToken: trapPointOf(combatant.token) }).length) { // #3581: no target creature left (all defeated or 1 mile away): #3452's deactivate and reset
+        if (deps.pending) deps.pending.reset = true; // hazardTurn removes the combatant once its turn has ended
+        else await resetHazard(combat, combatant.token, { leave: leaveHazard });
+        await deps.post?.(`<p>The <strong>${esc(combatant.actor?.name)}</strong> has no target creature left: it deactivates and resets.</p>`);
+        break;
+      }
+      n += await runPerPart(combat, combatant, step, parts, row.parts, deps, { targetsFor: (part, targets) => routineTargets(combat, part, targets, deps), runMove: runMoveStep, targetSet });
       continue;
     }
     if (step.action === "move") { // #3447: the hazard moves; the next step reads its new place (routineTargets re-reads combatant.token)

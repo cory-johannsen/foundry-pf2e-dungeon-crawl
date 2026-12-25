@@ -215,3 +215,41 @@ describe("validation: the perPart step and the parts field", () => {
     expect(routineTargets(setup({ pcs: [["far", 900, 900]] }).combat, s.combatant, "nearestAdjacentCreature", {})).toEqual([]);
   });
 });
+
+// #3581 Task 2: the towardDesignated move direction (a perPart move toward the part's ONE designated creature).
+describe("towardDesignated move (#3581)", () => {
+  const mv = { action: "move", feet: 200, direction: "towardDesignated" };
+  const cr = (id, x, y) => ({ id, name: id, actor: { id: `a-${id}` }, token: mkToken(`tok-${id}`, x, y), isDefeated: false });
+  const run = async (designated, creatures, token = mkToken("part", 0, 0)) => {
+    const { runMoveStep } = await import("../scripts/hazard-routine-move.mjs");
+    const deps = { moveToken: moveInPlace(), post: vi.fn(), designated, creatures };
+    const part = { id: "hz", name: "Cloud 1", actor: { id: "x" }, token, isDefeated: false };
+    const n = await runMoveStep({ scene: { grid: { size: 100 }, walls: { contents: [] }, tokens: { contents: [] } }, combatants: { contents: [] } }, part, mv, deps);
+    return { n, deps, token };
+  };
+  it("heads for the designated creature, not the nearer one, and stops beside it", async () => {
+    const near = cr("near", 0, 300);
+    const far = cr("far", 1000, 0);
+    const { n, deps, token } = await run(far, [near, far]);
+    expect(n).toBe(1);
+    expect(deps.moveToken).toHaveBeenCalledTimes(1);
+    expect(token.x).toBe(900); // east, next to the designated creature, 9 squares (45 ft) inside the 200 ft
+    expect(token.y).toBe(0);
+  });
+  it("moves at most the step's feet (200 ft = 40 squares)", async () => {
+    const far = cr("far", 8000, 0);
+    const { token } = await run(far, [far]);
+    expect(token.x).toBe(4000);
+  });
+  it("no designated creature posts the existing 'no creature to head for' line and does not move", async () => {
+    const { n, deps } = await run(null, [cr("pc", 500, 0)]);
+    expect(n).toBe(0);
+    expect(deps.moveToken).not.toHaveBeenCalled();
+    expect(deps.post.mock.calls[0][0]).toMatch(/no creature to head for/);
+  });
+  it("a designated creature on the part's own centre is unreachable: the same line", async () => {
+    const { n, deps } = await run(cr("on", 0, 0), []);
+    expect(n).toBe(0);
+    expect(deps.post.mock.calls[0][0]).toMatch(/no creature to head for/);
+  });
+});

@@ -225,6 +225,29 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Telekinetic Swarm Trap",
+      "descriptionHash": "032a86226f4174",
+      "reviewer": "worker-3, #3581, from the pf2e 8.7.2 pack text (docs/superpowers/plans/2026-12-25-telekinetic-swarm-trap.md): \"(9 actions) Each decoration uses 3 of the trap's actions each turn, and the trap loses 3 actions each turn for every decoration that is disabled. A decoration uses its first action to move its cloud of objects up to 200 feet, its second action to make the objects Strike, and its third action to add more objects to the cloud, increasing its damage by 1d12 (to a maximum of 4d12+10). If a decoration's cloud is already at maximum damage, it does nothing with its third action.\" and \"If a decoration's cloud has been destroyed, the decoration instead spends its first action to create a new cloud of objects inside the room (using the starting damage value) and then its second and third actions to have the cloud move and attack.\" One actor, three clouds: the GM places three unlinked tokens in one module room (any other count keeps the row a GM card). A decoration is lost only when the GM flags its token hazardPartDisabled (a cloud at 0 Hit Points is rebuilt, not lost). Order per cloud: [rebuild], move up to 200 feet toward its designated creature, Strike it when within 5 feet, then grow; a rebuilt cloud has no action left to grow. The damage is the pack's own Objects roll option (objects-damage, choices 2, 3, 4 on the 2d12+10 base): the module selects 2 + extra dice on the cloud's own token actor before its Strike and reads it back, and a failed set is a GM card with no Strike. Designation: the creatures in the room when the trap joins the combat (agitated) become its targets, a different one for each cloud when there are enough; a target defeated or 1 mile away is replaced from the same set; no target left resets the trap. The Agitate reaction and the disable checks stay with the GM",
+      "fixture": {"name": "Telekinetic Swarm Trap", "descriptionHash": "032a86226f4174"},
+      "parts": {
+        "count": 3,
+        "name": "Telekinetic Cloud",
+        "lostWhen": "disabled",
+        "damage": {"base": "2d12+10", "option": "objects-damage", "suboptions": ["2", "3", "4"], "type": "bludgeoning", "maxExtra": 2}
+      },
+      "steps": [
+        {
+          "action": "perPart",
+          "steps": [
+            {"action": "rebuild"},
+            {"action": "move", "feet": 200, "direction": "towardDesignated"},
+            {"action": "trigger", "targets": "designated", "damageDice": "extra"},
+            {"action": "grow"}
+          ]
+        }
+      ]
     }
   ]
 }
