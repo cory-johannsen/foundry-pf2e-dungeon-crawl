@@ -10,6 +10,8 @@
  * part.
  */
 
+import { parseDamageLink, parseBasicCheckLink } from "./damage-link-options.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TIMED_FLAG = "iwrTimed";
 
@@ -21,20 +23,22 @@ export const EROSION_AURA_HARDNESS_REDUCTION = 10;
 export const EROSION_AURA_RESISTANCE_REDUCTION = 10;
 const DEFAULT_AURA_RADIUS_FEET = 120;
 
-/** `{ radiusFeet, damage, save, dc }` from the aura item's own text, or null
- * when the damage line is not the expected `@Damage` + basic `@Check`. The
- * radius defaults to 120 feet when the text does not state one. */
+/** `{ radiusFeet, damage, save, dc, rollOptions }` from the aura item's own text, or null
+ * when the damage line is not the expected `@Damage` + basic `@Check` (#3636: either may carry an
+ * `|options:` tail, read by damage-link-options.mjs; `rollOptions` is the `@Damage` tail, `[]` when none).
+ * The radius defaults to 120 feet when the text does not state one. */
 export function parseErosionAura(item) {
   const html = String(item?.system?.description?.value ?? "");
   const radius = /^\s*(?:<p>)?\s*(\d+)\s*feet/i.exec(html);
-  const damage = /@Damage\[(\d+d\d+\[[a-z]+\])\]/.exec(html);
-  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/.exec(html);
+  const damage = parseDamageLink(html);
+  const check = parseBasicCheckLink(html);
   if (!damage || !check) return null;
   return {
     radiusFeet: radius ? Number(radius[1]) : DEFAULT_AURA_RADIUS_FEET,
-    damage: damage[1],
-    save: check[1],
-    dc: Number(check[2]),
+    damage: `${damage.formula}[${damage.damageType}]`,
+    save: check.save,
+    dc: check.dc,
+    rollOptions: damage.rollOptions,
   };
 }
 

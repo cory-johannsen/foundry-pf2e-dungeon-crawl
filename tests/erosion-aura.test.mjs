@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   auraHardnessReduction,
   hardnessReductionFor,
@@ -6,6 +8,9 @@ import {
   applyEquipmentDamage,
 } from "../scripts/strike-equipment-riders.mjs";
 import { applyErosionAuraTurnStart } from "../scripts/dungeon-combat.mjs";
+
+const data = checkPf2eDataDir();
+if (!data.ok) throw new Error(data.reason);
 
 // Real Monster Core text (Guthallath's Erosion Aura).
 const EROSION_AURA_HTML =
@@ -28,6 +33,7 @@ describe("parseErosionAura (#979)", () => {
       damage: "6d6[bludgeoning]",
       save: "fortitude",
       dc: 39,
+      rollOptions: [],
     });
   });
   it("returns null for text without the expected damage and save", () => {
@@ -166,10 +172,18 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     return combat;
   };
 
-  it("#3385: the parser does not accept the options:area-damage form (Avatar of Yig), so the option path is dormant and Guthallath's text (no option) is the one applied", () => {
-    const yig = EROSION_AURA_HTML.replace("@Damage[6d6[bludgeoning]]", "@Damage[6d6[bludgeoning]|options:area-damage]");
-    expect(yig).toContain("options:area-damage");
-    expect(parseErosionAura({ system: { description: { value: yig } } })).toBeNull();
+  it("#3636: Avatar of Yig's real Erosion Aura (options:area-damage, options:area-effect) parses and carries area-damage", () => {
+    const html = JSON.parse(readFileSync(`${data.packsDir}/vaultlines-bestiary/chapter-9-rotten-to-the-core/avatar-of-yig.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
+    expect(html).toContain("options:area-damage");
+    expect(parseErosionAura({ type: "action", system: { description: { value: html } } })).toEqual({
+      radiusFeet: 120, damage: "6d10[bludgeoning]", save: "fortitude", dc: 43, rollOptions: ["area-damage"],
+    });
+  });
+
+  it("#3636: a malformed options tail on the damage or the check leaves the aura unparsed", () => {
+    for (const [from, to] of [["@Damage[6d6[bludgeoning]]", "@Damage[6d6[bludgeoning]|options:]"], ["|basic]", "|basic|options:]"]]) {
+      expect(parseErosionAura({ system: { description: { value: EROSION_AURA_HTML.replace(from, to) } } })).toBeNull();
+    }
   });
 
   it("rolls the aura's Fortitude DC 39 basic save and applies the damage to a creature starting its turn in range", async () => {
@@ -181,6 +195,17 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "6d6[bludgeoning]" }), outcome: "failure" }));
     expect([...pc.actor.applyDamage.mock.calls[0][0].rollOptions], "#3385: the aura text has no options:area-damage (Guthallath)").toEqual([]);
     expect(created.some((m) => !m.whisper && m.content.includes("Erosion Aura"))).toBe(true);
+  });
+
+  it("#3636: Avatar of Yig's aura now applies at turn start, rolling 6d10 with the area-damage option and the DC 43 basic save", async () => {
+    const html = JSON.parse(readFileSync(`${data.packsDir}/vaultlines-bestiary/chapter-9-rotten-to-the-core/avatar-of-yig.json`, "utf8")).items.find((i) => i.name === "Erosion Aura").system.description.value;
+    const bearer = bearerAt(0, { id: "yig" });
+    bearer.actor.itemTypes.action[0].system.description.value = html;
+    const pc = creature("pc", 300);
+    await applyErosionAuraTurnStart(combatWith([bearer, pc], pc));
+    expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 43 } }));
+    expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "6d10[bludgeoning]" }), outcome: "failure" }));
+    expect([...pc.actor.applyDamage.mock.calls[0][0].rollOptions]).toEqual(["area-damage"]);
   });
 
   it("does nothing outside the radius, for the bearer's own turn, or twice for the same turn start", async () => {
