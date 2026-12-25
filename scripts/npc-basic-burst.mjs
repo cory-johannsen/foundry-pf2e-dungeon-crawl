@@ -7,6 +7,7 @@
  * that no trait limits is never half-modeled.
  *
  * A row: `{ name, descriptionHash, rangeFeet, burst: [{ feet, whenSegmentsAtMost? }], save: { type, dc }, damage: [{ formula, type, onlyTraits? }] }`.
+ * #3647: five optional rider fields: `recharge: { dice }`, `gmNote`, a precision damage line (`precision`, `when`), `rangeBonus: { feet, when }` and `after.move`.
  * The cost is the item's own `system.actions.value` and the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385), so
  * neither is stored. This file is the pure part: the validator, loader and matcher, `burstFeetFor` and `damageLinesFor`; the offer and the execution
  * are npc-basic-burst-execute.mjs. #2388: neither file imports the combat core.
@@ -17,6 +18,10 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const BASIC_BURST_FAMILY = "basicBurst";
 const SAVES = ["fortitude", "reflex", "will"];
 const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
+const RECHARGE_RE = /^\d+d\d+$/;
+/** #3647: the closed lists of the rider fields. */
+export const GM_NOTES = Object.freeze(["extinguishFire"]);
+const PRECISION_WHEN = "userHiddenFromTarget";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -28,7 +33,7 @@ const noExtra = (o, allowed, where, p) => {
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!posInt(e.rangeFeet)) p.push("rangeFeet must be a positive integer");
@@ -53,13 +58,51 @@ function rowProblems(e) {
     if (!SAVES.includes(e.save.type)) p.push(`save.type must be one of ${SAVES.join("/")} (the save is always basic here)`);
     if (!posInt(e.save.dc)) p.push("save.dc must be a positive integer");
   }
+  // #3647: the optional riders
+  if (e.recharge !== undefined) {
+    if (!isObj(e.recharge)) p.push("recharge must be { dice }");
+    else {
+      noExtra(e.recharge, ["dice"], "recharge", p);
+      if (!RECHARGE_RE.test(String(e.recharge.dice))) p.push("recharge.dice must be one NdM term like 1d4");
+    }
+  }
+  if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
+  if (e.rangeBonus !== undefined) {
+    if (!isObj(e.rangeBonus)) p.push("rangeBonus must be { feet, when }");
+    else {
+      noExtra(e.rangeBonus, ["feet", "when"], "rangeBonus", p);
+      if (!posInt(e.rangeBonus.feet)) p.push("rangeBonus.feet must be a positive integer");
+      if (e.rangeBonus.when !== "userAbove") p.push('rangeBonus.when must be "userAbove"');
+    }
+  }
+  if (e.after !== undefined) {
+    if (!isObj(e.after)) p.push("after must be { move }");
+    else {
+      noExtra(e.after, ["move"], "after", p);
+      const m = e.after.move;
+      if (!isObj(m)) p.push("after.move must be { feet, toward }");
+      else {
+        noExtra(m, ["feet", "toward"], "after.move", p);
+        if (!posInt(m.feet) || m.feet % 5 !== 0) p.push("after.move.feet must be a positive multiple of 5");
+        if (m.toward !== "burstCenter") p.push('after.move.toward must be "burstCenter"');
+      }
+    }
+  }
   if (!Array.isArray(e.damage) || !e.damage.length) p.push("damage must be a non-empty list");
   else e.damage.forEach((d, i) => {
     if (!isObj(d)) return p.push(`damage[${i}] must be an object`);
-    noExtra(d, ["formula", "type", "onlyTraits"], `damage[${i}]`, p);
+    noExtra(d, ["formula", "type", "onlyTraits", "precision", "when"], `damage[${i}]`, p);
     if (!DAMAGE_RE.test(String(d.formula))) p.push(`damage[${i}].formula must be dice like 3d6 or 2d12+7`);
     if (!isStr(d.type)) p.push(`damage[${i}].type required`);
-    if (d.onlyTraits !== undefined) {
+    if (d.precision !== undefined && d.precision !== true) p.push(`damage[${i}].precision must be true`);
+    if (d.when !== undefined && d.precision !== true) p.push(`damage[${i}].when needs precision: true`);
+    if (d.precision === true) {
+      // #3647: a precision line is the attack's own type, never the first line, never trait-limited, and applies only when the user is hidden from the target
+      if (i === 0) p.push("damage[0] may not be a precision line (the first line hits every target)");
+      if (d.when !== PRECISION_WHEN) p.push(`damage[${i}].when must be "${PRECISION_WHEN}"`);
+      if (d.onlyTraits !== undefined) p.push(`damage[${i}] is a precision line and may not also be trait-limited`);
+      if (i > 0 && e.damage[0]?.type !== d.type) p.push(`damage[${i}].type must be the first line's type (a precision line deals the attack's own type)`);
+    } else if (d.onlyTraits !== undefined) {
       if (!Array.isArray(d.onlyTraits) || !d.onlyTraits.length || !d.onlyTraits.every(isStr)) p.push(`damage[${i}].onlyTraits must be a non-empty list of trait slugs`);
       if (i === 0) p.push("damage[0] may not be trait-limited (the first line hits every target)");
     } else if (i > 0) p.push(`damage[${i}] must be limited by onlyTraits (a second line no trait limits is not modeled)`);
@@ -132,12 +175,23 @@ export function burstFeetFor(row, segments) {
 
 /** The damage lines that hit `targetActor`: a line with `onlyTraits` only when the live `system.traits.value` (an Array; a Set is read too) holds one
  * of them. Copies; never throws (an unreadable actor has no traits, so no limited line applies). */
-export function damageLinesFor(row, targetActor) {
+export function damageLinesFor(row, targetActor, { hiddenFromTarget = false } = {}) {
   let traits;
   try {
     traits = new Set(Array.from(targetActor?.system?.traits?.value ?? []));
   } catch {
     traits = new Set();
   }
-  return row.damage.filter((d) => !d.onlyTraits || d.onlyTraits.some((t) => traits.has(t))).map((d) => ({ formula: d.formula, type: d.type }));
+  return row.damage
+    .filter((d) => (d.precision ? hiddenFromTarget : !d.onlyTraits || d.onlyTraits.some((t) => traits.has(t)))) // #3647: a precision line only against a target the user is hidden from
+    .map((d) => (d.precision ? { formula: d.formula, type: d.type, precision: true } : { formula: d.formula, type: d.type }));
+}
+
+/** #3647: the dice of the row's recharge ("1d4": "can't use X again for 1d4 rounds"), or null. */
+export const rechargeFormulaOf = (row) => row?.recharge?.dice ?? null;
+
+/** #3647: the ability's range at `{ userElevation, targetElevation }`: the base, plus `rangeBonus.feet` when both are finite and the user is higher. */
+export function rangeFeetFor(row, { userElevation, targetElevation } = {}) {
+  const above = Number.isFinite(userElevation) && Number.isFinite(targetElevation) && userElevation > targetElevation;
+  return row.rangeFeet + (row.rangeBonus?.when === "userAbove" && above ? row.rangeBonus.feet : 0);
 }

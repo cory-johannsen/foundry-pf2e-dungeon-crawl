@@ -1176,6 +1176,347 @@
           "type": "piercing"
         }
       ]
+    },
+    {
+      "name": "Black Water Breath",
+      "descriptionHash": "0d5d90cfad19e7",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 20
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "9d6",
+          "type": "bludgeoning"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "gmNote": "extinguishFire"
+    },
+    {
+      "name": "Black Water Breath",
+      "descriptionHash": "1746b088867bac",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 38
+      },
+      "damage": [
+        {
+          "formula": "18d6",
+          "type": "bludgeoning"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "gmNote": "extinguishFire"
+    },
+    {
+      "name": "Black Water Breath",
+      "descriptionHash": "1892083e4753c0",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 25
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 32
+      },
+      "damage": [
+        {
+          "formula": "13d6",
+          "type": "bludgeoning"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "gmNote": "extinguishFire"
+    },
+    {
+      "name": "Black Water Breath",
+      "descriptionHash": "189a6e080f38ec",
+      "rangeFeet": 80,
+      "burst": [
+        {
+          "feet": 40
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 42
+      },
+      "damage": [
+        {
+          "formula": "21d6",
+          "type": "bludgeoning"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "gmNote": "extinguishFire"
+    },
+    {
+      "name": "Crystal Burst",
+      "descriptionHash": "01c1d9f10586ac",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 35
+      },
+      "damage": [
+        {
+          "formula": "15d6",
+          "type": "piercing"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Crystal Burst",
+      "descriptionHash": "0237cd1474b908",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 46
+      },
+      "damage": [
+        {
+          "formula": "24d6",
+          "type": "piercing"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Crystal Burst",
+      "descriptionHash": "045229a82d8672",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 44
+      },
+      "damage": [
+        {
+          "formula": "24d6",
+          "type": "piercing"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Longbow Barrage",
+      "descriptionHash": "0dc62acbe80b30",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 24
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "piercing"
+        },
+        {
+          "formula": "2d6",
+          "type": "piercing",
+          "precision": true,
+          "when": "userHiddenFromTarget"
+        }
+      ]
+    },
+    {
+      "name": "Sharpened Advance",
+      "descriptionHash": "1e9e5f38389180",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "piercing"
+        }
+      ],
+      "after": {
+        "move": {
+          "feet": 15,
+          "toward": "burstCenter"
+        }
+      }
+    },
+    {
+      "name": "Steel Lightning Breath",
+      "descriptionHash": "007b54d305ff0c",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 25
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 33
+      },
+      "damage": [
+        {
+          "formula": "8d12",
+          "type": "electricity"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Steel Lightning Breath",
+      "descriptionHash": "05409be72f22e1",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 20
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 28
+      },
+      "damage": [
+        {
+          "formula": "5d12",
+          "type": "electricity"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Steel Lightning Breath",
+      "descriptionHash": "0835d675d2ebee",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 40
+      },
+      "damage": [
+        {
+          "formula": "10d12",
+          "type": "electricity"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Steel Lightning Breath",
+      "descriptionHash": "165ad3b2f30c41",
+      "rangeFeet": 75,
+      "burst": [
+        {
+          "feet": 40
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 44
+      },
+      "damage": [
+        {
+          "formula": "12d12",
+          "type": "electricity"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      }
+    },
+    {
+      "name": "Storm of Daggers",
+      "descriptionHash": "0fd99a0f21ca14",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "5d4",
+          "type": "piercing"
+        }
+      ],
+      "rangeBonus": {
+        "feet": 15,
+        "when": "userAbove"
+      }
     }
   ]
 }

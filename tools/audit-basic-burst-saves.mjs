@@ -22,6 +22,21 @@ const SAVES = ["fortitude", "reflex", "will"];
 const LIMIT_WORDS = Object.freeze({ undead: "undead", fiend: "fiend", fiends: "fiend", construct: "construct", constructs: "construct", fey: "fey", demons: "demon", devils: "devil" });
 const CONDITION_RE = /\b(?:blinded|clumsy|confused|controlled|dazzled|deafened|doomed|drained|dying|enfeebled|fascinated|fatigued|fleeing|frightened|grabbed|immobilized|off-guard|paralyzed|petrified|prone|quickened|restrained|sickened|slowed|stunned|stupefied|unconscious|knocked|pushed|pulled|persistent|poison|poisoned|ignite|ignites|catch(?:es)? on fire|inflict|inflicts|critical(?:ly)?|fail(?:s)?)\b/i;
 
+/** #3647: the rider sentences the table models, each read to the row field it fills. A sentence that matches none of these (and no other rule) stays in `rest`. */
+const RIDER_SENTENCES = Object.freeze([
+  ["recharge", /^(?:The|They|[A-Za-z ]+?) can't use [^.]+? again for (\d+d\d+) rounds\.?$/i, (m) => ({ dice: m[1] })],
+  ["gmNote", /^All non-magical fire in the (?:radius|area) is extinguished\.?$/i, () => "extinguishFire"],
+  ["precision", /^If the [a-z]+ are (?:Hidden|hidden) or undetected, this deals an additional (\d+d\d+) precision damage\.?$/, (m) => ({ formula: m[1] })],
+  ["rangeBonus", /^The range increases by (\d+) feet if the [a-z-]+ are above their targets\.?$/i, (m) => ({ feet: Number(m[1]), when: "userAbove" })],
+]);
+/** The movement clause ending a burst sentence ("then the troop either Steps or Strides up to 15 feet toward the area they attacked"). */
+const MOVE_RE = /,? then the [a-z]+ either Steps or Strides up to (\d+) feet toward the area they attacked/i;
+/** #3647: abilities that stay a GM card, with the reason the audit gives. */
+const NOT_COVERED_REASONS = Object.freeze({
+  "Take Root": "Immobilized until Escape and a timed difficult-terrain area (#3649)",
+  "Acid Rain": "its amnesia venom has no affliction row",
+});
+
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 
 /** Splits at top-level `sep` (outside brackets). */
@@ -66,7 +81,7 @@ export function tokenize(html) {
     const flags = /options:([^|]*)/.exec(body)?.[1] ?? "";
     return `{C:${type}:${dc}:${basic ? "basic" : "plain"}${/inflicts:/.test(flags) ? ":inflicts" : ""}}`;
   });
-  text = text.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@UUID\[[^\]]*\/([^/\]]+)\]/g, "$1");
+  text = text.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@UUID\[[^\]]*\/([^/\]]+)\]/g, "$1").replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\]/g, "$1"); // #3647: a bare compendium uuid ("...conditionitems.Item.Hidden") reads as its name
   text = text.replace(/\[\[\/[^\]]*\]\](?:\{([^}]*)\})?/g, "$1").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
   return clean(text);
 }
@@ -110,12 +125,20 @@ export function parseBurstAbility(html) {
   }
   let segmentShrink = null;
   const rest = [];
+  const riders = {}; // #3647
   sentences.forEach((s, i) => {
     if (i === burstIndex) return;
     const shrink = SHRINK_RE.exec(s);
     if (shrink && !segmentShrink && i > burstIndex) {
       segmentShrink = { feet: Number(shrink[2]), whenSegmentsAtMost: Number(shrink[1]) };
       return;
+    }
+    if (i > burstIndex) {
+      const rider = RIDER_SENTENCES.find(([key, re]) => !riders[key] && re.test(s));
+      if (rider) {
+        riders[rider[0]] = rider[2](rider[1].exec(s));
+        return;
+      }
     }
     // A sentence before the burst sentence is flavor when it carries no mechanics.
     if (i < burstIndex && !/\{[TDC]:/.test(s) && !CONDITION_RE.test(s)) return;
@@ -125,8 +148,11 @@ export function parseBurstAbility(html) {
   // ("that deals", "damage", "with a ... save", "to undead") may remain. Anything else ("and exposing any creature to venom", "then the troop
   // Steps", "inflicts: deafened") is a rider the table does not model.
   const at = burstSentence.indexOf("{T:burst:");
+  const moveMatch = MOVE_RE.exec(burstSentence);
+  if (moveMatch) riders.move = { feet: Number(moveMatch[1]), toward: "burstCenter" };
   const tail = burstSentence
     .slice(at)
+    .replace(MOVE_RE, " ")
     .replace(/\{[TDC]:[^}]*\}/g, " ")
     .replace(/\bwithin \d+ feet\b/gi, " ")
     .replace(/\bof (?:the|this|their|its) (?:(?!and\b|then\b|also\b|or\b)[a-z'-]+ ?){1,3}(?=takes?\b|deals?\b|\{|[,.()]|$)/gi, " ")
@@ -140,6 +166,7 @@ export function parseBurstAbility(html) {
     save: { type: check[1], dc: check[2] === "?" ? null : Number(check[2]) },
     damage,
     segmentShrink,
+    ...(Object.keys(riders).length ? { riders } : {}),
     rest: rest.join(" "),
     ...(reasons.length ? { reasons } : {}),
   };
@@ -176,6 +203,7 @@ export function auditBasicBursts(actors) {
       const parsed = parseBurstAbility(html);
       if (!parsed) continue;
       let { covered, reason } = classify(parsed);
+      if (!covered && NOT_COVERED_REASONS[item.name]) reason = NOT_COVERED_REASONS[item.name];
       const actions = item.system?.actions?.value ?? null;
       if (covered && item.system?.frequency) ({ covered, reason } = { covered: false, reason: "the ability has a use frequency, which the table does not carry" });
       if (covered && !(item.system?.actionType?.value === "action" && Number.isInteger(actions) && actions >= 1 && actions <= 3)) ({ covered, reason } = { covered: false, reason: "not a 1-3 action activity" });

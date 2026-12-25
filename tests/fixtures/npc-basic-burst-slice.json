@@ -1536,6 +1536,377 @@
      }
     }
    }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sea Dragon (Young, Spellcaster)",
+   "name": "Black Water Breath",
+   "descriptionHash": "0d5d90cfad19e7",
+   "item": {
+    "type": "action",
+    "name": "Black Water Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of water that deals @Damage[9d6[bludgeoning]|options:area-damage] damage in a @Template[type:burst|distance:20] within 40 feet (@Check[reflex|dc:26|basic|options:area-effect] save). All non-magical fire in the radius is extinguished. The dragon can't use Black Water Breath again for [[/gmr 1d4 #Recharge Black Water Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sea Dragon (Ancient, Spellcaster)",
+   "name": "Black Water Breath",
+   "descriptionHash": "1746b088867bac",
+   "item": {
+    "type": "action",
+    "name": "Black Water Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of water that deals @Damage[18d6[bludgeoning]|options:area-damage] damage in a @Template[burst|distance:30] within 60 feet (@Check[reflex|dc:38|basic|options:area-effect] save). All non-magical fire in the radius is extinguished. The dragon can't use Black Water Breath again for [[/gmr 1d4 #Recharge Breath Weapon]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sea Dragon (Adult, Spellcaster)",
+   "name": "Black Water Breath",
+   "descriptionHash": "1892083e4753c0",
+   "item": {
+    "type": "action",
+    "name": "Black Water Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of water that deals @Damage[13d6[bludgeoning]|options:area-damage] damage in a @Template[burst|distance:25] within 50 feet (@Check[reflex|dc:32|basic|options:area-effect] save). All non-magical fire in the radius is extinguished. The dragon can't use Black Water Breath again for [[/gmr 1d4 #Recharge Black Water Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sea Archdragon (Spellcaster)",
+   "name": "Black Water Breath",
+   "descriptionHash": "189a6e080f38ec",
+   "item": {
+    "type": "action",
+    "name": "Black Water Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of water that deals @Damage[21d6[bludgeoning]|options:area-damage] damage in a @Template[burst|distance:40] within 80 feet (@Check[reflex|dc:42|basic|options:area-effect] save). All non-magical fire in the radius is extinguished. The dragon can't use Black Water Breath again for [[/gmr 1d4 #Recharge Breath Weapon]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Vault Keeper",
+   "name": "Crystal Burst",
+   "descriptionHash": "01c1d9f10586ac",
+   "item": {
+    "type": "action",
+    "name": "Crystal Burst",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>An explosion of razor-sharp splinters deals @Damage[15d6[piercing]|options:area-damage|traits:item:frequency:limited] damage in a @Template[burst|distance:30] within 120 feet, with a @Check[reflex|dc:35|basic|options:area-effect] save. The vault keeper can't use Crystal Burst again for [[/gmr 1d4 #Recharge Crystal Burst]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Vault Builder",
+   "name": "Crystal Burst",
+   "descriptionHash": "0237cd1474b908",
+   "item": {
+    "type": "action",
+    "name": "Crystal Burst",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>An explosion of razor-sharp splinters deals @Damage[24d6[piercing]|options:area-damage|traits:item:frequency:limited] damage in a @Template[burst|distance:30] within 120 feet, with a @Check[reflex|dc:46|basic|options:area-effect] save. The vault keeper can't use Crystal Burst again for [[/gmr 1d4 #Recharge Crystal Burst]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "vaultlines-bestiary",
+   "actor": "Cern",
+   "name": "Crystal Burst",
+   "descriptionHash": "045229a82d8672",
+   "item": {
+    "type": "action",
+    "name": "Crystal Burst",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>An explosion of razor-sharp splinters deals @Damage[24d6[piercing]|options:area-damage|traits:item:frequency:limited] damage in a @Template[burst|distance:30] within 120 feet, with a @Check[reflex|dc:44|basic|options:area-effect] save. The vault keeper can't use Crystal Burst again for [[/gmr 1d4 #Recharge Crystal Burst]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Woodland Scouts",
+   "name": "Longbow Barrage",
+   "descriptionHash": "0dc62acbe80b30",
+   "item": {
+    "type": "action",
+    "name": "Longbow Barrage",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The scouts draw or reload their longbows, then send forth a flurry of arrows. This barrage is a @Template[type:burst|distance:10] within 100 feet that deals @Damage[3d8[piercing]|options:area-damage] damage with a @Check[reflex|dc:24|basic|options:area-effect] save. If the scouts are @UUID[Compendium.pf2e.conditionitems.Item.Hidden] or undetected, this deals an additional 2d6 precision damage. When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sky Dragon (Adult, Spellcaster)",
+   "name": "Steel Lightning Breath",
+   "descriptionHash": "007b54d305ff0c",
+   "item": {
+    "type": "action",
+    "name": "Steel Lightning Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "electricity"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of electricity that deals @Damage[8d12[electricity]|options:area-damage] damage in a @Template[burst|distance:25] within 50 feet (@Check[reflex|dc:33|basic|options:area-effect] save). They can't use Steel Lightning Breath again for [[/gmr 1d4 #Recharge Steel Lightning Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sky Dragon (Young, Spellcaster)",
+   "name": "Steel Lightning Breath",
+   "descriptionHash": "05409be72f22e1",
+   "item": {
+    "type": "action",
+    "name": "Steel Lightning Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "electricity"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of electricity that deals @Damage[5d12[electricity]|options:area-damage] damage in a @Template[burst|distance:20] within 40 feet (@Check[reflex|dc:28|basic|options:area-effect] save). They can't use Steel Lightning Breath again for [[/gmr 1d4 #Recharge Steel Lightning Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sky Dragon (Ancient, Spellcaster)",
+   "name": "Steel Lightning Breath",
+   "descriptionHash": "0835d675d2ebee",
+   "item": {
+    "type": "action",
+    "name": "Steel Lightning Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "electricity"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of electricity that deals @Damage[10d12[electricity]|options:area-damage] damage in a @Template[burst|distance:30] within 60 feet (@Check[reflex|dc:40|basic|options:area-effect] save). They can't use Steel Lightning Breath again for [[/gmr 1d4 #Recharge Steel Lightning Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Sky Archdragon (Spellcaster)",
+   "name": "Steel Lightning Breath",
+   "descriptionHash": "165ad3b2f30c41",
+   "item": {
+    "type": "action",
+    "name": "Steel Lightning Breath",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "electricity"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dragon shoots a ball of electricity that deals @Damage[12d12[electricity]|options:area-damage] damage in a @Template[burst|distance:40] within 75 feet (@Check[reflex|dc:44|basic|options:area-effect] save). They can't use Steel Lightning Breath again for [[/gmr 1d4 #Recharge Steel Lightning Breath]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Charau-ka Shrieker Crew",
+   "name": "Storm of Daggers",
+   "descriptionHash": "0fd99a0f21ca14",
+   "item": {
+    "type": "action",
+    "name": "Storm of Daggers",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The charau-ka hurl daggers as a ranged attack in the form of a barrage. This barrage is a @Template[type:burst|distance:10] within 30 feet that deals @Damage[5d4[piercing]|options:area-damage] damage (@Check[reflex|dc:23|basic|options:area-effect] save). The range increases by 15 feet if the charau-ka are above their targets. When the shrieker crew is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
   }
  ]
 }

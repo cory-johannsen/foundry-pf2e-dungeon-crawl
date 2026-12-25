@@ -49,8 +49,7 @@ describe('classify: what the table does not cover is not covered, with the reaso
     ['Underworld Dragon (Young)', 'Exploding Red Breath', /persistent|condition|effect on a failure/],
     ['Archer Regiment', 'Rain of Arrows', /more than one area|second damage/],
     ['Hryngar Breccia Squad', 'Bolt Barrage', /^the area shrinks by squares left, not by segments$/],
-    ['Xulgath Ravening', 'Sharpened Advance', /rider/],
-    ['Dezullon Thicket', 'Acid Rain', /rider/],
+    ['Dezullon Thicket', 'Acid Rain', /rider/], // (auditBasicBursts names the reason: tests/npc-basic-burst-riders.test.mjs)
     ['Dwarf Battalion', 'Bombing Barrage', /plain dice|rider/],
   ])('%s: %s is not covered (%s)', (actor, name, reason) => {
     const v = verdict(actor, name);
@@ -101,7 +100,7 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     expect(rows.find((r) => r.ability === 'Sacred Salvo')).toMatchObject({ creature: 'Orc Skullcrushers', covered: true, actions: 2, descriptionHash: descriptionHash(html('Orc Skullcrushers', 'Sacred Salvo')) });
   });
   it('the covered set is exactly the fully modeled texts', () => {
-    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Fire Crossbows', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Volley', 'Mounted Volley', 'Rain of Ruin', 'Ready... Fire!', 'Ready... Fire!', 'Sacred Salvo', 'Shard Volley', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Storm of Blades', 'Throw Detritus', 'Trash the Place', 'Unleash Hell']);
+    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Fire Crossbows', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Mounted Volley', 'Rain of Ruin', 'Ready... Fire!', 'Ready... Fire!', 'Sacred Salvo', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Unleash Hell']);
   });
   it('a use frequency is never covered (the table carries none), though the text parses', () => {
     const r = rows.find((x) => x.ability === 'Hail of Thorns');

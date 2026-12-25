@@ -28,7 +28,9 @@
       "properties": {
         "formula": { "type": "string", "pattern": "^\\d+d\\d+(?:\\+\\d+)?$" },
         "type": { "type": "string", "minLength": 1 },
-        "onlyTraits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        "onlyTraits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "precision": { "const": true },
+        "when": { "const": "userHiddenFromTarget" }
       }
     },
     "entry": {
@@ -49,7 +51,33 @@
             "dc": { "$ref": "#/definitions/posInt" }
           }
         },
-        "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } }
+        "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } },
+        "recharge": {
+          "type": "object",
+          "required": ["dice"],
+          "additionalProperties": false,
+          "properties": { "dice": { "type": "string", "pattern": "^\\d+d\\d+$" } }
+        },
+        "gmNote": { "enum": ["extinguishFire"] },
+        "rangeBonus": {
+          "type": "object",
+          "required": ["feet", "when"],
+          "additionalProperties": false,
+          "properties": { "feet": { "$ref": "#/definitions/posInt" }, "when": { "const": "userAbove" } }
+        },
+        "after": {
+          "type": "object",
+          "required": ["move"],
+          "additionalProperties": false,
+          "properties": {
+            "move": {
+              "type": "object",
+              "required": ["feet", "toward"],
+              "additionalProperties": false,
+              "properties": { "feet": { "type": "integer", "minimum": 5, "multipleOf": 5 }, "toward": { "const": "burstCenter" } }
+            }
+          }
+        }
       }
     }
   }
