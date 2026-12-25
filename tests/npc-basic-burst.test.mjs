@@ -267,7 +267,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(63); // #3647: + the 14 rider rows
+    expect(first).toHaveLength(76); // #3647 + #3648: + the 14 rider rows and the 13 squares rows
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -279,7 +279,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(63);
+    expect(await loadBasicBurstTable()).toHaveLength(76);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});

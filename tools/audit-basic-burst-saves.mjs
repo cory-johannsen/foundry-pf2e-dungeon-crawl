@@ -88,6 +88,17 @@ export function tokenize(html) {
 
 const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z{])/).map((s) => s.trim()).filter(Boolean);
 const SQUARES_RE = /reduced to \d+ (?:or fewer )?squares/i;
+// #3648: "reduced to 8 or fewer squares" is the same shrink: a troop segment is 4 squares (Troop Defenses glossary), so N squares = N / 4 segments.
+const SQUARES_SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? to (\d+)(?: or fewer)? squares,? (?:this|the|that)(?: area| burst)? (?:decreases|is reduced|shrinks|becomes|changes) to (?:a |an )?\{T:burst:(\d+)\}\.?$/i;
+const SQUARES_PER_SEGMENT = 4;
+/** `{ feet, whenSegmentsAtMost }` from a segments or a squares shrink sentence, or null (a squares count off a segment boundary is not read). */
+function shrinkOf(s) {
+  const seg = SHRINK_RE.exec(s);
+  if (seg) return { feet: Number(seg[2]), whenSegmentsAtMost: Number(seg[1]) };
+  const sq = SQUARES_SHRINK_RE.exec(s);
+  if (sq && Number(sq[1]) > 0 && Number(sq[1]) % SQUARES_PER_SEGMENT === 0) return { feet: Number(sq[2]), whenSegmentsAtMost: Number(sq[1]) / SQUARES_PER_SEGMENT };
+  return null;
+}
 const SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? to (\d+)(?: or fewer)? segments?,? (?:this|the|that) (?:area|burst) (?:decreases|is reduced|shrinks|becomes|changes) to (?:a |an )?\{T:burst:(\d+)\}\.?$/i;
 
 /**
@@ -102,7 +113,7 @@ export function parseBurstAbility(html) {
   const burstSentence = sentences.find((s) => /\{T:burst:\d+\} within \d+ feet/.test(s));
   if (!burstSentence) return null;
   const burst = /\{T:burst:(\d+)\} within (\d+) feet/.exec(burstSentence);
-  const areas = sentences.filter((s) => !SHRINK_RE.test(s) && !SQUARES_RE.test(s)).join(" ").match(/\{T:/g).length;
+  const areas = sentences.filter((s) => !shrinkOf(s) && !SQUARES_RE.test(s)).join(" ").match(/\{T:/g).length;
   const wholeCheck = /\{C:(fortitude|reflex|will):(\d+|\?):basic/.exec(text);
   if (areas > 1 && wholeCheck && /\{D:/.test(text)) {
     // Two areas (alternatives, or an extra template): the table models one burst, so this is listed, never covered.
@@ -128,9 +139,9 @@ export function parseBurstAbility(html) {
   const riders = {}; // #3647
   sentences.forEach((s, i) => {
     if (i === burstIndex) return;
-    const shrink = SHRINK_RE.exec(s);
+    const shrink = shrinkOf(s);
     if (shrink && !segmentShrink && i > burstIndex) {
-      segmentShrink = { feet: Number(shrink[2]), whenSegmentsAtMost: Number(shrink[1]) };
+      segmentShrink = shrink;
       return;
     }
     if (i > burstIndex) {

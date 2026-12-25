@@ -1907,6 +1907,355 @@
      }
     }
    }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Planar Terra-cotta Squadron",
+   "name": "Aim as One",
+   "descriptionHash": "0b13108ea44c54",
+   "item": {
+    "type": "action",
+    "name": "Aim as One",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop launches a ranged attack in the form of a @Template[burst|distance:10] within 100 feet that deals @Damage[(3d8+13)[untyped]|options:area-damage] damage (@Check[reflex|dc:33|basic|options:area-effect] save). When the garrison is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Terra-Cotta Garrison",
+   "name": "Aim as One",
+   "descriptionHash": "137e6e7277e307",
+   "item": {
+    "type": "action",
+    "name": "Aim as One",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troop launches a ranged attack in the form of a @Template[burst|distance:10] within 100 feet that deals @Damage[(3d8+11)[piercing]|options:area-damage] damage (@Check[reflex|dc:25|basic|options:area-effect] save). When the garrison is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "actor": "Soul Swarm",
+   "name": "Cosmic Explosion",
+   "descriptionHash": "067293bf9f1f78",
+   "item": {
+    "type": "action",
+    "name": "Cosmic Explosion",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The soul swarm unleashes a blast of burning sunlight or moonlight, dealing @Damage[(4d8+6)[fire]|options:area-damage] damage to creatures in a @Template[burst|distance:10] within 20 feet (@Check[reflex|dc:30|basic|options:area-effect] save). When the soul swarm is reduced to 8 or fewer squares, this decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "actor": "Mercenary Squad",
+   "name": "Fire Crossbows!",
+   "descriptionHash": "149afd99e637f4",
+   "item": {
+    "type": "action",
+    "name": "Fire Crossbows!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The mercenary squad members draw or reload their crossbows, then launch a ranged attack in the form of a volley. This volley is a @Template[burst|distance:10] within 80 feet that deals @Damage[2d6[piercing]|options:area-damage] damage (@Check[reflex|dc:15|basic|options:area-effect] save). When the mercenary squad is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "actor": "Angry Mercenary Squad",
+   "name": "Fire Crossbows!",
+   "descriptionHash": "172223c4e86e27",
+   "item": {
+    "type": "action",
+    "name": "Fire Crossbows!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The mercenary squad members draw or reload their crossbows, then launch a ranged attack in the form of a volley. This volley is a @Template[burst|distance:10] within 80 feet that deals @Damage[2d8[piercing]|options:area-damage] damage (@Check[reflex|dc:18|basic|options:area-effect] save). When the mercenary squad is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Gorumite Infantry",
+   "name": "Fire Crossbows!",
+   "descriptionHash": "1c7e612507e4d4",
+   "item": {
+    "type": "action",
+    "name": "Fire Crossbows!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The gorumite infantry draw or reload their crossbows, then launch a ranged attack in the form of a volley.</p>\n<p>This volley is a @Template[burst|distance:10] within 120 feet that deals @Damage[6d8[piercing]|options:area-damage] damage (@Check[reflex|dc:31|basic|options:area-effect] save). When the gorumite infantry is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actor": "Besieged Logging Crew",
+   "name": "Hurl Axes",
+   "descriptionHash": "0b35523671efed",
+   "item": {
+    "type": "action",
+    "name": "Hurl Axes",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The loggers draw their hatchets, then launch a ranged attack in the form of a volley. This volley is a @Template[burst|distance:10] within 120 feet that deals @Damage[3d6[slashing]|options:area-damage] damage (@Check[reflex|dc:18|basic|options:area-effect] save). When the crew is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Nightmarchers",
+   "name": "Missile Volley",
+   "descriptionHash": "184ff8c6bfa041",
+   "item": {
+    "type": "action",
+    "name": "Missile Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The nightmarchers fling a hail of spears and stones, dealing @Damage[(5d6+9)[untyped]|options:area-damage] damage to creatures in a @Template[burst|distance:10] within 20 feet (@Check[reflex|dc:31|basic|options:area-effect] save).</p>\n<p>When the nightmarchers are reduced to 8 or fewer squares, this decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Hana's Hundreds",
+   "name": "Rain of Knives",
+   "descriptionHash": "096745e857a5d1",
+   "item": {
+    "type": "action",
+    "name": "Rain of Knives",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Hana's Hundreds launch a volley of throwing knives in a @Template[burst|distance:10] within 50 feet that deals @Damage[(4d6+13)[piercing]|options:area-damage] damage (@Check[reflex|dc:33|basic|options:area-effect]). When the team is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actor": "Leshy Mob",
+   "name": "Rain of Seeds",
+   "descriptionHash": "1524be15392ecb",
+   "item": {
+    "type": "action",
+    "name": "Rain of Seeds",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The leshies grab and hurl an assortment of stones, spores, and explosive seeds, launching a ranged attack in the form of a volley. This volley is a @Template[burst|distance:10] within 60 feet that deals @Damage[4d8[untyped]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect] save).</p>\n<p>When the leshies are reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actor": "Twigjack Bramble",
+   "name": "Rain of Splinters",
+   "descriptionHash": "0509fd00f488ee",
+   "item": {
+    "type": "action",
+    "name": "Rain of Splinters",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The twigjack bramble launches a volley of splinters and brambles in a @Template[burst|distance:10] within 30 feet that deals @Damage[4d6[piercing]|options:area-damage] damage (@Check[reflex|dc:21|basic|options:area-effect] save). When the bramble is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Harvest Regiment",
+   "name": "Seed Volley",
+   "descriptionHash": "1b30643b13431e",
+   "item": {
+    "type": "action",
+    "name": "Seed Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The harvest regiment spits an orderly volley of hard seeds drawn from within their bodies. This volley is a @Template[burst|distance:10] within 120 feet that deals @Damage[2d10[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:23|basic|options:area-effect] save). When the harvest regiment is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Dancing Night Parade",
+   "name": "Seiya! Soiya!",
+   "descriptionHash": "15f8aa7efca6b4",
+   "item": {
+    "type": "action",
+    "name": "Seiya! Soiya!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "mental",
+       "sonic"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The night parade shouts a series of energetic call-and-responses, dealing @Damage[3d10[sonic],4d6[mental]|options:area-damage]{3d10 sonic damage and 4d6 mental damage} to all creatures in a @Template[burst|distance:10] within 20 feet (@Check[will|dc:41|basic|options:area-effect] save). If the troop is reduced to 8 or fewer squares, this area decreases to a @Template[burst|distance:5].</p>"
+     }
+    }
+   }
   }
  ]
 }

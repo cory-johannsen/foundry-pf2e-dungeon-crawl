@@ -1517,6 +1517,318 @@
         "feet": 15,
         "when": "userAbove"
       }
+    },
+    {
+      "name": "Aim as One",
+      "descriptionHash": "0b13108ea44c54",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 33
+      },
+      "damage": [
+        {
+          "formula": "3d8+13",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Aim as One",
+      "descriptionHash": "137e6e7277e307",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "3d8+11",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Bolt Barrage",
+      "descriptionHash": "1916751d465a8a",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 28
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Cosmic Explosion",
+      "descriptionHash": "067293bf9f1f78",
+      "rangeFeet": 20,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8+6",
+          "type": "fire"
+        }
+      ]
+    },
+    {
+      "name": "Fire Crossbows!",
+      "descriptionHash": "149afd99e637f4",
+      "rangeFeet": 80,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 15
+      },
+      "damage": [
+        {
+          "formula": "2d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Fire Crossbows!",
+      "descriptionHash": "172223c4e86e27",
+      "rangeFeet": 80,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Fire Crossbows!",
+      "descriptionHash": "1c7e612507e4d4",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 31
+      },
+      "damage": [
+        {
+          "formula": "6d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Hurl Axes",
+      "descriptionHash": "0b35523671efed",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "name": "Missile Volley",
+      "descriptionHash": "184ff8c6bfa041",
+      "rangeFeet": 20,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 31
+      },
+      "damage": [
+        {
+          "formula": "5d6+9",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Rain of Knives",
+      "descriptionHash": "096745e857a5d1",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 33
+      },
+      "damage": [
+        {
+          "formula": "4d6+13",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Rain of Seeds",
+      "descriptionHash": "1524be15392ecb",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "untyped"
+        }
+      ]
+    },
+    {
+      "name": "Rain of Splinters",
+      "descriptionHash": "0509fd00f488ee",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Seed Volley",
+      "descriptionHash": "1b30643b13431e",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "2d10",
+          "type": "bludgeoning"
+        }
+      ]
     }
   ]
 }

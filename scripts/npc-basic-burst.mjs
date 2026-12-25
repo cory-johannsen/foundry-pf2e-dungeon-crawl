@@ -18,6 +18,8 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const BASIC_BURST_FAMILY = "basicBurst";
 const SAVES = ["fortitude", "reflex", "will"];
 const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
+/** #3648: a troop segment is 4 squares (Troop Defenses glossary), so "reduced to 8 or fewer squares" is `whenSegmentsAtMost: 2`. */
+export const SQUARES_PER_SEGMENT = 4;
 const RECHARGE_RE = /^\d+d\d+$/;
 /** #3647: the closed lists of the rider fields. */
 export const GM_NOTES = Object.freeze(["extinguishFire"]);
@@ -43,12 +45,18 @@ function rowProblems(e) {
     const seen = new Set();
     e.burst.forEach((b, i) => {
       if (!isObj(b)) return p.push(`burst[${i}] must be an object`);
-      noExtra(b, ["feet", "whenSegmentsAtMost"], `burst[${i}]`, p);
+      noExtra(b, ["feet", "whenSegmentsAtMost", "whenSquaresAtMost"], `burst[${i}]`, p);
       if (!posInt(b.feet)) p.push(`burst[${i}].feet must be a positive integer`);
-      if (b.whenSegmentsAtMost === undefined) unconditional += 1;
-      else if (!posInt(b.whenSegmentsAtMost)) p.push(`burst[${i}].whenSegmentsAtMost must be a positive integer`);
-      else if (seen.has(b.whenSegmentsAtMost)) p.push(`burst[${i}]: duplicate whenSegmentsAtMost`);
-      else seen.add(b.whenSegmentsAtMost);
+      if (b.whenSegmentsAtMost !== undefined && b.whenSquaresAtMost !== undefined) return p.push(`burst[${i}]: whenSegmentsAtMost and whenSquaresAtMost are the same threshold: give one`);
+      let at = b.whenSegmentsAtMost; // #3648: a squares threshold is read as segments (4 squares each)
+      if (b.whenSquaresAtMost !== undefined) {
+        if (!posInt(b.whenSquaresAtMost) || b.whenSquaresAtMost % SQUARES_PER_SEGMENT !== 0) return p.push(`burst[${i}].whenSquaresAtMost must be a positive multiple of ${SQUARES_PER_SEGMENT} (a segment is ${SQUARES_PER_SEGMENT} squares)`);
+        at = b.whenSquaresAtMost / SQUARES_PER_SEGMENT;
+      }
+      if (at === undefined) unconditional += 1;
+      else if (!posInt(at)) p.push(`burst[${i}].whenSegmentsAtMost must be a positive integer`);
+      else if (seen.has(at)) p.push(`burst[${i}]: duplicate whenSegmentsAtMost`);
+      else seen.add(at);
     });
     if (unconditional !== 1) p.push("burst must have exactly one unconditional entry (no whenSegmentsAtMost): the size at full strength and at an unreadable segment count");
   }
@@ -110,6 +118,12 @@ function rowProblems(e) {
   return p;
 }
 
+/** #3648: the row with every `whenSquaresAtMost` read as `whenSegmentsAtMost` (squares / 4), so `burstFeetFor` and the executor only ever see segments. */
+function normaliseBurst(e) {
+  if (!e.burst.some((b) => b.whenSquaresAtMost !== undefined)) return e;
+  return { ...e, burst: e.burst.map((b) => (b.whenSquaresAtMost === undefined ? b : { feet: b.feet, whenSegmentsAtMost: b.whenSquaresAtMost / SQUARES_PER_SEGMENT })) };
+}
+
 /** Validates the shipped table: `{ entries, problems }`. A bad or duplicate row is dropped with a problem; the rest still load.
  * Mirrors data/schema/npc-basic-burst-saves.schema.json. */
 export function validateBasicBurstTable(raw) {
@@ -124,7 +138,7 @@ export function validateBasicBurstTable(raw) {
     const pin = `${e.name}|${e.descriptionHash}`;
     if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
     pins.add(pin);
-    entries.push(e);
+    entries.push(normaliseBurst(e));
   });
   return { entries, problems };
 }
