@@ -2012,6 +2012,7 @@ graph LR
     scripts_mortal_reflection_live_mjs["mortal-reflection-live.mjs"]
     scripts_mortal_reflection_mjs["mortal-reflection.mjs"]
     scripts_mount_fall_mjs["mount-fall.mjs"]
+    scripts_mount_land_mjs["mount-land.mjs"]
     scripts_mount_sink_mjs["mount-sink.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
@@ -3238,6 +3239,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_takeoff_mjs
   scripts_dungeon_combat_mjs --> scripts_flyer_fall_mjs
+  scripts_dungeon_combat_mjs --> scripts_mount_land_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_powerful_dive_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_mjs
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
@@ -4214,6 +4216,9 @@ graph LR
   scripts_mortal_reflection_mjs --> scripts_save_outcome_effects_mjs
   scripts_mount_fall_mjs --> scripts_npc_summon_mjs
   scripts_mount_fall_mjs --> scripts_flyer_fall_mjs
+  scripts_mount_land_mjs --> scripts_npc_summon_mjs
+  scripts_mount_land_mjs --> scripts_flyer_fall_mjs
+  scripts_mount_land_mjs --> scripts_mount_fall_mjs
   scripts_mount_sink_mjs --> scripts_npc_summon_mjs
   scripts_mount_sink_mjs --> scripts_terrain_mjs
   scripts_mount_sink_mjs --> scripts_clear_flag_mjs
