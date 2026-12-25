@@ -43,6 +43,7 @@
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
 import { parseTrample, describeTrample, SIZE_WORDS } from "./npc-trample.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { DAMAGE_LINK_PATTERN, parseOptionList } from "./damage-link-options.mjs";
 
 /**
  * #1898: the texts whose rider sentences this grammar reads, pinned by `descriptionHash` (the hash of the
@@ -836,7 +837,8 @@ function parseStrideStrikeChain(item) {
     .replace(/<p>\s*<strong>\s*Frequency\s*<\/strong>[\s\S]*?<\/p>/gi, " ")
     .replace(/<hr\s*\/?>/gi, " ")
     .replace(/<strong>\s*Effect\s*<\/strong>/gi, " ")
-    .replace(/@Damage\[((?:[^\[\]]+\[\w+\],?)+)\](?:\{[^}]*\})?/g, (_m, parts) => {
+    .replace(/@Damage\[((?:[^\[\]|]+\[\w+\],?)+)(?:\|options:([^|\]]*))?\](?:\{[^}]*\})?/g, (_m, parts, tail) => {
+      if (parseOptionList(tail) === null) return "@Damage[unparsed]"; // #3636: the optional `|options:` tail is read, a malformed one fails closed
       const parsed = parts.split(",").map((part) => /^(\d+d\d+(?:[+-]\d+)?)\[(\w+)\]$/.exec(part.trim()));
       if (parsed.some((m) => !m)) return "@Damage[unparsed]";
       damage = parsed.map((m) => ({ formula: m[1], type: m[2] }));
@@ -894,7 +896,13 @@ function parseMovementAbilityUnsafe(item) {
   // #972: "@Damage[(3d8+6)[piercing]]" in a charge clause reads as "3d8+6
   // piercing"; any sentence that isn't a recognized rider still fails the
   // whole ability below.
-  html = html.replace(/@Damage\[\(?([^\[\]()]+)\)?\[(\w+)\]\]/g, "$1 $2");
+  // #3636: the shared pattern also reads an optional `|options:` tail (dropped here; a malformed tail, a formula with inner
+  // parentheses or a non-word type leaves the enricher in place, which the any-other-enricher check below rejects).
+  html = html.replace(DAMAGE_LINK_PATTERN, (m, formula, type, tail) => {
+    const bare = /^\([^()]*\)$/.test(formula) ? formula.slice(1, -1) : formula;
+    if (/[()]/.test(bare) || !/^\w+$/.test(type) || parseOptionList(tail) === null) return m;
+    return `${bare} ${type}`;
+  });
   // #2691 (Terrifying Charge, reviewed texts only): the [[/act demoralize]] enricher reads as "Demoralize", and the two cyclops texts
   // repeat "circumstance bonus to damage" verbatim in the pack.
   if (reviewed?.id === "terrifying-charge") {

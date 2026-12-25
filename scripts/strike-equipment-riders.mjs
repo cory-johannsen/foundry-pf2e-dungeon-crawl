@@ -20,7 +20,6 @@ import { disarmTargetItem } from "./combat-primitives.mjs"; // #2903
 import { rustAbilityOf, strikeMatchesLimbs } from "./rust-ability.mjs";
 import {
   EROSION_AURA,
-  EROSION_AURA_HARDNESS_REDUCTION,
   parseErosionAura,
   gapSquares,
   adjustmentsFor,
@@ -291,18 +290,32 @@ export async function applyPassiveEquipmentRiders(combat, combatant, target, out
 // --- Erosion Aura ----------------------------------------------------------
 
 // Moved to iwr-adjustments.mjs (#1052); re-exported so existing imports keep working.
-export { EROSION_AURA, EROSION_AURA_HARDNESS_REDUCTION, parseErosionAura };
+export { EROSION_AURA, parseErosionAura };
 const DEFAULT_AURA_RADIUS_FEET = 120;
 
 /** The hardness reduction one living `bearer`'s aura gives `target` right
- * now: 10 within the radius, else 0. Always measured from the tokens'
- * current positions. */
+ * now: the bearer's own Erosion Aura text's number (#3636) within the radius,
+ * else 0 (also 0 when that text states no readable number). Always measured
+ * from the tokens' current positions. */
 export function auraHardnessReduction(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
   if (!bearer?.token || !target?.token || bearer.isDefeated) return 0;
+  const items = bearer.actor?.itemTypes?.action ?? Array.from(bearer.actor?.items ?? []);
+  const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
+  const amount = (item ? parseErosionAura(item) : null)?.reduction ?? 0;
   const gridSize = combat?.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat?.scene?.grid?.distance ?? 5;
   const squares = Math.floor(radiusFeet / gridDistanceFt);
-  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6 ? EROSION_AURA_HARDNESS_REDUCTION : 0;
+  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6 ? amount : 0;
+}
+
+const warnedUnreadable = new WeakSet();
+/** #3636: an aura whose text states no readable reduction applies none; tell the GM once per aura item. */
+function noteUnreadableReduction(item, combatant) {
+  if (!item || typeof item !== "object" || warnedUnreadable.has(item)) return;
+  warnedUnreadable.add(item);
+  const who = combatant?.name ?? combatant?.actor?.name ?? "A creature";
+  console.warn(`pf2e-dungeon-crawl | #3636: ${who}'s ${EROSION_AURA} states no readable "reduced by N": no Hardness or resistance reduction is applied`);
+  void whisperGm(`<p><strong>${EROSION_AURA}</strong> (${who}): the text states no readable "reduced by N", so no Hardness or resistance reduction is applied; apply it by hand if it should.</p>`).catch(() => {});
 }
 
 /** The living combatants carrying an Erosion Aura (other than `exceptId`,
@@ -315,7 +328,10 @@ export function erosionAuraBearers(combat, exceptId = null) {
     const items = combatant.actor?.itemTypes?.action ?? Array.from(combatant.actor?.items ?? []);
     const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
     const aura = item ? parseErosionAura(item) : null;
-    if (aura) out.push({ combatant, item, aura });
+    if (aura) {
+      if (aura.reduction === null) noteUnreadableReduction(item, combatant);
+      out.push({ combatant, item, aura });
+    }
   }
   return out;
 }

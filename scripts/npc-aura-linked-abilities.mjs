@@ -28,6 +28,8 @@
  * Pure data plus a matcher; no Foundry API surface.
  */
 
+import { parseDamageLink } from "./damage-link-options.mjs";
+
 const degree = (conditions = [], { none = false, effects = [], gmNote = null, selfEffects = [] } = {}) => ({
   none,
   conditions,
@@ -732,11 +734,13 @@ export function findSiblingSaveEntry(item, plainText, entries = AURA_LINKED_ABIL
   return entries.find((e) => e.siblingSave === true && e.name === name && e.verifiedText.every((t) => text.includes(t))) ?? null;
 }
 
-/** #1795: `{ formula, damageType }` of the first single-term @Damage line among `siblings`, or null. */
+/** #1795: `{ formula, damageType, rollOptions }` of the first single-term @Damage line among `siblings`, or null. #3635:
+ * `rollOptions` is the line's own `|options:` tail (`[]` without one), read by damage-link-options.mjs; the formula
+ * grammar is that leaf's (one dice term, optional +/-N, one lowercase damage type), anything else is unreadable. */
 function siblingDamageOf(siblings) {
   for (const sibling of siblings) {
-    const m = /@Damage\[(\d+d\d+(?:[+-]\d+)?)\[([a-z-]+)\]/.exec(sibling.system?.description?.value ?? "");
-    if (m) return { formula: m[1], damageType: m[2] };
+    const link = parseDamageLink(sibling.system?.description?.value ?? "");
+    if (link) return { formula: link.formula, damageType: link.damageType, rollOptions: link.rollOptions };
   }
   return null;
 }

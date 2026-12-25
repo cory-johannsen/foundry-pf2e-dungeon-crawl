@@ -346,6 +346,31 @@ const pathItem = (name, description, actions) => ({
   system: { actionType: { value: 'action' }, actions: { value: actions }, traits: { value: [] }, frequency: null, description: { value: description } },
 });
 
+describe('the @Damage options tail is accepted by the move grammar (#3636)', () => {
+  const plan = (html) => parseMovementAbility(pathItem('Flaming Strafe', html, 1))?.plan;
+  it('Flaming Strafe with `|options:area-damage` on the @Damage parses to the same plan as without the tail', () => {
+    const tailed = FLAMING_STRAFE.replace('@Damage[6d6[fire]]', '@Damage[6d6[fire]|options:area-damage]');
+    expect(tailed).not.toBe(FLAMING_STRAFE);
+    expect(plan(tailed)).toEqual(plan(FLAMING_STRAFE));
+    expect(plan(tailed)).toMatchObject({ pathDamage: { formula: '6d6', type: 'fire' } });
+  });
+  it('the parenthesised single term takes the tail too (Spine Rake)', () => {
+    const tailed = SPINE_RAKE.replace('@Damage[(4d6+8)[slashing]]', '@Damage[(4d6+8)[slashing]|options:area-damage]');
+    expect(parseMovementAbility(pathItem('Spine Rake', tailed, 2)).plan).toEqual(parseMovementAbility(pathItem('Spine Rake', SPINE_RAKE, 2)).plan);
+  });
+  it('a malformed tail leaves the ability unparsed', () => {
+    for (const tail of ['|options:', '|options:a|options:b', '|options:a|x', '|options:A B']) {
+      expect(plan(FLAMING_STRAFE.replace('@Damage[6d6[fire]]', `@Damage[6d6[fire]${tail}]`)), tail).toBeUndefined();
+    }
+  });
+  it('the multi-part Dance of Burning War damage takes the tail; a malformed one fails closed', () => {
+    const tailed = DANCE_OF_BURNING_WAR.replace('@Damage[3d6[fire],3d6[electricity]]', '@Damage[3d6[fire],3d6[electricity]|options:area-damage]');
+    expect(tailed).not.toBe(DANCE_OF_BURNING_WAR);
+    expect(parseMovementAbility(pathItem('Dance of Burning War', tailed, 1))).toEqual(parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 1)));
+    expect(parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR.replace('[electricity]]', '[electricity]|options:]'), 1))).toBeNull();
+  });
+});
+
 describe('parsePathDamage / fixtures (#1037)', () => {
   it('Flaming Strafe: Fly up to Speed, 6d6 fire within 20 ft of each square, basic Reflex DC 37', () => {
     const d = parseMovementAbility(pathItem('Flaming Strafe', FLAMING_STRAFE, 1));

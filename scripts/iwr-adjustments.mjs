@@ -10,31 +10,39 @@
  * part.
  */
 
+import { parseDamageLink, parseBasicCheckLink } from "./damage-link-options.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TIMED_FLAG = "iwrTimed";
 
 // --- Erosion Aura (moved from strike-equipment-riders.mjs) -----------------
 
 export const EROSION_AURA = "Erosion Aura";
-/** "Creatures and objects in the emanation ... have their Hardness and resistances reduced by 10." */
-export const EROSION_AURA_HARDNESS_REDUCTION = 10;
-export const EROSION_AURA_RESISTANCE_REDUCTION = 10;
+// #3636: the reduction amount is the aura text's own "Hardness and resistances reduced by N" (Guthallath 10, Avatar of Yig 15);
+// there is no default, so a text without a readable number applies none.
 const DEFAULT_AURA_RADIUS_FEET = 120;
 
-/** `{ radiusFeet, damage, save, dc }` from the aura item's own text, or null
- * when the damage line is not the expected `@Damage` + basic `@Check`. The
- * radius defaults to 120 feet when the text does not state one. */
+/** `{ radiusFeet, damage, save, dc, rollOptions, reduction }` from the aura item's own text, or null
+ * when the damage line is not the expected `@Damage` + basic `@Check` (#3636: either may carry an
+ * `|options:` tail, read by damage-link-options.mjs; `rollOptions` is the `@Damage` tail, `[]` when none).
+ * `reduction` is N of the text's single "Hardness and resistances reduced by N", or null when absent or
+ * unreadable (the aura still parses; no reduction is applied, never a default).
+ * The radius defaults to 120 feet when the text does not state one. */
 export function parseErosionAura(item) {
   const html = String(item?.system?.description?.value ?? "");
   const radius = /^\s*(?:<p>)?\s*(\d+)\s*feet/i.exec(html);
-  const damage = /@Damage\[(\d+d\d+\[[a-z]+\])\]/.exec(html);
-  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/.exec(html);
+  const reductions = [...html.matchAll(/\bhardness and resistances reduced by (\d+)\./gi)];
+  const mention = [...html.matchAll(/\breduced\b/gi)];
+  const damage = parseDamageLink(html);
+  const check = parseBasicCheckLink(html);
   if (!damage || !check) return null;
   return {
     radiusFeet: radius ? Number(radius[1]) : DEFAULT_AURA_RADIUS_FEET,
-    damage: damage[1],
-    save: check[1],
-    dc: Number(check[2]),
+    damage: `${damage.formula}[${damage.damageType}]`,
+    save: check.save,
+    dc: check.dc,
+    rollOptions: damage.rollOptions,
+    reduction: reductions.length === 1 && mention.length === 1 ? Number(reductions[0][1]) : null,
   };
 }
 
@@ -60,12 +68,12 @@ export function gapSquares(a, b, gridSize) {
 export const AURA_ADJUSTMENT_SOURCES = Object.freeze({
   [EROSION_AURA]: (item) => {
     const aura = parseErosionAura(item);
-    if (!aura) return null;
+    if (!aura || aura.reduction === null) return null; // #3636: no readable number, no reduction
     return {
       radiusFeet: aura.radiusFeet,
       adjustments: [
-        { source: EROSION_AURA, stackKey: EROSION_AURA, kind: "resistanceReduction", amount: EROSION_AURA_RESISTANCE_REDUCTION, types: "all", appliesTo: "creatures" },
-        { source: EROSION_AURA, stackKey: EROSION_AURA, kind: "hardnessReduction", amount: EROSION_AURA_HARDNESS_REDUCTION, types: "all", appliesTo: "both" },
+        { source: EROSION_AURA, stackKey: EROSION_AURA, kind: "resistanceReduction", amount: aura.reduction, types: "all", appliesTo: "creatures" },
+        { source: EROSION_AURA, stackKey: EROSION_AURA, kind: "hardnessReduction", amount: aura.reduction, types: "all", appliesTo: "both" },
       ],
     };
   },
