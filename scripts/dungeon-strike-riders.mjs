@@ -51,7 +51,7 @@ import { sizeRank, actorSizeOf, fallDamage, fallPhrase } from "./area-move.mjs";
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
 import { drainBloodRiderHandled } from "./drain-blood-rider.mjs"; // #2369
 import { attachRiderHandled } from "./npc-attach.mjs"; // #2738
-import { strikeExposureHandled, strikeExposureTable } from "./strike-exposure-rider.mjs"; // #3665
+import { strikeExposureHandled, strikeExposureTable, looksLikeAffliction } from "./strike-exposure-rider.mjs"; // #3665
 import { descriptionHash } from "./npc-prose-table.mjs"; // #3665
 import { softLandingReduction, landingKinds, landingOccupant } from "./carry-landing.mjs"; // #2220
 
@@ -173,7 +173,7 @@ async function whisperGm(content) {
 export async function postStrikeRiderReminder(combatant, strike, outcome) {
   if (outcome !== "success" && outcome !== "criticalSuccess") return;
   const found = extractRiderEffects(strike, combatant?.actor?.items ?? []);
-  const exposureTable = found.some((rider) => rider.found) ? await strikeExposureTable() : null; // #3665
+  const exposureTable = found.some((rider) => rider.found && looksLikeAffliction(rider.description)) ? await strikeExposureTable() : null; // #3665
   const riders = found.filter(
     (rider) =>
       !GRAB_RIDER_SLUGS.has(rider.slug) &&

@@ -45,15 +45,24 @@ function abilityItemFor(slug, items) {
  * The attack effects of `strike` whose attacker item is a reviewed affliction (a hash match of the item's own description against a row or one of
  * its pinned alternates; the name-only fallback is not a review). Pure. `[{ slug, item, def }]`, in the Strike's order.
  */
-export function exposureSlugsFor(strike, actorItems, table, hashOf) {
+/** The attack effects of `strike` whose attacker item reads like an affliction (a Stage 1 line): no table needed, so a Strike with none never loads it. */
+function afflictionCandidates(strike, actorItems) {
   const slugs = strike?.item?.system?.attackEffects?.value;
-  if (!Array.isArray(slugs) || !table) return [];
+  if (!Array.isArray(slugs) || !slugs.length) return [];
   const items = itemsOf(actorItems);
-  const found = [];
+  const out = [];
   for (const slug of slugs) {
     const item = abilityItemFor(slug, items);
-    const html = item?.system?.description?.value;
-    if (!item || html == null) continue;
+    if (item && looksLikeAffliction(item.system?.description?.value)) out.push({ slug, item });
+  }
+  return out;
+}
+
+export function exposureSlugsFor(strike, actorItems, table, hashOf) {
+  if (!table) return [];
+  const found = [];
+  for (const { slug, item } of afflictionCandidates(strike, actorItems)) {
+    const html = item.system.description.value;
     const def = resolveAfflictionForItem(item.name, html, table, hashOf);
     if (def && matchesSourceItem(def, html, { hashOf }) && !found.some((f) => f.item === item)) found.push({ slug, item, def });
   }
@@ -64,6 +73,9 @@ export function exposureSlugsFor(strike, actorItems, table, hashOf) {
 export function strikeExposureHandled(item, strike, table, hashOf) {
   return exposureSlugsFor(strike, [item], table, hashOf).length > 0;
 }
+
+/** Whether a rider item's description reads like an affliction (a Stage 1 line): the only text worth loading the table for. */
+export const looksLikeAffliction = (html) => /\bStage\s*1\b/i.test(String(html ?? ""));
 
 /** The shipped affliction table for the reminder filter; never rejects (an unreadable table handles nothing). */
 export async function strikeExposureTable() {
@@ -89,6 +101,7 @@ export async function resolveStrikeExposureRider(combat, combatant, target, stri
   try {
     clearPendingOf(combatant);
     if (!HITS.has(outcome) || !combatant?.id || !target?.id) return null;
+    if (!afflictionCandidates(strike, combatant.actor?.items).length) return { exposed: [], queued: [] }; // no affliction-like item: never loads the table
     const afflictions = typeof deps.afflictions === "function" ? await deps.afflictions(combat) : deps.afflictions;
     const found = exposureSlugsFor(strike, combatant.actor?.items, afflictions?.table, afflictions?.hashOf);
     if (!found.length) return { exposed: [], queued: [] };

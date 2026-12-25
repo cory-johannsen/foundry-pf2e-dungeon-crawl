@@ -156,6 +156,7 @@ const UNVERSIONED_SINGLE_FILE_READERS = new Set([
   "tests/npc-self-vocabulary-pipeline.test.mjs",
   "tests/npc-skill-reactions.test.mjs",
   "tests/npc-trigger-abilities-bloodletting.test.mjs",
+  "tests/strike-exposure-rider.test.mjs",
   "tests/surgical-wound.test.mjs",
   "tests/trap-mechanics-basic-save.test.mjs",
   "tests/troop-segments.test.mjs",

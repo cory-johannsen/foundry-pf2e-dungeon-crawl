@@ -286,3 +286,33 @@ describe("postStrikeRiderReminder stops whispering a handled slug (#3665)", () =
     expect(ChatMessage.calls.map((c) => c.content).join("")).toMatch(/filth-fever \(no matching ability item/);
   });
 });
+
+describe("the table is loaded only when a Strike's effect reads like an affliction (#3665)", () => {
+  it("a Strike whose effects have no affliction-like item never asks for the afflictions deps", async () => {
+    const w = world(CARRIERS[0]);
+    const strike = strikeOf(w.actor, "Jaws");
+    strike.item.system = { attackEffects: { value: ["knockdown", "gnaw-bones"] } };
+    const provider = vi.fn(async () => w.deps);
+    expect(await resolveStrikeExposureRider(w.combat, w.combatant, w.target, strike, "success", { afflictions: provider })).toEqual({ exposed: [], queued: [] });
+    expect(provider).not.toHaveBeenCalled();
+  });
+});
+
+describe("dungeon-combat.mjs calls the rider at both landed-Strike sites (#3665, source pin)", () => {
+  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  it("imports it and calls it once beside each resolveAttachRider, with the afflictionDeps function", () => {
+    expect(src).toContain('import { resolveStrikeExposureRider } from "./strike-exposure-rider.mjs"');
+    const call = "      await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738\n      await resolveStrikeExposureRider(combat, combatant, target, strike, outcome, { afflictions: afflictionDeps }); // #3665\n";
+    expect(src.split(call)).toHaveLength(3);
+  });
+});
+
+describe("a name-only fallback is not a review (#3665)", () => {
+  const strike = { slug: "bite", item: { system: { attackEffects: { value: ["befouled-body"] } } } };
+  const reviewed = TABLE.entries.get("befouled-body").reviewed.sourceText;
+  const itemWith = (html) => [{ name: "Befouled Body", type: "action", system: { slug: null, description: { value: html } } }];
+  it("an unambiguous name with the reviewed text is found; the same name with edited text is not", () => {
+    expect(exposureSlugsFor(strike, itemWith(reviewed), TABLE, descriptionHash).map((f) => f.def.slug)).toEqual(["befouled-body"]);
+    expect(exposureSlugsFor(strike, itemWith(`${reviewed}<p>Stage 1 edited</p>`), TABLE, descriptionHash)).toEqual([]);
+  });
+});
