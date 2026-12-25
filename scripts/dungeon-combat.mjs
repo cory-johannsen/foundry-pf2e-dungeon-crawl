@@ -125,7 +125,7 @@ import { loadDiveTable, landDiver } from "./npc-powerful-dive.mjs"; // #2397
 import { takeoffFor, takeOff, hoverPreferred } from "./flyer-takeoff.mjs"; // #2917, #3256
 import { hoverLandFor, executeHoverOrLand, flyerFallAtEndOfTurn } from "./flyer-fall.mjs"; // #3256
 import { landMountFor, executeLandMount } from "./mount-land.mjs"; // #3643
-import { executeDiveOnHit } from "./npc-powerful-dive-execute.mjs"; // #2397
+import { executeDiveOnHit, heldIdsOf } from "./npc-powerful-dive-execute.mjs"; // #2397
 import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
@@ -9439,6 +9439,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       : 0,
   );
   if (charge.note) riders.push(charge.note);
+  const heldBeforeDive = plan.dive ? heldIdsOf(combat, combatant) : []; // #3734: before the claw's own Grab rider can run
   const hpBeforeStrike = totalHitPoints(target.actor); // #2379
   const outcome = await rollAndApplyStrikeAtVariant(
     combat, combatant, target, action.slug, mapIncrement,
@@ -9464,7 +9465,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       applyRestrained: (t, rounds) => applyNpcAbilityDegree(combat, combatant, abilityItem, t, { conditions: [{ slug: "restrained", durationSeconds: rounds * 6 }] }),
     });
     if (plan.dive) {
-      const dive = await executeDiveOnHit(combat, combatant, target, outcome, plan, action.slug); // #2397: the free Grab or Prone
+      const dive = await executeDiveOnHit(combat, combatant, target, outcome, plan, action.slug, heldBeforeDive); // #2397: the free Grab or Prone
       if (dive.note) riders.push(dive.note);
       if (dive.grabbedIds.length) result.grabbedIds = dive.grabbedIds;
     }

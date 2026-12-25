@@ -148,8 +148,12 @@ export function diveTargetLegal(carrierSize, targetSize) {
 }
 
 /** The free action after a claw hit: Grab (the default; it enables Punishing Momentum) unless the carrier has no Punishing
- * Momentum item or already holds the target, then Prone. */
-export function chooseDiveFreeAction({ hasPunishingMomentum, targetAlreadyHeld } = {}) {
+ * Momentum item or already holds the target, then Prone. #3734: "either Grab or Prone" is one effect per hit, so when the
+ * claw's own Grab rider (attackEffects "grab") just took hold of a target the carrier did not hold before the Strike
+ * (`grabbedByClaw`), that Grab is the effect taken: "claw-grab" (no second Grab, never Prone), whether or not the carrier has
+ * Punishing Momentum. A target held before the dive keeps the Prone rule. */
+export function chooseDiveFreeAction({ hasPunishingMomentum, targetAlreadyHeld, grabbedByClaw } = {}) {
+  if (grabbedByClaw === true && targetAlreadyHeld !== true) return "claw-grab";
   return hasPunishingMomentum === true && targetAlreadyHeld !== true ? "grab" : "prone";
 }
 
@@ -179,15 +183,16 @@ const HIT = new Set(["success", "criticalSuccess"]);
 
 /**
  * The free action after the dive's claw Strike: on a hit, Grab (default) or Prone through the injected effects; nothing on a
- * miss. `deps`: `hasPunishingMomentum`, `targetAlreadyHeld` (booleans), `grab()` -> `{ grabbed, note }` and `prone()`. Never
+ * miss. `deps`: `hasPunishingMomentum`, `targetAlreadyHeld`, `grabbedByClaw` (booleans), `grab()` -> `{ grabbed, note }` and `prone()`. Never
  * throws: a failing effect leaves the dive's other results standing. Returns `{ action, grabbedIds, note }`; `grabbedIds` names
  * the target only when the Grab actually took hold.
  */
 export async function applyDiveOnHit(target, outcome, dive, deps) {
   const none = { action: null, grabbedIds: [], note: null };
   if (!HIT.has(outcome) || !target) return none;
-  const action = chooseDiveFreeAction({ hasPunishingMomentum: deps.hasPunishingMomentum, targetAlreadyHeld: deps.targetAlreadyHeld });
+  const action = chooseDiveFreeAction({ hasPunishingMomentum: deps.hasPunishingMomentum, targetAlreadyHeld: deps.targetAlreadyHeld, grabbedByClaw: deps.grabbedByClaw });
   const name = target.name ?? "target";
+  if (action === "claw-grab") return { action, grabbedIds: [target.id], note: `Powerful Dive: ${name} is already Grabbed by the claw` };
   try {
     if (action === "grab") {
       const grab = await deps.grab();
