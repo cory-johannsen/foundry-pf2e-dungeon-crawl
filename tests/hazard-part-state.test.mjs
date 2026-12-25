@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { PART_STATE_FLAG, TARGET_SET_FLAG, readPartState, writePartState, growState, needsRebuild, rebuildPart, designateTargets, isFarAway } from "../scripts/hazard-part-state.mjs";
+import { PART_STATE_FLAG, TARGET_SET_FLAG, readPartState, writePartState, growState, needsRebuild, rebuildPart, designateTargets, isFarAway, setObjectsDice, readTargetSet, liveMembers, trapPointOf } from "../scripts/hazard-part-state.mjs";
 import { isPartLive, liveParts, actionBudget, partsRowProblems, validatePerPartStep, PART_TRIGGER_TARGETS } from "../scripts/hazard-parts.mjs";
 import { validateMoveStep } from "../scripts/hazard-routine-move.mjs";
 import { liveHazard } from "./helpers/hazard-pack.mjs";
@@ -187,7 +187,7 @@ describe("row validation", () => {
   const strike = { action: "trigger", targets: "designated", damageDice: "extra" };
   const validate = (step) => validatePerPartStep(step, validateMoveStep);
   const per = (...steps) => ({ action: "perPart", steps });
-  const damage = { base: "2d12+10", die: "d12", type: "bludgeoning", maxExtra: 2 };
+  const damage = { base: "2d12+10", option: "objects-damage", suboptions: ["2", "3", "4"], type: "bludgeoning", maxExtra: 2 };
   it("PART_TRIGGER_TARGETS gains designated", () => expect(PART_TRIGGER_TARGETS).toContain("designated"));
   it("accepts rebuild, move towardDesignated, a designated extra-dice trigger and grow", () => {
     expect(validate(per({ action: "rebuild" }, move, strike, { action: "grow" }))).toEqual([]);
@@ -210,6 +210,61 @@ describe("row validation", () => {
     expect(partsRowProblems(row({ count: 3, name: "Cloud", lostWhen: "disabled" }))).not.toEqual([]);
     expect(partsRowProblems(row({ count: 3, name: "Cloud", damage: { ...damage, base: "" } }))).not.toEqual([]);
     expect(partsRowProblems(row({ count: 3, name: "Cloud", damage: { ...damage, maxExtra: 0 } }))).not.toEqual([]);
+    expect(partsRowProblems(row({ count: 3, name: "Cloud", damage: { ...damage, die: "d12", option: undefined } }))).not.toEqual([]); // the old die field is not the option
+    expect(partsRowProblems(row({ count: 3, name: "Cloud", damage: { ...damage, suboptions: ["2", "3"] } }))).not.toEqual([]); // every dice number 2..4 must be a choice
+    expect(partsRowProblems(row({ count: 3, name: "Cloud", damage: { ...damage, suboptions: ["2", "3", "4", "5"] } }))).not.toEqual([]); // never a '5'
     expect(partsRowProblems({ parts: { count: 3, name: "Mannequin" }, steps: [per({ action: "move", feet: 50, direction: "towardNearest" })] })).toEqual([]);
+  });
+});
+
+describe("setObjectsDice (the pack's objects-damage roll option, read back)", () => {
+  const mk = (over = {}) => {
+    const item = { id: "it", flags: { pf2e: { rulesSelections: {} } } };
+    const rule = { key: "RollOption", option: "objects-damage", domain: "all", item, selection: "2" };
+    const actor = { rules: [rule], system: { actions: [] }, toggleRollOption: vi.fn(async (d, o, i, v, sel) => { rule.selection = sel; item.flags.pf2e.rulesSelections.objectsDamage = Number(sel); return true; }), ...over };
+    return { actor, rule, item };
+  };
+  it("selects through toggleRollOption(domain, option, itemId, true, '<n>') and verifies the rule selection and the prepared flag", async () => {
+    const { actor } = mk();
+    expect(await setObjectsDice(actor, 3)).toEqual({ ok: true });
+    expect(actor.toggleRollOption).toHaveBeenCalledWith("all", "objects-damage", "it", true, "3");
+  });
+  it("refuses a number outside 1..max or not among the suboptions, without calling the system", async () => {
+    const { actor } = mk();
+    expect((await setObjectsDice(actor, 5, { max: 4 })).ok).toBe(false);
+    expect((await setObjectsDice(actor, 3, { suboptions: ["2", "4"] })).ok).toBe(false);
+    expect((await setObjectsDice(actor, 1.5)).ok).toBe(false);
+    expect(actor.toggleRollOption).not.toHaveBeenCalled();
+  });
+  it("fails closed with a reason: no rule, no toggle function, a refused toggle, a selection that did not stick, an unprepared flag, a mismatching Strike formula", async () => {
+    expect((await setObjectsDice({ rules: [] }, 3)).reason).toMatch(/not found/);
+    expect((await setObjectsDice({ rules: mk().actor.rules }, 3)).reason).toMatch(/cannot set a roll option/);
+    expect((await setObjectsDice(mk({ toggleRollOption: async () => null }).actor, 3)).reason).toMatch(/refused/);
+    expect((await setObjectsDice(mk({ toggleRollOption: async () => true }).actor, 3)).reason).toMatch(/selection reads 2/);
+    const m = mk({ toggleRollOption: async () => true });
+    m.rule.selection = "3";
+    expect((await setObjectsDice(m.actor, 3)).reason).toMatch(/prepared selection flag/);
+    const f = mk();
+    f.actor.system.actions = [{ type: "strike", damage: async () => "2d12 + 10 bludgeoning" }];
+    expect((await setObjectsDice(f.actor, 3)).reason).toMatch(/damage reads/);
+    expect((await setObjectsDice(mk({ toggleRollOption: async () => { throw new Error("boom"); } }).actor, 3)).reason).toMatch(/boom/);
+  });
+});
+
+describe("target set helpers", () => {
+  it("readTargetSet returns a copy of the anchor's id array, null when absent or malformed", () => {
+    expect(readTargetSet(cloud("a", { flags: { hazardTargetSet: ["x", "y"] } }))).toEqual(["x", "y"]);
+    expect(readTargetSet(cloud("a"))).toBeNull();
+    expect(readTargetSet(cloud("a", { flags: { hazardTargetSet: [1] } }))).toBeNull();
+  });
+  it("liveMembers keeps the set's live creatures not 1 mile away", () => {
+    const trap = { x: 0, y: 0 };
+    const cs = [creature("a", 100, 100), creature("b", 100, 200, { dead: true }), creature("c", 0, 1056 * 100), creature("d", 200, 200)];
+    expect(liveMembers(cs, ["a", "b", "c"], { scene: scene(), trapToken: trap }).map((c) => c.id)).toEqual(["a"]);
+  });
+  it("trapPointOf is the anchor's home, else the token itself", () => {
+    expect(trapPointOf(cloud("a", { flags: { hazardPartState: { extraDice: 0, targetId: null, home: HOME } } }))).toEqual(HOME);
+    const t = cloud("a");
+    expect(trapPointOf(t)).toBe(t);
   });
 });

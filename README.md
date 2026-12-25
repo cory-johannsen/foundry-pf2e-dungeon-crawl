@@ -892,7 +892,16 @@ The Malevolent Mannequins (a complex haunt: one actor for three clockwork manneq
 - **Whole or nothing.** With fewer or more than three tokens in the room (or no module room under them, or a mannequin whose Hit Points cannot be read), the hazard stays a GM card and nothing is applied. A mannequin you delete leaves two tokens, so the hazard turns into a GM card: leave a destroyed mannequin on the map at 0 Hit Points instead.
 - **Its turn.** The haunt has 9 actions, 3 per mannequin. Each mannequin that is still acting Strides up to 50 feet toward the nearest creature (the text names no direction: this is the module's reading), then makes two clockwork fist Strikes at the nearest creature next to it (one target per Strike). Each mannequin has its own multiple attack penalty: its second Strike is at -5 and the next mannequin starts at 0. A mannequin with nobody in reach still moves; one that cannot move still Strikes. The turn card says how many mannequins are acting and how many actions that is.
 - **A disabled or destroyed mannequin costs 3 actions.** A mannequin at 0 Hit Points is destroyed. To mark one disabled (a successful Thievery or Religion disable), set the token flag `hazardPartDisabled` to `true`, for example `token.setFlag("pf2e-dungeon-crawl", "hazardPartDisabled", true)`; set it back to `false` to let it act again. There is no button for it yet.
-- **Left to you:** the **Awaken** reaction (a creature within 30 feet of a mannequin: all of them Stride toward it, then the haunt rolls initiative) and the two disable checks. The Telekinetic Swarm Trap stays a GM card.
+- **Left to you:** the **Awaken** reaction (a creature within 30 feet of a mannequin: all of them Stride toward it, then the haunt rolls initiative) and the two disable checks. The Telekinetic Swarm Trap is below.
+
+#### Telekinetic Swarm Trap: three clouds, one hazard (#3581)
+
+The Telekinetic Swarm Trap runs on the same three-token pattern as the Malevolent Mannequins (place exactly three **unlinked** tokens of the actor in one dungeon room; anything else, a changed compendium text or an unreadable Hit Points value keeps it a GM card):
+
+- **Targets.** When the trap joins the combat, the creatures in its room become its targets (even if they leave or others enter), a different one for each cloud when there are enough. A target that is defeated or a mile or more away is replaced from the same set; with none left the trap deactivates and resets.
+- **Its turn.** Each cloud moves up to 200 feet toward its own creature, Strikes it if it is then within 5 feet (no other creature), then adds objects: +1d12 each round up to 4d12+10 (the damage is the compendium's own *Objects* roll option, set on that cloud before its Strike). A cloud already at 4d12+10 does nothing with its third action.
+- **Destroyed and disabled.** A destroyed cloud (0 Hit Points) is rebuilt at its starting place with the starting damage, then moves and Strikes with no growth that turn. A decoration is lost only when you flag its token `hazardPartDisabled` (it then costs the trap 3 actions). If the module cannot set a cloud's damage it does nothing that turn and posts a GM card saying why.
+- **Left to you:** the Agitate reaction and the disable checks.
 
 #### GM inputs for the timed self-state and teleport abilities
 

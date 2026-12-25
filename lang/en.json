@@ -798,6 +798,8 @@
   "PF2EDC.Dungeon.Trap.Reaction.TerrainFailedChat": "{trap}: the toppled area could not be marked as difficult terrain. Mark it by hand.",
   "PF2EDC.Dungeon.Trap.Reaction.TossNote": "{trap}: a skill check to disable the hazard triggers Toss. A creature reaching the Granite Ox's head triggers it too: resolve that by hand. The reaction affects {name} only, not the other creatures in its area.",
   "PF2EDC.Dungeon.Trap.Reaction.ViperUrnNote": "{trap}: the urn releases a Viper into the square that held the trap. Place it by hand; it attacks any non-plant creature it detects.",
+  "PF2EDC.Dungeon.Trap.Swarm.ObjectsDiceCapped": "{trap}: {name} would roll {wanted}d12, but the trap's damage stops at {max}d12 (plus the flat bonus): it rolls {max}d12.",
+  "PF2EDC.Dungeon.Trap.Swarm.ObjectsDiceFailed": "{trap}: {name} could not be set to {dice}d12 ({reason}), so it does nothing this turn. Run it by hand.",
   "PF2EDC.Dungeon.Trap.Reaction.SneakingChat": "{name} is Avoiding Notice in {trap}'s room, so the module does not count them as visible. If the furnace's sensors might notice them, make that call by hand.",
   "PF2EDC.TroopMovement.ReshapeButton": "Reshape troop (no follow)",
   "PF2EDC.SoundMimicry.ListenedButton": "+4: it has listened for at least 10 minutes",

@@ -43,14 +43,14 @@ export const needsRebuild = (token) => isNum(hpOf(token)) && hpOf(token) <= 0;
  * (the target is kept), written with one `setFlag`. Resolves `{ rebuilt, state }`; `{ rebuilt: false }` (nothing touched) for a cloud above 0 HP, an
  * unreadable max or a missing `home`. The caller spends the part's first action on it.
  */
-export async function rebuildPart(token, state) {
+export async function rebuildPart(token, state, { write = true } = {}) {
   const max = maxOf(token);
   if (!needsRebuild(token) || !(isNum(max) && max > 0) || !(state?.home && isNum(state.home.x) && isNum(state.home.y))) return { rebuilt: false };
   await token.actor.update({ "system.attributes.hp.value": max });
   if (token.actor.statuses?.has?.("dead")) await token.actor.toggleStatusEffect?.("dead", { active: false });
   await token.update({ x: state.home.x, y: state.home.y }, { teleport: true });
   const next = { extraDice: 0, targetId: state.targetId ?? null, home: { ...state.home } };
-  await writePartState(token, next);
+  if (write) await writePartState(token, next); // the parts runner passes write:false and flushes ONE setFlag per part per turn
   return { rebuilt: true, state: next };
 }
 
@@ -98,4 +98,61 @@ export function designateTargets(parts, targetSet, { scene, trapToken, taken = n
     out.set(part.id, pick.id);
   });
   return out;
+}
+
+/** The place the trap is for the 1-mile test: the anchor's `home` (its decoration's place, stable while the clouds move), else its token. */
+export const trapPointOf = (anchorToken) => { const h = readPartState(anchorToken)?.home; return h ? { x: h.x, y: h.y } : anchorToken; };
+
+/** The anchor token's target set (an array of target token ids), or null when absent or malformed (the row then stays a GM card). */
+export function readTargetSet(anchorToken) {
+  const s = flagOf(anchorToken, TARGET_SET_FLAG);
+  return Array.isArray(s) && s.every((id) => typeof id === "string") ? [...s] : null;
+}
+
+/** The set's members that can still be targeted: live creature combatants whose token id is in `setIds` and that are not 1 mile or more from `trapToken`. */
+export function liveMembers(creatures, setIds, { scene, trapToken } = {}) {
+  const ids = new Set(setIds ?? []);
+  return listOf(creatures).filter((c) => c?.token && ids.has(c.token.id) && c.isDefeated !== true && !isFarAway(scene, trapToken, c.token));
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The cloud's damage (#3581). The pack's `Objects` item carries a RollOption { option "objects-damage", toggleable, alwaysActive, suboptions
+// "2" | "3" | "4" } and a DamageAlteration { mode "upgrade", property "dice-number", selectors ["{item|id}-damage"], value
+// "@item.flags.system.rulesSelections.objectsDamage" } on the base 2d12+10: the Strike's dice number IS the selected suboption. pf2e 8.7.2:
+// `actor.toggleRollOption("all", option, itemId, true, "<n>")` -> RollOptionRuleElement.toggle(true, "<n>") (not mergeable) does
+// `item.update({ "system.rules": [...] })` with `rule.value = true; rule.selection = "<n>"` (on an unlinked token's synthetic actor the update
+// lands on the token delta); the next prepare (RollOption #a) writes `item.flags.pf2e.rulesSelections.objectsDamage = Number("<n>")` (in memory only;
+// `flags.system` is an alias of `flags.pf2e`) and the DamageAlteration reads that flag. So the helper writes through toggleRollOption and VERIFIES
+// by reading back BOTH the rule's `selection` and the prepared item flag (and the Strike's formula when it can be read) before any Strike.
+export const OBJECTS_OPTION = "objects-damage";
+const camel = (s) => String(s).replace(/-+([a-z0-9])/g, (_, c) => c.toUpperCase());
+
+/**
+ * Sets the cloud's dice number to `dice` (2..`max`) on `actor` (the cloud's OWN token actor). Resolves `{ ok: true }` only when the read-back agrees,
+ * else `{ ok: false, reason }` (plain English) with the caller applying nothing. Never throws.
+ */
+export async function setObjectsDice(actor, dice, { max = 4, option = OBJECTS_OPTION, suboptions } = {}) {
+  try {
+    if (!(Number.isInteger(dice) && dice >= 1 && dice <= max)) return { ok: false, reason: `${dice} dice is outside 1 to ${max}` };
+    if (Array.isArray(suboptions) && !suboptions.includes(String(dice))) return { ok: false, reason: `${dice} is not one of the roll option's choices (${suboptions.join(", ")})` };
+    const ruleOf = () => Array.from(actor?.rules ?? []).find((r) => r?.key === "RollOption" && r.option === option);
+    const rule = ruleOf();
+    if (!rule?.item?.id) return { ok: false, reason: `the ${option} roll option was not found on the cloud` };
+    if (typeof actor.toggleRollOption !== "function") return { ok: false, reason: "the cloud cannot set a roll option" };
+    const res = await actor.toggleRollOption(rule.domain ?? "all", option, rule.item.id, true, String(dice));
+    if (!res) return { ok: false, reason: `the system refused to set the ${option} roll option` };
+    const fresh = ruleOf();
+    if (!fresh || String(fresh.selection) !== String(dice)) return { ok: false, reason: `the ${option} selection reads ${fresh?.selection} after setting ${dice}` };
+    const flag = fresh.item?.flags?.pf2e?.rulesSelections?.[camel(option)];
+    if (flag !== dice) return { ok: false, reason: `the prepared selection flag reads ${flag}, not ${dice}` };
+    const strike = Array.from(actor.system?.actions ?? []).find((a) => a?.type === "strike");
+    const formula = typeof strike?.damage === "function" ? await strike.damage({ getFormula: true }) : null;
+    if (typeof formula === "string") {
+      const lead = /^\s*(\d+)d\d+/.exec(formula)?.[1];
+      if (Number(lead) !== dice) return { ok: false, reason: `the Strike's damage reads "${formula}", not ${dice} dice` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: `setting the roll option failed: ${err?.message ?? err}` };
+  }
 }
