@@ -1955,6 +1955,7 @@ graph LR
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
     scripts_hazard_flood_exposure_mjs["hazard-flood-exposure.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
+    scripts_hazard_part_state_mjs["hazard-part-state.mjs"]
     scripts_hazard_parts_mjs["hazard-parts.mjs"]
     scripts_hazard_reset_mjs["hazard-reset.mjs"]
     scripts_hazard_room_state_mjs["hazard-room-state.mjs"]
@@ -3851,6 +3852,7 @@ graph LR
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_parts_mjs --> scripts_hazard_part_state_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_combat_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_mechanics_mjs
@@ -3903,6 +3905,7 @@ graph LR
   scripts_hazard_turn_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_turn_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_parts_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_part_state_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_flood_exposure_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_reset_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
