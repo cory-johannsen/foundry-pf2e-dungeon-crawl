@@ -40,6 +40,17 @@ function edgeBlocked(isBlocked, fp, dx, dy) {
 }
 
 /**
+ * The squares a token may stand on, `{ gx0, gy0, gx1, gy1 }` (exclusive upper ends), from `scene.dimensions.sceneRect` (the playable rect, pixels, as a live
+ * Scene carries it, padding excluded) else `scene.width`/`height` from the origin; null when the scene gives neither (nothing is then clipped).
+ */
+function sceneSquares(scene, grid) {
+  const r = scene?.dimensions?.sceneRect ?? (scene?.width > 0 && scene?.height > 0 ? { x: 0, y: 0, width: scene.width, height: scene.height } : null);
+  if (!r || !(r.width > 0) || !(r.height > 0)) return null;
+  return { gx0: Math.ceil((r.x ?? 0) / grid), gy0: Math.ceil((r.y ?? 0) / grid), gx1: Math.floor(((r.x ?? 0) + r.width) / grid), gy1: Math.floor(((r.y ?? 0) + r.height) / grid) };
+}
+const insideScene = (b, fp) => !b || (fp.gx >= b.gx0 && fp.gy >= b.gy0 && fp.gx + fp.gw <= b.gx1 && fp.gy + fp.gh <= b.gy1);
+
+/**
  * Plans a straight move of `feet` in `direction` for the hazard `token`, square by square. It stops before a wall edge and before a square a
  * `hazards` entry holds. A `creatures` entry (a combatant `{ id, token }` or a bare token with an `id`) blocks too, unless `throughCreatures`
  * is set (a hazard that damages "each creature in its path", Flensing Blades): then the hazard sweeps over it, the creature is reported once in
@@ -54,6 +65,7 @@ export function planHazardMove(scene, token, { direction, feet, creatures = [], 
   const held = (list) => listOf(list).map((c) => ({ id: c.id ?? c.token?.id, fp: footprint(tokenOf(c), grid) }));
   const holdingHazards = held(hazards);
   const holdingCreatures = held(creatures);
+  const bounds = sceneSquares(scene, grid);
   const start = footprint(token, grid);
   const walked = [];
   const crossed = [];
@@ -61,6 +73,7 @@ export function planHazardMove(scene, token, { direction, feet, creatures = [], 
   for (let i = 0; i < Math.floor((Number(feet) || 0) / FEET_PER_SQUARE); i += 1) {
     if (edgeBlocked(isBlocked, at, delta[0], delta[1])) break;
     const next = { ...at, gx: at.gx + delta[0], gy: at.gy + delta[1] };
+    if (!insideScene(bounds, next)) break; // a straight walk never leaves the scene (#3581)
     if (holdingHazards.some((h) => overlaps(next, h.fp))) break;
     const under = holdingCreatures.filter((c) => overlaps(next, c.fp));
     if (under.length && !throughCreatures) break;
@@ -92,4 +105,60 @@ export function nearestDirection(token, creatures = [], gridSize = 100) {
   if (!best || best.dist === 0) return null;
   if (Math.abs(best.dx) > Math.abs(best.dy)) return best.dx > 0 ? "east" : "west";
   return best.dy > 0 ? "south" : "north";
+}
+
+/**
+ * #3581: a walk toward ONE designated `target` (a combatant `{ id, token }` or a bare token), square by square, for a cloud that need not be in line
+ * with it. Each step is a cardinal square (5 ft, so the path is never longer in feet than RAW's); it takes the axis with the larger remaining gap
+ * between footprint centres (ties: vertical, as nearestDirection). It stops when the mover's footprint is adjacent to the target's (Chebyshev gap of
+ * 1 square or less), when `feet` is spent, at a wall edge, at the scene's edge, or when a hazard or another creature holds the square on BOTH axes
+ * (a blocker on the preferred axis tries the other axis once, and only if a full square of gap remains on it). It never ends on a creature's square. Returns the
+ * shape of planHazardMove, `{ squares, final, crossed }`. Named limit: a staircase uses 10 ft per diagonal move (two squares), conservative against
+ * PF2e's 5/10/5 diagonal count, so a cloud may fall short of a RAW diagonal path.
+ */
+export function planHazardMoveToward(scene, token, target, { feet, creatures = [], hazards = [], walls, throughCreatures = false } = {}) {
+  const grid = scene?.grid?.size ?? 100;
+  const isBlocked = wallEdges(scene, walls, grid);
+  const bounds = sceneSquares(scene, grid);
+  const held = (list) => listOf(list).map((c) => ({ id: c.id ?? c.token?.id, fp: footprint(tokenOf(c), grid) }));
+  const holdingHazards = held(hazards);
+  const targetId = target?.id ?? target?.token?.id;
+  const holdingCreatures = held(creatures);
+  const goal = footprint(tokenOf(target), grid);
+  const start = footprint(token, grid);
+  const walked = [];
+  const crossed = [];
+  const centre = (f) => ({ x: f.gx + f.gw / 2, y: f.gy + f.gh / 2 });
+  const gap = (a, b) => Math.max(b.gx - (a.gx + a.gw - 1), a.gx - (b.gx + b.gw - 1), b.gy - (a.gy + a.gh - 1), a.gy - (b.gy + b.gh - 1));
+  const tryStep = (at, delta) => {
+    if (edgeBlocked(isBlocked, at, delta[0], delta[1])) return null;
+    const next = { ...at, gx: at.gx + delta[0], gy: at.gy + delta[1] };
+    if (!insideScene(bounds, next) || holdingHazards.some((h) => overlaps(next, h.fp))) return null;
+    const under = holdingCreatures.filter((c) => overlaps(next, c.fp));
+    if (under.length && !throughCreatures) return null;
+    return { next, under };
+  };
+  let at = start;
+  for (let i = 0; i < Math.floor((Number(feet) || 0) / FEET_PER_SQUARE); i += 1) {
+    if (gap(at, goal) <= 1) break; // beside the designated creature
+    const a = centre(at);
+    const g = centre(goal);
+    const dx = g.x - a.x;
+    const dy = g.y - a.y;
+    const horizontal = Math.abs(dx) > Math.abs(dy);
+    const along = (isX) => (isX ? (Math.abs(dx) < 1 ? null : DELTA[dx > 0 ? "east" : "west"]) : Math.abs(dy) < 1 ? null : DELTA[dy > 0 ? "south" : "north"]); // a gap under one square on an axis is not worth a step (no wobble along a wall)
+    let step = null;
+    for (const isX of [horizontal, !horizontal]) {
+      const d = along(isX);
+      step = d ? tryStep(at, d) : null;
+      if (step) break;
+    }
+    if (!step) break;
+    for (const c of step.under) if (c.id !== targetId && !crossed.includes(c.id)) crossed.push(c.id);
+    walked.push(step.next);
+    at = step.next;
+  }
+  while (walked.length && holdingCreatures.some((c) => overlaps(walked[walked.length - 1], c.fp))) walked.pop();
+  const px = (fp) => ({ x: fp.gx * grid, y: fp.gy * grid });
+  return { squares: walked.map(px), final: px(walked.length ? walked[walked.length - 1] : start), crossed };
 }

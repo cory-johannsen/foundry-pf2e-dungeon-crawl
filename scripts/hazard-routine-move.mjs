@@ -1,4 +1,4 @@
-import { directionForRoll, planHazardMove, nearestDirection } from "./hazard-move.mjs";
+import { directionForRoll, planHazardMove, planHazardMoveToward, nearestDirection } from "./hazard-move.mjs";
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs";
 
 // #3447 capability D: a hazard routine's `move` step, `{ action: "move", feet, direction: "randomCardinal" | "towardNearest", saveOnPath? }`.
@@ -59,6 +59,7 @@ export async function runMoveStep(combat, combatant, step, deps = {}) {
     let creatures = deps.creatures ?? [];
     let direction;
     let said;
+    let toward = null; // #3581: the designated creature, walked to square by square rather than in one cardinal line
     if (step.direction === "randomCardinal") {
       const roll = await deps.rollDirection();
       direction = directionForRoll(roll);
@@ -66,7 +67,8 @@ export async function runMoveStep(combat, combatant, step, deps = {}) {
     } else if (step.direction === "towardDesignated") { // #3581: the part's ONE designated creature (still a blocker for the path)
       const target = deps.designated;
       direction = target ? nearestDirection(token, [target], grid) : null;
-      said = direction ? `heads toward its designated creature: ${direction}` : null;
+      said = direction ? "heads toward its designated creature" : null;
+      toward = direction ? target : null;
       if (target && !listOf(creatures).some((c) => (c.id ?? c.token?.id) === (target.id ?? target.token?.id))) creatures = [...listOf(creatures), target];
     } else {
       direction = nearestDirection(token, creatures, grid);
@@ -76,10 +78,11 @@ export async function runMoveStep(combat, combatant, step, deps = {}) {
       await deps.post?.(`<p>The <strong>${esc(name)}</strong> has no creature to head for and does not move.</p>`);
       return 0;
     }
-    const plan = planHazardMove(combat?.scene, token, { direction, feet: step.feet, creatures, hazards: otherHazards(combat, combatant), throughCreatures: step.saveOnPath !== undefined });
+    const opts = { feet: step.feet, creatures, hazards: otherHazards(combat, combatant), throughCreatures: step.saveOnPath !== undefined };
+    const plan = toward ? planHazardMoveToward(combat?.scene, token, toward, opts) : planHazardMove(combat?.scene, token, { direction, ...opts });
     if (plan.squares.length) await deps.moveToken(token, plan.final);
     const feet = plan.squares.length * FEET_PER_SQUARE;
-    await deps.post?.(`<p>The <strong>${esc(name)}</strong> ${said} and moves ${feet} ft${feet < step.feet ? ` (${step.feet} ft planned; a wall or another body stopped it)` : ""}.</p>`);
+    await deps.post?.(`<p>The <strong>${esc(name)}</strong> ${said} and moves ${feet} ft${feet < step.feet && !toward ? ` (${step.feet} ft planned; a wall or another body stopped it)` : ""}.</p>`);
     if (step.saveOnPath && plan.crossed.length) {
       const targets = plan.crossed.map((id) => creatures.find((c) => c.id === id)).filter(Boolean);
       await runSaveStep(combat, combatant, step.saveOnPath, { ...(deps.saveCore ?? {}), post: deps.post, targets });

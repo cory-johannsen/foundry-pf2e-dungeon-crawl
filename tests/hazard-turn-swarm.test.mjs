@@ -37,6 +37,7 @@ function cloudActor(hp, { toggle, prepared = true } = {}) {
     toggleRollOption: vi.fn(async (domain, option, itemId, value, selection) => {
       if (toggle) return toggle({ rule, prepare }, domain, option, itemId, value, selection);
       if (domain !== rule.domain || option !== rule.option || itemId !== item.id) return null;
+      if (rule.value === value && rule.selection === selection) return null; // pf2e: `item.update(...) ? value : null`, and an update with no diff resolves undefined (#3581 live, turns 3+ at 4d12)
       rule.value = value;
       rule.selection = selection; // RollOptionRuleElement.toggle: item.update({ "system.rules": [...] }) with rule.selection = the suboption
       prepare(); // the actor re-prepares: #a writes the flag
@@ -193,6 +194,39 @@ describe("a normal turn: move toward its own designated creature, Strike it, gro
     const calls = s.by["t-a"].actor.toggleRollOption.mock.calls.map((c) => c[4]);
     expect(calls).toEqual(["4"]);
     expect(deps.whisper.mock.calls.some(([html]) => /stops at 4d12/.test(html) && /5d12/.test(html))).toBe(true);
+  });
+});
+
+describe("a cloud already at the cap (#3581 live: turns 3+ at 4d12 reported 'the system refused')", () => {
+  it("three consecutive turns at 4d12 for three clouds post no ObjectsDiceFailed and no Capped note, and the Strikes go out at 4 dice", async () => {
+    const s = setup({ cfg: { "t-a": { state: st("tok-pc-a", 2) }, "t-b": { state: st("tok-pc-b", 2) }, "t-c": { state: st("tok-pc-c", 2) } } });
+    for (let turn = 0; turn < 3; turn++) {
+      const deps = mkDeps();
+      await hazardTurn(s.combat, s.combatant, deps);
+      expect(deps.whisper).not.toHaveBeenCalled();
+      expect(deps.seen.map((x) => [x.dice, x.formula]).sort()).toEqual([["4", "4d12 + 10 bludgeoning"], ["4", "4d12 + 10 bludgeoning"], ["4", "4d12 + 10 bludgeoning"]]);
+    }
+    // the first turn wrote nothing at all (selection was set by the state: each cloud toggled once, to "4"; later turns never toggled)
+    for (const t of s.tokens) expect(t.actor.toggleRollOption.mock.calls.map((c) => c[4])).toEqual(["4"]);
+  });
+});
+
+describe("clouds not in line with their creature (#3581 live: two of three never moved, 'moves 200 ft')", () => {
+  it("each cloud walks a staircase to its own creature, ends beside it inside a 20 square scene, and the card reports the feet it really moved", async () => {
+    const s = setup({ pcs: [["pc-b", 1400, 500], ["pc-a", 1400, 900], ["pc-c", 1400, 100]] });
+    s.scene.width = 2000; s.scene.height = 2000;
+    const deps = mkDeps();
+    await hazardTurn(s.combat, s.combatant, deps);
+    for (const [id, pc] of [["t-b", [1400, 500]], ["t-a", [1400, 900]], ["t-c", [1400, 100]]]) {
+      const t = s.by[id];
+      expect(Math.max(Math.abs(t.x - pc[0]), Math.abs(t.y - pc[1]))).toBeLessThanOrEqual(100); // beside its creature
+      expect(t.x).toBeGreaterThanOrEqual(0); expect(t.x).toBeLessThanOrEqual(1900);
+      expect(t.x !== pc[0] || t.y !== pc[1]).toBe(true);
+      expect(t.x).not.toBe(id === "t-b" ? 100 : id === "t-a" ? 300 : 500); // it did move
+    }
+    const lines = deps.post.mock.calls.map(([h]) => h).filter((h) => /designated creature/.test(h));
+    expect(lines).toHaveLength(3);
+    for (const l of lines) { expect(l).toMatch(/heads toward its designated creature and moves \d+ ft/); expect(l).not.toMatch(/200 ft/); }
   });
 });
 
