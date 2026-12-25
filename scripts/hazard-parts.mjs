@@ -36,15 +36,19 @@ export function bindParts(scene, anchorToken, { count, combatants = [] } = {}) {
   return parts;
 }
 
-/** Whether a part still acts: above 0 Hit Points (its own token actor's) and not marked disabled by the GM (the `hazardPartDisabled` token flag). */
-export function isPartLive(token) {
-  return hpOf(token) > 0 && !token?.getFlag?.(MODULE_ID, PART_DISABLED_FLAG);
+/**
+ * Whether a part still acts: above 0 Hit Points (its own token actor's) and not marked disabled by the GM (the `hazardPartDisabled` token flag).
+ * With the row's `parts.lostWhen: "disabled"` (#3581, the Telekinetic Swarm Trap: a destroyed cloud is rebuilt) only the GM flag loses a part.
+ */
+export function isPartLive(token, { lostWhen } = {}) {
+  const disabled = Boolean(token?.getFlag?.(MODULE_ID, PART_DISABLED_FLAG) ?? token?.flags?.[MODULE_ID]?.[PART_DISABLED_FLAG]);
+  return (lostWhen === "disabled" || hpOf(token) > 0) && !disabled;
 }
 
-export const liveParts = (parts) => listOf(parts).filter(isPartLive);
+export const liveParts = (parts, opts) => listOf(parts).filter((t) => isPartLive(t, opts));
 
-/** The hazard's actions this turn: 3 per live part (it loses three for every disabled or destroyed one). */
-export const actionBudget = (parts, perPart = ACTIONS_PER_PART) => liveParts(parts).length * perPart;
+/** The hazard's actions this turn: 3 per live part (it loses three for every disabled or destroyed one; `opts` = the row's `{ lostWhen }`). */
+export const actionBudget = (parts, perPart = ACTIONS_PER_PART, opts) => liveParts(parts, opts).length * perPart;
 
 /** The Strike variant index of a part's `strikeNumber`th Strike this turn: 0, then 1, then 2 (the multiple attack penalty stops at -10). */
 export function variantFor(strikeNumber) {
@@ -58,7 +62,7 @@ export function variantFor(strikeNumber) {
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 /** The target kinds a part's nested `trigger` may name: the part's own reach (no module room or footprint is read for a part's Strike). */
-export const PART_TRIGGER_TARGETS = Object.freeze(["adjacentCreatures", "nearestAdjacentCreature"]);
+export const PART_TRIGGER_TARGETS = Object.freeze(["adjacentCreatures", "nearestAdjacentCreature", "designated"]);
 
 /** The problems with a row's `parts` field (empty when valid) and its pairing with a `perPart` step: each needs the other. */
 export function partsRowProblems(row) {
@@ -71,6 +75,18 @@ export function partsRowProblems(row) {
   if (!isObj(row.parts)) return [...p, "parts must be { count, name }"];
   if (!(Number.isInteger(row.parts.count) && row.parts.count >= 1)) p.push("parts.count must be an integer of at least 1");
   if (!nonEmpty(row.parts.name)) p.push("parts.name required");
+  if (row.parts.lostWhen !== undefined && row.parts.lostWhen !== "disabled") p.push('parts.lostWhen must be "disabled" when present');
+  const usesExtra = Array.isArray(row?.steps) && row.steps.some((s) => isObj(s) && s.action === "perPart" && Array.isArray(s.steps) && s.steps.some((n) => isObj(n) && n.damageDice === "extra"));
+  const d = row.parts.damage;
+  if (d !== undefined || usesExtra) {
+    if (!isObj(d)) p.push("parts.damage must be { base, die, type, maxExtra } (a step uses damageDice \"extra\")");
+    else {
+      if (!nonEmpty(d.base)) p.push("parts.damage.base required");
+      if (!(typeof d.die === "string" && /^d\d+$/.test(d.die))) p.push("parts.damage.die must look like d12");
+      if (!nonEmpty(d.type)) p.push("parts.damage.type required");
+      if (!(Number.isInteger(d.maxExtra) && d.maxExtra >= 1)) p.push("parts.damage.maxExtra must be an integer of at least 1");
+    }
+  }
   if (!hasStep) p.push("parts needs a perPart step (a row with parts and no perPart step runs nothing per part)");
   return p;
 }
@@ -83,10 +99,14 @@ export function validatePerPartStep(step, validateMoveStep) {
   step.steps.forEach((s, i) => {
     if (isObj(s) && s.action === "perPart") p.push(`steps[${i}]: a nested perPart is not allowed`);
     else if (isObj(s) && s.action === "move") {
-      p.push(...validateMoveStep(s).map((m) => `steps[${i}]: ${m}`));
+      p.push(...validateMoveStep(s, { inPerPart: true }).map((m) => `steps[${i}]: ${m}`));
       if (s.saveOnPath !== undefined) p.push(`steps[${i}]: saveOnPath is not modelled inside a perPart step`);
     } else if (isObj(s) && s.action === "trigger") {
       if (!PART_TRIGGER_TARGETS.includes(s.targets)) p.push(`steps[${i}]: targets must be ${PART_TRIGGER_TARGETS.join(" | ")}`);
+      if (s.damageDice !== undefined && s.damageDice !== "extra") p.push(`steps[${i}]: damageDice must be "extra" when present`); // #3581
+    } else if (isObj(s) && (s.action === "rebuild" || s.action === "grow")) { // #3581: no fields; rebuild runs first
+      if (Object.keys(s).length !== 1) p.push(`steps[${i}]: ${s.action} takes no fields`);
+      if (s.action === "rebuild" && i !== 0) p.push(`steps[${i}]: rebuild must be the first step`);
     } else p.push(`steps[${i}]: a perPart step may only hold move or trigger steps`);
   });
   return p;

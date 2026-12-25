@@ -15,6 +15,7 @@ const CLASSES = {
   'change-characters.mjs': [['heal', 1, 'the mask change heals'], ['put-back', 1, 'restores the pre-heal HP on a failed change']],
   'corpselight-hooks.mjs': [['put-back', 1, 'collapseMergedCorpselight: 1 HP instead of 0'], ['hp-loss', 1, 'wispEndOfTurn: "loses 1 Hit Point" is HP loss, not damage (the code comment says so)']],
   'npc-summon.mjs': [['init', 2, 'summoned actor HP init / adjustment top-up']],
+  'hazard-part-state.mjs': [['heal', 1, 'rebuildPart (#3581): a destroyed Telekinetic Swarm Trap cloud is rebuilt at its full HP (a restoration, not damage)']],
   'foundry-api.mjs': [['heal', 1, 'healAndClearConditions']],
   'share-life.mjs': [['put-back+damage', 1, 'host put back to its half (records its share)'], ['deals-damage', 1, "the guardian's share of the damage (records it)"]],
   'curse-hooks.mjs': [['death', 1, 'killActor (#2763): a failed wasting-curse rest save at Drained 5 kills the creature']],

@@ -6,7 +6,7 @@ import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs";
 // The path planning is the pure hazard-move.mjs. Never imports dungeon-combat.mjs (#2388): the roll, the token write and the save core arrive
 // in `deps` (hazard-turn-runtime.mjs wires rollDirectionRoll and teleportToken, and the save core of #3251).
 const MODULE_ID = "pf2e-dungeon-crawl";
-export const MOVE_DIRECTIONS = Object.freeze(["randomCardinal", "towardNearest"]);
+export const MOVE_DIRECTIONS = Object.freeze(["randomCardinal", "towardNearest", "towardDesignated"]); // towardDesignated (#3581) only inside a perPart
 const FEET_PER_SQUARE = 5;
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -14,11 +14,12 @@ const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The problems with a move step (empty when valid). `saveOnPath` is a save step without `targets`: the creatures the path crosses are its targets. */
-export function validateMoveStep(step) {
+export function validateMoveStep(step, { inPerPart = false } = {}) {
   if (!isObj(step)) return ["step must be an object"];
   const p = [];
   if (!(Number.isInteger(step.feet) && step.feet > 0 && step.feet % FEET_PER_SQUARE === 0)) p.push(`feet must be a positive multiple of ${FEET_PER_SQUARE}`);
   if (!MOVE_DIRECTIONS.includes(step.direction)) p.push(`direction must be ${MOVE_DIRECTIONS.join(" | ")}`);
+  else if (step.direction === "towardDesignated" && !inPerPart) p.push("towardDesignated is only valid inside a perPart step");
   if (step.saveOnPath !== undefined) {
     if (!isObj(step.saveOnPath)) p.push("saveOnPath must be an object");
     else if (step.saveOnPath.targets !== undefined) p.push("saveOnPath takes no targets (the creatures the path crosses are its targets)");
@@ -55,13 +56,18 @@ export async function runMoveStep(combat, combatant, step, deps = {}) {
   try {
     const token = combatant.token;
     const grid = combat?.scene?.grid?.size ?? 100;
-    const creatures = deps.creatures ?? [];
+    let creatures = deps.creatures ?? [];
     let direction;
     let said;
     if (step.direction === "randomCardinal") {
       const roll = await deps.rollDirection();
       direction = directionForRoll(roll);
       said = `rolls 1d4 for its direction: ${roll}, ${direction}`;
+    } else if (step.direction === "towardDesignated") { // #3581: the part's ONE designated creature (still a blocker for the path)
+      const target = deps.designated;
+      direction = target ? nearestDirection(token, [target], grid) : null;
+      said = direction ? `heads toward its designated creature: ${direction}` : null;
+      if (target && !listOf(creatures).some((c) => (c.id ?? c.token?.id) === (target.id ?? target.token?.id))) creatures = [...listOf(creatures), target];
     } else {
       direction = nearestDirection(token, creatures, grid);
       said = direction ? `heads toward the nearest creature: ${direction}` : null;
