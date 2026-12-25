@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
 import { validateDiveTable, setDiveTable } from "../scripts/npc-powerful-dive.mjs";
+import { executeDiveOnHit, heldIdsOf } from "../scripts/npc-powerful-dive-execute.mjs";
+import { recordGrab } from "../scripts/dungeon-strike-riders.mjs";
 import { getCreatureLog } from "../scripts/creature-events.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
 
@@ -130,5 +132,39 @@ describe("executed (#2397)", () => {
     await run(b);
     expect(b.pc.actor.increaseCondition).not.toHaveBeenCalled();
     expect(b.carrier.token.elevation).toBe(10);
+  });
+});
+
+describe("executeDiveOnHit's held-before snapshot (#3734)", () => {
+  const held = async (b) => {
+    b.pc.actor.conditions = [{ slug: "grabbed" }]; // a hold only counts while the target carries the condition
+    b.pc.actor.increaseCondition = vi.fn(async () => {});
+    await recordGrab(b.combat, b.carrier, b.pc, { limb: "talon", holdsByLimb: true, condition: "grabbed" });
+  };
+  it("heldIdsOf lists the creatures the carrier holds", async () => {
+    const b = board();
+    expect(heldIdsOf(b.combat, b.carrier)).toEqual([]);
+    await held(b);
+    expect(heldIdsOf(b.combat, b.carrier)).toEqual(["pc"]);
+  });
+  it("a target held BEFORE the claw keeps the Prone rule: no new grabbedIds", async () => {
+    const b = board();
+    await held(b);
+    const r = await executeDiveOnHit(b.combat, b.carrier, b.pc, "success", { dive: {} }, "claw", ["pc"]);
+    expect(r).toMatchObject({ action: "prone", grabbedIds: [] });
+    expect(b.pc.actor.increaseCondition).toHaveBeenCalledWith("prone");
+  });
+  it("a target held only AFTER the claw (not in the snapshot) is the claw's Grab: grabbedIds, nothing added", async () => {
+    const b = board();
+    await held(b);
+    const r = await executeDiveOnHit(b.combat, b.carrier, b.pc, "success", { dive: {} }, "claw", []);
+    expect(r).toMatchObject({ action: "claw-grab", grabbedIds: ["pc"] });
+    expect(b.pc.actor.increaseCondition).not.toHaveBeenCalled();
+  });
+  it("held neither before nor after (the rider failed): the dive's own Grab runs", async () => {
+    const b = board();
+    const r = await executeDiveOnHit(b.combat, b.carrier, b.pc, "success", { dive: {} }, "claw", []);
+    expect(r.action).toBe("grab");
+    expect(b.pc.actor.increaseCondition).toHaveBeenCalledWith("grabbed");
   });
 });

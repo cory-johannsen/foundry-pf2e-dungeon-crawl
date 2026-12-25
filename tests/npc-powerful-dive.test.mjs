@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import {
-  validateDiveTable, setDiveTable, getDiveTable, diveEntryFor, diveDescriptor, divePathLegal, diveTargetLegal, chooseDiveFreeAction,
+  validateDiveTable, setDiveTable, getDiveTable, diveEntryFor, diveDescriptor, divePathLegal, diveTargetLegal, chooseDiveFreeAction, applyDiveOnHit,
 } from "../scripts/npc-powerful-dive.mjs";
 
 // #2397: Powerful Dive, the four reviewed texts (real pf2e 8.7.2 items in tests/fixtures/npc-powerful-dive-slice.json).
@@ -121,6 +121,27 @@ describe("diveTargetLegal: an enemy the carrier's size or smaller", () => {
   it("an unreadable size is not legal", () => {
     expect(diveTargetLegal("med", undefined)).toBe(false);
     expect(diveTargetLegal(undefined, "med")).toBe(false);
+  });
+});
+
+describe("#3734: the claw's own Grab is the dive's one effect", () => {
+  it("chooses 'claw-grab' when the claw took hold, whatever Punishing Momentum says, and never prone", () => {
+    expect(chooseDiveFreeAction({ hasPunishingMomentum: true, targetAlreadyHeld: false, grabbedByClaw: true })).toBe("claw-grab");
+    expect(chooseDiveFreeAction({ hasPunishingMomentum: false, targetAlreadyHeld: false, grabbedByClaw: true })).toBe("claw-grab");
+  });
+  it("a target held before the dive keeps prone even if the flag were set", () => {
+    expect(chooseDiveFreeAction({ hasPunishingMomentum: true, targetAlreadyHeld: true, grabbedByClaw: true })).toBe("prone");
+  });
+  it("applyDiveOnHit records the target as grabbed, adds no second Grab and no Prone", async () => {
+    const grab = vi.fn(); const prone = vi.fn();
+    const r = await applyDiveOnHit({ id: "t1", name: "Ada" }, "success", {}, { hasPunishingMomentum: true, targetAlreadyHeld: false, grabbedByClaw: true, grab, prone });
+    expect(r).toEqual({ action: "claw-grab", grabbedIds: ["t1"], note: "Powerful Dive: Ada is already Grabbed by the claw" });
+    expect(grab).not.toHaveBeenCalled();
+    expect(prone).not.toHaveBeenCalled();
+  });
+  it("a miss still does nothing", async () => {
+    const r = await applyDiveOnHit({ id: "t1" }, "failure", {}, { grabbedByClaw: true });
+    expect(r).toEqual({ action: null, grabbedIds: [], note: null });
   });
 });
 
