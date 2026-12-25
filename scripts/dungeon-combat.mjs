@@ -14389,7 +14389,7 @@ const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSki
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), setImmunity: setNpcAbilityImmunityUntil, post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent }); // #2764: setImmunity
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 /** #3481: the core collaborators npc-basic-burst-execute.mjs gets (it never imports this file, #2388). */
-const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits });
+const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture }); // #3647: the riders (recharge, GM note, the Stride after)
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });

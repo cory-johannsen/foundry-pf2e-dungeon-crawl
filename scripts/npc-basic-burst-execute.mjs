@@ -13,8 +13,12 @@
  * combatantAllies(combat, combatant), computeAreaPlacements(combat, centers, foes, allies, radiusFeet), rollSaveWithReactions(combat, caster, target,
  * saveSlug, dc, { traits, area }), saveAreaFor(combat, caster, shape, ctx), applyBasicSaveDamage(roll, outcome, target, attacker, { rollOptions }),
  * pf2eDistanceFeet(tokenA, tokenB, gridSize, gridDistanceFt), actionItemSlug(item) and featGatingTraits(item).
+ * #3647 (the optional riders of a row): isAbilityRecharged(combat, id, slug) and setAbilityRecharge(combat, id, slug, formula) for `recharge`,
+ * whisperGmContent(html) for `gmNote`, strideByPosture (npc-step.mjs's core) for `after.move`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { stepToward } from "./npc-step.mjs"; // #3647: the Stride after the burst
+import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether the user is hidden from a target
 import { troopSegments, troopTokens } from "./troop-segments.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
@@ -24,6 +28,15 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const DEGREE_LABEL = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" };
 const SAVE_DEGREE = ["criticalFailure", "failure", "success", "criticalSuccess"];
 const live = (c) => c?.token && !c.isDefeated;
+/** A token's elevation in feet (the document's, else the object's), or NaN when it cannot be read. */
+const elevationOf = (token) => Number(token?.document?.elevation ?? token?.elevation);
+/** Whether the user is hidden, undetected or unnoticed from `target` in the detection matrix (a missing row reads observed: an NPC troop is only ever
+ * recorded there when the matrix holds NPC sneakers, so this is inert until it does). */
+const hiddenFrom = (combat, user, target) => [DETECTION.HIDDEN, DETECTION.UNDETECTED, DETECTION.UNNOTICED].includes(stateFor(combat.getFlag?.(MODULE_ID, "detection"), user.id, target.id));
+/** The key of a damage line's one evaluated roll (a precision line is rolled apart from a first line of the same dice and type). */
+const lineKey = (l) => `${l.formula}|${l.type}${l.precision ? "|precision" : ""}`;
+/** A recharging ability is available when it has no recharge or its store says so. */
+const available = (combat, combatant, entry, item, core) => !entry.recharge || (typeof core.isAbilityRecharged === "function" && core.isAbilityRecharged(combat, combatant.id, core.actionItemSlug(item)));
 
 /** The item's own action cost (1-3), or null when it is not a 1-3 action activity. */
 const costOf = (item) => {
@@ -38,7 +51,11 @@ async function placementsFor(combat, combatant, entry, core) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const sources = troopTokens(combatant);
-  const inRange = foes.filter((f) => sources.some((s) => core.pf2eDistanceFeet(s, f.token, gridSize, gridDistanceFt) <= entry.rangeFeet));
+  const userElevation = elevationOf(combatant.token);
+  const inRange = foes.filter((f) => { // #3647: a rangeBonus row reaches further when the user is above this target
+    const range = rangeFeetFor(entry, { userElevation, targetElevation: elevationOf(f.token) });
+    return sources.some((s) => core.pf2eDistanceFeet(s, f.token, gridSize, gridDistanceFt) <= range);
+  });
   if (!inRange.length) return { placements: [], burstFeet: null };
   const burstFeet = burstFeetFor(entry, troopSegments(combatant.actor));
   const centers = inRange.map((f) => ({ centerType: "opponent", centerId: f.id, originToken: f.token }));
@@ -49,7 +66,7 @@ async function placementsFor(combat, combatant, entry, core) {
 export async function basicBurstEntries(combat, combatant, item, entry, actionsRemaining, core) {
   try {
     const cost = costOf(item);
-    if (cost === null || cost > actionsRemaining) return [];
+    if (cost === null || cost > actionsRemaining || !available(combat, combatant, entry, item, core)) return [];
     const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);
     const best = placements
       .filter((p) => p.affected?.length > 0 && !(p.affectedAllies?.length > 0))
@@ -75,7 +92,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const noop = { performed: false };
   const entry = basicBurstEntryFor(item);
   const cost = costOf(item);
-  if (!entry || cost === null || cost > (candidate?.cost ?? cost)) return noop;
+  if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core)) return noop;
   const aim = (combat.combatants ?? []).find((c) => c.id === candidate?.targetId);
   if (!live(aim)) return noop;
   const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);
@@ -90,9 +107,11 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     console.error(`${MODULE_ID} | #3481: posting ${item.name} failed:`, err?.message ?? err);
   }
   const DamageRoll = damageClass();
-  const rolls = new Map(); // "formula|type" -> the one evaluated roll of that line
+  const rolls = new Map(); // lineKey -> the one evaluated roll of that line
   const notes = [];
+  const hidden = new Map(victims.map((v) => [v.id, hiddenFrom(combat, combatant, v)])); // #3647
   for (const line of entry.damage) {
+    if (line.precision && ![...hidden.values()].some(Boolean)) continue; // nobody the user is hidden from: the precision dice are never rolled
     try {
       const roll = new DamageRoll(`(${line.formula})[${line.type}]`);
       await roll.evaluate();
@@ -101,7 +120,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       } catch (err) {
         console.warn(`${MODULE_ID} | #3481: posting ${item.name}'s damage roll failed:`, err?.message ?? err);
       }
-      rolls.set(`${line.formula}|${line.type}`, roll);
+      rolls.set(lineKey(line), roll);
     } catch (err) {
       console.error(`${MODULE_ID} | #3481: rolling ${item.name}'s ${line.formula} ${line.type} failed:`, err?.message ?? err);
       notes.push(`${item.name}: the ${line.formula} ${line.type} roll failed (${err?.message ?? err}); apply it by hand`);
@@ -120,8 +139,8 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
         notes.push(`${nameOf(victim)}: no save result; resolve ${item.name} by hand`);
         continue;
       }
-      const hits = damageLinesFor(entry, victim.actor).filter((l) => rolls.has(`${l.formula}|${l.type}`)); // a line whose roll failed is the GM note's
-      for (const line of hits) await core.applyBasicSaveDamage(rolls.get(`${line.formula}|${line.type}`), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
+      const hits = damageLinesFor(entry, victim.actor, { hiddenFromTarget: hidden.get(victim.id) === true }).filter((l) => rolls.has(lineKey(l))); // a line whose roll failed is the GM note's
+      for (const line of hits) await core.applyBasicSaveDamage(rolls.get(lineKey(line)), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
       if (hits.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
       lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.type}`).join(" and ")})` : ""}`);
     } catch (err) {
@@ -130,9 +149,52 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     }
   }
   if (!lines.length && !notes.length) return noop;
+  const after = await afterBurst(combat, combatant, item, entry, aim, burstFeet, core);
+  notes.push(...after.notes);
   return {
     performed: true, tone: "success", damagedIds,
-    text: `${item.name} (${burstFeet}-foot burst): ${lines.join("; ")}`,
+    text: `${item.name} (${burstFeet}-foot burst): ${lines.join("; ")}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
 }
+
+/**
+ * #3647: what follows a burst that resolved: the recharge (the dice rolled and stored by the combat core), the GM-only extinguish note, and the troop's
+ * Stride toward the burst's centre. Each part swallows its own failure into a note; the burst itself already happened. `{ text, notes }`.
+ */
+async function afterBurst(combat, combatant, item, entry, aim, burstFeet, core) {
+  const notes = [];
+  let text = "";
+  const formula = rechargeFormulaOf(entry);
+  if (formula) {
+    try {
+      await core.setAbilityRecharge(combat, combatant.id, core.actionItemSlug(item), formula);
+      text += `; ${item.name} recharges (${formula} rounds)`;
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3647: recording ${item.name}'s recharge failed:`, err?.message ?? err);
+      notes.push(`${item.name}: its recharge could not be recorded (${err?.message ?? err}); it cannot be used again for ${formula} rounds`);
+    }
+  }
+  if (entry.gmNote === "extinguishFire") {
+    try {
+      await core.whisperGmContent(`<p><strong>${esc(item.name)}:</strong> all non-magical fire in the ${burstFeet}-foot burst around ${esc(nameOf(aim))} is extinguished: remove it by hand.</p>`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3647: whispering ${item.name}'s extinguish note failed:`, err?.message ?? err);
+      notes.push(`${item.name}: all non-magical fire in the ${burstFeet}-foot burst around ${nameOf(aim)} is extinguished; remove it by hand`);
+    }
+  }
+  const move = entry.after?.move;
+  if (move) {
+    try {
+      const r = await stepToward(combat, combatant, aim, core, { posture: "approach", feet: move.feet });
+      text += r.moved ? `; the troop moves toward ${nameOf(aim)}` : "";
+      if (!r.moved) notes.push(`${nameOf(combatant)} could not move toward ${nameOf(aim)} after ${item.name} (${r.status ?? "blocked"})`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3647: the Stride after ${item.name} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(combatant)}: the Stride after ${item.name} failed (${err?.message ?? err})`);
+    }
+  }
+  return { text, notes };
+}
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

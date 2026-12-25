@@ -85,8 +85,8 @@ const BATCH4 = [
 describe('the shipped table and the real pack texts (#3481)', () => {
   it('loads cleanly, validates against the JSON schema, and holds the first batches', () => {
     expect(problems).toEqual([]);
-    expect(TABLE.map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name), ...BATCH3.map((b) => b.name), ...BATCH4.map((b) => b.name)]);
-    expect(TABLE.slice(5).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4].map((b) => b.hash));
+    expect(TABLE.slice(0, 49).map((r) => r.name)).toEqual(['Sacred Salvo', 'Sling Barrage', 'Javelin Barrage', 'Trash the Place', 'Jagged Scales', ...BATCH1.map((b) => b.name), ...BATCH2.map((b) => b.name), ...BATCH3.map((b) => b.name), ...BATCH4.map((b) => b.name)]);
+    expect(TABLE.slice(5, 49).map((r) => r.descriptionHash)).toEqual([...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4].map((b) => b.hash));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     expect(BASIC_BURST_FAMILY).toBe('basicBurst');
@@ -114,10 +114,12 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     expect(descriptionHash(text)).toBe(hash);
     const p = parseBurstAbility(text);
     const shrink = p.segmentShrink ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
-    expect(rowH(hash)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save, damage: p.damage });
+    expect(rowH(hash)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save });
+    expect(rowH(hash).damage.filter((d) => !d.precision)).toMatchObject(p.damage); // #3647: a precision line is prose, not an @Damage
+    if (p.riders) expect(rowH(hash)).toMatchObject({ ...(p.riders.recharge ? { recharge: p.riders.recharge } : {}), ...(p.riders.gmNote ? { gmNote: p.riders.gmNote } : {}), ...(p.riders.rangeBonus ? { rangeBonus: p.riders.rangeBonus } : {}), ...(p.riders.move ? { after: { move: p.riders.move } } : {}) }); // #3647
     const damages = [...text.matchAll(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/g)].map((m) => m[1]);
-    expect(damages.length).toBe(rowH(hash).damage.length);
-    for (const d of damages) expect(d).toMatch(/\|options:area-damage$/);
+    expect(damages.length).toBe(rowH(hash).damage.filter((d) => !d.precision).length); // #3647: a precision line is prose in the text, not an @Damage
+    for (const d of damages) expect(d).toMatch(/\|options:area-damage(?:\||$)/); // #3647: the Crystal Burst texts carry a trait list after it
   });
   it('matches the real item by name and hash; a changed text, name or an unrelated item matches nothing', () => {
     const item = SALVO();
@@ -265,7 +267,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(49);
+    expect(first).toHaveLength(63); // #3647: + the 14 rider rows
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -277,7 +279,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(49);
+    expect(await loadBasicBurstTable()).toHaveLength(63);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
