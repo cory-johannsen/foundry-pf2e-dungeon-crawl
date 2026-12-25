@@ -1880,6 +1880,7 @@ graph LR
     scripts_curse_mjs["curse.mjs"]
     scripts_cursed_healing_mjs["cursed-healing.mjs"]
     scripts_damage_delta_mjs["damage-delta.mjs"]
+    scripts_damage_link_options_mjs["damage-link-options.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
@@ -3938,6 +3939,7 @@ graph LR
   scripts_instant_backup_mjs --> scripts_firearm_state_mjs
   scripts_inventive_offensive_mjs --> scripts_combat_primitives_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_iwr_adjustments_mjs --> scripts_damage_link_options_mjs
   scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_loot_mjs
@@ -4298,6 +4300,7 @@ graph LR
   scripts_npc_aura_enter_mjs --> scripts_npc_aura_save_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_npc_aura_enter_mjs --> scripts_troop_combatants_mjs
+  scripts_npc_aura_linked_abilities_mjs --> scripts_damage_link_options_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
@@ -4419,6 +4422,7 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_move_parse_mjs --> scripts_damage_link_options_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_move_save_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_save_mjs --> scripts_npc_prose_table_mjs
