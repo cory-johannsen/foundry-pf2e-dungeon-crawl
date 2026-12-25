@@ -134,6 +134,7 @@ export function publicActionLabel(candidate) {
     if (candidate.posture === "takeoff") return "Take off"; // #2917
     if (candidate.posture === "hover") return "Hover"; // #3256
     if (candidate.posture === "land") return "Land"; // #3256
+    if (candidate.posture === "landMount") return "Land the mount"; // #3643
     return "Move";
   }
   if (type === "maneuver") return MANEUVER_DEFS[candidate.slug]?.label ?? candidate.slug ?? "Maneuver";
@@ -218,7 +219,7 @@ function resultFor(candidate, executionResult, nameOf) {
     if (typeof r === "string" && r) return { text: `gained ${r}`, tone: "success" };
     return r === null ? { text: "no effect", tone: "neutral" } : null;
   }
-  if (type === "stride" && (candidate.posture === "takeoff" || candidate.posture === "hover" || candidate.posture === "land")) return r?.performed ? { text: r.text, tone: "neutral" } : null; // #2917, #3256
+  if (type === "stride" && (candidate.posture === "takeoff" || candidate.posture === "hover" || candidate.posture === "land" || candidate.posture === "landMount")) return r?.performed ? { text: r.text, tone: "neutral" } : null; // #2917, #3256
   if (type === "stride") {
     const stride = STRIDE_RESULT[r];
     return stride ? { text: stride.text, tone: stride.tone } : null;

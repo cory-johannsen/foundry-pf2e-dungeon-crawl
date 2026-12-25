@@ -419,6 +419,7 @@ const GROUPS = [
         "scripts/mount-sink.mjs", // #3471
         "scripts/lava-surface.mjs", // #3472
         "scripts/mount-fall.mjs", // #3614
+        "scripts/mount-land.mjs", // #3643
         "scripts/terrain-balance.mjs",
         "scripts/terrain-region-behavior.mjs",
         "scripts/trigger-rune.mjs",
