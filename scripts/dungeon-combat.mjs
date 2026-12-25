@@ -16226,7 +16226,7 @@ async function applyAuraBasicDamage(basic, outcome, target) {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     const roll = new DamageRollClass(`${basic.formula}[${basic.damageType}]`);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target); // not-area: the aura parser does not carry the aura text's options yet (#3635); main passed none
+    await applyBasicSaveDamage(roll, outcome, target, null, { rollOptions: basic.rollOptions ?? [] }); // area-option-from-caller: basic.rollOptions is the sibling aura's own @Damage |options: tail (siblingDamageOf, #3635), never added here
     const scale = outcome === "success" ? "half" : outcome === "criticalFailure" ? "double" : "full";
     return `${label} damage (${scale})`;
   } catch (err) {
