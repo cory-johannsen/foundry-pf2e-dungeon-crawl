@@ -4308,6 +4308,8 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_npc_step_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_stealth_detection_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_area_damage_option_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_inline_dc_bonus_mjs
