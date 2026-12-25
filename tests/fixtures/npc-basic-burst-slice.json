@@ -2602,6 +2602,189 @@
      }
     }
    }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Merztorlegon",
+   "name": "Arrow Volley",
+   "descriptionHash": "0ce29698117543",
+   "item": {
+    "type": "action",
+    "name": "Arrow Volley",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The vordines fire projectiles, dealing @Damage[7d8[piercing]|options:area-damage] damage to creatures in a @Template[type:burst|distance:10] within 200 feet (@Check[reflex|dc:38|basic] save).</p>"
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "magical",
+       "unholy"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Bill-Band",
+   "name": "Firecracker Salvo",
+   "descriptionHash": "199e49064e4bb5",
+   "item": {
+    "type": "action",
+    "name": "Firecracker Salvo",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The bill-band launches a barrage of lit firecrackers that, upon impact, burst into light and sound. Each creature in a @Template[type:burst|distance:10] within 60 feet takes @Damage[1d12[sonic]|options:area-damage] damage with a @Check[reflex|dc:19|basic|options:area-effect] save. A creature that fails its save is also @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round. When the bill-band is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Gremlin Swarm",
+   "name": "Grem-a-pult",
+   "descriptionHash": "1e3f8f333bba4a",
+   "item": {
+    "type": "action",
+    "name": "Grem-a-pult",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The gremlin swarm hurls a hapless \"volunteer\" at the enemy. Each creature in a @Template[type:burst|distance:5] within 30 feet takes @Damage[3d6[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:21|basic] save). A creature who critically fails the save is also @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} for 1 round. The gremlin swarm then loses @Damage[1d4[healing]|options:area-damage] Hit Points as the gremlin scuttles back injured.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "pack": "season-of-ghosts-bestiary",
+   "actor": "Willowshore Waldgeist",
+   "name": "Storm of Paper",
+   "descriptionHash": "1fa052a363e691",
+   "item": {
+    "type": "action",
+    "name": "Storm of Paper",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The Willowshore waldgeist causes thousands of sheets of paper to fly out of the ruins of Cloud Paper House to slice and cut flesh. All creatures in a @Template[type:burst|distance:20] within 90 feet of the Willowshore waldgeist take @Damage[8d6[slashing]|options:area-damage] damage (@Check[reflex|dc:24|basic|options:area-effect,inflicts:slowed] save). A creature that critically fails this save becomes partially buried in mounds of paper sheets and is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round.</p>"
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Black Powder Crew",
+   "name": "Pistol Salvo",
+   "descriptionHash": "1df6f0ada24603",
+   "item": {
+    "type": "action",
+    "name": "Pistol Salvo",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p><strong>Effect</strong> The naval crew draws and fires their flintlock pistols in a @Template[type:burst|distance:10] within 40 feet, dealing @Damage[7d4[piercing]|options:area-damage] damage (@Check[reflex|dc:23|basic] save). Each creature uses the weaker of its resistance or immunity to piercing or bludgeoning damage, and any that critically fails its save takes an additional @Damage[10[piercing]|options:area-damage] damage after doubling. When the naval crew is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT10M"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    }
+   }
   }
  ]
 }
