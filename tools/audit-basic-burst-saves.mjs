@@ -29,12 +29,36 @@ const RIDER_SENTENCES = Object.freeze([
   ["precision", /^If the [a-z]+ are (?:Hidden|hidden) or undetected, this deals an additional (\d+d\d+) precision damage\.?$/, (m) => ({ formula: m[1] })],
   ["rangeBonus", /^The range increases by (\d+) feet if the [a-z-]+ are above their targets\.?$/i, (m) => ({ feet: Number(m[1]), when: "userAbove" })],
 ]);
+/**
+ * #3649: the failure-rider sentences the table models, each read to `[list, rider]` pairs (`fail` / `criticalFailure`, scripts/burst-riders.mjs) or
+ * `["gmNote", id]`. The conditions are the words of the pack text ("Deafened", "Clumsy 1", "Prone"); a sentence off these shapes stays in `rest`.
+ */
+const COND = "([A-Z][a-z]+)(?: (\\d+))?";
+const condRider = (name, value, extra = {}) => ({ condition: { slug: name.toLowerCase(), ...(value ? { value: Number(value) } : {}), ...extra } });
+const FAILURE_SENTENCES = Object.freeze([
+  // "A creature who critically fails the save is Deafened for 1 minute." / "A creature that critically fails is knocked Prone."
+  [new RegExp(`^A creature (?:who|that) critically fails(?: the| this| its)?(?: save)? (?:is|becomes) (?:knocked )?${COND}(?: for (\\d+) (round|minute)s?)?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], m[3] ? { [`${m[4]}s`]: Number(m[3]) } : {})]]],
+  // "Creatures that fail the saving throw are Clumsy 1 until the start of the vordine legion's next turn (Clumsy 2 on a critical failure)."
+  [new RegExp(`^Creatures (?:that|who) fail the saving throw are ${COND} until the start of the [a-z ]+?'s? next turn \\(\\1 (\\d+) on a critical failure\\)\\.?$`), (m) => [["fail", condRider(m[1], m[2], { untilSourceTurn: true })], ["criticalFailure", condRider(m[1], m[3], { untilSourceTurn: true })]]],
+  // "On a failure, a creature also takes a -10-foot circumstance penalty to its Speeds for 1 round."
+  [/^On a failure, a creature also takes an? [\u2013\u2212-](\d+)-foot (circumstance|status|item) penalty to its Speeds for (\d+) rounds?\.?$/, (m) => [["fail", { penalty: { type: m[2], value: -Number(m[1]), selectors: ["all-speeds"], rounds: Number(m[3]) } }]]],
+  // "On a critical failure, a creature also gains the Immobilized condition ()."
+  [/^On a critical failure, a creature also gains the ([A-Z][a-z]+) condition(?: \(\))?\.?$/, (m) => [["criticalFailure", condRider(m[1], null)]]],
+  // "Creatures that fail the save also take 4d6 persistent fire damage."
+  [/^Creatures (?:that|who) fail the save also take \{D:\?:(\d+d\d+)\[persistent,([a-z]+)\]\} damage\.?$/, (m) => [["fail", { persistent: { formula: m[1], type: m[2] } }]]],
+  // "Earth and stone in the area is difficult terrain until the start of the mountain guardian's next turn."
+  [/^Earth and stone in the area is difficult terrain until the start of the [a-z ]+?'s? next turn\.?$/, () => [["gmNote", "tremorTerrain"]]],
+]);
 /** The movement clause ending a burst sentence ("then the troop either Steps or Strides up to 15 feet toward the area they attacked"). */
 const MOVE_RE = /,? then the [a-z]+ either Steps or Strides up to (\d+) feet toward the area they attacked/i;
 /** #3647: abilities that stay a GM card, with the reason the audit gives. */
 const NOT_COVERED_REASONS = Object.freeze({
   "Take Root": "Immobilized until Escape and a timed difficult-terrain area (#3649)",
   "Acid Rain": "its amnesia venom has no affliction row",
+  "Firecracker Salvo": "waiting on the use-frequency capability (#3653)",
+  "Grem-a-pult": "waiting on the use-frequency capability (#3653)",
+  "Storm of Paper": "waiting on the use-frequency capability (#3653)",
+  "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
 });
 
 const clean = (s) => s.replace(/\s+/g, " ").trim();
@@ -137,6 +161,7 @@ export function parseBurstAbility(html) {
   let segmentShrink = null;
   const rest = [];
   const riders = {}; // #3647
+  const failureRiders = {}; // #3649: { fail?, criticalFailure? }
   sentences.forEach((s, i) => {
     if (i === burstIndex) return;
     const shrink = shrinkOf(s);
@@ -145,6 +170,14 @@ export function parseBurstAbility(html) {
       return;
     }
     if (i > burstIndex) {
+      const failure = FAILURE_SENTENCES.map(([re, read]) => [re.exec(s), read]).find(([m]) => m);
+      if (failure) {
+        for (const [list, rider] of failure[1](failure[0])) {
+          if (list === "gmNote") riders.gmNote = rider;
+          else (failureRiders[list] ??= []).push(rider);
+        }
+        return;
+      }
       const rider = RIDER_SENTENCES.find(([key, re]) => !riders[key] && re.test(s));
       if (rider) {
         riders[rider[0]] = rider[2](rider[1].exec(s));
@@ -170,7 +203,7 @@ export function parseBurstAbility(html) {
     .replace(/\b(?:that |which )?(?:deals|dealing|deal|takes|take)\b|\bdamage\b|\bplus\b|\bsaving throw\b|\bsave\b|\bwith an?\b|\bin an?\b|\bto (?:undead|fiends?|constructs?|fey|demons|devils)\b|\band\b/gi, " ")
     .replace(/[\s,.()]+/g, " ")
     .trim();
-  if (tail || /inflicts/.test(burstSentence) || CONDITION_RE.test(burstSentence.slice(0, at).replace(/\{[TDC]:[^}]*\}/g, " "))) rest.push(burstSentence);
+  if (tail || (/inflicts/.test(burstSentence) && !Object.keys(failureRiders).length) || CONDITION_RE.test(burstSentence.slice(0, at).replace(/\{[TDC]:[^}]*\}/g, " "))) rest.push(burstSentence);
   return {
     rangeFeet: Number(burst[2]),
     burstFeet: Number(burst[1]),
@@ -178,6 +211,7 @@ export function parseBurstAbility(html) {
     damage,
     segmentShrink,
     ...(Object.keys(riders).length ? { riders } : {}),
+    ...(Object.keys(failureRiders).length ? { failureRiders } : {}), // #3649
     rest: rest.join(" "),
     ...(reasons.length ? { reasons } : {}),
   };

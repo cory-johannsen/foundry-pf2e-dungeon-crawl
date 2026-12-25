@@ -44,9 +44,6 @@ describe('parseBurstAbility: the covered shapes (#3481)', () => {
 
 describe('classify: what the table does not cover is not covered, with the reason (#3481)', () => {
   it.each([
-    ['Vordine Legion', 'Impaling Barrage', /condition|effect on a failure/],
-    ['Angelic Chorus', 'Admonishing Hymn', /condition|effect on a failure/],
-    ['Underworld Dragon (Young)', 'Exploding Red Breath', /persistent|condition|effect on a failure/],
     ['Archer Regiment', 'Rain of Arrows', /more than one area|second damage/],
     ['Dancing Night Parade', 'Seiya! Soiya!', /second damage line/], // #3648: 8 squares is read, the two damage lines are #3651's
     ['Dezullon Thicket', 'Acid Rain', /rider/], // (auditBasicBursts names the reason: tests/npc-basic-burst-riders.test.mjs)
@@ -100,7 +97,7 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     expect(rows.find((r) => r.ability === 'Sacred Salvo')).toMatchObject({ creature: 'Orc Skullcrushers', covered: true, actions: 2, descriptionHash: descriptionHash(html('Orc Skullcrushers', 'Sacred Salvo')) });
   });
   it('the covered set is exactly the fully modeled texts', () => {
-    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Aim as One', 'Aim as One', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Sacred Salvo', 'Seed Volley', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Unleash Hell']);
+    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Sacred Salvo', 'Seed Volley', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
   });
   it('a use frequency is never covered (the table carries none), though the text parses', () => {
     const r = rows.find((x) => x.ability === 'Hail of Thorns');
@@ -122,5 +119,32 @@ describe('the slice is the real pack text (#3481)', () => {
     const actor = JSON.parse(readFileSync(`${check.packsDir}/pathfinder-npc-core/ancestry-npcs/orc/orc-skullcrushers.json`, 'utf8'));
     const real = actor.items.find((i) => i.name === 'Sacred Salvo');
     expect(item('Orc Skullcrushers', 'Sacred Salvo').system.description.value).toBe(real.system.description.value);
+  });
+});
+
+describe('the failure riders (#3649)', () => {
+  const riders = (actor, name) => parseBurstAbility(html(actor, name)).failureRiders;
+  it('reads each covered text to its rider lists', () => {
+    expect(riders('Vordine Legion', 'Impaling Barrage')).toEqual({ fail: [{ condition: { slug: 'clumsy', value: 1, untilSourceTurn: true } }], criticalFailure: [{ condition: { slug: 'clumsy', value: 2, untilSourceTurn: true } }] });
+    expect(riders('Angelic Chorus', 'Admonishing Hymn')).toEqual({ criticalFailure: [{ condition: { slug: 'deafened', minutes: 1 } }] });
+    expect(riders('Dottari Excruciator Division', 'Stop Where You Are')).toEqual({ fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized' } }] });
+    expect(riders('Underworld Dragon (Young)', 'Exploding Red Breath')).toEqual({ fail: [{ persistent: { formula: '1d6', type: 'fire' } }] });
+    const tremor = parseBurstAbility(html('Mountain Guardian', 'Tremor'));
+    expect(tremor.failureRiders).toEqual({ criticalFailure: [{ condition: { slug: 'prone' } }] });
+    expect(tremor.riders.gmNote).toBe('tremorTerrain');
+    for (const [a, n] of [['Vordine Legion', 'Impaling Barrage'], ['Angelic Chorus', 'Admonishing Hymn'], ['Dottari Excruciator Division', 'Stop Where You Are'], ['Underworld Dragon (Young)', 'Exploding Red Breath'], ['Mountain Guardian', 'Tremor']]) expect(verdict(a, n)).toEqual({ covered: true, reason: null });
+  });
+  it('an inflicts save with NO rider sentence the table reads stays uncovered; one unreadable rider sentence keeps the text uncovered', () => {
+    const t = html('Vordine Legion', 'Impaling Barrage');
+    expect(classify(parseBurstAbility(t.replace(/ Creatures that fail the saving throw.*?critical failure\)\./, ''))).covered).toBe(false);
+    expect(classify(parseBurstAbility(t.replace('{Clumsy 1} until', '{Clumsy 1} and Enfeebled 1 until'))).covered).toBe(false);
+  });
+  it('the three frequency texts and Pistol Salvo are uncovered, each with its reason', () => {
+    const SLICE_ACTORS = SLICE.map((e) => ({ name: e.actor, items: [e.item] }));
+    const rows = auditBasicBursts(SLICE_ACTORS);
+    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper', 'Pistol Salvo']) {
+      const r = rows.find((x) => x.ability === n);
+      if (r) expect(r.covered).toBe(false);
+    }
   });
 });

@@ -293,6 +293,7 @@ const GROUPS = [
         "scripts/npc-area-degree-execute.mjs", // #2846
         "scripts/npc-basic-burst.mjs", // #3481
         "scripts/npc-basic-burst-execute.mjs", // #3481
+        "scripts/burst-riders.mjs", // #3649
         "scripts/change-characters-logic.mjs", // #2130
         "scripts/change-characters.mjs", // #2130
         "scripts/npc-two-strike-save.mjs", // #2379

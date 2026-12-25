@@ -1829,6 +1829,291 @@
           "type": "bludgeoning"
         }
       ]
+    },
+    {
+      "name": "Admonishing Hymn",
+      "descriptionHash": "128d58ee06b4c5",
+      "rangeFeet": 90,
+      "burst": [
+        {
+          "feet": 10,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 15
+        }
+      ],
+      "save": {
+        "type": "fortitude",
+        "dc": 29
+      },
+      "damage": [
+        {
+          "formula": "6d6",
+          "type": "sonic"
+        }
+      ],
+      "riders": {
+        "criticalFailure": [
+          {
+            "condition": {
+              "slug": "deafened",
+              "minutes": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Exploding Red Breath",
+      "descriptionHash": "0aaa20addd1437",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 39
+      },
+      "damage": [
+        {
+          "formula": "14d6",
+          "type": "fire"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "riders": {
+        "fail": [
+          {
+            "persistent": {
+              "formula": "3d6",
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Exploding Red Breath",
+      "descriptionHash": "0c6c9b709d5fd7",
+      "rangeFeet": 75,
+      "burst": [
+        {
+          "feet": 40
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 42
+      },
+      "damage": [
+        {
+          "formula": "22d6",
+          "type": "fire"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "riders": {
+        "fail": [
+          {
+            "persistent": {
+              "formula": "4d6",
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Exploding Red Breath",
+      "descriptionHash": "1dd5759d9d2faf",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 20
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "7d6",
+          "type": "fire"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "riders": {
+        "fail": [
+          {
+            "persistent": {
+              "formula": "1d6",
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Exploding Red Breath",
+      "descriptionHash": "1e5f7f064e4de9",
+      "rangeFeet": 50,
+      "burst": [
+        {
+          "feet": 25
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 30
+      },
+      "damage": [
+        {
+          "formula": "10d6",
+          "type": "fire"
+        }
+      ],
+      "recharge": {
+        "dice": "1d4"
+      },
+      "riders": {
+        "fail": [
+          {
+            "persistent": {
+              "formula": "2d6",
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Impaling Barrage",
+      "descriptionHash": "092ae0dd0b6bf0",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 26
+      },
+      "damage": [
+        {
+          "formula": "4d8",
+          "type": "piercing"
+        }
+      ],
+      "riders": {
+        "fail": [
+          {
+            "condition": {
+              "slug": "clumsy",
+              "value": 1,
+              "untilSourceTurn": true
+            }
+          }
+        ],
+        "criticalFailure": [
+          {
+            "condition": {
+              "slug": "clumsy",
+              "value": 2,
+              "untilSourceTurn": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Stop Where You Are",
+      "descriptionHash": "0fff4809d7efc7",
+      "rangeFeet": 80,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "piercing"
+        }
+      ],
+      "riders": {
+        "fail": [
+          {
+            "penalty": {
+              "type": "circumstance",
+              "value": -10,
+              "selectors": [
+                "all-speeds"
+              ],
+              "rounds": 1
+            }
+          }
+        ],
+        "criticalFailure": [
+          {
+            "condition": {
+              "slug": "immobilized"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tremor",
+      "descriptionHash": "0e9b8263d276cf",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "fortitude",
+        "dc": 24
+      },
+      "damage": [
+        {
+          "formula": "3d10",
+          "type": "bludgeoning"
+        }
+      ],
+      "gmNote": "tremorTerrain",
+      "riders": {
+        "criticalFailure": [
+          {
+            "condition": {
+              "slug": "prone"
+            }
+          }
+        ]
+      }
     }
   ]
 }

@@ -8,11 +8,13 @@
  *
  * A row: `{ name, descriptionHash, rangeFeet, burst: [{ feet, whenSegmentsAtMost? }], save: { type, dc }, damage: [{ formula, type, onlyTraits? }] }`.
  * #3647: five optional rider fields: `recharge: { dice }`, `gmNote`, a precision damage line (`precision`, `when`), `rangeBonus: { feet, when }` and `after.move`.
+ * #3649: `riders: { fail, criticalFailure }` (scripts/burst-riders.mjs): a condition, penalty or persistent damage after the damage, from the creature's own degree.
  * The cost is the item's own `system.actions.value` and the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385), so
  * neither is stored. This file is the pure part: the validator, loader and matcher, `burstFeetFor` and `damageLinesFor`; the offer and the execution
  * are npc-basic-burst-execute.mjs. #2388: neither file imports the combat core.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { riderProblems } from "./burst-riders.mjs"; // #3649
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const BASIC_BURST_FAMILY = "basicBurst";
@@ -22,7 +24,7 @@ const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
 export const SQUARES_PER_SEGMENT = 4;
 const RECHARGE_RE = /^\d+d\d+$/;
 /** #3647: the closed lists of the rider fields. */
-export const GM_NOTES = Object.freeze(["extinguishFire"]);
+export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain"]);
 const PRECISION_WHEN = "userHiddenFromTarget";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -35,7 +37,7 @@ const noExtra = (o, allowed, where, p) => {
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!posInt(e.rangeFeet)) p.push("rangeFeet must be a positive integer");
@@ -74,6 +76,7 @@ function rowProblems(e) {
       if (!RECHARGE_RE.test(String(e.recharge.dice))) p.push("recharge.dice must be one NdM term like 1d4");
     }
   }
+  if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
   if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
   if (e.rangeBonus !== undefined) {
     if (!isObj(e.rangeBonus)) p.push("rangeBonus must be { feet, when }");
