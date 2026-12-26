@@ -342,7 +342,10 @@ describe("the core and its wiring (#3685)", () => {
     expect(Object.keys(SPELL_DEGREE_CORE).sort()).toEqual(["applyDegree", "castSpellEntry", "getImmunityUntil", "rollSaveWithReactions"]);
     for (const v of Object.values(SPELL_DEGREE_CORE)) expect(typeof v).toBe("function");
     const lines = src("dungeon-combat.mjs").split("\n").filter((l) => /SPELL_DEGREE_CORE/.test(l));
-    expect(lines).toEqual(["export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithReactions, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3685: the core collaborators spell-degree-cast.mjs gets (it never imports this file, #2388)"]);
+    expect(lines).toEqual([
+      "  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it", // #3900: the one place an NPC caster's debuff cast hands the core over
+      "export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithReactions, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3685: the core collaborators spell-degree-cast.mjs gets (it never imports this file, #2388)",
+    ]);
     expect(src("dungeon-combat.mjs")).not.toMatch(/^import .*spell-degree-(cast|rows)/m);
   });
   it("module.mjs hands the core over beside the area resolver and loads the table at ready; the runtime passes it to hazardTurn", () => {

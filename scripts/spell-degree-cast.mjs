@@ -230,7 +230,7 @@ async function withDialogsOff(fn) {
  * Casts the proxy's spell (`handle = { entryId, spellId }`, the proxy caster's own entry and spell) and applies `row`'s degree to each of `targets`: a target
  * inside its temporary-immunity window is skipped; the rest roll their own save (DC from the entry) and get their own degree through `core.applyDegree`,
  * attributed to the real hazard combatant (`opts.hazard`, never the discarded proxy). One target's failure is a note and never stops the next.
- * `opts = { hazard, post?, whisper?, worldTime? }`. Resolves `{ results: [{ targetId, name, outcome, applied }], notes, dc }`, or null when the entry or the spell
+ * `opts = { hazard, post?, whisper?, worldTime?, castOptions? }` (#3900: castOptions go to the cast, e.g. an NPC caster's target). Resolves `{ results: [{ targetId, name, outcome, applied }], notes, dc }`, or null when the entry or the spell
  * is not on the caster. A throw from the cast itself reaches the caller (hazard-routine-cast.mjs turns it into a GM card).
  */
 export async function castSpellDegreeRow(core, caster, targets, handle, row, opts = {}) {
@@ -240,7 +240,7 @@ export async function castSpellDegreeRow(core, caster, targets, handle, row, opt
   const hazard = opts.hazard ?? caster;
   const combat = caster.combat ?? hazard.combat;
   return withModuleRoll(() => withDialogsOff(async () => {
-    await core.castSpellEntry(caster, entry, spell, { createMessage: true });
+    await core.castSpellEntry(caster, entry, spell, { createMessage: true, ...opts.castOptions }); // #3900: castOptions (the target) for an NPC's cast; a hazard passes none
     const dc = entry.statistic?.dc?.value ?? 10;
     const item = degreeItemFor(hazard, row.name, spell);
     const now = opts.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
