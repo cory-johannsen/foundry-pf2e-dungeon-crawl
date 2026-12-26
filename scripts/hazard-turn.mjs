@@ -14,6 +14,7 @@ import { TARGET_SET_FLAG, readPartState, writePartState, readTargetSet, liveMemb
 import { placeHazardParts, siblingPartCombatant, partCountReason } from "./hazard-part-placement.mjs"; // #3688
 import { floodCardHtml, floodCardFlags } from "./hazard-flood-exposure.mjs"; // #3606
 import { cardHintsHtml } from "./hazard-flag-hints.mjs"; // #3678
+import { channelsButtonHtml, channelsCardFlags } from "./hazard-channels-button.mjs"; // #3757
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
@@ -322,8 +323,10 @@ export async function hazardTurn(combat, combatant, deps) {
     let flagProblems = [];
     try { flagProblems = found ? roomStepsProblems(found, actor, deps) : []; } catch { /* the row stays a GM card, only its hint is lost */ }
     const flagHints = cardHintsHtml(found, flagProblems, actor, { tokenId: combatant.token?.id, hazardName: actor?.name }); // #3678: names the GM-set flag a room routine is missing (and disabledParts), with the line to paste
+    const hasChannelsHint = flagProblems.includes("channels") && flagHints !== ""; // #3757: the Set button sits beside the hint
     const floodFlags = flood ? floodCardFlags(actor, { sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id, combatId: combat.id }) : null;
-    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flagHints}${flood}`, ...(floodFlags ? [floodFlags] : []));
+    const cardFlags = hasChannelsHint ? { [MODULE_ID]: { ...(floodFlags?.[MODULE_ID] ?? {}), ...channelsCardFlags({ sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id })[MODULE_ID] } } : floodFlags;
+    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flagHints}${hasChannelsHint ? channelsButtonHtml(actor) : ""}${flood}`, ...(cardFlags ? [cardFlags] : []));
     if (!deps.gmActive?.()) {
       await deps.endTurn();
       return { ran: false, reason: "noGm" };

@@ -936,6 +936,8 @@ Some hazards need a flag you set yourself. When one is missing, the hazard's GM 
 | `hazardPartDisabled` | the hazard part's token (`token.setFlag`) | true or false | marks one part (one token) disabled: it loses its actions (Malevolent Mannequins, Telekinetic Swarm Trap) |
 <!-- /hazard-gm-flags -->
 
+For the Lava Flume Tube's `channels` (#3757) the card also carries a **Set the channels from the selected tokens or drawings** button (GM only): select exactly four tokens or four rectangle or ellipse drawings, one at each lava channel, and click. The four centres are written in reading order (top to bottom, then left to right); on a hazard that already has four valid channels it asks first ("Replace the channels (4 valid now)") and resets any disabled markers. A different count, or tokens and drawings together, writes nothing and whispers why.
+
 To clear one of these actor flags on an **unlinked** hazard token, do not use `actor.unsetFlag` (it does nothing there, #3517): write the empty form with `setFlag`: `channels` to `[]`, `disabledParts` to `0`, `trapDisabled` to `false`. `hazardPartDisabled` is a token flag, and `token.unsetFlag` works.
 
 #### GM inputs for the timed self-state and teleport abilities
