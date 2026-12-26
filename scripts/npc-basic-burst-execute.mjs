@@ -57,14 +57,16 @@ async function placementsFor(combat, combatant, entry, core) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const sources = troopTokens(combatant);
   const userElevation = elevationOf(combatant.token);
+  const rangeByFoe = new Map(); // #3774: the range that applies to each foe, the one source the offer and its summary both read
   const inRange = foes.filter((f) => { // #3647: a rangeBonus row reaches further when the user is above this target
     const range = rangeFeetFor(entry, { userElevation, targetElevation: elevationOf(f.token) });
+    rangeByFoe.set(f.id, range);
     return sources.some((s) => core.pf2eDistanceFeet(s, f.token, gridSize, gridDistanceFt) <= range);
   });
-  if (!inRange.length) return { placements: [], burstFeet: null };
+  if (!inRange.length) return { placements: [], burstFeet: null, rangeByFoe };
   const burstFeet = burstFeetFor(entry, troopSegments(combatant.actor));
   const centers = inRange.map((f) => ({ centerType: "opponent", centerId: f.id, originToken: f.token }));
-  return { placements: (await core.computeAreaPlacements(combat, centers, foes, allies, burstFeet)) ?? [], burstFeet };
+  return { placements: (await core.computeAreaPlacements(combat, centers, foes, allies, burstFeet)) ?? [], burstFeet, rangeByFoe };
 }
 
 /** The npcSelf vocabulary entries `item` offers `combatant`: at most one, at the centre within range that catches the most foes and no ally. */
@@ -72,7 +74,7 @@ export async function basicBurstEntries(combat, combatant, item, entry, actionsR
   try {
     const cost = costOf(item);
     if (cost === null || cost > actionsRemaining || !available(combat, combatant, entry, item, core)) return [];
-    const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);
+    const { placements, burstFeet, rangeByFoe } = await placementsFor(combat, combatant, entry, core);
     const best = placements
       .filter((p) => p.affected?.length > 0 && !(p.affectedAllies?.length > 0))
       .reduce((a, b) => (!a || b.affected.length > a.affected.length ? b : a), null);
@@ -82,7 +84,7 @@ export async function basicBurstEntries(combat, combatant, item, entry, actionsR
       itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: BASIC_BURST_FAMILY, cost, traits: core.featGatingTraits(item),
       hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
       targetId: best.centerId ?? null, centerType: best.centerType, centerId: best.centerId ?? null, affectedIds: best.affected.map((o) => o.id),
-      summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${burstFeet}-foot burst within ${entry.rangeFeet} feet, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
+      summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${burstFeet}-foot burst within ${rangeByFoe.get(best.centerId) ?? entry.rangeFeet} feet, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
     }];
   } catch (err) {
     console.warn(`${MODULE_ID} | #3481: offering ${item?.name} failed:`, err?.message ?? err);
