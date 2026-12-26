@@ -2121,7 +2121,7 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance'));
-  const ranked = npcSelfEntries
+  const sorted = npcSelfEntries
     .filter((entry) => !blocked(entry.traits))
     .map((entry, index) => ({
       index,
@@ -2161,10 +2161,36 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       },
       affected: entry.affectedIds?.length ?? 0,
     }))
-    .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index)
-    .filter(capSlots(vocabularyCap(NPC_SELF_VOCABULARY_CAP)));
+    .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index);
+  const cap = vocabularyCap(NPC_SELF_VOCABULARY_CAP);
+  const ranked = sorted.filter(capSlots(cap));
+  traceReceived(npcSelfEntries); // #3840
+  traceCutByCap(sorted, ranked, cap); // #3840
   traceDroppedGrants(npcSelfEntries, ranked); // #3735
   return ranked.map((r) => r.entry);
+}
+
+/** #3840: the entries the self vocabulary received (name, family, cost), once per distinct list: a missing offer is then a missing entry (an earlier branch of computeNpcSelfEntries took the item) or a later cut. Never throws. */
+function traceReceived(entries) {
+  try {
+    if (!entries.length) return;
+    const list = entries.map((e) => `${e.name}|${e.family}|${e.cost ?? '-'}`).join('; ');
+    if (SELF_CAP_TRACED.has(`received|${list}`)) return;
+    SELF_CAP_TRACED.add(`received|${list}`);
+    console.info(`pf2e-dungeon-crawl | #3840: the self vocabulary received ${entries.length} entries: ${list}`);
+  } catch { /* a trace never breaks the vocabulary */ }
+}
+
+/** #3840: an entry the cap cut is named once, so a missing offer can be told from a missing entry. Never throws. */
+function traceCutByCap(sorted, kept, cap) {
+  try {
+    if (kept.length >= sorted.length) return;
+    const cut = sorted.filter((r) => !kept.includes(r)).map((r) => `${r.entry.name}${r.entry.cost ? ` (${r.entry.cost}a)` : ''}`);
+    const key = cut.join('|');
+    if (SELF_CAP_TRACED.has(key)) return;
+    SELF_CAP_TRACED.add(key);
+    console.info(`pf2e-dungeon-crawl | #3840: the self vocabulary cap (${cap}) dropped: ${cut.join(', ')}`);
+  } catch { /* a trace never breaks the vocabulary */ }
 }
 
 /** #3735: a leader command (family allyReactionGrant) that was offered by its builder but did not survive the flourish/stance filter or the cap. */
@@ -2174,6 +2200,7 @@ function traceDroppedGrants(offered, kept) {
     traceOffer('projection-dropped', null, null, () => `${e.name} (item ${e.itemId}) was offered but dropped by buildNpcSelfVocabulary (the flourish/stance filter or the cap): ${offered.length} entries offered, ${kept.length} kept, traits=${JSON.stringify(e.traits ?? [])}`);
   }
 }
+const SELF_CAP_TRACED = new Set();
 
 /**
  * #1931: a filter that lets `cap` choices through, in order. The forms of one Change Shape style ability (entries with a
