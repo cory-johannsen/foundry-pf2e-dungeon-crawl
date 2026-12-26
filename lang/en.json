@@ -62,6 +62,7 @@
   "PF2EDC.Dungeon.Combat.AgentModelStatusHeader": "Models:",
   "PF2EDC.Dungeon.Combat.CandidateFailureWhisper": "<p>The AI reasoning service looks unavailable ({count} turns in a row failed, last: {detail}). Creatures are acting on deterministic candidates.</p>",
   "PF2EDC.Dungeon.Combat.AgentTimeoutChat": "<p><strong>{name}</strong>'s turn was agent-controlled, but nothing responded in time. Falling back to the default combat AI for this turn.</p>",
+  "PF2EDC.Dungeon.Agent.StrideRefused": "<p><strong>{name}</strong> could not Stride toward {foe} ({reason}): no action spent.</p>",
   "PF2EDC.Dungeon.Combat.AgentTimeoutChatPhase": "<p><strong>{name}</strong>'s turn was agent-controlled, but nothing responded in time while waiting on {phase}. Falling back to the default combat AI for this turn.</p>",
   "PF2EDC.Dungeon.Combat.AgentTimeoutWarningPhase": "{name}'s agent-controlled turn timed out while waiting on {phase} — falling back to the default AI.",
   "PF2EDC.Dungeon.Combat.AgentPhase.setup": "setup",

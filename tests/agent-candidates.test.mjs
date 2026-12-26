@@ -2006,3 +2006,27 @@ describe('buildDecisionContext knownInfo pass-through (#1109)', () => {
     expect(context.opponents[0].knownInfo).toEqual(['highest weakness: fire 5']);
   });
 });
+
+// #3710: buildCandidateList drops a walking Stride the turn already refused. The turn state is the live shape getAgentTurnState returns.
+describe('buildCandidateList: refused Strides (#3710)', () => {
+  const opp = (id, distanceSquares) => ({ id, name: id, distanceSquares });
+  const base = () => ({ opponents: [opp('a', 6), opp('b', 7)], readyActions: [], hasRangedOrReach: false });
+  it('keeps every Stride when nothing is refused (plain and live-shaped state)', () => {
+    expect(buildCandidateList({ ...base(), turnState: initAgentTurnState() }).map((c) => c.id)).toEqual(['stride:approach:a', 'stride:approach:b', 'endTurn']);
+    expect(buildCandidateList({ ...base(), turnState: { ...initAgentTurnState(), refusedStrides: [] } }).map((c) => c.id)).toEqual(['stride:approach:a', 'stride:approach:b', 'endTurn']);
+  });
+  it('drops only the refused (posture, target)', () => {
+    const turnState = { ...initAgentTurnState(), refusedStrides: [{ posture: 'approach', targetId: 'a' }] };
+    expect(buildCandidateList({ ...base(), turnState }).map((c) => c.id)).toEqual(['stride:approach:b', 'endTurn']);
+  });
+  it('a refused retreat leaves the approach to another foe', () => {
+    const turnState = { ...initAgentTurnState(), refusedStrides: [{ posture: 'retreat', targetId: 'a' }] };
+    const out = buildCandidateList({ opponents: [opp('a', 1), opp('b', 6)], readyActions: [], hasRangedOrReach: true, turnState });
+    expect(out.map((c) => c.id)).toEqual(['stride:approach:b', 'endTurn']);
+  });
+  it('the cap of 8 drops every walking Stride but keeps take-off', () => {
+    const turnState = { ...initAgentTurnState(), refusedStrides: Array.from({ length: 8 }, (_, i) => ({ posture: 'approach', targetId: `x${i}` })) };
+    const takeoff = { id: 'fly:takeoff', type: 'stride', posture: 'takeoff', targetId: null, cost: 1 };
+    expect(buildCandidateList({ ...base(), turnState, takeoff }).map((c) => c.id)).toEqual(['fly:takeoff', 'endTurn']);
+  });
+});

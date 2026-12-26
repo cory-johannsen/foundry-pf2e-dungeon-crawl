@@ -14,6 +14,7 @@ import { pendingInfusionRecord } from './two-element-infusion.mjs'; // #2169
 import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
+import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2270,7 +2271,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
     readyAttackSpells = widenSpellRanges(readyAttackSpells, reach, gridDistanceFt);
   }
   const candidates = [
-    ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }),
+    ...withoutRefusedStrides(buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }), turnState), // #3710: a Stride this turn already refused is not offered again
     ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement, riders, grabHolds }),
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),

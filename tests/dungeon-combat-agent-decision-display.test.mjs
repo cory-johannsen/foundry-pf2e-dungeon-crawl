@@ -173,12 +173,17 @@ describe("applyAgentDecision AI turn card (#925)", () => {
     expect(combat.flags.agentLog.map((r) => r.index)).toEqual([0, 1]);
   });
 
-  it("records a blocked stride with the GM-only stall note on the card (no separate stall whisper)", async () => {
+  it("records a blocked stride with the GM-only stall note on the card (no separate stall whisper; #3710 adds the refusal whisper)", async () => {
     const { combat, attacker } = setup({ opponentAt: [2, 0], blocker: true });
     combat.scene.width = 4 * G;
     await applyAgentDecision(combat, "atk", "stride:approach:opp");
     expect(attacker.token.move).not.toHaveBeenCalled();
-    expect(ChatMessage.create).toHaveBeenCalledOnce();
+    // #3710: one turn card, plus the refusal's own GM whisper ("no action spent"); the stall note is still not a separate whisper
+    expect(cards()).toHaveLength(1);
+    const others = ChatMessage.create.mock.calls.map(([m]) => m).filter((m) => !m.flags?.[MODULE_ID]?.agentTurnCard);
+    expect(others).toHaveLength(1);
+    expect(others[0].content).toBe("PF2EDC.Dungeon.Agent.StrideRefused");
+    expect(others[0].whisper).toEqual(["gm1"]);
     expect(combat.flags.agentLog[0].result).toEqual({ text: "blocked", tone: "failure" });
     expect(cards()[0].content).toMatch(/data-visibility="gm" class="pf2edc-agent-note">A route exists, but every reachable square is occupied/);
   });

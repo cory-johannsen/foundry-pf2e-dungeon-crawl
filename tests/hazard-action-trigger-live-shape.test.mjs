@@ -5,6 +5,7 @@ import { validateHazardReactionTable } from "../scripts/hazard-reactions.mjs";
 import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { fireActionFinished, actionWasPerformed, STRIDE_RESULT_STRINGS } from "../scripts/hazard-action-trigger.mjs";
 import { applyCandidateToTurnState } from "../scripts/agent-candidates.mjs";
+import { isStrideRefusal } from "../scripts/stride-refusal.mjs";
 import { FakeCollection } from "./helpers/hazard-pack.mjs";
 
 void descriptionHash;
@@ -54,16 +55,18 @@ describe("#3446 the gate reads the LIVE executor result shapes", () => {
     expect(actionWasPerformed("success", { type: "strike" })).toBe(true);
   });
 
-  // Dispatcher ruling: fire iff the module actually deducted the action. The plain Stride branch of applyAgentDecision never rewrites `applied`,
-  // so applyCandidateToTurnState charges the full cost for EVERY result string, refusals included; those strings therefore fire.
-  it("AI tuning or reading, dispatcher to accept: every Stride result string is charged one action by the real turn-state transition, so every one fires", () => {
+  // #3710: a Stride refusal is cost 0 (the plain Stride branch rewrites `applied`), so the gate must agree with the real turn-state transition even though
+  // recordAgentAction hands fireActionFinished the ORIGINAL candidate (cost 1) and the bare string: moved and disrupted are charged and fire, the nine refusals are free and do not.
+  it("#3710: moved and disrupted are charged and fire; every refusal string is free and does not", () => {
     const stride = { id: "stride:approach:x", type: "stride", posture: "approach", cost: 1 };
     expect([...STRIDE_RESULT_STRINGS].sort()).toEqual(["already-there", "blocked", "blocked-by-forbidden-zone", "blocked-by-terrain", "carry-blocked", "disrupted", "moved", "no-clear-square", "no-closer", "no-route", "no-speed"].sort());
     for (const s of STRIDE_RESULT_STRINGS) {
-      const next = applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, stride);
-      const charged = 3 - next.actionsRemaining > 0;
-      expect(actionWasPerformed(s, stride), s).toBe(charged);
-      expect(charged).toBe(true);
+      const refused = isStrideRefusal(s);
+      const applied = refused ? { ...stride, cost: 0 } : stride; // what the plain Stride branch hands applyCandidateToTurnState
+      const charged = 3 - applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, applied).actionsRemaining > 0;
+      expect(charged, s).toBe(!refused);
+      expect(actionWasPerformed(s, stride), `${s} with the original candidate`).toBe(charged);
+      expect(actionWasPerformed(s), `${s} bare`).toBe(charged);
     }
     for (const s of PLAN_STATUSES) expect(STRIDE_RESULT_STRINGS).toContain(s);
     // the object-returning Stride branches (takeoff / hover / land) charge 0 when nothing happened, and the gate agrees
@@ -73,16 +76,18 @@ describe("#3446 the gate reads the LIVE executor result shapes", () => {
       expect(actionWasPerformed(r, applied)).toBe(3 - applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, applied).actionsRemaining > 0);
     }
   });
-  it("source pins: the plain Stride branch never reassigns `applied`, and recordAgentAction hands the result and candidate through", () => {
+  it("source pins: the plain Stride branch rewrites `applied` only for a refusal, and recordAgentAction hands the result and candidate through", () => {
     const d = src("dungeon-combat.mjs");
     const branch = d.slice(d.indexOf('} else if (candidate.type === "stride") {'), d.indexOf('} else if (candidate.type === "seek") {'));
     expect(branch.length).toBeGreaterThan(200);
-    expect(branch).not.toMatch(/applied\s*=/);
+    // #3710: the only rewrite of `applied` in the plain Stride branch is the refusal's cost 0
+    expect(branch.match(/applied\s*=/g)).toHaveLength(1);
+    expect(branch).toMatch(/if \(isStrideRefusal\(executionResult\)\) \{[^\n]*\n\s*applied = \{ \.\.\.candidate, cost: 0 \};/);
     expect(src("combat-leaves-2.mjs")).toMatch(/fireActionFinished\(combat, combatant, \{ executionResult, candidate \}\)/);
   });
 
   it("end to end: a bare string result fires the gallery at an AI creature inside, and not at one outside", async () => {
-    for (const r of ["moved", "disrupted", "success", "failure", "criticalFailure", 5, [{ actionSlug: "x", outcome: "failure" }], "no-speed"]) {
+    for (const r of ["moved", "disrupted", "success", "failure", "criticalFailure", 5, [{ actionSlug: "x", outcome: "failure" }]]) {
       const w = world();
       const d = deps();
       expect((await fireActionFinished(w.combat, w.a, { ...d, executionResult: r })).fired, String(r)).toEqual(["Poisoned Dart Gallery"]);
@@ -90,6 +95,21 @@ describe("#3446 the gate reads the LIVE executor result shapes", () => {
       expect((await fireActionFinished(w.combat, w.out, { ...d, executionResult: r })).fired).toEqual([]);
       expect(d.triggerTrap).toHaveBeenCalledTimes(2);
     }
+  });
+  it("#3710 end to end: every Stride refusal string fires nothing (the candidate is the original, cost 1), moved fires", async () => {
+    const stride = { id: "stride:approach:x", type: "stride", posture: "approach", targetId: "x", cost: 1 };
+    for (const r of ["no-speed", "already-there", "no-route", "blocked", "no-closer", "carry-blocked", "no-clear-square", "blocked-by-forbidden-zone", "blocked-by-terrain"]) {
+      const w = world();
+      const d = deps();
+      expect((await fireActionFinished(w.combat, w.a, { ...d, executionResult: r, candidate: stride })).fired, r).toEqual([]);
+      expect((await fireActionFinished(w.combat, w.a, { ...d, executionResult: r })).fired, `${r} bare`).toEqual([]);
+      expect(d.triggerTrap).not.toHaveBeenCalled();
+    }
+    const w = world();
+    const d = deps();
+    expect((await fireActionFinished(w.combat, w.a, { ...d, executionResult: "moved", candidate: stride })).fired).toEqual(["Poisoned Dart Gallery"]);
+    expect(actionWasPerformed("no-route")).toBe(false);
+    expect(actionWasPerformed("moved")).toBe(true);
   });
   it("end to end: null, undefined, {skipped}, {performed:false}, or an endTurn/cost-0 candidate fire nothing", async () => {
     const w = world();

@@ -17,6 +17,7 @@
 import { hazardReactionsFor, getHazardReactionTable } from "./hazard-reactions.mjs";
 import { fireHazardStrike } from "./hazard-reaction-runtime.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs";
+import { isStrideRefusal } from "./stride-refusal.mjs"; // #3710
 import { isHazardCombatant, moduleCombatOn } from "./hazard-turn.mjs";
 import { triggerTrap, isPartyActor } from "./trap-combat.mjs";
 import { applyExposure } from "./afflictions.mjs";
@@ -47,9 +48,9 @@ export function setHazardAfflictionCore(fn) {
 
 /**
  * Every status string the AI Stride executor returns (strideByPosture, stepToward and the planners in combat-leaves-4.mjs). Live the executors return
- * BARE values, not objects. The plain Stride branch of applyAgentDecision never rewrites the candidate it hands to applyCandidateToTurnState, so the
- * module charges the action for each of these, a refusal included; the Barrage fires on each (it fires iff the action was deducted).
- * AI tuning or reading, dispatcher to accept: a Stride that moved nothing still "finishes an action" because the module spends it.
+ * BARE values, not objects. #3710: the plain Stride branch of applyAgentDecision hands applyCandidateToTurnState a cost-0 candidate for the nine
+ * refusals (stride-refusal.mjs's STRIDE_REFUSALS), so only "moved" and "disrupted" are charged, and only those finish an action for the Barrage
+ * (it fires iff the action was deducted). recordAgentAction still passes this gate the ORIGINAL candidate (cost 1), so a refusal string is checked here.
  */
 export const STRIDE_RESULT_STRINGS = Object.freeze([
   "moved", "disrupted", "carry-blocked", "no-speed", "no-clear-square", "blocked-by-forbidden-zone", "blocked-by-terrain", "already-there", "no-route", "blocked", "no-closer",
@@ -57,12 +58,13 @@ export const STRIDE_RESULT_STRINGS = Object.freeze([
 
 /**
  * Whether what an AI executor returned (`executionResult`) is an action that was taken. Live shapes: an object (`{ skipped }` / `{ performed: false }`
- * is not taken, any other is), an array or a number (taken), a bare string (a Stride status or a Strike outcome: taken), null/undefined (a Strike with
+ * is not taken, any other is), an array or a number (taken), a bare string ("moved"/"disrupted" or a Strike outcome: taken; a Stride refusal: not, #3710), null/undefined (a Strike with
  * no usable Strike, or no target: not taken). With `candidate`, an `endTurn` or a cost-0 candidate is never a finished action.
  */
 export function actionWasPerformed(executionResult, candidate) {
   if (candidate && (candidate.type === "endTurn" || (typeof candidate.cost === "number" && candidate.cost <= 0))) return false;
   if (executionResult === null || executionResult === undefined) return false;
+  if (isStrideRefusal(executionResult)) return false; // #3710: a Stride that did not happen is not an action taken
   if (typeof executionResult === "object" && !Array.isArray(executionResult)) {
     if (executionResult.skipped) return false;
     return executionResult.performed !== false;
