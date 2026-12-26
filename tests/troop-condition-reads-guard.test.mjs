@@ -34,6 +34,7 @@ export const ALLOWED = {
   "curse-hooks.mjs": { count: 1, reason: "reads the condition value on that actor to raise it by a delta (a write to that actor's own item)" },
   "pleroma-spheres.mjs": { count: 1, reason: "sets a module flag on the Blinded item it just applied to that victim" },
   "foundry-api.mjs": { count: 2, reason: "the module's own decrease-condition and clear-all-conditions API: it reads the condition items on the actor id it was handed in order to change or delete them" },
+  "npc-basic-burst-execute.mjs": { count: 2, reason: "#3828: records the ids of the condition items it just created on the victim (the ids later end them through the Escape record), and reads that one item to tell it from one the creature already had" },
   "npc-ended-by.mjs": { count: 2, reason: "tests whether the condition items it recorded by id (grantedItemIds) are still on that actor, to end them" },
   "sound-mimicry.mjs": { count: 2, reason: "records the ids of the condition items it created on the target actor, and the ids already there, to tell which ones its own applyDegree created" },
   "suspend-soul.mjs": { count: 1, reason: "reads a dying creature's own Dying item value (a creature is never a troop while dying)" },

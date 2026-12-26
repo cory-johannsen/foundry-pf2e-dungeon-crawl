@@ -2079,7 +2079,8 @@
         "criticalFailure": [
           {
             "condition": {
-              "slug": "immobilized"
+              "slug": "immobilized",
+              "escapeDc": 25
             }
           }
         ]

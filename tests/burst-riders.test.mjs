@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const TABLE = validateBasicBurstTable(JSON.parse(readFileSync(new URL('../data/npc-basic-burst-saves.json', import.meta.url), 'utf8'))).entries;
 const clumsy = (value) => ({ condition: { slug: 'clumsy', value, untilSourceTurn: true } });
 const IMPALING = { riders: { fail: [clumsy(1)], criticalFailure: [clumsy(2)] } };
-const STOP = { riders: { fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized' } }] } };
+const STOP = { riders: { fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized', escapeDc: 25 } }] } }; // #3828: the text's own `[[/act escape dc=25]]`
 
 describe('riderProblems (#3649)', () => {
   it('accepts each of the four rider kinds', () => {
@@ -34,6 +34,28 @@ describe('riderProblems (#3649)', () => {
     ['a bad selfHpLoss', { fail: [{ selfHpLoss: { formula: 'lots' } }] }, /selfHpLoss must be/],
   ])('rejects %s', (_n, riders, re) => {
     expect(riderProblems(riders).join('\n')).toMatch(re);
+  });
+});
+
+describe('the escapeDc of a holding condition (#3828)', () => {
+  const held = (extra) => ({ criticalFailure: [{ condition: { slug: 'immobilized', ...extra } }] });
+  it('accepts a positive whole number on grabbed, immobilized and restrained', () => {
+    for (const slug of ['grabbed', 'immobilized', 'restrained']) expect(riderProblems({ criticalFailure: [{ condition: { slug, escapeDc: 25 } }] })).toEqual([]);
+  });
+  it.each([
+    ['zero', held({ escapeDc: 0 })],
+    ['a fraction', held({ escapeDc: 24.5 })],
+    ['a string', held({ escapeDc: '25' })],
+    ['a negative', held({ escapeDc: -1 })],
+  ])('rejects %s', (_n, riders) => expect(riderProblems(riders).join('\n')).toMatch(/escapeDc must be a positive integer/));
+  it('rejects it on a condition that holds nothing (prone, clumsy)', () => {
+    expect(riderProblems({ fail: [{ condition: { slug: 'prone', escapeDc: 20 } }] }).join('\n')).toMatch(/escapeDc only applies to grabbed, immobilized or restrained/);
+  });
+  it('splitRiders keeps the degree condition exactly as before and lists the escape separately', () => {
+    const s = splitRiders(ridersFor(STOP, 'criticalFailure'));
+    expect(s.degree.conditions).toEqual([{ slug: 'immobilized' }]);
+    expect(s.escapes).toEqual([{ slug: 'immobilized', dc: 25 }]);
+    expect(splitRiders([clumsy(1)]).escapes).toEqual([]);
   });
 });
 

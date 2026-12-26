@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { validateBasicBurstTable, setBasicBurstTable, basicBurstEntryFor } from '../scripts/npc-basic-burst.mjs';
 import { basicBurstEntries, executeBasicBurst } from '../scripts/npc-basic-burst-execute.mjs';
+import { escapeMarkerOf } from '../scripts/flash-web.mjs';
+import { escapeWebCandidates } from '../scripts/flash-web.mjs';
 
 // #3649: the executor applies a creature's failure riders after its own damage, from its own save degree, for the real pack items.
 // Live shapes as in tests/npc-basic-burst-riders.test.mjs: a troop actor is one combatant, the core's degree applier is applyNpcAbilityDegree(combat, caster,
@@ -114,7 +116,84 @@ describe('Stop Where You Are: the Speeds penalty, Immobilized on a critical fail
     expect(by.e1.penalties).toEqual([{ type: 'circumstance', value: -10, selectors: ['all-speeds'], durationSeconds: 6 }]);
     expect(by.e1.conditions).toEqual([]);
     expect(by.e2.penalties).toHaveLength(1);
-    expect(by.e2.conditions).toEqual([{ slug: 'immobilized' }]);
+    expect(by.e2.conditions).toEqual([{ slug: 'immobilized' }]); // #3828: the escape DC rides beside the condition, never inside it
+  });
+});
+
+describe('Stop Where You Are: the Escape the text names is recorded (#3828)', () => {
+  const STOP = ['Dottari Excruciator Division', 'Stop Where You Are'];
+  // The live shape: the actor lists its condition items in itemTypes.condition, getCondition(slug) finds one, the module's record effect is an
+  // item in itemTypes.effect carrying flags['pf2e-dungeon-crawl'].endedBy, and the core's createEffect adds it (createTimedEffectFromRules).
+  function holdable(victim, { immune = false, already = false } = {}) {
+    const conds = already ? [{ id: 'old-imm', slug: 'immobilized' }] : [];
+    const effects = [];
+    victim.actor.itemTypes = { condition: conds, effect: effects };
+    victim.actor.getCondition = (slug) => conds.find((c) => c.slug === slug) ?? null;
+    return { conds, effects, immune };
+  }
+  function wire(w, victims, { immune = false } = {}) {
+    w.core.applyDegree = vi.fn(async (_c, _caster, _item, target, degree) => {
+      degreeCalls.push({ target: target.id, degree });
+      const st = victims[target.id];
+      if (!immune) for (const c of degree.conditions) st.conds.push({ id: `c-${target.id}-${c.slug}`, slug: c.slug });
+      return degree.conditions.map((c) => c.slug).join(', ');
+    });
+    w.core.createEffect = vi.fn(async (_c, item, target, rules, seconds, opts) => {
+      victims[target.id].effects.push({ id: `fx-${target.id}`, name: opts.name, flags: opts.flags, isExpired: false });
+      return victims[target.id].effects.at(-1);
+    });
+  }
+  it('a critical failure that lands Immobilized leaves one ended-by record with the text\'s DC 25, and the creature then has an Escape candidate', async () => {
+    degrees = { e1: 'criticalFailure', e2: 'failure' };
+    const w = world({ actor: STOP[0], name: STOP[1] });
+    const victims = { e1: holdable(w.combat.combatants[1]), e2: holdable(w.combat.combatants[2]) };
+    wire(w, victims);
+    await run(w);
+    expect(w.core.createEffect).toHaveBeenCalledTimes(1);
+    const [, , target, rules, seconds, opts] = w.core.createEffect.mock.calls[0];
+    expect(target.id).toBe('e1');
+    expect(rules).toEqual([]);
+    expect(seconds).toBeNull();
+    const rec = opts.flags['pf2e-dungeon-crawl'].endedBy;
+    expect(rec).toMatchObject({ sourceAbility: 'Stop Where You Are', escape: { dc: 25 }, interact: null, grantedItemIds: ['c-e1-immobilized'], outcome: 'criticalFailure' });
+    expect(rec.source).toMatchObject({ combatantId: 'user', itemName: 'Stop Where You Are' });
+    expect(opts.flags['pf2e-dungeon-crawl'].agentSelfEffect).toBe(true);
+    expect(victims.e2.effects).toEqual([]); // a mere failure: the penalty only
+    // the existing Escape machinery reads that record: the candidate carries the text's DC
+    const marker = escapeMarkerOf(w.combat.combatants[1].actor);
+    expect(marker).toMatchObject({ escapeDC: 25 });
+    const cands = escapeWebCandidates(w.combat.combatants[1], { markerOf: (c) => escapeMarkerOf(c.actor) });
+    expect(cands).toHaveLength(1);
+    expect(cands[0]).toMatchObject({ type: 'escapeWeb', dc: 25 });
+  });
+  it('no record when the creature did not gain the condition (immune) or already had Immobilized from another source', async () => {
+    degrees = { e1: 'criticalFailure', e2: 'criticalFailure' };
+    const w = world({ actor: STOP[0], name: STOP[1] });
+    const victims = { e1: holdable(w.combat.combatants[1], { immune: true }), e2: holdable(w.combat.combatants[2], { already: true }) };
+    wire(w, victims, { immune: true });
+    await run(w);
+    expect(w.core.createEffect).not.toHaveBeenCalled();
+  });
+  it('a core with no createEffect is a GM note naming the DC, and the other creature still gets its rider', async () => {
+    degrees = { e1: 'criticalFailure', e2: 'criticalFailure' };
+    const w = world({ actor: STOP[0], name: STOP[1] });
+    const victims = { e1: holdable(w.combat.combatants[1]), e2: holdable(w.combat.combatants[2]) };
+    wire(w, victims);
+    delete w.core.createEffect;
+    const r = await run(w);
+    expect(r.gmNote).toMatch(/e1: .*Immobilized.*Escape \(DC 25\)/);
+    expect(degreeCalls).toHaveLength(2);
+  });
+  it('a throwing createEffect is a note and never stops the other creature', async () => {
+    degrees = { e1: 'criticalFailure', e2: 'criticalFailure' };
+    const w = world({ actor: STOP[0], name: STOP[1] });
+    const victims = { e1: holdable(w.combat.combatants[1]), e2: holdable(w.combat.combatants[2]) };
+    wire(w, victims);
+    w.core.createEffect.mockRejectedValueOnce(new Error('boom'));
+    const r = await run(w);
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/e1: .*Escape/);
+    expect(w.core.createEffect).toHaveBeenCalledTimes(2);
   });
 });
 
