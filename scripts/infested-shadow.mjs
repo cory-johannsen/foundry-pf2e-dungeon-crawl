@@ -119,6 +119,20 @@ export function shadowEntryFor(item, table = getShadowTable()) {
   return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
 }
 
+const traced = new Set();
+/** Test seam: forget what was already reported. */
+export function resetShadowTrace() { traced.clear(); }
+/** #3743: one console.info line per decline reason (until reload), so a live "could not be used" says why. Never throws. */
+function trace(reason, detail, keyed = false) {
+  try {
+    const key = keyed ? `${reason}|${detail}` : reason; // a reading that changed (another board) is a new line
+    if (traced.has(key)) return;
+    traced.add(key);
+    console.info(`${MODULE_ID} | #3743 trace ${reason}: ${detail}`);
+  } catch { /* a trace never breaks the use */ }
+}
+const idsOf = (pairs) => pairs.map((p) => `${p.host?.id}>${p.target?.id}`).join(", ") || "none";
+
 const cellOf = (token, gridSize) => ({ gx: Math.round((token?.x ?? 0) / gridSize), gy: Math.round((token?.y ?? 0) / gridSize) });
 const standing = (c) => c?.token && c.actor && !c.isDefeated;
 const hasFilthFever = (actor) => findAfflictions(actor).some((m) => String(m?.flags?.[MODULE_ID]?.affliction?.slug ?? "").startsWith("filth-fever"));
@@ -129,13 +143,14 @@ const hasFilthFever = (actor) => findAfflictions(actor).some((m) => String(m?.fl
  */
 export function infestedShadowPairs(combat, combatant, entry, core) {
   try {
-    if (!entry || !standing(combatant)) return [];
+    if (!entry || !standing(combatant)) { if (entry) trace("nopair", `${nameOf(combatant)} is not standing (no token, actor, or defeated)`, true); return []; }
     const deps = core.placementDepsFor(combat, combatant);
     const gridSize = deps?.gridSize ?? combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
     if (!(gridSize > 0)) return [];
-    const [action] = strikeActionsOf(combatant, entry, core, gridFeet);
-    if (!action) return [];
+    const strikes = strikeActionsOf(combatant, entry, core, gridFeet);
+    const [action] = strikes;
+    if (!action) { trace("nopair", `${nameOf(combatant)} has no ${entry.strike} Strike (it has: ${list(core.npcStrikeActions(combatant.actor, null, gridFeet)).map((a) => a?.label ?? a?.slug).join(", ") || "none"})`, true); return []; }
     const own = footprint(combatant.token, gridSize);
     const foes = list(core.combatantOpponents(combat, combatant)).filter((f) => standing(f) && f.id !== combatant.id);
     const blockers = list(core.sceneTokens?.(combat)).filter((t) => t?.getFlag?.(MODULE_ID, "trapHazard") || t?.actor?.type === "hazard");
@@ -147,24 +162,42 @@ export function infestedShadowPairs(combat, combatant, entry, core) {
       const at = { gx: cell.gx, gy: cell.gy, gw: own.gw, gh: own.gh };
       return !blockers.some((t) => overlaps(at, footprint(t, gridSize))); // a triggered trap counts too: no scripted move onto a plate
     };
+    // Why a square was rejected, in the order the search evaluates them (read only; used when no pair exists, to say why).
+    const rejection = (c, hostCell, targetCell, target) => {
+      if (deps.isFree(c, combatant) !== true) return "not free (occupied or outside the scene)";
+      if (deps.isHazard(c, combatant) === true) return "hazard (region or untriggered trap)";
+      if (deps.isLava(c, combatant) === true) return "lava";
+      if (deps.isBarred?.(c, combatant) === true) return "barred terrain";
+      const at = { gx: c.gx, gy: c.gy, gw: own.gw, gh: own.gh };
+      const blocker = blockers.find((t) => overlaps(at, footprint(t, gridSize)));
+      if (blocker) return `a trap or hazard token overlaps (${blocker.name ?? blocker.id})`;
+      if (deps.wallBetween(hostCell, c) === true) return "wall between it and the host";
+      if (deps.wallBetween(c, targetCell) === true) return "wall between it and the target";
+      return `${distance(stub(c), target.token)} ft from the target (reach ${entry.reachFeet})`;
+    };
     const hosts = foes
       .filter((h) => distance(combatant.token, h.token) <= entry.hostRangeFeet)
       .map((h) => ({ h, infected: hasFilthFever(h.actor), far: distance(combatant.token, h.token) }))
       .sort((a, b) => Number(a.infected) - Number(b.infected) || a.far - b.far || String(a.h.id).localeCompare(String(b.h.id)));
     const pairs = [];
+    const why = [];
+    if (!hosts.length) why.push(`no foe within ${entry.hostRangeFeet} ft; foes: ${foes.map((f) => `${f.id}=${distance(combatant.token, f.token)} ft`).join(", ") || "none"}`);
     for (const { h: host } of hosts) {
       const hostCell = cellOf(host.token, gridSize);
       const targets = foes
         .filter((t) => t.id !== host.id && distance(host.token, t.token) <= entry.reachFeet)
         .sort((a, b) => distance(combatant.token, a.token) - distance(combatant.token, b.token) || String(a.id).localeCompare(String(b.id)));
+      if (!targets.length) why.push(`host ${host.id}: no other foe within ${entry.reachFeet} ft of it (others: ${foes.filter((f) => f.id !== host.id).map((f) => `${f.id}=${distance(host.token, f.token)} ft`).join(", ") || "none"})`);
       for (const target of targets) {
         const targetCell = cellOf(target.token, gridSize);
         const cell = neighbourCells(hostCell).find(
           (c) => safe(c) && deps.wallBetween(hostCell, c) !== true && deps.wallBetween(c, targetCell) !== true && distance(stub(c), target.token) <= entry.reachFeet,
         );
         if (cell) pairs.push({ host, target, cell });
+        else why.push(`${host.id}>${target.id}: ${neighbourCells(hostCell).map((c) => `${c.gx},${c.gy}:${rejection(c, hostCell, targetCell, target)}`).join("; ")}`);
       }
     }
+    if (!pairs.length) trace("nopair", `${nameOf(combatant)}: ${why.join(" | ") || "no pair"}`, true);
     return pairs;
   } catch (err) {
     console.warn(`${MODULE_ID} | #3743: reading the Infested Shadow pairs failed:`, err?.message ?? err);
@@ -181,7 +214,8 @@ function strikeActionsOf(combatant, entry, core, gridFeet) {
 /** The one npcSelf vocabulary entry `item` offers (the best pair), or []. */
 export async function infestedShadowEntries(combat, combatant, item, entry, actionsRemaining, core) {
   try {
-    if (!entry || entry.cost > actionsRemaining) return [];
+    if (!entry) return [];
+    if (entry.cost > actionsRemaining) { trace("offer", `${item?.name} costs ${entry.cost} actions, ${actionsRemaining} left`, true); return []; }
     const [best] = infestedShadowPairs(combat, combatant, entry, core);
     if (!best) return [];
     return [{
@@ -205,18 +239,6 @@ async function place(core, token, x, y) {
 
 const OFF_GUARD = Object.freeze({ none: false, conditions: [{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }], penalties: [], effects: [], immuneSeconds: null });
 
-const traced = new Set();
-/** Test seam: forget what was already reported. */
-export function resetShadowTrace() { traced.clear(); }
-/** #3743: one console.info line per decline reason (until reload), so a live "could not be used" says why. Never throws. */
-function trace(reason, detail) {
-  try {
-    if (traced.has(reason)) return;
-    traced.add(reason);
-    console.info(`${MODULE_ID} | #3743 trace ${reason}: ${detail}`);
-  } catch { /* a trace never breaks the use */ }
-}
-const idsOf = (pairs) => pairs.map((p) => `${p.host?.id}>${p.target?.id}`).join(", ") || "none";
 
 /**
  * Runs the use: out to the stand-in square, one Ghostly Hand Strike at the target, ALWAYS back to the exact start, then the Off-Guard (a hit) and the host's

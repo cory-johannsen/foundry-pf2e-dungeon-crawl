@@ -5,7 +5,7 @@ import { executeInfestedShadow, resetShadowTrace, shadowEntryFor, setShadowTable
 let info;
 beforeEach(() => { resetShadowTrace(); info = vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); vi.spyOn(console, "warn").mockImplementation(() => {}); });
 afterEach(() => { setShadowTable(null); vi.restoreAllMocks(); });
-const lines = () => info.mock.calls.map((c) => String(c.join(" "))).filter((l) => l.includes("#3743 trace"));
+const lines = () => info.mock.calls.map((c) => String(c.join(" "))).filter((l) => l.includes("#3743 trace") && !l.includes("trace nopair")); // the no-pair readings are pinned in infested-shadow-nopair-trace.test.mjs
 
 describe("executeInfestedShadow traces why it declined", () => {
   it("no table entry for the item", async () => {
