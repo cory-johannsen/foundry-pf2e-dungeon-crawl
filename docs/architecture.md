@@ -1953,6 +1953,7 @@ graph LR
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
     scripts_hazard_action_trigger_mjs["hazard-action-trigger.mjs"]
+    scripts_hazard_activity_mjs["hazard-activity.mjs"]
     scripts_hazard_area_mjs["hazard-area.mjs"]
     scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
@@ -3879,6 +3880,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_forced_actions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_activity_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_troop_segments_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
@@ -3916,6 +3918,7 @@ graph LR
   scripts_hazard_turn_mjs --> scripts_hazard_routine_cast_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_room_state_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_reactions_mjs
+  scripts_hazard_turn_mjs --> scripts_hazard_activity_mjs
   scripts_hazard_turn_mjs --> scripts_combat_primitives_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_parts_mjs
   scripts_hazard_turn_mjs --> scripts_hazard_part_state_mjs
