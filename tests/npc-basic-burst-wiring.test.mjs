@@ -24,7 +24,7 @@ beforeEach(() => {
   hits = [];
   class DamageRoll {
     constructor(formula, mult = 1) { this.formula = formula; this.mult = mult; this.options = {}; }
-    async evaluate() { this.total = 12; return this; }
+    async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 12, formula: m[1] })); this.total = 12 * (this.instances.length || 1); return this; }
     async toMessage() {}
     async alter(mult) { return new DamageRoll(this.formula, this.mult * mult); }
   }
@@ -132,7 +132,7 @@ describe('Sacred Salvo resolves through the real executor and applyBasicSaveDama
     const result = await run(w, entry);
     expect(result).toMatchObject({ performed: true });
     for (const id of ['e1', 'e2', 'e3', 'e4']) expect(w.who(id).actor.saves.reflex.roll, id).toHaveBeenCalledTimes(1);
-    expect(hits.map((h) => [h.id, h.formula, h.mult])).toEqual([['e2', '(3d6)[bludgeoning]', 0.5], ['e3', '(3d6)[bludgeoning]', 1], ['e4', '(3d6)[bludgeoning]', 2]]);
+    expect(hits.map((h) => [h.id, h.formula, h.mult])).toEqual([['e2', '(12)[bludgeoning]', 0.5], ['e3', '(12)[bludgeoning]', 1], ['e4', '(12)[bludgeoning]', 2]]); // #3651: a living creature takes a roll of the bludgeoning's evaluated total);
     expect(result.damagedIds.sort()).toEqual(['e2', 'e3', 'e4']);
     expect(w.item.toMessage).toHaveBeenCalledTimes(1);
   });
@@ -142,16 +142,16 @@ describe('Sacred Salvo resolves through the real executor and applyBasicSaveDama
     const [entry] = await offered(w);
     await run(w, entry);
     expect(hits.map((h) => [h.id, h.formula, h.mult])).toEqual([
-      ['living', '(3d6)[bludgeoning]', 0.5],
-      ['dead', '(3d6)[bludgeoning]', 0.5], ['dead', '(1d6)[vitality]', 0.5],
-      ['dead2', '(3d6)[bludgeoning]', 2], ['dead2', '(1d6)[vitality]', 2],
+      ['living', '(12)[bludgeoning]', 0.5],
+      ['dead', '(3d6)[bludgeoning],(1d6)[vitality]', 0.5], // #3651: one application of both lines
+      ['dead2', '(3d6)[bludgeoning],(1d6)[vitality]', 2],
     ]);
   });
   it('the area-damage option reaches applyDamage as a Set on every line (a swarm with an area-damage weakness takes it)', async () => {
     const w = world({ foes: { dead: [5, 0] }, undead: ['dead'] });
     const [entry] = await offered(w);
     await run(w, entry);
-    expect(hits).toHaveLength(2);
+    expect(hits).toHaveLength(1); // one application, both lines (#3651)
     for (const h of hits) {
       expect(h.rollOptions).toBeInstanceOf(Set);
       expect([...h.rollOptions]).toEqual(['area-damage']);
