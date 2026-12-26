@@ -23,6 +23,7 @@ import { triggerTrap, isPartyActor } from "./trap-combat.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs";
 import { whisperGmContent } from "./combat-primitives.mjs";
+import { whyBarrageSkipped, reportSkips } from "./hazard-trigger-diagnosis.mjs"; // #3708
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const CARD_FLAG = "barrageCard";
@@ -37,6 +38,15 @@ const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 const isGM = (deps) => (deps.isGM ?? (() => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM))();
 const flagOf = (doc, key) => doc?.getFlag?.(MODULE_ID, key) ?? doc?.flags?.[MODULE_ID]?.[key];
+
+/** #3708: tells the active GM (once per session per cause) why a joined gallery cannot fire. Never changes what fires and never throws. */
+async function diagnose(combat, combatant, deps) {
+  try {
+    await reportSkips(whyBarrageSkipped(combat, combatant, deps), { whisper: deps.whisper ?? whisperGmContent, table: deps.table });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3708: the trigger diagnosis failed:`, err?.message ?? err);
+  }
+}
 
 // ---- the afflictions seam (module.mjs hands the combat core's `afflictionDeps` over once at load) ----
 
@@ -147,9 +157,11 @@ export function barrageSources(combat, combatant, deps = {}) {
  */
 export async function fireActionFinished(combat, combatant, deps = {}) {
   const fired = [];
+  let diagnoseNow = false;
   try {
     if (!isGM(deps)) return { fired };
     if ("executionResult" in deps && !actionWasPerformed(deps.executionResult, deps.candidate)) return { fired };
+    diagnoseNow = true;
     const whisper = deps.whisper ?? whisperGmContent;
     for (const { entry, hazardCombatant } of barrageSources(combat, combatant, { ...deps, onDrift: ({ hazard, reaction }) => whisper(`<p>${esc(hazard)}: the text of ${esc(reaction)} changed since it was reviewed, so it no longer fires by itself; run it by hand.</p>`) })) {
       const guard = hazardCombatant.actor?.id ?? hazardCombatant.id;
@@ -171,6 +183,7 @@ export async function fireActionFinished(combat, combatant, deps = {}) {
   } catch (err) {
     console.error(`${MODULE_ID} | #3446: the action-finished trigger failed:`, err?.message ?? err);
   }
+  if (diagnoseNow) await diagnose(combat, combatant, deps); // #3708: after the barrage, so a slow whisper never delays it
   return { fired };
 }
 
@@ -198,13 +211,16 @@ export async function onActionMessage(message, deps = {}) {
     const combat = (deps.moduleCombatOn ?? moduleCombatOn)(scene);
     const combatant = listOf(combat?.combatants).find((c) => c.tokenId === token.id);
     const sources = barrageSources(combat, combatant, deps);
-    if (!sources.length) return;
+    if (!sources.length) return await diagnose(combat, combatant, deps);
     const names = [...new Set(sources.map((s) => s.hazardCombatant.actor.name))].join(", ");
     const content = `<p><strong>${esc(actor.name)}</strong> finished an action in the ${esc(names)}.</p><button type="button" data-pf2edc-barrage="1">Continuous Barrage: ${esc(names)} fires at ${esc(actor.name)}</button>`;
     const flags = { [MODULE_ID]: { [CARD_FLAG]: { sceneId: scene.id, tokenId: token.id, used: false } } };
-    if (deps.post) return await deps.post(content, flags);
-    const gmIds = globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
-    await globalThis.ChatMessage.create({ content, whisper: gmIds, flags });
+    if (deps.post) await deps.post(content, flags);
+    else {
+      const gmIds = globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+      await globalThis.ChatMessage.create({ content, whisper: gmIds, flags });
+    }
+    await diagnose(combat, combatant, deps); // #3708: a sibling gallery that cannot fire
   } catch (err) {
     console.error(`${MODULE_ID} | #3446: whispering the Continuous Barrage button failed:`, err?.message ?? err);
   }
