@@ -2517,6 +2517,91 @@
      }
     }
    }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Ratfolk Shank Squad",
+   "name": "Poisoned Bolts",
+   "descriptionHash": "0a4d7adf9dbfea",
+   "item": {
+    "type": "action",
+    "name": "Poisoned Bolts",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The shank squad draws hand crossbows to fire poisoned bolts in a volley. This volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[2d6[piercing],2d6[poison]|options:area-damage]{2d6 piercing damage and 2d6 poison damage} with a @Check[reflex|dc:22|basic|options:area-effect] save. When the shank squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Brastlewark Sapper Squad",
+   "name": "Fire in the Hole!",
+   "descriptionHash": "043fe37cd58e9a",
+   "item": {
+    "type": "action",
+    "name": "Fire in the Hole!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The squad bombards a @Template[type:burst|distance:10] within 30 feet with satchel charges, dealing @Damage[2d6[fire],1d6[bludgeoning]|options:area-damage]{2d6 fire damage and 1d6 bludgeoning damage} to all creatures in the area (@Check[reflex|dc:18|basic] save). On a critical failure, a creature is also @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 round. When the squad is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Executor Archdragon",
+   "name": "Apocalyptic Roar",
+   "descriptionHash": "073d18c47f3d3b",
+   "item": {
+    "type": "action",
+    "name": "Apocalyptic Roar",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "sanctified",
+       "sonic"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The executor archdragon calls down the full power of the divine. All creatures in a @Template[type:burst|distance:30] within 120 feet take @Damage[9d8[sonic],6d12[spirit]|options:area-damage] damage, with a @Check[will|dc:44|basic|options:area-effect] save.</p>"
+     }
+    }
+   }
   }
  ]
 }

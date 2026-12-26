@@ -141,7 +141,7 @@ let degrees, saves, applied, created, coneCalls;
 beforeEach(() => {
   setBasicBurstTable(TABLE);
   degrees = {}; saves = []; applied = []; created = []; coneCalls = [];
-  globalThis.CONFIG = { Dice: { rolls: [class DamageRoll { constructor(f) { this.formula = f; created.push(f); } async evaluate() { this.total = 10; return this; } async toMessage() {} }] } };
+  globalThis.CONFIG = { Dice: { rolls: [class DamageRoll { constructor(f) { this.formula = f; created.push(f); } async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 10, formula: m[1] })); this.total = 10 * (this.instances.length || 1); return this; } async toMessage() {} }] } };
   globalThis.game = { pf2e: { Modifier: class { constructor(d) { Object.assign(this, d); } } } };
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});

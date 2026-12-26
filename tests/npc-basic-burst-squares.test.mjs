@@ -64,9 +64,11 @@ describe('the audit reads the squares wording (#3648)', () => {
     expect(six.segmentShrink).toBeNull();
     expect(classify(six).covered).toBe(false);
   });
-  it('Seiya! Soiya! is not covered: a second damage line that no trait limits', () => {
-    expect(classify(parseBurstAbility(html('Dancing Night Parade', 'Seiya! Soiya!')))).toEqual({ covered: false, reason: 'a second damage line that no trait limits' });
-    expect(TABLE.some((r) => r.name === 'Seiya! Soiya!')).toBe(false);
+  it('Seiya! Soiya! reads 8 squares as 2 segments and its two damage lines are one application (#3651)', () => {
+    const p = parseBurstAbility(html('Dancing Night Parade', 'Seiya! Soiya!'));
+    expect(p.segmentShrink).toEqual({ feet: 5, whenSegmentsAtMost: 2 });
+    expect(classify(p)).toEqual({ covered: true, reason: null });
+    expect(RAW.entries.find((r) => r.name === 'Seiya! Soiya!').burst).toEqual([{ feet: 5, whenSquaresAtMost: 8 }, { feet: 10 }]);
   });
   it('an extra rider sentence keeps an 8-squares text uncovered', () => {
     const t = html('Terra-Cotta Garrison', 'Aim as One') + '<p>Creatures that fail are also blinded.</p>';
@@ -75,12 +77,12 @@ describe('the audit reads the squares wording (#3648)', () => {
 });
 
 describe('the 13 rows (#3648)', () => {
-  const NAMES = { 'Aim as One': 2, 'Bolt Barrage': 1, 'Cosmic Explosion': 1, 'Fire Crossbows!': 3, 'Hurl Axes': 1, 'Missile Volley': 1, 'Rain of Knives': 1, 'Rain of Seeds': 1, 'Rain of Splinters': 1, 'Seed Volley': 1 };
+  const NAMES = { 'Seiya! Soiya!': 1, 'Aim as One': 2, 'Bolt Barrage': 1, 'Cosmic Explosion': 1, 'Fire Crossbows!': 3, 'Hurl Axes': 1, 'Missile Volley': 1, 'Rain of Knives': 1, 'Rain of Seeds': 1, 'Rain of Splinters': 1, 'Seed Volley': 1 };
   it('the shipped table has them, loads cleanly, and has no duplicate name|hash', () => {
     expect(problems).toEqual([]);
     for (const [name, n] of Object.entries(NAMES)) expect(TABLE.filter((r) => r.name === name), name).toHaveLength(n);
     expect(new Set(TABLE.map((r) => `${r.name}|${r.descriptionHash}`)).size).toBe(TABLE.length);
-    expect(Object.values(NAMES).reduce((a, b) => a + b, 0)).toBe(13);
+    expect(Object.values(NAMES).reduce((a, b) => a + b, 0)).toBe(14); // the 13 of #3648 and Seiya! Soiya! (#3651)
   });
   it('every row spells the shrink in squares (8) and its hash equals the real pack text', () => {
     for (const name of Object.keys(NAMES)) for (const r of RAW.entries.filter((e) => e.name === name)) {
@@ -94,11 +96,10 @@ describe('the 13 rows (#3648)', () => {
     expect(r).toBeTruthy();
     expect([4, 3, 2, 1, NaN].map((s) => burstFeetFor(r, s))).toEqual([10, 10, 5, 5, 10]);
   });
-  it('a changed pack text disables its row; Seiya! Soiya! matches no row', () => {
+  it('a changed pack text disables its row', () => {
     const item = itemOf('Leshy Mob', 'Rain of Seeds');
     item.system.description.value = item.system.description.value.replace('60 feet', '70 feet');
     expect(basicBurstEntryFor(item, TABLE)).toBeNull();
-    expect(basicBurstEntryFor(itemOf('Dancing Night Parade', 'Seiya! Soiya!'), TABLE)).toBeNull();
   });
   it('the audit reports exactly these texts as the squares-shrink ones', () => {
     const actors = SLICE.map((e) => ({ name: e.actor, items: [e.item] }));

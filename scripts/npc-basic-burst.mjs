@@ -81,7 +81,7 @@ function damageProblems(list, where) {
     } else if (d.onlyTraits !== undefined) {
       if (!Array.isArray(d.onlyTraits) || !d.onlyTraits.length || !d.onlyTraits.every(isStr)) p.push(`${where}[${i}].onlyTraits must be a non-empty list of trait slugs`);
       if (i === 0) p.push(`${where}[0] may not be trait-limited (the first line hits every target)`);
-    } else if (i > 0) p.push(`${where}[${i}] must be limited by onlyTraits (a second line no trait limits is not modeled)`);
+    } // #3651: a later line may hit every target too (the lines are one damage application)
   });
   return p;
 }

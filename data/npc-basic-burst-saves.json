@@ -2191,6 +2191,62 @@
         "type": "circumstance",
         "when": "targetInBrightLight"
       }
+    },
+    {
+      "name": "Poisoned Bolts",
+      "descriptionHash": "0a4d7adf9dbfea",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "damage": [
+        {
+          "formula": "2d6",
+          "type": "piercing"
+        },
+        {
+          "formula": "2d6",
+          "type": "poison"
+        }
+      ]
+    },
+    {
+      "name": "Seiya! Soiya!",
+      "descriptionHash": "15f8aa7efca6b4",
+      "rangeFeet": 20,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSquaresAtMost": 8
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "will",
+        "dc": 41
+      },
+      "damage": [
+        {
+          "formula": "3d10",
+          "type": "sonic"
+        },
+        {
+          "formula": "4d6",
+          "type": "mental"
+        }
+      ]
     }
   ]
 }

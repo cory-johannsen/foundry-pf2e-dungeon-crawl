@@ -19,7 +19,7 @@ beforeEach(() => {
   degrees = {}; applied = []; degreeCalls = []; persistentCalls = []; whispers = []; created = [];
   globalThis.CONFIG = { Dice: { rolls: [class DamageRoll {
     constructor(formula) { this.formula = formula; created.push(formula); }
-    async evaluate() { this.total = 10; return this; }
+    async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 10, formula: m[1] })); this.total = 10 * (this.instances.length || 1); return this; }
     async toMessage() {}
   }] } };
   vi.spyOn(console, 'error').mockImplementation(() => {});
