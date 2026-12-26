@@ -200,6 +200,7 @@ const GROUPS = [
         "scripts/hazard-reset.mjs", // #3452
         "scripts/hazard-damage-seam.mjs", // #3452
         "scripts/hazard-immunity.mjs", // #3682
+        "scripts/hazard-activity.mjs", // #3683
         "scripts/forced-actions.mjs",
         "scripts/npc-event-history.mjs",
         "scripts/npc-event-history-apply.mjs",

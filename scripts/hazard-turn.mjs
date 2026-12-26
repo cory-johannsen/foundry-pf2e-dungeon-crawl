@@ -5,7 +5,8 @@ import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routin
 import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep } from "./hazard-routine-room.mjs"; // #3448
 import { validateCastStep, castStepsUnwired, runCastStep } from "./hazard-routine-cast.mjs"; // #3449
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
-import { feetBetween } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count
+import { feetBetween, hazardReactionsFor, getHazardReactionTable } from "./hazard-reactions.mjs"; // #3452: the 5/10/5 foot count; #3683: the approach entries
+import { stampActivity } from "./hazard-activity.mjs"; // #3683
 import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
 import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart, rowIsStateful, partStatesReadable } from "./hazard-parts.mjs"; // #3451, #3581
 import { TARGET_SET_FLAG, readPartState, writePartState, readTargetSet, liveMembers, designateTargets, trapPointOf } from "./hazard-part-state.mjs"; // #3581
@@ -300,6 +301,7 @@ export async function hazardTurn(combat, combatant, deps) {
     const ran = row ? await runRoutine(combat, combatant, row, { ...deps, pending }) : null;
     if (row && ran !== null) {
       await deps.post?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>`);
+      if (hazardReactionsFor(actor, deps.reactionTable ?? getHazardReactionTable()).some((e) => e.trigger.kind === "approachesWithin")) await stampActivity(actor, (deps.worldTime ?? (() => globalThis.game?.time?.worldTime))()); // #3683: a routine turn is the orchestra's activity
       await deps.endTurn();
       if (pending.reset) await resetHazard(combat, combatant.token, { leave: leaveHazard }); // #3452
       return { ran: true };
