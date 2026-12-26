@@ -146,6 +146,19 @@ describe("#3708 silent by design", () => {
     const w = world({ token: false, actor: gallery({ name: "Spiked Pit", mutate: (items) => { for (const i of [...items]) if (i.name === "Continuous Barrage") items.delete(i.id); } }) });
     expect(whyBarrageSkipped(w.combat, w.goblin, deps())).toEqual([]);
   });
+  it("a hazard whose reviewed entry is not the actionFinished kind (Dance Of Death, approachesWithin) is never diagnosed", () => {
+    const w = world({ token: false, actor: gallery({ name: "Dance Of Death", mutate: (items) => { for (const i of [...items]) if (i.name === "Continuous Barrage") items.delete(i.id); } }) });
+    expect(TABLE.some((e) => e.hazard === "Dance Of Death" && e.trigger.kind !== "actionFinished")).toBe(true);
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps())).toEqual([]);
+  });
+  it("one unreadable hazard does not hide a second joined gallery's problem", () => {
+    const w = world({ token: false });
+    const bad = hazardC(gallery());
+    bad.id = "c-bad";
+    Object.defineProperty(bad, "actor", { get() { throw new Error("boom"); } });
+    w.combat.combatants.unshift(bad);
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps()).map((s) => s.cause)).toEqual(["no-token"]);
+  });
   it("the changed-text case is not a cause, and diagnosing does not consume its drift memo", () => {
     const w = world({ actor: gallery({ mutate: (items) => { const i = items.find((x) => x.name === "Continuous Barrage"); i.system.description.value += "<p>changed</p>"; } }) });
     expect(whyBarrageSkipped(w.combat, w.goblin, deps())).toEqual([]);

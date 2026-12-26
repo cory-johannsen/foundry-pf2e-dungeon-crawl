@@ -118,6 +118,15 @@ describe("#3708 onActionMessage diagnoses for a player character's action", () =
     expect(post).toHaveBeenCalledTimes(1);
     expect(deps.whisper).not.toHaveBeenCalled();
   });
+  it("a working gallery posts the button AND a sibling gallery with no token is still diagnosed", async () => {
+    const { w, post, deps } = setup({});
+    const broken = { ...w.h, id: "c-broken", tokenId: "t-b", token: null, actor: { ...gallery(), id: "act-broken" } };
+    w.combat.combatants.push(broken);
+    await onActionMessage(msg, deps);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(deps.whisper).toHaveBeenCalledTimes(1);
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/token/);
+  });
   it("a non-GM client posts nothing", async () => {
     const { deps } = setup({ tiles: [] });
     await onActionMessage(msg, { ...deps, isGM: () => false });
