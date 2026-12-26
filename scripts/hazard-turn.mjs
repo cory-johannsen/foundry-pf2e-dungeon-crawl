@@ -2,6 +2,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs"; // #3251
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs"; // #3251
 import { validateMoveStep, moveStepsUnwired, runMoveStep } from "./hazard-routine-move.mjs"; // #3447
+import { roomStepsProblems } from "./hazard-routine-room.mjs"; // #3678
 import { ROOM_STEP_ACTIONS, validateRoomStep, roomRowProblems, roomStepsUnwired, runRoomStep } from "./hazard-routine-room.mjs"; // #3448
 import { validateCastStep, castStepsUnwired, runCastStep } from "./hazard-routine-cast.mjs"; // #3449
 import { creaturesInFootprint, footprintReadable } from "./hazard-room-state.mjs"; // #3448
@@ -12,6 +13,7 @@ import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerP
 import { TARGET_SET_FLAG, readPartState, writePartState, readTargetSet, liveMembers, designateTargets, trapPointOf } from "./hazard-part-state.mjs"; // #3581
 import { placeHazardParts, siblingPartCombatant, partCountReason } from "./hazard-part-placement.mjs"; // #3688
 import { floodCardHtml, floodCardFlags } from "./hazard-flood-exposure.mjs"; // #3606
+import { cardHintsHtml } from "./hazard-flag-hints.mjs"; // #3678
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
 // #2664: a complex hazard triggered during a module combat becomes a combatant (the system's own Stealth initiative), takes a turn
@@ -317,8 +319,11 @@ export async function hazardTurn(combat, combatant, deps) {
     const partsWhy = noArea && row.parts ? partCountReason(combat.scene, combatant.token, row, listOf(combat.combatants)) : null; // #3688
     const why = partsWhy ?? (noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? (pending.castReason ? `the module did not cast its spell: ${esc(pending.castReason)}` : "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)") : "the module does not model this routine");
     const flood = floodCardHtml(actor); // #3606: a Perilous Flash Flood's kind line or hint and, for Repulsive Refuse, the filth fever button ("" for any other hazard)
+    let flagProblems = [];
+    try { flagProblems = found ? roomStepsProblems(found, actor, deps) : []; } catch { /* the row stays a GM card, only its hint is lost */ }
+    const flagHints = cardHintsHtml(found, flagProblems, actor, { tokenId: combatant.token?.id, hazardName: actor?.name }); // #3678: names the GM-set flag a room routine is missing (and disabledParts), with the line to paste
     const floodFlags = flood ? floodCardFlags(actor, { sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id, combatId: combat.id }) : null;
-    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flood}`, ...(floodFlags ? [floodFlags] : []));
+    await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flagHints}${flood}`, ...(floodFlags ? [floodFlags] : []));
     if (!deps.gmActive?.()) {
       await deps.endTurn();
       return { ran: false, reason: "noGm" };

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { areaDamageOptionsFor } from "../scripts/area-damage-option.mjs";
 import { describe, it, expect, vi } from "vitest";
 import { hazardTurn, validateRoutineTable, routineFor } from "../scripts/hazard-turn.mjs";
-import { validateRoomStep, roomRowProblems, applyLavaTurnStart } from "../scripts/hazard-routine-room.mjs";
+import { validateRoomStep, roomRowProblems, applyLavaTurnStart, roomStepsProblems, roomStepsUnwired } from "../scripts/hazard-routine-room.mjs";
 import { playHazardLavaTurnStart } from "../scripts/hazard-turn-runtime.mjs";
 import { setHazardSaveCore } from "../scripts/hazard-turn-runtime.mjs";
 import { readRoomState, readSinkSteps } from "../scripts/hazard-room-state.mjs";
@@ -490,5 +490,93 @@ describe("the shipped rows against the pf2e pack text", () => {
     expect(lava).toMatch(/@Damage\[8d6\[fire\]\]/);
     expect(lava).toMatch(/hardens fully at the start of the trap's turn/);
     expect(text("quicksand")).toMatch(/^<p>\(1 action\) On its initiative, the quicksand pulls down each creature within it/);
+  });
+});
+
+// #3678: the GM card names the missing flag (roomStepsProblems) and carries the paste-able line for the hazard token's own actor.
+describe("roomStepsProblems (#3678) and the GM card's flag hint", () => {
+  const LAVA = "Lava Flume Tube", PITN = "Drowning Pit";
+  const CH = [{ x: 150, y: 150 }, { x: 850, y: 150 }, { x: 150, y: 850 }, { x: 850, y: 850 }];
+  const decode = (str) => str.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const whispered = (deps) => deps.whisper.mock.calls.map((c) => decode(c[0])).join("\n");
+  const withPlain = (name, flags) => { const h = mkHazard(name, { flags }); const a = h.actor; const fl = { [SCOPE]: flags }; return { ...h, actor: { ...a, getFlag: undefined, flags: fl } }; };
+  const sc = { rollSave: () => {} };
+
+  it("returns channels, saveCore, both, or nothing; roomStepsUnwired is exactly 'problems.length > 0' over every case", () => {
+    const lava = rowFor(LAVA), pit = rowFor(PITN);
+    const cases = [];
+    for (const row of [lava, pit]) for (const flags of [{}, { channels: CH.slice(0, 3) }, { channels: [{ x: 1 }, ...CH.slice(1)] }, { channels: CH }, { channels: "no" }]) for (const deps of [{}, { saveCore: sc }]) cases.push([row, flags, deps]);
+    const seen = new Set();
+    for (const [row, flags, deps] of cases) for (const actor of [hazardActor(row.name, flags), { flags: { [SCOPE]: flags } }]) {
+      const problems = roomStepsProblems(row, actor, deps);
+      expect(roomStepsUnwired(row, actor, deps)).toBe(problems.length > 0);
+      seen.add(problems.join("+"));
+    }
+    expect([...seen].sort()).toEqual(["", "channels", "channels+saveCore", "saveCore"].sort());
+    expect(roomStepsProblems(rowFor(LAVA), hazardActor(LAVA, { channels: CH }), { saveCore: sc })).toEqual([]);
+    expect(roomStepsProblems(rowFor(LAVA), hazardActor(LAVA), { saveCore: sc })).toEqual(["channels"]);
+    expect(roomStepsProblems(rowFor(LAVA), hazardActor(LAVA, { channels: CH }), {})).toEqual(["saveCore"]);
+    expect(roomStepsProblems(rowFor(LAVA), hazardActor(LAVA), {})).toEqual(["channels", "saveCore"]);
+    expect(roomStepsProblems(rowFor("Quicksand"), hazardActor("Quicksand"), {})).toEqual([]);
+  });
+
+  for (const [shape, make] of [["getFlag (live)", (n, f) => mkHazard(n, { flags: f })], ["plain flags", withPlain]]) {
+    it(`an unlinked Lava Flume Tube with no channels: the GM card carries the hint with the token id, '0 of 4' and the paste-able line (${shape})`, async () => {
+      const lava = make(LAVA, {});
+      const deps = mkDeps(LAVA, { saveCore: saveCore() });
+      expect(await hazardTurn(mkCombat([lava]), lava, deps)).toEqual({ ran: false, reason: "gmCard" });
+      const w = whispered(deps);
+      expect(w).toContain("0 of 4");
+      expect(w).toContain(`canvas.scene.tokens.get("tok-${LAVA}").actor.setFlag("${SCOPE}", "channels", [{ x: 0, y: 0 }`);
+      expect(w).toContain("run it and end the hazard's turn"); // the card's own wording is unchanged
+      expect(w).toMatch(/disabledParts/);
+    });
+    it(`two valid points and one malformed one say '2 of 4' (${shape})`, async () => {
+      const lava = make(LAVA, { channels: [CH[0], { x: "a" }, CH[1]] });
+      const deps = mkDeps(LAVA, { saveCore: saveCore() });
+      await hazardTurn(mkCombat([lava]), lava, deps);
+      expect(whispered(deps)).toContain("2 of 4");
+    });
+  }
+  it("with no save core but four valid channels the card names disabledParts but not channels (saveCore is not a flag)", async () => {
+    const lava = mkHazard(LAVA, { flags: { channels: CH } });
+    const deps = mkDeps(LAVA);
+    await hazardTurn(mkCombat([lava]), lava, deps);
+    const w = whispered(deps);
+    expect(w).not.toMatch(/GM flag <code>channels/);
+    expect(w).toMatch(/GM flag <code>disabledParts/);
+  });
+  it("four valid channels run the routine and post no hint", async () => {
+    const lava = mkHazard(LAVA, { flags: { channels: CH } });
+    const deps = mkDeps(LAVA, { saveCore: saveCore() });
+    expect(await hazardTurn(mkCombat([lava]), lava, deps)).toEqual({ ran: true });
+    expect(deps.whisper).not.toHaveBeenCalled();
+    expect(cards(deps)).not.toMatch(/GM flag|setFlag/);
+  });
+  it("the Drowning Pit card (GM card path) names disabledParts with its value, not channels", async () => {
+    const pit = mkHazard(PITN, { w: 2, h: 2, flags: { disabledParts: 2 } });
+    pit.token.width = 0; // a pit's turn needs no flag: force the GM card with an unreadable footprint (the row is reviewed, the area is not)
+    const deps = mkDeps(PITN);
+    await hazardTurn(mkCombat([pit]), pit, deps);
+    expect(deps.whisper).toHaveBeenCalledTimes(1);
+    const w = whispered(deps);
+    expect(w).toMatch(/GM flag <code>disabledParts[\s\S]*currently 2/);
+    expect(w).not.toMatch(/GM flag <code>channels/);
+  });
+  it("a hazard that is not a room routine gets no flag hint", async () => {
+    const qs = mkHazard("Quicksand", {});
+    qs.token.width = 0; // the GM card path again: an unreadable footprint
+    const deps = mkDeps("Quicksand");
+    await hazardTurn(mkCombat([qs]), qs, deps);
+    expect(deps.whisper).toHaveBeenCalledTimes(1);
+    expect(whispered(deps)).not.toMatch(/GM flag|setFlag/);
+  });
+  it("an unreadable channels flag (getFlag throws) never stalls the turn: the existing error path ends it, as before #3678", async () => {
+    const lava = mkHazard(LAVA, {});
+    lava.actor.getFlag = vi.fn(() => { throw new Error("boom"); });
+    const deps = mkDeps(LAVA, { saveCore: saveCore() });
+    const out = await hazardTurn(mkCombat([lava]), lava, deps);
+    expect(out).toEqual({ ran: false, reason: "error" });
+    expect(deps.endTurn).toHaveBeenCalledTimes(1);
   });
 });

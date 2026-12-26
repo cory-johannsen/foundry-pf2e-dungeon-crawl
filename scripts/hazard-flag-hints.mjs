@@ -1,16 +1,16 @@
 /**
  * #3678: the registry of the flags a GM sets on a hazard, and the hint a hazard's GM card carries when one is missing. The registry is data
  * (key, scope, shape, example value, the hazards it applies to, its effect); the README table and the Flash Flood's kind hint are built from
- * it, so each is stated once. A leaf for the card: it imports `hazard-room-state.mjs` (`readHazardFlag`) and the channel readers of
- * `hazard-routine-room.mjs` (`channelsOf`, `validChannel`: one definition of a valid point), imported by `hazard-turn.mjs` and
- * `hazard-flood-exposure.mjs`; nothing imports it back into `hazard-routine-room.mjs`, so there is no cycle. Never imports `dungeon-combat.mjs` (#2388).
+ * it, so each is stated once. A true leaf: it imports only `hazard-room-state.mjs` (`readHazardFlag`), and is imported by `hazard-turn.mjs` and
+ * `hazard-flood-exposure.mjs`. It does NOT import `hazard-routine-room.mjs` (that file reaches `hazard-turn.mjs` through `save-outcome-effects.mjs`,
+ * `trap-combat.mjs` and others, so the import would close a cycle through this file): `validChannel` and `channelsOf` below are copies, and
+ * tests/hazard-flag-hints.test.mjs holds them to the originals. Never imports `dungeon-combat.mjs` (#2388).
  *
  * Live shapes: an actor flag lives on the hazard TOKEN's own actor (an unlinked hazard has a per-token synthetic actor), so the paste-able line goes
  * through `canvas.scene.tokens.get(<tokenId>).actor`; a token flag (`hazardPartDisabled`, hazard-parts.mjs) lives on the TokenDocument. Both are read
  * with `getFlag(scope, key)` else the plain `flags` object. Every reader here swallows its own errors (a hint must never stall a hazard's turn).
  */
 import { readHazardFlag } from "./hazard-room-state.mjs";
-import { channelsOf, validChannel } from "./hazard-routine-room.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const MIN_CHANNELS = 4;
@@ -46,6 +46,10 @@ export const HAZARD_FLAGS = Object.freeze([
     effect: "marks one part (one token) disabled: it loses its actions",
   }),
 ]);
+
+// Copies of hazard-routine-room.mjs's `validChannel` / `channelsOf` (parity-tested there): the importing would close a cycle.
+const validChannel = (c) => c !== null && typeof c === "object" && !Array.isArray(c) && Number.isFinite(c.x) && Number.isFinite(c.y);
+const channelsOf = (actor) => { const raw = readHazardFlag(actor, "channels"); return Array.isArray(raw) ? raw : []; };
 
 const entryOf = (key) => HAZARD_FLAGS.find((e) => e.key === key) ?? null;
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -108,4 +112,20 @@ export function readmeTable() {
     "| --- | --- | --- | --- |",
     ...HAZARD_FLAGS.map((e) => `| \`${e.key}\` | ${where(e)} | ${cell(e.shape)} | ${cell(e.effect)} (${e.hazards.join(", ")}) |`),
   ].join("\n");
+}
+
+/**
+ * The flag hints a hazard's GM card carries (#3678): `channels` when `problems` (from `roomStepsProblems`, which the caller runs) names it, and
+ * `disabledParts` (its current number) for a room routine (a row with a `room`) of a hazard the registry lists. "" when there is no reviewed row
+ * or nothing to say. Never throws.
+ */
+export function cardHintsHtml(found, problems, actor, { tokenId, hazardName } = {}) {
+  if (!found) return "";
+  const ctx = { tokenId, actor, hazardName: hazardName ?? actor?.name };
+  let out = "";
+  try {
+    if (Array.isArray(problems) && problems.includes("channels")) out += flagHintHtml("channels", ctx);
+    if (found.room && entryOf("disabledParts").hazards.includes(actor?.name)) out += flagHintHtml("disabledParts", ctx);
+  } catch { /* a hint is never worth a stalled turn */ }
+  return out;
 }

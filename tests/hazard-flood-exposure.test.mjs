@@ -7,6 +7,7 @@ import { FakeCollection } from "./helpers/hazard-pack.mjs";
 import {
   FLOOD_KINDS, NOTHING_TARGETED, floodKindOf, floodCardHtml, floodCardFlags, exposeFloodTargets, bindFloodButton, installHazardFloodExposure,
 } from "../scripts/hazard-flood-exposure.mjs";
+import { HAZARD_FLAGS } from "../scripts/hazard-flag-hints.mjs";
 import { hazardTurn } from "../scripts/hazard-turn.mjs";
 
 // #3606: the Flash Flood's GM card and its Repulsive Refuse button. The hazard is the REAL pack actor in the LIVE shape (items a Collection, the module flag
@@ -59,6 +60,10 @@ describe("floodCardHtml", () => {
     expect(html).not.toContain("data-pf2edc-flood");
     expect(html).toContain("floodKind");
     for (const k of FLOOD_KINDS) expect(html).toContain(k);
+  });
+  it("the unset-kind hint is the registry's floodKindHint, word for word (#3678)", () => {
+    expect(floodCardHtml(flood(undefined))).toBe(`<p><em>Set this flood's kind with the actor flag ${MOD}.floodKind (acidicRunoff, batteringWaves, repulsiveRefuse, sharpDebris, stickyGoo) so the card can name it and offer its effects.</em></p>`);
+    expect(FLOOD_KINDS).toBe(HAZARD_FLAGS.find((e) => e.key === "floodKind").values);
   });
   it("the card flags exist only for Repulsive Refuse", () => {
     expect(floodCardFlags(flood("repulsiveRefuse"), { sceneId: "s", hazardTokenId: "t", combatId: "c" })).toEqual({ [MOD]: { floodCard: { sceneId: "s", hazardTokenId: "t", combatId: "c", used: false } } });

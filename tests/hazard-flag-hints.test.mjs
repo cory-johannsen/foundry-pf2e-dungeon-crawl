@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
-import { HAZARD_FLAGS, flagHintHtml, consoleLineFor, channelsState, readmeTable, floodKindHint, FLOOD_KINDS, README_BEGIN, README_END } from "../scripts/hazard-flag-hints.mjs";
+import { HAZARD_FLAGS, cardHintsHtml, flagHintHtml, consoleLineFor, channelsState, readmeTable, floodKindHint, FLOOD_KINDS, README_BEGIN, README_END } from "../scripts/hazard-flag-hints.mjs";
 import { readHazardFlag } from "../scripts/hazard-room-state.mjs";
-import { channelsOf, validChannel } from "../scripts/hazard-routine-room.mjs";
+import { roomStepsProblems, channelsOf, validChannel } from "../scripts/hazard-routine-room.mjs";
 
 // #3678: the registry of GM-set hazard flags and the hint the GM card builds from it.
 // Live shape (hazard-turn.mjs, hazard-room-state.mjs readHazardFlag): the hazard's flags are module flags on the hazard TOKEN's own actor (an
@@ -127,6 +127,39 @@ describe("flagHintHtml", () => {
   });
   it("an unknown key is an empty string", () => {
     expect(flagHintHtml("nope", ctx(live(LAVA)))).toBe("");
+  });
+});
+
+describe("the leaf's channel readers are copies of hazard-routine-room.mjs's (parity; importing them would close a cycle)", () => {
+  it("channelsState counts exactly what roomStepsProblems calls valid, over odd values and both actor shapes", () => {
+    const row = { needsChannels: true, steps: [] };
+    const vals = [undefined, null, "x", 4, {}, [], [P(1, 1)], FOUR, [...FOUR, P(9, 9)], [P(1, 1), null, "a", { x: NaN, y: 1 }, { x: 1, y: Infinity }, [1, 2]], FOUR.map((c, i) => (i ? c : { ...c, disabled: true }))];
+    for (const v of vals) for (const a of [live(LAVA, { channels: v }), plain(LAVA, { channels: v })]) {
+      expect(channelsState(a), JSON.stringify(v)).toMatchObject({ readable: true, valid: channelsOf(a).filter(validChannel).length });
+      const wired = roomStepsProblems(row, a, {}).length === 0;
+      expect(wired, JSON.stringify(v)).toBe(channelsState(a).valid >= 4 && channelsOf(a).every(validChannel));
+    }
+  });
+  it("the leaf imports nothing from hazard-routine-room.mjs", () => {
+    expect(readFileSync(new URL("../scripts/hazard-flag-hints.mjs", import.meta.url), "utf8")).not.toMatch(/^import .*hazard-routine-room/m);
+  });
+});
+
+describe("cardHintsHtml: which hint goes on which card", () => {
+  const ROOM_ROW = { needsChannels: true, room: { kind: "lava" }, steps: [{ action: "raise" }] };
+  const o = { tokenId: "t" };
+  it("no reviewed row: nothing", () => expect(cardHintsHtml(null, ["channels"], live(LAVA), o)).toBe(""));
+  it("disabledParts needs BOTH a room row and a registry hazard: a roomless row of Lava Flume Tube, or a room row of an unlisted hazard, gets none", () => {
+    expect(decode(cardHintsHtml({ ...ROOM_ROW, room: undefined, needsChannels: false }, [], live(LAVA), o))).not.toContain("disabledParts");
+    expect(decode(cardHintsHtml({ ...ROOM_ROW, needsChannels: false }, [], live("Some Other Pit"), o))).not.toContain("disabledParts");
+    expect(decode(cardHintsHtml({ ...ROOM_ROW, needsChannels: false }, [], live(PIT, { disabledParts: 4 }), o))).toContain("currently 4");
+  });
+  it("channels only when the row's channels are the problem", () => {
+    expect(decode(cardHintsHtml(ROOM_ROW, [], live(LAVA, { channels: FOUR }), o))).not.toContain("<code>channels</code>");
+    expect(decode(cardHintsHtml(ROOM_ROW, ["channels"], live(LAVA), o))).toContain("<code>channels</code>");
+  });
+  it("never throws on a throwing actor", () => {
+    expect(() => cardHintsHtml(ROOM_ROW, ["channels"], { getFlag: () => { throw new Error("x"); } }, o)).not.toThrow();
   });
 });
 
