@@ -78,10 +78,10 @@ describe("placeToken waits for the document to land", () => {
   it("gives up after the bounded wait: a move that never lands does not hang the caller", async () => {
     vi.useFakeTimers();
     try {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
       const doc = { x: 0, y: 0, elevation: 0, move: vi.fn(async () => true) };
       let done = false;
       const p = placeToken(doc, { x: 300, y: 200 }, {}, { landTimeoutMs: 1000 }).then(() => { done = true; });
-      const info = vi.spyOn(console, "info").mockImplementation(() => {});
       await vi.advanceTimersByTimeAsync(1500);
       await p;
       expect(done).toBe(true);
