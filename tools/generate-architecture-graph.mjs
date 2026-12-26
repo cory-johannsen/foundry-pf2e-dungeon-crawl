@@ -241,6 +241,7 @@ const GROUPS = [
         "scripts/persistent-now.mjs", // #3600
         "scripts/persistent-siphon.mjs", // #3600
         "scripts/willing-card-abilities.mjs", // #3377
+        "scripts/forced-move-single.mjs", // #3671
         "scripts/curse-common.mjs", // #2763
         "scripts/curse-abilities.mjs", // #2763
         "scripts/death-curse.mjs", // #2763

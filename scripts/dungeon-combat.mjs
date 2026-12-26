@@ -1514,6 +1514,7 @@ import {
   endSustainedOnTarget,
   withSustainCandidates,
   sweepSustainedEffects,
+  forcedMoveDepsFor, // #3671
 } from "./combat-leaves-3.mjs"; // #2388
 import {
   finishPendingInitiative,
@@ -13660,6 +13661,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     exposeAffliction: async (victim, affliction) => applyExposure({ combatant, item, target: victim, afflictions: await afflictionDeps(combat) }, { affliction }), // #3377: the Vargouille's Kiss starts the reviewed disease (afflictions.mjs rolls the save)
     grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
     targetHasTrait, // #2367
+    ...(entry.cardKind === "wardingShift" ? forcedMoveDepsFor(combat, combatant) : {}), // #3671: Warding Shift moves the ally and Steps
     // #2369: the Drain Blood variants (npc-drain-variants-apply.mjs): each held creature rolls its own save; the held list is read fresh at resolution.
     rollSaveFor: async (victim, dc) => {
       const outcome = await rollSaveWithReactions(combat, combatant, victim, "fortitude", dc);

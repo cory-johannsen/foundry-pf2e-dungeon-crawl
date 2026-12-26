@@ -1666,14 +1666,15 @@
       "cardKind": "wardingShift",
       "card": {
         "text": "moves an adjacent willing ally 5 feet in any direction and Steps into the space the ally vacated",
-        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand (the module has no single-creature forced move plus a free Step)."
+        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand."
       },
       "variant": {
         "cost": 1
       },
       "limitations": [
         "The targets are the user's allies: an ally on its own side counts as willing (the AI plays it), a player character on its side needs the GM-set willing flag (isWilling, #3244).",
-        "The move and the Step are the GM's: the card posts the legal pair and a GM note; the module moves no token (no single-creature forced move and free Step exists yet)."
+        "#3671: the module moves both tokens (a scripted 5-foot placement, no reaction): the ally to the free, wall-clear, non-hazard, non-lava neighbour square the fewest foes can reach (then the one nearest another ally, then the first in row-major order), the user into the vacated square unless that is a hazard or in reach of more foes than it stands in reach of now. Only when a write fails does the card post a GM note; with no legal square the ability is not offered.",
+        "A Large or larger ally is moved by its whole footprint, but the Step is taken only when both creatures are one square."
       ],
       "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Knight item (pathfinder-npc-core, courtier): 1 action, no traits; no @Check, no @Damage.",
       "fixture": {
@@ -1689,14 +1690,15 @@
       "cardKind": "wardingShift",
       "card": {
         "text": "moves an adjacent willing ally 5 feet in any direction and Steps into the space the ally vacated",
-        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand (the module has no single-creature forced move plus a free Step)."
+        "gmNote": "Warding Shift: move the willing ally 5 feet in any direction and Step the user into the space it vacated by hand."
       },
       "variant": {
         "cost": 1
       },
       "limitations": [
         "The targets are the user's allies: an ally on its own side counts as willing (the AI plays it), a player character on its side needs the GM-set willing flag (isWilling, #3244).",
-        "The move and the Step are the GM's: the card posts the legal pair and a GM note; the module moves no token (no single-creature forced move and free Step exists yet)."
+        "#3671: the module moves both tokens (a scripted 5-foot placement, no reaction): the ally to the free, wall-clear, non-hazard, non-lava neighbour square the fewest foes can reach (then the one nearest another ally, then the first in row-major order), the user into the vacated square unless that is a hazard or in reach of more foes than it stands in reach of now. Only when a write fails does the card post a GM note; with no legal square the ability is not offered.",
+        "A Large or larger ally is moved by its whole footprint, but the Step is taken only when both creatures are one square."
       ],
       "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Hellknight Field-Maralictor item (hellbreakers-bestiary): 1 action, no traits; no @Check, no @Damage.",
       "fixture": {

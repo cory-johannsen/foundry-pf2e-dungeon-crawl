@@ -36,7 +36,7 @@ import { loadGatedTable, gatedEntryFor, entryWired, evaluateGate, consumptionPla
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs";
 import { loadSwallowTable, swallowEntryFor, swallowDecision } from "./npc-swallow.mjs";
 import { requireAllNamedStrikes } from "./npc-move-trailing.mjs";
-import { makeTerrainContext } from "./terrain.mjs";
+import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { visibilityBetween } from "./light-adapter.mjs";
 import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
@@ -96,6 +96,8 @@ import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-tar
 import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { hazardousRegionAt, untriggeredTrapNamesAt } from "./combat-leaves.mjs"; // #3671: Warding Shift never moves an ally onto a hazard
+import { chooseForcedCell, stepInto, moveCreatureTo } from "./forced-move-single.mjs"; // #3671
 
 /** #616: true when every sneaker is unnoticed by this hostile (it takes no offensive action). */
 export function isUnawareHostile(combat, combatant) {
@@ -2216,8 +2218,67 @@ export async function grabSaveCandidates(combat, combatant, item) {
       effectTraits: effectTraitsToCheck(item), // #3122: There, There's emotion and mental traits, for the held creature's immunity
       hasBlindEffect: hasSmotheringBlind, // #2371: Smothering Grasp is not offered again on a creature it already blinded
       copyableCount: reflectionCopyableCount, // #2372: Mortal Reflection lists a target carrying a copyable effect first
+      ...(entry.cardKind === "wardingShift" ? { forcedCell: forcedMoveDepsFor(combat, combatant).forcedCell } : {}), // #3671: no legal square, no offer
     },
   }).map((target) => ({ entry, target, dc: entry.dc ?? null }));
+}
+
+/** Terrain kinds a walker cannot stand on (terrain.mjs): Warding Shift never moves an ally into them. */
+const BARRED_TERRAIN = ["chasm", "forbidden", "water"];
+
+/**
+ * #3671: the reads and the write Warding Shift's forced move needs, bound to this combat and its user: `forcedCell(user, ally)` (forced-move-single.mjs's
+ * `chooseForcedCell` over the scene's real walls, footprints, hazard Regions and terrain), `shouldStep(user, vacated, ally)` (`stepInto`; never for a creature
+ * larger than one square: a NAMED LIMIT) and `moveCreatureTo(token, cell)` (the scripted placement). Foes are the user's opponents still standing;
+ * "reaching" is the foe's melee reach to any square the creature would occupy. Walls are checked anchor to anchor.
+ */
+export function forcedMoveDepsFor(combat, user) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const wallBlocked = sceneWallBlockedEdges(combat);
+  const bounds = sceneBounds(combat, gridSize);
+  const standing = (list) => list.filter((c) => c.actor && !c.isDefeated);
+  const footAt = (cell, creature) => { const f = footprint(creature.token, gridSize); return { gx: cell.gx, gy: cell.gy, gw: f.gw, gh: f.gh }; };
+  const stubAt = (cell, creature) => { const f = footAt(cell, creature); return { x: f.gx * gridSize, y: f.gy * gridSize, width: f.gw, height: f.gh }; };
+  const inScene = (f) => (bounds ? f.gx >= bounds.gx0 && f.gy >= bounds.gy0 && f.gx + f.gw - 1 <= bounds.gx1 && f.gy + f.gh - 1 <= bounds.gy1 : f.gx >= 0 && f.gy >= 0);
+  const kindsAt = (cell, creature) => {
+    const f = footAt(cell, creature);
+    const out = new Set();
+    for (const c of footprintCells({ x: f.gx * gridSize, y: f.gy * gridSize, width: f.gw, height: f.gh }, gridSize)) {
+      for (const k of terrainAt(combat.scene, { x: c.gx * gridSize + gridSize / 2, y: c.gy * gridSize + gridSize / 2, elevation: creature.token?.elevation ?? 0 })?.kinds ?? []) out.add(k);
+    }
+    return out;
+  };
+  const exposure = (cell, creature, foes) => foes.filter((foe) => pf2eDistanceFeet(stubAt(cell, creature), foe.token, gridSize, gridDistanceFt) <= npcMeleeReachFeet(foe.actor)).length;
+  const isHazard = (cell, creature) => hazardousRegionAt(combat, cell, creature) || untriggeredTrapNamesAt(combat, cell, creature).length > 0;
+  const deps = {
+    gridSize,
+    isFree: (cell, creature) => {
+      const f = footAt(cell, creature);
+      if (!inScene(f)) return false;
+      const own = footprint(creature.token, gridSize);
+      const others = otherCombatantFootprints(combat, user, gridSize);
+      const at = others.findIndex((o) => o.gx === own.gx && o.gy === own.gy && o.gw === own.gw && o.gh === own.gh);
+      if (at >= 0) others.splice(at, 1); // the ally's own square is not an obstacle to itself
+      return ![...others, footprint(user.token, gridSize)].some((o) => overlaps(o, f));
+    },
+    wallBetween: (a, b) => wallBlocked(a, b) === true,
+    isHazard,
+    isLava: (cell, creature) => kindsAt(cell, creature).has("lava"),
+    isBarred: (cell, creature) => BARRED_TERRAIN.some((k) => kindsAt(cell, creature).has(k)),
+    foesReaching: exposure,
+    nearestAllyDistance: (cell, creature, allies) => allies.reduce((best, a) => Math.min(best, pf2eDistanceFeet(stubAt(cell, creature), a.token, gridSize, gridDistanceFt)), Infinity),
+  };
+  return {
+    forcedCell: (actor, ally) => chooseForcedCell({ ally, user: actor, foes: standing(combatantOpponents(combat, actor)), allies: standing(combatantAllies(combat, actor)).filter((c) => c.id !== ally.id), deps }),
+    shouldStep: (actor, vacated, ally) => {
+      const a = footprint(ally.token, gridSize);
+      const u = footprint(actor.token, gridSize);
+      if (a.gw !== 1 || a.gh !== 1 || u.gw !== 1 || u.gh !== 1) return false; // NAMED LIMIT: the Step is taken only when both creatures are one square
+      return stepInto(actor, vacated, { foes: standing(combatantOpponents(combat, actor)), userCell: tokenCell(actor.token, gridSize), isHazard, foesReaching: exposure }).step;
+    },
+    moveCreatureTo: (token, cell) => moveCreatureTo(token, cell, gridSize),
+  };
 }
 
 /**
