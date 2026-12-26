@@ -3993,6 +3993,9 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
   scripts_lava_surface_mjs --> scripts_water_walking_mjs
   scripts_lava_surface_mjs --> scripts_terrain_mjs
+  scripts_lava_surface_mjs --> scripts_area_damage_option_mjs
+  scripts_lava_surface_mjs --> scripts_combat_primitives_mjs
+  scripts_lava_surface_mjs --> scripts_flyer_fall_mjs
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
   scripts_light_adapter_mjs --> scripts_counteract_mjs
