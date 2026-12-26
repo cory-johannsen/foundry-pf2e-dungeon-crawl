@@ -67,7 +67,6 @@ const BOTH_AREAS_RE = /^When [^.]*? reduced to (\d+) segments?, both areas are r
 const MOVE_RE = /,? then the [a-z]+ either Steps or Strides up to (\d+) feet toward the area they attacked/i;
 /** #3647: abilities that stay a GM card, with the reason the audit gives. */
 const NOT_COVERED_REASONS = Object.freeze({
-  "Take Root": "Immobilized until Escape and a timed difficult-terrain area (#3649)",
   "Acid Rain": "its amnesia venom has no affliction row",
   "Tine and Tide": "needs the Cloak of High Tide state (a cone or burst, larger while the cloak is active)",
   "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
@@ -75,6 +74,16 @@ const NOT_COVERED_REASONS = Object.freeze({
   "Fire in the Hole!": "its burst sentence (satchel charges, \"to all creatures in the area\") is not read yet; the Deafened critical-failure rider is (#3649)",
   "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
 });
+
+/**
+ * #3718: Take Root's own sentences (the reviewed text of Lomori Sprout; any other wording stays uncovered): the requirement and planting, the hold clause at the
+ * end of the burst sentence (its Escape DC is the `[[/act escape dc=N]]` enricher, read by `tokenize` as `{E:N}`), and the timed difficult terrain whose end frees
+ * every creature still held. The hold needs the zone sentence (its subject, "the roots", and the Region that ends it).
+ */
+const PLANTS_SENTENCE_RE = /^Requirements The [a-z ]+ is on the ground Effect The [a-z ]+ plants themself in the ground\.?$/;
+const HOLD_CLAUSE_RE = /(?: to creatures in the area)?;? on a failed save, a creature gains the Immobilized condition until it \{E:(\d+)\}\.?$/;
+const ZONE_SENTENCE_RE = /^The (roots) also make the area difficult terrain for (\d+) minutes?, after which they decompose into fertile mulch; the area is no longer difficult terrain, and any creatures still immobilized by the \1 automatically Escape\.?$/;
+const SECONDS_PER_MINUTE = 60;
 
 /** #3650: mechanisms the table supports with no shipped row yet (tests with synthetic rows only); the first rows wait on the named tickets. */
 export const MECHANISM_ONLY = Object.freeze({
@@ -130,6 +139,7 @@ export function tokenize(html) {
     const flags = /options:([^|]*)/.exec(body)?.[1] ?? "";
     return `{C:${type}:${dc}:${basic ? "basic" : "plain"}${/inflicts:/.test(flags) ? ":inflicts" : ""}}`;
   });
+  text = text.replace(/\[\[\/act escape dc=(\d+)\]\]\{[^}]*\}/g, "{E:$1}"); // #3718: a labelled Escape link keeps its DC (an unlabelled one reads as before)
   text = text.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@UUID\[[^\]]*\/([^/\]]+)\]/g, "$1").replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\]/g, "$1"); // #3647: a bare compendium uuid ("...conditionitems.Item.Hidden") reads as its name
   text = text.replace(/\[\[\/[^\]]*\]\](?:\{([^}]*)\})?/g, "$1").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
   return clean(text);
@@ -183,9 +193,13 @@ export function parseBurstAbility(html) {
   const check = /\{C:(fortitude|reflex|will):(\d+|\?):basic(:inflicts)?\}/.exec(burstSentence);
   if (!check || !/\{D:/.test(burstSentence)) return null;
   const burstIndex = sentences.indexOf(burstSentence);
+  // #3718: Take Root's hold clause is read only beside its zone sentence; the clause is then not part of the burst sentence's unread tail.
+  const zoneSentence = sentences.map((s, i) => [ZONE_SENTENCE_RE.exec(s), i]).find(([m, i]) => m && i > burstIndex);
+  const holdClause = zoneSentence ? HOLD_CLAUSE_RE.exec(burstSentence) : null;
+  const burstBody = holdClause ? burstSentence.replace(HOLD_CLAUSE_RE, ".") : burstSentence;
   const damage = [];
   const reasons = [];
-  for (const m of burstSentence.matchAll(/\{D:([^:}]*):([^}]*)\}(?: damage)?(?: to ([a-z]+))?/g)) {
+  for (const m of burstBody.matchAll(/\{D:([^:}]*):([^}]*)\}(?: damage)?(?: to ([a-z]+))?/g)) {
     const [, formula, type, limit] = m;
     const persistent = formula === "?" ? /^(\d+d\d+|[1-9]\d*)\[persistent,([a-z]+)\]$/.exec(type) : null; // #3652: "1d4[persistent,fire]"
     if (persistent) {
@@ -215,8 +229,18 @@ export function parseBurstAbility(html) {
   const rest = [];
   const riders = {}; // #3647
   const failureRiders = {}; // #3649: { fail?, criticalFailure? }
+  let zone = null; // #3718
+  if (zoneSentence && holdClause) {
+    zone = { difficult: true, durationSeconds: Number(zoneSentence[0][2]) * SECONDS_PER_MINUTE };
+    (failureRiders.fail ??= []).push({ hold: { condition: "immobilized", escapeDC: Number(holdClause[1]), subject: `the ${zoneSentence[0][1]}` } });
+  }
   sentences.forEach((s, i) => {
     if (i === burstIndex) return;
+    if (zone && i === zoneSentence[1]) return; // #3718: read above, with its hold clause
+    if (i < burstIndex && PLANTS_SENTENCE_RE.test(s)) { // #3718
+      riders.gmNote = "plantsItself";
+      return;
+    }
     const shrink = shrinkOf(s);
     if (shrink && !segmentShrink && i > burstIndex) {
       segmentShrink = shrink;
@@ -254,15 +278,15 @@ export function parseBurstAbility(html) {
   // The burst sentence itself: its words before the burst are flavor (no condition word); from the burst on, only the matched pieces and filler
   // ("that deals", "damage", "with a ... save", "to undead") may remain. Anything else ("and exposing any creature to venom", "then the troop
   // Steps", "inflicts: deafened") is a rider the table does not model.
-  const at = burstSentence.indexOf("{T:burst:");
-  const moveMatch = MOVE_RE.exec(burstSentence);
+  const at = burstBody.indexOf("{T:burst:");
+  const moveMatch = MOVE_RE.exec(burstBody);
   if (moveMatch) riders.move = { feet: Number(moveMatch[1]), toward: "burstCenter" };
   for (const line of damage) {
     if (!line.choiceFlag) continue;
     if (choices) line.typeChoices = choices;
     else reasons.push(`a damage type chosen at use that the text does not list (${line.choiceFlag})`);
   }
-  const tail = burstSentence
+  const tail = burstBody
     .slice(at)
     .replace(MOVE_RE, " ")
     .replace(/\{[TDC]:[^}]*\}/g, " ")
@@ -271,7 +295,7 @@ export function parseBurstAbility(html) {
     .replace(/\b(?:that |which )?(?:deals|dealing|deal|takes|take)\b|\bdamage\b|\bplus\b|\bsaving throw\b|\bsave\b|\bwith an?\b|\bin an?\b|\bto (?:undead|fiends?|constructs?|fey|demons|devils)\b|\band\b/gi, " ")
     .replace(/[\s,.()]+/g, " ")
     .trim();
-  if (tail || (/inflicts/.test(burstSentence) && !Object.keys(failureRiders).length) || CONDITION_RE.test(burstSentence.slice(0, at).replace(/\{[TDC]:[^}]*\}/g, " "))) rest.push(burstSentence);
+  if (tail || (/inflicts/.test(burstSentence) && !Object.keys(failureRiders).length) || CONDITION_RE.test(burstBody.slice(0, at).replace(/\{[TDC]:[^}]*\}/g, " "))) rest.push(burstSentence);
   return {
     rangeFeet: Number(burst[2]),
     burstFeet: Number(burst[1]),
@@ -281,6 +305,7 @@ export function parseBurstAbility(html) {
     segmentShrink,
     ...(Object.keys(riders).length ? { riders } : {}),
     ...(Object.keys(failureRiders).length ? { failureRiders } : {}), // #3649
+    ...(zone ? { zone } : {}), // #3718
     rest: rest.join(" "),
     ...(reasons.length ? { reasons } : {}),
   };

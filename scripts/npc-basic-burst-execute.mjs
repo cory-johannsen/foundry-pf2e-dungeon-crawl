@@ -18,7 +18,8 @@
  * #3649 (the failure riders of a row, scripts/burst-riders.mjs): applyDegree(combat, caster, item, target, degree) (applyNpcAbilityDegree: the condition and
  * penalty rows, durations in seconds or until the caster's next turn) and, optionally, addPersistentDamage(actor, { formula, type }) (default: the hazard
  * degree applier's own) and applyHpLoss(combat, combatant, amount) for `selfHpLoss`.
- * #3718 (a row's `zone`): createZone(scene, params) (prose-zones.mjs's createZone) -> { regionId }, which throws when the Region cannot be made.
+ * #3718 (a row's `zone`): createZone(scene, params) (prose-zones.mjs's createZone) -> { regionId }, which throws when the Region cannot be made; for a `hold`
+ * rider markHeld(victim, marker) writes the creature's hold marker (area-move.mjs's SOLIDIFY_MARKER flag on its token).
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
@@ -248,7 +249,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       if (hitIndexes.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
       const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
-      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core); // #3649: after this creature's damage
+      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId); // #3649: after this creature's damage; #3718: the Region that holds it
       notes.push(...rider.notes);
       lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
     } catch (err) {
@@ -380,15 +381,16 @@ async function applySplash(combat, combatant, item, entry, aim, victims, burstFe
  * creature's condition immunity and says so), each persistent damage through `addPersistentDamage`. One rider's failure is a note and never stops the
  * others. `{ text, notes }`; the text is "; also <what was applied>" or "".
  */
-async function applyRiders(combat, combatant, item, victim, riders, core) {
+async function applyRiders(combat, combatant, item, victim, riders, core, regionId = null) {
   if (!riders.length) return { text: "", notes: [] };
-  const { degree, persistent } = splitRiders(riders);
+  const { degree, persistent, holds = [] } = splitRiders(riders);
   const parts = [];
   const notes = [];
   if (degree.conditions.length || degree.penalties.length) {
     try {
       const said = await core.applyDegree(combat, combatant, item, victim, degree);
       if (said) parts.push(said);
+      await recordHolds(item, combatant, victim, holds, said, regionId, core, notes); // #3718
     } catch (err) {
       console.error(`${MODULE_ID} | #3649: ${item.name}'s riders on ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name}'s conditions could not be applied (${err?.message ?? err}); apply them by hand`);
@@ -404,6 +406,26 @@ async function applyRiders(combat, combatant, item, victim, riders, core) {
     }
   }
   return { text: parts.length ? `; also ${parts.join(", ")}` : "", notes };
+}
+
+/**
+ * #3718: binds each `hold` rider to the Region of the burst, but only for a creature that REALLY gained the condition (the applier's text names it bare:
+ * not "(negated)", not "(already at least that)", not FAILED), so a creature already held by the mist, a rune or a web keeps that hold and this effect can
+ * never free it. The marker is Solidify Mist's (`endsWhen` escape or the Region ending; the Escape names `subject`). A failure to record leaves the creature
+ * Immobilized and tells the GM to remove it by hand; it never stops the burst.
+ */
+async function recordHolds(item, combatant, victim, holds, said, regionId, core, notes) {
+  const applied = String(said ?? "").split(", ");
+  for (const h of holds) {
+    if (!applied.includes(h.condition)) continue;
+    try {
+      if (!regionId || typeof core.markHeld !== "function") throw new Error(!regionId ? "no zone Region" : "no way to record a hold");
+      await core.markHeld(victim, { zoneRegionId: regionId, escapeDC: h.escapeDC, sourceId: combatant.id, endsWhen: ["escape", "zoneEnds"], subject: h.subject });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3718: recording ${item.name}'s hold on ${nameOf(victim)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(victim)}: ${item.name}'s hold could not be recorded (${err?.message ?? err}); remove Immobilized by hand when ${h.subject} let go`);
+    }
+  }
 }
 
 /** #3649: a `selfHpLoss` rider ("the swarm then loses 1d4 Hit Points"): HP loss, not typed damage, rolled once and taken by the user once. `{ text, notes }`. */
@@ -452,6 +474,14 @@ async function afterBurst(combat, combatant, item, entry, aim, burstFeet, core) 
     } catch (err) {
       console.warn(`${MODULE_ID} | #3649: whispering ${item.name}'s terrain note failed:`, err?.message ?? err);
       notes.push(`${item.name}: earth and stone in the ${burstFeet}-foot burst around ${nameOf(aim)} is difficult terrain until the start of ${nameOf(combatant)}'s next turn; mark it by hand`);
+    }
+  }
+  if (entry.gmNote === "plantsItself") { // #3718: Take Root's requirement and the planting, which are the GM's to confirm
+    try {
+      await core.whisperGmContent(`<p><strong>${esc(item.name)}:</strong> ${esc(nameOf(combatant))} must be on the ground, and plants itself there: confirm it was on the ground and mark it planted by hand.</p>`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3718: whispering ${item.name}'s planting note failed:`, err?.message ?? err);
+      notes.push(`${item.name}: ${nameOf(combatant)} must be on the ground and plants itself there; confirm it by hand`);
     }
   }
   const move = entry.after?.move;

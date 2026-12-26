@@ -15,7 +15,7 @@
  * are npc-basic-burst-execute.mjs. #2388: neither file imports the combat core.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { riderProblems } from "./burst-riders.mjs"; // #3649
+import { riderProblems, hasHold } from "./burst-riders.mjs"; // #3649, #3718
 import { rowFrequencyProblem } from "./burst-frequency.mjs"; // #3653
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -29,7 +29,7 @@ export const DAMAGE_TYPES = Object.freeze(["acid", "bleed", "bludgeoning", "cold
 export const SQUARES_PER_SEGMENT = 4;
 const RECHARGE_RE = /^\d+d\d+$/;
 /** #3647: the closed lists of the rider fields. */
-export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain"]);
+export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain", "plantsItself"]);
 const PRECISION_WHEN = "userHiddenFromTarget";
 export const MODE_SHAPES = Object.freeze(["burst", "cone"]); // #3650
 const SAVE_MODIFIER_WHEN = "targetInBrightLight"; // #3650
@@ -213,6 +213,7 @@ function rowProblems(e) {
     if (e.modes !== undefined) p.push("zone needs a burst row (a row with alternative areas has no one burst to centre it on)");
   }
   if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
+  if (hasHold(e.riders) && e.zone === undefined) p.push("a hold rider needs a zone (the Region that ends the hold)"); // #3718
   if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
   if (e.rangeBonus !== undefined) {
     if (!isObj(e.rangeBonus)) p.push("rangeBonus must be { feet, when }");

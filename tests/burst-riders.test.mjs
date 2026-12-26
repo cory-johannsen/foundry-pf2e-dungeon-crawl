@@ -110,3 +110,51 @@ describe('the shipped rows (#3649)', () => {
     for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper', 'Pistol Salvo']) expect(byName(n)).toEqual([]);
   });
 });
+
+// #3718: the `hold` rider: Immobilized until the creature Escapes or the row's zone ends.
+describe('the hold rider (#3718)', () => {
+  const hold = (over = {}) => ({ hold: { condition: 'immobilized', escapeDC: 20, subject: 'the roots', ...over } });
+  it('is valid on fail and on criticalFailure', () => {
+    expect(riderProblems({ fail: [hold()] })).toEqual([]);
+    expect(riderProblems({ fail: [hold()], criticalFailure: [hold()] })).toEqual([]);
+  });
+  it.each([
+    ['a condition other than immobilized', hold({ condition: 'prone' }), /hold\.condition must be "immobilized"/],
+    ['no escape DC', hold({ escapeDC: undefined }), /escapeDC must be a positive integer/],
+    ['a zero escape DC', hold({ escapeDC: 0 }), /escapeDC must be a positive integer/],
+    ['a fractional escape DC', hold({ escapeDC: 20.5 }), /escapeDC must be a positive integer/],
+    ['no subject', hold({ subject: undefined }), /subject must be a non-empty string/],
+    ['a blank subject', hold({ subject: ' ' }), /subject must be a non-empty string/],
+    ['an unknown key', hold({ rounds: 1 }), /unknown field "rounds"/],
+  ])('rejects %s', (_n, rider, re) => {
+    expect(riderProblems({ fail: [rider] }).join('\n')).toMatch(re);
+  });
+  it('is one kind per rider: a hold beside a condition in one rider object is rejected', () => {
+    expect(riderProblems({ fail: [{ ...hold(), condition: { slug: 'prone' } }] }).join('\n')).toMatch(/exactly one of/);
+  });
+  it('a critical failure hold replaces the failure hold (one hold, never two)', () => {
+    const row = { riders: { fail: [hold({ escapeDC: 20 })], criticalFailure: [hold({ escapeDC: 25 })] } };
+    expect(ridersFor(row, 'failure')).toEqual([hold({ escapeDC: 20 })]);
+    expect(ridersFor(row, 'criticalFailure')).toEqual([hold({ escapeDC: 25 })]);
+    expect(ridersFor({ riders: { fail: [hold()] } }, 'criticalFailure')).toEqual([hold()]); // fail covers a critical failure too
+    expect(ridersFor({ riders: { fail: [hold()] } }, 'success')).toEqual([]);
+  });
+  it('splits into the degree applier\'s Immobilized (no duration) and the hold to record', () => {
+    const s = splitRiders([hold()]);
+    expect(s.degree.conditions).toEqual([{ slug: 'immobilized' }]);
+    expect(s.degree.conditions[0]).not.toHaveProperty('durationSeconds');
+    expect(s.holds).toEqual([{ condition: 'immobilized', escapeDC: 20, subject: 'the roots' }]);
+  });
+  it('a split with no hold carries no holds key (the earlier shapes are unchanged)', () => {
+    expect(splitRiders([clumsy(1)])).not.toHaveProperty('holds');
+  });
+  it('a hold rider on a row with no zone is a table problem; with a zone the row loads', () => {
+    const base = { name: 'Take Root', descriptionHash: '17d0d1d8c1762f', rangeFeet: 60, burst: [{ feet: 5 }], save: { type: 'reflex', dc: 20 }, damage: [{ formula: '4d4', type: 'bludgeoning' }], riders: { fail: [hold()] } };
+    const without = validateBasicBurstTable({ version: 1, entries: [base] });
+    expect(without.entries).toEqual([]);
+    expect(without.problems.join('\n')).toMatch(/hold rider needs a zone/);
+    const withZone = validateBasicBurstTable({ version: 1, entries: [{ ...base, zone: { difficult: true, durationSeconds: 60 } }] });
+    expect(withZone.problems).toEqual([]);
+    expect(withZone.entries).toHaveLength(1);
+  });
+});

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import Ajv from 'ajv';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { validateBasicBurstTable, setBasicBurstTable, basicBurstEntryFor } from '../scripts/npc-basic-burst.mjs';
 import { basicBurstEntries, executeBasicBurst } from '../scripts/npc-basic-burst-execute.mjs';
@@ -6,6 +7,9 @@ import { createZone, TERRAIN_BEHAVIOR_TYPE } from '../scripts/prose-zones.mjs';
 import { terrainAt } from '../scripts/terrain.mjs';
 import { buildCellCost } from '../scripts/terrain-modes.mjs';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
+import { freeTokensOfZone, escapeMistCandidates, executeEscapeMist, registerAreaMoveHooks, SOLIDIFY_MARKER } from '../scripts/area-move.mjs';
+import { parseBurstAbility, classify, auditBasicBursts } from '../tools/audit-basic-burst-saves.mjs';
+import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
 
 // #3718: a basic-burst row's `zone` makes a timed difficult-terrain Region at the burst centre BEFORE the saves. Items are the real pf2e 8.7.2 Take Root
 // (tests/fixtures/npc-basic-burst-slice.json) on an unlinked Lomori Sprout; the scene hands back Regions the way Foundry does (createEmbeddedDocuments -> documents
@@ -27,9 +31,9 @@ const tableOf = (item, extra) => {
 const feetBetween = (a, b) => (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / G) * 5;
 const circleContains = (shape, p) => Math.hypot(p.x - shape.x, p.y - shape.y) <= shape.radius;
 
-let degrees, applied, whispers, recharges, regionsMade;
+let degrees, applied, whispers, recharges, regionsMade, flags, negated, alreadyHeld;
 beforeEach(() => {
-  degrees = {}; applied = []; whispers = []; recharges = []; regionsMade = [];
+  degrees = {}; applied = []; whispers = []; recharges = []; regionsMade = []; flags = {}; negated = new Set(); alreadyHeld = new Set();
   globalThis.CONFIG = { Dice: { rolls: [class DamageRoll {
     constructor(formula) { this.formula = formula; }
     async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 10, formula: m[1] })); this.total = 10; return this; }
@@ -79,7 +83,8 @@ function world({ rowExtra, row, failCreate = false, foes = { e1: [4, 0], e2: [4,
     applyBasicSaveDamage: vi.fn(async (roll, outcome, target) => { applied.push({ target: target.id, outcome }); }),
     actionItemSlug: (i) => i.slug, featGatingTraits: () => [],
     isAbilityRecharged: vi.fn(() => true), setAbilityRecharge: vi.fn(async (...a) => { recharges.push(a); }), whisperGmContent: vi.fn(async (h) => { whispers.push(h); }), strideByPosture: vi.fn(),
-    applyDegree: vi.fn(async () => ''),
+    applyDegree: vi.fn(async (_c, _caster, _item, target, degree) => degree.conditions.map((c) => (negated.has(target.id) ? `${c.slug} (negated)` : alreadyHeld.has(target.id) ? `${c.slug} (already at least that)` : c.slug)).join(', ') || 'no effect'),
+    markHeld: vi.fn(async (victim, marker) => { flags[victim.id] = marker; }),
     createZone: vi.fn(createZoneImpl ?? ((s, params) => createZone(s, params, { worldTime: WORLD_TIME, behaviorRegistered: true }))),
   };
   return { combat, user, item, core, scene, foeCs };
@@ -204,12 +209,29 @@ describe('a row without a zone is exactly what it was (#3718)', () => {
 });
 
 describe('the wiring (#3718)', () => {
-  it('BASIC_BURST_CORE carries the zone helper, and the shipped schema accepts a zone', () => {
+  it('BASIC_BURST_CORE carries the zone helper and the hold writer, and the shipped schema accepts a zone', () => {
     const src = readFileSync(new URL('../scripts/dungeon-combat.mjs', import.meta.url), 'utf8');
     expect(/const BASIC_BURST_CORE = Object\.freeze\(\{[^}]*\bcreateZone\b[^}]*\}\)/.test(src)).toBe(true);
+    // the hold marker is the mist's own flag, written on the token DOCUMENT (an unlinked token's actor is a synthetic copy)
+    expect(src).toContain('markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker) })');
     const schema = load('data/schema/npc-basic-burst-saves.schema.json');
     expect(schema.definitions.entry.properties.zone).toEqual({ type: 'object', required: ['difficult', 'durationSeconds'], additionalProperties: false, properties: { difficult: { const: true }, durationSeconds: { $ref: '#/definitions/posInt' } } });
   });
+});
+
+describe('the schema mirrors the runtime for zone, hold and the sprout note (#3718)', () => {
+  const validate = new Ajv({ allErrors: true, strict: false }).compile(load('data/schema/npc-basic-burst-saves.schema.json'));
+  const table = (patch) => { const t = load('data/npc-basic-burst-saves.json'); Object.assign(t.entries.find((e) => e.name === 'Take Root'), patch); return t; };
+  it('accepts the shipped Take Root row', () => expect(validate(table({})), JSON.stringify(validate.errors)).toBe(true));
+  it.each([
+    ['a zone with an unknown key', { zone: { difficult: true, durationSeconds: 60, shape: 'cone' } }],
+    ['a zone that is not difficult', { zone: { difficult: false, durationSeconds: 60 } }],
+    ['a zone with no duration', { zone: { difficult: true } }],
+    ['a hold of another condition', { riders: { fail: [{ hold: { condition: 'prone', escapeDC: 20, subject: 'the roots' } }] } }],
+    ['a hold with no subject', { riders: { fail: [{ hold: { condition: 'immobilized', escapeDC: 20 } }] } }],
+    ['a hold with a zero DC', { riders: { fail: [{ hold: { condition: 'immobilized', escapeDC: 0, subject: 'the roots' } }] } }],
+    ['an unknown gmNote', { gmNote: 'plantsItselfAgain' }],
+  ])('rejects %s', (_l, patch) => expect(validate(table(patch))).toBe(false));
 });
 
 describe('the zone field validates (#3718)', () => {
@@ -244,5 +266,190 @@ describe('the zone field validates (#3718)', () => {
     const { entries, problems } = validateBasicBurstTable({ version: 1, entries: [{ ...rest, modes }] });
     expect(entries).toEqual([]);
     expect(problems.join('\n')).toMatch(/zone needs a burst row/);
+  });
+});
+
+
+// ---- #3718 Task 3: the hold rider, the release and the Take Root row ----
+const HOLD = { hold: { condition: 'immobilized', escapeDC: 20, subject: 'the roots' } };
+const SHIPPED = validateBasicBurstTable(load('data/npc-basic-burst-saves.json')).entries;
+const shippedRow = () => SHIPPED.find((r) => r.name === 'Take Root');
+const withHold = { riders: { fail: [HOLD] } };
+
+describe('a creature that fails the save is held in the Region (#3718)', () => {
+  it('a failure and a critical failure each get Immobilized and the marker bound to the Region; a success and a critical success get neither', async () => {
+    degrees = { e1: 'failure', e2: 'criticalFailure', e3: 'success', e4: 'criticalSuccess' };
+    const w = world({ rowExtra: withHold, foes: { e1: [4, 0], e2: [4, 1], e3: [5, 0], e4: [5, 1] } });
+    const r = await run(w);
+    expect(r.performed).toBe(true);
+    const regionId = regionsMade[0].id;
+    const marker = { zoneRegionId: regionId, escapeDC: 20, sourceId: 'user', endsWhen: ['escape', 'zoneEnds'], subject: 'the roots' };
+    expect(flags).toEqual({ e1: marker, e2: marker });
+    expect(w.core.applyDegree.mock.calls.map((c) => [c[3].id, c[4].conditions])).toEqual([['e1', [{ slug: 'immobilized' }]], ['e2', [{ slug: 'immobilized' }]]]);
+    expect(r.text).toMatch(/e1 fails the reflex save \(4d4 bludgeoning\); also immobilized/);
+    expect(r.text).toMatch(/e3 succeeds the reflex save/);
+    expect(w.core.markHeld.mock.invocationCallOrder[0]).toBeGreaterThan(w.core.applyDegree.mock.invocationCallOrder[0]); // after Immobilized landed
+    expect(w.core.applyBasicSaveDamage.mock.invocationCallOrder[0]).toBeLessThan(w.core.applyDegree.mock.invocationCallOrder[0]); // after the damage
+  });
+  it('the marker is the same object the mist writes: the SOLIDIFY_MARKER flag shape, keyed to the Region the burst made', async () => {
+    const w = world({ rowExtra: withHold });
+    await run(w);
+    expect(Object.keys(flags[Object.keys(flags)[0]]).sort()).toEqual(['endsWhen', 'escapeDC', 'sourceId', 'subject', 'zoneRegionId']);
+    expect(SOLIDIFY_MARKER).toBe('solidifyMistHold');
+  });
+  it('a creature already Immobilized by something else (the mist, a rune) gets no marker, so this effect cannot free it', async () => {
+    alreadyHeld = new Set(['e1']);
+    const mistMarker = { zoneRegionId: 'mist1', escapeDC: 22, sourceId: 'stalker', endsWhen: ['leavesZone', 'escape'] };
+    flags = { e1: mistMarker };
+    const w = world({ rowExtra: withHold });
+    await run(w);
+    expect(flags.e1).toBe(mistMarker); // the mist's marker is kept as it was
+    expect(w.core.markHeld.mock.calls.map((c) => c[0].id)).toEqual(['e2']);
+  });
+  it('an Immobilized that was negated gets no marker either', async () => {
+    negated = new Set(['e1', 'e2']);
+    const w = world({ rowExtra: withHold });
+    await run(w);
+    expect(w.core.markHeld).not.toHaveBeenCalled();
+    expect(flags).toEqual({});
+  });
+  it('a markHeld that throws leaves the creature Immobilized, tells the GM, and the other creature is still held', async () => {
+    const w = world({ rowExtra: withHold });
+    w.core.markHeld.mockRejectedValueOnce(new Error('flag write refused'));
+    const r = await run(w);
+    expect(r.performed).toBe(true);
+    expect(w.core.applyDegree).toHaveBeenCalledTimes(2); // Immobilized was applied to both
+    expect(r.gmNote).toMatch(/e1: Take Root's hold could not be recorded \(flag write refused\); remove Immobilized by hand/);
+    expect(Object.keys(flags)).toEqual(['e2']);
+  });
+  it('a core without markHeld is the same failure, never a crash', async () => {
+    const w = world({ rowExtra: withHold });
+    delete w.core.markHeld;
+    const r = await run(w);
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/e1: Take Root's hold could not be recorded \(no way to record a hold\); remove Immobilized by hand when the roots let go/);
+  });
+  it('a row with a zone and no hold applies no condition and records no marker', async () => {
+    const w = world();
+    await run(w);
+    expect(w.core.applyDegree).not.toHaveBeenCalled();
+    expect(w.core.markHeld).not.toHaveBeenCalled();
+  });
+});
+
+describe('the hold ends with the Region or an Escape (#3718)', () => {
+  /** Live token documents of a scene: a flag store behind getFlag/unsetFlag, the actor's decreaseCondition. */
+  function heldScene() {
+    const store = {};
+    const conds = new Set();
+    const tok = (id) => ({
+      id, name: id, actor: { decreaseCondition: vi.fn(async (slug) => { conds.delete(`${id}:${slug}`); }) },
+      getFlag: (mod, key) => (mod === 'pf2e-dungeon-crawl' && key === SOLIDIFY_MARKER ? store[id] ?? null : null),
+      unsetFlag: vi.fn(async (mod, key) => { if (mod === 'pf2e-dungeon-crawl' && key === SOLIDIFY_MARKER) delete store[id]; }),
+    });
+    const tokens = { contents: ['e1', 'e2', 'e3'].map(tok) };
+    return { store, conds, tokens, scene: { tokens } };
+  }
+  const roots = (id) => ({ zoneRegionId: id, escapeDC: 20, sourceId: 'user', endsWhen: ['escape', 'zoneEnds'], subject: 'the roots' });
+
+  it('deleting the Region frees exactly the creatures it held and removes their Immobilized (the world clock sweep and the combat-end sweep both delete the Region)', async () => {
+    const h = heldScene();
+    h.store.e1 = roots('reg1'); h.store.e2 = roots('reg1'); h.store.e3 = roots('other');
+    const handlers = {};
+    registerAreaMoveHooks({ on: (n, f) => { handlers[n] = f; } }, () => true);
+    await handlers.deleteRegion({ id: 'reg1', parent: h.scene });
+    expect(Object.keys(h.store)).toEqual(['e3']);
+    for (const t of h.tokens.contents.slice(0, 2)) expect(t.actor.decreaseCondition).toHaveBeenCalledWith('immobilized', { forceRemove: true });
+    expect(h.tokens.contents[2].actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+  it('freeTokensOfZone frees by the Region id the burst recorded', async () => {
+    const w = world({ rowExtra: withHold });
+    await run(w);
+    const regionId = regionsMade[0].id;
+    const free = vi.fn(async () => {});
+    const tokens = Object.entries(flags).map(([id, marker]) => ({ id, marker }));
+    expect(await freeTokensOfZone({ tokens }, regionId, { markerOf: (t) => t.marker, free })).toBe(2);
+  });
+  it('the DC 20 Escape frees it and says the roots; a failure keeps it Immobilized; the mist still says the mist', async () => {
+    const marker = roots('reg1');
+    const sprout = (m) => ({ id: 'c', name: 'Cee', token: { m }, actor: { skills: { athletics: { mod: 9 }, acrobatics: { mod: 5 } } } });
+    const deps = (outcome) => ({ markerOf: (c) => c.token.m, rollSkill: vi.fn(async () => outcome), free: vi.fn(async () => {}) });
+    expect(escapeMistCandidates(sprout(marker), deps('success'))[0]).toMatchObject({ name: 'Escape the roots', dc: 20 });
+    const ok = deps('success');
+    expect((await executeEscapeMist(sprout(marker), ok)).text).toBe('Escapes the roots (athletics vs DC 20, success).');
+    expect(ok.rollSkill).toHaveBeenCalledWith(expect.anything(), 'athletics', 20);
+    expect(ok.free).toHaveBeenCalledOnce();
+    const bad = deps('failure');
+    expect((await executeEscapeMist(sprout(marker), bad)).text).toMatch(/^Fails to Escape \(athletics vs DC 20, failure\); still Immobilized\./);
+    expect(bad.free).not.toHaveBeenCalled();
+    const { subject, ...mist } = marker;
+    expect((await executeEscapeMist(sprout(mist), deps('success'))).text).toMatch(/^Escapes the mist /);
+  });
+});
+
+describe('the Take Root row (#3718)', () => {
+  const real = () => structuredClone(SLICE.find((e) => e.actor === 'Lomori Sprout' && e.name === 'Take Root').item);
+  const ROW = {
+    name: 'Take Root', descriptionHash: '17d0d1d8c1762f', rangeFeet: 60, burst: [{ feet: 5 }], save: { type: 'reflex', dc: 20 }, damage: [{ formula: '4d4', type: 'bludgeoning' }],
+    gmNote: 'plantsItself', zone: { difficult: true, durationSeconds: 60 }, riders: { fail: [HOLD] },
+  };
+  it('is exactly the hand-checked numbers: 60 feet, a 5-foot burst, Reflex DC 20 basic, 4d4 bludgeoning, a 60 second zone, the hold on a failure', () => {
+    expect(shippedRow()).toEqual(ROW);
+    expect(SHIPPED.filter((r) => r.name === 'Take Root')).toHaveLength(1);
+    expect(validateBasicBurstTable(load('data/npc-basic-burst-saves.json')).problems).toEqual([]);
+  });
+  it('its hash is the hash of the pf2e text (the slice and the live pack agree), and the cost and area-damage option come from the item', () => {
+    const item = real();
+    expect(descriptionHash(item.system.description.value)).toBe(ROW.descriptionHash);
+    expect(item.system.actions.value).toBe(2);
+    expect(item.system.description.value).toMatch(/@Damage\[4d4\[bludgeoning\]\|options:area-damage\]/);
+    const check = checkPf2eDataDir();
+    if (!check.ok) throw new Error(check.reason);
+    const actor = JSON.parse(readFileSync(`${check.packsDir}/rage-of-elements-bestiary/lomori-sprout.json`, 'utf8'));
+    const live = actor.items.find((i) => i.name === 'Take Root');
+    expect(live.system.description.value).toBe(item.system.description.value);
+    expect(live.system.actions.value).toBe(2);
+  });
+  it('matches the real item; any changed pack text, or another name, matches nothing and stays a GM card', () => {
+    const item = real();
+    expect(basicBurstEntryFor(item, SHIPPED)).toBe(shippedRow());
+    for (const edit of [(t) => t.replace('for 1 minute', 'for 10 minutes'), (t) => t.replace('dc:20', 'dc:21'), (t) => t.replace('4d4', '4d6'), (t) => t.replace('plants themself', 'does not plant itself')]) {
+      const changed = structuredClone(item);
+      changed.system.description.value = edit(changed.system.description.value);
+      expect(changed.system.description.value).not.toBe(item.system.description.value);
+      expect(basicBurstEntryFor(changed, SHIPPED)).toBeNull();
+    }
+    expect(basicBurstEntryFor({ ...item, name: 'Take Root!' }, SHIPPED)).toBeNull();
+  });
+  it('the audit reads the text to exactly the row and marks it fully covered', () => {
+    const text = real().system.description.value;
+    const p = parseBurstAbility(text);
+    expect(p).toMatchObject({ rangeFeet: 60, burstFeet: 5, save: { type: 'reflex', dc: 20 }, damage: [{ formula: '4d4', type: 'bludgeoning' }], rest: '' });
+    expect(p.riders).toEqual({ gmNote: 'plantsItself' });
+    expect(p.failureRiders).toEqual({ fail: [HOLD] });
+    expect(p.zone).toEqual({ difficult: true, durationSeconds: 60 });
+    expect(classify(p)).toEqual({ covered: true, reason: null });
+    const [r] = auditBasicBursts([{ name: 'Lomori Sprout', items: [real()] }]);
+    expect(r).toMatchObject({ ability: 'Take Root', covered: true, reason: null, descriptionHash: ROW.descriptionHash });
+  });
+  it('a text with the hold but no zone sentence, a zone sentence the audit does not read, or an extra rider is not covered', () => {
+    const text = real().system.description.value;
+    const noZone = text.replace(/ The roots also make[^<]*/, '');
+    expect(noZone).not.toBe(text);
+    expect(classify(parseBurstAbility(noZone)).covered).toBe(false);
+    expect(classify(parseBurstAbility(text.replace('for 1 minute', 'for 1 hour'))).covered).toBe(false);
+    expect(classify(parseBurstAbility(text.replace('until it', 'until it is destroyed or it'))).covered).toBe(false);
+    expect(classify(parseBurstAbility(text.replace(/<\/p>$/, ' The roots also blind a creature.</p>'))).covered).toBe(false);
+  });
+  it('end to end with the shipped row on an unlinked Lomori Sprout: one Region, the damage, the hold, the sprout GM note', async () => {
+    degrees = { e1: 'failure', e2: 'success' };
+    const w = world({ row: shippedRow() });
+    const r = await run(w);
+    expect(r.performed).toBe(true);
+    expect(regionsMade).toHaveLength(1);
+    expect(regionsMade[0].flags['pf2e-dungeon-crawl'].zone.expiresAtWorldTime).toBe(WORLD_TIME + 60);
+    expect(Object.keys(flags)).toEqual(['e1']);
+    expect(flags.e1).toEqual({ zoneRegionId: regionsMade[0].id, escapeDC: 20, sourceId: 'user', endsWhen: ['escape', 'zoneEnds'], subject: 'the roots' });
+    expect(whispers.join('')).toMatch(/Take Root:<\/strong> .*on the ground.*plants itself/);
   });
 });

@@ -31,7 +31,7 @@ describe('validation of the rider fields (#3647)', () => {
     r.after = { move: { feet: 15, toward: 'burstCenter' } };
     r.damage.push({ formula: '2d6', type: r.damage[0].type, precision: true, when: 'userHiddenFromTarget' });
     expect(validateBasicBurstTable({ entries: [r] }).problems).toEqual([]);
-    expect(GM_NOTES).toEqual(['extinguishFire', 'tremorTerrain']);
+    expect(GM_NOTES).toEqual(['extinguishFire', 'tremorTerrain', 'plantsItself']); // #3718: Take Root's
   });
   it.each([
     ['recharge.dice not NdM', (r) => { r.recharge = { dice: '4' }; }, /recharge.dice/],
@@ -56,7 +56,7 @@ describe('validation of the rider fields (#3647)', () => {
   });
   it('the shipped table validates (runtime and schema) and every pre-existing row is unchanged in shape', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(94);
+    expect(TABLE).toHaveLength(95); // #3718: Take Root
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     for (const r of TABLE.slice(0, 49)) for (const k of ['recharge', 'gmNote', 'rangeBonus', 'after']) expect(r[k]).toBeUndefined();
@@ -115,7 +115,7 @@ describe('the 14 rows and the audit (#3647)', () => {
       if (fields.move) expect(r.after).toEqual({ move: { feet: 15, toward: 'burstCenter' } });
     }
   });
-  it('the audit marks exactly those texts covered and names why Take Root and Acid Rain are not', () => {
+  it('the audit marks exactly those texts covered and names why Acid Rain is not (Take Root is covered since #3718)', () => {
     const actors = [...new Map(SLICE.map((e) => [`${e.actor}|${e.name}|${e.descriptionHash}`, { name: e.actor, items: [e.item] }])).values()];
     const rows = auditBasicBursts(actors);
     const covered = rows.filter((r) => r.covered && r.parsed.riders && !r.parsed.failureRiders && !r.parsed.riders.saveModifier).map((r) => r.ability).sort();
@@ -316,19 +316,20 @@ describe('the Stride toward the burst after Sharpened Advance (#3647)', () => {
   });
 });
 
-describe('a changed text disables the row; Take Root and Acid Rain stay cards (#3647)', () => {
+describe('a changed text disables the row; Acid Rain stays a card (#3647, #3718)', () => {
   it('a changed pack text matches no row', () => {
     const item = sliceItem('Sea Dragon (Young, Spellcaster)', 'Black Water Breath');
     expect(basicBurstEntryFor(item, TABLE)).toBeTruthy();
     item.system.description.value = item.system.description.value.replace('1d4 rounds', '1d6 rounds');
     expect(basicBurstEntryFor(item, TABLE)).toBeNull();
   });
-  it('the real Take Root and Acid Rain items match no row', () => {
-    for (const [actor, name] of [['Lomori Sprout', 'Take Root'], ['Dezullon Thicket', 'Acid Rain']]) {
+  it('the real Acid Rain item matches no row; the real Take Root is a row since #3718 (tests/npc-basic-burst-zone.test.mjs)', () => {
+    for (const [actor, name] of [['Dezullon Thicket', 'Acid Rain']]) {
       const e = SLICE.find((x) => x.actor === actor && x.name === name);
       if (e) expect(basicBurstEntryFor(e.item, TABLE)).toBeNull();
       expect(TABLE.some((r) => r.name === name)).toBe(false);
     }
+    expect(basicBurstEntryFor(SLICE.find((x) => x.actor === 'Lomori Sprout' && x.name === 'Take Root').item, TABLE)).toBeTruthy();
   });
 });
 
