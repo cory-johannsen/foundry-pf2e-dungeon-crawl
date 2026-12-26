@@ -2585,6 +2585,7 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_bond_lifecycle_mjs --> scripts_share_life_mjs
   scripts_bond_lifecycle_mjs --> scripts_clear_flag_mjs
+  scripts_bond_lifecycle_mjs --> scripts_scripted_move_mjs
   scripts_bond_mjs --> scripts_clear_flag_mjs
   scripts_bore_into_brain_mjs --> scripts_npc_ongoing_effects_mjs
   scripts_bore_into_brain_mjs --> scripts_effect_trait_immunity_mjs
@@ -3195,6 +3196,7 @@ graph LR
   scripts_corpselight_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_corpselight_hooks_mjs --> scripts_corpselight_mjs
   scripts_corpselight_hooks_mjs --> scripts_clear_flag_mjs
+  scripts_corpselight_hooks_mjs --> scripts_scripted_move_mjs
   scripts_corpselight_mjs --> scripts_npc_prose_table_mjs
   scripts_corpses_mjs --> scripts_pending_damagers_mjs
   scripts_cost_scaled_push_mjs --> scripts_combat_leaves_4_mjs
@@ -3964,6 +3966,7 @@ graph LR
   scripts_hazard_part_placement_mjs --> scripts_hazard_area_mjs
   scripts_hazard_part_placement_mjs --> scripts_hazard_parts_mjs
   scripts_hazard_part_placement_mjs --> scripts_hazard_part_state_mjs
+  scripts_hazard_part_state_mjs --> scripts_scripted_move_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_area_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_part_state_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
@@ -3996,6 +3999,7 @@ graph LR
   scripts_hazard_routine_cast_mjs --> scripts_spell_degree_cast_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
+  scripts_hazard_routine_move_mjs --> scripts_scripted_move_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_area_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_room_state_mjs
@@ -4376,6 +4380,7 @@ graph LR
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
   scripts_mount_mjs --> scripts_clear_flag_mjs
+  scripts_mount_mjs --> scripts_scripted_move_mjs
   scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
   scripts_mundane_item_restore_mjs --> scripts_arcane_consumption_item_mjs
   scripts_natural_invisibility_mjs --> scripts_npc_prose_table_mjs
@@ -4788,6 +4793,7 @@ graph LR
   scripts_pleroma_spheres_mjs --> scripts_spell_region_mjs
   scripts_pleroma_spheres_mjs --> scripts_effect_trait_immunity_mjs
   scripts_pleroma_spheres_mjs --> scripts_damage_wrapper_state_mjs
+  scripts_pleroma_spheres_mjs --> scripts_scripted_move_mjs
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
@@ -4875,6 +4881,7 @@ graph LR
   scripts_shadow_chain_runtime_mjs --> scripts_combat_primitives_mjs
   scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_2_mjs
   scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_mjs
+  scripts_shadow_chain_runtime_mjs --> scripts_scripted_move_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
@@ -5048,6 +5055,7 @@ graph LR
   scripts_troop_movement_mjs --> scripts_combat_primitives_mjs
   scripts_troop_movement_mjs --> scripts_token_destination_mjs
   scripts_troop_movement_mjs --> scripts_placement_mjs
+  scripts_troop_movement_mjs --> scripts_scripted_move_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_troop_segments_mjs --> scripts_linked_effect_create_mjs
   scripts_tumble_through_mjs --> scripts_combat_leaves_mjs
