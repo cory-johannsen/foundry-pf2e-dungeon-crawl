@@ -1957,6 +1957,7 @@ graph LR
     scripts_hazard_cast_mjs["hazard-cast.mjs"]
     scripts_hazard_damage_seam_mjs["hazard-damage-seam.mjs"]
     scripts_hazard_flood_exposure_mjs["hazard-flood-exposure.mjs"]
+    scripts_hazard_immunity_mjs["hazard-immunity.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
     scripts_hazard_part_state_mjs["hazard-part-state.mjs"]
     scripts_hazard_parts_mjs["hazard-parts.mjs"]
@@ -3857,6 +3858,7 @@ graph LR
   scripts_hazard_flood_exposure_mjs --> scripts_hazard_room_state_mjs
   scripts_hazard_flood_exposure_mjs --> scripts_afflictions_mjs
   scripts_hazard_flood_exposure_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_immunity_mjs --> scripts_effect_trait_immunity_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
   scripts_hazard_parts_mjs --> scripts_hazard_area_mjs
@@ -3877,10 +3879,12 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_clear_flag_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_forced_actions_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_troop_segments_mjs
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
+  scripts_hazard_reactions_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_reset_mjs --> scripts_heal_args_mjs
   scripts_hazard_reset_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_routine_cast_mjs --> scripts_hazard_cast_mjs
@@ -3896,6 +3900,7 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_forced_actions_mjs
   scripts_hazard_routine_save_mjs --> scripts_troop_segments_mjs
   scripts_hazard_routine_save_mjs --> scripts_area_damage_option_mjs
+  scripts_hazard_routine_save_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
