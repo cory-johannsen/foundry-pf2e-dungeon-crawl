@@ -17,6 +17,7 @@
  * applyBasicSaveDamage(roll, outcome, target, attacker); areaOriginFor(shape, { casterCell }) -> cell | null.
  */
 import { actionItemSlug, whisperGmContent, tokenCell, footprintGapSquares, REACH_EPSILON, FEAT_TURN_GATING_TRAITS, FREQUENCY_PER_LABELS } from "./combat-primitives.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs"; // #3840
 import { loadCostScaledTable, costScaledEntryFor, costScaledOffers, describeCostScaledOffer, usedThisRound, stampRound } from "./npc-cost-scaled-area-save.mjs";
 import { creaturesInEmanation } from "./combat-leaves-2.mjs"; // #3270: the emanation reaches from every segment of a troop (#2530)
 import { segmentLabel } from "./troop-segments.mjs"; // #3270
@@ -62,17 +63,33 @@ export function segmentEnemiesInEmanation(combat, combatant, entry, deps) {
  * item as any other). `[]` when it is reviewed but not offered now (the use is spent, no enemy is in the emanation, no
  * action is left); never falls through to the parser, so a drifted text is simply not offered.
  */
+const TRACED = new Set();
+/** #3840: one console.info per distinct (item, exit): why a reviewed cost-scaled area save was not offered. Behaviour is unchanged by it. Never throws. */
+function why(key, message) {
+  try {
+    if (TRACED.has(key)) return;
+    TRACED.add(key);
+    console.info(`${MODULE_ID} | #3840: no offer: ${message}`);
+  } catch { /* a trace never breaks the offer */ }
+}
+/** Test seam: forgets what was traced. */
+export const resetCostScaledTrace = () => TRACED.clear();
+
 export async function costScaledAreaSaveEntries(combat, combatant, item, actionsRemaining, deps) {
   const table = await loadCostScaledTable();
   const found = costScaledEntryFor({ name: combatant?.actor?.name, items: [item] }, table);
-  if (!found) return null;
+  const named = table.find((e) => e.name === item?.name);
+  if (!found) {
+    if (named) why(`unmatched|${combatant?.id}|${item?.id}`, `${item.name} on ${combatant?.actor?.name ?? "?"} is not matched: the row is held by ${JSON.stringify(named.heldBy)} (the actor's name is read, an unlinked token's actor carries the token's name) with hash ${named.descriptionHash}; the live text hashes to ${descriptionHash(item?.system?.description?.value)}`);
+    return null;
+  }
   const { entry } = found;
-  if (!(usesLeft(item) > 0)) return [];
+  if (!(usesLeft(item) > 0)) return why(`spent|${combatant?.id}|${item?.id}|${combat?.round}`, `${item.name} of ${combatant?.name}: the use is spent (frequency ${JSON.stringify(item.system?.frequency)})`), [];
   const round = combat?.round ?? null;
   const rows = costScaledOffers(entry, actionsRemaining, { round, usedRound: usedThisRound(combatant?.actor, round) ? round : null }); // #3270
-  if (!rows.length) return [];
+  if (!rows.length) return why(`norows|${combatant?.id}|${item?.id}|${round}|${actionsRemaining}`, `${item.name} of ${combatant?.name}: no cost row is affordable or it was used this round (actions remaining ${actionsRemaining}, round ${round}, round stamp ${combatant?.actor?.getFlag?.(MODULE_ID, "areaUsedRound")})`), [];
   const enemies = segmentEnemiesInEmanation(combat, combatant, entry, deps);
-  if (!enemies.length) return [];
+  if (!enemies.length) return why(`noenemy|${combatant?.id}|${item?.id}`, `${item.name} of ${combatant?.name}: no enemy in the ${entry.emanationFeet}-foot emanation with a clear line (opponents ${deps.opponents(combat, combatant).map((c) => c.id).join(",") || "none"})`), [];
   const traits = (item.system?.traits?.value ?? []).filter((t) => FEAT_TURN_GATING_TRAITS.includes(t));
   const frequency = item.system?.frequency;
   const frequencyLabel = frequency ? `${frequency.max ?? 1}/${FREQUENCY_PER_LABELS[frequency.per ?? "day"] ?? frequency.per}` : null;
