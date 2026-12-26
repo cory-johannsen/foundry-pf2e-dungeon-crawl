@@ -45,6 +45,15 @@ export async function stampActivity(actor, now) {
   }
 }
 
+/**
+ * Stamps `now` only when there is no stamp yet; an existing stamp is never moved. Every approach latch is recorded through this (including the
+ * Deafened and immune ones, which are not activity), so from this version on a latch always has a stamp and "latch with no stamp" means an old world.
+ */
+export async function stampIfMissing(actor, now) {
+  if (readActivity(actor) !== null) return false;
+  return await stampActivity(actor, now);
+}
+
 /** True once QUIET_SECONDS have passed since `stamp` (a missing stamp counts as ready); an unreadable clock is never "long enough". */
 export function quietLongEnough(stamp, now) {
   if (typeof now !== "number" || !Number.isFinite(now)) return false;

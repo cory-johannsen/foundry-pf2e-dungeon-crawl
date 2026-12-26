@@ -154,14 +154,43 @@ describe("#3683 the Prelude latch resets after an hour of quiet", () => {
     expect(s.join).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
-  it("a Deafened creature's approach does not stamp (no Prelude fired)", async () => {
+  const deafen = (pc) => pc.itemTypes.condition.push({ slug: "deafened", value: 1, system: { slug: "deafened", value: { value: 1 } } });
+  const immunise = (pc) => { pc.system = { ...pc.system, attributes: { immunities: [{ type: "auditory" }] } }; };
+  const whispersOf = (key) => g.created.filter((m) => m.content.startsWith(`PF2EDC.Dungeon.Trap.Reaction.${key}|`));
+  it.each([["Deafened", deafen, "CannotHearNote"], ["auditory-immune", immunise, "ImmuneNote"]])("a %s creature's approach fires no Prelude, stamps only if there is no stamp, and settling twice inside the hour whispers once", async (_n, make, note) => {
     const pc = dancer("pc1", { outcome: "success" });
-    pc.itemTypes.condition.push({ slug: "deafened", value: 1, system: { slug: "deafened", value: { value: 1 } } });
+    make(pc);
     const s = setup([{ actor: pc, at: NEAR }]);
     at(10);
     await approach(s);
     expect(pc.saves.will.roll).not.toHaveBeenCalled();
-    expect(s.haunt.flags.hazardActiveAt).toBeUndefined();
+    expect(s.haunt.flags.hazardActiveAt).toBe(10); // stamp-if-missing: a latch always has a stamp
+    at(20);
+    await approach(s);
+    expect(whispersOf(note)).toHaveLength(1);
+    expect(s.haunt.flags.hazardActiveAt).toBe(10); // not moved: it is not activity
+  });
+  it.each([["Deafened", deafen], ["auditory-immune", immunise]])("a %s approach never moves an existing stamp", async (_n, make) => {
+    const pc = dancer("pc1", { outcome: "success" });
+    make(pc);
+    const s = setup([{ actor: pc, at: NEAR }]);
+    s.haunt.flags.hazardActiveAt = 5;
+    at(100);
+    await approach(s);
+    expect(s.haunt.flags.hazardActiveAt).toBe(5);
+  });
+  it("an immune creature's latch is not read as an old world's: no second whisper at 3599 s, one more at 3600 s", async () => {
+    const pc = dancer("pc1", { outcome: "success" });
+    immunise(pc);
+    const s = setup([{ actor: pc, at: NEAR }]);
+    at(0);
+    await approach(s);
+    at(3599);
+    await approach(s);
+    expect(whispersOf("ImmuneNote")).toHaveLength(1);
+    at(3600);
+    await approach(s);
+    expect(whispersOf("ImmuneNote")).toHaveLength(2);
   });
   it("an unreadable clock clears nothing and stamps nothing", async () => {
     const pc = dancer("pc1", { outcome: "success" });

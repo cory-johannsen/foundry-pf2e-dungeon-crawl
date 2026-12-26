@@ -149,3 +149,16 @@ describe.each([["merging store (live)", true], ["replacing store", false]])("res
     expect(await resetIfQuiet(a, KEY, 5000)).toBe(true);
   });
 });
+
+describe("stampIfMissing (#3683)", () => {
+  it("stamps when there is none and never moves an existing stamp (0 counts as a stamp)", async () => {
+    const { stampIfMissing } = await import("../scripts/hazard-activity.mjs");
+    const a = actorWith({});
+    expect(await stampIfMissing(a, 50)).toBe(true);
+    expect(await stampIfMissing(a, 99)).toBe(false);
+    expect(a.store[ACTIVE_FLAG]).toBe(50);
+    const z = actorWith({ [ACTIVE_FLAG]: 0 });
+    expect(await stampIfMissing(z, 99)).toBe(false);
+    expect(z.store[ACTIVE_FLAG]).toBe(0);
+  });
+});

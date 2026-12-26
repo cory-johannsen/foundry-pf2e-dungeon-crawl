@@ -48,7 +48,7 @@ import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #318
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReactions } from "./forced-actions.mjs"; // #3450
 import { footprintGapSquares, postPublicChat, whisperGmContent } from "./combat-primitives.mjs"; // #3450, #3452
-import { stampActivity, resetIfQuiet } from "./hazard-activity.mjs"; // #3683
+import { stampActivity, stampIfMissing, resetIfQuiet } from "./hazard-activity.mjs"; // #3683
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 import { immuneToAny, preludeRollOptions } from "./hazard-immunity.mjs"; // #3682
@@ -522,6 +522,7 @@ export async function handleHazardApproach(tokenDoc, changes, deps = {}) {
         if (feetBetween(footprintGapSquares(hazardToken, tokenDoc, size), gridFeet) > entry.trigger.feet) continue;
         await resetIfQuiet(hazardActor, entry.key, worldNow(deps)); // #3683: an hour of quiet readies the orchestra again (before the latch check)
         await latched(hazardActor, `${entry.key}|approach|${tokenDoc.id}`, true, async () => {
+          await stampIfMissing(hazardActor, worldNow(deps)); // #3683: every recorded approach latch carries a stamp (a Deafened or immune approach is not activity: an existing stamp is never moved)
           if (actorIsDeafened(actor)) return await svc.whisper(`${KEY}CannotHearNote`, { trap: hazardActor.name, name: actor.name }); // it cannot hear the orchestra: unaffected
           const item = itemFor(hazardActor, entry);
           const immune = entry.immuneBy && immuneToAny(actor, entry.immuneBy, { traits: item?.system?.traits?.value ?? [], onUnreadable: () => svc.whisper(`${KEY}ImmuneUnreadableNote`, { trap: hazardActor.name, name: actor.name }) }); // #3682: the troop actor's immunities, not a segment's
