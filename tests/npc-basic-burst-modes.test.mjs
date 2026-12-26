@@ -289,8 +289,8 @@ describe('the rows and the waiting texts (#3650)', () => {
       expect(basicBurstEntryFor(item, TABLE)).toBeNull();
     }
   });
-  it('Tine and Tide, Fire Shortbows! and Windstorm match no row', () => {
-    for (const [a, n] of [['Tide Giant', 'Tine and Tide'], ['Watchmage Squadron', 'Fire Shortbows!'], ['Blustering Gale', 'Windstorm']]) expect(basicBurstEntryFor(sliceItem(a, n), TABLE)).toBeNull();
+  it('Fire Shortbows! and Windstorm match no row (Tine and Tide has its own row, #3729)', () => {
+    for (const [a, n] of [['Watchmage Squadron', 'Fire Shortbows!'], ['Blustering Gale', 'Windstorm']]) expect(basicBurstEntryFor(sliceItem(a, n), TABLE)).toBeNull();
   });
 });
 
@@ -320,6 +320,6 @@ describe('an unreadable light is named, not silent (#3650)', () => {
   });
   it('the audit names the mechanisms that have no shipped row yet', async () => {
     const { MECHANISM_ONLY } = await import('../tools/audit-basic-burst-saves.mjs');
-    expect(Object.keys(MECHANISM_ONLY)).toEqual(['cone mode', 'damageByActions']);
+    expect(Object.keys(MECHANISM_ONLY)).toEqual(['damageByActions']);
   });
 });

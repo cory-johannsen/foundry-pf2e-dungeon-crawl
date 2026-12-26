@@ -112,6 +112,7 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     expect(entry.name).toBe(name);
     const text = entry.item.system.description.value;
     expect(descriptionHash(text)).toBe(hash);
+    if (hash === '0fd5350c931a7d') return; // #3729: Tine and Tide's cloak alternatives are no generic parse; its four modes are pinned to the pack text in tests/cloak-of-high-tide-burst.test.mjs
     const p = parseBurstAbility(text);
     const shrink = p.segmentShrink && !p.modes ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
     if (p.modes) { // #3650: alternative areas: each mode is one area and its own damage; "both areas are reduced by N feet" at the segment count
@@ -275,7 +276,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(100); // #3726: the two Pistol Salvo rows; #3718: Take Root; #3647 + #3648 + #3649 + #3650 + #3653 + #3651 + #3652: + the 14 rider rows and the 13 squares rows
+    expect(first).toHaveLength(101); // #3729: Tine and Tide; #3726: the two Pistol Salvo rows; #3718: Take Root; #3647 + #3648 + #3649 + #3650 + #3653 + #3651 + #3652: + the 14 rider rows and the 13 squares rows
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -287,7 +288,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(100); // #3718: Take Root; #3726: the two Pistol Salvo rows
+    expect(await loadBasicBurstTable()).toHaveLength(101); // #3729: Tine and Tide; #3718: Take Root; #3726: the two Pistol Salvo rows
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
