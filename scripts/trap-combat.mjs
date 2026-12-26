@@ -28,6 +28,7 @@ import { footprint, isPositionChange } from "./placement.mjs";
 import { playTrapTriggerSound } from "./dungeon-sound.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { joinHazard, leaveHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
+import { traceTrap } from "./trap-trace.mjs"; // #3581
 import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pathfinding.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -627,10 +628,11 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
   const whisperGM = deps.whisperGM ?? whisperGMChat;
   const combatActive = deps.isCombatActive ?? moduleCombatActive;
+  const trace = deps.trace ?? traceTrap; // #3581
 
   if (!isPositionChange(changes)) return;
-  if (!isGM()) return;
-  if (!isParty(tokenDoc.actor)) return;
+  if (!isGM()) { trace("2", { id: "client", name: "(this client)" }, "not the active GM client"); return; } // #3581
+  if (!isParty(tokenDoc.actor)) { trace("3", { id: tokenDoc.actor?.id, name: tokenDoc.name }, "the mover is not a party actor"); return; }
   const scene = tokenDoc.parent;
   if (!scene) return;
   const moverFootprint = footprint(tokenDoc, scene.grid.size);
@@ -638,10 +640,13 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   const hazardTokens = scene.tokens.filter((t) =>
     t.getFlag(MODULE_ID, "trapHazard"),
   );
+  if (!hazardTokens.length) trace("4", { id: scene.id, name: scene.name }, "no token on the scene carries the trapHazard flag");
   for (const hazardToken of hazardTokens) {
     const hazardActor = hazardToken.actor;
-    if (!hazardActor || hazardActor.getFlag(MODULE_ID, "trapTriggered")) continue;
-    if (trapChecksInFlight.has(hazardActor.id)) continue;
+    trace("enter", hazardToken.actor ?? { id: hazardToken.id, name: hazardToken.name }, `${tokenDoc.name} moved: checking this hazard (combat on scene: ${combatActive(scene)})`);
+    if (!hazardActor) { trace("5a", { id: hazardToken.id, name: hazardToken.name }, "the hazard token has no actor"); continue; }
+    if (hazardActor.getFlag(MODULE_ID, "trapTriggered")) { trace("5b", hazardActor, "trapTriggered is already set on the hazard actor"); continue; }
+    if (trapChecksInFlight.has(hazardActor.id)) { trace("5c", hazardActor, "a trap check for this actor is still in flight"); continue; }
 
     const trapFootprint = footprint(hazardToken, scene.grid.size);
     const classification = classifyTrapMove(trapFootprint, moverFootprint);
@@ -649,7 +654,11 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
     // pressure-plate trap; a token that has landed (elevation 0) triggers it.
     const flyingOver = (Number(tokenDoc.elevation) || 0) >= TRAP_ELEVATION_THRESHOLD_FT;
     // #2311: a hazard whose reaction fires from its own event is not a walk-over trap (a trip wire is).
-    const isTrigger = classification === "trigger" && !flyingOver && walkOverKinds(hazardActor).walkOver;
+    const walkOver = walkOverKinds(hazardActor).walkOver;
+    const isTrigger = classification === "trigger" && !flyingOver && walkOver;
+    if (classification !== "trigger") trace("6", hazardActor, `footprints do not overlap (${classification}): mover ${JSON.stringify(moverFootprint)}, trap ${JSON.stringify(trapFootprint)}, grid ${scene.grid.size}`);
+    else if (flyingOver) trace("7", hazardActor, `mover elevation ${tokenDoc.elevation} is at or above ${TRAP_ELEVATION_THRESHOLD_FT}`);
+    else if (!walkOver) trace("8", hazardActor, "the hazard has reaction entries and none is a trip wire");
     let detectionActor = null;
     let minRank = null;
     if (!isTrigger) {
@@ -678,6 +687,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
       if (isTrigger) {
         const disabled = hazardActor.getFlag(MODULE_ID, "trapDisabled");
         await hazardActor.setFlag(MODULE_ID, "trapTriggered", true);
+        trace("step:flag", hazardActor, `trapTriggered set (disabled: ${!!disabled})`); // #3581
         if (!disabled) {
           soundTrapTrigger(playTrapSound); // #2234: before the announcement and the damage
           await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
@@ -685,12 +695,15 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
             trap: hazardActor.name,
             description: descriptionClause(hazardActor),
           });
+          trace("step:announce", hazardActor, "the triggered line was posted"); // #3581
           await trigger(
             hazardActor,
             { actor: tokenDoc.actor, token: tokenDoc.object },
             { hazardToken, scene },
           );
+          trace("step:trigger", hazardActor, "the trap's attack resolved"); // #3581
           await joinTriggeredHazard(hazardToken, scene, deps); // #2664
+          trace("step:join", hazardActor, "the hazard-turn join step returned"); // #3581
         }
         await markTrapSpent(hazardToken);
         if (hazardToken.hidden) await hazardToken.update({ hidden: false });
