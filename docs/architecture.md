@@ -2329,6 +2329,7 @@ graph LR
     scripts_trap_combat_mjs["trap-combat.mjs"]
     scripts_trap_library_mjs["trap-library.mjs"]
     scripts_trap_mechanics_mjs["trap-mechanics.mjs"]
+    scripts_trap_trace_mjs["trap-trace.mjs"]
     scripts_treasure_mjs["treasure.mjs"]
   end
   subgraph "Encounter generation"
@@ -4920,6 +4921,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_hazard_turn_mjs
+  scripts_trap_combat_mjs --> scripts_trap_trace_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
   scripts_treasure_dive_mjs --> scripts_npc_prose_table_mjs
