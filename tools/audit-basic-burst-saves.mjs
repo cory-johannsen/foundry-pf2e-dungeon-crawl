@@ -62,6 +62,12 @@ const FAILURE_SENTENCES = Object.freeze([
   [/^Earth and stone in the area is difficult terrain until the start of the [a-z ]+?'s? next turn\.?$/, () => [["gmNote", "tremorTerrain"]]],
 ]);
 /**
+ * #3726: "Each creature uses the weaker of its resistance or immunity to piercing or bludgeoning damage[, and any that critically fails its save takes an
+ * additional 10 piercing damage after doubling]." (Pistol Salvo). The override is the row's `iwr`; the extra flat damage is no rider shape the table has
+ * (burst-riders.mjs has no typed immediate damage), so it is the row's `criticalFailureExtraDamage` GM note, applied by hand.
+ */
+const WEAKER_OF_RE = /^Each creature uses the weaker of its resistance or immunity to (piercing|bludgeoning|slashing)(?: or (piercing|bludgeoning|slashing))? damage(, and any that critically fails (?:its|the) save takes an additional \{D:\d+:[a-z]+\} damage after doubling)?\.?$/;
+/**
  * #3650: "either a burst, distance 15 within 200 feet that deals 4d8 piercing damage or a burst, distance 10 within 100 feet that deals 6d8 piercing
  * damage. Either effect has a Reflex DC 29 basic save. When the troop is reduced to 2 segments, both areas are reduced by 5 feet."
  */
@@ -80,7 +86,6 @@ const NOT_COVERED_REASONS = Object.freeze({
   "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
   "Windstorm": "needs forced movement (#3671)",
   "Fire in the Hole!": "its burst sentence (satchel charges, \"to all creatures in the area\") is not read yet; the Deafened critical-failure rider is (#3649)",
-  "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
 });
 
 /**
@@ -238,6 +243,7 @@ export function parseBurstAbility(html) {
   const riders = {}; // #3647
   const failureRiders = {}; // #3649: { fail?, criticalFailure? }
   let zone = null; // #3718
+  let iwr = null; // #3726
   if (zoneSentence && holdClause) {
     zone = { difficult: true, durationSeconds: Number(zoneSentence[0][2]) * SECONDS_PER_MINUTE };
     (failureRiders.fail ??= []).push({ hold: { condition: "immobilized", escapeDC: Number(holdClause[1]), subject: `the ${zoneSentence[0][1]}` } });
@@ -263,6 +269,12 @@ export function parseBurstAbility(html) {
       const splashed = SPLASH_RE.exec(s); // #3652
       if (splashed) {
         splash = [{ formula: splashed[1], type: splashed[2], feet: 5 }];
+        return;
+      }
+      const weakerOf = WEAKER_OF_RE.exec(s); // #3726
+      if (weakerOf && !iwr) {
+        iwr = { weakerOf: [...new Set([weakerOf[1], weakerOf[2]].filter(Boolean))] };
+        if (weakerOf[3]) riders.gmNote = "criticalFailureExtraDamage";
         return;
       }
       const failure = FAILURE_SENTENCES.map(([re, read]) => [re.exec(s), read]).find(([m]) => m);
@@ -314,6 +326,7 @@ export function parseBurstAbility(html) {
     ...(Object.keys(riders).length ? { riders } : {}),
     ...(Object.keys(failureRiders).length ? { failureRiders } : {}), // #3649
     ...(zone ? { zone } : {}), // #3718
+    ...(iwr ? { iwr } : {}), // #3726
     rest: rest.join(" "),
     ...(reasons.length ? { reasons } : {}),
   };

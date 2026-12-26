@@ -121,9 +121,8 @@ describe('the shipped rows (#3649)', () => {
     expect(t.riders).toEqual({ criticalFailure: [{ condition: { slug: 'prone' } }] });
     expect(t.gmNote).toBe('tremorTerrain');
   });
-  it('Pistol Salvo has no row (the three frequency texts have one since #3797)', () => {
-    for (const n of ['Pistol Salvo']) expect(byName(n)).toEqual([]);
-    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper']) expect(byName(n)).toHaveLength(1);
+  it('the three frequency texts and Pistol Salvo have one row each (#3797, #3726)', () => {
+    for (const n of ['Pistol Salvo', 'Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper']) expect(byName(n)).toHaveLength(1);
   });
 });
 

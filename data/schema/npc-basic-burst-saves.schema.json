@@ -172,7 +172,15 @@
           "additionalProperties": false,
           "properties": { "dice": { "type": "string", "pattern": "^\\d+d\\d+$" } }
         },
-        "gmNote": { "enum": ["extinguishFire", "tremorTerrain", "plantsItself"] },
+        "gmNote": { "enum": ["extinguishFire", "tremorTerrain", "plantsItself", "criticalFailureExtraDamage"] },
+        "iwr": {
+          "type": "object",
+          "required": ["weakerOf"],
+          "additionalProperties": false,
+          "properties": {
+            "weakerOf": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["bludgeoning", "piercing", "slashing"] } }
+          }
+        },
         "riders": {
           "type": "object",
           "minProperties": 1,

@@ -2552,6 +2552,68 @@
           }
         ]
       }
+    },
+    {
+      "name": "Pistol Salvo",
+      "descriptionHash": "1df6f0ada24603",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "7d4",
+          "type": "piercing"
+        }
+      ],
+      "gmNote": "criticalFailureExtraDamage",
+      "iwr": {
+        "weakerOf": [
+          "piercing",
+          "bludgeoning"
+        ]
+      }
+    },
+    {
+      "name": "(Naval Crew) Pistol Salvo",
+      "descriptionHash": "076e8bc16d6db9",
+      "rangeFeet": 40,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 23
+      },
+      "damage": [
+        {
+          "formula": "7d4",
+          "type": "piercing"
+        }
+      ],
+      "gmNote": "criticalFailureExtraDamage",
+      "iwr": {
+        "weakerOf": [
+          "piercing",
+          "bludgeoning"
+        ]
+      }
     }
   ]
 }

@@ -9,6 +9,7 @@
  * A row: `{ name, descriptionHash, rangeFeet, burst: [{ feet, whenSegmentsAtMost? }], save: { type, dc }, damage: [{ formula, type, onlyTraits? }] }`.
  * #3647: five optional rider fields: `recharge: { dice }`, `gmNote`, a precision damage line (`precision`, `when`), `rangeBonus: { feet, when }` and `after.move`.
  * #3649: `riders: { fail, criticalFailure }` (scripts/burst-riders.mjs): a condition, penalty or persistent damage after the damage, from the creature's own degree.
+ * #3726: `iwr: { weakerOf: ["piercing", "bludgeoning"] }` (Pistol Salvo): the burst's base damage uses the weaker of each creature's resistance or immunity to those types.
  * #3718: `zone: { difficult: true, durationSeconds }` makes a burst-shaped timed difficult-terrain Region at the burst centre before the saves (Take Root).
  * The cost is the item's own `system.actions.value` and the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385), so
  * neither is stored. This file is the pure part: the validator, loader and matcher, `burstFeetFor` and `damageLinesFor`; the offer and the execution
@@ -29,7 +30,7 @@ export const DAMAGE_TYPES = Object.freeze(["acid", "bleed", "bludgeoning", "cold
 export const SQUARES_PER_SEGMENT = 4;
 const RECHARGE_RE = /^\d+d\d+$/;
 /** #3647: the closed lists of the rider fields. */
-export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain", "plantsItself"]);
+export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain", "plantsItself", "criticalFailureExtraDamage"]); // #3726: Pistol Salvo's extra damage on a critical failure, applied by hand
 const PRECISION_WHEN = "userHiddenFromTarget";
 export const MODE_SHAPES = Object.freeze(["burst", "cone"]); // #3650
 const SAVE_MODIFIER_WHEN = "targetInBrightLight"; // #3650
@@ -160,10 +161,25 @@ export function zoneProblems(zone, where = "zone") {
   return p;
 }
 
+/** #3726: the problems with a row's `iwr`: exactly `{ weakerOf: [physical types] }`, a non-empty duplicate-free subset ("uses the weaker of its resistance or immunity to piercing or bludgeoning damage"). */
+export const PHYSICAL_DAMAGE_TYPES = Object.freeze(["bludgeoning", "piercing", "slashing"]);
+function iwrProblems(iwr) {
+  if (!isObj(iwr)) return ["iwr must be { weakerOf: [damage types] }"];
+  const p = [];
+  noExtra(iwr, ["weakerOf"], "iwr", p);
+  const list = iwr.weakerOf;
+  if (!Array.isArray(list) || !list.length) p.push("iwr.weakerOf must be a non-empty list of physical damage types");
+  else {
+    for (const t of list) if (!PHYSICAL_DAMAGE_TYPES.includes(t)) p.push(`iwr.weakerOf: ${JSON.stringify(t)} is not a physical damage type (${PHYSICAL_DAMAGE_TYPES.join("/")})`);
+    if (new Set(list).size !== list.length) p.push("iwr.weakerOf must not repeat a type");
+  }
+  return p;
+}
+
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency", "splash", "zone"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency", "splash", "zone", "iwr"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   p.push(...shapeProblems(e));
@@ -212,6 +228,7 @@ function rowProblems(e) {
     p.push(...zoneProblems(e.zone, "zone"));
     if (e.modes !== undefined) p.push("zone needs a burst row (a row with alternative areas has no one burst to centre it on)");
   }
+  if (e.iwr !== undefined) p.push(...iwrProblems(e.iwr)); // #3726
   if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
   if (hasHold(e.riders) && e.zone === undefined) p.push("a hold rider needs a zone (the Region that ends the hold)"); // #3718
   if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
