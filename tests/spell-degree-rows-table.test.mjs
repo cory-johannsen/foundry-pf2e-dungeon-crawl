@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { checkPf2eDataDir, resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { degreeRowProblems } from "../scripts/npc-save-overrides-table.mjs";
 import { validateSpellDegreeTable, spellDegreeEntryProblems, lookupSpellDegreeRow, spellDegreeRowFor, loadSpellDegreeTable, getSpellDegreeTable, setSpellDegreeTable } from "../scripts/spell-degree-cast.mjs";
 
 // #3685: the reviewed spell-degree table (data/spell-degree-rows.json): Sleep, Paralyze, Blindness and Enfeeble as the Wheel of Misery casts them
@@ -32,7 +33,7 @@ const EXPECTED = {
     criticalSuccess: NONE,
     success: deg({ conditions: [cond("stunned", 1, null)] }), // "Stunned 1"
     failure: deg({ conditions: [cond("paralyzed", null, 6)] }), // "Paralyzed for 1 round"
-    criticalFailure: deg({ conditions: [cond("paralyzed", null, 24)], gmNote: expect.stringMatching(/new Will DC \{dc\} save.*reduce the remaining duration by 1 round.*critical success.*ends it/s) }), // "Paralyzed for 4 rounds. At the end of each of its turns ..."
+    criticalFailure: deg({ conditions: [cond("paralyzed", null, 24)], turnEndSave: { stat: "will", reduceRounds: 1 } }), // "Paralyzed for 4 rounds. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration by 1 round" (#3799: the module rolls it; no gmNote)
   } },
   Blindness: { save: "fortitude", area: { kind: "single" }, degrees: { // "The target then becomes temporarily immune for 1 minute."
     criticalSuccess: deg({ none: true, immuneSeconds: 60 }),
@@ -136,6 +137,27 @@ describe("validateSpellDegreeTable rejects a malformed table (#3685)", () => {
     expect(bad((e) => { e.degrees.failure.effects = [{ kind: "expose", affliction: "x", source: "table", saveOnExposure: true }]; })).toMatch(/effects/);
     expect(bad((e) => { e.degrees.criticalSuccess.conditions = [{ slug: "enfeebled", value: 1, durationSeconds: null }]; })).toMatch(/none/);
     expect(bad((e) => { e.degrees.success = { none: false, conditions: [], penalties: [], immuneSeconds: null }; })).toMatch(/needs a condition or a penalty/);
+  });
+  it("#3799: a degree's turnEndSave is { stat, reduceRounds } -- a save, a positive whole number of rounds, nothing else -- on a degree with a timed condition", () => {
+    const withSave = (turnEndSave) => bad((e) => { e.degrees.failure.turnEndSave = turnEndSave; });
+    expect(withSave({ stat: "will", reduceRounds: 1 })).toBe("");
+    expect(withSave({ stat: "luck", reduceRounds: 1 })).toMatch(/turnEndSave/);
+    expect(withSave({ stat: "will", reduceRounds: 0 })).toMatch(/turnEndSave/);
+    expect(withSave({ stat: "will", reduceRounds: 1.5 })).toMatch(/turnEndSave/);
+    expect(withSave({ stat: "will", reduceRounds: "1" })).toMatch(/turnEndSave/);
+    expect(withSave({ stat: "will" })).toMatch(/turnEndSave/);
+    expect(withSave({ stat: "will", reduceRounds: 1, extra: true })).toMatch(/turnEndSave/);
+    expect(withSave(null)).toMatch(/turnEndSave/);
+    expect(bad((e) => { e.degrees.success.turnEndSave = { stat: "will", reduceRounds: 1 }; })).toMatch(/turnEndSave.*timed condition/); // Enfeeble's success lasts until the actor's next turn, no seconds
+    expect(bad((e) => { e.degrees.criticalSuccess.turnEndSave = { stat: "will", reduceRounds: 1 }; })).toMatch(/turnEndSave/); // a none degree
+  });
+  it("#3799: the schema accepts turnEndSave on a degree and rejects a malformed one; the shared degree validator is not widened", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA());
+    const withSave = (turnEndSave) => { const raw = RAW(); raw.entries[1].degrees.criticalFailure.turnEndSave = turnEndSave; return validate(raw); };
+    expect(withSave({ stat: "will", reduceRounds: 1 })).toBe(true);
+    expect(withSave({ stat: "luck", reduceRounds: 1 })).toBe(false);
+    expect(withSave({ stat: "will", reduceRounds: 0 })).toBe(false);
+    expect(degreeRowProblems({ none: false, conditions: [{ slug: "paralyzed", value: null, durationSeconds: 24 }], penalties: [], immuneSeconds: null, turnEndSave: { stat: "will", reduceRounds: 1 } }, "d").join("|")).toMatch(/unknown degree field turnEndSave/);
   });
   it("two rows with the same key or the same name and hash fail", () => {
     expect(validateSpellDegreeTable(table(good(), good())).join("|")).toMatch(/duplicate/);

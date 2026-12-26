@@ -49,7 +49,18 @@
         "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
         "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
         "immuneSeconds": { "$ref": "#/definitions/seconds" },
-        "gmNote": { "type": "string", "minLength": 1 }
+        "gmNote": { "type": "string", "minLength": 1 },
+        "turnEndSave": { "$ref": "#/definitions/turnEndSave" }
+      }
+    },
+    "turnEndSave": {
+      "description": "#3799: the end-of-turn save the cast records on the target: a success shortens the effect by reduceRounds rounds, a critical success ends it",
+      "type": "object",
+      "required": ["stat", "reduceRounds"],
+      "additionalProperties": false,
+      "properties": {
+        "stat": { "enum": ["fortitude", "reflex", "will"] },
+        "reduceRounds": { "type": "integer", "minimum": 1 }
       }
     },
     "area": {

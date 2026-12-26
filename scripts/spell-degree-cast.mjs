@@ -2,6 +2,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { degreeRowProblems } from "./npc-save-overrides-table.mjs";
 import { routineItemFor } from "./hazard-routine-save.mjs";
 import { withModuleRoll } from "./module-roll-marker.mjs";
+import { createCopiesOnEachSegment, troopCondition } from "./troop-segments.mjs"; // #3799
 
 /**
  * #3685: a reviewed spell cast by a hazard (the Wheel of Misery's Sleep, Paralyze, Blindness and Enfeeble) with its per-degree conditions.
@@ -9,6 +10,8 @@ import { withModuleRoll } from "./module-roll-marker.mjs";
  * nothing). A row is `{ key, name, spellUuid, descriptionHash, save, area: { kind: "single" } | { kind: "burst", feet }, degrees, reviewer, fixture }`;
  * `degrees` is the vocabulary applyNpcAbilityDegree reads (conditions with `durationSeconds` as seconds, `targetNextTurnStart`, `actorNextTurnStart` or
  * null; timed penalties; `immuneSeconds`; `none`; a `gmNote`), validated by the one degree validator of npc-save-overrides-table.mjs (reused, not copied).
+ * #3799: a degree may also carry `turnEndSave: { stat, reduceRounds }` (Paralyze's critical failure): the cast then writes a turn-end ongoing record on the
+ * target (`writeTurnEndRecord`) that ongoing-schedule.mjs rolls at the end of each of the target's turns; the field is read here, not by the shared validator.
  *
  * `castSpellDegreeRow` casts the spell through the proxy caster's own entry (hazard-cast.mjs builds the proxy; hazard-routine-cast.mjs calls this inside it),
  * rolls each target's save and applies that target's degree row. #2388: this file never imports dungeon-combat.mjs; `core` (dungeon-combat.mjs
@@ -22,6 +25,7 @@ const ROW_KEYS = ["key", "name", "spellUuid", "descriptionHash", "save", "area",
 const BANNED_DEGREE_KEYS = ["after", "effectItem", "effects"]; // other families' outcome kinds: a spell row is conditions, penalties, an immunity window and a GM note
 const SPELL_UUID_RE = /^Compendium\.pf2e\.spells-srd\.Item\.[A-Za-z0-9]{16}$/;
 const HASH_RE = /^[0-9a-f]{14}$/;
+const ROUND_SECONDS = 6;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -32,6 +36,18 @@ function areaProblems(a) {
   if (a.kind === "single") return Object.keys(a).length === 1 ? [] : ["area: a single-creature area has no other field"];
   if (a.kind === "burst") return Number.isInteger(a.feet) && a.feet > 0 && Object.keys(a).length === 2 ? [] : ["area: a burst needs a positive whole number of feet"];
   return ["area.kind must be single or burst"];
+}
+
+/** #3799: the problems with a degree's `turnEndSave` ({ stat, reduceRounds }: a save, a positive whole number of rounds; the degree has a timed condition to shorten). */
+function turnEndSaveProblems(d, where) {
+  const t = d.turnEndSave;
+  const p = [];
+  const ok = isObj(t) && SAVES.includes(t.stat) && Number.isInteger(t.reduceRounds) && t.reduceRounds > 0 && Object.keys(t).length === 2;
+  if (!ok) p.push(`${where}.turnEndSave must be { stat: one of ${SAVES.join("/")}, reduceRounds: a positive whole number }`);
+  if (d.none === true || !(Array.isArray(d.conditions) && d.conditions.some((c) => Number.isInteger(c?.durationSeconds) && c.durationSeconds > 0))) {
+    p.push(`${where}.turnEndSave needs a degree with a timed condition (a number of seconds) to shorten`);
+  }
+  return p;
 }
 
 /** The problems with one table row (empty when valid). */
@@ -52,8 +68,10 @@ export function spellDegreeEntryProblems(e) {
       if (!(k in e.degrees)) continue;
       const d = e.degrees[k];
       const where = `degrees.${k}`;
-      p.push(...degreeRowProblems(d, where));
+      const { turnEndSave, ...shared } = isObj(d) ? d : {}; // #3799: the shared degree validator does not know turnEndSave; it is checked here
+      p.push(...degreeRowProblems(isObj(d) ? shared : d, where));
       if (!isObj(d)) continue;
+      if ("turnEndSave" in d) p.push(...turnEndSaveProblems(d, where));
       for (const b of BANNED_DEGREE_KEYS) if (b in d) p.push(`${where}: unknown degree field ${b} (a spell row has conditions, penalties, immuneSeconds and a gmNote)`);
       if (d.none === true && ((d.conditions?.length ?? 0) > 0 || (d.penalties?.length ?? 0) > 0)) p.push(`${where}: a degree with no effect (none) has no conditions or penalties`);
       if (d.none === false && !(d.conditions?.length || d.penalties?.length)) p.push(`${where}: a degree that is not none needs a condition or a penalty`);
@@ -146,6 +164,54 @@ function degreeItemFor(hazard, spellName, spell) {
   return { ...base, id: `${base.id}:${slugOf(spellName)}`, name: spellName };
 }
 
+/**
+ * #3799: writes the turn-end ongoing record a degree's `turnEndSave` asks for: one effect on `target` (and on every segment of a troop) holding the record
+ * ongoing-schedule.mjs reads (`resolveTurnEndSave`'s reducing branch): `save { stat, dc }` with the caster's spell DC at cast time (`ctx.dc`), `expiresAt`
+ * the longest timed condition the degree applied (world seconds from `ctx.now`), `turnEndReduceSeconds` (`reduceRounds` x 6), `sourceAbility` the row name,
+ * `grantedItemIds` the condition items this cast made (the ones `ctx.applied`, applyDegree's text, names as applied and not negated or already there).
+ * `ctx = { dc, now, applied, hazard, row }`: the source is the real hazard combatant (the proxy caster is never persisted). A target the condition did not
+ * reach gets no record. Never throws; resolves whether a record was written (false when there was nothing to shorten or the effect could not be created).
+ */
+export async function writeTurnEndRecord(target, item, degree, { dc, now, applied, hazard, row }) {
+  const save = degree?.turnEndSave;
+  if (!save) return false;
+  const took = new Set(String(applied ?? "").split(", "));
+  const conditions = (degree.conditions ?? []).filter((c) => Number.isInteger(c.durationSeconds) && took.has(c.value != null ? `${c.slug} ${c.value}` : c.slug));
+  if (!conditions.length) return false;
+  const ids = conditions.map((c) => troopCondition(target.actor, c.slug)?.id).filter((id) => id != null);
+  const record = {
+    key: row.key, sourceAbility: row.name, sourceCombatantId: hazard?.id ?? null, sourceActorId: hazard?.actor?.id ?? null,
+    save: { stat: save.stat, dc },
+    grants: conditions.map((c) => ({ slug: c.slug, value: c.value ?? null })),
+    expiresAt: now + Math.max(...conditions.map((c) => c.durationSeconds)), nextSaveAt: null, decay: null,
+    maxValue: null, extendRounds: 0, immuneUntil: null,
+    traits: [...(item?.system?.traits?.value ?? [])], outcome: "criticalFailure", grantedItemIds: ids,
+    turnEndSave: true, turnEndReduceSeconds: save.reduceRounds * ROUND_SECONDS,
+  };
+  const source = {
+    name: `${row.name} (turn-end save)`, type: "effect", img: item?.img ?? "icons/svg/downgrade.svg",
+    system: {
+      description: { value: `<p>${esc(row.name)}: at the end of each of its turns the creature can attempt a new ${esc(save.stat)} DC ${dc} save: a success shortens it by ${save.reduceRounds} round${save.reduceRounds === 1 ? "" : "s"}, a critical success ends it.</p>` },
+      duration: { value: -1, unit: "unlimited", sustained: false, expiry: null },
+      level: { value: target.actor?.level ?? 0 }, rules: [], tokenIcon: { show: false }, traits: { value: [] },
+      context: { origin: { actor: hazard?.actor?.uuid ?? null, token: hazard?.token?.uuid ?? null, item: null, spellcasting: null, rollOptions: [] }, target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null }, roll: null },
+    },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, ongoing: record } },
+  };
+  try {
+    return (await createCopiesOnEachSegment(target, source)).ok === true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3799: recording ${row.name}'s turn-end save for ${target?.name} failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #3799: whether `applied` (applyDegree's text) says one of `degree`'s conditions was newly applied (not negated, not already there). */
+function conditionTaken(degree, applied) {
+  const took = new Set(String(applied ?? "").split(", "));
+  return (degree.conditions ?? []).some((c) => took.has(c.value != null ? `${c.slug} ${c.value}` : c.slug));
+}
+
 /** Runs `fn` with pf2e's check and damage dialogs off (the cast and the saves are the module's own), restoring the user's settings after, also when `fn` throws. */
 async function withDialogsOff(fn) {
   const user = globalThis.game?.user;
@@ -193,11 +259,14 @@ export async function castSpellDegreeRow(core, caster, targets, handle, row, opt
           notes.push(`${target.name}: no save result; resolve ${row.name} by hand`);
           continue;
         }
-        const { gmNote, ...apply } = structuredClone(degree);
+        const { gmNote, turnEndSave, ...apply } = structuredClone(degree);
         const applied = await core.applyDegree(combat, hazard, item, target, apply, { dc });
         results.push({ targetId: target.id, name: target.name, outcome, applied });
         lines.push(`${esc(target.name)}: ${outcome} (${applied})`);
         if (gmNote) notes.push(`${target.name}: ${gmNote.replaceAll("{dc}", String(dc))}`);
+        if (turnEndSave && !(await writeTurnEndRecord(target, item, degree, { dc, now, applied, hazard, row })) && conditionTaken(degree, applied)) {
+          notes.push(`${target.name}: at the end of each of its turns it can attempt a new ${turnEndSave.stat[0].toUpperCase()}${turnEndSave.stat.slice(1)} DC ${dc} save to reduce the remaining duration by ${turnEndSave.reduceRounds} round${turnEndSave.reduceRounds === 1 ? "" : "s"}; a critical success ends it. The module could not record this; apply it by hand.`);
+        }
       } catch (err) {
         console.warn(`${MODULE_ID} | #3685: ${row.name} against ${target?.name} failed:`, err?.message ?? err);
         notes.push(`${target?.name}: ${row.name} failed (${err?.message ?? err}); resolve it by hand`);
