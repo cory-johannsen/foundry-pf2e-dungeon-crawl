@@ -1833,6 +1833,7 @@ graph LR
     scripts_area_move_mjs["area-move.mjs"]
     scripts_attach_record_mjs["attach-record.mjs"]
     scripts_attach_rider_mjs["attach-rider.mjs"]
+    scripts_aura_heal_mjs["aura-heal.mjs"]
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
@@ -2531,6 +2532,11 @@ graph LR
   scripts_attach_rider_mjs --> scripts_escape_block_mjs
   scripts_attach_rider_mjs --> scripts_unarmed_escape_mjs
   scripts_attach_rider_mjs --> scripts_troop_combatants_mjs
+  scripts_aura_heal_mjs --> scripts_npc_prose_table_mjs
+  scripts_aura_heal_mjs --> scripts_npc_aura_save_mjs
+  scripts_aura_heal_mjs --> scripts_npc_aura_enter_mjs
+  scripts_aura_heal_mjs --> scripts_troop_combatants_mjs
+  scripts_aura_heal_mjs --> scripts_npc_regeneration_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_linked_save_mjs --> scripts_controlled_creature_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
@@ -4401,6 +4407,7 @@ graph LR
   scripts_npc_aura_enter_hooks_mjs --> scripts_immunity_effect_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_aura_linked_save_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_aura_heal_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_aura_save_mjs
