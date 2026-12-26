@@ -25,6 +25,7 @@ import { actorIdsWithExplorationActivity } from "./stealth-detection.mjs";
 import { applyTrapRoomState, getRunState } from "./dungeon-runner.mjs";
 import { userMayAttemptTrapDisable } from "./dungeon-permissions.mjs";
 import { footprint, isPositionChange } from "./placement.mjs";
+import { noteArrival, positionOf } from "./token-destination.mjs"; // #3581
 import { playTrapTriggerSound } from "./dungeon-sound.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { joinHazard, leaveHazard, moduleCombatOn } from "./hazard-turn.mjs"; // #2664
@@ -635,7 +636,9 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   if (!isParty(tokenDoc.actor)) { trace("3", { id: tokenDoc.actor?.id, name: tokenDoc.name }, "the mover is not a party actor"); return; }
   const scene = tokenDoc.parent;
   if (!scene) return;
-  const moverFootprint = footprint(tokenDoc, scene.grid.size);
+  // #3581: v14 fires updateToken once, when the move starts; the document keeps the old square until the animation lands. Judge where the mover WILL be.
+  noteArrival(tokenDoc, changes);
+  const moverFootprint = footprint({ ...tokenDoc, width: tokenDoc.width, height: tokenDoc.height, ...positionOf(tokenDoc) }, scene.grid.size);
 
   const hazardTokens = scene.tokens.filter((t) =>
     t.getFlag(MODULE_ID, "trapHazard"),
