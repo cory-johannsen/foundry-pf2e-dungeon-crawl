@@ -24,6 +24,7 @@ import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
 import { logNotOffered } from "./offered-options-log.mjs"; // #2143
 import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
+import { isStrideRefusal, recordRefusedStride, withoutRefusedStrides } from "./stride-refusal.mjs"; // #3710
 import { isMistEscapeActive, mistEscapeCandidates, hasArrived, mistEscapeExpired, mistEscapeRecord } from "./mist-escape.mjs"; // #2127
 import { useMistEscape, endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
 import { executeBodyguardEffect } from "./icy-protection.mjs"; // #2149
@@ -8260,7 +8261,7 @@ async function buildPendingAgentTurn(combat, timer) {
     takeoff, // #2917
     landMount: landMountFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining }), // #3643: an NPC owner's AI lands its airborne Marvelous Mount
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
-  const offeredCandidates = withThrallOrders(candidates, combat, combatant); // #2965: a spectral thrall does not obey obviously self-destructive orders
+  const offeredCandidates = withoutRefusedStrides(withThrallOrders(candidates, combat, combatant), turnState); // #2965: a spectral thrall does not obey obviously self-destructive orders; #3710: nor is a Stride this turn already refused offered again (the mist escape and a compulsion build their own)
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -16451,6 +16452,11 @@ export async function applyAgentDecision(
     }
     const strideFrom = { x: combatant.token.x, y: combatant.token.y };
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
+    if (isStrideRefusal(executionResult)) { // #3710: a Stride that did not happen is free, remembered for the turn, and told to the GM once
+      applied = { ...candidate, cost: 0 };
+      await setAgentTurnState(combat, combatant.id, recordRefusedStride(getAgentTurnState(combat, combatant.id), candidate));
+      await whisperGmContent(game.i18n.format("PF2EDC.Dungeon.Agent.StrideRefused", { name: foundry.utils.escapeHTML?.(String(combatant.name)) ?? String(combatant.name), foe: foundry.utils.escapeHTML?.(String(target?.name ?? "its goal")) ?? String(target?.name ?? "its goal"), reason: executionResult.replaceAll("-", " ") }));
+    }
     if (candidate.mistEscape && target && hasArrived(combatant.token, target.token, combat.scene?.grid?.size ?? 100)) await endMistEscape(combat, combatant, "arrived", mistEscapeDeps());
     // #1688: the log records how far the Stride went (straight-line squares between start and end).
     const gridFt = combat.scene?.grid?.distance ?? 5;

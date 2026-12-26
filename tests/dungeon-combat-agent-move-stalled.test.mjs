@@ -119,8 +119,10 @@ describe("applyAgentDecision move-stalled chat card (#140)", () => {
 
     // #925: one AI turn card, whose row carries the GM-only stall note
     // (replacing the separate stall whisper).
-    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
-    expect(ChatMessage.create.mock.calls[0][0].content).toMatch(
+    // #3710: plus the refusal's own GM whisper ("no action spent"), sent before the card
+    expect(ChatMessage.create).toHaveBeenCalledTimes(2);
+    expect(ChatMessage.create.mock.calls[0][0]).toMatchObject({ content: "PF2EDC.Dungeon.Agent.StrideRefused", whisper: ["gm1"] });
+    expect(ChatMessage.create.mock.calls[1][0].content).toMatch(
       /blocked[\s\S]*data-visibility="gm" class="pf2edc-agent-note">A route exists, but every reachable square is occupied/,
     );
     expect(attacker.token.move).not.toHaveBeenCalled();

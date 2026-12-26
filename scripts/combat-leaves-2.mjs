@@ -1552,6 +1552,8 @@ export function getAgentTurnState(combat, combatantId) {
         attackActionUsed: stored.attackActionUsed ?? false,
         // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
         ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
+        // #3710: the (posture, target) Strides refused this turn; absent until one is, and for state stored before this field existed.
+        ...(Array.isArray(stored.refusedStrides) ? { refusedStrides: stored.refusedStrides } : {}),
       }
     : seedMapCarry(combat, combatantId, seedRestrictedExtraActions(combat, combatantId, initAgentTurnState()), MODULE_ID); // #1898
 }
@@ -1594,6 +1596,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     // #1686
     attackActionUsed: turnState.attackActionUsed ?? false,
     ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
+    ...(Array.isArray(turnState.refusedStrides) ? { refusedStrides: turnState.refusedStrides } : {}), // #3710
     counter,
   }));
   await consumeMapCarry(combat, combatantId, MODULE_ID); // #1898: Opportune Dodge's carried penalty was seeded into this turn's first state
