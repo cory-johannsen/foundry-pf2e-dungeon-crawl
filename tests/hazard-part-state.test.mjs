@@ -84,7 +84,7 @@ describe("needsRebuild / rebuildPart", () => {
     const res = await rebuildPart(t, { extraDice: 2, targetId: "pc-1", home: HOME });
     expect(res.rebuilt).toBe(true);
     expect(t.actor.system.attributes.hp.value).toBe(88);
-    expect(t.update).toHaveBeenCalledWith({ x: HOME.x, y: HOME.y }, { teleport: true });
+    expect(t.update).toHaveBeenCalledWith({ x: HOME.x, y: HOME.y }, { pf2edcScripted: true });
     expect(t.x).toBe(300);
     expect(t.setFlag).toHaveBeenCalledTimes(1);
     expect(readPartState(t)).toEqual({ extraDice: 0, targetId: "pc-1", home: HOME });

@@ -115,7 +115,7 @@ describe("executing Claim Corpse (#2301)", () => {
     const [, [source]] = actor.createEmbeddedDocuments.mock.calls[0];
     expect(source.name).toBe("Effect: Claim Corpse - Fleshy");
     expect(source.flags[MODULE].agentSelfEffect).toBe(true);
-    expect(token.update).toHaveBeenCalledWith({ x: 100, y: 0 }, { teleport: true });
+    expect(token.update).toHaveBeenCalledWith({ x: 100, y: 0 }, { pf2edcScripted: true });
     expect(c.update).toHaveBeenCalledWith({ hidden: true });
     expect(c.hidden).toBe(true);
     expect(actor.flagStore.corpselightMerge).toMatchObject({ corpseTokenId: "c", effectKind: "fleshy", effectItemId: "fx1", claimedAt: state.worldTime });

@@ -82,7 +82,7 @@ describe("mountRider (#1069)", () => {
     const result = await mountRider(w.combat, w.rider, w.mount, STATS);
     expect(result).toEqual({ mounted: true });
     expect(w.riderToken.update).toHaveBeenCalledWith({ width: 2, height: 2 });
-    expect(w.riderToken.move).toHaveBeenCalledWith({ x: 700, y: 500, action: "displace" });
+    expect(w.riderToken.move).toHaveBeenCalledWith({ x: 700, y: 500, action: "displace" }, { pf2edcScripted: true });
     const [, [effect]] = w.riderActor.createEmbeddedDocuments.mock.calls[0];
     expect(effect).toMatchObject({ type: "effect", flags: { [MODULE_ID]: { agentSelfEffect: true, mountEffect: true } } });
     expect(effect.system.rules).toEqual([
@@ -161,7 +161,7 @@ describe("syncMountToRider (#1069)", () => {
     const riderDoc = Object.assign(w.riderToken, { parent: scene, actor: w.riderActor });
     riderDoc.x = 900; riderDoc.y = 600;
     await syncMountToRider(riderDoc, { x: 900, y: 600 });
-    expect(w.mountToken.move).toHaveBeenCalledWith({ x: 900, y: 600, action: "displace" });
+    expect(w.mountToken.move).toHaveBeenCalledWith({ x: 900, y: 600, action: "displace" }, { pf2edcScripted: true });
   });
 
   it("ignores an unmounted token and a change with no position", async () => {

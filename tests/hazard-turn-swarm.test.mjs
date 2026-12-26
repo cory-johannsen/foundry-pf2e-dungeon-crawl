@@ -273,7 +273,7 @@ describe("a destroyed cloud is rebuilt first; a disabled decoration costs its 3 
     await hazardTurn(s.combat, s.combatant, deps);
     const t = s.by["t-a"];
     expect(t.actor.system.attributes.hp.value).toBe(88);
-    expect(t.update).toHaveBeenCalledWith({ x: 300, y: 100 }, { teleport: true });
+    expect(t.update).toHaveBeenCalledWith({ x: 300, y: 100 }, { pf2edcScripted: true });
     expect(deps.seen.find((x) => x.token === "t-a")).toMatchObject({ dice: "2", pc: "pc-a" });
     expect(flagOf(t, "hazardPartState")).toEqual(st("tok-pc-a", 0, { x: 300, y: 100 })); // no grow on the rebuild turn
     expect(t.setFlag).toHaveBeenCalledTimes(1);

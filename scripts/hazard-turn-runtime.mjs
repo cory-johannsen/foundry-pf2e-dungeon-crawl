@@ -37,7 +37,7 @@ export function playHazardTurn(combat, combatant, deps = {}) {
     rollD6: rollD6Roll, // #3449: the 1d6 of the Wheel of Misery
     spellDegreeCore: castCore?.spellDegreeCore, // #3685: casts a condition spell and applies its reviewed degree row
     rollDirection: rollDirectionRoll, // #3447: the 1d4 of a random-direction move step
-    moveToken: teleportToken, // #3447: { teleport: true }, never a wall-constrained update
+    moveToken: teleportToken, // #3447: a scripted placement (placeToken, #3820), never a wall-constrained update
     ...deps,
   });
 }

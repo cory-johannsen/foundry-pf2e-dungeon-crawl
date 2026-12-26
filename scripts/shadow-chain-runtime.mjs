@@ -7,6 +7,7 @@ import { footprint } from "./placement.mjs";
 import { cellOccupied, sceneBounds, npcMeleeReachFeet, sameSideAs } from "./combat-primitives.mjs";
 import { livingCoverFootprints } from "./combat-leaves-2.mjs";
 import { forbiddenCellChecker } from "./combat-leaves.mjs";
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /** The deps shadow-chain.mjs's `teleportAdjacent` takes, read from the live `combat`. */
 export function liveShadowChainDeps(combat) {
@@ -26,7 +27,7 @@ export function liveShadowChainDeps(combat) {
       return !forbiddenCellChecker(combat, target.token)?.(cell, size);
     },
     // A scripted placement, like every one (#141).
-    place: (target, cell) => target.token.update({ x: cell.gx * gridSize, y: cell.gy * gridSize }, { teleport: true }),
+    place: (target, cell) => placeToken(target.token, { x: cell.gx * gridSize, y: cell.gy * gridSize }),
   };
 }
 

@@ -49,7 +49,7 @@ export function planFarthestTeleport(combat, combatant, rangeSquares) {
 const L = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
 const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
 
-/** Exit Stage's real collaborators: the farthest-square planner, the scripted `{ teleport: true }` move (walkLeapMove), the #2130 record. */
+/** Exit Stage's real collaborators: the farthest-square planner, the scripted placement (walkLeapMove, placeToken), the #2130 record. */
 export const EXIT_STAGE_CORE = Object.freeze({
   planDestination: planFarthestTeleport,
   teleport: (combat, combatant, cell) => walkLeapMove(combat, combatant, { cell }),

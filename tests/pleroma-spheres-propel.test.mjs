@@ -323,7 +323,7 @@ describe("the push", () => {
     delete w.who("a").token.move;
     const spot = await pushOutCell(w.combat, w.who("a"), [{ gx: 13, gy: 9 }, { gx: 14, gy: 9 }], makeDeps(w));
     expect(spot).toEqual({ gx: 13, gy: 8 });
-    expect(w.who("a").token.update).toHaveBeenCalledWith({ x: 13 * GRID, y: 8 * GRID }, { teleport: true });
+    expect(w.who("a").token.update).toHaveBeenCalledWith({ x: 13 * GRID, y: 8 * GRID }, { pf2edcScripted: true });
   });
 });
 

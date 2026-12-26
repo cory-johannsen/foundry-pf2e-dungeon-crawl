@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { setStrikeSaveTable, validateStrikeSaveTable, strikeSaveEntryFor } from "../scripts/npc-strike-save.mjs";
 import { ability, strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
@@ -19,6 +19,7 @@ function board({ who = "Shadow Giant", at = 11, outcomes = ["success"], save = "
   const item = ability({ name: real.name, description: real.system.description.value, cost: 2 });
   const blow = strike("spiked-chain", { outcomes });
   const pc = opponent("pc", 1 + at, 1, { saveOutcome: save });
+  pc.token.move = vi.fn(async (c) => { pc.token.x = c.x; pc.token.y = c.y; return true; }); // v14: a scripted placement is a displace move (#3820)
   const others = blockers.map(([gx, gy], i) => opponent(`b${i}`, gx, gy, {}));
   const { npc, combat } = setup({ item, strikes: [blow], opponents: [pc, ...others], picks: [{ type: "npcStrike", slug: "shadow-chain", targetId: "pc" }] });
   npc.actor.itemTypes.melee = [{ system: { traits: { value: ["reach-10"] } } }];
@@ -58,11 +59,11 @@ describe("the reach", () => {
 });
 
 describe("the teleport", () => {
-  it.each([["failure"], ["criticalFailure"]])("a hit and a %s Will save teleport the target (scripted, teleport: true) to an empty square within the giant's normal reach", async (save) => {
+  it.each([["failure"], ["criticalFailure"]])("a hit and a %s Will save teleport the target (scripted placement) to an empty square within the giant's normal reach", async (save) => {
     const b = board({ save });
     await decide(b);
     expect(b.pc.actor.saves.will.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 33 } }));
-    expect(b.pc.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: expect.any(Number) }), { teleport: true });
+    expect(b.pc.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: expect.any(Number), action: "displace" }), { pf2edcScripted: true });
     const cell = cellOf(b.pc.token);
     expect(gap(cell, { gx: 1, gy: 1 })).toBeGreaterThanOrEqual(1);
     expect(gap(cell, { gx: 1, gy: 1 })).toBeLessThanOrEqual(2);
@@ -71,13 +72,13 @@ describe("the teleport", () => {
   it.each([["success"], ["criticalSuccess"]])("a %s save does not move it", async (save) => {
     const b = board({ save });
     await decide(b);
-    expect(b.pc.token.update).not.toHaveBeenCalled();
+    expect(b.pc.token.move).not.toHaveBeenCalled();
   });
   it("a miss makes no save and moves nothing", async () => {
     const b = board({ outcomes: ["failure"] });
     await decide(b);
     expect(b.pc.actor.saves.will.roll).not.toHaveBeenCalled();
-    expect(b.pc.token.update).not.toHaveBeenCalled();
+    expect(b.pc.token.move).not.toHaveBeenCalled();
   });
   it("squares taken by other creatures are skipped; a full ring leaves the target and adds a GM line", async () => {
     const ring = [];
@@ -85,19 +86,19 @@ describe("the teleport", () => {
     const full = board({ blockers: ring.filter(([gx, gy]) => gx >= 0 && gy >= 0) });
     const before = { x: full.pc.token.x, y: full.pc.token.y };
     await decide(full);
-    expect(full.pc.token.update).not.toHaveBeenCalled();
+    expect(full.pc.token.move).not.toHaveBeenCalled();
     expect({ x: full.pc.token.x, y: full.pc.token.y }).toEqual(before);
     expect(JSON.stringify(full.combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1))).toMatch(/no empty space/);
     const some = board({ blockers: [[2, 1], [2, 2], [1, 2]] });
     await decide(some);
     const cell = cellOf(some.pc.token);
-    expect(some.pc.token.update).toHaveBeenCalled();
+    expect(some.pc.token.move).toHaveBeenCalled();
     expect([[2, 1], [2, 2], [1, 2]].some(([gx, gy]) => gx === cell.gx && gy === cell.gy)).toBe(false);
   });
   it("Gruasha's row works the same (Will DC 30)", async () => {
     const b = board({ who: "Gruasha" });
     await decide(b);
     expect(b.pc.actor.saves.will.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 30 } }));
-    expect(b.pc.token.update).toHaveBeenCalled();
+    expect(b.pc.token.move).toHaveBeenCalled();
   });
 });

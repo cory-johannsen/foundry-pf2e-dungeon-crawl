@@ -3,6 +3,7 @@
 // is a synthetic actor of the same hazard actor, its Hit Points `token.actor.system.attributes.hp.value` / `.max`; the module's flags are read with
 // `getFlag` (or the plain `flags` object) from the token document, NEVER from an update diff (a v14 `unsetFlag` is a ForcedDeletion object there);
 // the state is written with ONE `setFlag`.
+import { placeToken } from "./scripted-move.mjs"; // #3820
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PART_STATE_FLAG = "hazardPartState"; // { extraDice: 0|1|2, targetId: string|null, home: { x, y } }
 export const TARGET_SET_FLAG = "hazardTargetSet"; // on the anchor token: the array of target token ids the trap designates from
@@ -48,7 +49,7 @@ export async function rebuildPart(token, state, { write = true } = {}) {
   if (!needsRebuild(token) || !(isNum(max) && max > 0) || !(state?.home && isNum(state.home.x) && isNum(state.home.y))) return { rebuilt: false };
   await token.actor.update({ "system.attributes.hp.value": max });
   if (token.actor.statuses?.has?.("dead")) await token.actor.toggleStatusEffect?.("dead", { active: false });
-  await token.update({ x: state.home.x, y: state.home.y }, { teleport: true });
+  await placeToken(token, { x: state.home.x, y: state.home.y }); // #3820
   const next = { extraDice: 0, targetId: state.targetId ?? null, home: { ...state.home } };
   if (write) await writePartState(token, next); // the parts runner passes write:false and flushes ONE setFlag per part per turn
   return { rebuilt: true, state: next };

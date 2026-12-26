@@ -87,12 +87,12 @@ describe("performBond", () => {
     expect(readBond(w.g.actor, w.scene)).toEqual({ hostTokenId: "t-host", state: "bonded" });
     expect(w.g.token.hidden).toBe(true);
     expect(posOf(w.g.token)).toEqual([2, 1]);
-    expect(w.g.token.move).toHaveBeenCalledWith({ x: 2 * G, y: 1 * G, action: "displace" });
+    expect(w.g.token.move).toHaveBeenCalledWith({ x: 2 * G, y: 1 * G, action: "displace" }, { pf2edcScripted: true });
   });
-  it("falls back to a teleport update when the token has no move() (a token document shape without it)", async () => {
+  it("falls back to a marked update when the token has no move() (a token document shape without it)", async () => {
     const w = board({ guardianAt: [1, 1], move: false, others: [{ id: "host", gx: 2, gy: 2 }] });
     expect((await doBond(w)).performed).toBe(true);
-    expect(w.g.token.update).toHaveBeenCalledWith({ x: 2 * G, y: 2 * G }, { teleport: true });
+    expect(w.g.token.update).toHaveBeenCalledWith({ x: 2 * G, y: 2 * G }, { pf2edcScripted: true });
     expect(posOf(w.g.token)).toEqual([2, 2]);
   });
   it("writes nothing when a bond already exists (bonded or free), the host is not adjacent, a foe, unmarked, defeated or gone", async () => {
