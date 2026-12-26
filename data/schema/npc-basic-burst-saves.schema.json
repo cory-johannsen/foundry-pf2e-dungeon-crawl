@@ -84,7 +84,12 @@
     },
     "entry": {
       "type": "object",
-      "required": ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage"],
+      "required": ["name", "descriptionHash", "save"],
+      "anyOf": [
+        { "required": ["rangeFeet", "burst", "damage"] },
+        { "required": ["rangeFeet", "burst", "damageByActions"] },
+        { "required": ["modes"] }
+      ],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "minLength": 1 },
@@ -101,6 +106,45 @@
           }
         },
         "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } },
+        "modes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["shape", "size", "damage"],
+            "additionalProperties": false,
+            "properties": {
+              "shape": { "enum": ["burst", "cone"] },
+              "rangeFeet": { "$ref": "#/definitions/posInt" },
+              "size": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/burst" } },
+              "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } }
+            }
+          }
+        },
+        "damageByActions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["actions", "damage"],
+            "additionalProperties": false,
+            "properties": {
+              "actions": { "enum": [1, 2, 3] },
+              "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } }
+            }
+          }
+        },
+        "saveModifier": {
+          "type": "object",
+          "required": ["value", "type", "when"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "integer", "not": { "const": 0 } },
+            "type": { "enum": ["status", "circumstance", "item", "untyped"] },
+            "when": { "const": "targetInBrightLight" }
+          }
+        },
         "recharge": {
           "type": "object",
           "required": ["dice"],

@@ -26,6 +26,8 @@ const RECHARGE_RE = /^\d+d\d+$/;
 /** #3647: the closed lists of the rider fields. */
 export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain"]);
 const PRECISION_WHEN = "userHiddenFromTarget";
+export const MODE_SHAPES = Object.freeze(["burst", "cone"]); // #3650
+const SAVE_MODIFIER_WHEN = "targetInBrightLight"; // #3650
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -34,34 +36,105 @@ const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
 };
 
+/** The problems with a size list (`burst` or a mode's `size`): feet, optional segment/squares threshold, exactly one unconditional entry. */
+function sizeProblems(list, where) {
+  const p = [];
+  if (!Array.isArray(list) || !list.length) return [`${where} must be a non-empty list`];
+  let unconditional = 0;
+  const seen = new Set();
+  list.forEach((b, i) => {
+    if (!isObj(b)) return p.push(`${where}[${i}] must be an object`);
+    noExtra(b, ["feet", "whenSegmentsAtMost", "whenSquaresAtMost"], `${where}[${i}]`, p);
+    if (!posInt(b.feet)) p.push(`${where}[${i}].feet must be a positive integer`);
+    if (b.whenSegmentsAtMost !== undefined && b.whenSquaresAtMost !== undefined) return p.push(`${where}[${i}]: whenSegmentsAtMost and whenSquaresAtMost are the same threshold: give one`);
+    let at = b.whenSegmentsAtMost; // #3648: a squares threshold is read as segments (4 squares each)
+    if (b.whenSquaresAtMost !== undefined) {
+      if (!posInt(b.whenSquaresAtMost) || b.whenSquaresAtMost % SQUARES_PER_SEGMENT !== 0) return p.push(`${where}[${i}].whenSquaresAtMost must be a positive multiple of ${SQUARES_PER_SEGMENT} (a segment is ${SQUARES_PER_SEGMENT} squares)`);
+      at = b.whenSquaresAtMost / SQUARES_PER_SEGMENT;
+    }
+    if (at === undefined) unconditional += 1;
+    else if (!posInt(at)) p.push(`${where}[${i}].whenSegmentsAtMost must be a positive integer`);
+    else if (seen.has(at)) p.push(`${where}[${i}]: duplicate whenSegmentsAtMost`);
+    else seen.add(at);
+  });
+  if (unconditional !== 1) p.push(`${where} must have exactly one unconditional entry (no whenSegmentsAtMost): the size at full strength and at an unreadable segment count`);
+  return p;
+}
+
+/** The problems with a damage line list. */
+function damageProblems(list, where) {
+  const p = [];
+  if (!Array.isArray(list) || !list.length) return [`${where} must be a non-empty list`];
+  list.forEach((d, i) => {
+    if (!isObj(d)) return p.push(`${where}[${i}] must be an object`);
+    noExtra(d, ["formula", "type", "onlyTraits", "precision", "when"], `${where}[${i}]`, p);
+    if (!DAMAGE_RE.test(String(d.formula))) p.push(`${where}[${i}].formula must be dice like 3d6 or 2d12+7`);
+    if (!isStr(d.type)) p.push(`${where}[${i}].type required`);
+    if (d.precision !== undefined && d.precision !== true) p.push(`${where}[${i}].precision must be true`);
+    if (d.when !== undefined && d.precision !== true) p.push(`${where}[${i}].when needs precision: true`);
+    if (d.precision === true) {
+      // #3647: a precision line is the attack's own type, never the first line, never trait-limited, and applies only when the user is hidden from the target
+      if (i === 0) p.push(`${where}[0] may not be a precision line (the first line hits every target)`);
+      if (d.when !== PRECISION_WHEN) p.push(`${where}[${i}].when must be "${PRECISION_WHEN}"`);
+      if (d.onlyTraits !== undefined) p.push(`${where}[${i}] is a precision line and may not also be trait-limited`);
+      if (i > 0 && list[0]?.type !== d.type) p.push(`${where}[${i}].type must be the first line's type (a precision line deals the attack's own type)`);
+    } else if (d.onlyTraits !== undefined) {
+      if (!Array.isArray(d.onlyTraits) || !d.onlyTraits.length || !d.onlyTraits.every(isStr)) p.push(`${where}[${i}].onlyTraits must be a non-empty list of trait slugs`);
+      if (i === 0) p.push(`${where}[0] may not be trait-limited (the first line hits every target)`);
+    } else if (i > 0) p.push(`${where}[${i}] must be limited by onlyTraits (a second line no trait limits is not modeled)`);
+  });
+  return p;
+}
+
+/**
+ * #3650: the shape of the row's area and damage: one implicit mode (`rangeFeet`, `burst`, and `damage` or `damageByActions`), or `modes` (two to four
+ * alternative areas, each `{ shape: "burst" | "cone", rangeFeet?, size, damage }`), never both forms.
+ */
+function shapeProblems(e) {
+  const p = [];
+  const flat = ["rangeFeet", "burst", "damage"].filter((k) => e[k] !== undefined);
+  if (e.modes !== undefined) {
+    if (flat.length || e.damageByActions !== undefined) return [`modes replaces ${[...flat, ...(e.damageByActions !== undefined ? ["damageByActions"] : [])].join(", ")}: give one form`];
+    if (!Array.isArray(e.modes) || e.modes.length < 2 || e.modes.length > 4) return ["modes must be two to four alternative areas (a single area is a plain row)"];
+    e.modes.forEach((m, i) => {
+      const w = `modes[${i}]`;
+      if (!isObj(m)) return p.push(`${w} must be an object`);
+      noExtra(m, ["shape", "rangeFeet", "size", "damage"], w, p);
+      if (!MODE_SHAPES.includes(m.shape)) p.push(`${w}.shape must be one of ${MODE_SHAPES.join("/")}`);
+      if (m.shape === "burst" && !posInt(m.rangeFeet)) p.push(`${w}: a burst needs rangeFeet`);
+      if (m.shape === "cone" && m.rangeFeet !== undefined) p.push(`${w}: a cone starts at the caster and has no rangeFeet`);
+      p.push(...sizeProblems(m.size, `${w}.size`), ...damageProblems(m.damage, `${w}.damage`));
+    });
+    return p;
+  }
+  if (!posInt(e.rangeFeet)) p.push("rangeFeet must be a positive integer");
+  p.push(...sizeProblems(e.burst, "burst"));
+  if (e.damageByActions !== undefined) {
+    if (e.damage !== undefined) return [...p, "damageByActions replaces damage: give one form"];
+    if (!Array.isArray(e.damageByActions) || !e.damageByActions.length) return [...p, "damageByActions must be a non-empty list"];
+    const seen = new Set();
+    e.damageByActions.forEach((a, i) => {
+      const w = `damageByActions[${i}]`;
+      if (!isObj(a)) return p.push(`${w} must be an object`);
+      noExtra(a, ["actions", "damage"], w, p);
+      if (![1, 2, 3].includes(a.actions)) p.push(`${w}.actions must be 1, 2 or 3`);
+      else if (seen.has(a.actions)) p.push(`${w}: duplicate actions`);
+      else seen.add(a.actions);
+      p.push(...damageProblems(a.damage, `${w}.damage`));
+    });
+    return p;
+  }
+  p.push(...damageProblems(e.damage, "damage"));
+  return p;
+}
+
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
-  if (!posInt(e.rangeFeet)) p.push("rangeFeet must be a positive integer");
-  if (!Array.isArray(e.burst) || !e.burst.length) p.push("burst must be a non-empty list");
-  else {
-    let unconditional = 0;
-    const seen = new Set();
-    e.burst.forEach((b, i) => {
-      if (!isObj(b)) return p.push(`burst[${i}] must be an object`);
-      noExtra(b, ["feet", "whenSegmentsAtMost", "whenSquaresAtMost"], `burst[${i}]`, p);
-      if (!posInt(b.feet)) p.push(`burst[${i}].feet must be a positive integer`);
-      if (b.whenSegmentsAtMost !== undefined && b.whenSquaresAtMost !== undefined) return p.push(`burst[${i}]: whenSegmentsAtMost and whenSquaresAtMost are the same threshold: give one`);
-      let at = b.whenSegmentsAtMost; // #3648: a squares threshold is read as segments (4 squares each)
-      if (b.whenSquaresAtMost !== undefined) {
-        if (!posInt(b.whenSquaresAtMost) || b.whenSquaresAtMost % SQUARES_PER_SEGMENT !== 0) return p.push(`burst[${i}].whenSquaresAtMost must be a positive multiple of ${SQUARES_PER_SEGMENT} (a segment is ${SQUARES_PER_SEGMENT} squares)`);
-        at = b.whenSquaresAtMost / SQUARES_PER_SEGMENT;
-      }
-      if (at === undefined) unconditional += 1;
-      else if (!posInt(at)) p.push(`burst[${i}].whenSegmentsAtMost must be a positive integer`);
-      else if (seen.has(at)) p.push(`burst[${i}]: duplicate whenSegmentsAtMost`);
-      else seen.add(at);
-    });
-    if (unconditional !== 1) p.push("burst must have exactly one unconditional entry (no whenSegmentsAtMost): the size at full strength and at an unreadable segment count");
-  }
+  p.push(...shapeProblems(e));
   if (!isObj(e.save)) p.push("save must be { type, dc }");
   else {
     noExtra(e.save, ["type", "dc"], "save", p);
@@ -74,6 +147,16 @@ function rowProblems(e) {
     else {
       noExtra(e.recharge, ["dice"], "recharge", p);
       if (!RECHARGE_RE.test(String(e.recharge.dice))) p.push("recharge.dice must be one NdM term like 1d4");
+    }
+  }
+  if (e.saveModifier !== undefined) {
+    // #3650: a conditional modifier on the target's own save (Reflective Arrows: -1 circumstance in bright light)
+    if (!isObj(e.saveModifier)) p.push("saveModifier must be an object");
+    else {
+      noExtra(e.saveModifier, ["value", "type", "when"], "saveModifier", p);
+      if (!Number.isInteger(e.saveModifier.value) || e.saveModifier.value === 0) p.push("saveModifier.value must be a non-zero integer");
+      if (!["status", "circumstance", "item", "untyped"].includes(e.saveModifier.type)) p.push("saveModifier.type must be status, circumstance, item or untyped");
+      if (e.saveModifier.when !== SAVE_MODIFIER_WHEN) p.push(`saveModifier.when must be "${SAVE_MODIFIER_WHEN}"`);
     }
   }
   if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
@@ -99,32 +182,14 @@ function rowProblems(e) {
       }
     }
   }
-  if (!Array.isArray(e.damage) || !e.damage.length) p.push("damage must be a non-empty list");
-  else e.damage.forEach((d, i) => {
-    if (!isObj(d)) return p.push(`damage[${i}] must be an object`);
-    noExtra(d, ["formula", "type", "onlyTraits", "precision", "when"], `damage[${i}]`, p);
-    if (!DAMAGE_RE.test(String(d.formula))) p.push(`damage[${i}].formula must be dice like 3d6 or 2d12+7`);
-    if (!isStr(d.type)) p.push(`damage[${i}].type required`);
-    if (d.precision !== undefined && d.precision !== true) p.push(`damage[${i}].precision must be true`);
-    if (d.when !== undefined && d.precision !== true) p.push(`damage[${i}].when needs precision: true`);
-    if (d.precision === true) {
-      // #3647: a precision line is the attack's own type, never the first line, never trait-limited, and applies only when the user is hidden from the target
-      if (i === 0) p.push("damage[0] may not be a precision line (the first line hits every target)");
-      if (d.when !== PRECISION_WHEN) p.push(`damage[${i}].when must be "${PRECISION_WHEN}"`);
-      if (d.onlyTraits !== undefined) p.push(`damage[${i}] is a precision line and may not also be trait-limited`);
-      if (i > 0 && e.damage[0]?.type !== d.type) p.push(`damage[${i}].type must be the first line's type (a precision line deals the attack's own type)`);
-    } else if (d.onlyTraits !== undefined) {
-      if (!Array.isArray(d.onlyTraits) || !d.onlyTraits.length || !d.onlyTraits.every(isStr)) p.push(`damage[${i}].onlyTraits must be a non-empty list of trait slugs`);
-      if (i === 0) p.push("damage[0] may not be trait-limited (the first line hits every target)");
-    } else if (i > 0) p.push(`damage[${i}] must be limited by onlyTraits (a second line no trait limits is not modeled)`);
-  });
   return p;
 }
 
 /** #3648: the row with every `whenSquaresAtMost` read as `whenSegmentsAtMost` (squares / 4), so `burstFeetFor` and the executor only ever see segments. */
 function normaliseBurst(e) {
-  if (!e.burst.some((b) => b.whenSquaresAtMost !== undefined)) return e;
-  return { ...e, burst: e.burst.map((b) => (b.whenSquaresAtMost === undefined ? b : { feet: b.feet, whenSegmentsAtMost: b.whenSquaresAtMost / SQUARES_PER_SEGMENT })) };
+  const segs = (list) => (list.some((b) => b.whenSquaresAtMost !== undefined) ? list.map((b) => (b.whenSquaresAtMost === undefined ? b : { feet: b.feet, whenSegmentsAtMost: b.whenSquaresAtMost / SQUARES_PER_SEGMENT })) : list);
+  if (e.modes) return { ...e, modes: e.modes.map((m) => ({ ...m, size: segs(m.size) })) }; // #3650
+  return e.burst.some((b) => b.whenSquaresAtMost !== undefined) ? { ...e, burst: segs(e.burst) } : e;
 }
 
 /** Validates the shipped table: `{ entries, problems }`. A bad or duplicate row is dropped with a problem; the rest still load.
@@ -211,4 +276,39 @@ export const rechargeFormulaOf = (row) => row?.recharge?.dice ?? null;
 export function rangeFeetFor(row, { userElevation, targetElevation } = {}) {
   const above = Number.isFinite(userElevation) && Number.isFinite(targetElevation) && userElevation > targetElevation;
   return row.rangeFeet + (row.rangeBonus?.when === "userAbove" && above ? row.rangeBonus.feet : 0);
+}
+
+/** #3650: how many alternative areas the row has (1 for a plain row). */
+export const modeCountOf = (row) => (Array.isArray(row?.modes) ? row.modes.length : 1);
+
+/** #3650: the damage-by-actions costs a row offers (`[1, 2, 3]` entries it lists), or `[null]` for a row with one damage list. */
+export const actionChoicesOf = (row) => (Array.isArray(row?.damageByActions) ? row.damageByActions.map((a) => a.actions) : [null]);
+
+/**
+ * #3650: the row as ONE flat mode, the shape the rest of the family already reads (`rangeFeet`, `burst`, `damage`, plus `shape`): mode `modeIndex` of a
+ * `modes` row, and the damage of `actions` for a `damageByActions` row. A plain row is itself (shape "burst"). Null when the index or the action count
+ * names nothing (the row changed since the offer: a stale candidate is a no-op). A cone's `rangeFeet` is absent and `burst` is its length.
+ */
+export function entryForMode(row, modeIndex = 0, actions = null) {
+  if (!row) return null;
+  if (Array.isArray(row.modes)) {
+    const m = row.modes[modeIndex];
+    if (!m) return null;
+    const { modes, ...rest } = row;
+    return { ...rest, shape: m.shape, ...(m.rangeFeet !== undefined ? { rangeFeet: m.rangeFeet } : {}), burst: m.size, damage: m.damage };
+  }
+  if (modeIndex !== 0) return null;
+  if (Array.isArray(row.damageByActions)) {
+    const a = row.damageByActions.find((x) => x.actions === actions);
+    if (!a) return null;
+    const { damageByActions, ...rest } = row;
+    return { ...rest, shape: "burst", damage: a.damage };
+  }
+  return actions === null ? { ...row, shape: "burst" } : null;
+}
+
+/** #3650: the modifier to put on one target's save, `{ value, type }`, or null: only when the row has one and the target is in bright light (`brightLight` true; false or unreadable is no modifier). */
+export function saveModifierFor(row, { brightLight } = {}) {
+  const m = row?.saveModifier;
+  return m && m.when === SAVE_MODIFIER_WHEN && brightLight === true ? { value: m.value, type: m.type } : null;
 }
