@@ -945,6 +945,7 @@ Some hazards need a flag you set yourself. When one is missing, the hazard's GM 
 <!-- /hazard-gm-flags -->
 
 For the Lava Flume Tube's `channels` (#3757) the card also carries a **Set the channels from the selected tokens or drawings** button (GM only): select exactly four tokens or four rectangle or ellipse drawings, one at each lava channel, and click. The four centres are written in reading order (top to bottom, then left to right); on a hazard that already has four valid channels it asks first ("Replace the channels (4 valid now)") and resets any disabled markers. A different count, or tokens and drawings together, writes nothing and whispers why.
+A GM who opens the sheet of a hazard that has a reviewed routine (#3759) also sees a collapsed, read-only **Dungeon Crawl GM flags** block after its Routine section: the flags that apply to that hazard, each with its shape, current state and the console line to set (or clear) it. Players never see it.
 
 To clear one of these actor flags on an **unlinked** hazard token, do not use `actor.unsetFlag` (it does nothing there, #3517): write the empty form with `setFlag`: `channels` to `[]`, `disabledParts` to `0`, `trapDisabled` to `false`. `hazardPartDisabled` is a token flag, and `token.unsetFlag` works.
 

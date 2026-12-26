@@ -69,7 +69,7 @@ export function channelsState(actor) {
   }
 }
 
-function stateText(entry, actor) {
+export function stateText(entry, actor) { // exported for #3759 (the hazard sheet block reads the same state)
   try {
     if (entry.key === "channels") {
       const s = channelsState(actor);
