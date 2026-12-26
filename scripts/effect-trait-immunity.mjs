@@ -40,14 +40,16 @@ const effectRollOptions = (traits) => new Set(["item:type:effect", ...traits.map
 
 const typeOf = (x) => (typeof x === "string" ? x : x?.type);
 
-/** One immunity row: true / false, or null when it cannot be read. */
-function rowImmune(row, traits, options) {
+/**
+ * One immunity row: true / false, or null when it cannot be read. `exceptionTraits` (default `traits`) are the traits an exception is matched
+ * against, for a caller (hazard-immunity.mjs, #3682) that asks about one trait at a time but whose source carries more.
+ */
+export function rowImmune(row, traits, options, exceptionTraits = traits) {
   if (!row || typeof row !== "object") return null;
   if (typeof row.test === "function") return row.test(options) === true; // the live Immunity: the system's own predicate
   if (typeof row.type !== "string") return null;
   const exceptions = Array.isArray(row.exceptions) ? row.exceptions : [];
-  const covers = (type) => traits.includes(type);
-  return covers(row.type) && !exceptions.some((e) => covers(typeOf(e)));
+  return traits.includes(row.type) && !exceptions.some((e) => exceptionTraits.includes(typeOf(e)));
 }
 
 /**

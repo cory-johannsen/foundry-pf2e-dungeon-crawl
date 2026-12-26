@@ -50,6 +50,7 @@ import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReacti
 import { footprintGapSquares, postPublicChat, whisperGmContent } from "./combat-primitives.mjs"; // #3450, #3452
 
 const MODULE_ID = "pf2e-dungeon-crawl";
+import { immuneToAny, preludeRollOptions } from "./hazard-immunity.mjs"; // #3682
 import { troopConditions, actorIsDeafened } from "./troop-segments.mjs"; // #3480, #3450
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
 const LATCH_FLAG = "hazardReactionLatch";
@@ -473,7 +474,7 @@ async function firePrelude(entry, { hazardToken, hazardActor, scene, mover }, sv
   }
   await announceFired(entry, hazardActor, actor.name, svc);
   await postNotes(entry, hazardActor, actor.name, svc);
-  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, createMessage: true }));
+  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, extraRollOptions: preludeRollOptions(item), createMessage: true })); // #3682: the item's traits as roll options so the system's incapacitation shift applies; harmless if it also derives them (a Set)
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
   const count = outcome === null ? undefined : entry.resolve.degrees[outcome];
   if (count === undefined) {
@@ -516,6 +517,12 @@ export async function handleHazardApproach(tokenDoc, changes, deps = {}) {
         if (feetBetween(footprintGapSquares(hazardToken, tokenDoc, size), gridFeet) > entry.trigger.feet) continue;
         await latched(hazardActor, `${entry.key}|approach|${tokenDoc.id}`, true, async () => {
           if (actorIsDeafened(actor)) return await svc.whisper(`${KEY}CannotHearNote`, { trap: hazardActor.name, name: actor.name }); // it cannot hear the orchestra: unaffected
+          const item = itemFor(hazardActor, entry);
+          const immune = entry.immuneBy && immuneToAny(actor, entry.immuneBy, { traits: item?.system?.traits?.value ?? [], onUnreadable: () => svc.whisper(`${KEY}ImmuneUnreadableNote`, { trap: hazardActor.name, name: actor.name }) }); // #3682: the troop actor's immunities, not a segment's
+          if (immune) {
+            await svc.whisper(`${KEY}ImmuneNote`, { trap: hazardActor.name, name: actor.name, type: immune });
+            return await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc); // unaffected, but the haunt rolls initiative as for any approach
+          }
           await firePrelude(entry, { hazardToken, hazardActor, scene, mover: tokenDoc }, svc, deps);
         });
       }
