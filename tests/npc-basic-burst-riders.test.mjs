@@ -331,3 +331,20 @@ describe('a changed text disables the row; Take Root and Acid Rain stay cards (#
     }
   });
 });
+
+describe('the candidate summary shows the range that applies (#3774)', () => {
+  // Live numbers (ops-verifier, v0.134.541, Charau-ka Shrieker Crew): not offered level at 8+ squares, offered when the crew token is 15 ft above, out to about 40 ft.
+  const CREW = ['Charau-ka Shrieker Crew', 'Storm of Daggers'];
+  it('says 45 feet when the crew is above the target, 30 when level, and 30 for a target above the crew', async () => {
+    const above = world({ actor: CREW[0], name: CREW[1], foes: { e1: [8, 0] }, userElevation: 15 });
+    expect((await offer(above))[0].summary).toMatch(/burst within 45 feet,/);
+    const level = world({ actor: CREW[0], name: CREW[1], foes: { e1: [5, 0] } });
+    expect((await offer(level))[0].summary).toMatch(/burst within 30 feet,/);
+    const below = world({ actor: CREW[0], name: CREW[1], foes: { e1: [5, 0, 15] } });
+    expect((await offer(below))[0].summary).toMatch(/burst within 30 feet,/);
+  });
+  it('a row with no rangeBonus keeps its own range in the summary', async () => {
+    const w = world({ actor: 'Orc Skullcrushers', name: 'Sacred Salvo', foes: { e1: [4, 0] }, userElevation: 15 });
+    expect((await offer(w))[0].summary).toMatch(/within 50 feet,/);
+  });
+});
