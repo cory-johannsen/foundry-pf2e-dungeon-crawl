@@ -131,7 +131,7 @@ export async function createDistractingEffect(combatant, item, target) {
   }
 }
 
-/** Moves `combatant` to the far side of `target` (a scripted placement, `{ teleport: true }` like every module move, #141); false when no square is free. */
+/** Moves `combatant` to the far side of `target` (a scripted placement through placeToken, #3820); false when no square is free. */
 export async function placeBeyond(combat, combatant, target) {
   const to = farSideSquare(combat, combatant, target);
   if (!to) return false;
