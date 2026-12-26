@@ -10,7 +10,7 @@ import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { walksOnLiquid, walksOnWater, LIQUID_PASSIVES, WATER_PASSIVES } from "../scripts/water-walking.mjs";
 import { buildCellCost } from "../scripts/terrain-modes.mjs";
 import { makeTerrainContext, terrainAt, TERRAIN_BEHAVIOR_TYPE } from "../scripts/terrain.mjs";
-import { lavaDiceFrom, lavaDamageFor, onLavaTurnStart, DEFAULT_HEAT_DICE, DEFAULT_IMMERSION_DICE } from "../scripts/lava-surface.mjs";
+import { lavaDiceFrom, onLavaTurnStart, DEFAULT_HEAT_DICE, DEFAULT_IMMERSION_DICE } from "../scripts/lava-surface.mjs";
 
 const MOD = "pf2e-dungeon-crawl";
 const spellItem = (name, slug = "water-walk") => ({ name, type: "spell", slug, system: { slug } });
@@ -95,20 +95,7 @@ describe("lavaDiceFrom (#3472)", () => {
   });
 });
 
-describe("lavaDamageFor (#3472)", () => {
-  const dice = { heat: "2d6", immersion: "20d6" };
-  it("is null with no lava (a Set, an Array, or unreadable kinds)", () => {
-    expect(lavaDamageFor(plain(), new Set(["water"]), dice)).toBeNull();
-    expect(lavaDamageFor(plain(), ["stone"], dice)).toBeNull();
-    expect(lavaDamageFor(plain(), null, dice)).toBeNull();
-  });
-  it("heat for a liquid-walker or a flier, immersion for everything else", () => {
-    expect(lavaDamageFor(waterWalker(), new Set(["lava"]), dice)).toEqual({ formula: "2d6", kind: "heat" });
-    expect(lavaDamageFor(plain({ fly: true }), ["lava"], dice)).toEqual({ formula: "2d6", kind: "heat" });
-    expect(lavaDamageFor(plain(), new Set(["lava"]), dice)).toEqual({ formula: "20d6", kind: "immersion" });
-    expect(lavaDamageFor(actorOf({ flag: true }), new Set(["lava"]), dice)).toEqual({ formula: "20d6", kind: "immersion" });
-  });
-});
+// #3668/#3669: lavaDamageFor now takes (actor, token, squares, near, dice); its rules are tested in tests/lava-heat-footprint.test.mjs.
 
 describe("onLavaTurnStart (#3472)", () => {
   const combatantOf = (actor, scene = sceneWith("lava")) => ({ id: "c1", name: "Test", isDefeated: false, actor, token: { id: "t1", x: 100, y: 100, width: 1, height: 1, elevation: 0, parent: scene } });
@@ -121,7 +108,7 @@ describe("onLavaTurnStart (#3472)", () => {
         terrainAt,
         settings: { heat: "2d6", immersion: "20d6" },
         rollFire: vi.fn(async (formula) => ({ formula, fake: true })),
-        applyDamage: vi.fn(async (...args) => { applied.push(args); }),
+        applyFire: vi.fn(async (...args) => { applied.push(args); }),
         post: vi.fn(async (html) => { posts.push(html); }),
         ...over,
       },
@@ -140,13 +127,15 @@ describe("onLavaTurnStart (#3472)", () => {
     expect(posts).toHaveLength(1);
     expect(posts[0]).toMatch(/heat/i);
   });
-  it("a plain creature on lava takes 20d6; a flier takes only 2d6", async () => {
+  it("a plain creature on lava takes 20d6; a flier at elevation 10 takes only 2d6", async () => {
     let r = depsOf();
     await onLavaTurnStart(combatantOf(plain()), r.deps);
     expect(r.deps.rollFire).toHaveBeenCalledWith("20d6");
     expect(r.posts[0]).toMatch(/immers/i);
     r = depsOf();
-    await onLavaTurnStart(combatantOf(plain({ fly: true })), r.deps);
+    const high = combatantOf(plain({ fly: true }));
+    high.token = { ...high.token, elevation: 10 }; // #3669: airborne by token elevation, not by fly Speed
+    await onLavaTurnStart(high, r.deps);
     expect(r.deps.rollFire).toHaveBeenCalledWith("2d6");
   });
   it("fire immunity and resistance are not bypassed: the applier is called with no bypass option, so the damage path decides", async () => {
@@ -159,9 +148,9 @@ describe("onLavaTurnStart (#3472)", () => {
     for (const c of [combatantOf(plain(), sceneWith("water")), { ...combatantOf(plain()), isDefeated: true }, { ...combatantOf(plain()), token: null }, combatantOf(plain(), null)]) {
       const { deps } = depsOf();
       await expect(onLavaTurnStart(c, deps)).resolves.toBeUndefined();
-      expect(deps.applyDamage).not.toHaveBeenCalled();
+      expect(deps.applyFire).not.toHaveBeenCalled();
     }
-    const { deps } = depsOf({ applyDamage: vi.fn(async () => { throw new Error("boom"); }) });
+    const { deps } = depsOf({ applyFire: vi.fn(async () => { throw new Error("boom"); }) });
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(onLavaTurnStart(combatantOf(plain()), deps)).resolves.toBeUndefined();
     err.mockRestore();
@@ -171,7 +160,7 @@ describe("onLavaTurnStart (#3472)", () => {
     lava.regions[0].testPoint = () => false;
     const { deps } = depsOf();
     await onLavaTurnStart(combatantOf(plain(), lava), deps);
-    expect(deps.applyDamage).not.toHaveBeenCalled();
+    expect(deps.applyFire).not.toHaveBeenCalled();
   });
   it("the two settings change the dice and an invalid value falls back to the default", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -189,14 +178,14 @@ describe("onLavaTurnStart (#3472)", () => {
     expect(r.deps.rollFire).toHaveBeenCalledWith("20d6");
     warn.mockRestore();
   });
-  it("reads terrain with the token's centre (a 2x2 token) and tolerates a terrainAt that returns Array kinds", async () => {
+  it("reads terrain at each square's centre on the ground (a 2x2 token: four squares) and tolerates a terrainAt that returns Array kinds", async () => {
     const seen = [];
     const { deps } = depsOf({ terrainAt: (scene, point) => { seen.push(point); return { kinds: ["lava"] }; } });
     const c = combatantOf(plain());
     c.token = { ...c.token, x: 200, y: 300, width: 2, height: 2, elevation: 5 };
     await onLavaTurnStart(c, deps);
-    expect(seen[0]).toEqual({ x: 300, y: 400, elevation: 5 });
-    expect(deps.applyDamage).toHaveBeenCalled();
+    expect(seen.slice(0, 4)).toEqual([{ x: 250, y: 350, elevation: 0 }, { x: 350, y: 350, elevation: 0 }, { x: 250, y: 450, elevation: 0 }, { x: 350, y: 450, elevation: 0 }]);
+    expect(deps.applyFire).toHaveBeenCalled();
   });
 });
 
@@ -223,25 +212,34 @@ describe("module.mjs wires lava damage (#3472)", () => {
     expect(src).toMatch(/game\.settings\.register\(MODULE_ID, LAVA_IMMERSION_SETTING,[^]*?scope: "world"[^]*?default: DEFAULT_IMMERSION_DICE/);
     expect(src).toMatch(/Hooks\.on\("pf2e\.startTurn", function lavaStartTurn\(combatant\) \{\s*if \(!isActiveGmForRegeneration\(\)\) return null;\s*return onLavaTurnStart\(/);
   });
-  it("applies full fire damage ('failure') with no skipIWR or bypass, marked not-area", () => {
-    const line = src.split("\n").find((l) => l.includes('applyBasicSaveDamage(roll, "failure", target, attacker ?? null)'));
+  it("applies full fire damage ('failure') with no skipIWR or bypass, forwarding the rollOptions the flow chose (#3668)", () => {
+    const line = src.split("\n").find((l) => l.includes('applyBasicSaveDamage(roll, "failure", target, attacker ?? null, opts ?? {})'));
     expect(line).toBeTruthy();
-    expect(line).toMatch(/\/\/ not-area: surface heat\/immersion, no area text \(#3472\)/);
+    expect(line).toMatch(/\/\/ area-option-from-caller: /);
     expect(line).not.toMatch(/skipIWR|bypass/);
     expect(src).toMatch(/new DamageRollClass\(`\(\$\{formula\}\)\[fire\]`\)/);
   });
 });
 
-describe("fly Speed live shape (#3694)", () => {
-  const dice = { heat: "2d6", immersion: "20d6" };
-  it("a flier (movement.speeds.fly.value 60, a Harpy-like NPC) takes heat, a walker immersion, a liquid-walker heat", () => {
-    expect(lavaDamageFor({ type: "npc", system: { movement: { speeds: { land: { value: 20 }, fly: { value: 60 } } } } }, ["lava"], dice)).toEqual({ formula: "2d6", kind: "heat" });
-    expect(lavaDamageFor(plain(), ["lava"], dice)).toEqual({ formula: "20d6", kind: "immersion" });
-    expect(lavaDamageFor(waterWalker(), ["lava"], dice)).toEqual({ formula: "2d6", kind: "heat" });
+describe("fly Speed live shape (#3694), and a fly Speed no longer decides (#3669)", () => {
+  const scene = sceneWith("lava");
+  const harpy = { name: "Harpy", type: "npc", items: { contents: [] }, system: { movement: { speeds: { land: { value: 20 }, fly: { value: 60 } } } }, getFlag: () => undefined };
+  const run = async (actor, elevation) => {
+    const applied = [];
+    await onLavaTurnStart({ id: "c", name: "H", isDefeated: false, actor, token: { x: 100, y: 100, width: 1, height: 1, elevation, parent: scene } }, {
+      terrainAt, settings: { heat: "2d6", immersion: "20d6", heatFeet: 0 }, rollFire: async (f) => ({ formula: f }), applyFire: async (...a) => { applied.push(a); }, post: async () => {},
+    });
+    return applied.map((a) => a[0].formula);
+  };
+  it("a Harpy (movement.speeds.fly.value 60, the live shape) on lava at elevation 0 takes immersion; at elevation 10 heat", async () => {
+    expect(await run(harpy, 0)).toEqual(["20d6"]);
+    expect(await run(harpy, 10)).toEqual(["2d6"]);
   });
-  it("a character-shaped actor with a fly Speed takes heat; fly 0 or the old otherSpeeds-only shape does not count", () => {
-    expect(lavaDamageFor({ type: "character", system: { movement: { speeds: { land: { value: 25 }, fly: { value: 30 } } } } }, ["lava"], dice).kind).toBe("heat");
-    expect(lavaDamageFor({ type: "npc", system: { movement: { speeds: { land: { value: 25 }, fly: { value: 0 } } } } }, ["lava"], dice).kind).toBe("immersion");
-    expect(lavaDamageFor({ type: "npc", system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 40 }] } } } }, ["lava"], dice).kind).toBe("immersion");
+  it("a character-shaped actor with a fly Speed, or the old otherSpeeds-only shape, is decided by elevation alone", async () => {
+    const ch = { type: "character", items: { contents: [] }, system: { movement: { speeds: { land: { value: 25 }, fly: { value: 30 } } } }, getFlag: () => undefined };
+    const old = { type: "npc", items: { contents: [] }, system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 40 }] } } }, getFlag: () => undefined };
+    expect(await run(ch, 0)).toEqual(["20d6"]);
+    expect(await run(ch, 5)).toEqual(["2d6"]);
+    expect(await run(old, 0)).toEqual(["20d6"]);
   });
 });

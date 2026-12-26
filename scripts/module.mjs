@@ -14,7 +14,7 @@ import { installHazardFloodExposure, setHazardFloodAfflictionCore } from "./haza
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
 import { sinkMountsAtEndOfTurn } from "./mount-sink.mjs"; // #3471
-import { onLavaTurnStart, LAVA_HEAT_SETTING, LAVA_IMMERSION_SETTING, DEFAULT_HEAT_DICE, DEFAULT_IMMERSION_DICE } from "./lava-surface.mjs"; // #3472
+import { onLavaTurnStart, LAVA_HEAT_SETTING, LAVA_IMMERSION_SETTING, LAVA_HEAT_FEET_SETTING, DEFAULT_HEAT_DICE, DEFAULT_IMMERSION_DICE, DEFAULT_HEAT_FEET } from "./lava-surface.mjs"; // #3472
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
@@ -497,6 +497,16 @@ Hooks.once("init", () => {
     restricted: true,
     type: String,
     default: DEFAULT_IMMERSION_DICE,
+  });
+  // #3668: how far lava's heat reaches before contact (GM Core gives no distance: an owner call); 0 turns the reach off.
+  game.settings.register(MODULE_ID, LAVA_HEAT_FEET_SETTING, {
+    name: "PF2EDC.Settings.LavaHeatFeet.Name",
+    hint: "PF2EDC.Settings.LavaHeatFeet.Hint",
+    scope: "world",
+    config: true,
+    restricted: true,
+    type: Number,
+    default: DEFAULT_HEAT_FEET,
   });
   game.settings.register(MODULE_ID, PHYSICAL_DICE_TIMEOUT_SETTING, {
     name: "PF2EDC.Settings.PhysicalDiceTimeout.Name",
@@ -2124,11 +2134,11 @@ Hooks.on("pf2e.startTurn", function corpselightStartTurn(combatant) {
   if (!isActiveGmForRegeneration()) return null;
   return markWispTurnStart(combatant);
 });
-/** #3472: a creature that starts its turn on lava takes the heat (a liquid-walker or flier) or the immersion damage (active GM client only). */
+/** #3472: a creature that starts its turn on or near lava takes heat or the immersion damage (#3668, #3669) (active GM client only). */
 Hooks.on("pf2e.startTurn", function lavaStartTurn(combatant) {
   if (!isActiveGmForRegeneration()) return null;
   return onLavaTurnStart(combatant, {
-    settings: { heat: game.settings.get(MODULE_ID, LAVA_HEAT_SETTING), immersion: game.settings.get(MODULE_ID, LAVA_IMMERSION_SETTING) },
+    settings: { heat: game.settings.get(MODULE_ID, LAVA_HEAT_SETTING), immersion: game.settings.get(MODULE_ID, LAVA_IMMERSION_SETTING), heatFeet: game.settings.get(MODULE_ID, LAVA_HEAT_FEET_SETTING) },
     rollFire: async (formula) => {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`(${formula})[fire]`);
@@ -2136,7 +2146,7 @@ Hooks.on("pf2e.startTurn", function lavaStartTurn(combatant) {
       return roll;
     },
     // outcome "failure" = full damage; fire immunity / resistance apply through applyDamage (no skipIWR, no bypass). Automatic, so no save.
-    applyDamage: (roll, target, attacker) => applyBasicSaveDamage(roll, "failure", target, attacker ?? null), // not-area: surface heat/immersion, no area text (#3472)
+    applyFire: (roll, target, attacker, opts) => applyBasicSaveDamage(roll, "failure", target, attacker ?? null, opts ?? {}), // area-option-from-caller: onLavaTurnStart passes areaDamageOptionsFor({ area: "emanation" }) for heat, none for immersion (#3668)
     post: (html) => ChatMessage.create({ content: html }),
   });
 });
