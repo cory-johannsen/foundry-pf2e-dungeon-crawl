@@ -75,7 +75,9 @@ function setup(roll, over = {}) {
     setProperty,
     onDiscard: () => { log.discards += 1; },
   };
-  const deps = { castCore: castCoreLike(log), rollD6: async () => roll, post: async (h) => { log.posts.push(h); }, report: (r) => log.reasons.push(r), proxyDeps, ...over };
+  // #3685: the degree faces need the spell-degree core wired for the row to run at all; this file drives faces 3 and 5, so it is an inert spy set with an empty table
+  const spellDegreeCore = { castSpellEntry: async () => {}, rollSaveWithReactions: async () => "failure", applyDegree: async () => "applied", getImmunityUntil: () => 0 };
+  const deps = { castCore: castCoreLike(log), spellDegreeCore, spellDegreeTable: [], rollD6: async () => roll, post: async (h) => { log.posts.push(h); }, report: (r) => log.reasons.push(r), proxyDeps, ...over };
   return { log, deps };
 }
 async function run(roll, creatures, over = {}, hz = mkHazard()) {
@@ -194,7 +196,8 @@ describe("each refusal names its reason (#3705)", () => {
     expect(await reasonOf(3, [])).toEqual(["no creature within 100 feet"]);
     expect(await reasonOf(3, [mkCreature("out", 40, 0)])).toEqual(["no creature within 100 feet"]);
   });
-  it("a GM-cast face", async () => { expect(await reasonOf(1, [near()])).toEqual(["that face is a GM-cast spell"]); });
+  it("a degree face whose spell cannot be read at all (#3685)", async () => { expect(await reasonOf(1, [near()])).toEqual(["the proxy caster could not be built or its spell was not found"]); });
+  it("a degree face with no spell-degree core wired (#3685)", async () => { expect(await reasonOf(1, [near()], { spellDegreeCore: undefined })).toEqual(["the spell resolver is not wired"]); });
   it("a proxy that could not be built", async () => {
     const s = setup(3).deps.proxyDeps;
     expect(await reasonOf(3, [near()], { proxyDeps: { ...s, createActor: () => null } })).toEqual(["the proxy caster could not be built"]);

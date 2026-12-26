@@ -197,6 +197,7 @@ const GROUPS = [
         "scripts/hazard-routine-room.mjs",
         "scripts/hazard-cast.mjs",
         "scripts/hazard-routine-cast.mjs",
+        "scripts/spell-degree-cast.mjs", // #3685
         "scripts/hazard-turn-runtime.mjs",
         "scripts/hazard-action-trigger.mjs",
         "scripts/hazard-trigger-diagnosis.mjs", // #3708
