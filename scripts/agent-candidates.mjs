@@ -16,6 +16,7 @@ import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
 import { withoutMoveActions } from './immobilized-candidates.mjs'; // #3828
+import { traceOffer } from './offer-trace.mjs'; // #3735
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2120,7 +2121,7 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance'));
-  return npcSelfEntries
+  const ranked = npcSelfEntries
     .filter((entry) => !blocked(entry.traits))
     .map((entry, index) => ({
       index,
@@ -2161,8 +2162,17 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       affected: entry.affectedIds?.length ?? 0,
     }))
     .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index)
-    .filter(capSlots(vocabularyCap(NPC_SELF_VOCABULARY_CAP)))
-    .map((r) => r.entry);
+    .filter(capSlots(vocabularyCap(NPC_SELF_VOCABULARY_CAP)));
+  traceDroppedGrants(npcSelfEntries, ranked); // #3735
+  return ranked.map((r) => r.entry);
+}
+
+/** #3735: a leader command (family allyReactionGrant) that was offered by its builder but did not survive the flourish/stance filter or the cap. */
+function traceDroppedGrants(offered, kept) {
+  for (const e of offered) {
+    if (e?.family !== 'allyReactionGrant' || kept.some((r) => r.entry.itemId === e.itemId && r.entry.family === e.family)) continue;
+    traceOffer('projection-dropped', null, null, () => `${e.name} (item ${e.itemId}) was offered but dropped by buildNpcSelfVocabulary (the flourish/stance filter or the cap): ${offered.length} entries offered, ${kept.length} kept, traits=${JSON.stringify(e.traits ?? [])}`);
+  }
 }
 
 /**
