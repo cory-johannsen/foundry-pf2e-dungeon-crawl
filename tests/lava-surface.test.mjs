@@ -108,7 +108,7 @@ describe("onLavaTurnStart (#3472)", () => {
         terrainAt,
         settings: { heat: "2d6", immersion: "20d6" },
         rollFire: vi.fn(async (formula) => ({ formula, fake: true })),
-        applyDamage: vi.fn(async (...args) => { applied.push(args); }),
+        applyFire: vi.fn(async (...args) => { applied.push(args); }),
         post: vi.fn(async (html) => { posts.push(html); }),
         ...over,
       },
@@ -148,9 +148,9 @@ describe("onLavaTurnStart (#3472)", () => {
     for (const c of [combatantOf(plain(), sceneWith("water")), { ...combatantOf(plain()), isDefeated: true }, { ...combatantOf(plain()), token: null }, combatantOf(plain(), null)]) {
       const { deps } = depsOf();
       await expect(onLavaTurnStart(c, deps)).resolves.toBeUndefined();
-      expect(deps.applyDamage).not.toHaveBeenCalled();
+      expect(deps.applyFire).not.toHaveBeenCalled();
     }
-    const { deps } = depsOf({ applyDamage: vi.fn(async () => { throw new Error("boom"); }) });
+    const { deps } = depsOf({ applyFire: vi.fn(async () => { throw new Error("boom"); }) });
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(onLavaTurnStart(combatantOf(plain()), deps)).resolves.toBeUndefined();
     err.mockRestore();
@@ -160,7 +160,7 @@ describe("onLavaTurnStart (#3472)", () => {
     lava.regions[0].testPoint = () => false;
     const { deps } = depsOf();
     await onLavaTurnStart(combatantOf(plain(), lava), deps);
-    expect(deps.applyDamage).not.toHaveBeenCalled();
+    expect(deps.applyFire).not.toHaveBeenCalled();
   });
   it("the two settings change the dice and an invalid value falls back to the default", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -185,7 +185,7 @@ describe("onLavaTurnStart (#3472)", () => {
     c.token = { ...c.token, x: 200, y: 300, width: 2, height: 2, elevation: 5 };
     await onLavaTurnStart(c, deps);
     expect(seen.slice(0, 4)).toEqual([{ x: 250, y: 350, elevation: 0 }, { x: 350, y: 350, elevation: 0 }, { x: 250, y: 450, elevation: 0 }, { x: 350, y: 450, elevation: 0 }]);
-    expect(deps.applyDamage).toHaveBeenCalled();
+    expect(deps.applyFire).toHaveBeenCalled();
   });
 });
 
@@ -227,7 +227,7 @@ describe("fly Speed live shape (#3694), and a fly Speed no longer decides (#3669
   const run = async (actor, elevation) => {
     const applied = [];
     await onLavaTurnStart({ id: "c", name: "H", isDefeated: false, actor, token: { x: 100, y: 100, width: 1, height: 1, elevation, parent: scene } }, {
-      terrainAt, settings: { heat: "2d6", immersion: "20d6", heatFeet: 0 }, rollFire: async (f) => ({ formula: f }), applyDamage: async (...a) => { applied.push(a); }, post: async () => {},
+      terrainAt, settings: { heat: "2d6", immersion: "20d6", heatFeet: 0 }, rollFire: async (f) => ({ formula: f }), applyFire: async (...a) => { applied.push(a); }, post: async () => {},
     });
     return applied.map((a) => a[0].formula);
   };

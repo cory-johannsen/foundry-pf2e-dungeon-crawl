@@ -2146,7 +2146,7 @@ Hooks.on("pf2e.startTurn", function lavaStartTurn(combatant) {
       return roll;
     },
     // outcome "failure" = full damage; fire immunity / resistance apply through applyDamage (no skipIWR, no bypass). Automatic, so no save.
-    applyDamage: (roll, target, attacker, opts) => applyBasicSaveDamage(roll, "failure", target, attacker ?? null, opts ?? {}), // area-option-from-caller: onLavaTurnStart passes areaDamageOptionsFor({ area: "emanation" }) for heat, none for immersion (#3668)
+    applyFire: (roll, target, attacker, opts) => applyBasicSaveDamage(roll, "failure", target, attacker ?? null, opts ?? {}), // area-option-from-caller: onLavaTurnStart passes areaDamageOptionsFor({ area: "emanation" }) for heat, none for immersion (#3668)
     post: (html) => ChatMessage.create({ content: html }),
   });
 });

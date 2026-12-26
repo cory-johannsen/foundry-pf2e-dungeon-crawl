@@ -144,7 +144,7 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
       deps: {
         terrainAt, settings: { heat: "2d6", immersion: "20d6", heatFeet: 5 },
         rollFire: vi.fn(async (formula) => ({ formula, fake: true })),
-        applyDamage: vi.fn(async (...args) => { applied.push(args); }),
+        applyFire: vi.fn(async (...args) => { applied.push(args); }),
         post: vi.fn(async (html) => { posts.push(html); }),
         ...over,
       },
@@ -161,11 +161,11 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
     expect(r.applied[0][3]).toEqual({ rollOptions: ["area-damage"] });
     expect(r.posts[0]).toMatch(/nearby|heat/i);
     r = await run(actorOf(), tokenAt(3, 6));
-    expect(r.deps.applyDamage).not.toHaveBeenCalled();
+    expect(r.deps.applyFire).not.toHaveBeenCalled();
     r = await run(actorOf(), tokenAt(3, 6), { heatFeet: 10 });
-    expect(r.deps.applyDamage).toHaveBeenCalledTimes(1);
+    expect(r.deps.applyFire).toHaveBeenCalledTimes(1);
     r = await run(actorOf(), tokenAt(4, 6), { heatFeet: 0 });
-    expect(r.deps.applyDamage).not.toHaveBeenCalled();
+    expect(r.deps.applyFire).not.toHaveBeenCalled();
   });
   it("heatFeet 0 leaves on-lava damage unchanged (immersion, no area option)", async () => {
     const r = await run(actorOf(), tokenAt(6, 6), { heatFeet: 0 });
@@ -195,10 +195,10 @@ describe("onLavaTurnStart (#3668, #3669): the flow", () => {
     expect(JSON.stringify(r.applied[0].slice(2))).not.toMatch(/skipIWR|bypass/);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const r2 = await run(actorOf(), tokenAt(4, 6), { heatFeet: "x" });
-    expect(r2.deps.applyDamage).toHaveBeenCalledTimes(1); // the default 5 ft
+    expect(r2.deps.applyFire).toHaveBeenCalledTimes(1); // the default 5 ft
     warn.mockRestore();
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    const d = depsOf({ applyDamage: vi.fn(async () => { throw new Error("boom"); }) });
+    const d = depsOf({ applyFire: vi.fn(async () => { throw new Error("boom"); }) });
     await expect(onLavaTurnStart(combatantOf(actorOf(), tokenAt(6, 6), sceneOf(LAVA3)), d.deps)).resolves.toBeUndefined();
     err.mockRestore();
   });
@@ -215,7 +215,7 @@ describe("module.mjs registers lavaHeatFeet (#3668)", () => {
     expect(lang["PF2EDC.Settings.LavaHeatFeet.Hint"]).toMatch(/0/);
   });
   it("forwards rollOptions to the shared applier and no longer claims the heat is not area damage", () => {
-    expect(src).toMatch(/applyDamage: \(roll, target, attacker, opts\) => applyBasicSaveDamage\(roll, "failure", target, attacker \?\? null, opts \?\? \{\}\)/);
+    expect(src).toMatch(/applyFire: \(roll, target, attacker, opts\) => applyBasicSaveDamage\(roll, "failure", target, attacker \?\? null, opts \?\? \{\}\)/);
     expect(src).not.toMatch(/not-area: surface heat\/immersion/);
   });
   it("the old 'flies' wording is gone from the two lava hints", () => {

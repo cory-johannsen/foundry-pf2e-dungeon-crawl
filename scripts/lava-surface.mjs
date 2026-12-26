@@ -14,11 +14,11 @@
  * (`areaDamageOptionsFor`, #3385) so an area-damage weakness or resistance applies; immersion carries none.
  * The dice are the world settings `lavaHeatDice` / `lavaImmersionDice`, the reach `lavaHeatFeet` (registered in module.mjs); an invalid value falls
  * back to the default with a console warning. Fire immunity and resistance are not bypassed: the damage goes through the shared applier module.mjs
- * passes in `deps.applyDamage` (applyBasicSaveDamage, outcome "failure" = full damage, no skipIWR), so the normal IWR path decides.
+ * passes in `deps.applyFire` (applyBasicSaveDamage, outcome "failure" = full damage, no skipIWR), so the normal IWR path decides.
  *
  * Imports water-walking.mjs, terrain.mjs, area-damage-option.mjs, `footprintCells` (combat-primitives.mjs) and `elevationOf` (flyer-fall.mjs); none
  * of them imports this file and it never imports dungeon-combat.mjs (#2388). `deps` = { terrainAt, settings: {heat, immersion, heatFeet},
- * rollFire(formula) -> evaluated DamageRoll, applyDamage(roll, combatant, attacker, { rollOptions }), post(html) }; every dep has a default except the applier.
+ * rollFire(formula) -> evaluated DamageRoll, applyFire(roll, combatant, attacker, { rollOptions }), post(html) }; every dep has a default except the applier.
  */
 import { walksOnLiquid } from "./water-walking.mjs";
 import { terrainAt as defaultTerrainAt } from "./terrain.mjs";
@@ -144,7 +144,7 @@ export async function onLavaTurnStart(combatant, deps = {}) {
     if (!hit) return;
     const roll = await deps.rollFire(hit.formula);
     const rollOptions = hit.kind === "immersion" ? [] : areaDamageOptionsFor({ area: "emanation" }); // #3385: heat is an emanation, immersion is not an area
-    await deps.applyDamage(roll, combatant, undefined, { rollOptions });
+    await deps.applyFire(roll, combatant, undefined, { rollOptions });
     await deps.post?.(`<p>${esc(combatant.name ?? combatant.actor.name)} takes ${esc(hit.formula)} fire damage from ${CARD[hit.kind]}.</p>`);
   } catch (err) {
     console.error(`${MODULE_ID} | #3472: lava damage for ${combatant?.name} failed:`, err?.message ?? err);
