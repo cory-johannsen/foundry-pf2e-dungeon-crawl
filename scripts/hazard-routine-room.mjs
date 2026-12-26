@@ -79,8 +79,8 @@ export function roomRowProblems(row) {
   return p;
 }
 
-const validChannel = (c) => isObj(c) && Number.isFinite(c.x) && Number.isFinite(c.y);
-const channelsOf = (actor) => { const raw = readHazardFlag(actor, "channels"); return Array.isArray(raw) ? raw : []; };
+export const validChannel = (c) => isObj(c) && Number.isFinite(c.x) && Number.isFinite(c.y);
+export const channelsOf = (actor) => { const raw = readHazardFlag(actor, "channels"); return Array.isArray(raw) ? raw : []; };
 
 /** Whether `row` needs something the hazard or the deps lack, so it stays a GM card: four channel points set by the GM (`needsChannels`), a save core for a channel burst. */
 export function roomStepsUnwired(row, actor, deps = {}) {

@@ -913,6 +913,19 @@ The Telekinetic Swarm Trap runs on the same three-token pattern as the Malevolen
 - **Destroyed and disabled.** A destroyed cloud (0 Hit Points) is rebuilt at its starting place with the starting damage, then moves and Strikes with no growth that turn. A decoration is lost only when you mark its token disabled with the token HUD button (the `hazardPartDisabled` flag; it then costs the trap 3 actions). If the module cannot set a cloud's damage it does nothing that turn and posts a GM card saying why.
 - **Left to you:** the Agitate reaction and the disable checks.
 
+#### Hazard GM flags (#3678)
+
+Some hazards need a flag you set yourself. When one is missing, the hazard's GM card names it, shows its current state (for example "2 of 4 valid") and one line you can paste into the console (F12). The line uses the hazard token's own actor, so it works for an unlinked hazard: replace the example value, keeping the shape. The Lava Flume Tube and Drowning Pit cards also show `disabledParts` with its current number.
+
+<!-- hazard-gm-flags -->
+| Flag | Set on | Shape | Effect |
+| --- | --- | --- | --- |
+| `channels` | the hazard token's own actor (`token.actor.setFlag`) | four points { x, y } in scene pixels; a point may carry disabled: true | where the four lava channels are; without four valid points the hazard's turn stays a GM card, with them each action spews one channel (Lava Flume Tube) |
+| `disabledParts` | the hazard token's own actor (`token.actor.setFlag`) | a number, 0 or more | how many spouts or channels are blocked; each costs the hazard one action (Lava Flume Tube, Drowning Pit) |
+| `floodKind` | the hazard token's own actor (`token.actor.setFlag`) | one of acidicRunoff, batteringWaves, repulsiveRefuse, sharpDebris, stickyGoo | names the flood on the card; Repulsive Refuse adds the filth fever button (Perilous Flash Flood) |
+| `hazardPartDisabled` | the hazard part's token (`token.setFlag`) | true or false | marks one part (one token) disabled: it loses its actions (Malevolent Mannequins, Telekinetic Swarm Trap) |
+<!-- /hazard-gm-flags -->
+
 #### GM inputs for the timed self-state and teleport abilities
 
 - **Ride the Moonbeams** (Moon Hag): teleports 30 ft. Set the Scene flag
