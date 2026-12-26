@@ -1859,6 +1859,7 @@ graph LR
     scripts_burst_riders_mjs["burst-riders.mjs"]
     scripts_called_shot_mjs["called-shot.mjs"]
     scripts_carry_landing_mjs["carry-landing.mjs"]
+    scripts_cast_debuff_degree_route_mjs["cast-debuff-degree-route.mjs"]
     scripts_cat_fall_mjs["cat-fall.mjs"]
     scripts_change_characters_logic_mjs["change-characters-logic.mjs"]
     scripts_change_characters_mjs["change-characters.mjs"]
@@ -2413,6 +2414,7 @@ graph LR
     scripts_human_combat_sounds_mjs["human-combat-sounds.mjs"]
     scripts_module_roll_marker_mjs["module-roll-marker.mjs"]
     scripts_placement_mjs["placement.mjs"]
+    scripts_sound_duration_mjs["sound-duration.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
     scripts_spell_cast_sounds_mjs["spell-cast-sounds.mjs"]
@@ -2598,6 +2600,7 @@ graph LR
   scripts_called_shot_mjs --> scripts_troop_segments_mjs
   scripts_carry_landing_mjs --> scripts_terrain_mjs
   scripts_carry_landing_mjs --> scripts_placement_mjs
+  scripts_cast_debuff_degree_route_mjs --> scripts_spell_degree_cast_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_logic_mjs --> scripts_npc_prose_table_mjs
   scripts_change_characters_mjs --> scripts_change_characters_logic_mjs
@@ -3474,6 +3477,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_damage_delta_mjs
   scripts_dungeon_combat_mjs --> scripts_hazard_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_cast_debuff_degree_route_mjs
   scripts_dungeon_combat_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_dungeon_combat_mjs --> scripts_self_effect_denylist_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_action_display_mjs
@@ -5098,6 +5102,7 @@ graph LR
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_duration_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
