@@ -128,6 +128,8 @@ describe("validateGrantTable", () => {
     expect(mutated((e) => { e.rangeFeet = 60; }, 1)).toBe(false);
     expect(mutated((e) => { e.statusBonus = 2; }, 1)).toBe(false);
     expect(mutated((e) => { e.surprise = 1; })).toBe(false);
+    expect(mutated((e) => { e.noLanguageCheck = true; })).toBe(false); // #3735: a strike entry stays strict
+    expect(mutated((e) => { e.noLanguageCheck = true; }, 1)).toBe(false); // and so does a step entry
   });
 });
 

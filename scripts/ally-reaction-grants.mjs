@@ -53,7 +53,7 @@ const noExtra = (o, keys, where, problems) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "kind", "maxAllies", "rangeFeet", "hears", "statusBonus", "allyName", "abilities", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "kind", "maxAllies", "rangeFeet", "hears", "statusBonus", "allyName", "abilities", "noLanguageCheck", "reviewer", "fixture"], "entry", p);
   if (!/^ally-reaction\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-reaction|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -85,6 +85,8 @@ function entryProblems(e) {
       });
     }
   }
+  if (e.noLanguageCheck !== undefined && typeof e.noLanguageCheck !== "boolean") p.push("noLanguageCheck must be a boolean");
+  if (e.kind !== "useAbility" && e.noLanguageCheck !== undefined) p.push("noLanguageCheck belongs to a useAbility entry only (the owner's ruling for the leader's own named troop, #3735)");
   if (e.kind !== "useAbility" && (e.allyName !== undefined || e.abilities !== undefined)) p.push("allyName and abilities belong to a useAbility entry only");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -193,11 +195,11 @@ function foeInReach(combat, mover, foes, core, gridSize, gridFeet) {
   return foes.some((foe) => core.inStrikeReach(combat, mover, foe, squares, gridSize));
 }
 
-function heardBy(ally, combatant, entry, distanceFeet, core) {
+function heardBy(ally, combatant, entry, distanceFeet, core, understand = true) {
   return core.hearsAndUnderstands({
     distanceFeet,
     rangeFeet: entry.rangeFeet ?? Infinity, // a step entry names no distance: it is not measured (the one named limit of Bark Orders)
-    understand: true,
+    understand, // #3735: false (hearing alone: not deafened, not silenced, in range) only for an entry that skips the language check
     userSilenced: core.actorIsSilenced(combatant.actor),
     userLanguages: combatant.actor?.system?.details?.languages?.value ?? null,
     allyDeafened: ally.actor?.conditions == null ? null : core.actorHasCondition(ally.actor, "deafened"),
@@ -262,6 +264,8 @@ export function grantAllies(combat, combatant, entry, core) {
   }
 }
 
+/** #3735: said once on the card when a troop is commanded without sharing a language with its leader. */
+const LANGUAGE_SKIPPED_NOTE = "the troop obeys its own leader: no language check";
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 /**
@@ -288,7 +292,10 @@ async function scanAbility(combat, combatant, entry, core) {
     if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) { traceOffer("troop-dying-or-unconscious", combatant, ally, "the troop is dying or unconscious"); continue; } // #3735
     if (core.getReactionUsed(combat, ally.id, combat.round)) { traceOffer("reaction-used", combatant, ally, `the troop's reaction is spent in round ${combat.round}`); continue; } // #3735
     const distance = core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet);
-    if (entry.hears && !heardBy(ally, combatant, entry, distance, core)) {
+    // #3735 (owner ruling): a useAbility entry flagged noLanguageCheck skips only the UNDERSTANDING half for its own named troop; hearing is still required
+    const understood = !entry.hears || heardBy(ally, combatant, entry, distance, core);
+    const skipsLanguage = !understood && entry.noLanguageCheck === true && heardBy(ally, combatant, entry, distance, core, false);
+    if (!understood && !skipsLanguage) {
       traceOffer("not-heard", combatant, ally, () => `distance=${distance} range=${entry.rangeFeet ?? Infinity} leaderSilenced=${core.actorIsSilenced(combatant.actor)} leaderLanguages=${JSON.stringify(Array.from(combatant.actor?.system?.details?.languages?.value ?? []))} troopLanguages=${JSON.stringify(Array.from(ally.actor?.system?.details?.languages?.value ?? []))} troopDeafened=${ally.actor?.conditions == null ? "unreadable" : core.actorHasCondition(ally.actor, "deafened")}`); // #3735
       continue;
     }
@@ -316,7 +323,7 @@ async function scanAbility(combat, combatant, entry, core) {
       out.players.push(nameOf(ally)); // a player's character: the module cannot act for a player
       continue;
     }
-    out.chosen.push({ ally, best });
+    out.chosen.push({ ally, best, noLanguage: skipsLanguage });
   }
   if (!named) traceOffer("troop-name-mismatch", combatant, null, () => `expected='${entry.allyName}' actual (combatant/actor) among ${seenNames.length} allies: ${seenNames.join("; ") || "(none)"}`); // #3735
   out.chosen.sort((a, b) => byName(a.ally, b.ally));
@@ -359,7 +366,8 @@ async function executeAbility(combat, combatant, item, entry, candidate, core) {
   const lines = [];
   const notes = [];
   let tone = "neutral";
-  for (const { ally, best } of acting) {
+  let skippedLanguage = false;
+  for (const { ally, best, noLanguage } of acting) {
     try {
       const result = await core.runAllyAbility(combat, ally, best);
       if (!result?.performed) {
@@ -368,6 +376,7 @@ async function executeAbility(combat, combatant, item, entry, candidate, core) {
         continue;
       }
       await spend(combat, ally, item, core, notes);
+      if (noLanguage) skippedLanguage = true;
       lines.push(`${nameOf(ally)} uses ${best.name} as a reaction${result.text ? `: ${result.text}` : ""}`);
       if (result.gmNote) notes.push(result.gmNote);
       if (result.tone) tone = result.tone;
@@ -379,7 +388,8 @@ async function executeAbility(combat, combatant, item, entry, candidate, core) {
   const gm = notes.length ? { gmNote: `${item.name}: ${notes.join("; ")}.` } : {};
   if (!lines.length) return notes.length ? { performed: false, ...gm } : noop;
   const playerNote = players.length ? [`${players.join(", ")} ${plural(players.length, "is", "are")} player-controlled: not granted a reaction (they can take it by hand)`] : [];
-  return { performed: true, text: [...lines, ...playerNote].join("; "), tone, ...gm };
+  const languageNote = skippedLanguage ? [LANGUAGE_SKIPPED_NOTE] : [];
+  return { performed: true, text: [...lines, ...languageNote, ...playerNote].join("; "), tone, ...gm };
 }
 
 /** The npcSelf vocabulary entries `item` offers `combatant` (one entry for the use, naming the allies), for computeNpcSelfEntries. */
