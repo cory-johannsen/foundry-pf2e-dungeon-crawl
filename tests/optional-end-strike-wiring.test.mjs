@@ -73,7 +73,7 @@ describe("the optional end Strike, end to end", () => {
 });
 
 describe("the #2970 gate printout", () => {
-  it("an optional end Strike is no gate: a dive that is not offered never reports a Strike-plan reason (plan: ...)", async () => {
+  it("an optional end Strike is no gate: a dive that is not offered reports no Strike-plan reason, only the move-save pair lines of #3676 (each pair once)", async () => {
     const { combat, mover, t } = setup(beak());
     const alone = [mover, t]; // one opponent, beside the mover: the plain approach is 'blocked', which a REQUIRED Strike plan reports as "plan: ..."
     t.token.x = 100;
@@ -84,7 +84,9 @@ describe("the #2970 gate printout", () => {
     const rows = await explainCombatantAbilityGates(combat, mover, {});
     const row = rows.find((r) => r.ability === "Wailing Dive" && r.vocabulary === "npcMove");
     expect(row, "a printout row for Wailing Dive").toBeTruthy();
-    expect(row.reasons.filter((r) => r.startsWith("plan:"))).toEqual([]);
+    // #3676: the plain approach is "blocked" and the retreat has "no-route": the move-save pair lines say so, once each (a required-Strike plan block would print them a second time).
+    expect(row.reasons.filter((r) => r.startsWith("plan:"))).toEqual(["plan: approach vs t: blocked", "plan: retreat vs t: no-route"]);
+    expect(row.reasons.at(-1)).toBe("path-hit: no posture and target pair has a route that catches an enemy");
   });
 });
 

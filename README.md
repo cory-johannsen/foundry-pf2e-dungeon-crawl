@@ -1238,7 +1238,7 @@ It returns plain JSON: the combatant, its actions left, the viewed scene, every 
 squares, line of sight) and, per action item, `{ ability, vocabulary, offered, reasons }`. `reasons` is empty when the ability
 is offered; otherwise each entry is `gate: detail`, the first failing gate first and every other failing gate after it
 (`feat-kind`, `table-miss`, `skip-if`, `requires`, `frequency`, `recharge`, `cost`, `immune`, `range`, `sight`, `elevation`,
-`scene`, `count`, `allies`, `cap`, and `dive-path` for Powerful Dive). `offered` is what the real builders return for the same
+`scene`, `count`, `allies`, `cap`, `dive-path` for Powerful Dive, and, for a move that rolls a save along its path (Wailing Dive and kin, #3676), `plan` for a posture and target the planner cannot route and `path-hit` for a route that catches no enemy, naming the nearest enemy and how many squares beyond the move's reach it is: at most 6 such pair lines, then `(+N more)`, then one summary line when no pair has a route that catches an enemy). `offered` is what the real builders return for the same
 board; a cone's template is not evaluated (`offered: null` when nothing is held). A reason starting `unexplained:` means the
 printout itself is out of date.
 
