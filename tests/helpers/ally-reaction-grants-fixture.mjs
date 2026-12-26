@@ -18,24 +18,36 @@ import { hearsAndUnderstands } from "../../scripts/hear-and-understand.mjs";
 
 export { turnState, MODULE_ID, G, pf2eDistanceFeet, Collection };
 
+// #3735: Laruhao's Dance, Puppets, Dance! and the Dancing Night Parade's own abilities are the REAL pack items (not in the slice).
+import { checkPf2eDataDir } from "../../tools/lib/pf2e-data-dir.mjs";
+const BOOK3 = "fists-of-the-ruby-phoenix-bestiary/book-3-king-of-the-mountain";
+export function packActor(file) {
+  const check = checkPf2eDataDir();
+  if (!check.ok) throw new Error(check.reason);
+  return JSON.parse(readFileSync(`${check.packsDir}/${BOOK3}/${file}.json`, "utf8"));
+}
+export const packItem = (file, name) => structuredClone(packActor(file).items.find((i) => i.name === name));
+
 export const SLICE = JSON.parse(readFileSync(new URL("../fixtures/npc-ally-reaction-grants-slice.json", import.meta.url), "utf8"));
 /** The three reviewed texts by short name: the pinned hash, the user's level, its action count and its name. */
 export const TEXTS = {
   law: { name: "I Am the Law!", hash: "0d36ecd040b7a3", level: 15, actions: 2, actor: "Grand Inquisitor" },
   laslunn: { name: "Bark Orders", hash: "1477c74ff9c69a", level: 13, actions: 1, actor: "Laslunn" },
   kholo: { name: "Bark Orders", hash: "171eadf1ecc6e6", level: 4, actions: 1, actor: "Kholo Sergeant" },
+  dance: { name: "Dance, Puppets, Dance!", hash: "02b4e988af6001", level: 19, actions: 2, actor: "Laruhao" },
 };
 /** #1949: Artificer's Command (Ulistul) is in the single-ally table; its real item is in that table's slice. */
 const SINGLE_SLICE = JSON.parse(readFileSync(new URL("../fixtures/npc-ally-single-slice.json", import.meta.url), "utf8"));
 export const ARTIFICER = { name: "Artificer's Command", hash: "063ef904640999", level: 11, actions: null, actor: "Ulistul" };
-const fixtureOf = (which) => (which === "artificer" ? SINGLE_SLICE : SLICE).entries.find((f) => f.descriptionHash === (which === "artificer" ? ARTIFICER : TEXTS[which]).hash);
+const fixtureOf = (which) => which === "dance" ? { item: packItem("laruhao", "Dance, Puppets, Dance!"), descriptionHash: TEXTS.dance.hash } : fixtureOf0(which);
+const fixtureOf0 = (which) => (which === "artificer" ? SINGLE_SLICE : SLICE).entries.find((f) => f.descriptionHash === (which === "artificer" ? ARTIFICER : TEXTS[which]).hash);
 const TEXT_OF = (which) => (which === "artificer" ? ARTIFICER : TEXTS[which]);
 
 /** The real item as the module reads it: pack shape with an id, or the live (prepared) shape with a slug and a traits Set. */
 export function grantItem(which, { live = false, id = "g1" } = {}) {
   const item = { ...structuredClone(fixtureOf(which).item), id, uuid: `Actor.user.Item.${id}`, slug: null };
   if (live) {
-    item.slug = { "Bark Orders": "bark-orders", "I Am the Law!": "i-am-the-law", "Artificer's Command": "artificers-command" }[TEXT_OF(which).name];
+    item.slug = { "Bark Orders": "bark-orders", "I Am the Law!": "i-am-the-law", "Artificer's Command": "artificers-command", "Dance, Puppets, Dance!": "dance-puppets-dance" }[TEXT_OF(which).name];
     item.traits = new Set(item.system.traits.value);
   }
   return item;
@@ -101,6 +113,10 @@ export function grantSetup({
     const conditions = (a.conditions ?? []).map((slug) => ({ slug }));
     c.actor.conditions = live ? new Collection(conditions.map((x, i) => ({ ...x, id: `cond${i}` }))) : conditions;
     if (a.speed === 0) c.actor.system.movement.speeds = {};
+    if (a.items) { // #3735: the troop's own abilities (real pack items), as the live actor lists them
+      c.actor.items = a.items;
+      c.actor.itemTypes.action = a.items;
+    }
     if (a.noActor) c.actor = null;
     c.noRoom = !!a.noRoom;
     return c;

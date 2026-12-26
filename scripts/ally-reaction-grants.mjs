@@ -17,19 +17,22 @@
  *     with the entry's status bonus as a status Modifier on that one attack roll (nothing to remove afterwards).
  *   - step: every ally that hears and understands, has no foe in its reach and a land Speed of at least 10 feet takes a 5-foot Step toward the nearest foe
  *     (Step: Speed at least 10 feet, land Speed only, triggers no reactions). An ally with a foe already in reach, or with no room to Step, declines.
+ *   - useAbility (#3735, Dance, Puppets, Dance!): every AI-controlled ally named exactly `allyName` (a troop) that hears and understands uses, as a reaction,
+ *     the best of the entry's named `abilities` (each pinned by its own `descriptionHash`, at its stated action count) that its own builder offers now
+ *     (`core.allyAbilityEntries`, ranked by `core.rankAbilities`; table order breaks a tie), run by `core.runAllyAbility`; only its reaction is spent.
  *
  * `core`: combatantAllies(combat, combatant), actorHasCondition(actor, slug), actorIsSilenced(actor), detectableOpponents(combat, combatant),
  * pf2eDistanceFeet(a, b, gridSize, gridFeet), npcStrikeActions(actor, null, gridFeet), inStrikeReach(combat, combatant, target, squares, gridSize),
  * getReactionUsed(combat, id, round), markReactionUsed(combat, id, round), hearsAndUnderstands({ ... }) (#1772), strideByPosture(combat, mover, posture,
  * foe, { mode, maxSquares, suppressReactions }), npcStrikeSeries(combat, mover, foe, slug, variants, extras), statusModifier(slug, label, value),
- * actionItemSlug(item), featGatingTraits(item).
+ * actionItemSlug(item), featGatingTraits(item); useAbility: allyAbilityEntries(combat, ally, actions), runAllyAbility(combat, ally, candidate), rankAbilities(entries).
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { STEP_FEET, STEP_MIN_SPEED_FEET, stepToward } from "./npc-step.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ALLY_REACTION_GRANT_FAMILY = "allyReactionGrant";
-const KINDS = ["strike", "step"];
+const KINDS = ["strike", "step", "useAbility"];
 /** The reach, in squares, of an ally with no melee Strike when deciding whether a foe is "already in reach" (every creature threatens its adjacent squares). AI tuning or reading, dispatcher to accept. */
 const NO_STRIKE_REACH_SQUARES = 1;
 /** Step: "You carefully move 5 feet" and "Requirements: Your Speed is at least 10 feet", land Speed only (pf2e 8.7.2 actions/basic/step); the constants and the one-square stride are npc-step.mjs's (#3267, shared with the check family). */
@@ -47,7 +50,7 @@ const noExtra = (o, keys, where, problems) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "kind", "maxAllies", "rangeFeet", "hears", "statusBonus", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "kind", "maxAllies", "rangeFeet", "hears", "statusBonus", "allyName", "abilities", "reviewer", "fixture"], "entry", p);
   if (!/^ally-reaction\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-reaction|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -63,6 +66,23 @@ function entryProblems(e) {
     if (e.rangeFeet !== null) p.push("a step entry has no range (the text names no distance): rangeFeet must be null");
     if (e.statusBonus !== null) p.push("a step entry has no bonus: statusBonus must be null");
   }
+  else if (e.kind === "useAbility") { // #3735
+    if (e.maxAllies !== undefined) p.push("a useAbility entry has no maxAllies (every troop of that name acts)");
+    if (e.rangeFeet !== null) p.push("a useAbility entry has no range (the text names none): rangeFeet must be null");
+    if (e.statusBonus !== null) p.push("a useAbility entry has no bonus: statusBonus must be null");
+    if (!isStr(e.allyName)) p.push("a useAbility entry needs allyName, the exact name of the creature that uses the ability");
+    if (!Array.isArray(e.abilities) || !e.abilities.length) p.push("a useAbility entry needs abilities, a non-empty list of { name, actions?, descriptionHash }");
+    else {
+      e.abilities.forEach((a, i) => {
+        if (!isObj(a)) return p.push(`abilities[${i}] must be an object`);
+        noExtra(a, ["name", "actions", "descriptionHash"], `abilities[${i}]`, p);
+        if (!isStr(a.name)) p.push(`abilities[${i}].name required`);
+        if (!/^[0-9a-f]{14}$/.test(String(a.descriptionHash))) p.push(`abilities[${i}].descriptionHash must be 14 hex digits`);
+        if (a.actions !== undefined && !(Number.isInteger(a.actions) && a.actions >= 1 && a.actions <= 3)) p.push(`abilities[${i}].actions must be an integer 1-3 (the stated action count)`);
+      });
+    }
+  }
+  if (e.kind !== "useAbility" && (e.allyName !== undefined || e.abilities !== undefined)) p.push("allyName and abilities belong to a useAbility entry only");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
@@ -225,6 +245,7 @@ function scan(combat, combatant, entry, core) {
 
 /** The allies `entry` grants a reaction to now, in grant order (I Am the Law!: at most three). Never throws. */
 export function grantAllies(combat, combatant, entry, core) {
+  if (entry?.kind === "useAbility") return grantAbilityAllies(combat, combatant, entry, core); // #3735: reads the troop's own abilities, so it is async
   try {
     return scan(combat, combatant, entry, core).chosen.map((r) => r.ally);
   } catch (err) {
@@ -235,8 +256,110 @@ export function grantAllies(combat, combatant, entry, core) {
 
 const plural = (n, one, many) => (n === 1 ? one : many);
 
+/**
+ * #3735: the troops `entry` commands now, each with the ability its own planner ranks best: `{ chosen: [{ ally, best }], players: [names] }`. The troop is an AI-controlled
+ * ally of exactly the entry's `allyName`, standing, whose reaction is unspent and that hears and understands. Its candidates are its own ready ability entries
+ * (`core.allyAbilityEntries(combat, ally, actions)`, the builder its own turn uses); only the entry's named abilities, each pinned by its own text and (where the entry states one) at its action
+ * count, are kept in table order, and `core.rankAbilities` (the planner's own vocabulary ranking) orders them. A troop with nothing that can run now declines.
+ */
+async function scanAbility(combat, combatant, entry, core) {
+  const out = { chosen: [], players: [] };
+  if (!entry || !combatant?.token || !combatant.actor) return out;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  for (const ally of core.combatantAllies(combat, combatant) ?? []) {
+    if (!ally || ally.id === combatant.id || ally.isDefeated || !ally.token || !ally.actor) continue;
+    if ((ally.actor.name ?? ally.name) !== entry.allyName) continue;
+    if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) continue;
+    if (core.getReactionUsed(combat, ally.id, combat.round)) continue;
+    const distance = core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet);
+    if (entry.hears && !heardBy(ally, combatant, entry, distance, core)) continue;
+    const items = Array.from(ally.actor.items ?? []);
+    const pinned = entry.abilities.map((a) => {
+      const item = items.find((i) => i?.name === a.name);
+      return item && descriptionHash(item.system?.description?.value) === a.descriptionHash ? { a, item } : null;
+    }).filter(Boolean);
+    if (!pinned.length) continue;
+    // the troop's own candidates, built at the ability's stated action count (the entry's, else the item's own) and kept only when they cost exactly that
+    const kept = [];
+    for (const { a, item } of pinned) {
+      const stated = a.actions ?? item.system?.actions?.value ?? 1;
+      const ready = (await core.allyAbilityEntries(combat, ally, stated)) ?? [];
+      kept.push(...ready.filter((e) => e?.itemId === item.id && e.cost === stated));
+    }
+    const best = kept.length ? (core.rankAbilities(kept) ?? [])[0] : null;
+    if (!best) continue;
+    if (!ally.getFlag?.(MODULE_ID, "agentControlled")) {
+      out.players.push(nameOf(ally)); // a player's character: the module cannot act for a player
+      continue;
+    }
+    out.chosen.push({ ally, best });
+  }
+  out.chosen.sort((a, b) => byName(a.ally, b.ally));
+  return out;
+}
+
+async function grantAbilityAllies(combat, combatant, entry, core) {
+  try {
+    return (await scanAbility(combat, combatant, entry, core)).chosen.map((r) => r.ally);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3735: choosing the troop for ${entry?.name} failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #3735: the one vocabulary entry of a useAbility command (async: the troop's own candidates are built on demand). */
+async function abilityEntries(combat, combatant, item, entry, actionsRemaining, core) {
+  try {
+    if (entry.cost > actionsRemaining) return [];
+    const { chosen } = await scanAbility(combat, combatant, entry, core);
+    if (!chosen.length) return [];
+    return [{
+      itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: ALLY_REACTION_GRANT_FAMILY, cost: entry.cost, traits: core.featGatingTraits(item),
+      hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null, targetId: null, affectedIds: chosen.map((r) => r.ally.id),
+      summary: `${item.name}: ${chosen.map((r) => `${nameOf(r.ally)} uses ${r.best.name} as a reaction`).join(", ")}`,
+    }];
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3735: offering ${item?.name} failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #3735: runs the chosen ability of each named troop through the troop's own executor, charged to its reaction (never its actions). */
+async function executeAbility(combat, combatant, item, entry, candidate, core) {
+  const noop = { performed: false };
+  const { chosen, players } = await scanAbility(combat, combatant, entry, core);
+  const named = Array.isArray(candidate?.affectedIds) && candidate.affectedIds.length ? new Set(candidate.affectedIds) : null;
+  const acting = chosen.filter((r) => !named || named.has(r.ally.id));
+  if (!acting.length) return noop;
+  const lines = [];
+  const notes = [];
+  let tone = "neutral";
+  for (const { ally, best } of acting) {
+    try {
+      const result = await core.runAllyAbility(combat, ally, best);
+      if (!result?.performed) {
+        if (result?.gmNote) notes.push(result.gmNote);
+        continue;
+      }
+      await spend(combat, ally, item, core, notes);
+      lines.push(`${nameOf(ally)} uses ${best.name} as a reaction${result.text ? `: ${result.text}` : ""}`);
+      if (result.gmNote) notes.push(result.gmNote);
+      if (result.tone) tone = result.tone;
+    } catch (err) {
+      notes.push(`${nameOf(ally)}: ${best.name} failed`);
+      console.error(`${MODULE_ID} | #3735: ${best.name} for ${nameOf(ally)} failed:`, err?.message ?? err);
+    }
+  }
+  const gm = notes.length ? { gmNote: `${item.name}: ${notes.join("; ")}.` } : {};
+  if (!lines.length) return notes.length ? { performed: false, ...gm } : noop;
+  const playerNote = players.length ? [`${players.join(", ")} ${plural(players.length, "is", "are")} player-controlled: not granted a reaction (they can take it by hand)`] : [];
+  return { performed: true, text: [...lines, ...playerNote].join("; "), tone, ...gm };
+}
+
 /** The npcSelf vocabulary entries `item` offers `combatant` (one entry for the use, naming the allies), for computeNpcSelfEntries. */
 export function allyReactionGrantEntries(combat, combatant, item, entry, actionsRemaining, core) {
+  if (entry?.kind === "useAbility") return abilityEntries(combat, combatant, item, entry, actionsRemaining, core); // #3735: a Promise (the troop's candidates are built on demand)
   try {
     if (!entry || entry.cost > actionsRemaining) return [];
     const allies = grantAllies(combat, combatant, entry, core);
@@ -327,6 +450,7 @@ export async function executeAllyReactionGrant(combat, combatant, item, candidat
   try {
     const entry = grantEntryFor(item);
     if (!entry) return noop;
+    if (entry.kind === "useAbility") return await executeAbility(combat, combatant, item, entry, candidate, core); // #3735
     const { chosen, players } = scan(combat, combatant, entry, core);
     const named = Array.isArray(candidate?.affectedIds) && candidate.affectedIds.length ? new Set(candidate.affectedIds) : null;
     const acting = chosen.map((r) => r.ally).filter((a) => !named || named.has(a.id));

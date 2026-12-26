@@ -29,12 +29,12 @@ describe("the real items", () => {
 });
 
 describe("the shipped table", () => {
-  it("validates against its JSON schema and the runtime validator, with the three distinct texts", () => {
+  it("validates against its JSON schema and the runtime validator, with the four distinct texts (#3735: Dance, Puppets, Dance! is the fourth)", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw()), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(3);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(3);
+    expect(entries).toHaveLength(4);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(4);
     expect(ALLY_REACTION_GRANT_FAMILY).toBe("allyReactionGrant");
   });
   it("I Am the Law! is a 2-action Strike for up to three allies within 60 feet with a +2 status bonus; each Bark Orders is a 1-action Step", () => {
@@ -47,7 +47,7 @@ describe("the shipped table", () => {
     }
   });
   it("each entry has an ally-reaction|<slug> key, a reviewer that names what was read and a fixture equal to { name, cost, descriptionHash }", () => {
-    expect(entries).toHaveLength(3);
+    expect(entries).toHaveLength(4);
     for (const e of entries) {
       expect(e.key).toMatch(/^ally-reaction\|[a-z0-9-]+$/);
       expect(e.reviewer.length).toBeGreaterThan(40);
@@ -115,7 +115,7 @@ describe("validateGrantTable", () => {
     t.entries.push(structuredClone(t.entries[0]));
     const v = validateGrantTable(t);
     expect(v.problems.join()).toMatch(/duplicate key/);
-    expect(v.entries).toHaveLength(3);
+    expect(v.entries).toHaveLength(4);
     expect(validateGrantTable({}).problems).toHaveLength(1);
   });
   it("the JSON schema rejects the same shapes", () => {
@@ -139,7 +139,7 @@ describe("loadGrantTable", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => t }));
     const loaded = await loadGrantTable();
-    expect(loaded).toHaveLength(2);
+    expect(loaded).toHaveLength(3);
     expect(err).toHaveBeenCalled();
     await loadGrantTable();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ describe("loadGrantTable", () => {
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     expect(await loadGrantTable()).toEqual([]);
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => raw() }));
-    expect(await loadGrantTable()).toHaveLength(3);
+    expect(await loadGrantTable()).toHaveLength(4);
   });
 });
 function good2() { return structuredClone(raw()); }
