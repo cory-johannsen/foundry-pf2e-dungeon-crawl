@@ -115,11 +115,11 @@ describe("moveCreatureTo", () => {
   it("by default uses the token's own v14 displace move (a wall-free scripted placement), else a teleport update", async () => {
     const t1 = { ...tokenAt(1, 1), move: vi.fn(async () => {}), update: vi.fn(async () => {}) };
     await moveCreatureTo(t1, { gx: 3, gy: 2 }, G);
-    expect(t1.move).toHaveBeenCalledWith({ x: 300, y: 200, action: "displace" });
+    expect(t1.move).toHaveBeenCalledWith({ x: 300, y: 200, action: "displace" }, { pf2edcScripted: true });
     expect(t1.update).not.toHaveBeenCalled();
     const t2 = { ...tokenAt(1, 1), update: vi.fn(async () => {}) };
     await moveCreatureTo(t2, { gx: 3, gy: 2 }, G);
-    expect(t2.update).toHaveBeenCalledWith({ x: 300, y: 200 }, { teleport: true });
+    expect(t2.update).toHaveBeenCalledWith({ x: 300, y: 200 }, { pf2edcScripted: true });
   });
   it("returns false for a missing token or cell", async () => {
     expect(await moveCreatureTo(null, { gx: 1, gy: 1 }, G)).toBe(false);

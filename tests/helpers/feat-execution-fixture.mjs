@@ -77,8 +77,8 @@ function makeToken({ x, y, disposition, id }) {
   token.update = vi.fn(async function (changes) {
     Object.assign(this, changes);
   });
-  token.move = vi.fn(async function ({ x, y }) {
-    Object.assign(this, { x, y });
+  token.move = vi.fn(async function ({ action: _action, ...changes }) { // #3820: a scripted placement is a displace move; it carries x, y and elevation
+    Object.assign(this, changes);
   });
   return token;
 }

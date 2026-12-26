@@ -169,7 +169,7 @@ describe('crossing', () => {
   });
   it('a teleport takes none', async () => {
     const w = await world({ enemies: [['mv', 9, 3]] });
-    const core = await cross(w, w.foes[0], pre(5, 3), wallCore(w), { teleport: true });
+    const core = await cross(w, w.foes[0], pre(5, 3), wallCore(w), { pf2edcScripted: true });
     expect(core.applyBasicSaveDamage).not.toHaveBeenCalled();
   });
   it('a flyer 10 feet up crossing takes none, and so does one whose move began and ended up there', async () => {
@@ -305,7 +305,7 @@ describe('registerWallOfFireHooks', () => {
     const doc = tokenOf(w.foes[0], w.scene);
     hooks.handlers.preUpdateToken(doc, { x: 9 * G });
     Object.assign(doc, { x: 9 * G });
-    await hooks.handlers.updateToken(doc, { x: 9 * G }, { teleport: true }, 'u1');
+    await hooks.handlers.updateToken(doc, { x: 9 * G }, { pf2edcScripted: true }, 'u1');
     hooks.handlers.preUpdateToken(doc, { name: 'renamed' }); // no x, y or elevation
     await hooks.handlers.updateToken(doc, { name: 'renamed' }, {}, 'u1');
     expect(core.applyBasicSaveDamage).not.toHaveBeenCalled();

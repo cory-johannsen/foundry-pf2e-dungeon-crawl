@@ -98,7 +98,7 @@ describe('the AI casts Wall of Fire through the real path', () => {
     expect(hit(ally)).toEqual(['(4d6)[fire]']);
     hooks.preUpdateToken(doc, { x: 3 * G });
     Object.assign(doc, { x: 3 * G });
-    await hooks.updateToken(doc, { x: 3 * G }, { teleport: true }, 'u1');
+    await hooks.updateToken(doc, { x: 3 * G }, { pf2edcScripted: true }, 'u1');
     expect(hit(ally)).toHaveLength(1);
   });
   it('the wall ends: swept at expiry by the real sweep, removed at combat end by the real removal', async () => {
@@ -170,7 +170,7 @@ describe.each([[false], [true]])('moves against the cast wall, through the real 
   });
   it('a teleport is still skipped', async () => {
     const { ally, move } = await run();
-    await move(12, 5, { teleport: true });
+    await move(12, 5, { pf2edcScripted: true });
     expect(hit(ally)).toEqual([]);
   });
   it('the elevation rule is unchanged: a creature at 10 ft passes through unhurt', async () => {

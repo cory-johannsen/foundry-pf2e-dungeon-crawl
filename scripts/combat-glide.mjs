@@ -18,6 +18,7 @@ import { glideEntryFor, glideBlocked, glideOffer, planGlide, mustFall, glideItem
 import { fallDamage } from "./area-move.mjs";
 import { catFallReduction } from "./cat-fall.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -98,7 +99,7 @@ export async function executeGlide(combat, combatant, item, candidate, core) {
   const { peak, elevation: end } = planGlide({ elevation: start, entry });
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridFeet = combat.scene?.grid?.distance ?? 5;
-  const write = (elevation) => doc.update({ elevation }, { teleport: true });
+  const write = (elevation) => placeToken(doc, { elevation });
   try {
     if (peak !== start) await write(peak);
   } catch (err) {
@@ -180,7 +181,7 @@ export async function glideFallAtEndOfTurn(combatant, combat, core) {
       : `${name} did not Glide this turn and falls ${elevation} ft, treated as ${Math.max(0, elevation - adjust.reduction)} ft (${sources})`;
     const notes = [];
     try {
-      await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
+      await placeToken(tokenDocOf(token), { elevation: 0 });
     } catch (err) {
       console.warn(`${MODULE_ID} | #2316: landing ${name} failed:`, err?.message ?? err);
       notes.push(`set ${name}'s token elevation to 0 by hand`);

@@ -11,6 +11,7 @@ import { offGuardUntilSourceTurnSource } from "./module-off-guard-effect.mjs"; /
 import { loadIncomingEndsTable, stampIncomingEnds } from "./incoming-attack-lifecycle.mjs";
 import { createCopiesOnEachSegment } from "./troop-segments.mjs";
 import { landSpeedFeet } from "./hazard-buffs.mjs";
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -135,7 +136,7 @@ export async function placeBeyond(combat, combatant, target) {
   const to = farSideSquare(combat, combatant, target);
   if (!to) return false;
   try {
-    await combatant.token.update({ x: to.x, y: to.y }, { teleport: true });
+    await placeToken(combatant.token, { x: to.x, y: to.y });
     return true;
   } catch (err) {
     console.error(`${MODULE_ID} | #3610: placing ${combatant.name} past ${target.name} failed:`, err?.message ?? err);

@@ -18,6 +18,7 @@ import { MODULE_ID, SPELL_REGION_FLAG, SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS
 import { hasSpellUsesRemaining, hasSpellSlotRemaining } from "./agent-candidates.mjs";
 import { bestWallLine, wallEntryFor, wallDamageFormula, inWall, crossesWall } from "./wall-of-fire.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
+import { SCRIPTED_MOVE_OPTION } from "./scripted-move.mjs"; // #3820
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 
 export const WALL_FLAG = "wallOfFire";
@@ -249,12 +250,12 @@ export async function runWallTurnStart(combat, combatant, core) {
 
 /**
  * A move across the wall: `pre` is `{ x, y, elevation }` before the move (top-left pixels), `tokenDoc` the token after it. Every wall the move
- * enters or passes through hurts the creature once (see `crossesWall`; a plain exit is not a crossing); `options.teleport` is not a crossing. The lower of the two elevations counts, so a
+ * enters or passes through hurts the creature once (see `crossesWall`; a plain exit is not a crossing); a scripted placement (`options.pf2edcScripted`, #3820) is not a crossing. The lower of the two elevations counts, so a
  * creature that starts or ends below the wall's top is caught. Never throws.
  */
 export async function runWallCrossing(combat, tokenDoc, pre, core, options = {}) {
   try {
-    if (!combat || !tokenDoc || !pre || options?.teleport || !core.isActiveGm() || !core.isModuleCombat(combat)) return;
+    if (!combat || !tokenDoc || !pre || options?.[SCRIPTED_MOVE_OPTION] || options?.teleport /* TRANSITIONAL (#3820), removed in the last batch */ || !core.isActiveGm() || !core.isModuleCombat(combat)) return;
     const target = combatantForToken(combat, tokenDoc); // #3495
     if (!target || target.isDefeated) return;
     const gridSize = combat.scene?.grid?.size ?? 100;

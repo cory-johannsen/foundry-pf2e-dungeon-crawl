@@ -149,6 +149,7 @@ import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondi
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
 import { combatantForTokenId, combatantTokenIds, combatantTokenId } from "./troop-combatants.mjs"; // #3495
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /** Starts a combat that was waiting on player initiative. Idempotent and
  * safe to call concurrently: resolves true only for the call that started it. */
@@ -3090,7 +3091,7 @@ export async function placeSwallowedExit(combat, victim, swallower, record, grid
     }
   }
   if (!cell) return { adjacent: false, placed: false };
-  await victim.token.update({ x: cell.gx * gridSize, y: cell.gy * gridSize, elevation: Number(record.restoreElevation) || 0 }, { teleport: true });
+  await placeToken(victim.token, { x: cell.gx * gridSize, y: cell.gy * gridSize, elevation: Number(record.restoreElevation) || 0 });
   return { adjacent, placed: true };
 }
 
@@ -3438,10 +3439,7 @@ export async function finishCarry(combat, combatant, { start = null, gridSize = 
         continue;
       }
       try {
-        await captive.token.update(
-          { x: dest.gx * gridSize, y: dest.gy * gridSize, elevation: Number(combatant.token.elevation) || 0 },
-          { teleport: true },
-        );
+        await placeToken(captive.token, { x: dest.gx * gridSize, y: dest.gy * gridSize, elevation: Number(combatant.token.elevation) || 0 });
       } catch (err) {
         console.error(`${MODULE_ID} | #1385: placing the carried token failed:`, err?.message ?? err);
         await releaseOne(entry.targetId, `could not place ${name} beside it, so the grab is released.`);

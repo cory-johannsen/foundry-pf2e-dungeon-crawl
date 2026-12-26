@@ -205,7 +205,7 @@ describe("the teleport seam: placeReturningToken", () => {
     const d = returning(undefined);
     const r = await placeReturningToken(d.token, { x: 500, y: 300 });
     expect(r).toEqual({ moved: true });
-    expect(d.token.update).toHaveBeenCalledWith({ x: 500, y: 300 }, { teleport: true });
+    expect(d.token.update).toHaveBeenCalledWith({ x: 500, y: 300 }, { pf2edcScripted: true });
     expect(created.actors).toHaveLength(0);
   });
 

@@ -26,6 +26,7 @@ import { landingOccupant, landOnCreature, softLandingReduction, landingKinds } f
 import { glideItemOf, glideFlagValid } from "./npc-glide.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -57,7 +58,7 @@ export function staysAloft(actor, table = STAYS_ALOFT) {
 /** #3643: the Fly to the ground itself: the token's elevation to 0 (a teleport write, never a wall-constrained update). False, with a warning, when the write throws. */
 export async function landToken(combatant) {
   try {
-    await tokenDocOf(combatant?.token).update({ elevation: 0 }, { teleport: true });
+    await placeToken(tokenDocOf(combatant?.token), { elevation: 0 });
     return true;
   } catch (err) {
     console.warn(`${MODULE_ID} | #3256: landing ${combatant?.name} failed:`, err?.message ?? err);
@@ -96,7 +97,7 @@ export async function dropFlyer(combat, combatant, core, { why }) {
   const fall = fallDamage(elevation, adjust);
   const notes = [];
   try {
-    await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
+    await placeToken(tokenDocOf(token), { elevation: 0 });
   } catch (err) {
     console.warn(`${MODULE_ID} | #3256: landing ${name} failed:`, err?.message ?? err);
     notes.push(`set ${name}'s token elevation to 0 by hand`);

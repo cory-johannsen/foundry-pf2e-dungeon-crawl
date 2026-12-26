@@ -40,15 +40,15 @@ describe("isScriptedMove", () => {
   });
 });
 
-// LIVE capture (#3492, ops-verifier, v0.134.465): the AI's Step arrives as changes { x, y, _id } with no history, options { teleport: true, diff: false }.
-const LIVE_STEP = { changes: { x: 600, y: 400, _id: "t1" }, options: { teleport: true, diff: false } };
+// LIVE capture (#3492, ops-verifier, v0.134.465): the AI's Step arrives as changes { x, y, _id } with no history, options { teleport: true, diff: false }. #3820: the module marks its own moves with pf2edcScripted instead.
+const LIVE_STEP = { changes: { x: 600, y: 400, _id: "t1" }, options: { pf2edcScripted: true, diff: false } };
 describe("the live Step payload (teleport option, no movement history in the changes)", () => {
   it("is a scripted move", () => {
     expect(isScriptedMove(LIVE_STEP.changes, LIVE_STEP.options)).toBe(true);
   });
   it("a player's drag (no teleport option, even with the same changes) is not", () => {
     expect(isScriptedMove(LIVE_STEP.changes, { diff: false })).toBe(false);
-    expect(isScriptedMove(LIVE_STEP.changes, { teleport: false })).toBe(false);
+    expect(isScriptedMove(LIVE_STEP.changes, { pf2edcScripted: false })).toBe(false);
     expect(isScriptedMove(LIVE_STEP.changes, undefined)).toBe(false);
     expect(isScriptedMove(LIVE_STEP.changes, null)).toBe(false);
   });

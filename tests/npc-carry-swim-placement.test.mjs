@@ -55,7 +55,7 @@ describe("finishCarry after a swim", () => {
     carrier.token.x = 5 * G;
     const out = await finishCarry(combat, carrier, { start: { gx: 1, gy: 1 }, gridSize: G });
     expect(out.placed).toBe(true);
-    expect(pc.token.update).toHaveBeenLastCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y, elevation: carrier.token.elevation }), { teleport: true });
+    expect(pc.token.move).toHaveBeenLastCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y, elevation: carrier.token.elevation, action: "displace" }), { pf2edcScripted: true });
     expect(Math.max(Math.abs(cellOf(pc).gx - 5), Math.abs(cellOf(pc).gy - 1))).toBe(1);
   });
 
@@ -68,7 +68,7 @@ describe("finishCarry after a swim", () => {
     await setGrabCarry(combat, "carrier", { mode: "swim", restoreElevation: 0, encumberedApplied: false });
     carrier.token.x = 5 * G;
     await finishCarry(combat, carrier, { start: { gx: 1, gy: 1 }, gridSize: G });
-    handlers.updateToken({ id: "pc" }, pc.token.update.mock.calls.at(-1)[0]);
+    handlers.updateToken({ id: "pc" }, pc.token.move.mock.calls.at(-1)[0]);
     expect(setTimer).toHaveBeenCalledTimes(1);
   });
 

@@ -11,6 +11,7 @@
  *    reactions triggered by move actions anyway.
  * Never throws; an unreadable read fails closed (no cell, no Step, false).
  */
+import { placeToken } from "./scripted-move.mjs"; // #3820 (a leaf too)
 const ROWS = Object.freeze([-1, 0, 1]);
 const NAMES = Object.freeze({ "-1,-1": "north-west", "0,-1": "north", "1,-1": "north-east", "-1,0": "west", "1,0": "east", "-1,1": "south-west", "0,1": "south", "1,1": "south-east" });
 
@@ -67,8 +68,7 @@ export function stepInto(user, vacated, deps) {
 }
 
 async function scriptedPlacement(token, x, y) {
-  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
-  else await token.update({ x, y }, { teleport: true });
+  await placeToken(token, { x, y }); // #3820
 }
 
 /** Puts `token` on `cell` (pixels = cell x grid size) through the scripted write (`deps.move(token, x, y)` overrides it in tests); false when it throws. */

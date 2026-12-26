@@ -75,7 +75,7 @@ describe("strideByPosture keeps a permitted grab and brings the creature along",
     expect(cellOf(carrier).gx).toBeGreaterThan(3);
     expect(grabRecordOf(combat, "carrier")).toMatchObject({ targetId: "pc", carry: { mode: "stride", restoreElevation: 0, encumberedApplied: false } });
     expect(cheb(cellOf(pc), cellOf(carrier))).toBe(1);
-    expect(pc.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y }), { teleport: true });
+    expect(pc.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y, action: "displace" }), { pf2edcScripted: true });
     expect(pc.actor.decreaseCondition).not.toHaveBeenCalled();
     expect(pc.actor.conditions.map((c) => c.slug)).toContain("grabbed");
   });
@@ -251,7 +251,7 @@ describe("finishCarry: placement and failure", () => {
     const out = await finishCarry(combat, carrier, { start: { gx: 1, gy: 1 }, gridSize: G });
     expect(out.placed).toBe(true);
     expect(cellOf(pc)).toEqual({ gx: 4, gy: 0 });
-    expect(pc.token.update).toHaveBeenLastCalledWith({ x: 4 * G, y: 0, elevation: 0 }, { teleport: true });
+    expect(pc.token.move).toHaveBeenLastCalledWith({ x: 4 * G, y: 0, elevation: 0, action: "displace" }, { pf2edcScripted: true });
   });
 
   it("skips occupied squares", async () => {
@@ -282,7 +282,7 @@ describe("finishCarry: placement and failure", () => {
 
   it("a placement that throws releases the grab and never throws", async () => {
     const { combat, carrier, pc } = await carryingBoard();
-    pc.token.update = vi.fn(async () => {
+    pc.token.move = vi.fn(async () => {
       throw new Error("boom");
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -465,7 +465,7 @@ describe("#1906: carrying a grabbed creature through a swim move", () => {
       expect(cellOf(carrier).gx).toBe(1 + Math.floor(8 * fraction));
       expect(grabRecordOf(combat, "carrier")).toMatchObject({ targetId: "pc", carry: { mode: "swim", restoreElevation: 0 } });
       expect(cheb(cellOf(pc), cellOf(carrier))).toBe(1);
-      expect(pc.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y }), { teleport: true });
+      expect(pc.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y, action: "displace" }), { pf2edcScripted: true });
       expect(pc.actor.conditions.map((c) => c.slug)).toContain("grabbed");
     });
   }
@@ -587,7 +587,7 @@ describe("#1862: Rough Rampage damage and Clumsy on the carried creature", () =>
     const b = await rampage({
       mutate: (x) => {
         // the grab ends (Escape) just as the Stride resolves: the record is gone before the rider
-        x.pc.token.update = vi.fn(async function () { await clearGrab(x.combat, "carrier"); });
+        x.pc.token.move = vi.fn(async function () { await clearGrab(x.combat, "carrier"); });
       },
     });
     expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();

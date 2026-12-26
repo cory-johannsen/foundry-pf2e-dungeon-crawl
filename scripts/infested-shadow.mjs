@@ -28,6 +28,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { neighbourCells } from "./forced-move-single.mjs";
 import { findAfflictions } from "./afflictions.mjs";
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const INFESTED_SHADOW_FAMILY = "infestedShadow";
@@ -230,11 +231,10 @@ export async function infestedShadowEntries(combat, combatant, item, entry, acti
   }
 }
 
-/** The scripted placement: `token.move({ action: "displace" })` where v14 has it, else an update with `{ teleport: true }` (#141). */
+/** The scripted placement (#3820): `core.move` in tests, else placeToken (a displace move marked pf2edcScripted). */
 async function place(core, token, x, y) {
   if (core.move) return core.move(token, x, y);
-  if (typeof token.move === "function") return token.move({ x, y, action: "displace" });
-  return token.update({ x, y }, { teleport: true });
+  return placeToken(token, { x, y });
 }
 
 const OFF_GUARD = Object.freeze({ none: false, conditions: [{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }], penalties: [], effects: [], immuneSeconds: null });

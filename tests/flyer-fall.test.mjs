@@ -67,7 +67,7 @@ describe("dropFlyer (#3614: the fall block, extracted)", () => {
   it("drops the creature, applies the fall and posts one card whose reason is the caller's `why`", async () => {
     const h = harness();
     await dropFlyer(h.combat, h.mover, h.core, { why: "did not end its owner's turn on a surface" });
-    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { pf2edcScripted: true });
     expect(h.core.applyFallToCombatant).toHaveBeenCalledWith(h.combat, h.mover, { formula: "5", damage: 5, damageType: "bludgeoning", prone: true });
     expect(h.core.postNote).toHaveBeenCalledTimes(1);
     expect(h.core.postNote.mock.calls[0][0]).toMatch(/^Wyvern did not end its owner's turn on a surface and falls 10 ft.*5 bludgeoning damage and lands Prone/);
@@ -83,7 +83,7 @@ describe("flyerFallAtEndOfTurn", () => {
   it.each([[false], [true]])("airborne at 10 ft with no Fly this round: falls once, 5 bludgeoning and Prone (live shape %s)", async (live) => {
     const h = harness({ live });
     await flyerFallAtEndOfTurn(h.mover, h.combat, h.core);
-    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { pf2edcScripted: true });
     expect(h.mover.token.elevation).toBe(0);
     expect(h.core.applyFallToCombatant).toHaveBeenCalledTimes(1);
     expect(h.core.applyFallToCombatant).toHaveBeenCalledWith(h.combat, h.mover, { formula: "5", damage: 5, damageType: "bludgeoning", prone: true });
