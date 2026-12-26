@@ -316,3 +316,61 @@ describe("a name-only fallback is not a review (#3665)", () => {
     expect(exposureSlugsFor(strike, itemWith(`${reviewed}<p>Stage 1 edited</p>`), TABLE, descriptionHash)).toEqual([]);
   });
 });
+
+// ---- Beyond the plan's 11 Strikes: the two other reviewed rows a Strike delivers today (pack scan) -----------------------------------------
+// Jungle Drake / Stinger -> Jungle Drake Venom (slug jungle-drake-venom on the item) and Shriezyx / Fangs -> Numbing Toxin (item slug null). Their other
+// exposures (Spit Venom, Flash Web) are save-outcome abilities, a different path that never reads a Strike's attackEffects.
+const EXTRA = [
+  { name: "Jungle Drake", file: "pathfinder-monster-core/jungle-drake", strike: "Stinger", effect: "jungle-drake-venom", item: "Jungle Drake Venom", dc: 24, slug: "jungle-drake-venom" },
+  { name: "Shriezyx", file: "pathfinder-monster-core-2/shriezyx", strike: "Fangs", effect: "numbing-toxin", item: "Numbing Toxin", dc: 20, slug: "numbing-toxin" },
+];
+describe.each(EXTRA)("$name $strike: exactly one exposure per damaging hit (#3665)", (c) => {
+  const worldOf = (o) => world({ ...c, strikes: [c.strike] }, o);
+  it("the pack item hashes to the reviewed row at its own DC (hash match, live shape)", () => {
+    const w = worldOf();
+    const strike = strikeOf(w.actor, c.strike);
+    expect(strike.item.system.attackEffects.value).toEqual([c.effect]);
+    const found = exposureSlugsFor(strike, w.combatant.actor.items, TABLE, descriptionHash);
+    expect(found.map((f) => `${f.item.name}:${f.def.slug}:${f.def.save.dc}`)).toEqual([`${c.item}:${c.slug}:${c.dc}`]);
+  });
+  it("a hit that deals damage starts one affliction marker and one save, even if settled twice", async () => {
+    const w = worldOf();
+    const strike = strikeOf(w.actor, c.strike);
+    await rider(w, strike, "success");
+    expect((await settleStrikeExposure(tracked(w, strike, 5))).exposed).toEqual([c.item]);
+    expect(await settleStrikeExposure(tracked(w, strike, 5))).toBeNull();
+    expect(w.target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(w.deps.rollSave).toHaveBeenCalledTimes(1);
+    expect(w.deps.rollSave.mock.calls[0][1].save.dc).toBe(c.dc);
+    expect(findAfflictions(w.target.actor)).toHaveLength(1);
+    expect(markerOf(w.target).slug).toBe(c.slug);
+  });
+  it("a hit fully negated by resistance exposes nobody; a miss exposes nobody", async () => {
+    const w = worldOf();
+    const strike = strikeOf(w.actor, c.strike);
+    await rider(w, strike, "success");
+    expect(await settleStrikeExposure(tracked(w, strike, 0))).toBeNull();
+    expect(await rider(w, strike, "failure")).toBeNull();
+    expect(await settleStrikeExposure(tracked(w, strike, 5))).toBeNull();
+    expect(w.target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  describe("the old GM reminder", () => {
+    beforeEach(() => {
+      globalThis.foundry = { utils: {} };
+      globalThis.ChatMessage = { create: async (d) => { ChatMessage.calls.push(d); }, calls: [], getWhisperRecipients: () => [{ id: "gm1" }] };
+      globalThis.game = { i18n: { format: () => "", localize: (k) => k }, messages: { contents: [] } };
+      globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8")) });
+    });
+    afterEach(() => { delete globalThis.foundry; delete globalThis.ChatMessage; delete globalThis.game; delete globalThis.fetch; });
+    it("omits the handled slug (nothing is whispered: it is the Strike's only effect)", async () => {
+      const w = worldOf();
+      await postStrikeRiderReminder(w.combatant, strikeOf(w.actor, c.strike), "success");
+      expect(ChatMessage.calls).toEqual([]);
+    });
+    it("still reminds when the item text was edited", async () => {
+      const w = worldOf({ mutate: (a) => { a.items.find((i) => i.name === c.item).system.description.value += "<p>Stage 1 edited</p>"; } });
+      await postStrikeRiderReminder(w.combatant, strikeOf(w.actor, c.strike), "success");
+      expect(ChatMessage.calls.map((m) => m.content).join("")).toContain(c.item);
+    });
+  });
+});
