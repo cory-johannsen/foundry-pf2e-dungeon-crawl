@@ -33,6 +33,7 @@ import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether
 import { troopSegments, troopTokens } from "./troop-segments.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
+import { isDamageWrapperInstalled, iwrKeysSeen } from "./damage-wrapper-state.mjs"; // #3726: the weaker-of key needs the applyDamage wrapper (a leaf with no imports)
 import { burstAvailable, burstFrequencyOf, frequencyLabelOf, spendBurstFrequency } from "./burst-frequency.mjs"; // #3653: the use frequency
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -232,6 +233,12 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const lines = [];
   const damagedIds = [];
   const outcomes = []; // #3649: each victim's save degree, for a rider that costs the user
+  // #3726: a row's `iwr.weakerOf` goes to the BASE damage call only, in the one-shot `pf2edcIwr` key; without the wrapper nothing that ignores the text is applied
+  const bypass = entry.iwr?.weakerOf ? [{ source: item.name, kind: "weakerOf", types: [...entry.iwr.weakerOf], appliesTo: "both" }] : null;
+  const wrapperUp = bypass ? (core.wrapperInstalled ?? isDamageWrapperInstalled)() === true : true;
+  const keysSeen = bypass && wrapperUp ? core.keysSeen ?? (core.wrapperInstalled ? null : iwrKeysSeen) : null; // the wrapper's own count of keys received: the proof it arrived
+  const unwrapped = []; // victims whose base damage was left for the GM
+  const critFailed = []; // victims owed the row's by-hand extra damage
   for (const victim of victims) {
     try {
       if (!victim.actor?.saves?.[entry.save.type]) continue;
@@ -245,8 +252,15 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       const hits = shared ? damageLinesFor(entry, victim.actor, { hiddenFromTarget: hidden.get(victim.id) === true }) : []; // a roll that failed is the GM note's
       const hitKeys = hits.map(lineKey);
       const hitIndexes = rolled.map((l, n) => n).filter((n) => hitKeys.includes(lineKey(rolled[n])));
-      if (hitIndexes.length) await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
-      if (hitIndexes.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
+      const held = hitIndexes.length > 0 && !wrapperUp; // #3726: no wrapper, no damage that would ignore the weaker-of text
+      if (held) unwrapped.push(nameOf(victim));
+      else if (hitIndexes.length) {
+        const seenBefore = keysSeen ? keysSeen() : null;
+        await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }), ...(bypass ? { iwrBypass: bypass } : {}) }); // #3385: area iff the item's own text says options:area-damage
+        if (seenBefore !== null && keysSeen() === seenBefore) notes.push(`${nameOf(victim)}: the applyDamage wrapper did not receive the weaker-of override (another module's wrapper may be bypassing it), so ${item.name}'s damage used the creature's normal immunities; check its Hit Points and apply the damage by hand`);
+      }
+      if (hitIndexes.length && !held && outcome !== "criticalSuccess") damagedIds.push(victim.id);
+      if (entry.gmNote === "criticalFailureExtraDamage" && outcome === "criticalFailure") critFailed.push(nameOf(victim)); // #3726
       const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
       const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId); // #3649: after this creature's damage; #3718: the Region that holds it
@@ -257,6 +271,8 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       notes.push(`${nameOf(victim)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
     }
   }
+  if (unwrapped.length) await whisperUnwrapped(core, item, unwrapped, notes); // #3726
+  if (critFailed.length) notes.push(`${item.name}: ${critFailed.join(", ")} critically failed the save and take the additional damage the ability's text gives after doubling: apply it by hand`); // #3726: the module has no typed flat-damage rider
   const splash = await applySplash(combat, combatant, item, entry, aim, victims, burstFeet, core, notes); // #3652: once, after the burst
   if (!lines.length && !notes.length && !selfHpLossFor(entry, [])) return noop; // #3797: an unconditional HP loss still happens with nobody to save
   const loss = await selfLoss(combat, combatant, item, entry, outcomes, core); // #3649: once per use, never per victim
@@ -274,6 +290,17 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${splash}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/** #3726: the GM whisper when the applyDamage wrapper is missing and a weaker-of row's base damage was left unapplied (a note on the card too when the whisper fails). */
+async function whisperUnwrapped(core, item, names, notes) {
+  const text = `${item.name}: the applyDamage wrapper is not installed, so no damage was applied to ${names.join(", ")}; apply the weaker of the resistance or immunity by hand (a creature with both uses its resistance; with an immunity alone it is immune)`;
+  try {
+    await core.whisperGmContent(`<p>${esc(text)}</p>`);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3726: whispering ${item.name}'s missing-wrapper note failed:`, err?.message ?? err);
+    notes.push(text);
+  }
 }
 
 /**

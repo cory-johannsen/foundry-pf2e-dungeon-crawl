@@ -94,7 +94,7 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     expect(rows.find((r) => r.ability === 'Sacred Salvo')).toMatchObject({ creature: 'Orc Skullcrushers', covered: true, actions: 2, descriptionHash: descriptionHash(html('Orc Skullcrushers', 'Sacred Salvo')) });
   });
   it('the covered set is exactly the fully modeled texts', () => {
-    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Apocalyptic Roar', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bombing Barrage', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Firecracker Salvo', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Grem-a-pult', 'Hail of Arrows', 'Hail of Thorns', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Kestros Volley', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Poisoned Bolts', 'Rain of Arrows', 'Rain of Fire', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Seiya! Soiya!', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Storm of Paper', 'Take Root', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
+    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['(Naval Crew) Pistol Salvo', 'Admonishing Hymn', 'Aim as One', 'Aim as One', 'Apocalyptic Roar', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bombing Barrage', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Firecracker Salvo', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Grem-a-pult', 'Hail of Arrows', 'Hail of Thorns', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Kestros Volley', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Pistol Salvo', 'Poisoned Bolts', 'Rain of Arrows', 'Rain of Fire', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Seiya! Soiya!', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Storm of Paper', 'Take Root', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
   });
   it('a use frequency the gate enforces (round, day, PT10M, PT1M, PT1H) is not a reason; one it does not enforce still is (#3653)', () => {
     for (const [actor, ability] of [['Merztorlegon', 'Arrow Volley'], ['Fangwood Sentinel Corps', 'Hail of Thorns']]) {
@@ -109,10 +109,9 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     for (const per of ['turn', 'week', 'PT24H']) expect(covered({ max: 1, per })).toMatchObject({ covered: false, reason: expect.stringMatching(/frequency the gate does not enforce/) });
     expect(covered({ max: 0, per: 'round' }).covered).toBe(false);
   });
-  it('the two still-waiting texts report only their remaining blockers, not the frequency (#3653; the other three are modelled by #3797)', () => {
+  it('the still-waiting text reports only their remaining blockers, not the frequency (#3653; the other three are modelled by #3797, Pistol Salvo by #3726)', () => {
     const waiting = [
       ['Watchmage Squadron', 'Fire Shortbows!', /^damage by actions spent/],
-      ['Black Powder Crew', 'Pistol Salvo', /rewrites the target's resistances/],
     ];
     for (const [actor, ability, re] of waiting) {
       const r = rows.find((x) => x.creature === actor && x.ability === ability);
@@ -158,12 +157,10 @@ describe('the failure riders (#3649)', () => {
     expect(classify(parseBurstAbility(t.replace(/ Creatures that fail the saving throw.*?critical failure\)\./, ''))).covered).toBe(false);
     expect(classify(parseBurstAbility(t.replace('{Clumsy 1} until', '{Clumsy 1} and Enfeebled 1 until'))).covered).toBe(false);
   });
-  it('Pistol Salvo is uncovered (the three frequency texts are covered since #3797)', () => {
+  it('the frequency texts are covered (#3797) and so is Pistol Salvo (#3726)', () => {
     const SLICE_ACTORS = SLICE.map((e) => ({ name: e.actor, items: [e.item] }));
     const rows = auditBasicBursts(SLICE_ACTORS);
-    const r = rows.find((x) => x.ability === 'Pistol Salvo');
-    if (r) expect(r.covered).toBe(false);
-    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper']) expect(rows.find((x) => x.ability === n).covered, n).toBe(true);
+    for (const n of ['Pistol Salvo', 'Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper']) { const r = rows.find((x) => x.ability === n); if (r) expect(r.covered, n).toBe(true); }
   });
 });
 

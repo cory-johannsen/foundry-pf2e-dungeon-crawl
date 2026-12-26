@@ -193,7 +193,7 @@ describe('the world clock reaches the 10-minute refill through globalThis.game (
 describe('the table (#3653)', () => {
   it('validates (runtime and schema); a row-only frequency of per day is rejected, of per round accepted', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(98); // #3718: Take Root
+    expect(TABLE).toHaveLength(100); // #3718: Take Root; #3726: the two Pistol Salvo rows
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     const row = (frequency) => ({ ...clone(TABLE[0]), frequency });

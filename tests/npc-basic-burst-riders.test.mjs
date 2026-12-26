@@ -31,7 +31,7 @@ describe('validation of the rider fields (#3647)', () => {
     r.after = { move: { feet: 15, toward: 'burstCenter' } };
     r.damage.push({ formula: '2d6', type: r.damage[0].type, precision: true, when: 'userHiddenFromTarget' });
     expect(validateBasicBurstTable({ entries: [r] }).problems).toEqual([]);
-    expect(GM_NOTES).toEqual(['extinguishFire', 'tremorTerrain', 'plantsItself']); // #3718: Take Root's
+    expect(GM_NOTES).toEqual(['extinguishFire', 'tremorTerrain', 'plantsItself', 'criticalFailureExtraDamage']); // #3718: Take Root's
   });
   it.each([
     ['recharge.dice not NdM', (r) => { r.recharge = { dice: '4' }; }, /recharge.dice/],
@@ -56,7 +56,7 @@ describe('validation of the rider fields (#3647)', () => {
   });
   it('the shipped table validates (runtime and schema) and every pre-existing row is unchanged in shape', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(98); // #3718: Take Root
+    expect(TABLE).toHaveLength(100); // #3718: Take Root; #3726: the two Pistol Salvo rows
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     for (const r of TABLE.slice(0, 49)) for (const k of ['recharge', 'gmNote', 'rangeBonus', 'after']) expect(r[k]).toBeUndefined();
@@ -119,7 +119,7 @@ describe('the 14 rows and the audit (#3647)', () => {
     const actors = [...new Map(SLICE.map((e) => [`${e.actor}|${e.name}|${e.descriptionHash}`, { name: e.actor, items: [e.item] }])).values()];
     const rows = auditBasicBursts(actors);
     const covered = rows.filter((r) => r.covered && r.parsed.riders && !r.parsed.failureRiders && !r.parsed.riders.saveModifier).map((r) => r.ability).sort();
-    expect(covered).toEqual(['Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Longbow Barrage', 'Sharpened Advance', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Storm of Daggers']);
+    expect(covered).toEqual(['(Naval Crew) Pistol Salvo', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Longbow Barrage', 'Pistol Salvo', 'Sharpened Advance', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Storm of Daggers']);
     const acid = rows.find((r) => r.ability === 'Acid Rain');
     expect(acid).toMatchObject({ covered: false, reason: 'its amnesia venom has no affliction row' });
   });

@@ -667,9 +667,9 @@ let warnedIwr = false;
  * adjustment) when the layer is off, there is no module combat, or it throws. */
 function iwrContext(actor, args) {
   try {
-    // #3329: the one-shot bypass key in the args; a closed list of kinds, so it can never carry a resistance reduction.
+    // #3329: the one-shot bypass key in the args; a closed list of kinds (immunityIgnore, #3726 weakerOf), so it can never carry a resistance reduction.
     const raw = args?.[IWR_ARGS_KEY];
-    const keyAdjustments = Array.isArray(raw) ? raw.filter((a) => a && typeof a === "object" && a.kind === "immunityIgnore") : [];
+    const keyAdjustments = Array.isArray(raw) ? raw.filter((a) => a && typeof a === "object" && (a.kind === "immunityIgnore" || a.kind === "weakerOf")) : [];
     let combatAdjustments = [];
     let targetName = null;
     if (interceptionEnabled("applyDamage")) {

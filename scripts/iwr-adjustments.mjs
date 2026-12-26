@@ -212,7 +212,7 @@ export async function pruneTimedAdjustments(combat, worldTime = worldTimeNow()) 
  * window, so a temporary lowering would already be restored. Hazards keep
  * their Hardness (#1052).
  */
-const IWR_KINDS = new Set(["resistanceReduction", "immunityIgnore", "weaknessAdd"]);
+const IWR_KINDS = new Set(["resistanceReduction", "immunityIgnore", "weaknessAdd", "weakerOf"]);
 
 const isIwrArray = (v, needsValue) =>
   Array.isArray(v) && v.every((e) => e && typeof e === "object" && "type" in e && (!needsValue || typeof e.value === "number"));
@@ -230,10 +230,31 @@ export function hasIwrRelevantAdjustments(adjustments) {
   return (adjustments ?? []).some((a) => IWR_KINDS.has(a?.kind));
 }
 
+const PHYSICAL_TYPES = Object.freeze(["bludgeoning", "piercing", "slashing"]);
+
 const NOOP = () => ({ restore() {}, changes: [] });
 
 function matchesType(adj, type) {
   return adj.types === "all" || (Array.isArray(adj.types) && adj.types.includes(type));
+}
+
+/**
+ * #3726: whether an IWR entry applies to damage of the physical `type` (pf2e 8.7.2 `IWR#test(optionSet)`, read in applyIWR: the predicate is
+ * `describe(entry.type)` and, per exception, `not describe(exception)`; `physical` describes `damage:category:physical`, a damage type
+ * `damage:type:<type>`, `all-damage` `damage`). A live entry is asked through its own `test`; a plain entry (no `test`) is read the same way by hand.
+ * Only the damage's type and category are known here, so an exception about the item (material, trait) is not evaluated.
+ */
+function iwrEntryMatches(entry, type) {
+  const options = new Set(["damage", `damage:type:${type}`, "damage:category:physical"]);
+  if (typeof entry?.test === "function") {
+    try {
+      return entry.test(options) === true;
+    } catch {
+      return false;
+    }
+  }
+  const covers = (t) => t === type || t === "physical" || t === "all-damage";
+  return covers(entry?.type) && !(Array.isArray(entry?.exceptions) ? entry.exceptions : []).some((e) => typeof e === "string" && covers(e));
 }
 
 function syntheticWeakness(actor, adj) {
@@ -315,6 +336,21 @@ export function applyViewAdjustments(actor, adjustments) {
       attrs.immunities.splice(0, attrs.immunities.length, ...kept);
     }
 
+    // #3726: "uses the weaker of its resistance or immunity to <type>": a creature with BOTH loses the immunity (the resistance then applies);
+    // one with only an immunity stays immune, one with only a resistance is unchanged. Weaknesses and resistance values are never touched.
+    const weakers = scoped.filter((a) => a.kind === "weakerOf" && Array.isArray(a.types));
+    if (weakers.length) {
+      const types = [...new Set(weakers.flatMap((a) => a.types))].filter((t) => PHYSICAL_TYPES.includes(t));
+      let kept = attrs.immunities.slice();
+      for (const type of types) {
+        const resistance = attrs.resistances.find((r) => Number(r.value) > 0 && iwrEntryMatches(r, type));
+        if (!resistance || !kept.some((i) => iwrEntryMatches(i, type))) continue;
+        kept = kept.filter((i) => !iwrEntryMatches(i, type));
+        changes.push({ kind: "weakerOf", type, from: null, to: null, value: resistance.value });
+      }
+      if (kept.length !== attrs.immunities.length) attrs.immunities.splice(0, attrs.immunities.length, ...kept);
+    }
+
     for (const adj of scoped.filter((a) => a.kind === "weaknessAdd" && a.type)) {
       attrs.weaknesses.push(syntheticWeakness(actor, adj));
       changes.push({ kind: "weaknessAdd", type: adj.type, from: 0, to: adj.amount ?? 0 });
@@ -387,6 +423,7 @@ export function describeChanges(targetName, changes, adjustments) {
   return (changes ?? []).map((c) => {
     if (c.kind === "resistanceReduction") return `${sourceOf(c.kind)} reduced ${targetName}'s ${c.type} resistance ${c.from} -> ${c.to}`;
     if (c.kind === "immunityIgnore") return `${sourceOf(c.kind)} ignored ${targetName}'s ${c.type} immunity`;
+    if (c.kind === "weakerOf") return `${sourceOf(c.kind)} used ${targetName}'s resistance ${c.value}, not its immunity`; // #3726
     return `${sourceOf(c.kind)} gave ${targetName} weakness ${c.type} ${c.to}`;
   });
 }
