@@ -631,8 +631,8 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   const trace = deps.trace ?? traceTrap; // #3581
 
   if (!isPositionChange(changes)) return;
-  if (!isGM()) return;
-  if (!isParty(tokenDoc.actor)) return;
+  if (!isGM()) { trace("2", { id: "client", name: "(this client)" }, "not the active GM client"); return; } // #3581
+  if (!isParty(tokenDoc.actor)) { trace("3", { id: tokenDoc.actor?.id, name: tokenDoc.name }, "the mover is not a party actor"); return; }
   const scene = tokenDoc.parent;
   if (!scene) return;
   const moverFootprint = footprint(tokenDoc, scene.grid.size);
@@ -640,8 +640,10 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   const hazardTokens = scene.tokens.filter((t) =>
     t.getFlag(MODULE_ID, "trapHazard"),
   );
+  if (!hazardTokens.length) trace("4", { id: scene.id, name: scene.name }, "no token on the scene carries the trapHazard flag");
   for (const hazardToken of hazardTokens) {
     const hazardActor = hazardToken.actor;
+    trace("enter", hazardToken.actor ?? { id: hazardToken.id, name: hazardToken.name }, `${tokenDoc.name} moved: checking this hazard (combat on scene: ${combatActive(scene)})`);
     if (!hazardActor) { trace("5a", { id: hazardToken.id, name: hazardToken.name }, "the hazard token has no actor"); continue; }
     if (hazardActor.getFlag(MODULE_ID, "trapTriggered")) { trace("5b", hazardActor, "trapTriggered is already set on the hazard actor"); continue; }
     if (trapChecksInFlight.has(hazardActor.id)) { trace("5c", hazardActor, "a trap check for this actor is still in flight"); continue; }

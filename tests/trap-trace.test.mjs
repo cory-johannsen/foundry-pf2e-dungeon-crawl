@@ -21,15 +21,16 @@ function makeMover(hazard, extra = {}) {
   return { x: 100, y: 100, width: 1, height: 1, elevation: 0, parent: scene, name: "zz P", actor: { id: "pc1", name: "zz P" }, object: { id: "o" }, ...extra };
 }
 
-let lines, deps;
+let lines, deps, memo;
 beforeEach(() => {
   resetTrapTrace();
   lines = [];
+  memo = new Set();
   deps = {
     isGM: () => true, isPartyActor: () => true, isCombatActive: () => false,
     whisperGM: vi.fn(async () => {}), announce: vi.fn(async () => {}), triggerTrap: vi.fn(async () => {}),
     rollTrapDetection: vi.fn(async () => ({ detected: false })), playTrapSound: vi.fn(), joinHazard: vi.fn(async () => {}),
-    trace: (code, hazard, detail) => lines.push([code, hazard, detail]),
+    trace: (code, hazard, detail) => { const k = `${code}|${hazard?.id}`; if (!memo.has(k)) { memo.add(k); lines.push([code, hazard, detail]); } },
   };
 });
 afterEach(() => vi.restoreAllMocks());
@@ -59,15 +60,15 @@ describe("handleTrapTokenMove reports the stop that matters", () => {
   it("a trigger that passes every exit reports the three steps in order", async () => {
     const h = makeHazard();
     await handleTrapTokenMove(makeMover(h), { x: 100 }, deps);
-    expect(lines.map((l) => l[0])).toEqual(["step:flag", "step:announce", "step:trigger", "step:join"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "step:flag", "step:announce", "step:trigger", "step:join"]);
   });
   it("5a: a hazard token with no actor", async () => {
     await handleTrapTokenMove(makeMover(makeHazard({ actor: null })), { x: 100 }, deps);
-    expect(lines.map((l) => l[0])).toEqual(["5a"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "5a"]);
   });
   it("5b: trapTriggered already set on the hazard actor", async () => {
     await handleTrapTokenMove(makeMover(makeHazard({ actorFlags: { trapTriggered: true } })), { x: 100 }, deps);
-    expect(lines.map((l) => l[0])).toEqual(["5b"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "5b"]);
   });
   it("5c: a check already in flight for the actor id", async () => {
     const h = makeHazard();
@@ -79,28 +80,49 @@ describe("handleTrapTokenMove reports the stop that matters", () => {
     expect(lines.map((l) => l[0])).toContain("5c");
     release();
     await first;
-    expect(lines.map((l) => l[0])).toEqual(["5c", "step:flag", "step:announce", "step:trigger", "step:join"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "5c", "step:flag", "step:announce", "step:trigger", "step:join"]);
   });
   it("6: the footprints do not overlap, with the live footprints in the line", async () => {
     const h = makeHazard();
     await handleTrapTokenMove(makeMover(h, { x: 500, y: 500 }), { x: 500 }, deps);
-    expect(lines.map((l) => l[0])).toEqual(["6"]);
-    expect(lines[0][2]).toContain("\"gx\":5");
+    expect(lines.map((l) => l[0])).toEqual(["enter", "6"]);
+    expect(lines.find((l) => l[0] === "6")[2]).toContain("\"gx\":5");
   });
   it("7: a mover flying at or above 5 ft", async () => {
     await handleTrapTokenMove(makeMover(makeHazard(), { elevation: 10 }), { x: 100 }, deps);
-    expect(lines.map((l) => l[0])).toEqual(["7"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "7"]);
   });
   it("a normal move over an untriggered trap with no stop writes nothing but the steps (no 6 spam far away)", async () => {
     const h = makeHazard();
     await handleTrapTokenMove(makeMover(h, { x: 900, y: 900 }), { x: 900 }, deps);
     await handleTrapTokenMove(makeMover(h, { x: 900, y: 900 }), { x: 900 }, deps);
-    expect(lines.every((l) => l[0] === "6")).toBe(true);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "6"]);
   });
   it("a hazard that throws in announce still reports the flag step and not the later ones", async () => {
     const h = makeHazard();
     deps.announce = vi.fn(async () => { throw new Error("boom"); });
     await expect(handleTrapTokenMove(makeMover(h), { x: 100 }, deps)).rejects.toThrow("boom");
-    expect(lines.map((l) => l[0])).toEqual(["step:flag"]);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "step:flag"]);
+  });
+  it("2: this client is not the active GM", async () => {
+    deps.isGM = () => false;
+    await handleTrapTokenMove(makeMover(makeHazard()), { x: 100 }, deps);
+    expect(lines.map((l) => l[0])).toEqual(["2"]);
+  });
+  it("3: the mover is not a party actor, reported once per token", async () => {
+    deps.isPartyActor = () => false;
+    const m = makeMover(makeHazard());
+    await handleTrapTokenMove(m, { x: 100 }, deps);
+    expect(lines.map((l) => l[0])).toEqual(["3"]);
+  });
+  it("4: no trapHazard token on the scene", async () => {
+    const h = makeHazard();
+    h.flags.trapHazard = false;
+    await handleTrapTokenMove(makeMover(h), { x: 100 }, deps);
+    expect(lines.map((l) => l[0])).toEqual(["4"]);
+  });
+  it("enter: reaching a hazard with every entry gate open is reported before the exits", async () => {
+    await handleTrapTokenMove(makeMover(makeHazard({ actorFlags: { trapTriggered: true } })), { x: 100 }, deps);
+    expect(lines.map((l) => l[0])).toEqual(["enter", "5b"]);
   });
 });
