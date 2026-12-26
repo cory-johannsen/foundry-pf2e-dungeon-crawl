@@ -2195,6 +2195,7 @@ graph LR
     scripts_npc_two_strike_save_mjs["npc-two-strike-save.mjs"]
     scripts_npc_two_strike_mjs["npc-two-strike.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
+    scripts_offer_trace_mjs["offer-trace.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
     scripts_ongoing_schedule_mjs["ongoing-schedule.mjs"]
     scripts_opkherab_grab_mjs["opkherab-grab.mjs"]
@@ -2477,6 +2478,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_escape_block_mjs
   scripts_agent_candidates_mjs --> scripts_stride_refusal_mjs
   scripts_agent_candidates_mjs --> scripts_immobilized_candidates_mjs
+  scripts_agent_candidates_mjs --> scripts_offer_trace_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
@@ -2509,6 +2511,7 @@ graph LR
   scripts_ally_move_reactions_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_prose_table_mjs
   scripts_ally_reaction_grants_mjs --> scripts_npc_step_mjs
+  scripts_ally_reaction_grants_mjs --> scripts_offer_trace_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
