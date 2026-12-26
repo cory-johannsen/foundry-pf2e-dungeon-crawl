@@ -23,7 +23,7 @@ import { triggerTrap, isPartyActor } from "./trap-combat.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs";
 import { whisperGmContent } from "./combat-primitives.mjs";
-import { whyBarrageSkipped, reportSkips } from "./hazard-trigger-diagnosis.mjs"; // #3708
+import { whyBarrageSkipped, reportSkips, traceTrigger, describeValue } from "./hazard-trigger-diagnosis.mjs"; // #3708
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const CARD_FLAG = "barrageCard";
@@ -38,6 +38,16 @@ const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
 const isGM = (deps) => (deps.isGM ?? (() => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM))();
 const flagOf = (doc, key) => doc?.getFlag?.(MODULE_ID, key) ?? doc?.flags?.[MODULE_ID]?.[key];
+
+const candidateText = (c) => (c ? `type=${c.type ?? "?"} kind=${c.kind ?? "?"} cost=${c.cost ?? "?"} id=${c.id ?? "?"}` : "none");
+
+/**
+ * #3708: trace of recordAgentAction (combat-leaves-2.mjs) on the way to `fireActionFinished`: `stage` is "record-enter", "record-describe-failed" or
+ * "record-stored" (the record was appended; the card render and `fireActionFinished` follow). One console.info line, once per (stage, combatant, candidate) until reload; never throws, never changes what runs.
+ */
+export function traceRecordAgentAction(stage, combatant, candidate, executionResult, extra = "") {
+  traceTrigger(stage, `${combatant?.id ?? ""}:${candidate?.id ?? ""}`, () => `combatant='${combatant?.name ?? "?"}' id=${combatant?.id ?? "?"} candidate ${candidateText(candidate)} result=${describeValue(executionResult)}${extra ? ` ${extra}` : ""}`);
+}
 
 /** #3708: tells the active GM (once per session per cause) why a joined gallery cannot fire. Never changes what fires and never throws. */
 async function diagnose(combat, combatant, deps) {
@@ -136,15 +146,29 @@ function hazardActive(actor) {
  * the creature. Empty for a hazard combatant (a hazard's own actions never trigger it) or a combatant without a token.
  */
 export function barrageSources(combat, combatant, deps = {}) {
-  if (!combat || !combatant?.token || isHazardCombatant(combatant) || combatant.actor?.type === "hazard") return [];
+  if (!combat || !combatant?.token || isHazardCombatant(combatant) || combatant.actor?.type === "hazard") {
+    traceTrigger("src-skip-combatant", combatant?.id, () => `combat=${combat?.id ?? "?"} combatant='${combatant?.name ?? "?"}' hasToken=${Boolean(combatant?.token)} isHazardCombatant=${Boolean(combatant && isHazardCombatant(combatant))} actorType=${combatant?.actor?.type ?? "?"}`);
+    return [];
+  }
   const out = [];
   const live = listOf(combat.combatants).filter((c) => !isHazardCombatant(c));
   for (const h of listOf(combat.combatants).filter(isHazardCombatant)) {
-    if (!h.token || !hazardActive(h.actor)) continue;
-    const entries = hazardReactionsFor(h.actor, deps.table ?? getHazardReactionTable(), { onDrift: deps.onDrift }).filter((e) => e.trigger.kind === TRIGGER_KIND);
-    if (!entries.length) continue;
+    const hid = h.actor?.id ?? h.id;
+    if (!h.token || !hazardActive(h.actor)) {
+      traceTrigger("src-no-token-or-inactive", hid, () => `hazard='${h.actor?.name ?? h.name}' hasToken=${Boolean(h.token)} active=${hazardActive(h.actor)} hp=${h.actor?.system?.attributes?.hp?.value ?? "?"}`);
+      continue;
+    }
+    const table = deps.table ?? getHazardReactionTable();
+    const entries = hazardReactionsFor(h.actor, table, { onDrift: deps.onDrift }).filter((e) => e.trigger.kind === TRIGGER_KIND);
+    if (!entries.length) {
+      traceTrigger("src-no-entries", hid, () => `hazard='${h.actor?.name}' items=${listOf(h.actor?.items).length} tableRows=${table.length} actionFinishedHazards=[${table.filter((e) => e.trigger?.kind === TRIGGER_KIND).map((e) => e.hazard).join("|")}]: no on actionFinished row matches this actor by NAME and item text`);
+      continue;
+    }
     const area = hazardAreaFor(combat.scene, h.token, { combatants: live });
-    if (!area?.some((c) => c.id === combatant.id)) continue;
+    if (!area?.some((c) => c.id === combatant.id)) {
+      traceTrigger("src-not-in-room", hid, () => `hazard='${h.actor?.name}' area=${area === null ? "null (no room under its token)" : `${area.length} creature(s)`} mover='${combatant.name}' at ${combatant.token.x},${combatant.token.y}`);
+      continue;
+    }
     for (const entry of entries) out.push({ entry, hazardCombatant: h });
   }
   return out;
@@ -159,11 +183,20 @@ export async function fireActionFinished(combat, combatant, deps = {}) {
   const fired = [];
   let diagnoseNow = false;
   try {
-    if (!isGM(deps)) return { fired };
-    if ("executionResult" in deps && !actionWasPerformed(deps.executionResult, deps.candidate)) return { fired };
+    traceTrigger("fire-enter", `${combatant?.id ?? ""}:${deps.candidate?.id ?? ""}`, () => `combatant='${combatant?.name ?? "?"}' id=${combatant?.id ?? "?"} hasResult=${"executionResult" in deps} result=${describeValue(deps.executionResult)} candidate ${candidateText(deps.candidate)} combatants=${listOf(combat?.combatants).length}`);
+    if (!isGM(deps)) {
+      traceTrigger("fire-not-gm", combatant?.id, () => `activeGM=${globalThis.game?.users?.activeGM?.name ?? "none"} activeGMisSelf=${globalThis.game?.users?.activeGM?.isSelf} userIsGM=${globalThis.game?.user?.isGM}`);
+      return { fired };
+    }
+    if ("executionResult" in deps && !actionWasPerformed(deps.executionResult, deps.candidate)) {
+      traceTrigger("fire-not-performed", `${combatant?.id ?? ""}:${deps.candidate?.id ?? ""}`, () => `result=${describeValue(deps.executionResult)} candidate ${candidateText(deps.candidate)}: the action was not deducted`);
+      return { fired };
+    }
     diagnoseNow = true;
     const whisper = deps.whisper ?? whisperGmContent;
-    for (const { entry, hazardCombatant } of barrageSources(combat, combatant, { ...deps, onDrift: ({ hazard, reaction }) => whisper(`<p>${esc(hazard)}: the text of ${esc(reaction)} changed since it was reviewed, so it no longer fires by itself; run it by hand.</p>`) })) {
+    const sources = barrageSources(combat, combatant, { ...deps, onDrift: ({ hazard, reaction }) => whisper(`<p>${esc(hazard)}: the text of ${esc(reaction)} changed since it was reviewed, so it no longer fires by itself; run it by hand.</p>`) });
+    traceTrigger("fire-sources", `${combatant?.id ?? ""}:${deps.candidate?.id ?? ""}`, () => `sources=${sources.length} combat=${combat?.id ?? "?"} combatants=${listOf(combat?.combatants).length} hazardCombatants=${listOf(combat?.combatants).filter(isHazardCombatant).length}`);
+    for (const { entry, hazardCombatant } of sources) {
       const guard = hazardCombatant.actor?.id ?? hazardCombatant.id;
       if (firing.has(guard)) continue;
       firing.add(guard);
