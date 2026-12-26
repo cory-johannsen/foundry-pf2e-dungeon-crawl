@@ -1302,5 +1302,224 @@
       "textHash": "09768499bceeb0",
       "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] condition from xill eggs doesn't improve on its own until the disease is cured or runs its course. It can be cured with a 10-minute operation that requires a successful @Check[medicine|dc:26|name:Remove Xill Eggs] check and deals @Damage[4d6[slashing]] damage to the host</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Maximum Duration</strong> 24 hours</p>\n<p><strong>Stage 1</strong> infested with no ill effect (8 hours)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (8 hours)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} (4 hours)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} and @Damage[2d6[bleed]] as larval xills burrow out of the body and immediately fade away into the Ethereal Plane (1 hour)</p>"
     }
+  },
+  {
+    "name": "Amnesia Venom",
+    "slug": "amnesia-venom-dezullon-thicket",
+    "traits": [
+      "mental",
+      "poison"
+    ],
+    "level": 15,
+    "save": {
+      "type": "fortitude",
+      "dc": 33
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 1
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: Clumsy 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: Clumsy 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 3
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: Confused, Off-Guard, and Clumsy 3 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 3
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 4: as Stage 3 and permanently forget the last hour (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "battlecry-bestiary",
+      "textHash": "143f0f003f6245",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:33]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Confused], @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard], and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3} (1 round)</p>\n<p><strong>Stage 4</strong> as Stage 3 and permanently forget the last hour (1 round)</p>"
+    }
+  },
+  {
+    "name": "Amnesia Venom",
+    "slug": "amnesia-venom-dezullon",
+    "traits": [
+      "mental",
+      "poison"
+    ],
+    "level": 10,
+    "save": {
+      "type": "fortitude",
+      "dc": 29
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "off-guard"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: Off-Guard (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 1
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: Off-Guard and Clumsy 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: Confused, Off-Guard, and Clumsy 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 4: as Stage 3 and permanently forget the last hour (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core",
+      "textHash": "0749a5d6230d45",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:29]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)</p>\n<p><strong>Stage 2</strong> off-guard and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Confused], off-guard, and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>\n<p><strong>Stage 4</strong> as Stage 3 and permanently forget the last hour (1 round)</p>"
+    }
+  },
+  {
+    "name": "Amnesia Venom",
+    "slug": "amnesia-venom-dezullon-three-stage",
+    "traits": [
+      "mental",
+      "poison"
+    ],
+    "level": 6,
+    "save": {
+      "type": "fortitude",
+      "dc": 29
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "off-guard"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: Off-Guard (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 1
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: Off-Guard and Clumsy 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "confused"
+          },
+          {
+            "slug": "off-guard"
+          },
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: Confused, Off-Guard, and Clumsy 2 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "outlaws-of-alkenstar-bestiary",
+      "textHash": "01a45f87ac24f7",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:29]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)</p>\n<p><strong>Stage 2</strong> off-guard and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Confused], off-guard, and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round).</p>",
+      "alternates": [
+        {
+          "book": "outlaws-of-alkenstar-bestiary",
+          "textHash": "0bf8ba99385b37",
+          "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:29]</p>\n<hr />\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)</p>\n<p><strong>Stage 2</strong> off-guard and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Confused], off-guard, and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>"
+        },
+        {
+          "book": "equipment",
+          "textHash": "0f939160607f16",
+          "sourceText": "<p>A <em>dezullon fountain</em> is a distinct type of <em>+2 striking air repeater</em> made from the still-living pitcher of a dezullon, dealing acid damage instead of the gun's normal piercing damage.</p>\n<p><strong>Activate</strong> <span class=\"action-glyph\">1</span> (concentrate)</p>\n<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The next creature you successfully Strike with this weapon is exposed to amnesia venom.</p>\n<p><strong>Amnesia Venom</strong> (mental, poison)</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:29|traits:mental,poison]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)</p>\n<p><strong>Stage 2</strong> off-guard and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Confused], off-guard, and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p><hr /><p><strong>Craft Requirements</strong> The initial raw materials must include a pitcher from a dezullon or similar creature.</p>"
+        }
+      ]
+    }
   }
 ]
