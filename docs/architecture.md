@@ -1994,6 +1994,7 @@ graph LR
     scripts_hp_loss_mjs["hp-loss.mjs"]
     scripts_hp_tier_effect_mjs["hp-tier-effect.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
+    scripts_immobilized_candidates_mjs["immobilized-candidates.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_impulse_sustain_deps_mjs["impulse-sustain-deps.mjs"]
@@ -2454,6 +2455,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
   scripts_agent_candidates_mjs --> scripts_escape_block_mjs
   scripts_agent_candidates_mjs --> scripts_stride_refusal_mjs
+  scripts_agent_candidates_mjs --> scripts_immobilized_candidates_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
