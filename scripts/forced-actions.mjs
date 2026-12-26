@@ -191,6 +191,45 @@ export function dancingActionsUsed(combat, combatant) {
   }
 }
 
+// ---- #3701: the GM's report of what each dancing Stride did ------------------------------------------------------------------------------------------
+
+const REPORT_KEY = "PF2EDC.Dungeon.Trap.Reaction";
+
+/** Groups consecutive identical results: `[{ first, last, result }]`, numbered from 1 (the Stride's place in the turn). */
+export function foldResults(results) {
+  const out = [];
+  (results ?? []).forEach((result, i) => {
+    const last = out[out.length - 1];
+    if (last && last.result === result) last.last = i + 1;
+    else out.push({ first: i + 1, last: i + 1, result });
+  });
+  return out;
+}
+
+const localizeWith = (localize, key, data) => (localize ?? ((k, dt) => globalThis.game?.i18n?.format?.(k, dt) ?? k))(key, data);
+
+/** The folded result phrases ("Stride 1: moved", "Strides 2 and 3: blocked on the way to Orc Brute"), localized through `localize(key, data)`. */
+export function dancingReportParts(results, foeName, localize) {
+  const t = (key, data) => localizeWith(localize, `${REPORT_KEY}.${key}`, data);
+  return foldResults(results).map(({ first, last, result }) => {
+    const words = t(`DancingResult.${result}`, { foe: foeName ?? "" });
+    if (first === last) return t("DancingResult.Stride", { n: first, words });
+    const range = t(last === first + 1 ? "DancingResult.RangeAnd" : "DancingResult.RangeTo", { first, last });
+    return t("DancingResult.Strides", { range, words });
+  });
+}
+
+/** One GM whisper for an AI creature's dancing turn; never throws and never touches the spending. */
+async function reportDancing(d, name, count, results, foeName) {
+  if (!results.length || !d.whisper) return;
+  try {
+    const parts = dancingReportParts(results, foeName, d.localize);
+    await d.whisper(`${REPORT_KEY}.DancingReport`, { name, count, results: parts.join("; ") });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3701: the dancing report failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * The start of a dancing creature's turn. An AI creature spends `min(count, actions it can use)` of its actions first, each a Stride of up to half
  * its Speed (DANCE_STRIDE_TOWARD), and the rest of its turn plans with the actions left; a player character gets only a card to the GM (the module
@@ -218,15 +257,20 @@ export async function spendDancingActions(combat, combatant, deps = {}) {
     const used = Math.min(ACTIONS_PER_TURN, ACTIONS_PER_TURN - available + spent);
     await stampSpent(actor, combat, spent, used);
     const maxFeet = strideFeet(landSpeedOf(actor), rec.fraction);
+    const results = []; // #3701: one per spent action, in order
+    let foeName = "";
     for (let i = 0; i < spent; i += 1) {
       const nearest = maxFeet > 0 ? d.nearestOpponent?.(combat, combatant) : null; // a Stride of 0 feet is not asked for: stepToward reads 0 as "no cap"
-      if (!nearest) continue; // nothing to Stride toward: the action is still spent dancing
+      if (!nearest) { results.push(maxFeet > 0 ? "no-opponent" : "no-land-speed"); continue; } // nothing to Stride toward: the action is still spent dancing
+      foeName = nearest.combatant?.name ?? foeName;
       try {
-        await d.stepToward(combat, combatant, nearest.combatant, nearest.distanceSquares, { maxFeet });
+        results.push(String(await d.stepToward(combat, combatant, nearest.combatant, nearest.distanceSquares, { maxFeet })));
       } catch (err) {
+        results.push("failed");
         console.warn(`${MODULE_ID} | #3450: ${combatant.name}'s dancing Stride failed:`, err?.message ?? err);
       }
     }
+    await reportDancing(d, combatant.name ?? actor.name, spent, results, foeName);
     const state = d.getTurnState?.(combat, combatant.id);
     if (state && d.setTurnState) await d.setTurnState(combat, combatant.id, { ...state, actionsRemaining: Math.max(0, ACTIONS_PER_TURN - used) });
     return { spent, damaged: false };
