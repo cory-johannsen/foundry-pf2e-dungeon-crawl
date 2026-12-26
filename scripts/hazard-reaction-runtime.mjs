@@ -36,6 +36,7 @@ import {
 } from "./trap-combat.mjs";
 import { parseBasicSaveAction, classifyTrapMove } from "./trap-mechanics.mjs";
 import { footprint, isPositionChange } from "./placement.mjs";
+import { noteArrival, positionOf } from "./token-destination.mjs"; // #3581
 import { createZone } from "./prose-zones.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
 import { roomRect } from "./dungeon-layout.mjs";
@@ -396,7 +397,8 @@ export async function handleHazardRoomEntry(tokenDoc, changes, deps = {}) {
     if (!state) return;
     const svc = services(deps);
     const size = scene.grid?.size ?? 100;
-    const moverFp = footprint(tokenDoc, size);
+    noteArrival(tokenDoc, changes); // #3581: the destination, not the document (it keeps the old square until the animation lands)
+    const moverFp = footprint(positionOf(tokenDoc), size);
     for (const hazardToken of Array.from(scene.tokens)) {
       const hazardActor = hazardToken.actor;
       const roomId = hazardToken.getFlag?.(MODULE_ID, "dungeonSlot");
@@ -514,12 +516,14 @@ export async function handleHazardApproach(tokenDoc, changes, deps = {}) {
     const svc = services(deps);
     const size = scene.grid?.size ?? 100;
     const gridFeet = scene.grid?.distance ?? 5;
+    noteArrival(tokenDoc, changes); // #3581
+    const mover = positionOf(tokenDoc); // where it will be: { x, y, width, height }
     for (const hazardToken of Array.from(scene.tokens)) {
       const hazardActor = hazardToken.actor;
       if (!isHazardToken(hazardToken) || hazardToken.id === tokenDoc.id || hazardActor.type !== "hazard" || hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) continue;
       if (hazardActor.system?.attributes?.hasHealth && hazardActor.system?.attributes?.hp?.value <= 0) continue;
       for (const entry of entriesFor(hazardActor, "approachesWithin", deps, svc)) {
-        if (feetBetween(footprintGapSquares(hazardToken, tokenDoc, size), gridFeet) > entry.trigger.feet) continue;
+        if (feetBetween(footprintGapSquares(hazardToken, mover, size), gridFeet) > entry.trigger.feet) continue;
         await resetIfQuiet(hazardActor, entry.key, worldNow(deps)); // #3683: an hour of quiet readies the orchestra again (before the latch check)
         await latched(hazardActor, `${entry.key}|approach|${tokenDoc.id}`, true, async () => {
           await stampIfMissing(hazardActor, worldNow(deps)); // #3683: every recorded approach latch carries a stamp (a Deafened or immune approach is not activity: an existing stamp is never moved)
