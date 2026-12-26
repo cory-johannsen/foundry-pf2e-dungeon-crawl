@@ -10,6 +10,7 @@
  * (mandible-frenzy-record.mjs). The module's combat machinery comes in through `deps` (dungeon-combat.mjs builds them);
  * #3270: the emanation geometry is `creaturesInEmanation` (combat-leaves-2.mjs), which measures from every segment of a troop
  * and catches each segment of a troop enemy, and an entry with `oncePerRound` (Crush Skulls) is stamped with the round it ran in.
+ * #3840: an entry with `pushOnFailure` (Wasshoi! Wasshoi!) pushes each creature that failed its save (cost-scaled-push.mjs).
  *
  * `deps`: opponents(combat, combatant) -> combatants hostile to it; lineOfSight(combat, fromToken, toToken) -> boolean (the cost-scaled path's sight check is creaturesInEmanation's own since #3270);
  * rollSave(combatant, target, item, descriptor) -> outcome | null (the NPC-ability save funnel);
@@ -23,6 +24,7 @@ import { usesLeft, spendUse } from "./npc-skill-reactions.mjs";
 import { recordMandibleFrenzyFailures, clearMandibleFrenzyFailures } from "./mandible-frenzy-record.mjs";
 import { trampleMultiplier, describeTrampleResult } from "./npc-trample.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
+import { pushFailed } from "./cost-scaled-push.mjs"; // #3840
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const COST_SCALED_FAMILY = "costScaledAreaSave";
@@ -146,6 +148,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
     ...(origin ? { area: { origin, shape: "emanation" } } : {}),
   };
   const failedIds = [];
+  const failedViews = []; // #3840: the segment views that failed (a troop victim's segments share one combatant id)
   const described = [];
   for (const victim of victims) {
     try {
@@ -158,7 +161,7 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
       await deps.applyBasicSaveDamage(damageRoll, outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ area: "emanation" }) }); // #3385: the 5-foot emanation
       const amount = Math.floor((Number(damageRoll.total) || 0) * trampleMultiplier(outcome));
       const text = describeTrampleResult({ name: `${segmentLabel(victim)}${nameOf(victim)}`, outcome, amount: Number.isFinite(damageRoll.total) ? amount : null });
-      if (failedSave(outcome)) failedIds.push(victim.id);
+      if (failedSave(outcome)) { failedIds.push(victim.id); failedViews.push(victim); }
       described.push(text);
       results.push({ targetId: victim.id, outcome, text, tone: failedSave(outcome) ? "success" : "failure" });
     } catch (err) {
@@ -170,7 +173,8 @@ export async function executeCostScaledAreaSave(combat, combatant, candidate, it
   // Grasping Mandibles reads which creatures failed; the 3-action use has no such follow-up, so it records an empty list.
   if (entry.costs.some((r) => r.recordsFailures)) await recordMandibleFrenzyFailures(combat, combatant.id, row.recordsFailures ? failedIds : []); // #3270: an entry with no Grasping Mandibles follow-up records nothing
   const failedNames = victims.filter((v) => failedIds.includes(v.id)).map(nameOf);
-  const text = [`${label}: ${described.join("; ") || "no creature resolved"}`, failedNames.length ? `Failed the save: ${failedNames.join(", ")}` : "No creature failed the save"].join(". ");
+  const push = await pushFailed(combat, combatant, entry, failedViews, deps); // #3840: an entry with pushOnFailure pushes what failed
+  const text = [`${label}: ${described.join("; ") || "no creature resolved"}`, failedNames.length ? `Failed the save: ${failedNames.join(", ")}` : "No creature failed the save", push.text].filter(Boolean).join(". ");
   return { performed: true, attacks: 0, text, tone: failedIds.length ? "success" : "neutral", results, failedIds, gmNote: lines.length ? lines.join("\n") : `${entry.save} DC ${entry.dc}, ${entry.emanationFeet}-foot emanation` };
 }
 

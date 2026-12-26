@@ -28,6 +28,12 @@ const SKULL_ENTRY = { name: "Crush Skulls", descriptionHash: "026adef0d93ecf", e
   { actions: 2, formula: "1d12+8", type: "bludgeoning", recordsFailures: false },
   { actions: 3, formula: "2d12+8", type: "bludgeoning", recordsFailures: false },
 ], heldBy: ["Orc Skullcrushers"] };
+// #3840: the Dancing Night Parade's Wasshoi! Wasshoi!, the third row: once per round, pushes what fails its save 10 feet.
+const WASSHOI_ENTRY = { name: "Wasshoi! Wasshoi!", descriptionHash: "029c072771eb6c", emanationFeet: 5, save: "reflex", dc: 41, oncePerRound: true, pushOnFailure: { feet: 10 }, costs: [
+  { actions: 1, formula: "1d10+7", type: "bludgeoning", recordsFailures: false },
+  { actions: 2, formula: "4d10+14", type: "bludgeoning", recordsFailures: false },
+  { actions: 3, formula: "6d10+14", type: "bludgeoning", recordsFailures: false },
+], heldBy: ["Dancing Night Parade"] };
 const actorWith = (f, name = f.actor) => ({ name, items: [{ name: f.name, system: { description: { value: f.item.system.description.value } } }] });
 afterEach(() => setCostScaledTable(null));
 
@@ -56,7 +62,7 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
+    expect(entries).toEqual([ARMY_ENTRY, SKULL_ENTRY, WASSHOI_ENTRY]);
   });
   it("its numbers are the item's own text: the 5-foot emanation, the Reflex DC 22 and the three damage formulas", () => {
     const text = ANT.item.system.description.value;
@@ -200,11 +206,11 @@ describe("the table cache", () => {
   it("loads the shipped file once, validates it and never rejects", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => raw }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
-    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
+    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY, WASSHOI_ENTRY]);
+    expect(await loadCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY, WASSHOI_ENTRY]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/npc-cost-scaled-area-saves.json");
-    expect(getCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY]);
+    expect(getCostScaledTable()).toEqual([ARMY_ENTRY, SKULL_ENTRY, WASSHOI_ENTRY]);
     setCostScaledTable(null);
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404 })));
     vi.spyOn(console, "error").mockImplementation(() => {});

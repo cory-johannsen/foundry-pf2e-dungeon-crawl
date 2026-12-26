@@ -340,6 +340,7 @@ const GROUPS = [
         "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",
         "scripts/mandible-frenzy.mjs",
+        "scripts/cost-scaled-push.mjs", // #3840
         "scripts/mandible-frenzy-record.mjs",
         "scripts/swarming-bites.mjs", // #2799
         "scripts/area-damage-option.mjs", // #3385

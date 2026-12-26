@@ -28,6 +28,21 @@
         { "actions": 3, "formula": "2d12+8", "type": "bludgeoning", "recordsFailures": false }
       ],
       "heldBy": ["Orc Skullcrushers"]
+    },
+    {
+      "name": "Wasshoi! Wasshoi!",
+      "descriptionHash": "029c072771eb6c",
+      "emanationFeet": 5,
+      "save": "reflex",
+      "dc": 41,
+      "oncePerRound": true,
+      "pushOnFailure": { "feet": 10 },
+      "costs": [
+        { "actions": 1, "formula": "1d10+7", "type": "bludgeoning", "recordsFailures": false },
+        { "actions": 2, "formula": "4d10+14", "type": "bludgeoning", "recordsFailures": false },
+        { "actions": 3, "formula": "6d10+14", "type": "bludgeoning", "recordsFailures": false }
+      ],
+      "heldBy": ["Dancing Night Parade"]
     }
   ]
 }

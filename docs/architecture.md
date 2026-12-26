@@ -458,7 +458,7 @@ table `data/npc-cost-scaled-area-saves.json`, schema `data/schema/npc-cost-scale
 `descriptionHash` and the holder's name) holds the validator, loader and `costScaledEntryFor`; `mandible-frenzy.mjs` offers one
 vocabulary entry per affordable action count and executes it (damage rolled once, a basic save per enemy in the emanation,
 via a deps bag `dungeon-combat.mjs` builds; #3270 adds the emanation geometry from `combat-leaves-2.mjs`'s `creaturesInEmanation`, measured from every segment of a troop, and `troop-segments.mjs`'s `segmentLabel`, never `dungeon-combat.mjs`; a row with `oncePerRound` (the Orc Skullcrushers' Crush Skulls) is stamped with the round it ran in through `usedThisRound` / `stampRound`) and `mandible-frenzy-record.mjs` keeps the
-combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn.
+combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn. #3840 adds `cost-scaled-push.mjs` (imports `combat-leaves-4.mjs` for `pushTokenAwayWithSteps`, `combat-primitives.mjs` and `troop-segments.mjs`, never `dungeon-combat.mjs`), the push of a row with `pushOnFailure` (the Dancing Night Parade's Wasshoi! Wasshoi!), called once from `executeCostScaledAreaSave`.
 #2799 adds Swarming Bites (the Mandragora Swarm and the Flea Swarm): `swarming-bites.mjs` (reviewed table `data/npc-swarming-bites.json`,
 schema `data/schema/npc-swarming-bites.schema.json`, pinned by `descriptionHash` and the holder's name) holds the validator, loader,
 `swarmingBitesEntryFor`, the offer and the executor (one damage roll, a basic Reflex save per enemy sharing a square with the swarm,
