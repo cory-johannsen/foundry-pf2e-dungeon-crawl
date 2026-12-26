@@ -1,5 +1,5 @@
 import { CONDITION_IDS } from "./condition-uuid.mjs";
-import { adjustForcedActions, actionsAvailable, overloadDamage } from "./forced-actions.mjs"; // #3450
+import { adjustForcedActions, actionsAvailable, overloadDamage, noteDancingImmune } from "./forced-actions.mjs"; // #3450; #3763
 import { actorIsDeafened } from "./troop-segments.mjs"; // #3450: hearing is the Deafened read, troop-aware
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385, #3452: the option comes from the ability's own pack text
 import { immuneToAny, immuneByProblems } from "./hazard-immunity.mjs"; // #3682
@@ -248,6 +248,16 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
     }
     const now = deps.worldTime?.() ?? globalThis.game?.time?.worldTime ?? 0;
     const immuneLines = [];
+    if (deps.whisper && (step.hearing || step.immuneBy)) { // #3763: a dancer that has gained the dance's immunity (or been Deafened) keeps dancing; the GM is told once
+      for (const t of deps.targets ?? []) {
+        try {
+          const type = (step.immuneBy ? immuneToAny(t.actor, step.immuneBy, { traits: step.traits ?? [] }) : null) ?? (step.hearing && actorIsDeafened(t.actor) ? "auditory (Deafened)" : null);
+          if (type) await noteDancingImmune(t, type, (html) => deps.whisper(html));
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #3763: the dancing-immunity check for ${t?.name ?? "a creature"} failed:`, err?.message ?? err);
+        }
+      }
+    }
     const targets = (deps.targets ?? [])
       .filter((t) => !(step.hearing && actorIsDeafened(t.actor))) // #3450: only a creature that can hear makes the save (Deafened, a troop's segments too)
       .filter((t) => { // #3682: a creature immune to one of the step's reviewed types is unaffected (the troop actor's immunities, not a segment's)
