@@ -4878,6 +4878,7 @@ graph LR
   scripts_spell_degree_cast_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_spell_degree_cast_mjs --> scripts_hazard_routine_save_mjs
   scripts_spell_degree_cast_mjs --> scripts_module_roll_marker_mjs
+  scripts_spell_degree_cast_mjs --> scripts_troop_segments_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
