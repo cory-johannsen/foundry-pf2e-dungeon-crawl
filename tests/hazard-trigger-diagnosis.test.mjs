@@ -9,14 +9,13 @@ import { FakeCollection } from "./helpers/hazard-pack.mjs";
 // #3708: why a joined Poisoned Dart Gallery did not fire. Fixtures: the REAL pack items in the live shape (items a Collection, flags behind getFlag,
 // combatants as documents with getFlag, an UNLINKED synthetic token actor whose flags are reachable through getFlag AND plain `flags`).
 //
-// UNVERIFIED LIVE (pf2e 8.7.2 source says a hazard actor has NO `actor.slug` and NO `system.slug`; no live read has been done): every test marked
-// "UNVERIFIED LIVE" injects the renamed-actor identity (`slugOf`, `sourceNameOf`, or the Continuous Barrage item signature) in a SHAPE DERIVED from
-// source, not read from a world.
+// The renamed identity is VERIFIED LIVE: no slug on a hazard actor; `_stats.compendiumSource` survives a rename (see the renamed describe).
 const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const TABLE = validateHazardReactionTable(load("data/hazard-reactions.json")).entries;
 const { packsDir } = requirePf2eDataDir();
 const pack = JSON.parse(readFileSync(`${packsDir}/hazards/poisoned-dart-gallery.json`, "utf8"));
 const HF = "hazardCombatant";
+const GALLERY_SRC = "Compendium.pf2e.hazards.Actor.lVqVDjXnHboMif7F";
 
 function gallery({ name = pack.name, flags = {}, hp = 56, plainFlags = false, mutate, sourceId } = {}) {
   const items = new FakeCollection();
@@ -85,40 +84,47 @@ describe("#3708 the five causes", () => {
   });
 });
 
-describe("#3708 renamed (UNVERIFIED LIVE: the identity read)", () => {
-  const renamed = (extra = {}) => world({ actor: gallery({ name: "Dart Gallery", ...extra }) });
-  it("UNVERIFIED LIVE: a slugOf dep naming the compendium hazard reports a renamed actor", () => {
-    const w = renamed();
-    const skips = whyBarrageSkipped(w.combat, w.goblin, deps({ slugOf: () => "poisoned-dart-gallery" }));
+// VERIFIED LIVE (v0.134.541, GM client, read-only probe): the pack gallery AND a renamed scratch copy both have actor.slug null, actor.system.slug null and
+// _stats.compendiumSource "Compendium.pf2e.hazards.Actor.lVqVDjXnHboMif7F"; five "Violent Crowd" actors have another pack's source. No slug fixture exists here.
+const nameOfSource = (map) => (uuid) => map[uuid];
+describe("#3708 renamed (VERIFIED LIVE shape: compendiumSource survives a rename, slugs are null)", () => {
+  const names = nameOfSource({ [GALLERY_SRC]: "Poisoned Dart Gallery", "Compendium.pf2e.pfs-season-7-bestiary.Actor.20N1KWw4cmy0Etoh": "Violent Crowd" });
+  it("a renamed copy (same compendiumSource, different name, null slugs) is reported renamed, and the report names both names", async () => {
+    const w = world({ actor: gallery({ name: "zz Renamed Gallery", sourceId: GALLERY_SRC }) });
+    expect(w.h.actor.slug ?? null).toBeNull();
+    expect(w.h.actor.system.slug ?? null).toBeNull();
+    const skips = whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: names }));
     expect(skips.map((s) => s.cause)).toEqual(["renamed"]);
-  });
-  it("UNVERIFIED LIVE: actor.slug, then actor.system.slug, are read when no slugOf dep is given", () => {
-    const a = renamed(); a.slug = "poisoned-dart-gallery";
-    expect(whyBarrageSkipped(a.combat, a.goblin, deps()).map((s) => s.cause)).toEqual(["renamed"]);
-    const b = renamed(); b.combat.combatants[0].actor.system.slug = "poisoned-dart-gallery";
-    expect(whyBarrageSkipped(b.combat, b.goblin, deps()).map((s) => s.cause)).toEqual(["renamed"]);
-  });
-  it("UNVERIFIED LIVE: the sluggified compendium source name (sourceNameOf dep) reports a renamed actor", () => {
-    const w = renamed({ sourceId: "Compendium.pf2e.hazards.Actor.lVqVDjXnHboMif7F" });
-    const sourceNameOf = vi.fn(() => "Poisoned Dart Gallery");
-    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf })).map((s) => s.cause)).toEqual(["renamed"]);
-    expect(sourceNameOf).toHaveBeenCalledWith(expect.stringContaining("lVqVDjXnHboMif7F"));
-  });
-  it("UNVERIFIED LIVE: the actor still owning the reviewed Continuous Barrage item (real pack item and text hash) is a renamed gallery", () => {
-    const w = renamed();
-    expect(whyBarrageSkipped(w.combat, w.goblin, deps()).map((s) => s.cause)).toEqual(["renamed"]);
-  });
-  it("a different hazard entirely (no matching slug, source or Barrage item) is not reported", () => {
-    const w = world({ actor: gallery({ name: "Spiked Pit", mutate: (items) => { for (const i of [...items]) if (i.name === "Continuous Barrage") items.delete(i.id); } }) });
-    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ slugOf: () => "spiked-pit", sourceNameOf: () => "Spiked Pit" }))).toEqual([]);
-  });
-  it("the renamed report names the hazard, the current name and the expected name", async () => {
-    const w = renamed();
     const whisper = vi.fn();
-    await reportSkips(whyBarrageSkipped(w.combat, w.goblin, deps()), { whisper });
-    const html = whisper.mock.calls[0][0];
-    expect(html).toContain("Dart Gallery");
-    expect(html).toContain("Poisoned Dart Gallery");
+    await reportSkips(skips, { whisper });
+    expect(whisper.mock.calls[0][0]).toContain("zz Renamed Gallery");
+    expect(whisper.mock.calls[0][0]).toContain("Poisoned Dart Gallery");
+  });
+  it("a renamed copy whose source cannot be resolved (no fromUuidSync, no resolver) is not reported: no cause beats a wrong one", () => {
+    const w = world({ actor: gallery({ name: "zz Renamed Gallery", sourceId: GALLERY_SRC }) });
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps())).toEqual([]);
+  });
+  it("a hand-made actor with NO compendiumSource is never reported renamed, even holding the real Barrage item", () => {
+    const w = world({ actor: gallery({ name: "Dart Gallery" }) });
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: () => "Poisoned Dart Gallery" }))).toEqual([]);
+  });
+  it("the pack-named actor is not 'renamed' (its own problems still report)", () => {
+    const w = world({ actor: gallery({ sourceId: GALLERY_SRC }), token: false });
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: names })).map((s) => s.cause)).toEqual(["no-token"]);
+  });
+  it("an actor with the gallery's exact name but ANOTHER hazard's source is not diagnosed", () => {
+    const w = world({ actor: gallery({ sourceId: "Compendium.pf2e.pfs-season-7-bestiary.Actor.20N1KWw4cmy0Etoh" }), token: false });
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: names }))).toEqual([]);
+  });
+  it("a different hazard entirely (another source, another name) is not reported", () => {
+    const w = world({ actor: gallery({ name: "Violent Crowd", sourceId: "Compendium.pf2e.pfs-season-7-bestiary.Actor.20N1KWw4cmy0Etoh" }) });
+    expect(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: names }))).toEqual([]);
+  });
+  it("the source is also read from flags.core.sourceId (the repo's other source reads), and a throwing resolver is no signal", () => {
+    const a = world({ actor: Object.assign(gallery({ name: "zz Renamed Gallery" }), { _stats: {}, flags: { core: { sourceId: GALLERY_SRC } } }) });
+    expect(whyBarrageSkipped(a.combat, a.goblin, deps({ sourceNameOf: names })).map((s) => s.cause)).toEqual(["renamed"]);
+    const b = world({ actor: gallery({ name: "zz Renamed Gallery", sourceId: GALLERY_SRC }) });
+    expect(whyBarrageSkipped(b.combat, b.goblin, deps({ sourceNameOf: () => { throw new Error("x"); } }))).toEqual([]);
   });
 });
 
@@ -196,9 +202,9 @@ describe("#3708 reportSkips", () => {
   });
   it("each cause has its own wording naming the fix", async () => {
     const texts = new Set();
-    for (const w of [world({ token: false }), world({ actor: gallery({ flags: { trapDisabled: true } }) }), world({ actor: gallery({ hp: 0 }) }), world({ tiles: [] }), world({ actor: gallery({ name: "Dart Gallery" }) })]) {
+    for (const w of [world({ token: false }), world({ actor: gallery({ flags: { trapDisabled: true } }) }), world({ actor: gallery({ hp: 0 }) }), world({ tiles: [] }), world({ actor: gallery({ name: "Dart Gallery", sourceId: GALLERY_SRC }) })]) {
       const whisper = vi.fn();
-      await reportSkips(whyBarrageSkipped(w.combat, w.goblin, deps()), { whisper });
+      await reportSkips(whyBarrageSkipped(w.combat, w.goblin, deps({ sourceNameOf: () => "Poisoned Dart Gallery" })), { whisper });
       expect(whisper).toHaveBeenCalledTimes(1);
       texts.add(whisper.mock.calls[0][0]);
       resetDiagnosisSession();

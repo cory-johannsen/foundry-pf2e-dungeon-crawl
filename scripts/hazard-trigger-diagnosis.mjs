@@ -7,16 +7,15 @@
  * case keeps its existing drift whisper (hazardReactionsFor `onDrift`) and is NOT a cause here; this file never calls `hazardReactionsFor`, whose
  * drift memo it would otherwise burn.
  *
- * `renamed` identity (UNVERIFIED LIVE, #3708 Task 1): pf2e 8.7.2 gives a hazard actor NO `slug` (no ActorPF2e getter; the pack hazard has no
- * `system.slug`). The module's gallery is recognised by exact name (a name match is "not renamed"), and a renamed one by the first of: `deps.slugOf`,
- * `actor.slug`, `actor.system.slug`, the sluggified name of its compendium source (`deps.sourceNameOf(sourceId)`), or the reviewed Continuous Barrage
- * item (name, free action, text hash) still on the actor.
+ * `renamed` identity (VERIFIED LIVE, v0.134.541): a hazard actor has NO slug (`actor.slug` and `system.slug` are null, also for a renamed copy);
+ * what survives a rename is `_stats.compendiumSource` (a `Compendium.pf2e.hazards.Actor.<id>` uuid). The gallery is recognised by exact name; a
+ * renamed copy is an actor whose source resolves (`deps.sourceNameOf(uuid)`, default `fromUuidSync`) to a reviewed entry's hazard name while its own
+ * name differs. An actor with no source (hand-made), or an unresolvable one, is never `renamed`; an exact-name actor whose source resolves to a
+ * different hazard is not the module's gallery and is not diagnosed.
  */
 import { getHazardReactionTable } from "./hazard-reactions.mjs";
 import { hazardAreaFor } from "./hazard-area.mjs";
 import { isHazardCombatant } from "./hazard-turn.mjs";
-import { descriptionHash } from "./npc-prose-table.mjs";
-import { sluggify } from "./choice-resolvers.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TRIGGER_KIND = "actionFinished";
@@ -41,34 +40,22 @@ const isDestroyed = (actor) => {
   return Boolean(actor?.system?.attributes?.hasHealth) && Number.isFinite(hp?.value) && hp.value <= 0;
 };
 
-/** The actor's slug if any source carries one; each read is tolerated to be absent. */
-function slugFromActor(actor, deps) {
-  const direct = deps.slugOf ? deps.slugOf(actor) : (actor.slug ?? actor.system?.slug);
-  if (direct) return String(direct);
-  const sourceId = actor._stats?.compendiumSource ?? actor.flags?.core?.sourceId ?? null;
-  if (!sourceId) return null;
-  const name = deps.sourceNameOf ? deps.sourceNameOf(sourceId) : globalThis.fromUuidSync?.(sourceId)?.name;
-  return name ? sluggify(name) : null;
-}
-
-/** The `actionFinished` table entry whose hazard `actor` is a RENAMED copy of, or null. */
-function renamedEntry(actor, entries, deps) {
-  let slug = null;
-  try { slug = slugFromActor(actor, deps); } catch { /* an unreadable source is no signal */ }
-  const items = listOf(actor.items);
-  for (const entry of entries) {
-    if (actor.name === entry.hazard) return null;
-    if (slug && slug === sluggify(entry.hazard)) return entry;
-    const item = items.find((i) => i?.type === "action" && i.name === entry.reaction && i.system?.actionType?.value === "free");
-    if (item && descriptionHash(item.system?.description?.value) === entry.descriptionHash) return entry;
+/** The pack name of the compendium actor `actor` was made from, or null (no source, or one that does not resolve). */
+function sourceNameOf(actor, deps) {
+  try {
+    const sourceId = actor._stats?.compendiumSource ?? actor.flags?.core?.sourceId ?? null;
+    if (!sourceId) return null;
+    const name = deps.sourceNameOf ? deps.sourceNameOf(sourceId) : globalThis.fromUuidSync?.(sourceId)?.name;
+    return name ? String(name) : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /**
  * `[{ hazardCombatant, cause }]`: for each joined hazard combatant of `combat` that is the module's own gallery (by name, or a renamed copy) and has a
  * setup problem, the first cause that applies (renamed, no-token, disabled, destroyed, no-room). Pure; `[]` for a hazard, a combatant with no token
- * or an unreadable combat. `deps = { table?, hazardArea?, slugOf?, sourceNameOf?, isHazardCombatant? }`.
+ * or an unreadable combat. `deps = { table?, hazardArea?, sourceNameOf?, isHazardCombatant? }`.
  */
 export function whyBarrageSkipped(combat, combatant, deps = {}) {
   const out = [];
@@ -84,13 +71,16 @@ export function whyBarrageSkipped(combat, combatant, deps = {}) {
         const actor = h.actor;
         if (!actor) continue;
         let cause = null;
-        if (table.some((e) => e.hazard === actor.name)) {
+        const source = sourceNameOf(actor, deps);
+        const byName = table.some((e) => e.hazard === actor.name);
+        if (byName && source && source !== actor.name) continue; // same name, a different hazard's source: not the module's gallery
+        if (byName) {
           if (!h.token) cause = "no-token";
           else if (isDisabled(actor)) cause = "disabled";
           else if (isDestroyed(actor)) cause = "destroyed";
           else if (((deps.hazardArea ?? hazardAreaFor)(combat.scene, h.token, { combatants: live })) === null) cause = "no-room";
         } else {
-          const entry = renamedEntry(actor, table, deps);
+          const entry = source ? table.find((e) => e.hazard === source) : null;
           if (entry) { out.push({ hazardCombatant: h, cause: "renamed", expected: entry.hazard }); continue; }
         }
         if (cause) out.push({ hazardCombatant: h, cause });
