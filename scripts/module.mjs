@@ -726,6 +726,13 @@ Hooks.once("init", () => {
     type: Object,
     default: {},
   });
+  // #3922: per-slot extra sound layers ({ slot: [{ pool, offsetMs, volume }] }), edited only in the sound preview window.
+  game.settings.register(MODULE_ID, "soundLayers", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+  });
   // #2474: owner-editable sound tags ({ version: 1, packs }), imported in the sound preview window; only adds candidates.
   game.settings.register(MODULE_ID, "soundTags", {
     scope: "world",
