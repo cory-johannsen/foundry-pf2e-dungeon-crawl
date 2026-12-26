@@ -1,6 +1,8 @@
-// #3672 Task 1: a CHARACTERISATION of how the affliction engine treats stage durations that total less than the Maximum Duration (Xill Eggs: stages of
-// 8, 8, 4 and 1 hours = 21 h, Maximum Duration 24 h). It pins the existing behaviour; the engine is unchanged and no house rule is added. The result is
-// reported in the PR body for the owner. Live shape: the marker is an effect item on the actor (`actor.itemTypes.effect`) with its record under
+// #3672 Task 1: how the affliction engine treats stage durations that total less than the Maximum Duration (Xill Eggs: stages of 8, 8, 4 and 1 hours =
+// 21 h, Maximum Duration 24 h). It pins behaviour that is CONSISTENT WITH THE RULE (Player Core, Afflictions, pg. 430-431): "If a failure or critical
+// failure would increase the stage beyond the highest listed stage, the affliction instead repeats the effects of the highest stage", and "any damage
+// listed for a stage happens immediately when you reach that stage"; so each failed stage-4 save repeats the 2d6 bleed until the Maximum Duration ends the
+// disease. No deviation, no engine change, no house rule. Reported in the PR body for the owner. Live shape: the marker is an effect item on the actor (`actor.itemTypes.effect`) with its record under
 // flags[MODULE_ID].affliction; the world clock is game.time.worldTime seconds (the same numbers the clock seam feeds `onAfflictionTurn`).
 import { describe, it, expect, vi } from "vitest";
 import { MODULE_ID, onAfflictionTurn, hasExpired, nextSaveDue } from "../scripts/afflictions.mjs";
@@ -62,7 +64,7 @@ describe("a final stage shorter than the Maximum Duration (#3672 characterisatio
     expect(hasExpired(rec, DEF, 24 * H - 1)).toBe(false);
     expect(hasExpired(rec, DEF, 24 * H)).toBe(true);
   });
-  it("(b) every save failing: stage 1 -> 2 at 8 h, -> 3 at 16 h, -> 4 at 20 h (2d6 bleed on entry); at 21, 22 and 23 h the stage-4 save fails again, the stage clamps at 4 and its entry effects (the bleed) are applied AGAIN each time; the marker ends at 24 h", async () => {
+  it("(b) every save failing: stage 1 -> 2 at 8 h, -> 3 at 16 h, -> 4 at 20 h (2d6 bleed on entry); at 21, 22 and 23 h the stage-4 save fails again, the stage clamps at 4 and the highest stage's effects (the bleed) REPEAT each time, as the rule says; the marker ends at 24 h", async () => {
     const r = await run("failure");
     expect([8, 16, 20].map((h) => at(r, h).stage)).toEqual([2, 3, 4]);
     expect([21, 22, 23].map((h) => [at(r, h).stage, at(r, h).saved, at(r, h).bled])).toEqual([[4, 1, 1], [4, 1, 1], [4, 1, 1]]);
