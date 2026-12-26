@@ -5,7 +5,7 @@ import { setAuraEnterTable } from "../scripts/npc-aura-enter.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
-  validateAuraHealTable, matchAuraHealEntry, setAuraHealTable, runAuraHealEnter, runAuraHealTurnStart, isExcluded, STAMP_FLAG,
+  validateAuraHealTable, matchAuraHealEntry, setAuraHealTable, resetAuraHealTrace, runAuraHealEnter, runAuraHealTurnStart, isExcluded, STAMP_FLAG,
 } from "../scripts/aura-heal.mjs";
 
 // #3815: the Cloak of High Tide heals once per round. Live shapes: an unlinked token's actor keeps its items in an iterable collection,
@@ -61,7 +61,7 @@ const move = async (combat, who, to, deps) => {
 };
 const hpOf = (c) => c.actor.system.attributes.hp.value;
 
-beforeEach(() => setAuraHealTable(ROWS));
+beforeEach(() => { setAuraHealTable(ROWS); resetAuraHealTrace(); });
 
 describe("the shipped row (#3815)", () => {
   it("validates, and is the Cloak of High Tide pinned by hash, fixture equal to itself", () => {
@@ -346,5 +346,65 @@ describe("the call-throughs in npc-aura-enter-hooks.mjs", () => {
     await runAuraEnterTurnEvents(combat, { turn: 1 }, core());
     await runAuraEnterTurnEvents(combat, { turn: 1 }, core());
     expect(hpOf(gob)).toBe(15);
+  });
+});
+
+describe("every exit that heals nothing is traced once (console.info, behaviour unchanged)", () => {
+  const lines = () => info.mock.calls.map((c) => String(c[0]));
+  let info;
+  beforeEach(() => { info = vi.spyOn(console, "info").mockImplementation(() => {}); });
+  afterEach(() => info.mockRestore());
+
+  it("names a closed gate, an empty table, an off cloak, a text that does not match, and no combatant for the token", async () => {
+    const combat = combatOf(1);
+    addGiant(combat, { on: false });
+    const gob = addCreature(combat, { x: 300 });
+    await runAuraHealTurnStart(combat, gob, depsOf({ isModuleCombat: () => false }));
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    const c2 = combatOf(1);
+    addGiant(c2, { items: [cloak(ITEM_HTML.replace("5[healing", "9[healing"))] });
+    const g2 = addCreature(c2, { x: 300 });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await runAuraHealTurnStart(c2, g2, depsOf());
+    spy.mockRestore();
+    setAuraHealTable([]);
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    setAuraHealTable(ROWS);
+    await runAuraHealEnter(combat, { id: "ghost", x: 0, y: 0 }, { x: 0, y: 0 }, depsOf());
+    const out = lines().join("\n");
+    expect(out).toMatch(/gate closed \(started true, active GM true, module combat false\)/);
+    expect(out).toMatch(/Tide Giant's Cloak of High Tide is off \(roll option undefined\)/);
+    expect(out).toMatch(/does not match the row \(live text hash [0-9a-f]{14}, row 183293fe8c2972\)/);
+    expect(out).toMatch(/the aura-heal table is empty/);
+    expect(out).toMatch(/token ghost has no combatant/);
+    expect(out).toMatch(/no active heal aura/);
+    expect(lines().length).toBe(new Set(lines()).size);
+  });
+  it("names a creature that reads as outside after a move (the document may still hold the old square) with its positions, once", async () => {
+    const combat = combatOf(1);
+    addGiant(combat);
+    const gob = addCreature(combat, { x: 600 });
+    const deps = depsOf();
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps); // the document still holds the old square
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps);
+    const hit = lines().filter((l) => l.includes("reads as OUTSIDE"));
+    expect(hit).toHaveLength(1);
+    expect(hit[0]).toMatch(/Goblin at x 600, y 0, Tide Giant at x 0, y 0, before x 600, y 0/);
+    expect(hpOf(gob)).toBe(10);
+  });
+  it("names a creature that was already inside, one at full HP, and one already healed this round", async () => {
+    const combat = combatOf(1);
+    addGiant(combat);
+    const inside = addCreature(combat, { id: "in", x: 300, name: "Inside" });
+    await move(combat, inside, { x: 400, y: 0 }, depsOf());
+    const full = addCreature(combat, { id: "fu", x: 300, y: 100, hp: 20, max: 20, name: "Full" });
+    await runAuraHealTurnStart(combat, full, depsOf());
+    const gob = addCreature(combat, { id: "hl", x: 300, y: 200, name: "Healed" });
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    const out = lines().join("\n");
+    expect(out).toMatch(/Inside was already inside Tide Giant's aura before the move/);
+    expect(out).toMatch(/Full is at full HP \(20\/20\)/);
+    expect(out).toMatch(/Healed already healed by Tide Giant in round 1/);
   });
 });

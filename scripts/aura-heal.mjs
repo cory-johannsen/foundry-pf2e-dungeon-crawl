@@ -21,6 +21,19 @@ const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const itemsOf = (actor) => Array.from(actor?.items ?? []);
 
+const TRACED = new Set();
+/** Test seam: forgets what was traced. */
+export const resetAuraHealTrace = () => TRACED.clear();
+/** #3815: one console.info line per distinct exit (and creature), naming why nothing was healed; behaviour is unchanged by it. Never throws. */
+function why(key, message) {
+  try {
+    if (TRACED.has(key)) return;
+    TRACED.add(key);
+    console.info(`${MODULE_ID} | #3815: no heal: ${message}`);
+  } catch { /* a trace never breaks the heal */ }
+}
+const at = (tok) => `x ${tok?.x}, y ${tok?.y}`;
+
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
@@ -146,10 +159,10 @@ async function writeStamp(combat, bearerId, creatureId) {
 /** Heals one creature for one bearer: the whole gate and the heal. Never throws. */
 async function healOne(combat, bearer, creature, item, entry, deps) {
   try {
-    if (healedThisRound(combat, bearer.id, creature.id)) return;
+    if (healedThisRound(combat, bearer.id, creature.id)) return why(`stamped|${bearer.id}|${creature.id}|${combat.round}`, `${creature.name} already healed by ${bearer.name} in round ${combat.round}`);
     const actor = creature.actor;
     const hp = actor?.system?.attributes?.hp;
-    if (!hp || !(Number(hp.value) < Number(hp.max))) return; // full HP: nothing to heal, nothing stamped
+    if (!hp || !(Number(hp.value) < Number(hp.max))) return why(`fullhp|${creature.id}`, `${creature.name} is at full HP (${hp?.value}/${hp?.max}), nothing to heal and nothing stamped`); // full HP: nothing to heal, nothing stamped
     const block = vitalityBlock(actor);
     await writeStamp(combat, bearer.id, creature.id); // before the heal: a failure part-way never heals twice
     if (block) {
@@ -173,12 +186,18 @@ function activeAuras(combat, table) {
     for (const item of itemsOf(bearer.actor)) {
       const entry = matchAuraHealEntry(table, item);
       if (entry && auraHealOn(entry, bearer.actor)) out.push({ bearer, item, entry });
+      else if (/cloak of high tide/i.test(item?.name ?? "")) why(`aura|${bearer.id}|${entry ? "off" : "nomatch"}`, `${bearer.name}'s ${item.name} ${entry ? `is off (roll option ${JSON.stringify(bearer.actor?.rollOptions?.[entry.toggle.domain]?.[entry.toggle.option])})` : `does not match the row (live text hash ${descriptionHash(item?.system?.description?.value)}, row ${table[0]?.descriptionHash})`}`);
     }
   }
+  if (!out.length) why("no-aura", `no active heal aura among ${Array.from(combat.combatants ?? []).length} combatants`);
   return out;
 }
 
-const gate = (combat, deps) => !!combat?.started && deps.isActiveGm() && deps.isModuleCombat(combat);
+const gate = (combat, deps) => {
+  const ok = !!combat?.started && deps.isActiveGm() && deps.isModuleCombat(combat);
+  if (!ok) why("gate", `gate closed (started ${combat?.started}, active GM ${deps.isActiveGm?.()}, module combat ${deps.isModuleCombat?.(combat)})`);
+  return ok;
+};
 const eligible = (entry, bearer, creature) => creature.id !== bearer.id && !creature.isDefeated && !!creature.token && !isExcluded(entry, creature.actor);
 
 /**
@@ -190,9 +209,9 @@ export async function runAuraHealEnter(combat, movedToken, before, deps) {
   try {
     if (!gate(combat, deps) || !movedToken || !Number.isFinite(before?.x) || !Number.isFinite(before?.y)) return;
     const table = deps.healTable ?? getAuraHealTable();
-    if (!table.length) return;
+    if (!table.length) return why("empty-table", "the aura-heal table is empty");
     const mover = combatantForToken({ combatants: Array.from(combat.combatants ?? []) }, movedToken);
-    if (!mover) return;
+    if (!mover) return why(`no-mover|${movedToken?.id}`, `token ${movedToken?.id} has no combatant in this combat`);
     const placed = (tok) => ({ x: before.x, y: before.y, width: tok.width, height: tok.height });
     for (const { bearer, item, entry } of activeAuras(combat, table)) {
       const sized = { radiusFeet: entry.radiusFeet };
@@ -201,9 +220,9 @@ export async function runAuraHealEnter(combat, movedToken, before, deps) {
       const within = (center, tok) => inAura(deps.distanceFeet(center, tok), sized);
       const creatures = mover === bearer ? Array.from(combat.combatants ?? []).filter((c) => c !== bearer) : [mover];
       for (const creature of creatures) {
-        if (!eligible(entry, bearer, creature)) continue;
-        if (!within(centerNow, creature.token)) continue;
-        if (within(centerBefore, creature === mover ? placed(creature.token) : creature.token)) continue;
+        if (!eligible(entry, bearer, creature)) { why(`ineligible|${bearer.id}|${creature.id}`, `${creature.name} is not eligible for ${bearer.name}'s aura (defeated, no token, the bearer itself, or a tide giant)`); continue; }
+        if (!within(centerNow, creature.token)) { why(`outside|${bearer.id}|${creature.id}`, `${creature.name} reads as OUTSIDE ${bearer.name}'s aura after the move (${deps.distanceFeet(centerNow, creature.token)} ft; ${creature.name} at ${at(creature.token)}, ${bearer.name} at ${at(bearer.token)}, before ${at(before)}; the token document may still hold the old square)`); continue; }
+        if (within(centerBefore, creature === mover ? placed(creature.token) : creature.token)) { why(`was-inside|${bearer.id}|${creature.id}|${at(before)}`, `${creature.name} was already inside ${bearer.name}'s aura before the move (before ${at(before)}), so it did not enter`); continue; }
         await healOne(combat, bearer, creature, item, entry, deps);
       }
     }
@@ -217,10 +236,11 @@ export async function runAuraHealTurnStart(combat, combatant, deps) {
   try {
     if (!gate(combat, deps) || !combatant || combatant.isDefeated || !combatant.token) return;
     const table = deps.healTable ?? getAuraHealTable();
-    if (!table.length) return;
+    if (!table.length) return why("empty-table", "the aura-heal table is empty");
     for (const { bearer, item, entry } of activeAuras(combat, table)) {
-      if (!eligible(entry, bearer, combatant)) continue;
-      if (!inAura(deps.distanceFeet(deps.auraCenterOf(bearer), combatant.token), { radiusFeet: entry.radiusFeet })) continue;
+      if (!eligible(entry, bearer, combatant)) { why(`ts-ineligible|${bearer.id}|${combatant.id}`, `${combatant.name} is not eligible for ${bearer.name}'s aura at its turn start`); continue; }
+      const feet = deps.distanceFeet(deps.auraCenterOf(bearer), combatant.token);
+      if (!inAura(feet, { radiusFeet: entry.radiusFeet })) { why(`ts-outside|${bearer.id}|${combatant.id}`, `${combatant.name} starts its turn OUTSIDE ${bearer.name}'s aura (${feet} ft)`); continue; }
       await healOne(combat, bearer, combatant, item, entry, deps);
     }
   } catch (err) {
