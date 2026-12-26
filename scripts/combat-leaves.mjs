@@ -107,6 +107,7 @@ import { devourModifiers } from "./last-strike-followups.mjs"; // #2794
 import { filterPartyTokens } from "./encounter-participants.mjs"; // #3078
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { hasFlySpeed } from "./fly-speed.mjs"; // #3696
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -3640,8 +3641,7 @@ export async function applyTimedDrawback(actor, drawback, item) {
  * with no recorded elevation changes nothing. A plain elevation write: nothing here applies falling damage. */
 export async function landAfterTimedFlight(actor, startElevation) {
   if (typeof startElevation !== "number") return;
-  const naturalFly = (actor?._source?.system?.attributes?.speed?.otherSpeeds ?? []).some((sp) => sp?.type === "fly");
-  if (naturalFly) return;
+  if (hasFlySpeed(actor)) return; // #3696: the prepared fly Speed, from any source (the effect is already deleted)
   const tokens = actor?.getActiveTokens?.() ?? (actor?.token ? [actor.token] : []);
   for (const token of tokens) {
     if ((Number(token?.elevation) || 0) === startElevation) continue;
