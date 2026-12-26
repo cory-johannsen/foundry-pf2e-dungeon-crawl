@@ -199,6 +199,7 @@ const GROUPS = [
         "scripts/hazard-flood-exposure.mjs",
         "scripts/hazard-reset.mjs", // #3452
         "scripts/hazard-damage-seam.mjs", // #3452
+        "scripts/hazard-immunity.mjs", // #3682
         "scripts/forced-actions.mjs",
         "scripts/npc-event-history.mjs",
         "scripts/npc-event-history-apply.mjs",
