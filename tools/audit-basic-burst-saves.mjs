@@ -27,6 +27,8 @@ const RIDER_SENTENCES = Object.freeze([
   ["recharge", /^(?:The|They|[A-Za-z ]+?) can't use [^.]+? again for (\d+d\d+) rounds\.?$/i, (m) => ({ dice: m[1] })],
   ["gmNote", /^All non-magical fire in the (?:radius|area) is extinguished\.?$/i, () => "extinguishFire"],
   ["precision", /^If the [a-z]+ are (?:Hidden|hidden) or undetected, this deals an additional (\d+d\d+) precision damage\.?$/, (m) => ({ formula: m[1] })],
+  ["saveModifier", /^In areas of bright light, such as outside during the day, the targets take an? [\u2013\u2212-](\d+) (circumstance|status|item) penalty to the save\.?$/i, (m) => ({ value: -Number(m[1]), type: m[2].toLowerCase(), when: "targetInBrightLight" })], // #3650
+  ["effectLink", /^@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.Effect: [^\]]+\]$/, () => true], // #3650: the pack's own effect item for the same penalty (the row's saveModifier replaces it)
   ["rangeBonus", /^The range increases by (\d+) feet if the [a-z-]+ are above their targets\.?$/i, (m) => ({ feet: Number(m[1]), when: "userAbove" })],
 ]);
 /**
@@ -49,16 +51,31 @@ const FAILURE_SENTENCES = Object.freeze([
   // "Earth and stone in the area is difficult terrain until the start of the mountain guardian's next turn."
   [/^Earth and stone in the area is difficult terrain until the start of the [a-z ]+?'s? next turn\.?$/, () => [["gmNote", "tremorTerrain"]]],
 ]);
+/**
+ * #3650: "either a burst, distance 15 within 200 feet that deals 4d8 piercing damage or a burst, distance 10 within 100 feet that deals 6d8 piercing
+ * damage. Either effect has a Reflex DC 29 basic save. When the troop is reduced to 2 segments, both areas are reduced by 5 feet."
+ */
+const ALTERNATIVES_RE = /either a \{T:burst:(\d+)\} within (\d+) feet that deals \{D:(\d+d\d+):([a-z]+)\} damage or a \{T:burst:(\d+)\} within (\d+) feet that deals \{D:(\d+d\d+):([a-z]+)\} damage\. Either effect has an? \{C:(fortitude|reflex|will):(\d+):basic\} save\./;
+const BOTH_AREAS_RE = /^When [^.]*? reduced to (\d+) segments?, both areas are reduced by (\d+) feet\.?$/;
 /** The movement clause ending a burst sentence ("then the troop either Steps or Strides up to 15 feet toward the area they attacked"). */
 const MOVE_RE = /,? then the [a-z]+ either Steps or Strides up to (\d+) feet toward the area they attacked/i;
 /** #3647: abilities that stay a GM card, with the reason the audit gives. */
 const NOT_COVERED_REASONS = Object.freeze({
   "Take Root": "Immobilized until Escape and a timed difficult-terrain area (#3649)",
   "Acid Rain": "its amnesia venom has no affliction row",
+  "Tine and Tide": "needs the Cloak of High Tide state (a cone or burst, larger while the cloak is active)",
+  "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
+  "Windstorm": "needs forced movement (#3671)",
   "Firecracker Salvo": "waiting on the use-frequency capability (#3653)",
   "Grem-a-pult": "waiting on the use-frequency capability (#3653)",
   "Storm of Paper": "waiting on the use-frequency capability (#3653)",
   "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
+});
+
+/** #3650: mechanisms the table supports with no shipped row yet (tests with synthetic rows only); the first rows wait on the named tickets. */
+export const MECHANISM_ONLY = Object.freeze({
+  "cone mode": "first row: Tine and Tide (needs the Cloak of High Tide state)",
+  damageByActions: "first row: Fire Shortbows! (needs #3651's two damage lines)",
 });
 
 const clean = (s) => s.replace(/\s+/g, " ").trim();
@@ -110,7 +127,7 @@ export function tokenize(html) {
   return clean(text);
 }
 
-const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z{])/).map((s) => s.trim()).filter(Boolean);
+const sentencesOf = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z{@])/).map((s) => s.trim()).filter(Boolean);
 const SQUARES_RE = /reduced to \d+ (?:or fewer )?squares/i;
 // #3648: "reduced to 8 or fewer squares" is the same shrink: a troop segment is 4 squares (Troop Defenses glossary), so N squares = N / 4 segments.
 const SQUARES_SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? to (\d+)(?: or fewer)? squares,? (?:this|the|that)(?: area| burst)? (?:decreases|is reduced|shrinks|becomes|changes) to (?:a |an )?\{T:burst:(\d+)\}\.?$/i;
@@ -125,6 +142,16 @@ function shrinkOf(s) {
 }
 const SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? to (\d+)(?: or fewer)? segments?,? (?:this|the|that) (?:area|burst) (?:decreases|is reduced|shrinks|becomes|changes) to (?:a |an )?\{T:burst:(\d+)\}\.?$/i;
 
+/** #3650: the text with two alternative burst areas. `modes` carries each area; `rangeFeet`, `burstFeet` and `damage` are the first area's (for the table print). */
+function parseAlternatives(text, sentences, alt) {
+  const both = sentences.map((s) => BOTH_AREAS_RE.exec(s)).find(Boolean);
+  const mode = (burst, range, dice, type) => ({ rangeFeet: Number(range), burstFeet: Number(burst), damage: [{ formula: dice, type }] });
+  const modes = [mode(alt[1], alt[2], alt[3], alt[4]), mode(alt[5], alt[6], alt[7], alt[8])];
+  const segmentShrink = both ? { reduceBy: Number(both[2]), whenSegmentsAtMost: Number(both[1]) } : null;
+  const rest = sentences.filter((s) => !/either a \{T:burst:/.test(s) && !/^Either effect/.test(s) && !BOTH_AREAS_RE.test(s) && (/\{[TDC]:/.test(s) || CONDITION_RE.test(s))).join(" ");
+  return { rangeFeet: modes[0].rangeFeet, burstFeet: modes[0].burstFeet, save: { type: alt[9], dc: Number(alt[10]) }, damage: modes[0].damage, modes, segmentShrink, rest };
+}
+
 /**
  * Reads the one text shape: flavor sentence(s), then ONE sentence naming `{T:burst:N} within M feet`, its damage line(s) and one basic save, then
  * optionally one segment-shrink sentence. Returns `{ rangeFeet, burstFeet, save: { type, dc }, damage: [{ formula, type, onlyTraits? }],
@@ -134,6 +161,8 @@ const SHRINK_RE = /^(?:When|Once|If) [^.]*?(?:reduced|reduces|is reduced)[^.]*? 
 export function parseBurstAbility(html) {
   const text = tokenize(html);
   const sentences = sentencesOf(text);
+  const alt = ALTERNATIVES_RE.exec(text);
+  if (alt) return parseAlternatives(text, sentences, alt); // #3650
   const burstSentence = sentences.find((s) => /\{T:burst:\d+\} within \d+ feet/.test(s));
   if (!burstSentence) return null;
   const burst = /\{T:burst:(\d+)\} within (\d+) feet/.exec(burstSentence);
@@ -293,6 +322,7 @@ function main() {
     const shrink = p.segmentShrink ? `${p.segmentShrink.feet} at <=${p.segmentShrink.whenSegmentsAtMost}` : "";
     console.log(`| ${r.ability} | ${r.creature} | ${p.rangeFeet} | ${p.burstFeet} | ${shrink} | ${p.save.type} ${p.save.dc} | ${dmg} | ${r.covered ? "covered" : `not covered: ${r.reason}`} |`);
   }
+  console.error(`mechanism only, no shipped row yet: ${Object.entries(MECHANISM_ONLY).map(([k, v]) => `${k} (${v})`).join("; ")}`);
   console.error(`${rows.length} actions, ${distinct.length} distinct texts, ${distinct.filter((r) => r.covered).length} covered, ${distinct.filter((r) => !r.covered).length} not covered`);
 }
 

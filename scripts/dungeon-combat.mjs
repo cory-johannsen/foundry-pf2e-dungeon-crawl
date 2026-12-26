@@ -6367,8 +6367,8 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
     // greater cover from the area's origin. No `area` -> exactly the old roll.
     const areaSave = options.area && saveSlug === "reflex";
     const rollArgs = areaSave
-      ? { dc: { value: dc }, createMessage: true, extraRollOptions: ["area-effect"] }
-      : { dc: { value: dc }, createMessage: true };
+      ? { dc: { value: dc }, createMessage: true, extraRollOptions: ["area-effect"], ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) } // #3650: a per-target modifier (Reflective Arrows' bright-light penalty)
+      : { dc: { value: dc }, createMessage: true, ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) };
     roll = areaSave
       ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => saveStat.roll(rollArgs))
       : await saveStat.roll(rollArgs);
@@ -14393,7 +14393,7 @@ const FALSE_FOE_CORE = Object.freeze({ ...ONGOING_CORE, combatantAllies, rollSki
 export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable, table: getOngoingTable, rollSave: (combatant, descriptor) => rollNpcAbilitySave(combatant, combatant, null, { ...descriptor, rollOptions: [] }), setImmunity: setNpcAbilityImmunityUntil, post: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent }); // #2764: setImmunity
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 /** #3481: the core collaborators npc-basic-burst-execute.mjs gets (it never imports this file, #2388). */
-const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture, applyDegree: applyNpcAbilityDegree }); // #3647: the riders (recharge, GM note, the Stride after); #3649: the failure riders
+const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture, applyDegree: applyNpcAbilityDegree, computeConePlacements }); // #3650: a cone mode; #3647: the riders (recharge, GM note, the Stride after); #3649: the failure riders
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });

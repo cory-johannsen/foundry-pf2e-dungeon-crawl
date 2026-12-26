@@ -18,8 +18,12 @@
  * #3649 (the failure riders of a row, scripts/burst-riders.mjs): applyDegree(combat, caster, item, target, degree) (applyNpcAbilityDegree: the condition and
  * penalty rows, durations in seconds or until the caster's next turn) and, optionally, addPersistentDamage(actor, { formula, type }) (default: the hazard
  * degree applier's own) and applyHpLoss(combat, combatant, amount) for `selfHpLoss`.
+ * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
+ * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
+import { readLightSources, tokenPoint } from "./light-adapter.mjs";
 import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
 import { addPersistentDamage } from "./hazard-routine-save.mjs"; // #3649: persistent damage on a failure
 import { stepToward } from "./npc-step.mjs"; // #3647: the Stride after the burst
@@ -43,6 +47,38 @@ const lineKey = (l) => `${l.formula}|${l.type}${l.precision ? "|precision" : ""}
 /** A recharging ability is available when it has no recharge or its store says so. */
 const available = (combat, combatant, entry, item, core) => !entry.recharge || (typeof core.isAbilityRecharged === "function" && core.isAbilityRecharged(combat, combatant.id, core.actionItemSlug(item)));
 
+/**
+ * #3650: whether `victim`'s token stands in bright light now (`lightAt` over the scene's sources at the token's centre), or null when it cannot be read
+ * (no scene, no token, no scene darkness, a throw): an unreadable light is never a guessed penalty.
+ */
+function brightAt(combat, victim) {
+  try {
+    const token = victim?.token?.document ?? victim?.token ?? null;
+    const scene = combat?.scene ?? token?.parent ?? null;
+    if (!scene || !token || !Number.isFinite(Number(scene.environment?.darknessLevel ?? scene.darkness))) return null;
+    const point = tokenPoint(scene, token);
+    return point ? lightAt(readLightSources(scene), point).level === "bright" : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * #3650: the pf2e Modifier a row's `saveModifier` puts on one target's save (a bright-light target only), and a GM note when it could not be decided or
+ * applied. NAMED LIMIT (fail-open for the target): an unreadable light, or a missing Modifier class, applies no penalty; the note says so, so the GM can
+ * apply it by hand. `{ modifiers, note }`.
+ */
+function saveModifiersFor(combat, entry, victim, item) {
+  const bright = brightAt(combat, victim);
+  const m = saveModifierFor(entry, { brightLight: bright === true });
+  const label = `${entry.saveModifier.value} ${entry.saveModifier.type} penalty to ${nameOf(victim)}'s save`;
+  if (bright === null) return { modifiers: [], note: `${item.name}: the light at ${nameOf(victim)} could not be read; if it stands in bright light, apply the ${label} by hand` };
+  if (!m) return { modifiers: [], note: null };
+  const Modifier = globalThis.game?.pf2e?.Modifier;
+  if (typeof Modifier !== "function") return { modifiers: [], note: `${item.name}: ${nameOf(victim)} stands in bright light but the modifier class is unavailable; apply the ${label} by hand` };
+  return { modifiers: [new Modifier({ slug: `${(item.slug ?? "burst")}-light`, label: `${item.name} (bright light)`, modifier: m.value, type: m.type })], note: null };
+}
+
 /** The item's own action cost (1-3), or null when it is not a 1-3 action activity. */
 const costOf = (item) => {
   const n = item?.system?.actions?.value;
@@ -55,6 +91,11 @@ async function placementsFor(combat, combatant, entry, core) {
   const allies = [...(core.combatantAllies(combat, combatant) ?? []).filter(live), ...(live(combatant) ? [combatant] : [])];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  if (entry.shape === "cone") { // #3650: a cone starts at the caster and has no range; its length is the size
+    const length = burstFeetFor(entry, troopSegments(combatant.actor));
+    if (!foes.length) return { placements: [], burstFeet: null, rangeByFoe: new Map() };
+    return { placements: (await core.computeConePlacements(combat, combatant.token, foes, length, allies)) ?? [], burstFeet: length, rangeByFoe: new Map() };
+  }
   const sources = troopTokens(combatant);
   const userElevation = elevationOf(combatant.token);
   const rangeByFoe = new Map(); // #3774: the range that applies to each foe, the one source the offer and its summary both read
@@ -69,23 +110,38 @@ async function placementsFor(combat, combatant, entry, core) {
   return { placements: (await core.computeAreaPlacements(combat, centers, foes, allies, burstFeet)) ?? [], burstFeet, rangeByFoe };
 }
 
-/** The npcSelf vocabulary entries `item` offers `combatant`: at most one, at the centre within range that catches the most foes and no ally. */
-export async function basicBurstEntries(combat, combatant, item, entry, actionsRemaining, core) {
+/**
+ * The npcSelf vocabulary entries `item` offers `combatant`: one per alternative area (#3650 `modes`) and per affordable action count
+ * (`damageByActions`), each at the centre within range that catches the most foes and no ally (a cone: the aim that does). A plain row offers at most one.
+ */
+export async function basicBurstEntries(combat, combatant, item, row, actionsRemaining, core) {
   try {
-    const cost = costOf(item);
-    if (cost === null || cost > actionsRemaining || !available(combat, combatant, entry, item, core)) return [];
-    const { placements, burstFeet, rangeByFoe } = await placementsFor(combat, combatant, entry, core);
-    const best = placements
-      .filter((p) => p.affected?.length > 0 && !(p.affectedAllies?.length > 0))
-      .reduce((a, b) => (!a || b.affected.length > a.affected.length ? b : a), null);
-    if (!best) return [];
-    const names = best.affected.map((o) => o.name).join(", ");
-    return [{
-      itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: BASIC_BURST_FAMILY, cost, traits: core.featGatingTraits(item),
-      hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
-      targetId: best.centerId ?? null, centerType: best.centerType, centerId: best.centerId ?? null, affectedIds: best.affected.map((o) => o.id),
-      summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${burstFeet}-foot burst within ${rangeByFoe.get(best.centerId) ?? entry.rangeFeet} feet, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
-    }];
+    if (!available(combat, combatant, row, item, core)) return [];
+    const out = [];
+    const variants = modeCountOf(row) > 1 || actionChoicesOf(row)[0] !== null;
+    for (let modeIndex = 0; modeIndex < modeCountOf(row); modeIndex++) {
+      for (const damageActions of actionChoicesOf(row)) {
+        const cost = damageActions ?? costOf(item);
+        const entry = entryForMode(row, modeIndex, damageActions);
+        if (!entry || cost === null || cost > actionsRemaining) continue;
+        const { placements, burstFeet, rangeByFoe } = await placementsFor(combat, combatant, entry, core);
+        const best = placements
+          .filter((p) => p.affected?.length > 0 && !(p.affectedAllies?.length > 0))
+          .reduce((a, b) => (!a || b.affected.length > a.affected.length ? b : a), null);
+        if (!best) continue;
+        const names = best.affected.map((o) => o.name).join(", ");
+        const area = entry.shape === "cone" ? `${burstFeet}-foot cone` : `${burstFeet}-foot burst within ${rangeByFoe.get(best.centerId) ?? entry.rangeFeet} feet`;
+        const damage = variants ? `, ${entry.damage.map((d) => `${d.formula} ${d.type}`).join(" and ")}` : ""; // #3650: the alternatives differ by damage, so say it
+        out.push({
+          itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: BASIC_BURST_FAMILY, cost, traits: core.featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          targetId: best.centerId ?? null, centerType: best.centerType, centerId: best.centerId ?? null, affectedIds: best.affected.map((o) => o.id),
+          modeIndex, ...(damageActions !== null ? { damageActions } : {}), // #3650: execution re-reads this mode, so a changed row is a no-op
+          summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${area}${damage}, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
+        });
+      }
+    }
+    return out;
   } catch (err) {
     console.warn(`${MODULE_ID} | #3481: offering ${item?.name} failed:`, err?.message ?? err);
     return [];
@@ -97,8 +153,9 @@ const damageClass = () => globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name ===
 /** Runs `item` against everyone in the burst centred on `candidate.targetId`. Returns `{ performed, text?, gmNote?, damagedIds? }`. */
 export async function executeBasicBurst(combat, combatant, item, candidate, core) {
   const noop = { performed: false };
-  const entry = basicBurstEntryFor(item);
-  const cost = costOf(item);
+  const row = basicBurstEntryFor(item);
+  const entry = row ? entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null) : null; // #3650: null for a stale mode
+  const cost = candidate?.damageActions ?? costOf(item);
   if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core)) return noop;
   const aim = (combat.combatants ?? []).find((c) => c.id === candidate?.targetId);
   if (!live(aim)) return noop;
@@ -135,14 +192,16 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   }
   const slug = core.actionItemSlug(item);
   const dc = entry.save.dc + inlineDcBonus(combatant.actor, slug);
-  const area = core.saveAreaFor(combat, combatant, "burst", { centerType: "opponent", centerId: aim.id });
+  const area = core.saveAreaFor(combat, combatant, entry.shape, { centerType: "opponent", centerId: aim.id });
   const lines = [];
   const damagedIds = [];
   const outcomes = []; // #3649: each victim's save degree, for a rider that costs the user
   for (const victim of victims) {
     try {
       if (!victim.actor?.saves?.[entry.save.type]) continue;
-      const outcome = await core.rollSaveWithReactions(combat, combatant, victim, entry.save.type, dc, { traits: item.system?.traits?.value, area });
+      const light = entry.saveModifier ? saveModifiersFor(combat, entry, victim, item) : null; // #3650
+      if (light?.note) notes.push(light.note);
+      const outcome = await core.rollSaveWithReactions(combat, combatant, victim, entry.save.type, dc, { traits: item.system?.traits?.value, area, ...(light ? { modifiers: light.modifiers } : {}) });
       if (!SAVE_DEGREE.includes(outcome)) {
         notes.push(`${nameOf(victim)}: no save result; resolve ${item.name} by hand`);
         continue;
@@ -166,7 +225,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   notes.push(...after.notes);
   return {
     performed: true, tone: "success", damagedIds,
-    text: `${item.name} (${burstFeet}-foot burst): ${lines.join("; ")}${loss.text}${after.text}`,
+    text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
 }

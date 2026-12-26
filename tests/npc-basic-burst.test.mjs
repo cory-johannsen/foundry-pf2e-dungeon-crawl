@@ -6,7 +6,7 @@ import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
 import { parseBurstAbility } from '../tools/audit-basic-burst-saves.mjs';
 import {
-  BASIC_BURST_FAMILY, validateBasicBurstTable, basicBurstEntryFor, burstFeetFor, damageLinesFor, loadBasicBurstTable, getBasicBurstTable, setBasicBurstTable,
+  BASIC_BURST_FAMILY, validateBasicBurstTable, basicBurstEntryFor, burstFeetFor, damageLinesFor, loadBasicBurstTable, getBasicBurstTable, setBasicBurstTable, entryForMode,
 } from '../scripts/npc-basic-burst.mjs';
 
 // #3481: the reviewed table of basic-save bursts (Sacred Salvo first), pure part.
@@ -113,13 +113,19 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     const text = entry.item.system.description.value;
     expect(descriptionHash(text)).toBe(hash);
     const p = parseBurstAbility(text);
-    const shrink = p.segmentShrink ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
-    expect(rowH(hash)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save });
-    expect(rowH(hash).damage.filter((d) => !d.precision)).toMatchObject(p.damage); // #3647: a precision line is prose, not an @Damage
+    const shrink = p.segmentShrink && !p.modes ? [{ feet: p.segmentShrink.feet, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }] : [];
+    if (p.modes) { // #3650: alternative areas: each mode is one area and its own damage; "both areas are reduced by N feet" at the segment count
+      expect(rowH(hash).save).toEqual(p.save);
+      p.modes.forEach((m, k) => expect(entryForMode(rowH(hash), k)).toMatchObject({ shape: 'burst', rangeFeet: m.rangeFeet, burst: [{ feet: m.burstFeet }, { feet: m.burstFeet - p.segmentShrink.reduceBy, whenSegmentsAtMost: p.segmentShrink.whenSegmentsAtMost }], damage: m.damage }));
+    } else {
+      expect(rowH(hash)).toMatchObject({ rangeFeet: p.rangeFeet, burst: [...shrink, { feet: p.burstFeet }], save: p.save });
+      expect(rowH(hash).damage.filter((d) => !d.precision)).toMatchObject(p.damage); // #3647: a precision line is prose, not an @Damage
+    }
+    if (p.riders?.saveModifier) expect(rowH(hash).saveModifier).toEqual(p.riders.saveModifier); // #3650
     if (p.riders) expect(rowH(hash)).toMatchObject({ ...(p.riders.recharge ? { recharge: p.riders.recharge } : {}), ...(p.riders.gmNote ? { gmNote: p.riders.gmNote } : {}), ...(p.riders.rangeBonus ? { rangeBonus: p.riders.rangeBonus } : {}), ...(p.riders.move ? { after: { move: p.riders.move } } : {}) }); // #3647
     const damages = [...text.matchAll(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/g)].map((m) => m[1]);
     const persistent = damages.filter((d) => /persistent/.test(d)); // #3649: a persistent rider is its own @Damage, not an area damage line
-    expect(damages.length - persistent.length).toBe(rowH(hash).damage.filter((d) => !d.precision).length); // #3647: a precision line is prose in the text, not an @Damage
+    expect(damages.length - persistent.length).toBe(rowH(hash).modes ? rowH(hash).modes.reduce((n, m) => n + m.damage.length, 0) : rowH(hash).damage.filter((d) => !d.precision).length); // #3647: a precision line is prose in the text, not an @Damage
     for (const d of damages.filter((x) => !persistent.includes(x))) expect(d).toMatch(/\|options:area-damage(?:\||$)/); // #3647: the Crystal Burst texts carry a trait list after it
   });
   it('matches the real item by name and hash; a changed text, name or an unrelated item matches nothing', () => {
@@ -268,7 +274,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(84); // #3647 + #3648: + the 14 rider rows and the 13 squares rows
+    expect(first).toHaveLength(86); // #3647 + #3648: + the 14 rider rows and the 13 squares rows
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -280,7 +286,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(84);
+    expect(await loadBasicBurstTable()).toHaveLength(86);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});

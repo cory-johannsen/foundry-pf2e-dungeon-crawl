@@ -2114,6 +2114,83 @@
           }
         ]
       }
+    },
+    {
+      "name": "Rain of Arrows",
+      "descriptionHash": "1321df6bbaf2fe",
+      "save": {
+        "type": "reflex",
+        "dc": 29
+      },
+      "modes": [
+        {
+          "shape": "burst",
+          "rangeFeet": 200,
+          "size": [
+            {
+              "feet": 15
+            },
+            {
+              "feet": 10,
+              "whenSegmentsAtMost": 2
+            }
+          ],
+          "damage": [
+            {
+              "formula": "4d8",
+              "type": "piercing"
+            }
+          ]
+        },
+        {
+          "shape": "burst",
+          "rangeFeet": 100,
+          "size": [
+            {
+              "feet": 10
+            },
+            {
+              "feet": 5,
+              "whenSegmentsAtMost": 2
+            }
+          ],
+          "damage": [
+            {
+              "formula": "6d8",
+              "type": "piercing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reflective Arrows",
+      "descriptionHash": "1d43b63c7f1ab4",
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "damage": [
+        {
+          "formula": "3d6",
+          "type": "piercing"
+        }
+      ],
+      "saveModifier": {
+        "value": -1,
+        "type": "circumstance",
+        "when": "targetInBrightLight"
+      }
     }
   ]
 }
