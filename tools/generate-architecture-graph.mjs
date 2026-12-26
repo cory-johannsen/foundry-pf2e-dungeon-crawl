@@ -203,6 +203,7 @@ const GROUPS = [
         "scripts/hazard-trigger-diagnosis.mjs", // #3708
         "scripts/hazard-flood-exposure.mjs",
         "scripts/hazard-flag-hints.mjs", // #3678
+        "scripts/hazard-channels-button.mjs", // #3757
         "scripts/hazard-reset.mjs", // #3452
         "scripts/hazard-damage-seam.mjs", // #3452
         "scripts/hazard-immunity.mjs", // #3682

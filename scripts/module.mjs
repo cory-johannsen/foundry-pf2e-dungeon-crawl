@@ -12,6 +12,7 @@ import { nearestOpponent } from "./combat-leaves-4.mjs"; // #3450
 import { getAgentTurnState, setAgentTurnState } from "./combat-leaves-2.mjs"; // #3450
 import { installHazardActionTrigger, setHazardAfflictionCore } from "./hazard-action-trigger.mjs"; // #3446
 import { installHazardFloodExposure, setHazardFloodAfflictionCore } from "./hazard-flood-exposure.mjs"; // #3606
+import { installHazardChannelsButton } from "./hazard-channels-button.mjs"; // #3757
 import { getNpcAbilityImmunityUntil } from "./combat-leaves.mjs"; // #3251
 import { registerPhysicalDiceTracker } from "./ui/physical-dice-tracker.mjs"; // #2863
 import { sinkMountsAtEndOfTurn } from "./mount-sink.mjs"; // #3471
@@ -986,6 +987,7 @@ Hooks.once("ready", () => loadSpellDegreeTable()); // #3685: the reviewed condit
 setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard dart's affliction (Flesset Poison)
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardFloodAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); installHazardFloodExposure(); // #3606: the Perilous Flash Flood's filth fever button
+Hooks.once("ready", () => safeRegister("installHazardChannelsButton", () => installHazardChannelsButton())); // #3757: the Lava Flume Tube card's "set the channels" button
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction

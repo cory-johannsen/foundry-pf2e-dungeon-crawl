@@ -208,6 +208,26 @@ describe("Lava Flume Tube (through hazardTurn)", () => {
       expect(lava.actor.setFlag).not.toHaveBeenCalled();
     }
   });
+  it("a missing channels flag puts the Set button on the GM card beside the hint, with the card bound to its scene and token (#3757)", async () => {
+    for (const flags of [{}, { channels: CHANNELS.slice(0, 3) }]) {
+      const lava = mkHazard(NAME, { flags });
+      const deps = mkDeps(NAME, { saveCore: saveCore() });
+      const combat = mkCombat([lava]);
+      await hazardTurn(combat, lava, deps);
+      const [content, msgFlags] = deps.whisper.mock.calls[0];
+      expect(content).toContain("GM flag <code>channels</code>");
+      expect(content).toMatch(/<button type="button" data-pf2edc-channels>Set the channels from the selected tokens or drawings<\/button>/);
+      expect(msgFlags["pf2e-dungeon-crawl"].channelsCard).toEqual({ sceneId: combat.scene?.id ?? null, hazardTokenId: lava.token?.id ?? null });
+    }
+  });
+  it("with the four channels set (the hint is gone) the card has no button and no channels card flag (#3757)", async () => {
+    const lava = mkHazard(NAME, { flags: withChannels() });
+    const deps = mkDeps(NAME); // no save core: still a GM card, but not for the channels
+    await hazardTurn(mkCombat([lava]), lava, deps);
+    const [content, msgFlags] = deps.whisper.mock.calls[0];
+    expect(content).not.toContain("data-pf2edc-channels");
+    expect(msgFlags?.["pf2e-dungeon-crawl"]?.channelsCard).toBeUndefined();
+  });
   it("with no save core wired the row stays a GM card", async () => {
     const lava = mkHazard(NAME, { flags: withChannels() });
     expect((await hazardTurn(mkCombat([lava]), lava, mkDeps(NAME))).reason).toBe("gmCard");
