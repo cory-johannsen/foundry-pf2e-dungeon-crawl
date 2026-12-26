@@ -313,6 +313,15 @@ Troop Defenses rule:
   await actor.unsetFlag("pf2e-dungeon-crawl", "troopHpCap");
   ```
 
+  `unsetFlag` does nothing on the actor of an **unlinked token** (the usual
+  placed troop): the token's own copy of the actor keeps the flag (#3517). There,
+  write `null` instead, which the cap reader treats as no cap (`0` would hold the
+  troop at 0 HP):
+
+  ```js
+  await token.actor.update({ "flags.pf2e-dungeon-crawl.troopHpCap": null });
+  ```
+
   An update that itself writes the flag (setting a different cap) is not held
   back, so the GM can also set the cap by hand. A segment token of a placed
   troop has its own actor; each carries its own flag.
@@ -925,6 +934,8 @@ Some hazards need a flag you set yourself. When one is missing, the hazard's GM 
 | `floodKind` | the hazard token's own actor (`token.actor.setFlag`) | one of acidicRunoff, batteringWaves, repulsiveRefuse, sharpDebris, stickyGoo | names the flood on the card; Repulsive Refuse adds the filth fever button (Perilous Flash Flood) |
 | `hazardPartDisabled` | the hazard part's token (`token.setFlag`) | true or false | marks one part (one token) disabled: it loses its actions (Malevolent Mannequins, Telekinetic Swarm Trap) |
 <!-- /hazard-gm-flags -->
+
+To clear one of these actor flags on an **unlinked** hazard token, do not use `actor.unsetFlag` (it does nothing there, #3517): write the empty form with `setFlag`: `channels` to `[]`, `disabledParts` to `0`, `trapDisabled` to `false`. `hazardPartDisabled` is a token flag, and `token.unsetFlag` works.
 
 #### GM inputs for the timed self-state and teleport abilities
 
