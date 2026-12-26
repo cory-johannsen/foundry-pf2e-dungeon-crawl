@@ -56,7 +56,7 @@ describe('validation of the rider fields (#3647)', () => {
   });
   it('the shipped table validates (runtime and schema) and every pre-existing row is unchanged in shape', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(86);
+    expect(TABLE).toHaveLength(88);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     for (const r of TABLE.slice(0, 49)) for (const k of ['recharge', 'gmNote', 'rangeBonus', 'after']) expect(r[k]).toBeUndefined();
@@ -138,7 +138,7 @@ beforeEach(() => {
   degrees = {}; applied = []; saves = []; created = []; whispers = []; recharges = []; strides = [];
   globalThis.CONFIG = { Dice: { rolls: [class DamageRoll {
     constructor(formula) { this.formula = formula; created.push(formula); }
-    async evaluate() { this.total = 10; return this; }
+    async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 10, formula: m[1] })); this.total = 10 * (this.instances.length || 1); return this; }
     async toMessage() {}
   }] } };
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -233,7 +233,7 @@ describe('the hidden-from-target precision line (#3647)', () => {
     expect(created.filter((f) => f.includes('2d6'))).toHaveLength(1);
     const precision = applied.filter((a) => a.formula.includes('2d6'));
     expect(precision.map((a) => [a.target, a.outcome]).sort()).toEqual([['e1', 'failure'], ['e2', 'success']]);
-    expect(applied.filter((a) => a.formula.includes('3d8')).map((a) => a.target).sort()).toEqual(['e1', 'e2', 'e3']);
+    expect(applied.map((a) => a.target).sort()).toEqual(['e1', 'e2', 'e3']); // #3651: one application each; the observed e3 takes a roll of the 3d8's total alone
   });
   it('an unnoticed state counts, a critical success gets scaled to none by the basic save, an observed target never gets it', async () => {
     degrees = { e1: 'criticalSuccess' };

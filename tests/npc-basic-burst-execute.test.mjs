@@ -28,7 +28,7 @@ beforeEach(() => {
   posted = [];
   globalThis.CONFIG = { Dice: { rolls: [class DamageRoll {
     constructor(formula) { this.formula = formula; created.push(this); }
-    async evaluate() { this.total = 10; return this; }
+    async evaluate() { this.instances = [...String(this.formula).matchAll(/\(([^)]*)\)\[(\w+)\]/g)].map((m) => ({ type: m[2], total: 10, formula: m[1] })); this.total = 10 * (this.instances.length || 1); return this; }
     async toMessage() { posted.push(this.formula); }
   }] } };
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -185,12 +185,11 @@ describe('execution (#3481)', () => {
     const [entry] = await offer(w);
     const result = await run(w, entry);
     expect(result).toMatchObject({ performed: true });
-    expect(applied.filter((a) => a.target === 'living').map((a) => a.formula)).toEqual(['(3d6)[bludgeoning]']);
-    expect(applied.filter((a) => a.target === 'dead').map((a) => a.formula)).toEqual(['(3d6)[bludgeoning]', '(1d6)[vitality]']);
-    expect(created.map((r) => r.formula)).toEqual(['(3d6)[bludgeoning]', '(1d6)[vitality]']); // two lines, two targets: each line rolled ONCE
-    const both = applied.filter((a) => a.formula === '(3d6)[bludgeoning]');
-    expect(both).toHaveLength(2);
-    expect(both[0].roll).toBe(both[1].roll); // the same evaluated roll applied to each target
+    // #3651: ONE roll of both lines for the ability, ONE application per creature: the undead takes the shared roll itself, the living one a fresh roll
+    // of just the bludgeoning's evaluated total (route C: no dice re-rolled)
+    expect(applied.map((a) => [a.target, a.formula])).toEqual([['living', '(10)[bludgeoning]'], ['dead', '(3d6)[bludgeoning],(1d6)[vitality]']]);
+    expect(created.map((r) => r.formula)).toEqual(['(3d6)[bludgeoning],(1d6)[vitality]', '(10)[bludgeoning]']);
+    expect(applied.find((a) => a.target === 'dead').roll).toBe(created[0]);
     expect(result.damagedIds.sort()).toEqual(['dead', 'living']);
   });
   it("each target rolls its own save against the row's DC, with the item traits and a burst area; the outcome is handed to the applier unchanged", async () => {
@@ -210,8 +209,8 @@ describe('execution (#3481)', () => {
     const w = world({ foes: { e1: [4, 0] }, undead: ['e1'] });
     const [entry] = await offer(w);
     await run(w, entry);
-    expect(applied).toHaveLength(2);
-    expect(applied.map((a) => a.rollOptions)).toEqual([['area-damage'], ['area-damage']]);
+    expect(applied).toHaveLength(1); // #3651: one application, both lines
+    expect(applied.map((a) => a.rollOptions)).toEqual([['area-damage']]);
   });
   it('a row whose item text carries no options:area-damage passes none (the item decides, not the geometry)', async () => {
     const item = salvoItem({ name: 'Plain Salvo' });
@@ -275,16 +274,16 @@ describe('execution (#3481)', () => {
     globalThis.CONFIG.Dice.rolls = [class DamageRoll extends Real { async evaluate() { if (this.formula.includes('vitality')) throw new Error('bad dice'); return super.evaluate(); } }];
     const [entry] = await offer(w);
     const result = await run(w, entry);
-    expect(result.gmNote).toMatch(/the 1d6 vitality roll failed \(bad dice\); apply it by hand/);
-    expect(applied.map((a) => a.formula)).toEqual(['(3d6)[bludgeoning]']);
-    expect(result.text).not.toMatch(/vitality/); // the line whose roll failed is not claimed
+    expect(result.gmNote).toMatch(/the damage roll failed \(bad dice\); apply it by hand/);
+    expect(applied).toEqual([]); // #3651: one roll for every line, so a failed roll applies nothing
+    expect(result.text).not.toMatch(/bludgeoning|vitality/); // a line whose roll failed is not claimed
     expect(result.gmNote).not.toMatch(/Cannot|undefined/);
   });
   it('each damage roll is posted to chat once, and a burst nobody can save against is a no-op', async () => {
     const w = world({ foes: { e1: [4, 0] }, undead: ['e1'] });
     const [entry] = await offer(w);
     await run(w, entry);
-    expect(posted).toEqual(['(3d6)[bludgeoning]', '(1d6)[vitality]']);
+    expect(posted).toEqual(['(3d6)[bludgeoning],(1d6)[vitality]']); // #3651: one roll, one chat message
     delete w.byId('e1').actor.saves.reflex;
     expect(await run(w, entry)).toEqual({ performed: false });
   });

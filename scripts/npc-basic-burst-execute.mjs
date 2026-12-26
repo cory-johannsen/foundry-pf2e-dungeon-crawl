@@ -171,25 +171,35 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     console.error(`${MODULE_ID} | #3481: posting ${item.name} failed:`, err?.message ?? err);
   }
   const DamageRoll = damageClass();
-  const rolls = new Map(); // lineKey -> the one evaluated roll of that line
   const notes = [];
   const hidden = new Map(victims.map((v) => [v.id, hiddenFrom(combat, combatant, v)])); // #3647
-  for (const line of entry.damage) {
-    if (line.precision && ![...hidden.values()].some(Boolean)) continue; // nobody the user is hidden from: the precision dice are never rolled
+  // #3651: ALL the row's lines are ONE damage roll for the ability (one chat message, shared dice) and ONE damage application per creature (RAW: one
+  // instance with several damage types, so a creature brought to 0 HP has its dying value raised once). `rolled[i]` is the line of instance i.
+  const rolled = entry.damage.filter((l) => !(l.precision && ![...hidden.values()].some(Boolean))); // nobody the user is hidden from: the precision dice are never rolled
+  let shared = null;
+  if (rolled.length) {
     try {
-      const roll = new DamageRoll(`(${line.formula})[${line.type}]`);
-      await roll.evaluate();
+      shared = new DamageRoll(rolled.map((l) => `(${l.formula})[${l.type}]`).join(","));
+      await shared.evaluate();
+      if ((shared.instances?.length ?? 0) !== rolled.length) throw new Error(`${shared.instances?.length ?? 0} damage instances for ${rolled.length} lines`);
       try {
-        await roll.toMessage?.({ flavor: `${item.name}: ${line.formula} ${line.type}` });
+        await shared.toMessage?.({ flavor: `${item.name}: ${rolled.map((l) => `${l.formula} ${l.type}`).join(" + ")}` });
       } catch (err) {
         console.warn(`${MODULE_ID} | #3481: posting ${item.name}'s damage roll failed:`, err?.message ?? err);
       }
-      rolls.set(lineKey(line), roll);
     } catch (err) {
-      console.error(`${MODULE_ID} | #3481: rolling ${item.name}'s ${line.formula} ${line.type} failed:`, err?.message ?? err);
-      notes.push(`${item.name}: the ${line.formula} ${line.type} roll failed (${err?.message ?? err}); apply it by hand`);
+      shared = null;
+      console.error(`${MODULE_ID} | #3481: rolling ${item.name}'s damage failed:`, err?.message ?? err);
+      notes.push(`${item.name}: the damage roll failed (${err?.message ?? err}); apply it by hand`);
     }
   }
+  /** The roll one creature takes: the shared roll when every line hits it, else a fresh roll of the evaluated totals of just its lines (no dice re-rolled; #3651 route C). */
+  const rollFor = async (hitIndexes) => {
+    if (hitIndexes.length === rolled.length) return shared;
+    const flat = new DamageRoll(hitIndexes.map((n) => `(${shared.instances[n].total})[${rolled[n].type}]`).join(","));
+    await flat.evaluate();
+    return flat;
+  };
   const slug = core.actionItemSlug(item);
   const dc = entry.save.dc + inlineDcBonus(combatant.actor, slug);
   const area = core.saveAreaFor(combat, combatant, entry.shape, { centerType: "opponent", centerId: aim.id });
@@ -206,9 +216,11 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
         notes.push(`${nameOf(victim)}: no save result; resolve ${item.name} by hand`);
         continue;
       }
-      const hits = damageLinesFor(entry, victim.actor, { hiddenFromTarget: hidden.get(victim.id) === true }).filter((l) => rolls.has(lineKey(l))); // a line whose roll failed is the GM note's
-      for (const line of hits) await core.applyBasicSaveDamage(rolls.get(lineKey(line)), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
-      if (hits.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
+      const hits = shared ? damageLinesFor(entry, victim.actor, { hiddenFromTarget: hidden.get(victim.id) === true }) : []; // a roll that failed is the GM note's
+      const hitKeys = hits.map(lineKey);
+      const hitIndexes = rolled.map((l, n) => n).filter((n) => hitKeys.includes(lineKey(rolled[n])));
+      if (hitIndexes.length) await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
+      if (hitIndexes.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
       outcomes.push(outcome);
       const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core); // #3649: after this creature's damage
       notes.push(...rider.notes);

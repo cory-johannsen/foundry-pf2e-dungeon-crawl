@@ -44,7 +44,6 @@ describe('parseBurstAbility: the covered shapes (#3481)', () => {
 
 describe('classify: what the table does not cover is not covered, with the reason (#3481)', () => {
   it.each([
-    ['Dancing Night Parade', 'Seiya! Soiya!', /second damage line/], // #3648: 8 squares is read, the two damage lines are #3651's
     ['Dezullon Thicket', 'Acid Rain', /rider/], // (auditBasicBursts names the reason: tests/npc-basic-burst-riders.test.mjs)
     ['Dwarf Battalion', 'Bombing Barrage', /plain dice|rider/],
   ])('%s: %s is not covered (%s)', (actor, name, reason) => {
@@ -52,10 +51,10 @@ describe('classify: what the table does not cover is not covered, with the reaso
     expect(v.covered).toBe(false);
     expect(v.reason).toMatch(reason);
   });
-  it('a second damage line that no trait limits is not covered', () => {
+  it('a second damage line that no trait limits is covered now: the lines are one damage application (#3651)', () => {
     const p = parseBurstAbility(html('Orc Skullcrushers', 'Sacred Salvo').replace('damage to undead', 'damage'));
     expect(p.damage).toHaveLength(2);
-    expect(classify(p)).toEqual({ covered: false, reason: 'a second damage line that no trait limits' });
+    expect(classify(p)).toEqual({ covered: true, reason: null });
   });
   const SLING = () => html('Boggard Scouting Party', 'Sling Barrage');
   it('a mechanic in a sentence BEFORE the burst sentence is not flavor; plain flavor before it is', () => {
@@ -96,7 +95,7 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     expect(rows.find((r) => r.ability === 'Sacred Salvo')).toMatchObject({ creature: 'Orc Skullcrushers', covered: true, actions: 2, descriptionHash: descriptionHash(html('Orc Skullcrushers', 'Sacred Salvo')) });
   });
   it('the covered set is exactly the fully modeled texts', () => {
-    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Rain of Arrows', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
+    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Poisoned Bolts', 'Rain of Arrows', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Seiya! Soiya!', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
   });
   it('a use frequency is never covered (the table carries none), though the text parses', () => {
     const r = rows.find((x) => x.ability === 'Hail of Thorns');

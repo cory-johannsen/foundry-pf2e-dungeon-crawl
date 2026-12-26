@@ -4,7 +4,7 @@ import Ajv from 'ajv';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
-import { parseBurstAbility } from '../tools/audit-basic-burst-saves.mjs';
+import { parseBurstAbility, tokenize } from '../tools/audit-basic-burst-saves.mjs';
 import {
   BASIC_BURST_FAMILY, validateBasicBurstTable, basicBurstEntryFor, burstFeetFor, damageLinesFor, loadBasicBurstTable, getBasicBurstTable, setBasicBurstTable, entryForMode,
 } from '../scripts/npc-basic-burst.mjs';
@@ -125,7 +125,7 @@ describe('the shipped table and the real pack texts (#3481)', () => {
     if (p.riders) expect(rowH(hash)).toMatchObject({ ...(p.riders.recharge ? { recharge: p.riders.recharge } : {}), ...(p.riders.gmNote ? { gmNote: p.riders.gmNote } : {}), ...(p.riders.rangeBonus ? { rangeBonus: p.riders.rangeBonus } : {}), ...(p.riders.move ? { after: { move: p.riders.move } } : {}) }); // #3647
     const damages = [...text.matchAll(/@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/g)].map((m) => m[1]);
     const persistent = damages.filter((d) => /persistent/.test(d)); // #3649: a persistent rider is its own @Damage, not an area damage line
-    expect(damages.length - persistent.length).toBe(rowH(hash).modes ? rowH(hash).modes.reduce((n, m) => n + m.damage.length, 0) : rowH(hash).damage.filter((d) => !d.precision).length); // #3647: a precision line is prose in the text, not an @Damage
+    expect((tokenize(text).match(/\{D:/g) ?? []).length - persistent.length).toBe(rowH(hash).modes ? rowH(hash).modes.reduce((n, m) => n + m.damage.length, 0) : rowH(hash).damage.filter((d) => !d.precision).length); // #3647: a precision line is prose in the text, not an @Damage
     for (const d of damages.filter((x) => !persistent.includes(x))) expect(d).toMatch(/\|options:area-damage(?:\||$)/); // #3647: the Crystal Burst texts carry a trait list after it
   });
   it('matches the real item by name and hash; a changed text, name or an unrelated item matches nothing', () => {
@@ -204,8 +204,8 @@ describe('validateBasicBurstTable (#3481)', () => {
     expect(run((r) => { r.burst = []; }).entries).toEqual([]);
     expect(run((r) => { r.burst[0].whenSegmentsAtMost = 1.5; }).entries).toEqual([]);
   });
-  it('a second damage line no trait limits, or a trait-limited first line, is dropped', () => {
-    expect(run((r) => { delete r.damage[1].onlyTraits; }).problems.join()).toMatch(/must be limited by onlyTraits/);
+  it('a second damage line no trait limits is valid (#3651); a trait-limited first line or an empty onlyTraits is dropped', () => {
+    expect(run((r) => { delete r.damage[1].onlyTraits; }).problems).toEqual([]); // #3651: a second line may hit every target
     expect(run((r) => { r.damage[0].onlyTraits = ['undead']; }).problems.join()).toMatch(/damage\[0\] may not be trait-limited/);
     expect(run((r) => { r.damage[1].onlyTraits = []; }).entries).toEqual([]);
   });
@@ -274,7 +274,7 @@ describe('the loader and the test seam (#3481)', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
     expect(getBasicBurstTable()).toEqual([]);
     const first = await loadBasicBurstTable();
-    expect(first).toHaveLength(86); // #3647 + #3648: + the 14 rider rows and the 13 squares rows
+    expect(first).toHaveLength(88); // #3647 + #3648: + the 14 rider rows and the 13 squares rows
     expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-basic-burst-saves.json');
     expect(await loadBasicBurstTable()).toBe(first);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -286,7 +286,7 @@ describe('the loader and the test seam (#3481)', () => {
     expect(await loadBasicBurstTable()).toEqual([]);
     expect(err).toHaveBeenCalled();
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => RAW }));
-    expect(await loadBasicBurstTable()).toHaveLength(86);
+    expect(await loadBasicBurstTable()).toHaveLength(88);
   });
   it('a bad row in the file is skipped with a logged problem, the rest still load', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});

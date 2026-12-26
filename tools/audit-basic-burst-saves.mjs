@@ -46,6 +46,8 @@ const FAILURE_SENTENCES = Object.freeze([
   [/^On a failure, a creature also takes an? [\u2013\u2212-](\d+)-foot (circumstance|status|item) penalty to its Speeds for (\d+) rounds?\.?$/, (m) => [["fail", { penalty: { type: m[2], value: -Number(m[1]), selectors: ["all-speeds"], rounds: Number(m[3]) } }]]],
   // "On a critical failure, a creature also gains the Immobilized condition ()."
   [/^On a critical failure, a creature also gains the ([A-Z][a-z]+) condition(?: \(\))?\.?$/, (m) => [["criticalFailure", condRider(m[1], null)]]],
+  // "On a critical failure, a creature is also Deafened for 1 round."
+  [new RegExp(`^On a critical failure, a creature is also ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
   // "Creatures that fail the save also take 4d6 persistent fire damage."
   [/^Creatures (?:that|who) fail the save also take \{D:\?:(\d+d\d+)\[persistent,([a-z]+)\]\} damage\.?$/, (m) => [["fail", { persistent: { formula: m[1], type: m[2] } }]]],
   // "Earth and stone in the area is difficult terrain until the start of the mountain guardian's next turn."
@@ -66,6 +68,8 @@ const NOT_COVERED_REASONS = Object.freeze({
   "Tine and Tide": "needs the Cloak of High Tide state (a cone or burst, larger while the cloak is active)",
   "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
   "Windstorm": "needs forced movement (#3671)",
+  "Fire in the Hole!": "its burst sentence (satchel charges, \"to all creatures in the area\") is not read yet; the Deafened critical-failure rider is (#3649)",
+  "Apocalyptic Roar": "once per day: its row waits on the use-frequency field (#3653)",
   "Firecracker Salvo": "waiting on the use-frequency capability (#3653)",
   "Grem-a-pult": "waiting on the use-frequency capability (#3653)",
   "Storm of Paper": "waiting on the use-frequency capability (#3653)",
@@ -214,7 +218,7 @@ export function parseBurstAbility(html) {
       }
     }
     // A sentence before the burst sentence is flavor when it carries no mechanics.
-    if (i < burstIndex && !/\{[TDC]:/.test(s) && !CONDITION_RE.test(s)) return;
+    if (i < burstIndex && !/\{[TDC]:/.test(s) && !CONDITION_RE.test(s.replace(/\bpoisoned bolts\b/gi, "bolts"))) return; // #3651: "poisoned bolts" is flavor, not the condition
     rest.push(s);
   });
   // The burst sentence itself: its words before the burst are flavor (no condition word); from the burst on, only the matched pieces and filler
@@ -253,7 +257,6 @@ export function classify(parsed) {
   if (parsed.reasons?.length) return { covered: false, reason: parsed.reasons[0] };
   if (!SAVES.includes(parsed.save.type) || parsed.save.dc == null) return { covered: false, reason: "the save has no fixed DC" };
   if (!parsed.damage.length) return { covered: false, reason: "no damage line" };
-  if (parsed.damage.slice(1).some((d) => !d.onlyTraits)) return { covered: false, reason: "a second damage line that no trait limits" };
   if (parsed.damage[0].onlyTraits) return { covered: false, reason: "the first damage line is trait-limited" };
   if (parsed.rest) {
     const m = CONDITION_RE.exec(parsed.rest);
