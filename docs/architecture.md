@@ -2003,6 +2003,7 @@ graph LR
     scripts_impulse_sustain_deps_mjs["impulse-sustain-deps.mjs"]
     scripts_impulse_sustain_mjs["impulse-sustain.mjs"]
     scripts_incoming_attack_lifecycle_mjs["incoming-attack-lifecycle.mjs"]
+    scripts_infested_shadow_mjs["infested-shadow.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
     scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
@@ -3540,6 +3541,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_word_of_advice_mjs
+  scripts_dungeon_combat_mjs --> scripts_infested_shadow_mjs
   scripts_dungeon_combat_mjs --> scripts_consume_soul_mjs
   scripts_dungeon_combat_mjs --> scripts_ally_reaction_grants_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ongoing_effects_mjs
@@ -4011,6 +4013,10 @@ graph LR
   scripts_incoming_attack_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_incoming_attack_lifecycle_mjs --> scripts_combat_primitives_mjs
   scripts_incoming_attack_lifecycle_mjs --> scripts_troop_combatants_mjs
+  scripts_infested_shadow_mjs --> scripts_npc_prose_table_mjs
+  scripts_infested_shadow_mjs --> scripts_placement_mjs
+  scripts_infested_shadow_mjs --> scripts_forced_move_single_mjs
+  scripts_infested_shadow_mjs --> scripts_afflictions_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_flag_write_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
