@@ -1642,20 +1642,24 @@
       ],
       "card": {
         "text": "implants xill eggs in the creature's flesh",
-        "gmNote": "Xill eggs were implanted: the GM rules the gestation (the module tracks nothing further)."
+        "gmNote": "Xill Eggs cure: a 10-minute operation, Medicine DC 26, 4d6 slashing damage to the host."
       },
       "variant": {
         "cost": 2
       },
       "limitations": [
         "Willing is the GM-set flag (isWilling, #3244), never asked of a player mid-turn.",
-        "The text gives no save and no numbers: the card and a GM note are all the module posts; the gestation is the GM's.",
-        "AI tuning, dispatcher to accept: a creature that was implanted is not offered Implant again for a day (so the AI does not implant the same creature every turn)."
+        "#3672: the gestation is the reviewed Xill Eggs disease row of data/npc-afflictions.json (Fortitude DC 24, stages of 8, 8, 4 and 1 hours, Sickened locked, 2d6 bleed on stage 4, 24-hour maximum); a failed stage-4 save repeats stage 4 and its bleed until the maximum, as the rules say. The larval xills are narration; nothing is placed. The cure is the GM's operation.",
+        "AI tuning, dispatcher to accept: a creature that was implanted is not offered Implant again for a day (so the AI does not implant the same creature every turn); a creature already carrying the Xill Eggs marker is never offered it."
       ],
-      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Xill item (pathfinder-bestiary-2): 2 actions, trait manipulate; no @Check, no @Damage.",
+      "reviewer": "#3377 worker, read against the real pf2e 8.7.2 Xill item (pathfinder-bestiary-2): 2 actions, trait manipulate; no @Check, no @Damage. #3672: exposes through applyExposure to the xill-eggs row, hash-pinned to the Xill's own Xill Eggs item.",
       "fixture": {
         "name": "Implant",
         "descriptionHash": "15f92ada664e40"
+      },
+      "exposure": {
+        "affliction": "Xill Eggs",
+        "slug": "xill-eggs"
       }
     },
     {
