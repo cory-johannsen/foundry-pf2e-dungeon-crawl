@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note": "#3743: the reviewed Infested Shadow text (Otari Ilvashti, pf2e 8.7.2 abomination-vaults-bestiary book 1). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item's description) still matches and the name is the same; a changed text disables it. Mirrored by data/schema/npc-infested-shadow.schema.json and validated by scripts/infested-shadow.mjs.",
+  "entries": [
+    {
+      "key": "infested-shadow|otari-ilvashti",
+      "name": "Infested Shadow",
+      "descriptionHash": "105cd314469e68",
+      "cost": 2,
+      "hostRangeFeet": 30,
+      "reachFeet": 5,
+      "strike": "Ghostly Hand",
+      "affliction": "Filth Fever",
+      "reviewer": "#3743 worker, read against the real pf2e 8.7.2 item text (abomination-vaults-bestiary/book-1-ruins-of-gauntlight/otari-ilvashti.json): 2 actions, traits divine and teleportation. 'Otari fades away, momentarily emerges from the shadow of another creature within 30 feet, and makes a ghostly hand Strike against a single target within reach of this creature (but not against the creature whose shadow he infests). On a successful Strike, the target is also Off-Guard until the start of Otari's next turn. Otari then reappears at his starting point. The creature whose shadow Otari infests is exposed to filth fever.' Modelled: the host is another creature within 30 feet of Otari (AI tuning: a foe only, one not already carrying filth fever first, then the nearest); the target is a different foe within 5 feet (Ghostly Hand has no reach trait) of the host's square; one Ghostly Hand Strike at the turn's MAP, made from a free square beside the host and the target (NAMED LIMIT: the host's own square is occupied, so the Strike is measured one square off; cover, flanking and range read that square), Off-Guard on a hit or critical hit until the start of Otari's next turn, Otari displaced back to his exact starting square, and the host exposed to Filth Fever (the reviewed filth-fever-dc25 row) whether the Strike hits or not.",
+      "fixture": {
+        "name": "Infested Shadow",
+        "cost": 2,
+        "descriptionHash": "105cd314469e68"
+      }
+    }
+  ]
+}

@@ -632,6 +632,7 @@ import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, record
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
 import { loadWordTable, wordEntryFor, getWordTable, wordOfAdviceEntries, executeWordOfAdvice, WORD_OF_ADVICE_FAMILY } from "./word-of-advice.mjs"; // #2831
+import { loadShadowTable, shadowEntryFor, getShadowTable, infestedShadowEntries, executeInfestedShadow, INFESTED_SHADOW_FAMILY } from "./infested-shadow.mjs"; // #3743
 import { loadSoulTable, soulEntryFor, getSoulTable, consumeSoulEntries, executeConsumeSoul, CONSUME_SOUL_FAMILY } from "./consume-soul.mjs"; // #2832
 import { loadGrantTable, grantEntryFor, getGrantTable, allyReactionGrantEntries, executeAllyReactionGrant, ALLY_REACTION_GRANT_FAMILY } from "./ally-reaction-grants.mjs"; // #1949
 import { loadOngoingTable, ongoingOffered, getOngoingTable } from "./npc-ongoing-effects.mjs"; // #2381
@@ -5019,6 +5020,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadWordTable(); // #2831: the Vizier dragons' Word of Advice
   await loadGrantTable(); // #1949: I Am the Law! and Bark Orders
   await loadSoulTable(); // #2832: the Obcisidaemon's Consume Soul
+  await loadShadowTable(); // #3743: Otari's Infested Shadow
   await loadOngoingTable(); // #2381: the reviewed ongoing-effect texts
   await loadSoundMimicryTable(); // #2765: the Leucrotta's Sound Mimicry and Luring Cry
   await loadEndedByTable(); // #2382: the reviewed ended-by texts
@@ -5243,6 +5245,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1949: a reviewed I Am the Law! / Bark Orders is offered as one entry naming the allies and never falls through to the parser.
       if (grantEntryFor(item, getGrantTable())) {
         entries.push(...await allyReactionGrantEntries(combat, combatant, item, grantEntryFor(item, getGrantTable()), actionsRemaining, ALLY_REACTION_GRANT_CORE)); // #3735: a useAbility entry is async
+        continue;
+      }
+      // #3743: Otari's reviewed Infested Shadow is offered as its best pair and never falls through to the parser.
+      if (shadowEntryFor(item, getShadowTable())) {
+        entries.push(...(await infestedShadowEntries(combat, combatant, item, shadowEntryFor(item, getShadowTable()), actionsRemaining, INFESTED_SHADOW_CORE)));
         continue;
       }
       // #2832: the Obcisidaemon's reviewed Consume Soul is offered as one mode and never falls through to the parser.
@@ -13010,6 +13017,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadGrantTable();
     return executeAllyReactionGrant(combat, combatant, item, candidate, ALLY_REACTION_GRANT_CORE);
   }
+  // #3743: Infested Shadow (re-resolved live inside infested-shadow.mjs).
+  if (candidate.family === INFESTED_SHADOW_FAMILY) {
+    await loadShadowTable();
+    return executeInfestedShadow(combat, combatant, item, candidate, INFESTED_SHADOW_CORE);
+  }
   // #2832: the Obcisidaemon's Consume Soul (re-resolved live inside consume-soul.mjs).
   if (candidate.family === CONSUME_SOUL_FAMILY) {
     await loadSoulTable();
@@ -14367,6 +14379,7 @@ const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }), kill: killCombatant });
 
 /** #2831: the core collaborators word-of-advice.mjs gets (it never imports this file, #2388). */
+const INFESTED_SHADOW_CORE = Object.freeze({ combatantOpponents, pf2eDistanceFeet, npcStrikeActions, actionItemSlug, featGatingTraits, placementDepsFor: (combat, user) => forcedMoveDepsFor(combat, user).reads, sceneTokens: (combat) => Array.from(combat.scene?.tokens?.contents ?? combat.scene?.tokens ?? []), getAgentTurnState, isHitOutcome, npcStrikeSeries, applyNpcAbilityDegree, afflictionDeps, applyExposure, whisperGmContent }); // #3743
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 /** #1949: the core collaborators ally-reaction-grants.mjs gets (it never imports this file, #2388). */
