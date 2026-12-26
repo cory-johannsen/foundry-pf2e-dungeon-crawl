@@ -256,7 +256,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         try {
           const type = (step.immuneBy ? immuneToAny(t.actor, step.immuneBy, { traits: step.traits ?? [] }) : null) ?? (step.hearing && actorIsDeafened(t.actor) ? "auditory (Deafened)" : null);
           if (type) await noteDancingImmune(t, type, (html) => deps.whisper(html));
-          else if (!NO_NOTE_TRACED.has(t?.actor?.id)) { NO_NOTE_TRACED.add(t?.actor?.id); console.info(`${MODULE_ID} | #3763: ${t?.name ?? "a creature"} is neither immune nor Deafened as read (token actor ${t?.actor?.id ?? "none"}), so no note`); } // once per creature, so a missing note can be traced
+          else if (!NO_NOTE_TRACED.has(t?.actor?.id)) { NO_NOTE_TRACED.add(t?.actor?.id); console.info(`${MODULE_ID} | #3763: ${t?.name ?? "a creature"} is neither immune nor Deafened as read (read on target.actor ${t?.actor?.id ?? "none"}; token.actor ${t?.token?.actor?.id ?? "none"}, ${t?.token?.actor === t?.actor ? "the same object" : "a DIFFERENT object"}), so no note`); } // once per creature, so a missing note can be traced
         } catch (err) {
           console.warn(`${MODULE_ID} | #3763: the dancing-immunity check for ${t?.name ?? "a creature"} failed:`, err?.message ?? err);
         }
