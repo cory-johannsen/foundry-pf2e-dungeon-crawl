@@ -368,6 +368,28 @@ describe("pf2edcIwr one-shot immunity bypass (#3329)", () => {
     expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
   });
 
+  it("#3726: a weakerOf entry in the key is accepted: a creature with both a piercing resistance and immunity loses the immunity for the call, then it is restored", async () => {
+    class Tested extends LiveImmunity {
+      test(options) {
+        return new Set(options).has(`damage:type:${this.type}`);
+      }
+    }
+    class TestedRes extends LiveResistance {
+      test(options) {
+        return new Set(options).has(`damage:type:${this.type}`);
+      }
+    }
+    const both = liveActor("a-10", { immunities: [new Tested("piercing")], resistances: [new TestedRes("piercing", 5)] });
+    const seen = [];
+    install(async function () {
+      seen.push(view(this));
+    });
+    await wrapped.call(both, dmg("tok-9", { pf2edcIwr: [{ source: "Pistol Salvo", kind: "weakerOf", types: ["piercing", "bludgeoning"], appliesTo: "both" }] }));
+    expect(seen[0]).toEqual({ imm: [], res: [["piercing", 5]], weak: [] });
+    expect(both.attributes.immunities.map((e) => e.type)).toEqual(["piercing"]);
+    expect("pf2edcIwr" in original.mock.calls[0][0]).toBe(false);
+  });
+
   it("non-object args pass through to the original unchanged", async () => {
     seeing();
     await wrapped.call(target, undefined);
