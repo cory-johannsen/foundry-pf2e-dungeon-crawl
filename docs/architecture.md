@@ -2264,6 +2264,7 @@ graph LR
     scripts_terrain_mjs["terrain.mjs"]
     scripts_text_hash_mjs["text-hash.mjs"]
     scripts_timed_fatigued_mjs["timed-fatigued.mjs"]
+    scripts_timed_hook_trace_mjs["timed-hook-trace.mjs"]
     scripts_timed_setup_flags_mjs["timed-setup-flags.mjs"]
     scripts_tissue_siphon_mjs["tissue-siphon.mjs"]
     scripts_token_destination_mjs["token-destination.mjs"]
@@ -2695,6 +2696,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_enemy_choice_mjs
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_2_mjs --> scripts_timed_hook_trace_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
@@ -2791,6 +2793,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_3_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_leaves_3_mjs --> scripts_timed_hook_trace_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
@@ -3044,6 +3047,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_mjs --> scripts_fly_speed_mjs
+  scripts_combat_leaves_mjs --> scripts_timed_hook_trace_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
