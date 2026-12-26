@@ -38,7 +38,7 @@ function durationProblems(o, where) {
   return [];
 }
 
-function degreeProblems(d, where, { durationRequired = false } = {}) {
+export function degreeProblems(d, where, { durationRequired = false } = {}) {
   if (!isObj(d)) return [`${where} must be an object`];
   const p = [];
   const keys = Object.keys(d);

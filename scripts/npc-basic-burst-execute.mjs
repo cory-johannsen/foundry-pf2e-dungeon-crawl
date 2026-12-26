@@ -15,8 +15,13 @@
  * pf2eDistanceFeet(tokenA, tokenB, gridSize, gridDistanceFt), actionItemSlug(item) and featGatingTraits(item).
  * #3647 (the optional riders of a row): isAbilityRecharged(combat, id, slug) and setAbilityRecharge(combat, id, slug, formula) for `recharge`,
  * whisperGmContent(html) for `gmNote`, strideByPosture (npc-step.mjs's core) for `after.move`.
+ * #3649 (the failure riders of a row, scripts/burst-riders.mjs): applyDegree(combat, caster, item, target, degree) (applyNpcAbilityDegree: the condition and
+ * penalty rows, durations in seconds or until the caster's next turn) and, optionally, addPersistentDamage(actor, { formula, type }) (default: the hazard
+ * degree applier's own) and applyHpLoss(combat, combatant, amount) for `selfHpLoss`.
  */
 import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
+import { addPersistentDamage } from "./hazard-routine-save.mjs"; // #3649: persistent damage on a failure
 import { stepToward } from "./npc-step.mjs"; // #3647: the Stride after the burst
 import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether the user is hidden from a target
 import { troopSegments, troopTokens } from "./troop-segments.mjs";
@@ -131,6 +136,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const area = core.saveAreaFor(combat, combatant, "burst", { centerType: "opponent", centerId: aim.id });
   const lines = [];
   const damagedIds = [];
+  const outcomes = []; // #3649: each victim's save degree, for a rider that costs the user
   for (const victim of victims) {
     try {
       if (!victim.actor?.saves?.[entry.save.type]) continue;
@@ -142,20 +148,71 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       const hits = damageLinesFor(entry, victim.actor, { hiddenFromTarget: hidden.get(victim.id) === true }).filter((l) => rolls.has(lineKey(l))); // a line whose roll failed is the GM note's
       for (const line of hits) await core.applyBasicSaveDamage(rolls.get(lineKey(line)), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
       if (hits.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
-      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.type}`).join(" and ")})` : ""}`);
+      outcomes.push(outcome);
+      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core); // #3649: after this creature's damage
+      notes.push(...rider.notes);
+      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.type}`).join(" and ")})` : ""}${rider.text}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #3481: ${item.name} against ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
     }
   }
   if (!lines.length && !notes.length) return noop;
+  const loss = await selfLoss(combat, combatant, item, entry, outcomes, core); // #3649: once per use, never per victim
+  notes.push(...loss.notes);
   const after = await afterBurst(combat, combatant, item, entry, aim, burstFeet, core);
   notes.push(...after.notes);
   return {
     performed: true, tone: "success", damagedIds,
-    text: `${item.name} (${burstFeet}-foot burst): ${lines.join("; ")}${after.text}`,
+    text: `${item.name} (${burstFeet}-foot burst): ${lines.join("; ")}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * #3649: one creature's failure riders, after its damage: the conditions and penalties through the combat core's degree applier (it honours the
+ * creature's condition immunity and says so), each persistent damage through `addPersistentDamage`. One rider's failure is a note and never stops the
+ * others. `{ text, notes }`; the text is "; also <what was applied>" or "".
+ */
+async function applyRiders(combat, combatant, item, victim, riders, core) {
+  if (!riders.length) return { text: "", notes: [] };
+  const { degree, persistent } = splitRiders(riders);
+  const parts = [];
+  const notes = [];
+  if (degree.conditions.length || degree.penalties.length) {
+    try {
+      const said = await core.applyDegree(combat, combatant, item, victim, degree);
+      if (said) parts.push(said);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3649: ${item.name}'s riders on ${nameOf(victim)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(victim)}: ${item.name}'s conditions could not be applied (${err?.message ?? err}); apply them by hand`);
+    }
+  }
+  for (const p of persistent) {
+    try {
+      await (core.addPersistentDamage ?? addPersistentDamage)(victim.actor, p);
+      parts.push(`${p.formula} persistent ${p.type}`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3649: ${item.name}'s persistent damage to ${nameOf(victim)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(victim)}: ${p.formula} persistent ${p.type} from ${item.name} could not be applied; apply it by hand`);
+    }
+  }
+  return { text: parts.length ? `; also ${parts.join(", ")}` : "", notes };
+}
+
+/** #3649: a `selfHpLoss` rider ("the swarm then loses 1d4 Hit Points"): HP loss, not typed damage, rolled once and taken by the user once. `{ text, notes }`. */
+async function selfLoss(combat, combatant, item, entry, outcomes, core) {
+  const formula = selfHpLossFor(entry, outcomes);
+  if (!formula) return { text: "", notes: [] };
+  try {
+    const roll = await new globalThis.Roll(formula).evaluate();
+    if (typeof core.applyHpLoss !== "function") return { text: `; ${nameOf(combatant)} loses ${roll.total} Hit Points`, notes: [`${nameOf(combatant)} loses ${roll.total} Hit Points after ${item.name}; apply it by hand`] };
+    await core.applyHpLoss(combat, combatant, roll.total);
+    return { text: `; ${nameOf(combatant)} loses ${roll.total} Hit Points`, notes: [] };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3649: ${item.name}'s Hit Point loss failed:`, err?.message ?? err);
+    return { text: "", notes: [`${nameOf(combatant)} loses ${formula} Hit Points after ${item.name} (${err?.message ?? err}); apply it by hand`] };
+  }
 }
 
 /**
@@ -181,6 +238,14 @@ async function afterBurst(combat, combatant, item, entry, aim, burstFeet, core) 
     } catch (err) {
       console.warn(`${MODULE_ID} | #3647: whispering ${item.name}'s extinguish note failed:`, err?.message ?? err);
       notes.push(`${item.name}: all non-magical fire in the ${burstFeet}-foot burst around ${nameOf(aim)} is extinguished; remove it by hand`);
+    }
+  }
+  if (entry.gmNote === "tremorTerrain") {
+    try {
+      await core.whisperGmContent(`<p><strong>${esc(item.name)}:</strong> earth and stone in the ${burstFeet}-foot burst around ${esc(nameOf(aim))} is difficult terrain until the start of ${esc(nameOf(combatant))}'s next turn: mark it by hand.</p>`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3649: whispering ${item.name}'s terrain note failed:`, err?.message ?? err);
+      notes.push(`${item.name}: earth and stone in the ${burstFeet}-foot burst around ${nameOf(aim)} is difficult terrain until the start of ${nameOf(combatant)}'s next turn; mark it by hand`);
     }
   }
   const move = entry.after?.move;

@@ -12,6 +12,54 @@
   },
   "definitions": {
     "posInt": { "type": "integer", "minimum": 1 },
+    "riderList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "type": "object",
+            "required": ["slug"],
+            "additionalProperties": false,
+            "properties": {
+              "slug": { "type": "string", "minLength": 1 },
+              "value": { "$ref": "#/definitions/posInt" },
+              "rounds": { "type": "number", "exclusiveMinimum": 0 },
+              "minutes": { "type": "number", "exclusiveMinimum": 0 },
+              "untilSourceTurn": { "const": true }
+            }
+          },
+          "penalty": {
+            "type": "object",
+            "required": ["type", "value", "selectors"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "enum": ["status", "circumstance", "item", "untyped"] },
+              "value": { "type": "number", "not": { "const": 0 } },
+              "selectors": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "rounds": { "type": "number", "exclusiveMinimum": 0 },
+              "minutes": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          },
+          "persistent": {
+            "type": "object",
+            "required": ["formula", "type"],
+            "additionalProperties": false,
+            "properties": { "formula": { "type": "string", "pattern": "^[\\dd+\\-() ]+$" }, "type": { "type": "string", "minLength": 1 } }
+          },
+          "selfHpLoss": {
+            "type": "object",
+            "required": ["formula"],
+            "additionalProperties": false,
+            "properties": { "formula": { "type": "string", "pattern": "^[\\dd+\\-() ]+$" } }
+          }
+        }
+      }
+    },
     "burst": {
       "type": "object",
       "required": ["feet"],
@@ -59,7 +107,16 @@
           "additionalProperties": false,
           "properties": { "dice": { "type": "string", "pattern": "^\\d+d\\d+$" } }
         },
-        "gmNote": { "enum": ["extinguishFire"] },
+        "gmNote": { "enum": ["extinguishFire", "tremorTerrain"] },
+        "riders": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "fail": { "$ref": "#/definitions/riderList" },
+            "criticalFailure": { "$ref": "#/definitions/riderList" }
+          }
+        },
         "rangeBonus": {
           "type": "object",
           "required": ["feet", "when"],

@@ -1,0 +1,112 @@
+import { describe, it, expect } from 'vitest';
+import { riderProblems, ridersFor, splitRiders, selfHpLossFor } from '../scripts/burst-riders.mjs';
+import { validateBasicBurstTable } from '../scripts/npc-basic-burst.mjs';
+import { readFileSync } from 'node:fs';
+
+// #3649: the pure side of the failure riders: validation, the per-degree selection and the split into the degree applier's shape.
+const TABLE = validateBasicBurstTable(JSON.parse(readFileSync(new URL('../data/npc-basic-burst-saves.json', import.meta.url), 'utf8'))).entries;
+const clumsy = (value) => ({ condition: { slug: 'clumsy', value, untilSourceTurn: true } });
+const IMPALING = { riders: { fail: [clumsy(1)], criticalFailure: [clumsy(2)] } };
+const STOP = { riders: { fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized' } }] } };
+
+describe('riderProblems (#3649)', () => {
+  it('accepts each of the four rider kinds', () => {
+    expect(riderProblems({
+      fail: [clumsy(1), { condition: { slug: 'dazzled', rounds: 1 } }, { penalty: { type: 'status', value: -2, selectors: ['all'], minutes: 1 } }, { persistent: { formula: '2d6', type: 'fire' } }],
+      criticalFailure: [{ condition: { slug: 'prone' } }, { condition: { slug: 'deafened', minutes: 1 } }, { selfHpLoss: { formula: '1d4' } }],
+    })).toEqual([]);
+  });
+  it.each([
+    ['not an object', [], /must be an object/],
+    ['empty', {}, /must not be empty/],
+    ['an unknown list', { success: [clumsy(1)] }, /not a list/],
+    ['an empty list', { fail: [] }, /non-empty array/],
+    ['a rider with two kinds', { fail: [{ condition: { slug: 'prone' }, persistent: { formula: '1d6', type: 'fire' } }] }, /exactly one of/],
+    ['a rider of an unknown kind', { fail: [{ smite: {} }] }, /exactly one of/],
+    ['an unknown condition', { fail: [{ condition: { slug: 'bogus' } }] }, /known condition/],
+    ['a zero value', { fail: [{ condition: { slug: 'clumsy', value: 0 } }] }, /positive integer/],
+    ['rounds and minutes', { fail: [{ condition: { slug: 'dazzled', rounds: 1, minutes: 1 } }] }, /rounds or minutes, not both/],
+    ['untilSourceTurn with rounds', { fail: [{ condition: { slug: 'clumsy', value: 1, rounds: 1, untilSourceTurn: true } }] }, /not both/],
+    ['untilSourceTurn: false', { fail: [{ condition: { slug: 'clumsy', value: 1, untilSourceTurn: false } }] }, /must be true/],
+    ['an unknown penalty selector', { fail: [{ penalty: { type: 'status', value: -2, selectors: ['mood'], rounds: 1 } }] }, /selectors/],
+    ['a penalty with no duration', { fail: [{ penalty: { type: 'status', value: -2, selectors: ['all'] } }] }, /rounds or minutes required/],
+    ['a persistent type off the list', { fail: [{ persistent: { formula: '1d6', type: 'mood' } }] }, /persistent must be/],
+    ['a bad selfHpLoss', { fail: [{ selfHpLoss: { formula: 'lots' } }] }, /selfHpLoss must be/],
+  ])('rejects %s', (_n, riders, re) => {
+    expect(riderProblems(riders).join('\n')).toMatch(re);
+  });
+});
+
+describe('ridersFor (#3649)', () => {
+  it('a failure gets the fail list only; a critical failure gets fail merged with criticalFailure, the later same condition replacing the earlier', () => {
+    expect(ridersFor(IMPALING, 'failure')).toEqual([clumsy(1)]);
+    expect(ridersFor(IMPALING, 'criticalFailure')).toEqual([clumsy(2)]);
+    expect(ridersFor(STOP, 'failure')).toEqual(STOP.riders.fail);
+    expect(ridersFor(STOP, 'criticalFailure')).toEqual([...STOP.riders.fail, ...STOP.riders.criticalFailure]);
+  });
+  it('a success, a critical success, no riders and no row get none; the result is a copy', () => {
+    for (const o of ['success', 'criticalSuccess']) expect(ridersFor(IMPALING, o)).toEqual([]);
+    expect(ridersFor({}, 'failure')).toEqual([]);
+    expect(ridersFor(null, 'criticalFailure')).toEqual([]);
+    ridersFor(IMPALING, 'failure')[0].condition.value = 9;
+    expect(IMPALING.riders.fail[0].condition.value).toBe(1);
+  });
+  it('a penalty of the same type and selectors is replaced too', () => {
+    const row = { riders: { fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ penalty: { type: 'circumstance', value: -20, selectors: ['all-speeds'], rounds: 1 } }] } };
+    expect(ridersFor(row, 'criticalFailure').map((r) => r.penalty.value)).toEqual([-20]);
+  });
+});
+
+describe('splitRiders (#3649)', () => {
+  it("Stop Where You Are's critical failure: the Speeds penalty for 1 round (6 s) and Immobilized with no duration", () => {
+    const s = splitRiders(ridersFor(STOP, 'criticalFailure'));
+    expect(s.degree.penalties).toEqual([{ type: 'circumstance', value: -10, selectors: ['all-speeds'], durationSeconds: 6 }]);
+    expect(s.degree.conditions).toEqual([{ slug: 'immobilized' }]);
+    expect(s.degree.conditions[0]).not.toHaveProperty('durationSeconds');
+  });
+  it('untilSourceTurn is the applier\'s actorNextTurnStart; minutes are 60 s; persistent and selfHpLoss are split out', () => {
+    const s = splitRiders([clumsy(2), { condition: { slug: 'deafened', minutes: 1 } }, { persistent: { formula: '4d6', type: 'fire' } }, { selfHpLoss: { formula: '1d4' } }]);
+    expect(s.degree.conditions).toEqual([{ slug: 'clumsy', value: 2, durationSeconds: 'actorNextTurnStart' }, { slug: 'deafened', durationSeconds: 60 }]);
+    expect(s.persistent).toEqual([{ formula: '4d6', type: 'fire' }]);
+    expect(s.selfHpLoss).toBe('1d4');
+  });
+  it('no riders gives an empty degree', () => {
+    expect(splitRiders([])).toMatchObject({ degree: { conditions: [], penalties: [] }, persistent: [], selfHpLoss: null });
+  });
+});
+
+describe('selfHpLossFor (#3649)', () => {
+  const row = { riders: { criticalFailure: [{ selfHpLoss: { formula: '1d4' } }] } };
+  it('is the formula when some victim rolled a degree that carries it, once; null otherwise', () => {
+    expect(selfHpLossFor(row, ['success', 'criticalFailure', 'criticalFailure'])).toBe('1d4');
+    expect(selfHpLossFor(row, ['failure', 'success'])).toBeNull();
+    expect(selfHpLossFor(row, [])).toBeNull();
+  });
+});
+
+describe('the shipped rows (#3649)', () => {
+  const byName = (n) => TABLE.filter((r) => r.name === n);
+  it('Impaling Barrage: Clumsy 1 until the legion\'s next turn, Clumsy 2 on a critical failure', () => {
+    const [r] = byName('Impaling Barrage');
+    expect(r.riders).toEqual(IMPALING.riders);
+  });
+  it('Admonishing Hymn: Deafened for 1 minute on a critical failure only', () => {
+    const [r] = byName('Admonishing Hymn');
+    expect(r.riders).toEqual({ criticalFailure: [{ condition: { slug: 'deafened', minutes: 1 } }] });
+  });
+  it('Exploding Red Breath: four rows, persistent fire on a failure, a 1d4 recharge', () => {
+    const rows = byName('Exploding Red Breath');
+    expect(rows).toHaveLength(4);
+    expect(rows.map((r) => r.riders.fail[0].persistent.formula).sort()).toEqual(['1d6', '2d6', '3d6', '4d6']);
+    for (const r of rows) expect(r.recharge).toEqual({ dice: '1d4' });
+  });
+  it('Stop Where You Are and Tremor', () => {
+    expect(byName('Stop Where You Are')[0].riders).toEqual(STOP.riders);
+    const [t] = byName('Tremor');
+    expect(t.riders).toEqual({ criticalFailure: [{ condition: { slug: 'prone' } }] });
+    expect(t.gmNote).toBe('tremorTerrain');
+  });
+  it('the three waiting texts and Pistol Salvo have no row', () => {
+    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper', 'Pistol Salvo']) expect(byName(n)).toEqual([]);
+  });
+});

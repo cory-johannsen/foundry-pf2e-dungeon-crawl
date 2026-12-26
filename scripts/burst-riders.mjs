@@ -1,0 +1,107 @@
+/**
+ * #3649: the failure riders of a basic-save burst row (`riders: { fail?: Rider[], criticalFailure?: Rider[] }`): a condition, a penalty or persistent
+ * damage a creature takes AFTER the burst's damage, from its own save degree. `fail` applies on a failure OR a critical failure (RAW "on a failure"
+ * includes a critical failure); `criticalFailure` on a critical failure only, and where both lists name the same condition (or the same penalty
+ * selectors) the critical failure's replaces the failure's (Impaling Barrage is Clumsy 2 on a critical failure, not 1 plus 2).
+ *
+ * A Rider is exactly one of
+ *   { condition: { slug, value?, rounds | minutes | untilSourceTurn: true } }   (no duration: the condition has its own end, Prone, Immobilized)
+ *   { penalty: { type, value, selectors, rounds | minutes } }
+ *   { persistent: { formula, type } }
+ *   { selfHpLoss: { formula } }                                                 (HP the USER loses once after the burst, never typed damage)
+ * The condition, penalty and persistent checks are the hazard degree vocabulary of #3447 (`degreeProblems` in hazard-routine-save.mjs), so one set of
+ * known condition ids, penalty types, selectors and persistent types serves both. `untilSourceTurn` is the degree applier's own
+ * `actorNextTurnStart` duration ("until the start of the source's next turn", counted from the source combatant's turn, #947).
+ * Pure: never imports dungeon-combat.mjs (#2388).
+ */
+import { degreeProblems } from "./hazard-routine-save.mjs";
+
+const LISTS = Object.freeze(["fail", "criticalFailure"]);
+const KINDS = Object.freeze(["condition", "penalty", "persistent", "selfHpLoss"]);
+const SECONDS_PER_ROUND = 6;
+const SECONDS_PER_MINUTE = 60;
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** The problems with one rider (empty when valid), by the hazard degree checks on the one-field degree it stands for. */
+function oneRiderProblems(r, where) {
+  if (!isObj(r)) return [`${where} must be an object`];
+  const kinds = Object.keys(r);
+  if (kinds.length !== 1 || !KINDS.includes(kinds[0])) return [`${where} must have exactly one of ${KINDS.join(", ")}`];
+  const kind = kinds[0];
+  const body = r[kind];
+  if (!isObj(body)) return [`${where}.${kind} must be an object`];
+  if (kind === "selfHpLoss") return Object.keys(body).length === 1 && /^[\dd+\-() ]+$/.test(String(body.formula ?? "")) && /\d/.test(String(body.formula)) ? [] : [`${where}.selfHpLoss must be { formula }`];
+  if (kind === "condition") {
+    const { untilSourceTurn, ...rest } = body;
+    if (untilSourceTurn !== undefined) {
+      if (untilSourceTurn !== true) return [`${where}.condition.untilSourceTurn must be true`];
+      if (rest.rounds !== undefined || rest.minutes !== undefined) return [`${where}.condition: give untilSourceTurn or rounds or minutes, not both`];
+    }
+    // The hazard vocabulary wants a duration on a condition row only when durationRequired; a condition with none keeps its own end.
+    return degreeProblems({ conditions: [rest] }, `${where}`).filter((m) => !/rounds or minutes required/.test(m));
+  }
+  return degreeProblems({ [kind === "penalty" ? "penalties" : "persistent"]: kind === "penalty" ? [body] : body }, where);
+}
+
+/** The problems with a row's `riders` (empty when valid). */
+export function riderProblems(riders, where = "riders") {
+  if (!isObj(riders)) return [`${where} must be an object`];
+  const p = [];
+  const keys = Object.keys(riders);
+  if (keys.length === 0) p.push(`${where} must not be empty`);
+  for (const k of keys) {
+    if (!LISTS.includes(k)) {
+      p.push(`${where}.${k} is not a list (fail or criticalFailure)`);
+      continue;
+    }
+    if (!Array.isArray(riders[k]) || riders[k].length === 0) p.push(`${where}.${k} must be a non-empty array`);
+    else riders[k].forEach((r, i) => p.push(...oneRiderProblems(r, `${where}.${k}[${i}]`)));
+  }
+  return p;
+}
+
+/** A rider's identity for the replace rule: a condition by slug, a penalty by its selectors+type, anything else by itself (never replaced). */
+const identity = (r) => (r.condition ? `c:${r.condition.slug}` : r.penalty ? `p:${r.penalty.type}:${[...r.penalty.selectors].sort().join(",")}` : null);
+
+/** The riders a creature that rolled `outcome` takes, in table order: a failure the `fail` list; a critical failure `fail` merged with `criticalFailure`
+ * (a critical failure rider replaces a failure rider of the same identity); anything else none. */
+export function ridersFor(row, outcome) {
+  const r = row?.riders;
+  if (!r || (outcome !== "failure" && outcome !== "criticalFailure")) return [];
+  const fail = r.fail ?? [];
+  if (outcome === "failure") return fail.map((x) => structuredClone(x));
+  const crit = r.criticalFailure ?? [];
+  const replaced = new Set(crit.map(identity).filter(Boolean));
+  return [...fail.filter((x) => !replaced.has(identity(x))), ...crit].map((x) => structuredClone(x));
+}
+
+const secondsOf = (o) => (o.untilSourceTurn ? "actorNextTurnStart" : o.rounds !== undefined ? o.rounds * SECONDS_PER_ROUND : o.minutes !== undefined ? o.minutes * SECONDS_PER_MINUTE : undefined);
+
+/**
+ * Splits riders for the executor: `degree` is the one object `applyNpcAbilityDegree` reads (`conditions`, `penalties`, durations in seconds, or the
+ * `actorNextTurnStart` duration; a condition with no duration carries none), `persistent` the `{ formula, type }` list and `selfHpLoss` the one formula
+ * (the first, or null).
+ */
+export function splitRiders(riders) {
+  const degree = { none: false, conditions: [], penalties: [], effects: [], immuneSeconds: null };
+  const persistent = [];
+  let selfHpLoss = null;
+  for (const r of riders ?? []) {
+    if (r.condition) {
+      const d = secondsOf(r.condition);
+      degree.conditions.push({ slug: r.condition.slug, ...(r.condition.value !== undefined ? { value: r.condition.value } : {}), ...(d !== undefined ? { durationSeconds: d } : {}) });
+    } else if (r.penalty) degree.penalties.push({ type: r.penalty.type, value: r.penalty.value, selectors: [...r.penalty.selectors], durationSeconds: secondsOf(r.penalty) });
+    else if (r.persistent) persistent.push({ formula: r.persistent.formula, type: r.persistent.type });
+    else if (r.selfHpLoss && selfHpLoss === null) selfHpLoss = r.selfHpLoss.formula;
+  }
+  return { degree, persistent, selfHpLoss };
+}
+
+/** The user's HP-loss formula for a burst whose victims rolled `outcomes` (the first rider that asks for it, or null): once per use, never per victim. */
+export function selfHpLossFor(row, outcomes) {
+  for (const o of outcomes) {
+    const f = splitRiders(ridersFor(row, o)).selfHpLoss;
+    if (f) return f;
+  }
+  return null;
+}
