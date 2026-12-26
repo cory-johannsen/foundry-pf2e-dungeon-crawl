@@ -14,7 +14,7 @@
  * the pack's rule values (tests compare them).
  */
 import { ammoLoaded, calledShotParts, firearmFunctional, isHeadless, isRangedFirearm, maxRangeFeet, scoreCalledShotPart, wieldedWeapons } from "./firearm-state.mjs";
-import { actorSpeedsOf } from "./form-strikes.mjs";
+import { hasFlySpeed } from "./fly-speed.mjs"; // #3775
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { totalHitPoints } from "./stunning-blows.mjs";
 import { withModuleEndsWithCombat } from "./combat-scoped-effect.mjs"; // #2905
@@ -78,12 +78,12 @@ function isCaster(actor) {
   return actions.some((a) => traitsOfItem(a).includes("spell"));
 }
 
-/** `{ flying, caster, headless, meleeBest }` for a target creature: flying is a fly Speed above 0 (actorSpeedsOf reads the live
+/** `{ flying, caster, headless, meleeBest }` for a target creature: flying is a fly Speed above 0 (fly-speed.mjs reads the live
  * `movement.speeds` and the source `attributes.speed`) with the token raised above the ground. Never throws. */
 export function calledShotFactsOf(actor, token) {
   const read = (fn) => { try { return fn(); } catch { return false; } };
   return {
-    flying: read(() => (actorSpeedsOf(actor).fly ?? 0) > 0 && (Number(token?.elevation) || 0) > 0),
+    flying: read(() => hasFlySpeed(actor) && (Number(token?.elevation) || 0) > 0), // #3775: the shared reader (the prepared value, a rule-granted Speed counts)
     caster: read(() => isCaster(actor)),
     headless: read(() => isHeadless(actor)),
     meleeBest: read(() => bestStrikeIsMelee(actor)),

@@ -1,7 +1,7 @@
 // #3696: after Ride the Moonbeams' flight ends, a creature with its OWN fly Speed (innate, or granted by another effect's BaseSpeed rule) stays aloft.
 // The prepared actor carries every Speed at system.movement.speeds.<type>.value; system.attributes.speed is undefined on a live NPC.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { hasFlySpeed } from "../scripts/fly-speed.mjs";
+import { hasFlySpeed, flySpeedOf } from "../scripts/fly-speed.mjs";
 import { landAfterTimedFlight } from "../scripts/combat-leaves.mjs";
 
 const MID = "pf2e-dungeon-crawl";
@@ -29,6 +29,27 @@ describe("hasFlySpeed", () => {
     for (const a of [null, undefined, {}, { system: {} }, { system: { movement: {} } }, live("fast"), live(null), live(NaN)]) expect(hasFlySpeed(a)).toBe(false);
     const throwing = { get system() { throw new Error("x"); } };
     expect(hasFlySpeed(throwing)).toBe(false);
+  });
+});
+
+describe("flySpeedOf (#3775)", () => {
+  it("is the prepared fly Speed's value (a rule-granted Speed counts), else the source otherSpeeds fly value, else 0", () => {
+    expect(flySpeedOf(live(30))).toBe(30);
+    expect(flySpeedOf({ system: { movement: { speeds: { fly: { value: 25 } } } } })).toBe(25); // a BaseSpeed-granted Speed: no base needed
+    expect(flySpeedOf(pack(["fly"]))).toBe(30);
+    expect(flySpeedOf(pack(["swim"]))).toBe(0);
+    expect(flySpeedOf({ system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 60 }] } } } })).toBe(60); // a plain pack-shaped actor (system.attributes.speed, no _source)
+    expect(flySpeedOf(live(undefined))).toBe(0);
+    expect(flySpeedOf({ ...live(undefined), ...pack(["fly"]) })).toBe(0); // prepared data wins over a stale source
+  });
+  it("never throws: broken actors and unreadable values are 0", () => {
+    for (const a of [null, undefined, {}, { system: {} }, live("fast"), live(NaN), live(-5), { _source: { system: { attributes: { speed: { otherSpeeds: [{ type: "fly" }] } } } } }, { _source: { system: { attributes: { speed: { otherSpeeds: "x" } } } } }]) expect(flySpeedOf(a)).toBe(0);
+    expect(flySpeedOf({ get system() { throw new Error("x"); } })).toBe(0);
+  });
+  it("hasFlySpeed is flySpeedOf > 0: a source fly entry with no readable value no longer counts (the named edge)", () => {
+    expect(hasFlySpeed({ _source: { system: { attributes: { speed: { otherSpeeds: [{ type: "fly" }] } } } } })).toBe(false);
+    expect(hasFlySpeed(pack(["fly"]))).toBe(true);
+    expect(hasFlySpeed(live(1))).toBe(true);
   });
 });
 
