@@ -2221,6 +2221,7 @@ graph LR
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
     scripts_sound_mimicry_controls_mjs["sound-mimicry-controls.mjs"]
     scripts_sound_mimicry_mjs["sound-mimicry.mjs"]
+    scripts_spell_degree_cast_mjs["spell-degree-cast.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
     scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
@@ -3922,6 +3923,7 @@ graph LR
   scripts_hazard_reset_mjs --> scripts_heal_args_mjs
   scripts_hazard_reset_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_routine_cast_mjs --> scripts_hazard_cast_mjs
+  scripts_hazard_routine_cast_mjs --> scripts_spell_degree_cast_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_move_mjs
   scripts_hazard_routine_move_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_routine_room_mjs --> scripts_hazard_routine_save_mjs
@@ -4077,6 +4079,7 @@ graph LR
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
+  scripts_module_mjs --> scripts_spell_degree_cast_mjs
   scripts_module_mjs --> scripts_forced_actions_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
@@ -4817,6 +4820,10 @@ graph LR
   scripts_sound_mimicry_mjs --> scripts_fascinated_ends_mjs
   scripts_sound_slots_mjs --> scripts_spell_cast_sounds_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
+  scripts_spell_degree_cast_mjs --> scripts_npc_prose_table_mjs
+  scripts_spell_degree_cast_mjs --> scripts_npc_save_overrides_table_mjs
+  scripts_spell_degree_cast_mjs --> scripts_hazard_routine_save_mjs
+  scripts_spell_degree_cast_mjs --> scripts_module_roll_marker_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
