@@ -2228,6 +2228,7 @@ graph LR
     scripts_strike_damage_dealt_mjs["strike-damage-dealt.mjs"]
     scripts_strike_damage_mjs["strike-damage.mjs"]
     scripts_strike_equipment_riders_mjs["strike-equipment-riders.mjs"]
+    scripts_strike_exposure_rider_mjs["strike-exposure-rider.mjs"]
     scripts_strike_target_riders_mjs["strike-target-riders.mjs"]
     scripts_stunning_blows_mjs["stunning-blows.mjs"]
     scripts_submerged_regions_mjs["submerged-regions.mjs"]
@@ -3271,6 +3272,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_strike_target_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_grab_limb_holds_mjs
   scripts_dungeon_combat_mjs --> scripts_attach_rider_mjs
+  scripts_dungeon_combat_mjs --> scripts_strike_exposure_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_escape_grab_mjs
   scripts_dungeon_combat_mjs --> scripts_escape_crit_fail_reaction_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_attach_mjs
@@ -3615,6 +3617,8 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_npc_attach_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_strike_exposure_rider_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
@@ -4467,6 +4471,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_unleash_psyche_mjs
   scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_event_mjs --> scripts_chant_rider_mjs
+  scripts_npc_own_event_mjs --> scripts_strike_exposure_rider_mjs
   scripts_npc_own_event_mjs --> scripts_troop_segments_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
@@ -4805,6 +4810,8 @@ graph LR
   scripts_strike_equipment_riders_mjs --> scripts_combat_primitives_mjs
   scripts_strike_equipment_riders_mjs --> scripts_rust_ability_mjs
   scripts_strike_equipment_riders_mjs --> scripts_iwr_adjustments_mjs
+  scripts_strike_exposure_rider_mjs --> scripts_afflictions_mjs
+  scripts_strike_exposure_rider_mjs --> scripts_npc_prose_table_mjs
   scripts_strike_target_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_strike_target_riders_mjs --> scripts_troop_segments_mjs
   scripts_stunning_blows_mjs --> scripts_feat_action_sequences_mjs
