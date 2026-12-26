@@ -50,7 +50,9 @@ function mkDeps(roll, over = {}) {
   const calls = [];
   const rec = (kind) => vi.fn(async (pc, ...rest) => { const e = pc.actor.spellcasting.contents[0]; calls.push({ kind, pc, rest, numbers: proxyNumbers({ actor: pc.actor, entryId: e.id }), spell: e.spells.contents[0] }); return [{ targetId: "x", outcome: "failure" }]; });
   const castCore = { castAreaSpellAndApplySaves: rec("area") };
-  return { calls, p, deps: { castCore, rollD6: vi.fn(async () => roll), post: vi.fn(), whisper: vi.fn(), gmActive: () => true, endTurn: vi.fn(async () => {}), trigger: vi.fn(), proxyDeps: p.proxyDeps, ...over } };
+  // #3685: the degree faces (1, 2, 4, 6) need the spell-degree core and a reviewed row; this file's table is empty, so they stay GM cards (tests/hazard-routine-cast-degree.test.mjs runs them).
+  const spellDegreeCore = { castSpellEntry: vi.fn(async () => {}), rollSaveWithReactions: vi.fn(async () => "failure"), applyDegree: vi.fn(async () => "applied"), getImmunityUntil: vi.fn(() => 0) };
+  return { calls, p, spellDegreeCore, deps: { castCore, spellDegreeCore, spellDegreeTable: [], rollD6: vi.fn(async () => roll), post: vi.fn(), whisper: vi.fn(), gmActive: () => true, endTurn: vi.fn(async () => {}), trigger: vi.fn(), proxyDeps: p.proxyDeps, ...over } };
 }
 
 describe("the shipped Wheel Of Misery row", () => {
@@ -168,11 +170,12 @@ describe("runCastStep, one face at a time", () => {
     expect(calls[0].rest[4]).toEqual({ centerType: "combatant", centerId: "near" });
   });
   for (const [face, name] of [[1, "Sleep"], [2, "Paralyze"], [4, "Blindness"], [6, "Enfeeble"]]) {
-    it(`face ${face} (${name}) applies conditions the exported resolvers do not apply: no resolver runs, the roll is shown and the routine stays a GM card`, async () => {
-      const { res, calls, deps, p } = await run(face);
+    it(`face ${face} (${name}) with no reviewed row for it: nothing is cast or applied, the roll is shown and the routine stays a GM card`, async () => {
+      const { res, calls, spellDegreeCore } = await run(face);
       expect(res).toBeNull();
       expect(calls).toHaveLength(0);
-      expect(p.created).toHaveLength(0);
+      expect(spellDegreeCore.castSpellEntry).not.toHaveBeenCalled();
+      expect(spellDegreeCore.applyDegree).not.toHaveBeenCalled();
     });
   }
   it("the card shows the roll and the segment", async () => {
@@ -239,10 +242,12 @@ describe("runCastStep, one face at a time", () => {
 describe("castStepsUnwired", () => {
   const row = { steps: [STEP] };
   it("is unwired without the cast core, the roller or the proxy's Foundry classes", () => {
-    expect(castStepsUnwired(row, { castCore: { castAreaSpellAndApplySaves() {} }, rollD6() {} })).toBe(false);
-    expect(castStepsUnwired(row, { rollD6() {} })).toBe(true);
-    expect(castStepsUnwired(row, { castCore: {}, rollD6() {} })).toBe(true);
-    expect(castStepsUnwired(row, { castCore: { castAreaSpellAndApplySaves() {} } })).toBe(true);
+    const degree = { castSpellEntry() {}, rollSaveWithReactions() {}, applyDegree() {}, getImmunityUntil() {} }; // #3685: the Wheel's degree faces need it too
+    expect(castStepsUnwired(row, { castCore: { castAreaSpellAndApplySaves() {} }, rollD6() {}, spellDegreeCore: degree })).toBe(false);
+    expect(castStepsUnwired(row, { castCore: { castAreaSpellAndApplySaves() {} }, rollD6() {} })).toBe(true);
+    expect(castStepsUnwired(row, { rollD6() {}, spellDegreeCore: degree })).toBe(true);
+    expect(castStepsUnwired(row, { castCore: {}, rollD6() {}, spellDegreeCore: degree })).toBe(true);
+    expect(castStepsUnwired(row, { castCore: { castAreaSpellAndApplySaves() {} }, spellDegreeCore: degree })).toBe(true);
     expect(castStepsUnwired({ steps: [{ action: "trigger", targets: "allCreatures" }] }, {})).toBe(false);
   });
 });
@@ -308,7 +313,7 @@ describe("hazard cast core wiring (#3449)", () => {
   const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("module.mjs hands the area resolver over once and the runtime passes it, with the d6 roller, to hazardTurn", () => {
     expect(src("module.mjs")).toMatch(/import \{ setHazardCastCore \} from "\.\/hazard-turn-runtime\.mjs";/);
-    expect(src("module.mjs")).toMatch(/setHazardCastCore\(\{ castAreaSpellAndApplySaves \}\)/);
+    expect(src("module.mjs")).toMatch(/setHazardCastCore\(\{ castAreaSpellAndApplySaves, spellDegreeCore: SPELL_DEGREE_CORE \}\)/);
     expect(src("hazard-turn-runtime.mjs")).toMatch(/castCore,[^\n]*\n\s*rollD6: rollD6Roll,/);
   });
   it("no hazard cast file imports the combat core", () => {

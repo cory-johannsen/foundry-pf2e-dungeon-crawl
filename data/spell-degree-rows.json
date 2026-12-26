@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "note": "#3685: reviewed spells a hazard casts with per-degree conditions (the Wheel of Misery's faces 1, 2, 4 and 6). Each row is pinned to the pack spell text by descriptionHash; a changed text disables it. Hashes are computed from the pack by a script, never typed.",
+  "entries": [
+    {
+      "key": "spell-degree|sleep",
+      "name": "Sleep",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.o4lRVTwSxnOOn5vl",
+      "descriptionHash": "0e14460beb3324",
+      "save": "will",
+      "area": {
+        "kind": "burst",
+        "feet": 5
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [],
+          "penalties": [
+            {
+              "type": "status",
+              "value": -1,
+              "selectors": [
+                "perception"
+              ],
+              "durationSeconds": 6
+            }
+          ],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "unconscious",
+              "value": null,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "unconscious",
+              "value": null,
+              "durationSeconds": 3600
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Sleep (rank 1; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The creature is unaffected. | Success: The creature takes a –1 status penalty to Perception checks for 1 round. | Failure: The creature falls unconscious. If it's still unconscious after 1 minute, it wakes up automatically. | Critical Failure: The creature falls unconscious. If it's still unconscious after 1 hour, it wakes up automatically.. Sleep's unconscious creature wakes automatically after the stated time (the text), so the condition carries that duration. It does not fall prone or release what it holds (the text); the module adds nothing for that. Rank 3 casts the base text (the Heightened 4th line does not apply).",
+      "fixture": {
+        "name": "Sleep",
+        "descriptionHash": "0e14460beb3324"
+      }
+    },
+    {
+      "key": "spell-degree|paralyze",
+      "name": "Paralyze",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.DCQHaLrYXMI37dvW",
+      "descriptionHash": "122264cbf13397",
+      "save": "will",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "paralyzed",
+              "value": null,
+              "durationSeconds": 6
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "paralyzed",
+              "value": null,
+              "durationSeconds": 24
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null,
+          "gmNote": "At the end of each of its turns it can attempt a new Will DC {dc} save to reduce the remaining duration by 1 round; a critical success ends it. The module does not roll this; apply it by hand."
+        }
+      },
+      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Paralyze (rank 3; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The target is unaffected. | Success: The target is Stunned 1. | Failure: The target is Paralyzed for 1 round. | Critical Failure: The target is Paralyzed for 4 rounds. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration by 1 round, or end it entirely on a critical success.. The recurring save is a GM line: the module's ongoing-record save ends the effect on any success, where the text only shortens it by 1 round (a critical success ends it), and no record is made for a degree applied by a hazard.",
+      "fixture": {
+        "name": "Paralyze",
+        "descriptionHash": "122264cbf13397"
+      }
+    },
+    {
+      "key": "spell-degree|blindness",
+      "name": "Blindness",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.VosLNn2M8S7JH67D",
+      "descriptionHash": "1fc0172a0a171a",
+      "save": "fortitude",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": 60
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "blinded",
+              "value": null,
+              "durationSeconds": "targetNextTurnStart"
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 60
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "blinded",
+              "value": null,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 60
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "blinded",
+              "value": null,
+              "durationSeconds": null
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": 60
+        }
+      },
+      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Blindness (rank 3; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The target is unaffected. | Success: The target is Blinded until its next turn begins. | Failure: The target is Blinded for 1 minute. | Critical Failure: The target is Blinded permanently.. The 1-minute immunity is the text's own sentence ('The target then becomes temporarily immune for 1 minute'), which follows the effect 'determined by the target's Fortitude save', so it is recorded at every degree, a critical success included.",
+      "fixture": {
+        "name": "Blindness",
+        "descriptionHash": "1fc0172a0a171a"
+      }
+    },
+    {
+      "key": "spell-degree|enfeeble",
+      "name": "Enfeeble",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.J7Y7tl0bbdz7TcCc",
+      "descriptionHash": "19ea37a9301ad8",
+      "save": "fortitude",
+      "area": {
+        "kind": "single"
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "success": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "enfeebled",
+              "value": 1,
+              "durationSeconds": "actorNextTurnStart"
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "failure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "enfeebled",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        },
+        "criticalFailure": {
+          "none": false,
+          "conditions": [
+            {
+              "slug": "enfeebled",
+              "value": 3,
+              "durationSeconds": 60
+            }
+          ],
+          "penalties": [],
+          "immuneSeconds": null
+        }
+      },
+      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Enfeeble (rank 1; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The target is unaffected. | Success: The target is Enfeebled 1 until the start of your next turn. | Failure: The target is Enfeebled 2 for 1 minute. | Critical Failure: The target is Enfeebled 3 for 1 minute.. 'Until the start of your next turn' is the caster's: the hazard's own next turn (the Wheel is a combatant with a turn of its own).",
+      "fixture": {
+        "name": "Enfeeble",
+        "descriptionHash": "19ea37a9301ad8"
+      }
+    }
+  ]
+}

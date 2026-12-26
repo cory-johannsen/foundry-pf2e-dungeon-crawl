@@ -4,6 +4,7 @@ import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
 import { getHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3452
 import { setHazardCastCore } from "./hazard-turn-runtime.mjs"; // #3449
+import { loadSpellDegreeTable } from "./spell-degree-cast.mjs"; // #3685
 import { clearAllForcedActions, setForcedActionsCore, startTurnDancing } from "./forced-actions.mjs"; // #3450
 import { markReactionUsed } from "./combat-leaves.mjs"; // #3450
 import { isExcludedFromAutoPlay } from "./combat-leaves.mjs"; // #3450
@@ -278,6 +279,7 @@ import {
   applyBasicSaveDamage, // #3251
   stepToward, // #3450
   castAreaSpellAndApplySaves, // #3449
+  SPELL_DEGREE_CORE, // #3685
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
@@ -980,13 +982,14 @@ Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save
 Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry
 Hooks.once("ready", () => loadImpulseSustainTable()); // #2490: the reviewed kineticist impulses whose own effect may be Sustained
 Hooks.once("ready", () => loadRoutineTable()); // #2664: the reviewed hazard turn routines
+Hooks.once("ready", () => loadSpellDegreeTable()); // #3685: the reviewed condition spells a hazard casts (the Wheel of Misery)
 setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard dart's affliction (Flesset Poison)
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardFloodAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); installHazardFloodExposure(); // #3606: the Perilous Flash Flood's filth fever button
 setForcedActionsCore({ stepToward, nearestOpponent, getTurnState: getAgentTurnState, setTurnState: setAgentTurnState, isActiveGm: isActiveGmClient, isModuleCombat, isPlayerTurn: (c) => isExcludedFromAutoPlay(c, partyActorIds()) || controlledTurnMode(c.combat, c) === "gm", whisper: whisperGMEscaped, markReactionUsed }); // #3450: the Dance of Death's dancing (a player character or a GM-driven creature gets a card, an AI creature Strides)
 setHazardSaveCore({ rollSave: ENDED_BY_CORE.rollSave, applyDegree: ENDED_BY_CORE.applyDegree, applyBasicSaveDamage, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3251: a routine step's own save
 setHazardReactionCore({ saveCore: getHazardSaveCore(), markReactionUsed }); // #3452: Lockdown Protocol runs the routine's eruption step through the same save core and spends the hazard's reaction
-setHazardCastCore({ castAreaSpellAndApplySaves }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster (a face whose spell applies a condition stays a GM card: no exported resolver applies one)
+setHazardCastCore({ castAreaSpellAndApplySaves, spellDegreeCore: SPELL_DEGREE_CORE }); // #3449: the Wheel of Misery's burst and line, cast through a proxy caster; #3685: its condition spells (Sleep, Paralyze, Blindness, Enfeeble) are cast from their reviewed spell-degree rows
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => loadStanceRequirementTable()); // #3124: every stance's own Requirements, checked when a player enters it
 Hooks.once("ready", () => runArtMigration(game)); // #1992

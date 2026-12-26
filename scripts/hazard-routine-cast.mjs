@@ -1,4 +1,5 @@
 import { withProxyCaster, proxyNumbers } from "./hazard-cast.mjs";
+import { castSpellDegreeRow, lookupSpellDegreeRow, getSpellDegreeTable } from "./spell-degree-cast.mjs"; // #3685
 
 // #3449 capability F: a hazard routine's `castSpell` step (the Wheel of Misery), the sibling of hazard-routine-move.mjs: validation, the runner, the
 // nearest-creature read and the d6 roller live here so hazard-turn.mjs only dispatches. A step is
@@ -6,13 +7,18 @@ import { withProxyCaster, proxyNumbers } from "./hazard-cast.mjs";
 //    rank, dc, attack, rangeFeet, tradition }`. The module rolls the 1d6 (shown on the card with the segment), then casts that face's spell at the
 // nearest creature through the proxy caster of hazard-cast.mjs (an unpersisted npc, always discarded). Never imports dungeon-combat.mjs (#2388): the
 // spell resolvers arrive as `deps.castCore` (hazard-turn-runtime.mjs setHazardCastCore, wired from module.mjs).
-// A face of kind `gmCard` is a spell whose effect is a condition (Sleep, Paralyze, Blindness, Enfeeble): the exported resolvers roll the save and apply
-// only damage, so casting it would roll a save and apply nothing. That face shows the roll and the segment and leaves the GM the cast.
+// #3685: a face of kind `degreeSpell` is a spell whose effect is a condition with per-degree durations (Sleep, Paralyze, Blindness, Enfeeble): the
+// exported area resolvers roll the save and apply only damage, so it is cast by spell-degree-cast.mjs from its reviewed row of data/spell-degree-rows.json
+// (`deps.spellDegreeCore`, `deps.spellDegreeTable`). A face whose row is missing, or whose spell text changed since the row was reviewed, is a GM card with
+// the reason. A face of kind `gmCard` shows the roll and the segment and leaves the GM the cast.
 const MODULE_ID = "pf2e-dungeon-crawl";
-/** The ticket that will build the four condition-spell faces (per-degree durations, an area Sleep); named on the GM card once it exists. */
+/** The ticket that built the condition-spell faces (per-degree durations, an area Sleep); named on a GM card for a spell with no reviewed row. */
 export const GM_SPELL_TICKET = 3685;
 
-export const CAST_KINDS = Object.freeze(["area", "line", "gmCard"]);
+export const CAST_KINDS = Object.freeze(["area", "line", "degreeSpell", "gmCard"]);
+/** #3685: the combat-core members a degreeSpell face needs (dungeon-combat.mjs SPELL_DEGREE_CORE). */
+const DEGREE_CORE_MEMBERS = Object.freeze(["castSpellEntry", "rollSaveWithReactions", "applyDegree", "getImmunityUntil"]);
+const degreeCoreWired = (core) => DEGREE_CORE_MEMBERS.every((k) => typeof core?.[k] === "function");
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 const SPELL_UUID_RE = /^Compendium\.pf2e\.spells-srd\.Item\.[A-Za-z0-9]{16}$/;
 const EPS = 1e-6;
@@ -38,18 +44,20 @@ export function validateCastStep(step) {
     if (!nonEmpty(f.name)) p.push(`${w}.name required`);
     if (!SPELL_UUID_RE.test(String(f.spellUuid))) p.push(`${w}.spellUuid must be a Compendium.pf2e.spells-srd spell link by id`);
     if (!CAST_KINDS.includes(f.kind)) p.push(`${w}.kind must be ${CAST_KINDS.join(" | ")}`);
-    if ((f.kind === "area" || f.kind === "line") && !SAVES.has(f.save)) p.push(`${w}.save must be fortitude | reflex | will`);
+    if ((f.kind === "area" || f.kind === "line" || f.kind === "degreeSpell") && !SAVES.has(f.save)) p.push(`${w}.save must be fortitude | reflex | will`);
     if (f.kind === "area" && !posInt(f.areaFeet)) p.push(`${w}.areaFeet must be a positive whole number`);
+    if (f.kind === "degreeSpell" && f.areaFeet !== undefined && !posInt(f.areaFeet)) p.push(`${w}.areaFeet must be a positive whole number`); // #3685: optional; the row's own area decides, a mismatch refuses the face
     if (f.kind === "line" && !posInt(f.lengthFeet)) p.push(`${w}.lengthFeet must be a positive whole number`);
   });
   return p;
 }
 
-/** Whether `row` has a castSpell step the deps cannot run yet (no d6 roller, no cast core, or no area resolver for a face that needs one): the row then stays a GM card with no roll. */
+/** Whether `row` has a castSpell step the deps cannot run yet (no d6 roller, no cast core, no area resolver for a face that needs one, or no spell-degree core for a degreeSpell face): the row then stays a GM card with no roll. */
 export function castStepsUnwired(row, deps = {}) {
   return row.steps.some((s) => s.action === "castSpell"
     && (typeof deps.rollD6 !== "function"
-      || (s.faces.some((f) => f.kind === "area" || f.kind === "line") && typeof deps.castCore?.castAreaSpellAndApplySaves !== "function")));
+      || (s.faces.some((f) => f.kind === "area" || f.kind === "line") && typeof deps.castCore?.castAreaSpellAndApplySaves !== "function")
+      || (s.faces.some((f) => f.kind === "degreeSpell") && !degreeCoreWired(deps.spellDegreeCore)))); // #3685
 }
 
 const readable = (t) => !!t && [t.x, t.y].every(Number.isFinite) && [t.width, t.height].every((n) => Number.isFinite(n) && n > 0);
@@ -132,8 +140,33 @@ export async function runCastStep(combat, combatant, step, deps = {}) {
     const face = Number.isInteger(roll) ? step.faces.find((f) => f.face === roll) : null;
     if (!face) return fail("the d6 roll was unusable");
     await deps.post?.(`<p>The <strong>${esc(name)}</strong> spins and stops on segment <strong>${roll}</strong> (1d6): ${esc(face.name)}.</p>`);
+    const gmCast = () => deps.post?.(`<p>The module does not resolve ${esc(face.name)} for a hazard: GM applies the spell: cast it at ${esc(nearest.name ?? nearest.actor?.name ?? "the nearest creature")} (rank ${step.rank}, DC ${step.dc}, spell attack +${step.attack}, arcane)${GM_SPELL_TICKET ? ` (a condition spell with its per-degree durations needs a reviewed row in data/spell-degree-rows.json: #${GM_SPELL_TICKET})` : ""}.</p>`);
+    if (face.kind === "degreeSpell") { // #3685
+      if (!degreeCoreWired(deps.spellDegreeCore)) { await gmCast(); return fail("the spell resolver is not wired"); }
+      let why = null; // why the cast did not start inside the proxy, when it did not
+      const done = await withProxyCaster(
+        { name, dc: step.dc, attack: step.attack, tradition: step.tradition, spellUuid: face.spellUuid, rank: step.rank },
+        async (proxy) => {
+          const numbers = proxyNumbers(proxy);
+          if (numbers.dc !== step.dc || numbers.attack !== step.attack) { why = `the proxy did not read DC ${step.dc} and attack +${step.attack}`; return null; }
+          const entry = proxy.actor?.spellcasting?.contents?.find((e) => e.id === proxy.entryId);
+          const spell = entry?.spells?.contents?.find((sp) => sp.id === proxy.spellId);
+          const found = lookupSpellDegreeRow(deps.spellDegreeTable ?? getSpellDegreeTable(), spell);
+          if (!found.row) { why = found.reason; return null; }
+          const row = found.row;
+          if (row.save !== face.save) { why = `${face.name}'s save in the routine (${face.save}) is not its reviewed row's (${row.save})`; return null; }
+          if (face.areaFeet !== undefined && !(row.area.kind === "burst" && row.area.feet === face.areaFeet)) { why = `${face.name}'s area in the routine is not its reviewed row's`; return null; }
+          const hit = row.area.kind === "burst" ? burstTargets(creatures, nearest, grid, feetPerSquare, row.area.feet) : [nearest];
+          return castSpellDegreeRow(deps.spellDegreeCore, casterView(combatant, proxy.actor), hit, { entryId: proxy.entryId, spellId: proxy.spellId }, row, { hazard: combatant, post: deps.post, whisper: deps.whisper });
+        },
+        deps.proxyDeps,
+      );
+      if (done) return 1;
+      await gmCast();
+      return fail(why ?? "the proxy caster could not be built or its spell was not found");
+    }
     if (face.kind === "gmCard" || typeof deps.castCore?.castAreaSpellAndApplySaves !== "function") {
-      await deps.post?.(`<p>The module does not resolve ${esc(face.name)} for a hazard: GM applies the spell: cast it at ${esc(nearest.name ?? nearest.actor?.name ?? "the nearest creature")} (rank ${step.rank}, DC ${step.dc}, spell attack +${step.attack}, arcane)${GM_SPELL_TICKET ? ` (condition spells with their per-degree durations: #${GM_SPELL_TICKET})` : ""}.</p>`);
+      await gmCast();
       return fail(face.kind === "gmCard" ? "that face is a GM-cast spell" : "the spell resolver is not wired");
     }
     const targets = face.kind === "line"

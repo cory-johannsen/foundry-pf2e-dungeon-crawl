@@ -1,0 +1,93 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "spell-degree-rows",
+  "description": "#3685: reviewed spells a hazard casts whose effect is a condition with per-degree durations (scripts/spell-degree-cast.mjs mirrors this). A row is pinned to the pack spell's text by descriptionHash; the degree rows are the vocabulary applyNpcAbilityDegree applies.",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "seconds": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] },
+    "condition": {
+      "type": "object",
+      "required": ["slug", "value", "durationSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "value": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1 }] },
+        "durationSeconds": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 1 },
+            { "type": "string", "pattern": "^(targetNextTurnStart|actorNextTurnStart)$" }
+          ]
+        }
+      }
+    },
+    "penalty": {
+      "type": "object",
+      "required": ["type", "value", "selectors", "durationSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["status", "circumstance", "item", "untyped"] },
+        "value": { "type": "integer" },
+        "selectors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "durationSeconds": { "$ref": "#/definitions/seconds" }
+      }
+    },
+    "degree": {
+      "type": "object",
+      "required": ["none", "conditions", "penalties", "immuneSeconds"],
+      "additionalProperties": false,
+      "properties": {
+        "none": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
+        "immuneSeconds": { "$ref": "#/definitions/seconds" },
+        "gmNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "area": {
+      "oneOf": [
+        { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "single" } } },
+        { "type": "object", "required": ["kind", "feet"], "additionalProperties": false, "properties": { "kind": { "const": "burst" }, "feet": { "type": "integer", "minimum": 1 } } }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "spellUuid", "descriptionHash", "save", "area", "degrees", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^spell-degree\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "spellUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.spells-srd\\.Item\\.[A-Za-z0-9]{16}$" },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "area": { "$ref": "#/definitions/area" },
+        "degrees": {
+          "type": "object",
+          "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+          "additionalProperties": false,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/degree" },
+            "success": { "$ref": "#/definitions/degree" },
+            "failure": { "$ref": "#/definitions/degree" },
+            "criticalFailure": { "$ref": "#/definitions/degree" }
+          }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "$ref": "#/definitions/hash" } }
+        }
+      }
+    }
+  }
+}

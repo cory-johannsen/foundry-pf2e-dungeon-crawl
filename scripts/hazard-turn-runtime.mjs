@@ -19,7 +19,7 @@ export const getHazardSaveCore = () => saveCore;
 
 // #3449: a castSpell step's spell resolvers, set once from module.mjs the same way (dungeon-combat.mjs cannot be imported from here).
 let castCore = null;
-/** `{ castAreaSpellAndApplySaves }` from the combat core (module.mjs); null clears it. */
+/** `{ castAreaSpellAndApplySaves, spellDegreeCore }` from the combat core (module.mjs; #3685: spellDegreeCore is dungeon-combat.mjs SPELL_DEGREE_CORE); null clears it. */
 export function setHazardCastCore(core) {
   castCore = core ?? null;
 }
@@ -35,6 +35,7 @@ export function playHazardTurn(combat, combatant, deps = {}) {
     saveCore,
     castCore, // #3449: the spell resolvers of a castSpell step
     rollD6: rollD6Roll, // #3449: the 1d6 of the Wheel of Misery
+    spellDegreeCore: castCore?.spellDegreeCore, // #3685: casts a condition spell and applies its reviewed degree row
     rollDirection: rollDirectionRoll, // #3447: the 1d4 of a random-direction move step
     moveToken: teleportToken, // #3447: { teleport: true }, never a wall-constrained update
     ...deps,
