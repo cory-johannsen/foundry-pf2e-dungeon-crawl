@@ -907,7 +907,7 @@ describe("Distracting Halfling (#3610)", () => {
     expect(source.system.context.origin.actor).toBe('Actor.c1');
     expect(source.system.context.target.actor).toBe('Actor.f1');
     expect(source.flags[MODULE_ID].endsOnIncomingAttack).toEqual({ attackKinds: ['strike', 'spell'], attacker: 'any', sourceId: 'c1' });
-    expect(w.npc.token.update).toHaveBeenCalledWith({ x: 200, y: expect.any(Number) }, { teleport: true });
+    expect(w.npc.token.update).toHaveBeenCalledWith({ x: 200, y: expect.any(Number) }, { pf2edcScripted: true });
     expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(item.toMessage).toHaveBeenCalledTimes(1);
   });

@@ -109,6 +109,7 @@ import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { hasFlySpeed } from "./fly-speed.mjs"; // #3696
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -3885,7 +3886,7 @@ export async function applyNpcFungalPossession(combat, combatant, item, entry, c
   const healed = await applyNpcSelfHeal(combatant, item, { params: { formula: entry.healFormula } });
   if (!healed.performed) return { performed: false };
   try {
-    await token.update({ x: to.x, y: to.y }, { teleport: true });
+    await placeToken(token, { x: to.x, y: to.y });
   } catch (err) {
     console.error(`${MODULE_ID} | #1702: moving into ${host.name ?? host.id}'s space failed:`, err?.message ?? err);
     return { performed: true, healed: healed.healed, text: `${healed.text}; could not move into the host's space (see the console)`, tone: "neutral" };
@@ -4173,7 +4174,7 @@ export async function placeReturningToken(token, space) {
   if (!destination) destination = freeSpot({ occupied, gx: wanted.gx, gy: wanted.gy, gw: wanted.gw, gh: wanted.gh, accept: inScene });
   if (!destination) return { moved: false, note: `${token.name ?? "A creature"} returns in place: its original space is filled and there is no free space nearby. Move it by hand.` };
   if (destination.gx === mine.gx && destination.gy === mine.gy) return { moved: false };
-  await token.update({ x: destination.gx * gridSize, y: destination.gy * gridSize }, { teleport: true });
+  await placeToken(token, { x: destination.gx * gridSize, y: destination.gy * gridSize });
   // #1979: a creature carrying Claim Wealth's stolen items vomits them up when a teleportation effect moves it.
   await releaseStolenItems(token.actor, token, { reason: "teleport", at: { x: destination.gx * gridSize, y: destination.gy * gridSize } });
   return { moved: true, ...(filled ? { note: `${token.name ?? "A creature"} returns to the nearest free space: its original space is now filled.` } : {}) };

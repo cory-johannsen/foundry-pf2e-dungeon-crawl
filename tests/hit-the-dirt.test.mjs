@@ -128,7 +128,7 @@ describe("Hit the Dirt! (#1880)", () => {
     const r = await executeAcBonusReaction(combat, chosen, orc, null, { attackMessageId: "m1" });
     expect(r.turnedToMiss).toBe(true);
     expect([gun.token.x / GRID, gun.token.y / GRID]).toEqual([7, 10]);
-    expect(gun.token.update).toHaveBeenCalledWith({ x: 700, y: 1000 }, { teleport: true });
+    expect(gun.token.update).toHaveBeenCalledWith({ x: 700, y: 1000 }, { pf2edcScripted: true });
     expect(gun.actor.increaseCondition).toHaveBeenCalledWith("prone");
     expect(combat.flags.reactionUsed).toEqual({ gun: 1 });
     expect(combat.flags.reactionAttackMisses.m1.defId).toBe("hit-the-dirt");

@@ -94,7 +94,7 @@ describe("executeGlide", () => {
     const r = await run(s, s.glide);
     expect(s.core.stepToward).toHaveBeenCalledWith(s.combat, s.combatant, s.foe, 10, { maxFeet: 30 });
     expect(s.token.elevation).toBe(5);
-    expect(s.token.update).toHaveBeenCalledWith({ elevation: 5 }, { teleport: true });
+    expect(s.token.update).toHaveBeenCalledWith({ elevation: 5 }, { pf2edcScripted: true });
     expect(s.actor.setFlag).toHaveBeenCalledWith(MODULE, "glidedTurn", { round: 3, turn: 1 });
     expect(s.core.postNpcSelfUsage).toHaveBeenCalledWith(s.glide);
     expect(r).toMatchObject({ performed: true, attacks: 0 });

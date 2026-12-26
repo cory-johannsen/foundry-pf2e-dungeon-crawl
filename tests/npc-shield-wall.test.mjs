@@ -142,7 +142,7 @@ describe("executing Shoving Shield Wall (#1864)", () => {
     await run(b);
     expect(cellOf(a)).toEqual({ gx: 7, gy: 1 });
     expect(cellOf(bb)).toEqual({ gx: 7, gy: 0 });
-    expect(a.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: 7 * G, y: 1 * G }), { teleport: true });
+    expect(a.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: 7 * G, y: 1 * G, action: "displace" }), { pf2edcScripted: true });
   });
 
   it.each([
@@ -269,7 +269,7 @@ describe("towCreature (#1864)", () => {
   it("never throws, even on a broken creature or path", async () => {
     expect(await towCreature({}, null, { path: null })).toEqual({ moved: false, stoppedShort: false });
     const c = victim({ id: "c", gx: 3, gy: 2 });
-    c.token.update = vi.fn(async () => { throw new Error("boom"); });
+    c.token.move = vi.fn(async () => { throw new Error("boom"); });
     const mover = makeCombatant({ id: "m", gx: 6, gy: 2, disposition: -1 });
     const out = await towCreature({ combatants: [mover, c], scene: sceneWith([]) }, c, { mover, path, fromIndex: 3, gridSize: G });
     expect(out.moved).toBe(false);

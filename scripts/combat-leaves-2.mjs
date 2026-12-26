@@ -95,6 +95,7 @@ import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /**
  * #1386: whether `reactor` (a combatant) may be offered a reaction by a
@@ -2194,7 +2195,7 @@ export async function followSwallowed(combat, swallower) {
       const to = { x: swallower.token.x, y: swallower.token.y, elevation: Number(swallower.token.elevation) || 0 };
       if (victim.token.x === to.x && victim.token.y === to.y && (Number(victim.token.elevation) || 0) === to.elevation) continue;
       try {
-        await victim.token.update(to, { teleport: true });
+        await placeToken(victim.token, to);
       } catch (err) {
         console.error(`${MODULE_ID} | #1421: moving ${victim.name} with its swallower failed:`, err?.message ?? err);
       }

@@ -8,8 +8,10 @@
  * moves AI tokens with `token.move({ action: "displace" })` (a per-call action, #631), which is not a player's drag or
  * keyboard move, so those moves must not reach the handler. A player's walk, stride, climb, fly... still does.
  *
- * Foundry-free (the hook table is passed in). Imports nothing.
+ * Foundry-free (the hook table is passed in). Imports only the leaf scripted-move.mjs (the marker name).
  */
+
+import { SCRIPTED_MOVE_OPTION } from "./scripted-move.mjs";
 
 /** Movement actions the module itself uses for scripted moves (token-walk.mjs, defensive-advance.mjs's own skip). */
 const SCRIPTED_ACTIONS = new Set(["displace", "blink"]);
@@ -20,14 +22,15 @@ export const TRACKER_HOOK_MARK = "__pf2edcTrackerGuard";
 const lastOf = (list) => (Array.isArray(list) && list.length ? list[list.length - 1] : null);
 
 /**
- * Whether an updateToken is a scripted move: `options.teleport` is true (the live shape), or the last entry of its `_movementHistory`, or the last waypoint of the
+ * Whether an updateToken is a scripted move: `options.pf2edcScripted` is true (#3820; the live shape had the deprecated `teleport`), or the last entry of its `_movementHistory`, or the last waypoint of the
  * last `_movement` entry, carries the `displace` or `blink` action. Live shape: `{ x, y, _movementHistory: [{ x, y, action, movementId }], _id }`.
  */
 export function isScriptedMove(changes, options) {
   if (!changes || typeof changes !== "object") return false;
   // Live (#3492, v0.134.465): token.move({ action: "displace" }) reaches updateToken as changes { x, y, _id } with NO movement history in
-  // the payload, and options { teleport: true, diff: false }. The teleport option is the marker; a player's drag or key move never carries it.
-  if (options && typeof options === "object" && options.teleport === true) return true;
+  // the payload. #3820: the module marks its own placements with the pf2edcScripted option (scripted-move.mjs), not the deprecated teleport one; a
+  // player's drag or key move never carries it.
+  if (options && typeof options === "object" && (options[SCRIPTED_MOVE_OPTION] === true || options.teleport === true)) return true; // TRANSITIONAL (#3820): the legacy teleport read goes in the last batch
   const history = lastOf(changes._movementHistory);
   if (history && SCRIPTED_ACTIONS.has(history.action)) return true;
   const moves = changes._movement && typeof changes._movement === "object" ? Object.values(changes._movement) : [];

@@ -88,7 +88,7 @@ describe("glideFallAtEndOfTurn", () => {
   it.each([[5], [10]])("at %i ft with no Glide this turn it drops to the ground: no damage, no Prone", async (elevation) => {
     const h = harness({ elevation });
     await glideFallAtEndOfTurn(h.mover, h.combat, h.core);
-    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(h.mover.token.update).toHaveBeenCalledWith({ elevation: 0 }, { pf2edcScripted: true });
     expect(h.mover.token.elevation).toBe(0);
     expect(h.core.applyFallToCombatant).not.toHaveBeenCalled();
     const note = h.core.postNote.mock.calls[0][0];

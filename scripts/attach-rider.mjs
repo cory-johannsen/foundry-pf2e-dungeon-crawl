@@ -23,6 +23,7 @@ import { grabEscapeDc, whisperGmContent } from "./combat-primitives.mjs";
 import { blockEscape } from "./escape-block.mjs"; // #2968
 import { rollUnarmedEscape } from "./unarmed-escape.mjs"; // #2968
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ATTACH_OFF_GUARD_FLAG = "attachOffGuard";
@@ -108,7 +109,7 @@ export function liveAttachDeps(combat, overrides = {}) {
     },
     whisper: whisperGmContent,
     findSpot: (host, attacker, position) => liveAttachSpot(combat, host, attacker, position),
-    moveToken: (attacker, spot) => attacker.token.update({ x: pixel(spot, combat.scene?.grid?.size ?? 100).x, y: pixel(spot, combat.scene?.grid?.size ?? 100).y }, { teleport: true }),
+    moveToken: (attacker, spot) => placeToken(attacker.token, { x: pixel(spot, combat.scene?.grid?.size ?? 100).x, y: pixel(spot, combat.scene?.grid?.size ?? 100).y }),
     rollSkill: async (c, slug, dc, modifiers = []) => {
       if (slug === "unarmed") return rollUnarmedEscape(c, dc, modifiers); // #2968 (#3161: with the MAP)
       await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true, skipDialog: true, ...(modifiers.length ? { modifiers } : {}) });

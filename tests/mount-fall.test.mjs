@@ -53,7 +53,7 @@ describe("groundMountsAtEndOfTurn", () => {
     const mount = mountOf();
     const { ownerC, combat, core } = world([mount]);
     expect(await groundMountsAtEndOfTurn(combat, ownerC, core)).toBe(1);
-    expect(mount.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(mount.token.update).toHaveBeenCalledWith({ elevation: 0 }, { pf2edcScripted: true });
     expect(core.applyFallToCombatant).toHaveBeenCalledWith(combat, mount, { formula: "5", damage: 5, damageType: "bludgeoning", prone: true });
     expect(core.postNote).toHaveBeenCalledTimes(1);
     expect(core.postNote.mock.calls[0][0]).toMatch(/^Marvelous Mount did not end its owner's turn on a surface and falls 10 ft.*5 bludgeoning damage and lands Prone/);

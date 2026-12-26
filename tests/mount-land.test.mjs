@@ -64,7 +64,7 @@ describe("executeLandMount", () => {
     const r = await executeLandMount(combat, owner, { posture: "landMount" });
     expect(r).toMatchObject({ performed: true });
     expect(r.text).toMatch(/Phantom Steed lands \(Fly to the ground, no fall damage\)/);
-    expect(mount.token.update).toHaveBeenCalledWith({ elevation: 0 }, { teleport: true });
+    expect(mount.token.update).toHaveBeenCalledWith({ elevation: 0 }, { pf2edcScripted: true });
     expect(mount.token.elevation).toBe(0);
     expect(mount.actor.setFlag).toHaveBeenCalledWith(MOD, FLEW_FLAG, { round: 3, turn: 1 });
     expect(owner.token.update).not.toHaveBeenCalled(); // the rider was on the ground already

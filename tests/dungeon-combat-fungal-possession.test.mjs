@@ -104,7 +104,7 @@ describe("executing Fungal Possession (#1702)", () => {
     const result = await run(w);
     expect(result).toMatchObject({ performed: true, attacks: 0 });
     expect(w.hpState.value).toBe(107); // the mocked 3d4 roll
-    expect(w.npcToken.update).toHaveBeenCalledWith({ x: 300, y: 200 }, { teleport: true });
+    expect(w.npcToken.update).toHaveBeenCalledWith({ x: 300, y: 200 }, { pf2edcScripted: true });
     expect(w.item.toMessage).toHaveBeenCalledTimes(1);
     expect(w.host.isDefeated).toBe(true);
     expect(w.hostToken.update).not.toHaveBeenCalled();

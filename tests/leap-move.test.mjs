@@ -64,7 +64,7 @@ describe("planLeapMove and walkLeapMove", () => {
     token: {
       id: `tok-${id}`, x: gx * G, y: gy * G, disposition, width: 1, height: 1, elevation: 0,
       update: vi.fn(async function (c) { Object.assign(this, c); }),
-      move: vi.fn(async function ({ x, y }) { Object.assign(this, { x, y }); }),
+      move: vi.fn(async function ({ action: _action, ...c }) { Object.assign(this, c); }),
     },
     actor: { type: "character", conditions, system: { movement: { speeds: { land: { value: speed } } } } },
   });
@@ -130,17 +130,17 @@ describe("planLeapMove and walkLeapMove", () => {
     const { reactor, attacker, combat } = board({ others: boxed });
     expect(planLeapMove(combat, reactor, { awayFrom: attacker, maxFeet: 15 })).toBeNull();
   });
-  it("the walker places the token on the cell with a scripted (teleport) update and reports arrival", async () => {
+  it("the walker places the token on the cell with a scripted displace move and reports arrival", async () => {
     const { reactor, attacker, combat } = board();
     const plan = planLeapMove(combat, reactor, { awayFrom: attacker, maxFeet: 15 });
     expect(await walkLeapMove(combat, reactor, plan)).toBe(true);
     expect([reactor.token.x / G, reactor.token.y / G]).toEqual([7, 10]);
-    expect(reactor.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: 7 * G, y: 10 * G }), { teleport: true });
+    expect(reactor.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: 7 * G, y: 10 * G, action: "displace" }), { pf2edcScripted: true });
   });
   it("a failed placement reports false and leaves the token on its cell", async () => {
     const { reactor, attacker, combat } = board();
     const plan = planLeapMove(combat, reactor, { awayFrom: attacker, maxFeet: 15 });
-    reactor.token.update = vi.fn(async () => { throw new Error("blocked"); });
+    reactor.token.move = vi.fn(async () => { throw new Error("blocked"); });
     expect(await walkLeapMove(combat, reactor, plan)).toBe(false);
     expect([reactor.token.x / G, reactor.token.y / G]).toEqual([10, 10]);
   });

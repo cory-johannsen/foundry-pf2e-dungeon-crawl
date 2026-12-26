@@ -99,6 +99,7 @@ import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { traceTimedHook, actorGoneAfterDelete } from "./timed-hook-trace.mjs"; // #3696
 import { hazardousRegionAt, untriggeredTrapNamesAt } from "./combat-leaves.mjs"; // #3671: Warding Shift never moves an ally onto a hazard
 import { chooseForcedCell, stepInto, moveCreatureTo } from "./forced-move-single.mjs"; // #3671
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 /** #616: true when every sneaker is unnoticed by this hostile (it takes no offensive action). */
 export function isUnawareHostile(combat, combatant) {
@@ -1849,7 +1850,7 @@ export async function walkLeapMove(combat, combatant, plan) {
   if (!plan?.cell || !combatant?.token) return false;
   try {
     const gridSize = combat.scene?.grid?.size ?? 100;
-    await combatant.token.update({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }, { teleport: true });
+    await placeToken(combatant.token, { x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize });
     await followSwallowed(combat, combatant);
     return true;
   } catch (err) {
@@ -2437,7 +2438,7 @@ export async function towCreature(combat, creature, { mover = null, path, fromIn
       cur = next;
     }
     if (cur.gx === fp.gx && cur.gy === fp.gy) return { moved: false, stoppedShort };
-    await creature.token.update({ x: cur.gx * gridSize, y: cur.gy * gridSize }, { teleport: true });
+    await placeToken(creature.token, { x: cur.gx * gridSize, y: cur.gy * gridSize });
     return { moved: true, stoppedShort };
   } catch (err) {
     console.error(`${MODULE_ID} | #1864: towing a creature failed:`, err?.message ?? err);

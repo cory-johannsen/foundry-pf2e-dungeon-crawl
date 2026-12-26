@@ -62,7 +62,7 @@ describe('followSwallowed (#1421)', () => {
     const { npc, pc, combat } = await board();
     npc.token.x = 8 * G; npc.token.y = 2 * G; npc.token.elevation = 10;
     await followSwallowed(combat, npc);
-    expect(pc.token.update).toHaveBeenCalledWith({ x: 8 * G, y: 2 * G, elevation: 10 }, { teleport: true });
+    expect(pc.token.move).toHaveBeenCalledWith({ x: 8 * G, y: 2 * G, elevation: 10, action: "displace" }, { pf2edcScripted: true });
   });
   it('ignores a swallower that holds nobody', async () => {
     const { pc, gob, combat } = await board();
@@ -123,7 +123,7 @@ describe('endSwallow (#1421)', () => {
     expect(readSwallows(combat)).toEqual({});
     const a = cellOf(pc); const b = cellOf(npc);
     expect(Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy))).toBe(1);
-    expect(pc.token.update).toHaveBeenLastCalledWith(expect.objectContaining({ elevation: 5 }), { teleport: true });
+    expect(pc.token.move).toHaveBeenLastCalledWith(expect.objectContaining({ elevation: 5, action: "displace" }), { pf2edcScripted: true });
   });
   it('leaves a pre-existing Slowed and Grabbed from another source alone', async () => {
     const { pc, combat } = await board({ applied: [] });

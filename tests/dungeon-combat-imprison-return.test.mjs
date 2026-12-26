@@ -51,7 +51,7 @@ describe("the return of an imprisoned creature (#1855)", () => {
     expect(t.hidden).toBe(false);
     const [gx, gy] = cellOf(t);
     expect(Math.max(Math.abs(gx - 5), Math.abs(gy - 5))).toBe(1);
-    expect(t.update.mock.calls.some((c) => c[1]?.teleport === true)).toBe(true);
+    expect(t.update.mock.calls.some((c) => c[1]?.pf2edcScripted === true)).toBe(true);
   });
 
   it("a 2x2 target gets a 2x2 gap, not overlapping anything", async () => {

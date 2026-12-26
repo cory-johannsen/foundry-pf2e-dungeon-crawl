@@ -82,7 +82,7 @@ describe("Exit Stage through the damage seam", () => {
     expect(z.toggles).toBe(0);
     expect(z.isDefeated).toBe(false);
     expect({ x: z.token.x, y: z.token.y }).toEqual({ x: 14 * G, y: 1 * G });
-    expect(z.token.updateOpts).toEqual({ teleport: true }); // a plain update is wall-collision constrained (#141)
+    expect(z.token.updateOpts).toEqual({ pf2edcScripted: true }); // a plain update is wall-collision constrained (#141)
     expect(brokenOf(z)).toEqual([GENERAL]); // removed this cycle, not the worn Beast
     expect(combat.flags.reactionUsed).toEqual({ taljjae: 1 });
     expect(chat.some((m) => String(m.content).includes("ExitStage.card") && String(m.content).includes(GENERAL))).toBe(true);
