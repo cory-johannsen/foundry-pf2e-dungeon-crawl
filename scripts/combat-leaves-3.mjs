@@ -2279,6 +2279,7 @@ export function forcedMoveDepsFor(combat, user) {
       return stepInto(actor, vacated, { foes: standing(combatantOpponents(combat, actor)), userCell: tokenCell(actor.token, gridSize), isHazard, foesReaching: exposure }).step;
     },
     moveCreatureTo: (token, cell) => moveCreatureTo(token, cell, gridSize),
+    reads: deps, // #3743: the square reads themselves (free, wall, hazard, lava, barred), for Infested Shadow's stand-in square
   };
 }
 
