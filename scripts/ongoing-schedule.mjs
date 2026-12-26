@@ -329,8 +329,78 @@ export async function onDamaged(combat, victim, deps) {
   }
 }
 
-/** The new save a `turnEndSave` record allows at the end of its carrier's own turn (#2764); a success ends it and grants the immunity. */
+const ROUND_SECONDS = 6;
+
+/** #3799: moves the condition-expiry entries `source` made for combatant `targetId` in by `seconds` (the clock end, and the round the
+ * round-counted expiry names, by the rounds those seconds make): one read of the flag array, one write. */
+async function shortenExpiry(combat, targetId, source, seconds) {
+  const entries = list(combat?.getFlag?.(MODULE_ID, "npcAbilityExpiry"));
+  const rounds = Math.ceil(seconds / ROUND_SECONDS);
+  let changed = false;
+  const next = entries.map((e) => {
+    if (e?.targetId !== targetId || e?.source !== source) return e;
+    changed = true;
+    const round = e.expiry?.untilRoundTurn;
+    return {
+      ...e,
+      ...(round && typeof round.round === "number" ? { expiry: { ...e.expiry, untilRoundTurn: { ...round, round: round.round - rounds } } } : {}),
+      ...(typeof e.expiresAtWorldTime === "number" ? { expiresAtWorldTime: e.expiresAtWorldTime - seconds } : {}),
+    };
+  });
+  if (changed) await combat.setFlag(MODULE_ID, "npcAbilityExpiry", next);
+}
+
+/** #3799: whether a reducing record has already run out: its time is up, or every condition it granted is gone (the expiry sweep removed them). */
+function reducingRecordOver(actor, record, now) {
+  if (typeof record.expiresAt === "number" && now >= record.expiresAt) return true;
+  const ids = list(record.grantedItemIds);
+  return ids.length > 0 && typeof actor?.items?.get === "function" && ids.every((id) => !actor.items.get(id));
+}
+
+/**
+ * #3799: the end-of-turn save of a record that carries `turnEndReduceSeconds` (Paralyze's critical failure: a new Will save "to reduce the remaining
+ * duration by 1 round, or end it entirely on a critical success"). A critical success ends the effect; a success takes the field off the record and the
+ * expiry entries, and ends it when nothing is left; a failure or critical failure changes nothing. A player character is whispered about.
+ */
+async function resolveReducingSave(combat, carrier, { effect, record }, deps) {
+  const actor = carrier.actor;
+  const name = nameOf(actor);
+  const now = deps.worldTime?.() ?? 0;
+  if (reducingRecordOver(actor, record, now)) {
+    await dropExpiry(combat, carrier.id, record.sourceAbility);
+    await endOngoing(actor, effect, record, "its time ran out", deps);
+    return;
+  }
+  if (!deps.isAgentControlled(carrier)) {
+    await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (at the end of each of its turns): a success shortens it by ${record.turnEndReduceSeconds === ROUND_SECONDS ? "1 round" : `${record.turnEndReduceSeconds} seconds`}, a critical success ends it.</p>`);
+    return;
+  }
+  const outcome = await deps.rollSave(carrier, { save: record.save.stat, dc: record.save.dc, traits: record.traits ?? [] });
+  if (outcome === "criticalSuccess") {
+    await deps.post?.(`<p>${esc(name)} critically succeeds the Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} ends.</p>`);
+    await dropExpiry(combat, carrier.id, record.sourceAbility);
+    await endOngoing(actor, effect, record, "a new save passed", deps);
+  } else if (outcome === "success") {
+    const expiresAt = (record.expiresAt ?? now) - record.turnEndReduceSeconds;
+    const left = expiresAt - now;
+    const rounds = Math.ceil(left / ROUND_SECONDS);
+    await deps.post?.(`<p>${esc(name)} succeeds the Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} ${left > 0 ? `shortens to ${rounds} round${rounds === 1 ? "" : "s"}` : "ends"}.</p>`);
+    if (left > 0) {
+      await writeRecord(effect, { ...record, expiresAt });
+      await shortenExpiry(combat, carrier.id, record.sourceAbility, record.turnEndReduceSeconds);
+    } else {
+      await dropExpiry(combat, carrier.id, record.sourceAbility);
+      await endOngoing(actor, effect, record, "a new save passed", deps);
+    }
+  } else if (outcome === "failure" || outcome === "criticalFailure") {
+    await deps.post?.(`<p>${esc(name)} ${outcome === "criticalFailure" ? "critically fails" : "fails"} the new Will DC ${record.save.dc} save: ${esc(record.sourceAbility)} stays.</p>`);
+  }
+}
+
+/** The new save a `turnEndSave` record allows at the end of its carrier's own turn (#2764); a success ends it and grants the immunity.
+ * #3799: a record with `turnEndReduceSeconds` shortens instead (resolveReducingSave). */
 async function resolveTurnEndSave(combat, carrier, { effect, record }, deps) {
+  if (typeof record.turnEndReduceSeconds === "number" && record.turnEndReduceSeconds > 0) return resolveReducingSave(combat, carrier, { effect, record }, deps);
   const name = nameOf(carrier.actor);
   if (!deps.isAgentControlled(carrier)) {
     await deps.whisper?.(`<p>${esc(name)} may attempt a new Will DC ${record.save.dc} save against ${esc(record.sourceAbility)} (at the end of each of its turns).</p>`);
