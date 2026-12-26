@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeNpcSelfEntries, executeNpcSelfCandidate } from "../scripts/dungeon-combat.mjs";
+import { buildNpcSelfVocabulary } from "../scripts/agent-candidates.mjs";
 import { validateShadowTable, setShadowTable } from "../scripts/infested-shadow.mjs";
 import { installGlobals, makeCombatant, makeCombat, turnState, MODULE_ID, G } from "./helpers/feat-execution-fixture.mjs";
 import { meleeStrike } from "./helpers/word-of-advice-fixture.mjs";
@@ -107,5 +108,39 @@ describe("the real executor runs it (#3743)", () => {
     await run(w);
     expect({ x: w.otari.token.x, y: w.otari.token.y }).toEqual(start);
     expect(w.foes.host.actor.itemTypes.effect.some((e) => e.flags?.[MODULE_ID]?.affliction?.slug === "filth-fever-dc25")).toBe(true);
+  });
+});
+
+// #3743 live failure: the executor's candidate is the entry as the model-facing vocabulary PROJECTS it (agent-candidates.mjs buildNpcSelfVocabulary copies a
+// whitelist of fields), not the raw offer entry. hostId is not on the whitelist, so the executor must take the host from what the projection keeps.
+describe("through the REAL vocabulary projection (the live candidate shape)", () => {
+  const projected = async (w) => {
+    const raw = shadowOf(await offered(w));
+    const [candidate] = buildNpcSelfVocabulary({ npcSelfEntries: [raw] });
+    return { raw, candidate };
+  };
+  it("the projection drops hostId and keeps affectedIds (the live shape)", async () => {
+    const { raw, candidate } = await projected(world());
+    expect(raw.hostId).toBe("host");
+    expect(candidate.hostId).toBeUndefined();
+    expect(candidate.affectedIds).toEqual(["host", "target"]);
+  });
+  it("the projected candidate performs: Otari strikes from beside the host, returns to his start, the host is exposed", async () => {
+    const w = world();
+    const start = { x: w.otari.token.x, y: w.otari.token.y };
+    const { candidate } = await projected(w);
+    const r = await executeNpcSelfCandidate(w.combat, w.otari, candidate);
+    expect(r).toMatchObject({ performed: true, attacks: 1 });
+    expect({ x: w.otari.token.x, y: w.otari.token.y }).toEqual(start);
+    expect(w.foes.host.actor.itemTypes.effect.some((e) => e.flags?.[MODULE_ID]?.affliction?.slug === "filth-fever-dc25")).toBe(true);
+  });
+  it("a projected candidate naming a target that is not the offered pair is still declined (nothing moves)", async () => {
+    const w = world();
+    const start = { x: w.otari.token.x, y: w.otari.token.y };
+    const { candidate } = await projected(w);
+    const r = await executeNpcSelfCandidate(w.combat, w.otari, { ...candidate, targetId: "nobody", affectedIds: ["host", "nobody"] });
+    expect(r.performed).toBe(false);
+    expect({ x: w.otari.token.x, y: w.otari.token.y }).toEqual(start);
+    expect(w.otari.token.move).not.toHaveBeenCalled();
   });
 });

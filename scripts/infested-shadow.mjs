@@ -205,6 +205,19 @@ async function place(core, token, x, y) {
 
 const OFF_GUARD = Object.freeze({ none: false, conditions: [{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }], penalties: [], effects: [], immuneSeconds: null });
 
+const traced = new Set();
+/** Test seam: forget what was already reported. */
+export function resetShadowTrace() { traced.clear(); }
+/** #3743: one console.info line per decline reason (until reload), so a live "could not be used" says why. Never throws. */
+function trace(reason, detail) {
+  try {
+    if (traced.has(reason)) return;
+    traced.add(reason);
+    console.info(`${MODULE_ID} | #3743 trace ${reason}: ${detail}`);
+  } catch { /* a trace never breaks the use */ }
+}
+const idsOf = (pairs) => pairs.map((p) => `${p.host?.id}>${p.target?.id}`).join(", ") || "none";
+
 /**
  * Runs the use: out to the stand-in square, one Ghostly Hand Strike at the target, ALWAYS back to the exact start, then the Off-Guard (a hit) and the host's
  * exposure (hit or miss). Re-reads the board: a pair that no longer holds is not performed and nothing moves. `{ performed, attacks, text, tone, gmNote }`.
@@ -213,13 +226,16 @@ export async function executeInfestedShadow(combat, combatant, item, candidate, 
   const noop = { performed: false };
   try {
     const entry = shadowEntryFor(item);
-    if (!entry) return noop;
-    const pair = infestedShadowPairs(combat, combatant, entry, core).find((p) => p.host.id === candidate?.hostId && p.target.id === candidate?.targetId);
-    if (!pair) return noop;
+    if (!entry) { trace("entry", `no table row matches ${item?.name} (name and description hash)`); return noop; }
+    const pairs = infestedShadowPairs(combat, combatant, entry, core);
+    // The model-facing projection (buildNpcSelfVocabulary) keeps `affectedIds` ([host, target]) but not `hostId`: take the host from what survives (#3743 live).
+    const hostId = candidate?.hostId ?? candidate?.affectedIds?.[0];
+    const pair = pairs.find((p) => p.host.id === hostId && p.target.id === candidate?.targetId);
+    if (!pair) { trace("pair", `no live pair for candidate host ${hostId} target ${candidate?.targetId} (affected ${JSON.stringify(candidate?.affectedIds ?? null)}); live pairs: ${idsOf(pairs)}`); return noop; }
     const gridSize = core.placementDepsFor(combat, combatant).gridSize ?? combat.scene?.grid?.size ?? 100;
     const gridFeet = combat.scene?.grid?.distance ?? 5;
     const [action] = strikeActionsOf(combatant, entry, core, gridFeet);
-    if (!action) return noop;
+    if (!action) { trace("strike", `${nameOf(combatant)} has no ${entry.strike} Strike`); return noop; }
     const { host, target, cell } = pair;
     const token = combatant.token;
     const start = { x: token.x, y: token.y };
@@ -229,6 +245,7 @@ export async function executeInfestedShadow(combat, combatant, item, candidate, 
       await place(core, token, cell.gx * gridSize, cell.gy * gridSize);
     } catch (err) {
       console.warn(`${MODULE_ID} | #3743: ${nameOf(combatant)} could not leave for ${nameOf(host)}'s shadow:`, err?.message ?? err);
+      trace("displace", `the move out to ${cell.gx}, ${cell.gy} threw: ${err?.message ?? err}`);
       return noop;
     }
     let outcome = null;
@@ -272,6 +289,7 @@ export async function executeInfestedShadow(combat, combatant, item, candidate, 
     return { performed: true, attacks: struck ? 1 : 0, text: parts.join("; "), tone: hit ? "success" : "neutral", ...(notes.length ? { gmNote: `${item.name}: ${notes.join("; ")}.` } : {}) };
   } catch (err) {
     console.error(`${MODULE_ID} | #3743: ${item?.name} failed:`, err?.message ?? err);
+    trace("error", String(err?.message ?? err));
     return noop;
   }
 }
