@@ -2418,6 +2418,7 @@ graph LR
     scripts_module_roll_marker_mjs["module-roll-marker.mjs"]
     scripts_placement_mjs["placement.mjs"]
     scripts_sound_duration_mjs["sound-duration.mjs"]
+    scripts_sound_marks_mjs["sound-marks.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
     scripts_spell_cast_sounds_mjs["spell-cast-sounds.mjs"]
@@ -2447,6 +2448,7 @@ graph LR
     scripts_ui_physical_dice_tracker_mjs["ui/physical-dice-tracker.mjs"]
     scripts_ui_puzzle_stage_dialog_mjs["ui/puzzle-stage-dialog.mjs"]
     scripts_ui_skill_challenge_dialog_mjs["ui/skill-challenge-dialog.mjs"]
+    scripts_ui_sound_library_mjs["ui/sound-library.mjs"]
     scripts_ui_sound_preview_app_mjs["ui/sound-preview-app.mjs"]
     scripts_ui_trap_disable_dialog_mjs["ui/trap-disable-dialog.mjs"]
     scripts_world_macros_mjs["world-macros.mjs"]
@@ -4896,6 +4898,7 @@ graph LR
   scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs
   scripts_smothering_grasp_mjs --> scripts_npc_drain_variants_mjs
   scripts_smothering_grasp_mjs --> scripts_condition_uuid_mjs
+  scripts_sound_marks_mjs --> scripts_sound_slots_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_sound_mimicry_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_creature_events_mjs
   scripts_sound_mimicry_controls_mjs --> scripts_immunity_effect_mjs
@@ -5114,9 +5117,14 @@ graph LR
   scripts_ui_puzzle_stage_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_skill_challenge_dialog_mjs --> scripts_ui_dungeon_app_mjs
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
+  scripts_ui_sound_library_mjs --> scripts_sound_slots_mjs
+  scripts_ui_sound_library_mjs --> scripts_sound_marks_mjs
+  scripts_ui_sound_library_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_duration_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_ui_sound_library_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_marks_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_unarmed_escape_mjs --> scripts_trap_combat_mjs
