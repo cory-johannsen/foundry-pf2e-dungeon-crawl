@@ -193,7 +193,7 @@ describe('the world clock reaches the 10-minute refill through globalThis.game (
 describe('the table (#3653)', () => {
   it('validates (runtime and schema); a row-only frequency of per day is rejected, of per round accepted', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(91);
+    expect(TABLE).toHaveLength(94);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     const row = (frequency) => ({ ...clone(TABLE[0]), frequency });
@@ -224,7 +224,7 @@ describe('the table (#3653)', () => {
     }
   });
   it('the offer for every other shipped row is unchanged: no frequency read, no store read, a null label', async () => {
-    const real = SLICE.filter((e) => !e.item.system.frequency && TABLE.some((r) => r.name === e.name && r.descriptionHash === e.descriptionHash && !r.recharge));
+    const real = SLICE.filter((e) => !e.item.system.frequency && TABLE.some((r) => r.name === e.name && r.descriptionHash === e.descriptionHash && !r.recharge && !r.damage?.some((d) => d.typeChoices))); // #3652: a type-choice row is offered only with the item's own selection
     expect(real.length).toBeGreaterThan(40);
     for (const e of real) {
       const item = { ...clone(e.item), id: 'x', toMessage: async () => {} };

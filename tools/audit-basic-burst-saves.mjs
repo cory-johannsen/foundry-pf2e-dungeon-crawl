@@ -57,6 +57,10 @@ const FAILURE_SENTENCES = Object.freeze([
  * #3650: "either a burst, distance 15 within 200 feet that deals 4d8 piercing damage or a burst, distance 10 within 100 feet that deals 6d8 piercing
  * damage. Either effect has a Reflex DC 29 basic save. When the troop is reduced to 2 segments, both areas are reduced by 5 feet."
  */
+/** #3652: "The damage is either acid, fire, or electricity damage, depending on which type of bombs the battalion used." */
+const CHOICE_SENTENCE_RE = /^The damage is either ([a-z]+), ([a-z]+),? or ([a-z]+) damage, depending on which type of [a-z ]+ used\.?$/;
+/** #3652: "Creatures adjacent to the burst take 1d4 splash fire damage." (the ring just outside the burst). */
+const SPLASH_RE = /^Creatures adjacent to the burst take (\d+d\d+) splash ([a-z]+) damage\.?$/;
 const ALTERNATIVES_RE = /either a \{T:burst:(\d+)\} within (\d+) feet that deals \{D:(\d+d\d+):([a-z]+)\} damage or a \{T:burst:(\d+)\} within (\d+) feet that deals \{D:(\d+d\d+):([a-z]+)\} damage\. Either effect has an? \{C:(fortitude|reflex|will):(\d+):basic\} save\./;
 const BOTH_AREAS_RE = /^When [^.]*? reduced to (\d+) segments?, both areas are reduced by (\d+) feet\.?$/;
 /** The movement clause ending a burst sentence ("then the troop either Steps or Strides up to 15 feet toward the area they attacked"). */
@@ -108,7 +112,7 @@ export function tokenize(html) {
     const [lines] = splitTop(body, "|");
     return splitTop(lines, ",")
       .map((line) => {
-        const m = /^\(?(\d+d\d+(?:\+\d+)?)\)?\[([^\]]*)\]$/.exec(line.trim());
+        const m = /^\(?(\d+d\d+(?:\+\d+)?|[1-9]\d*)\)?\[([^\]]*)\]$/.exec(line.trim()); // #3652: a flat whole number is a line too
         return m && !/persistent/.test(m[2]) ? `{D:${m[1]}:${m[2]}}` : `{D:?:${line.trim().replace(/[{}]/g, "")}}`;
       })
       .join(" ");
@@ -183,6 +187,20 @@ export function parseBurstAbility(html) {
   const reasons = [];
   for (const m of burstSentence.matchAll(/\{D:([^:}]*):([^}]*)\}(?: damage)?(?: to ([a-z]+))?/g)) {
     const [, formula, type, limit] = m;
+    const persistent = formula === "?" ? /^(\d+d\d+|[1-9]\d*)\[persistent,([a-z]+)\]$/.exec(type) : null; // #3652: "1d4[persistent,fire]"
+    if (persistent) {
+      damage.push({ formula: persistent[1], type: persistent[2], persistent: true });
+      continue;
+    }
+    if (formula !== "?" && type === "bleed") { // #3652: bleed damage is persistent damage
+      damage.push({ formula, type, persistent: true });
+      continue;
+    }
+    const choiceFlag = /^@item\.flags\.system\.rulesSelections\.([A-Za-z]+)$/.exec(type)?.[1];
+    if (choiceFlag && /^\d+d\d+$/.test(formula)) { // #3652: a type chosen at use; the sentence naming the choices fills `typeChoices`
+      damage.push({ formula, choiceFlag });
+      continue;
+    }
     if (formula === "?" || !/^[a-z]+$/.test(type)) {
       reasons.push(`a damage line that is not plain dice and one plain type, or is persistent (${type})`);
       continue;
@@ -192,6 +210,8 @@ export function parseBurstAbility(html) {
     damage.push(line);
   }
   let segmentShrink = null;
+  let choices = null; // #3652
+  let splash = null; // #3652
   const rest = [];
   const riders = {}; // #3647
   const failureRiders = {}; // #3649: { fail?, criticalFailure? }
@@ -203,6 +223,16 @@ export function parseBurstAbility(html) {
       return;
     }
     if (i > burstIndex) {
+      const choice = CHOICE_SENTENCE_RE.exec(s); // #3652
+      if (choice) {
+        choices = [choice[1], choice[2], choice[3]];
+        return;
+      }
+      const splashed = SPLASH_RE.exec(s); // #3652
+      if (splashed) {
+        splash = [{ formula: splashed[1], type: splashed[2], feet: 5 }];
+        return;
+      }
       const failure = FAILURE_SENTENCES.map(([re, read]) => [re.exec(s), read]).find(([m]) => m);
       if (failure) {
         for (const [list, rider] of failure[1](failure[0])) {
@@ -227,6 +257,11 @@ export function parseBurstAbility(html) {
   const at = burstSentence.indexOf("{T:burst:");
   const moveMatch = MOVE_RE.exec(burstSentence);
   if (moveMatch) riders.move = { feet: Number(moveMatch[1]), toward: "burstCenter" };
+  for (const line of damage) {
+    if (!line.choiceFlag) continue;
+    if (choices) line.typeChoices = choices;
+    else reasons.push(`a damage type chosen at use that the text does not list (${line.choiceFlag})`);
+  }
   const tail = burstSentence
     .slice(at)
     .replace(MOVE_RE, " ")
@@ -242,6 +277,7 @@ export function parseBurstAbility(html) {
     burstFeet: Number(burst[1]),
     save: { type: check[1], dc: check[2] === "?" ? null : Number(check[2]) },
     damage,
+    ...(splash ? { splash } : {}), // #3652
     segmentShrink,
     ...(Object.keys(riders).length ? { riders } : {}),
     ...(Object.keys(failureRiders).length ? { failureRiders } : {}), // #3649
@@ -258,6 +294,7 @@ export function classify(parsed) {
   if (!SAVES.includes(parsed.save.type) || parsed.save.dc == null) return { covered: false, reason: "the save has no fixed DC" };
   if (!parsed.damage.length) return { covered: false, reason: "no damage line" };
   if (parsed.damage[0].onlyTraits) return { covered: false, reason: "the first damage line is trait-limited" };
+  if (parsed.damage[0].persistent) return { covered: false, reason: "the first damage line is persistent" }; // #3652
   if (parsed.rest) {
     const m = CONDITION_RE.exec(parsed.rest);
     if (m && /critical|fail|inflict|prone|knocked|slowed|stunned|blinded|deafened|clumsy|dazzled|frightened|sickened|enfeebled|grabbed|restrained|paralyzed|persistent|ignite|fire|poison/i.test(m[0])) {

@@ -2315,6 +2315,100 @@
           "type": "spirit"
         }
       ]
+    },
+    {
+      "name": "Bombing Barrage",
+      "descriptionHash": "1af0a35ea0e147",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "damage": [
+        {
+          "formula": "3d6",
+          "choiceFlag": "bombingBarrage",
+          "typeChoices": [
+            "acid",
+            "fire",
+            "electricity"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kestros Volley",
+      "descriptionHash": "0520767329d4dd",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 17
+      },
+      "damage": [
+        {
+          "formula": "1d8",
+          "type": "piercing"
+        },
+        {
+          "formula": "1",
+          "type": "bleed",
+          "persistent": true
+        }
+      ]
+    },
+    {
+      "name": "Rain of Fire",
+      "descriptionHash": "0503453a4b5a54",
+      "rangeFeet": 30,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "damage": [
+        {
+          "formula": "3d8",
+          "type": "fire"
+        },
+        {
+          "formula": "1d4",
+          "type": "fire",
+          "persistent": true
+        }
+      ],
+      "splash": [
+        {
+          "formula": "1d4",
+          "type": "fire",
+          "feet": 5
+        }
+      ]
     }
   ]
 }

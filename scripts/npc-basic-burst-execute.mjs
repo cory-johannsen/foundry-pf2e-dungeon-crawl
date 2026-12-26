@@ -21,7 +21,7 @@
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
 import { readLightSources, tokenPoint } from "./light-adapter.mjs";
 import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
@@ -128,7 +128,7 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
     for (let modeIndex = 0; modeIndex < modeCountOf(row); modeIndex++) {
       for (const damageActions of actionChoicesOf(row)) {
         const cost = damageActions ?? costOf(item);
-        const entry = entryForMode(row, modeIndex, damageActions);
+        const entry = resolveChoices(entryForMode(row, modeIndex, damageActions), selectionFor(item)); // #3652: a type chosen at use is the item's own selection
         if (!entry || cost === null || cost > actionsRemaining) continue;
         const { placements, burstFeet, rangeByFoe } = await placementsFor(combat, combatant, entry, core);
         const best = placements
@@ -155,13 +155,25 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
   }
 }
 
+/** #3652: an item's own selection for a choice key (`flags.pf2e.rulesSelections.<key>`; the description reads the same object as `flags.system`), or undefined. */
+const selectionFor = (item) => (key) => item?.flags?.pf2e?.rulesSelections?.[key] ?? item?.flags?.system?.rulesSelections?.[key];
+
+/** #3652: whether `actor` is immune to `type` damage (so a persistent condition of that type is not applied); the live immunities are `{ type }` objects, a Set or an Array. */
+function immuneTo(actor, type) {
+  try {
+    return Array.from(actor?.system?.attributes?.immunities ?? []).some((i) => (i?.type ?? i) === type);
+  } catch {
+    return false;
+  }
+}
+
 const damageClass = () => globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
 
 /** Runs `item` against everyone in the burst centred on `candidate.targetId`. Returns `{ performed, text?, gmNote?, damagedIds? }`. */
 export async function executeBasicBurst(combat, combatant, item, candidate, core) {
   const noop = { performed: false };
   const row = basicBurstEntryFor(item);
-  const entry = row ? entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null) : null; // #3650: null for a stale mode
+  const entry = row ? resolveChoices(entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null), selectionFor(item)) : null; // #3650: null for a stale mode; #3652: or a type selection no longer legal
   const cost = candidate?.damageActions ?? costOf(item);
   if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return noop;
   const aim = (combat.combatants ?? []).find((c) => c.id === candidate?.targetId);
@@ -182,7 +194,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const hidden = new Map(victims.map((v) => [v.id, hiddenFrom(combat, combatant, v)])); // #3647
   // #3651: ALL the row's lines are ONE damage roll for the ability (one chat message, shared dice) and ONE damage application per creature (RAW: one
   // instance with several damage types, so a creature brought to 0 HP has its dying value raised once). `rolled[i]` is the line of instance i.
-  const rolled = entry.damage.filter((l) => !(l.precision && ![...hidden.values()].some(Boolean))); // nobody the user is hidden from: the precision dice are never rolled
+  const rolled = entry.damage.filter((l) => !l.persistent && !(l.precision && ![...hidden.values()].some(Boolean))); // nobody the user is hidden from: the precision dice are never rolled
   let shared = null;
   if (rolled.length) {
     try {
@@ -228,15 +240,17 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       const hitIndexes = rolled.map((l, n) => n).filter((n) => hitKeys.includes(lineKey(rolled[n])));
       if (hitIndexes.length) await core.applyBasicSaveDamage(await rollFor(hitIndexes), outcome, victim, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // #3385: area iff the item's own text says options:area-damage
       if (hitIndexes.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
+      const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
       const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core); // #3649: after this creature's damage
       notes.push(...rider.notes);
-      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.type}`).join(" and ")})` : ""}${rider.text}`);
+      lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #3481: ${item.name} against ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name} failed (${err?.message ?? err}); resolve it by hand`);
     }
   }
+  const splash = await applySplash(combat, combatant, item, entry, aim, victims, burstFeet, core, notes); // #3652: once, after the burst
   if (!lines.length && !notes.length) return noop;
   const loss = await selfLoss(combat, combatant, item, entry, outcomes, core); // #3649: once per use, never per victim
   notes.push(...loss.notes);
@@ -250,9 +264,74 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   }
   return {
     performed: true, tone: "success", damagedIds,
-    text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${loss.text}${after.text}`,
+    text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${splash}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * #3652: the persistent lines of one creature's hits, each as a persistent-damage condition scaled by its save (`persistentScale`, the system's own
+ * `alter` result), none when the creature is immune to the type. Returns card text; a failure is a GM note and never stops the burst.
+ */
+async function applyPersistentLines(item, victim, lines, outcome, core, notes) {
+  const parts = [];
+  for (const l of lines) {
+    const formula = scaledPersistentFormula(l.formula, persistentScale(outcome));
+    if (!formula) continue;
+    if (immuneTo(victim.actor, l.type)) {
+      parts.push(`immune to ${l.type}`);
+      continue;
+    }
+    try {
+      await (core.addPersistentDamage ?? addPersistentDamage)(victim.actor, { formula, type: l.type });
+      parts.push(`${formula} persistent ${l.type}`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3652: ${item.name}'s persistent damage to ${nameOf(victim)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(victim)}: ${formula} persistent ${l.type} from ${item.name} could not be applied; apply it by hand`);
+    }
+  }
+  return parts.length ? `; ${parts.join(", ")}` : "";
+}
+
+/**
+ * #3652: a row's `splash` ring ("Creatures adjacent to the burst take 1d4 splash fire damage"): one roll of the splash lines, taken once by each creature
+ * within the splash feet of the burst's area and not in it (allies and the user included, as an area affects everyone), no save and no scaling.
+ * NAMED LIMIT: dealt as plain damage of its type; the splash damage category is not set on it. Returns card text.
+ */
+async function applySplash(combat, combatant, item, entry, aim, victims, burstFeet, core, notes) {
+  if (!entry.splash?.length) return "";
+  try {
+    const foes = (core.combatantTargets(combat, combatant) ?? []).filter(live);
+    const allies = [...(core.combatantAllies(combat, combatant) ?? []).filter(live), ...(live(combatant) ? [combatant] : [])];
+    const feet = Math.max(...entry.splash.map((sp) => sp.feet));
+    const [ring] = (await core.computeAreaPlacements(combat, [{ centerType: "opponent", centerId: aim.id, originToken: aim.token }], foes, allies, burstFeet + feet)) ?? [];
+    const inside = new Set(victims.map((v) => v.id));
+    const byId = new Map((combat.combatants ?? []).map((c) => [c.id, c]));
+    const outside = [...(ring?.affected ?? []), ...(ring?.affectedAllies ?? [])].filter((o) => !inside.has(o.id)).map((o) => byId.get(o.id)).filter(Boolean);
+    if (!outside.length) return "";
+    const roll = new (damageClass())(entry.splash.map((sp) => `(${sp.formula})[${sp.type}]`).join(","));
+    await roll.evaluate();
+    try {
+      await roll.toMessage?.({ flavor: `${item.name} (splash): ${entry.splash.map((sp) => `${sp.formula} ${sp.type}`).join(" + ")}` });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3652: posting ${item.name}'s splash roll failed:`, err?.message ?? err);
+    }
+    const names = [];
+    for (const o of outside) {
+      try {
+        await core.applyBasicSaveDamage(roll, "failure", o, combatant, { rollOptions: areaDamageOptionsFor({ item }) }); // no save: the full roll
+        names.push(nameOf(o));
+      } catch (err) {
+        console.error(`${MODULE_ID} | #3652: ${item.name}'s splash on ${nameOf(o)} failed:`, err?.message ?? err);
+        notes.push(`${nameOf(o)}: the splash from ${item.name} failed (${err?.message ?? err}); apply it by hand`);
+      }
+    }
+    return names.length ? `; splash ${entry.splash.map((sp) => `${sp.formula} ${sp.type}`).join(" and ")} to ${names.join(", ")}` : "";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3652: ${item.name}'s splash failed:`, err?.message ?? err);
+    notes.push(`${item.name}: the splash ring failed (${err?.message ?? err}); apply it by hand`);
+    return "";
+  }
 }
 
 /**
