@@ -164,6 +164,7 @@
         "offGuard": true,
         "noReactions": true
       },
+      "immuneBy": ["auditory"],
       "notes": [
         "PF2EDC.Dungeon.Trap.Reaction.DanceOfDeathNote"
       ],

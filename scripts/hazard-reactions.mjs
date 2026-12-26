@@ -9,6 +9,7 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { parseDamageTerms } from "./trap-mechanics.mjs";
 import { countedLink } from "./pack-links.mjs";
+import { immuneByProblems } from "./hazard-immunity.mjs"; // #3682
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -52,6 +53,10 @@ function entryProblems(e) {
   if (!isObj(e.trigger) || !HAZARD_TRIGGER_KINDS.includes(e.trigger.kind)) p.push(`trigger.kind must be one of ${HAZARD_TRIGGER_KINDS.join("/")}`);
   if (!isObj(e.resolve) || !HAZARD_RESOLVE_KINDS.includes(e.resolve.kind)) p.push(`resolve.kind must be one of ${HAZARD_RESOLVE_KINDS.join("/")}`);
   p.push(...forcedActionsProblems(e)); // #3450
+  if (e.immuneBy !== undefined) { // #3682: the immunity types that remove a creature from the hazard; only the approachesWithin Prelude reads it
+    p.push(...immuneByProblems(e.immuneBy));
+    if (e.trigger?.kind !== "approachesWithin") p.push("immuneBy belongs to the approachesWithin trigger only");
+  }
   if (!Array.isArray(e.notes) || !e.notes.every((n) => typeof n === "string" && n.startsWith("PF2EDC."))) p.push("notes must be a list of PF2EDC lang keys");
   if (e.status === "on") {
     if (e.reason !== null) p.push("an on entry must have reason null");

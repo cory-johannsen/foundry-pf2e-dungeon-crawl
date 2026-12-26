@@ -777,6 +777,8 @@
   "PF2EDC.BleedLock.Cancelled": "Sanguine Rain: persistent bleed damage can't be ended while you are in the rain",
   "PF2EDC.Dungeon.Trap.Reaction.AmbiguousSpeakerChat": "{trap}: a roll by {name} could belong to several identical tokens, so the hazard reaction was skipped. Resolve it by hand.",
   "PF2EDC.Dungeon.Trap.Reaction.AppleTurnoverNote": "{trap}: {name} failed to spot it and is caught. Clumsy 1 lasts for the rest of the adventure: remove it by hand when the adventure ends. The 1 AP the hazard accrues for the party is not tracked.",
+  "PF2EDC.Dungeon.Trap.Reaction.ImmuneNote": "{trap}: {name} is immune to {type}, so the Prelude does not affect them.",
+  "PF2EDC.Dungeon.Trap.Reaction.ImmuneUnreadableNote": "{trap}: {name}'s immunities could not be read, so they are treated as not immune to the Prelude. Check by hand.",
   "PF2EDC.Dungeon.Trap.Reaction.CannotHearNote": "{trap}: {name} cannot hear it (Deafened), so the Prelude does not affect them.",
   "PF2EDC.Dungeon.Trap.Reaction.DanceOfDeathNote": "{trap}: {name} must make the Prelude save. Frighten the Orchestra, Disrupt Compulsion and Banish Spirits (the disable checks) stay with the GM; the module counts a creature's dancing actions from the save results and takes the actions of a creature the AI plays.",
   "PF2EDC.Dungeon.Trap.Reaction.DancingCard": "{name} is dancing: {count} actions this round. Each is a Stride of up to half its Speed; spend them first, then play the rest of the turn.",

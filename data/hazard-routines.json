@@ -32,6 +32,7 @@
           "save": { "type": "will", "dc": 37 },
           "traits": ["auditory", "incapacitation", "mental", "occult"],
           "hearing": true,
+          "immuneBy": ["auditory", "mental"],
           "overload": { "formula": "10d6" },
           "degrees": {
             "criticalSuccess": { "count": -1 },
