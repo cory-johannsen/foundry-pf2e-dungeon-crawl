@@ -15,6 +15,8 @@ import {
   setForcedActionsCore,
   lockReactions,
   DANCE_STRIDE_TOWARD,
+  foldResults,
+  dancingReportParts,
 } from "../scripts/forced-actions.mjs";
 import { readFileSync } from "node:fs";
 
@@ -163,6 +165,11 @@ describe("strideFeet", () => {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 // spending the actions at the start of the turn (#3450 Task 3)
 
+const LANG = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+/** game.i18n.format over the real lang/en.json: `{x}` replaced from data; a missing key stays the key (so a missing word fails the assertion). */
+const realLocalize = (key, data = {}) => (LANG[key] ?? key).replace(/\{(\w+)\}/g, (_m, k) => String(data[k] ?? `{${k}}`));
+const REPORT = "PF2EDC.Dungeon.Trap.Reaction.DancingReport";
+
 /** A live-shaped combatant: the NPC's land Speed is at `system.movement.speeds.land.value` (the derived path stepToward reads; the source `attributes.speed` is not it). */
 function turnOf({ count = 2, speed = 30, conditions = [], player = false, flags = {}, id = "n1" } = {}) {
   const a = actor({ id, flags: { [FORCED_ACTIONS_FLAG]: { source: "htok", count, kind: "stride", fraction: 0.5 } }, conditions });
@@ -170,7 +177,7 @@ function turnOf({ count = 2, speed = 30, conditions = [], player = false, flags 
   const combatant = { id: `cb-${id}`, name: id, actor: a, isDefeated: false, getFlag: (m, k) => (m === MODULE_ID ? flags[k] : undefined) };
   const combat = { id: "c1", round: 2, turn: 1, combatant, combatants: [combatant] };
   let state = { actionsRemaining: 3, mapIncrement: 0 };
-  const foe = { combatant: { id: "foe" }, distanceSquares: 8 };
+  const foe = { combatant: { id: "foe", name: "Orc Brute" }, distanceSquares: 8 }; // live: nearestOpponent -> { combatant, distanceSquares }
   const deps = {
     isPlayerTurn: () => player,
     stepToward: vi.fn(async () => "moved"),
@@ -179,6 +186,7 @@ function turnOf({ count = 2, speed = 30, conditions = [], player = false, flags 
     setTurnState: vi.fn(async (_c, _id, next) => { state = next; }),
     lockReactions: vi.fn(async () => true),
     whisper: vi.fn(async () => {}),
+    localize: realLocalize,
   };
   return { a, combatant, combat, deps, foe, state: () => state };
 }
@@ -191,7 +199,8 @@ describe("spendDancingActions", () => {
     for (const call of t.deps.stepToward.mock.calls) expect(call).toEqual([t.combat, t.combatant, t.foe.combatant, 8, { maxFeet: 15 }]);
     expect(t.state().actionsRemaining).toBe(1);
     expect(t.deps.lockReactions).toHaveBeenCalledOnce();
-    expect(t.deps.whisper).not.toHaveBeenCalled();
+    expect(t.deps.whisper).toHaveBeenCalledOnce(); // #3701: the report, nothing else
+    expect(t.deps.whisper.mock.calls[0][0]).toBe(REPORT);
     expect(DANCE_STRIDE_TOWARD).toBe("nearestOpponent");
   });
   it.each([[1, 2], [2, 1], [3, 0]])("a count of %i leaves %i of the 3 actions", async (count, left) => {
@@ -275,6 +284,100 @@ describe("spendDancingActions", () => {
     t.combatant.isDefeated = true;
     expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 0, damaged: false });
     expect(t.deps.stepToward).not.toHaveBeenCalled();
+  });
+});
+
+describe("#3701: the GM is told what each dancing Stride did", () => {
+  const reportOf = (t) => t.deps.whisper.mock.calls.find((c) => c[0] === REPORT)?.[1];
+  const returning = (...results) => { const f = vi.fn(); for (const r of results) f.mockResolvedValueOnce(r); return f; };
+  it.each([
+    ["moved", "moved"],
+    ["disrupted", "stopped by a reaction"],
+    ["already-there", "already adjacent to Orc Brute"],
+    ["no-speed", "no Speed to move with"],
+    ["no-route", "no route to Orc Brute"],
+    ["blocked", "blocked on the way to Orc Brute"],
+  ])("a Stride that returns %s is reported in its own words", async (result, words) => {
+    const t = turnOf({ count: 1 });
+    t.deps.stepToward = returning(result);
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.whisper).toHaveBeenCalledOnce();
+    expect(t.deps.whisper).toHaveBeenCalledWith(REPORT, { name: "n1", count: 1, results: `Stride 1: ${words}` });
+    expect(realLocalize(REPORT, reportOf(t))).toBe(`n1 is dancing (1 actions): Stride 1: ${words}.`);
+  });
+  it("count 4 with a foe 2 squares away: the refused Strides say already adjacent (the live case) and fold; the action is still spent", async () => {
+    const t = turnOf({ count: 4 });
+    t.deps.nearestOpponent = vi.fn(() => ({ combatant: t.foe.combatant, distanceSquares: 2 }));
+    t.deps.stepToward = returning("moved", "already-there", "already-there", "already-there");
+    expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual({ spent: 3, damaged: false }); // 3 available of 4
+    expect(reportOf(t)).toEqual({ name: "n1", count: 3, results: "Stride 1: moved; Strides 2 and 3: already adjacent to Orc Brute" });
+  });
+  it("a throwing stepToward records failed and the later Strides still run", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const t = turnOf({ count: 3 });
+    t.deps.stepToward = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValue("moved");
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.stepToward).toHaveBeenCalledTimes(3);
+    expect(reportOf(t).results).toBe("Stride 1: failed; Strides 2 and 3: moved");
+    warn.mockRestore();
+  });
+  it("no land Speed and no opponent each get their own line, with no Stride asked for", async () => {
+    const a = turnOf({ count: 2, speed: 0 });
+    await spendDancingActions(a.combat, a.combatant, a.deps);
+    expect(reportOf(a)).toEqual({ name: "n1", count: 2, results: "Strides 1 and 2: no land Speed" });
+    const b = turnOf({ count: 1 });
+    b.deps.nearestOpponent = vi.fn(() => null);
+    await spendDancingActions(b.combat, b.combatant, b.deps);
+    expect(reportOf(b).results).toBe("Stride 1: no opponent to move toward");
+    expect(a.deps.stepToward).not.toHaveBeenCalled();
+    expect(b.deps.stepToward).not.toHaveBeenCalled();
+  });
+  it("a run of 3 or more identical results folds as a range, and a different result splits the run", async () => {
+    expect(foldResults(["moved", "moved", "moved", "blocked", "moved"])).toEqual([{ first: 1, last: 3, result: "moved" }, { first: 4, last: 4, result: "blocked" }, { first: 5, last: 5, result: "moved" }]);
+    expect(foldResults([])).toEqual([]);
+    const parts = dancingReportParts(["blocked", "blocked", "blocked"], "Orc Brute", realLocalize);
+    expect(parts).toEqual(["Strides 1 to 3: blocked on the way to Orc Brute"]);
+  });
+  it("a player character gets only the DancingCard, no report; a second call the same turn posts nothing", async () => {
+    const p = turnOf({ count: 2, player: true });
+    await spendDancingActions(p.combat, p.combatant, p.deps);
+    expect(p.deps.whisper.mock.calls.map((c) => c[0])).toEqual(["PF2EDC.Dungeon.Trap.Reaction.DancingCard"]);
+    const t = turnOf({ count: 2 });
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.whisper).toHaveBeenCalledOnce();
+  });
+  it("a creature that spends nothing (stunned) posts no report", async () => {
+    const t = turnOf({ count: 2, conditions: [["stunned", 3]] });
+    await spendDancingActions(t.combat, t.combatant, t.deps);
+    expect(t.deps.whisper).not.toHaveBeenCalled();
+  });
+  it("spending is byte-identical whatever the results, and a throwing whisper (or localize) is caught and changes nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const base = turnOf({ count: 2 });
+    const want = await spendDancingActions(base.combat, base.combatant, base.deps);
+    for (const brk of ["whisper", "localize"]) {
+      const t = turnOf({ count: 2 });
+      t.deps.stepToward = returning("blocked", "no-route");
+      t.deps[brk] = vi.fn(() => { throw new Error("boom"); });
+      expect(await spendDancingActions(t.combat, t.combatant, t.deps)).toEqual(want);
+      expect(t.state()).toEqual(base.state());
+      expect(t.deps.lockReactions).toHaveBeenCalledOnce();
+      expect(dancingActionsUsed(t.combat, t.combatant)).toBe(2);
+    }
+    warn.mockRestore();
+  });
+  it("the localize default reads game.i18n.format, and every word key is in lang/en.json", async () => {
+    for (const r of ["moved", "disrupted", "already-there", "no-speed", "no-route", "blocked", "failed", "no-land-speed", "no-opponent"]) expect(LANG[`PF2EDC.Dungeon.Trap.Reaction.DancingResult.${r}`], r).toBeTruthy();
+    for (const k of ["DancingReport", "DancingResult.Stride", "DancingResult.Strides", "DancingResult.RangeAnd", "DancingResult.RangeTo"]) expect(LANG[`PF2EDC.Dungeon.Trap.Reaction.${k}`], k).toBeTruthy();
+    globalThis.game = { i18n: { format: vi.fn((k, d) => `${k}|${JSON.stringify(d)}`) } };
+    try {
+      const t = turnOf({ count: 1 });
+      delete t.deps.localize;
+      await spendDancingActions(t.combat, t.combatant, t.deps);
+      expect(globalThis.game.i18n.format).toHaveBeenCalled();
+      expect(reportOf(t).results).toContain("DancingResult.Stride");
+    } finally { delete globalThis.game; }
   });
 });
 
