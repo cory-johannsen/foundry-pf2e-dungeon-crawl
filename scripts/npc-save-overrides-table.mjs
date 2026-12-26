@@ -28,15 +28,15 @@ const COND_KEYS = ["slug", "value", "durationSeconds", "requiresTrait", "exclude
  * the target's next turn begins), or #2390's `while:<slug>` (the condition lasts as long as another one the same degree
  * applies; #933's tracked expiry). */
 const rolledOk = (v) => isObj(v) && Object.keys(v).length === 2 && typeof v.dice === "string" && /^\d+d\d+$/.test(v.dice) && v.unit === "rounds";
-const durationOk = (v) => secondsOk(v) || rolledOk(v) || // #2448: { dice: "1d4", unit: "rounds" }, rolled once per affected creature (resolveBlockDurations)
-   v === "untilNextTurn" || v === "targetNextTurnStart" || v === "actorNextTurnStart" || // #3685: "until the start of your next turn", the source's own turn (Enfeeble's success; applyNpcAbilityDegree records it)
+const durationOk = (v, extra = false) => secondsOk(v) || rolledOk(v) || // #2448: { dice: "1d4", unit: "rounds" }, rolled once per affected creature (resolveBlockDurations)
+   v === "untilNextTurn" || v === "targetNextTurnStart" || (extra && v === "actorNextTurnStart") || // #3685: "until the start of your next turn", the source's own turn (Enfeeble's success; applyNpcAbilityDegree records it): accepted ONLY for data/spell-degree-rows.json (extra), still refused in the NPC tables (#2447 pins that)
     (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
 
-function conditionProblems(c, where) {
+function conditionProblems(c, where, extra = false) {
   const p = [];
   if (!isObj(c) || !KNOWN_CONDITION_SLUGS.includes(c.slug)) return [`${where}: unknown condition slug`];
   if (!(c.value === null || (Number.isInteger(c.value) && c.value > 0))) p.push(`${where}: value must be null or a positive integer`);
-  if (!durationOk(c.durationSeconds)) p.push(`${where}: duration must be null, a positive whole number of seconds, untilNextTurn, targetNextTurnStart or while:<condition>, or a rolled { dice, unit: "rounds" } duration`);
+  if (!durationOk(c.durationSeconds, extra)) p.push(`${where}: duration must be null, a positive whole number of seconds, untilNextTurn, targetNextTurnStart or while:<condition>, or a rolled { dice, unit: "rounds" } duration`);
   for (const k of ["requiresTrait", "excludesTrait"]) if (c[k] !== undefined && !nonEmpty(c[k])) p.push(`${where}.${k} must be a non-empty string`);
   if (c.requiresTrait !== undefined && c.excludesTrait !== undefined) p.push(`${where}: requiresTrait and excludesTrait cannot both be set`);
   for (const k of Object.keys(c)) if (!COND_KEYS.includes(k)) p.push(`${where}: unknown condition field ${k}`);
@@ -64,16 +64,16 @@ function afterProblems(a, d, where) {
 
 const EFFECT_ITEM_RE = /^Compendium\.pf2e\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
 
-export function degreeRowProblems(d, where) { // #3685: also the degree validator of data/spell-degree-rows.json (scripts/spell-degree-cast.mjs reuses it)
-  return degreeProblems(d, where);
+export function degreeRowProblems(d, where) { // #3685: also the degree validator of data/spell-degree-rows.json (scripts/spell-degree-cast.mjs reuses it), with the actorNextTurnStart duration allowed
+  return degreeProblems(d, where, true);
 }
 
-function degreeProblems(d, where) {
+function degreeProblems(d, where, extra = false) {
   const p = [];
   if (!isObj(d)) return [`${where} must be an object`];
   if (typeof d.none !== "boolean") p.push(`${where}.none must be a boolean`);
   if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
-  else d.conditions.forEach((c, i) => p.push(...conditionProblems(c, `${where}.conditions[${i}]`)));
+  else d.conditions.forEach((c, i) => p.push(...conditionProblems(c, `${where}.conditions[${i}]`, extra)));
   p.push(...afterProblems(d.after, d, where));
   if (!Array.isArray(d.penalties)) p.push(`${where}.penalties must be an array`);
   else {
