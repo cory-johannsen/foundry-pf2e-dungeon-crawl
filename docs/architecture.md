@@ -2230,6 +2230,7 @@ graph LR
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
     scripts_stolen_items_mjs["stolen-items.mjs"]
     scripts_strategic_assessment_mjs["strategic-assessment.mjs"]
+    scripts_stride_refusal_mjs["stride-refusal.mjs"]
     scripts_strike_damage_dealt_mjs["strike-damage-dealt.mjs"]
     scripts_strike_damage_mjs["strike-damage.mjs"]
     scripts_strike_equipment_riders_mjs["strike-equipment-riders.mjs"]
@@ -2434,6 +2435,7 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
   scripts_agent_candidates_mjs --> scripts_strike_target_riders_mjs
   scripts_agent_candidates_mjs --> scripts_escape_block_mjs
+  scripts_agent_candidates_mjs --> scripts_stride_refusal_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
@@ -3200,6 +3202,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_grit_and_tenacity_mjs
   scripts_dungeon_combat_mjs --> scripts_offered_options_log_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_stride_refusal_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_icy_protection_mjs
@@ -3851,6 +3854,7 @@ graph LR
   scripts_hazard_action_trigger_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_action_trigger_mjs --> scripts_hazard_reaction_runtime_mjs
   scripts_hazard_action_trigger_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_stride_refusal_mjs
   scripts_hazard_action_trigger_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_action_trigger_mjs --> scripts_trap_combat_mjs
   scripts_hazard_action_trigger_mjs --> scripts_afflictions_mjs

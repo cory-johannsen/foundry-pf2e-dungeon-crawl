@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,978 |
+| file size (lines) | 33,050 | 16,984 |
 | top-level symbols | 1,236 | 358 |
 | exported symbols (declaration lines starting `export`) | 437 | 154 |
 | module-level state bindings | 48 | 11 |
@@ -69,10 +69,10 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 11 | 338 | 9888 | 138 | 11 | 94% |
 | 12 | 345 | 11475 | 144 | 11 | 96% |
 | 13 | 347 | 11511 | 145 | 11 | 97% |
-| 14 | 356 | 12688 | 152 | 11 | 99% |
-| 15 | 358 | 12761 | 154 | 11 | 100% |
+| 14 | 356 | 12693 | 152 | 11 | 99% |
+| 15 | 358 | 12766 | 154 | 11 | 100% |
 
-The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 296 symbols and 11624 lines, the orchestration the component ties together.
+The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 296 symbols and 11629 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -89,23 +89,23 @@ The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols
 | executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 38 | 1077 | 18 | 0 | 15 | 19 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 21 | 1216 | 3 | 1 | 41 | 2 |
 | summoning-own-state | summoning, own-state, purge, corpses and souls | 68 | 1161 | 24 | 1 | 26 | 46 |
-| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 17 | 1162 | 7 | 0 | 30 | 9 |
-| sustained-effects | sustained effects and compulsion | 4 | 679 | 2 | 0 | 43 | 2 |
+| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 18 | 1178 | 7 | 0 | 30 | 10 |
+| sustained-effects | sustained effects and compulsion | 3 | 668 | 2 | 0 | 43 | 2 |
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **278 symbols, 11290 lines** (78% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **278 symbols, 11295 lines** (78% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
 | foundation-timed-self-effects | 20 | 1213 | 5-12 | 1 |
+| foundation-feat-executors | 17 | 1175 | 3-13 | 0 |
 | foundation-other-reactions | 5 | 1174 | 8-14 | 0 |
-| foundation-feat-executors | 16 | 1159 | 3-13 | 0 |
 | foundation-strike-move-planning | 33 | 1115 | 0-11 | 1 |
 | foundation-agent-turns | 27 | 1038 | 5-10 | 0 |
 | foundation-summoning-own-state | 58 | 1038 | 0-14 | 1 |
 | foundation-executors | 32 | 1000 | 7-12 | 0 |
-| foundation-other | 87 | 3553 | 0-14 | 8 |
+| foundation-other | 86 | 3542 | 0-14 | 8 |
 
 <details><summary>foundation-timed-self-effects</summary>
 
@@ -113,15 +113,15 @@ DEFAULT_TIMED_STRIKE_SEAM, applyNpcAreaHeal, applyNpcAreaPush, applyNpcCheckHeal
 
 </details>
 
-<details><summary>foundation-other-reactions</summary>
+<details><summary>foundation-feat-executors</summary>
 
-buildPendingAgentTurn, getPendingAgentTurn, playHeuristicTurn, rollAndApplyStrike, rollAndApplyStrikeMarked
+afflictionDeps, applyAuraBasicDamage, applyDevastatingEmanation, applyNpcAbilityDegree, applySelfEffects, executeAreaMoveCandidate, executeFeatCandidate, executeGunslingerFeat, executeMisfireFeat, executeNpcAbilityCandidate, executeSolidifyMistCandidate, executeSpellstrikeSupport, executeSpellstrikeSupportMarked, explodeFirearm, refreshSustainedTarget, rollNpcAbilitySave, rollNpcAbilitySaveDetailed
 
 </details>
 
-<details><summary>foundation-feat-executors</summary>
+<details><summary>foundation-other-reactions</summary>
 
-afflictionDeps, applyAuraBasicDamage, applyDevastatingEmanation, applyNpcAbilityDegree, applySelfEffects, executeAreaMoveCandidate, executeFeatCandidate, executeGunslingerFeat, executeMisfireFeat, executeNpcAbilityCandidate, executeSolidifyMistCandidate, executeSpellstrikeSupport, executeSpellstrikeSupportMarked, explodeFirearm, rollNpcAbilitySave, rollNpcAbilitySaveDetailed
+buildPendingAgentTurn, getPendingAgentTurn, playHeuristicTurn, rollAndApplyStrike, rollAndApplyStrikeMarked
 
 </details>
 
@@ -151,7 +151,7 @@ CHAOTIC_CORE, applyAttackSpellOutcome, applyBaseManeuverOutcome, applyManeuverOu
 
 <details><summary>foundation-other</summary>
 
-ALLY_MOVE_CORE, aegisAfterStep, agentTimerGenerationSeq, applyAgentDecision, applyConditionWithReactions, applyDeathReactionsAtSeam, applyDefeatIfReducedToZero, applyFallToCombatant, applyOtherDropReactionsAtSeam, applyOtherTriggeredReactions, applyRedirectedSpell, applySaveReactions, armAgentTimeout, attemptEscapeFromGrab, autoResolveIfDecided, castSpellEntry, computeKineticAuraEntries, computeNpcSelfEntries, computeTargetedActionVocabularyEntries, coverEffectData, coverFallbackLogged, crumbleAtDamageSeam, emitDamagedAtopTerrain, emitOwnSpellCast, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeChooseOneStrike, executeCounterStrikeReaction, executeDeathReaction, executeDyingStrike, executeElectricReflexesReaction, executeEscapeMove, executeForcedMoveOutcome, executeFreeTriggerAbility, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeOtherDeathReaction, executeOwnEventReaction, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeShoveReaction, executeStrideStrikeReaction, executeStrikeReaction, executeTossMove, finishDamageBy, forcedMoveHazardDeps, inChampionReaction, interceptSpellCasting, kineticJunctionOverride, kineticJunctionRaw, mistEscapeDeps, moduleConditionDepth, moduleSaveRollDepth, nextAgentTimerGeneration, offerReactiveStrikesAgainst, ownEventDeps, ownEventDepsOverride, refreshSustainedTarget, requestSoulConfirm, resolveAllyProtection, resolveAuraEntryReactions, resolveCombat, resolveCombatInner, resolveDarknessAfterWalk, resolveDarknessReactions, resolveKineticJunctions, resolveProximityTurnReactions, resolveShieldBlockForHit, resolveSoulConfirmTimeout, resolveStrikeReactions, rollSaveWithReactions, runAgentDecisionLoop, runDeathReactions, runOtherDeathReactions, saveRerollFor, settleSoulConfirm, spellInterceptDeps, stepToward, sustainDepsFor, triggerAbilityDeps, walkScuttleMove, walkWithMoveReactions, withCoverBonus, withSaveCover
+ALLY_MOVE_CORE, aegisAfterStep, agentTimerGenerationSeq, applyAgentDecision, applyConditionWithReactions, applyDeathReactionsAtSeam, applyDefeatIfReducedToZero, applyFallToCombatant, applyOtherDropReactionsAtSeam, applyOtherTriggeredReactions, applyRedirectedSpell, applySaveReactions, armAgentTimeout, attemptEscapeFromGrab, autoResolveIfDecided, castSpellEntry, computeKineticAuraEntries, computeNpcSelfEntries, computeTargetedActionVocabularyEntries, coverEffectData, coverFallbackLogged, crumbleAtDamageSeam, emitDamagedAtopTerrain, emitOwnSpellCast, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeChooseOneStrike, executeCounterStrikeReaction, executeDeathReaction, executeDyingStrike, executeElectricReflexesReaction, executeEscapeMove, executeForcedMoveOutcome, executeFreeTriggerAbility, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeOtherDeathReaction, executeOwnEventReaction, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeShoveReaction, executeStrideStrikeReaction, executeStrikeReaction, executeTossMove, finishDamageBy, forcedMoveHazardDeps, inChampionReaction, interceptSpellCasting, kineticJunctionOverride, kineticJunctionRaw, mistEscapeDeps, moduleConditionDepth, moduleSaveRollDepth, nextAgentTimerGeneration, offerReactiveStrikesAgainst, ownEventDeps, ownEventDepsOverride, requestSoulConfirm, resolveAllyProtection, resolveAuraEntryReactions, resolveCombat, resolveCombatInner, resolveDarknessAfterWalk, resolveDarknessReactions, resolveKineticJunctions, resolveProximityTurnReactions, resolveShieldBlockForHit, resolveSoulConfirmTimeout, resolveStrikeReactions, rollSaveWithReactions, runAgentDecisionLoop, runDeathReactions, runOtherDeathReactions, saveRerollFor, settleSoulConfirm, spellInterceptDeps, stepToward, sustainDepsFor, triggerAbilityDeps, walkScuttleMove, walkWithMoveReactions, withCoverBonus, withSaveCover
 
 </details>
 
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2514 | damage-reactions |
-| inChampionReaction | let | self-entries | 4148 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5641 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5642 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6182 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6266 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6267 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6853 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10847 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12235 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13699 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2515 | damage-reactions |
+| inChampionReaction | let | self-entries | 4149 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5642 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5643 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6183 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6267 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6268 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6854 | vocabulary-entries |
+| spellshapeDeps | let | strike-move-planning | 10848 | executors, strike-move-planning **(shared)** |
+| timedStrikeSeam | let | timed-self-effects | 12236 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13700 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6202: `registerTurnStartFeatDeps(() => ({`
-- line 6959: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14417: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14418: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6203: `registerTurnStartFeatDeps(() => ({`
+- line 6960: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14418: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14419: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1954-line import block, plus 20 percent: **under 2,350 lines** (from 16,978 now). The foundation's 278 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1955-line import block, plus 20 percent: **under 2,350 lines** (from 16,984 now). The foundation's 278 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
