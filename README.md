@@ -871,6 +871,7 @@ The Poisoned Dart Gallery's routine (one dart at every creature in the gallery, 
 
 - **AI creatures** in the gallery draw one Poisoned Dart Strike (+21, 3d4 piercing, no multiple attack penalty) after each action they take (a Stride, hit or miss with a Strike, a cast; an action the module did not charge, or End Turn, does not count). It is a free action, so it costs the hazard no reaction. A disabled or destroyed gallery fires nothing, and neither do the hazard's own darts (no loop).
 - **Player characters** are never shot automatically, because the module cannot see where a player's action ends. Each action-use message (an attack, a spell cast, a skill check or an action card; never a damage or save roll) in the gallery whispers you a **Continuous Barrage** button: click it once per action the character finished to fire the dart.
+- If a joined gallery cannot fire (its token is off the scene, it is disabled or destroyed, it was renamed, or no dungeon room is under it) the active GM gets one whisper per cause per session naming the hazard and the fix. Only the active GM's client reports: with no GM online nothing in the module runs, so there is nothing to explain.
 - A dart that hits starts **Flesset Poison** (Fortitude DC 22, up to 6 rounds, Clumsy 1 to 3 with 1d6 to 3d6 poison) through the module's affliction tracker.
 - **Dart Volley** (the reaction when a creature enters or ends its turn in the hallway) stays with you.
 
