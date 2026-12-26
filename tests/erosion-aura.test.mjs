@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
   auraHardnessReduction,
+  auraInRange,
   hardnessReductionFor,
   parseErosionAura,
   applyEquipmentDamage,
@@ -111,6 +112,46 @@ describe("auraHardnessReduction (#979)", () => {
     expect(auraHardnessReduction(combat, bearer, target)).toBe(0);
     target.token.x = 100; // and back in
     expect(auraHardnessReduction(combat, bearer, target)).toBe(10);
+  });
+});
+
+describe("auraInRange (#3730): the in-range gate reads no aura text", () => {
+  const combat = combatOf([]);
+  const unreadable = (id = "odd") => {
+    const b = bearerAt(0, { id });
+    b.actor.itemTypes.action[0].system.description.value = EROSION_AURA_HTML.replace("reduced by 10", "reduced");
+    return b;
+  };
+  it("is true in range and false out of range, with the 120-foot edge at 24 squares", () => {
+    const bearer = bearerAt(0);
+    expect(auraInRange(combat, bearer, { token: tokenAt(100) })).toBe(true);
+    expect(auraInRange(combat, bearer, { token: tokenAt(24 * 100) })).toBe(true);
+    expect(auraInRange(combat, bearer, { token: tokenAt(26 * 100) })).toBe(false);
+  });
+  it("honours a stated radius", () => {
+    expect(auraInRange(combat, bearerAt(0), { token: tokenAt(300) }, 10)).toBe(false);
+    expect(auraInRange(combat, bearerAt(0), { token: tokenAt(200) }, 10)).toBe(true);
+  });
+  it("is true for an aura whose reduction is unreadable (the damage is independent) while the reduction stays 0", () => {
+    const odd = unreadable();
+    expect(auraInRange(combat, odd, { token: tokenAt(100) })).toBe(true);
+    expect(auraHardnessReduction(combat, odd, { token: tokenAt(100) })).toBe(0);
+    expect(auraInRange(combat, odd, { token: tokenAt(26 * 100) })).toBe(false);
+  });
+  it("is false for a defeated bearer and for a missing token", () => {
+    expect(auraInRange(combat, bearerAt(0, { defeated: true }), { token: tokenAt(100) })).toBe(false);
+    expect(auraInRange(combat, { ...bearerAt(0), token: null }, { token: tokenAt(100) })).toBe(false);
+    expect(auraInRange(combat, bearerAt(0), { token: null })).toBe(false);
+  });
+  it("a 2x2 bearer at the radius edge matches auraHardnessReduction (in at 25 squares, out at 26)", () => {
+    const big = bearerAt(0);
+    big.token = { x: 0, y: 0, width: 2, height: 2 };
+    for (const sq of [24, 25, 26]) {
+      const t = { token: tokenAt(sq * 100) };
+      expect(auraInRange(combat, big, t)).toBe(auraHardnessReduction(combat, big, t) === 10);
+    }
+    expect(auraInRange(combat, big, { token: tokenAt(25 * 100) })).toBe(true);
+    expect(auraInRange(combat, big, { token: tokenAt(26 * 100) })).toBe(false);
   });
 });
 
@@ -234,6 +275,23 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     for (const [from, to] of [["@Damage[6d6[bludgeoning]]", "@Damage[6d6[bludgeoning]|options:]"], ["|basic]", "|basic|options:]"]]) {
       expect(parseErosionAura({ system: { description: { value: EROSION_AURA_HTML.replace(from, to) } } })).toBeNull();
     }
+  });
+
+  it("#3730: an aura whose reduction is unreadable still rolls its save and damage in range, applies no reduction, and whispers once", async () => {
+    const odd = bearerAt(0, { id: "odd" });
+    odd.actor.itemTypes.action[0].system.description.value = EROSION_AURA_HTML.replace("reduced by 10", "reduced");
+    const pc = creature("pc", 300);
+    const far = creature("far", 40 * 100);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await applyErosionAuraTurnStart(combatWith([odd, pc], pc));
+    expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 39 } }));
+    expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "6d6[bludgeoning]" }), outcome: "failure" }));
+    expect(created.filter((m) => m.whisper && m.content.includes("no readable"))).toHaveLength(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    flags = { dungeonSlot: 1 };
+    await applyErosionAuraTurnStart(combatWith([odd, far], far));
+    expect(far.actor.applyDamage, "out of range: nothing").not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("rolls the aura's Fortitude DC 39 basic save and applies the damage to a creature starting its turn in range", async () => {

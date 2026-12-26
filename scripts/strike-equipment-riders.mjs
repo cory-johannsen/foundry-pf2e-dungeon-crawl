@@ -293,19 +293,25 @@ export async function applyPassiveEquipmentRiders(combat, combatant, target, out
 export { EROSION_AURA, parseErosionAura };
 const DEFAULT_AURA_RADIUS_FEET = 120;
 
-/** The hardness reduction one living `bearer`'s aura gives `target` right
- * now: the bearer's own Erosion Aura text's number (#3636) within the radius,
- * else 0 (also 0 when that text states no readable number). Always measured
- * from the tokens' current positions. */
-export function auraHardnessReduction(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
-  if (!bearer?.token || !target?.token || bearer.isDefeated) return 0;
-  const items = bearer.actor?.itemTypes?.action ?? Array.from(bearer.actor?.items ?? []);
-  const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
-  const amount = (item ? parseErosionAura(item) : null)?.reduction ?? 0;
+/** #3730: whether `target` is inside a living `bearer`'s emanation right now (both tokens present, the bearer not
+ * defeated, the footprint gap within `radiusFeet`). Reads no aura text, so an aura whose reduction number is
+ * unreadable still has its range. Always measured from the tokens' current positions. */
+export function auraInRange(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
+  if (!bearer?.token || !target?.token || bearer.isDefeated) return false;
   const gridSize = combat?.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat?.scene?.grid?.distance ?? 5;
   const squares = Math.floor(radiusFeet / gridDistanceFt);
-  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6 ? amount : 0;
+  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6;
+}
+
+/** The hardness reduction one living `bearer`'s aura gives `target` right
+ * now: the bearer's own Erosion Aura text's number (#3636) within the radius,
+ * else 0 (also 0 when that text states no readable number). */
+export function auraHardnessReduction(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
+  if (!auraInRange(combat, bearer, target, radiusFeet)) return 0;
+  const items = bearer.actor?.itemTypes?.action ?? Array.from(bearer.actor?.items ?? []);
+  const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
+  return (item ? parseErosionAura(item) : null)?.reduction ?? 0;
 }
 
 const warnedUnreadable = new WeakSet();
