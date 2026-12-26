@@ -48,6 +48,7 @@ import { findSceneTokenForSpeaker } from "./save-speaker-combatant.mjs"; // #318
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { setForcedActions, applyDancingEffect, clearAllForcedActions, lockReactions } from "./forced-actions.mjs"; // #3450
 import { footprintGapSquares, postPublicChat, whisperGmContent } from "./combat-primitives.mjs"; // #3450, #3452
+import { stampActivity, stampIfMissing, resetIfQuiet } from "./hazard-activity.mjs"; // #3683
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 import { immuneToAny, preludeRollOptions } from "./hazard-immunity.mjs"; // #3682
@@ -456,6 +457,9 @@ async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover },
 
 // ---- Dance of Death: the Prelude, a creature approaching within 30 feet of the orchestra (#3450) ----
 
+/** #3683: the world clock (seconds) through the deps seam; undefined when unreadable. */
+const worldNow = (deps) => (deps.worldTime ?? (() => globalThis.game?.time?.worldTime))();
+
 /** The combatant of `combat` for a token (a creature the Prelude reached before it joined the combat has none). */
 const combatantOfToken = (combat, tokenId) => Array.from(combat?.combatants?.contents ?? combat?.combatants ?? []).find((c) => c.tokenId === tokenId || c.token?.id === tokenId) ?? null;
 
@@ -473,6 +477,7 @@ async function firePrelude(entry, { hazardToken, hazardActor, scene, mover }, sv
     return;
   }
   await announceFired(entry, hazardActor, actor.name, svc);
+  await stampActivity(hazardActor, worldNow(deps)); // #3683: the Prelude is the orchestra's activity; the hour of quiet runs from here
   await postNotes(entry, hazardActor, actor.name, svc);
   const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token: mover.object ?? mover, extraRollOptions: preludeRollOptions(item), createMessage: true })); // #3682: the item's traits as roll options so the system's incapacitation shift applies; harmless if it also derives them (a Set)
   const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
@@ -515,7 +520,9 @@ export async function handleHazardApproach(tokenDoc, changes, deps = {}) {
       if (hazardActor.system?.attributes?.hasHealth && hazardActor.system?.attributes?.hp?.value <= 0) continue;
       for (const entry of entriesFor(hazardActor, "approachesWithin", deps, svc)) {
         if (feetBetween(footprintGapSquares(hazardToken, tokenDoc, size), gridFeet) > entry.trigger.feet) continue;
+        await resetIfQuiet(hazardActor, entry.key, worldNow(deps)); // #3683: an hour of quiet readies the orchestra again (before the latch check)
         await latched(hazardActor, `${entry.key}|approach|${tokenDoc.id}`, true, async () => {
+          await stampIfMissing(hazardActor, worldNow(deps)); // #3683: every recorded approach latch carries a stamp (a Deafened or immune approach is not activity: an existing stamp is never moved)
           if (actorIsDeafened(actor)) return await svc.whisper(`${KEY}CannotHearNote`, { trap: hazardActor.name, name: actor.name }); // it cannot hear the orchestra: unaffected
           const item = itemFor(hazardActor, entry);
           const immune = entry.immuneBy && immuneToAny(actor, entry.immuneBy, { traits: item?.system?.traits?.value ?? [], onUnreadable: () => svc.whisper(`${KEY}ImmuneUnreadableNote`, { trap: hazardActor.name, name: actor.name }) }); // #3682: the troop actor's immunities, not a segment's
