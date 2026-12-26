@@ -2403,6 +2403,120 @@
      }
     }
    }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Qadiran Camel Corps",
+   "name": "Reflective Arrows",
+   "descriptionHash": "1d43b63c7f1ab4",
+   "item": {
+    "type": "action",
+    "name": "Reflective Arrows",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Adjusting to the angle of the sun, the camel riders draw their shortbows, then launch a ranged attack in the form of an arcing volley. This volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[3d6[piercing]|options:area-damage] damage (@Check[reflex|dc:21|basic|options:area-effect] save). In areas of bright light, such as outside during the day, the targets take a –1 circumstance penalty to the save. When the camel corps is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reflective Arrows (Penalty)]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Tide Giant",
+   "name": "Tine and Tide",
+   "descriptionHash": "0fd5350c931a7d",
+   "item": {
+    "type": "action",
+    "name": "Tine and Tide",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>A wave blasts from the giant's trident in a @Template[type:cone|distance:15] or a @Template[type:burst|distance:5] within 100 feet. If the giant's cloak of high tide is active, this is a @Template[type:cone|distance:30] or a @Template[type:burst|distance:10]. Each creature in the area takes @Damage[9d8[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:33|basic|options:area-effect] save.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Watchmage Squadron",
+   "name": "Fire Shortbows!",
+   "descriptionHash": "0d2e9789505f2c",
+   "item": {
+    "type": "action",
+    "name": "Fire Shortbows!",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "arcane"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "description": {
+      "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The watchmages fire a volley against each enemy in a @Template[type:burst|distance:10] within 150 feet, with a @Check[reflex|dc:26|basic|options:area-effect] save. The damage depends on the number of actions. When the squadron is reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>\n<p><span class=\"action-glyph\">1</span> @Damage[(1d6+3)[piercing],1d6[force]|options:area-damage]{1d6+3 piercing plus 1d6 force} damage</p>\n<p><span class=\"action-glyph\">2</span> @Damage[(3d6+6)[piercing],1d6[force]|options:area-damage]{3d6+6 piercing plus 1d6 force} damage</p>\n<p><span class=\"action-glyph\">3</span> @Damage[(4d6+6)[piercing],1d6[force]|options:area-damage]{4d6+6 piercing plus 1d6 force} damage</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Blustering Gale",
+   "name": "Windstorm",
+   "descriptionHash": "1c05c4bcb874df",
+   "item": {
+    "type": "action",
+    "name": "Windstorm",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "air"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The blustering gale exhales as a unit, creating a powerful windstorm. This windstorm is a @Template[burst|distance:10] within 100 feet that deals @Damage[(3d8+10)[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:30|basic|options:area-effect,forced-movement,inflicts:prone] save). Creatures that fail their saving throw are pushed 10 feet in any direction (plus knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure). When the troop is reduced to 2 or fewer segments, this area decreases to a @Template[burst|distance:5] and the distance pushed decreases to 5 feet.</p>"
+     }
+    }
+   }
   }
  ]
 }

@@ -56,7 +56,7 @@ describe('validation of the rider fields (#3647)', () => {
   });
   it('the shipped table validates (runtime and schema) and every pre-existing row is unchanged in shape', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(84);
+    expect(TABLE).toHaveLength(86);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     for (const r of TABLE.slice(0, 49)) for (const k of ['recharge', 'gmNote', 'rangeBonus', 'after']) expect(r[k]).toBeUndefined();
@@ -118,7 +118,7 @@ describe('the 14 rows and the audit (#3647)', () => {
   it('the audit marks exactly those texts covered and names why Take Root and Acid Rain are not', () => {
     const actors = [...new Map(SLICE.map((e) => [`${e.actor}|${e.name}|${e.descriptionHash}`, { name: e.actor, items: [e.item] }])).values()];
     const rows = auditBasicBursts(actors);
-    const covered = rows.filter((r) => r.covered && r.parsed.riders && !r.parsed.failureRiders).map((r) => r.ability).sort();
+    const covered = rows.filter((r) => r.covered && r.parsed.riders && !r.parsed.failureRiders && !r.parsed.riders.saveModifier).map((r) => r.ability).sort();
     expect(covered).toEqual(['Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Longbow Barrage', 'Sharpened Advance', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Storm of Daggers']);
     const acid = rows.find((r) => r.ability === 'Acid Rain');
     expect(acid).toMatchObject({ covered: false, reason: 'its amnesia venom has no affliction row' });
