@@ -41,6 +41,7 @@ describe("chooseForcedCell", () => {
     const r = pick();
     expect(cellKey(r.cell)).toBe("4,4");
     expect(r.direction).toBe("north-west");
+    expect(r.from).toEqual({ gx: 5, gy: 5 }); // the ally's own square: the one the user may Step into
     expect(Math.max(Math.abs(r.cell.gx - 5), Math.abs(r.cell.gy - 5))).toBe(1);
   });
   it("prefers the cell with the fewest foes able to reach the ally there", () => {
@@ -59,6 +60,7 @@ describe("chooseForcedCell", () => {
       ["walled", { wallBetween: (_a, c) => bad.has(cellKey(c)) }],
       ["hazard", { isHazard: (c) => bad.has(cellKey(c)) }],
       ["lava", { isLava: (c) => bad.has(cellKey(c)) }],
+      ["barred terrain (chasm, deep water, forbidden)", { isBarred: (c) => bad.has(cellKey(c)) }],
     ]) {
       expect(cellKey(pick(over).cell), name).toBe("5,6");
     }

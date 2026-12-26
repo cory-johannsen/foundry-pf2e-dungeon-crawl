@@ -16,8 +16,9 @@
  *  - the Knight's and the Hellknight Field-Maralictor's Warding Shift (pf2e 8.7.2 pathfinder-npc-core and hellbreakers-bestiary, 1 action): "Requirements
  *    The knight is adjacent to a willing ally. Effect The knight moves an adjacent willing ally 5 feet in any direction and can Step into the space the
  *    ally vacated." Its targets are the user's ALLIES (the offer's pool is the user's side, not its opponents): an ally on the user's own side counts as
- *    willing (the AI plays it), a player character on its side needs `isWilling`. The module has no way to move an ally and then Step the user into its
- *    space (a single-creature forced move plus a free Step: a File request), so the card posts the legal pair and a GM note: the GM moves the tokens.
+ *    willing (the AI plays it), a player character on its side needs `isWilling`. #3671: it executes: `deps.forcedCell(user, ally)` (forced-move-single.mjs's
+ *    `chooseForcedCell`, bound to the scene) names the legal 5-foot destination, `deps.moveCreatureTo` moves the ally, and `deps.shouldStep` (`stepInto`)
+ *    decides whether the user Steps into the square the ally left. No legal destination, no offer; a failing write is a GM note (`card.gmNote`).
  *
  * Entries of #2023's grab-save table (data/npc-grab-save-abilities.json, ability `willingCard`, told apart by `cardKind`), pinned by `descriptionHash`.
  * The PURE part npc-grab-save.mjs delegates to (validator, matcher, offer rule, summary) and the executor `applyWillingCard` npc-grab-save-apply.mjs
@@ -132,7 +133,7 @@ export function cardTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool) || !deps || !CARD_KINDS.includes(entry.cardKind)) return [];
   return pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
-    if (entry.cardKind === "wardingShift") return allyRuleHolds(target) && safe(deps.adjacent, combatant, target) === true;
+    if (entry.cardKind === "wardingShift") return allyRuleHolds(target) && safe(deps.adjacent, combatant, target) === true && !!safe(deps.forcedCell, combatant, target); // #3671: a legal destination, or no offer
     if (!inLegalState(target.actor, entry, deps.hasCondition)) return false;
     if (!list(entry.targetTraits).every((t) => safe(deps.targetHasTrait, target.actor, t) === true)) return false;
     if ((entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose") && afflictedWith(target.actor, entry.exposure.slug)) return false;
@@ -146,8 +147,38 @@ export function describeCardOffer(entry, targetName) {
   const states = (entry.states ?? []).join(", ").replace(/, ([^,]*)$/, " or $1");
   if (entry.cardKind === "vargouilleKiss") return `${targetName} (an adjacent ${list(entry.targetTraits).join(" ")} that is ${states}): Fortitude DC ${entry.dc} or it begins the transformation into a vargouille (${entry.exposure.affliction}: five 2-hour stages, halted in sunlight)`;
   if (entry.cardKind === "expose") return `${targetName} (an adjacent creature that is ${states}): exposed to ${entry.exposure.affliction} (the disease's own save and stages)`;
-  if (entry.cardKind === "wardingShift") return `${targetName} (an adjacent willing ally): the user ${entry.card.text}; the GM moves the tokens`;
+  if (entry.cardKind === "wardingShift") return `${targetName} (an adjacent willing ally): the user ${entry.card.text}`;
   return `${targetName} (adjacent and ${states}): the user ${entry.card.text}; the GM rules what follows`;
+}
+
+/** One scripted placement through `deps.moveCreatureTo(token, cell)`: true when it landed, false when it said no or threw. */
+async function placed(deps, token, cell) {
+  try {
+    return (await deps.moveCreatureTo(token, cell)) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * #3671: Warding Shift. The destination is re-read now (`deps.forcedCell(user, ally)`: `{ from, cell, direction }`, null when none is legal: nothing is
+ * spent). The ally moves 5 feet; only when it did, the user Steps into the square it left unless `deps.shouldStep(user, from, ally)` says that would worsen its
+ * exposure. A move that fails is a GM note naming it (the action was taken). Neither move runs a reaction: nothing here calls the move-reaction path.
+ */
+async function applyWardingShift(ctx, deps, base) {
+  const { combatant, target, entry } = ctx;
+  const victim = nameOf(target);
+  const user = nameOf(combatant);
+  const choice = safe(deps.forcedCell, combatant, target);
+  if (!choice?.cell || !choice.from) return { performed: false };
+  if (!(await placed(deps, target.token, choice.cell))) {
+    return { performed: true, tone: "failure", ...base, text: `${user} uses Warding Shift on ${victim}`, gmNote: `${victim} could not be moved; ${entry.card.gmNote}` };
+  }
+  const step = safe(deps.shouldStep, combatant, choice.from, target) === true;
+  if (step && !(await placed(deps, combatant.token, choice.from))) {
+    return { performed: true, tone: "failure", ...base, text: `${user} moves ${victim} 5 ft ${choice.direction}`, gmNote: `${user} could not Step into the space ${victim} left; Step it there by hand.` };
+  }
+  return { performed: true, tone: "success", ...base, text: `${user} moves ${victim} 5 ft ${choice.direction} and ${step ? "Steps into the space it left" : "stays put"}` };
 }
 
 /**
@@ -164,7 +195,7 @@ export async function applyWillingCard(ctx, deps) {
   if (!target?.actor || target.isDefeated) return { performed: false };
   const stateOk = entry.cardKind === "wardingShift" ? allyRuleHolds(target) : entry.states.some((state) => (state === "willing" ? isWilling(target.actor) : troopHasCondition(target.actor, state)));
   if (!stateOk) return { performed: false };
-  if (entry.cardKind === "wardingShift") return { performed: true, tone: "success", ...base, text: `${user} ${entry.card.text} (${victim})`, gmNote: entry.card.gmNote };
+  if (entry.cardKind === "wardingShift") return applyWardingShift(ctx, deps, base);
   if (entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose") {
     try {
       const result = await deps.exposeAffliction(target, entry.exposure.affliction);

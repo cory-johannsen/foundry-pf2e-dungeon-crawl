@@ -27,8 +27,8 @@ export const directionName = (from, to) => NAMES[`${Math.sign(to.gx - from.gx)},
 const cellOfToken = (token, gridSize) => ({ gx: Math.round((token?.x ?? 0) / gridSize), gy: Math.round((token?.y ?? 0) / gridSize) });
 
 /**
- * `{ cell, direction }` for the best legal square to move `ally` to, or null when none is legal. `deps`: `gridSize`, `isFree(cell, creature)` (every square
- * of the creature's footprint anchored there is free and on the scene), `wallBetween(fromCell, toCell)`, `isHazard(cell, creature)`, `isLava(cell, creature)`,
+ * `{ from, cell, direction }` (`from` = the ally's own square, the one the user may Step into) for the best legal square to move `ally` to, or null when none is legal. `deps`: `gridSize`, `isFree(cell, creature)` (every square
+ * of the creature's footprint anchored there is free and on the scene), `wallBetween(fromCell, toCell)`, `isHazard(cell, creature)`, `isLava(cell, creature)`, optional `isBarred(cell, creature)` (terrain a walker cannot stand on: chasm, deep water, a forbidden zone),
  * `foesReaching(cell, creature, foes): number`, `nearestAllyDistance(cell, creature, allies): number` (Infinity with none).
  */
 export function chooseForcedCell({ ally, user, foes, allies, deps }) {
@@ -39,13 +39,13 @@ export function chooseForcedCell({ ally, user, foes, allies, deps }) {
     for (const cell of neighbourCells(from)) {
       if (deps.isFree(cell, ally) !== true) continue;
       if (deps.wallBetween(from, cell) === true) continue;
-      if (deps.isHazard(cell, ally) === true || deps.isLava(cell, ally) === true) continue;
+      if (deps.isHazard(cell, ally) === true || deps.isLava(cell, ally) === true || deps.isBarred?.(cell, ally) === true) continue;
       const exposure = Number(deps.foesReaching(cell, ally, foes ?? []));
       const near = Number(deps.nearestAllyDistance(cell, ally, allies ?? []));
       if (!Number.isFinite(exposure) || Number.isNaN(near)) continue;
       if (!best || exposure < best.exposure || (exposure === best.exposure && near < best.near)) best = { cell, exposure, near };
     }
-    return best ? { cell: best.cell, direction: directionName(from, best.cell) } : null;
+    return best ? { from, cell: best.cell, direction: directionName(from, best.cell) } : null;
   } catch {
     return null;
   }

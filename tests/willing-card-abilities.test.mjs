@@ -42,6 +42,7 @@ const deps = (over = {}) => ({
   adjacent: () => true,
   isImmune: () => false,
   targetHasTrait: (actor, t) => (actor.traits ? actor.traits.has(t) : actor.system.traits.value.includes(t)),
+  forcedCell: () => ({ from: { gx: 1, gy: 0 }, cell: { gx: 2, gy: 0 }, direction: "east" }), // #3671: Warding Shift has a legal destination
   ...over,
 });
 const vargouille = { id: "vg", name: "Vargouille", actor: {} };
@@ -171,6 +172,9 @@ describe.each([[true], [false]])("who may be Warding-Shifted (live shape %s)", (
   it("not adjacent, defeated, the user itself and an unreadable adjacency are not targets", () => {
     expect(offered(SHIFT(), [ally()], { adjacent: () => false })).toEqual([]);
     expect(offered(SHIFT(), [ally()], { adjacent: () => { throw new Error("x"); } })).toEqual([]);
+    expect(offered(SHIFT(), [ally()], { forcedCell: () => null })).toEqual([]); // #3671: no legal cell, no offer
+    expect(offered(SHIFT(), [ally()], { forcedCell: () => { throw new Error("x"); } })).toEqual([]);
+    expect(cardTargets({ combatant: vargouille, entry: SHIFT(), pool: [ally()], deps: { ...deps(), forcedCell: undefined } })).toEqual([]); // no reader: fails closed
     expect(offered(SHIFT(), [{ ...ally(), isDefeated: true }])).toEqual([]);
     expect(cardTargets({ combatant: { ...vargouille, id: "v1" }, entry: SHIFT(), pool: [ally()], deps: deps() })).toEqual([]);
   });
@@ -178,7 +182,8 @@ describe.each([[true], [false]])("who may be Warding-Shifted (live shape %s)", (
     expect(offered(SHIFT(), [ally({ id: "a" }), target({ id: "b", type: "character", live }), ally({ id: "c" })])).toEqual(["a", "c"]);
   });
   it("the offer line names the ally and says the GM moves the tokens", () => {
-    expect(describeGrabSaveOffer(SHIFT(), "Squire")).toMatch(/Squire.*adjacent willing ally.*moves an adjacent willing ally 5 feet.*Steps into the space.*GM moves the tokens/);
+    expect(describeGrabSaveOffer(SHIFT(), "Squire")).not.toMatch(/GM moves the tokens/);
+    expect(describeGrabSaveOffer(SHIFT(), "Squire")).toMatch(/Squire.*adjacent willing ally.*moves an adjacent willing ally 5 feet.*Steps into the space/);
     expect(grabSaveTargets({ combatant: vargouille, entry: SHIFT(), pool: [ally()], deps: deps() }).map((t) => t.id)).toEqual(["v1"]);
   });
 });
@@ -187,22 +192,54 @@ const item = (name) => ({ name, system: { traits: { value: [] } } });
 const runKiss = (t, d) => applyGrabSave({ combatant: vargouille, item: item("Vargouille's Kiss"), entry: KISS(), target: t }, d);
 const runImplant = (t, d) => applyGrabSave({ combatant: vargouille, item: item("Implant"), entry: IMPLANT(), target: t }, d);
 
-describe("executing Warding Shift", () => {
-  it("posts the card and the GM note for an ally; nothing is moved, no save is rolled", async () => {
-    const d = { rollSave: vi.fn(), exposeAffliction: vi.fn(), setImmunityUntil: vi.fn() };
-    const t = target({ type: "npc" });
-    const r = await applyGrabSave({ combatant: vargouille, item: item("Warding Shift"), entry: SHIFT(), target: t }, d);
+describe("executing Warding Shift (#3671)", () => {
+  const shiftDeps = (over = {}) => ({
+    forcedCell: vi.fn(() => ({ from: { gx: 1, gy: 0 }, cell: { gx: 2, gy: 0 }, direction: "east" })),
+    shouldStep: vi.fn(() => true),
+    moveCreatureTo: vi.fn(async () => true),
+    rollSave: vi.fn(), exposeAffliction: vi.fn(), setImmunityUntil: vi.fn(),
+    ...over,
+  });
+  const userTok = { id: "ut" };
+  const shiftUser = { ...vargouille, token: userTok };
+  const runShift = (t, d) => applyGrabSave({ combatant: shiftUser, item: item("Warding Shift"), entry: SHIFT(), target: { ...t, token: t.token ?? { id: "tt" } } }, d);
+  it("moves the ally to the chosen cell and the user into the vacated square, one card, no GM note, no save", async () => {
+    const d = shiftDeps();
+    const t = { ...target({ type: "npc" }), token: { id: "tt" } };
+    const r = await runShift(t, d);
     expect(r).toMatchObject({ performed: true, tone: "success", target: { id: "v1" } });
-    expect(r.text).toMatch(/Vargouille moves an adjacent willing ally 5 feet.*\(v1\)/);
-    expect(r.gmNote).toMatch(/move the willing ally 5 feet.*Step the user into the space/);
+    expect(r.text).toBe("Vargouille moves v1 5 ft east and Steps into the space it left");
+    expect(r.gmNote).toBeUndefined();
+    expect(d.moveCreatureTo.mock.calls).toEqual([[t.token, { gx: 2, gy: 0 }], [userTok, { gx: 1, gy: 0 }]]);
     expect(d.rollSave).not.toHaveBeenCalled();
     expect(d.setImmunityUntil).not.toHaveBeenCalled();
   });
+  it("the user stays put when the Step would worsen its exposure: only the ally moves", async () => {
+    const d = shiftDeps({ shouldStep: vi.fn(() => false) });
+    const r = await runShift(target({ type: "npc" }), d);
+    expect(d.moveCreatureTo).toHaveBeenCalledTimes(1);
+    expect(r.text).toBe("Vargouille moves v1 5 ft east and stays put");
+  });
+  it("no legal cell (re-read now) spends nothing; a throwing or false write is a GM note naming what did not move, the action spent", async () => {
+    expect(await runShift(target({ type: "npc" }), shiftDeps({ forcedCell: () => null }))).toEqual({ performed: false });
+    const d = shiftDeps({ moveCreatureTo: vi.fn(async () => false) });
+    const r = await runShift(target({ type: "npc" }), d);
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/v1 could not be moved/);
+    expect(d.moveCreatureTo).toHaveBeenCalledTimes(1); // the user never Steps into a square the ally did not leave
+    const d2 = shiftDeps({ moveCreatureTo: vi.fn(async () => { throw new Error("locked"); }) });
+    expect((await runShift(target({ type: "npc" }), d2)).gmNote).toMatch(/v1 could not be moved/);
+  });
+  it("a failed user Step after the ally moved is a GM note for the Step only", async () => {
+    const mv = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const r = await runShift(target({ type: "npc" }), shiftDeps({ moveCreatureTo: mv }));
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/Vargouille could not Step/);
+  });
   it("a player character without the flag is not shifted (nothing spent); with it, it is", async () => {
-    const run = (t) => applyGrabSave({ combatant: vargouille, item: item("Warding Shift"), entry: SHIFT(), target: t }, {});
-    expect(await run(target({ type: "character" }))).toEqual({ performed: false });
-    expect((await run(target({ type: "character", willing: true }))).performed).toBe(true);
-    expect(await run({ ...target({ type: "npc" }), isDefeated: true })).toEqual({ performed: false });
+    expect(await runShift(target({ type: "character" }), shiftDeps())).toEqual({ performed: false });
+    expect((await runShift(target({ type: "character", willing: true }), shiftDeps())).performed).toBe(true);
+    expect(await runShift({ ...target({ type: "npc" }), isDefeated: true }, shiftDeps())).toEqual({ performed: false });
   });
 });
 

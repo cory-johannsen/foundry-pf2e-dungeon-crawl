@@ -73,8 +73,8 @@ const implantItem = () => realItem("pathfinder-bestiary-2/xill.json", "Implant")
 function world(item, { npcActor = {}, victims = [], grabs = null } = {}) {
   const actor = actorOf("c1", npcActor);
   actor.items = [item]; actor.itemTypes.action = [item];
-  const tok = (c) => ({ id: c.id, name: c.id, isDefeated: false, actor: c.actor, toggleDefeated: vi.fn(async () => {}), token: { x: (c.square ?? 1) * 100, y: 0, width: 1, height: 1, disposition: c.disposition ?? 1, setFlag: vi.fn(async () => {}), getFlag: () => undefined } });
-  const npc = { id: "c1", name: "c1", isDefeated: false, actor, token: { x: 0, y: 0, width: 1, height: 1, disposition: -1 } };
+  const tok = (c) => ({ id: c.id, name: c.id, isDefeated: false, actor: c.actor, toggleDefeated: vi.fn(async () => {}), token: { id: `t-${c.id}`, x: (c.square ?? 1) * 100, y: (c.row ?? 0) * 100, width: 1, height: 1, update: vi.fn(async function (changes) { Object.assign(this, changes); }), disposition: c.disposition ?? 1, setFlag: vi.fn(async () => {}), getFlag: () => undefined } });
+  const npc = { id: "c1", name: "c1", isDefeated: false, actor, token: { id: "t-c1", x: 0, y: 0, width: 1, height: 1, disposition: -1, update: vi.fn(async function (changes) { Object.assign(this, changes); }) } };
   const flags = { agentTurnState: { combatantId: "c1", round: 2, turn: 0, mapIncrement: 0, actionsRemaining: 3, lastAction: null }, grabs: grabs ?? Object.fromEntries([["c1", { targets: victims.map((v) => ({ targetId: v.id, round: 1 })) }]]), abilityRecharge: {} };
   const combat = { round: 2, turn: 0, scene: { grid: { size: 100, distance: 5 } }, combatants: [npc, ...victims.map(tok)], getFlag: (m, k) => (m === MODULE ? flags[k] : undefined), setFlag: vi.fn(async (_m, k, v) => { flags[k] = v; }) };
   combat.turns = combat.combatants;
@@ -171,11 +171,52 @@ describe("Warding Shift, through grabSaveCandidates", () => {
     expect(await offeredIds(worldOf(item, [pcAlly(false)]), item)).toEqual([]);
     expect(await offeredIds(worldOf(item, [pcAlly(true)]), item)).toEqual(["pa"]);
   });
-  it("running it posts the card, spends the action and moves nothing", async () => {
+  const at = (w, id) => [w.who(id).token.x / 100, w.who(id).token.y / 100];
+  it("running it moves the ally 5 ft to the first legal cell and Steps the user into the square it left (#3671); one card, no GM note", async () => {
     const item = shiftItem();
     const w = worldOf(item, [ally()]);
     const r = await run(w, item, "al");
     expect(r.performed).toBe(true);
-    expect(w.who("al").token.x).toBe(100);
+    expect(at(w, "al")).toEqual([2, 0]); // east: the first free cell in row-major order (north row is off the scene, west is the user)
+    expect(at(w, "c1")).toEqual([1, 0]); // the user Stepped into the vacated square
+    expect(r.text).toMatch(/moves al 5 ft east and Steps/);
+    expect(r.gmNote ?? "").not.toMatch(/by hand/);
+    expect(w.who("al").token.update).toHaveBeenCalledTimes(1);
+    expect(w.npc.token.update).toHaveBeenCalledTimes(1);
+  });
+  it("a foe that reaches the vacated square but not the user's own: the ally goes where no foe reaches it and the user stays put", async () => {
+    const item = shiftItem();
+    const foe = { ...enemy({ type: "npc" }), id: "foe", square: 2, row: 1 };
+    const w = worldOf(item, [ally(), foe]);
+    const r = await run(w, item, "al");
+    expect(r.performed).toBe(true);
+    expect(at(w, "al")).toEqual([0, 1]); // the first cell out of the foe's reach
+    expect(at(w, "c1")).toEqual([0, 0]); // the vacated square is in the foe's reach and the user's is not: it stays
+    expect(r.text).toMatch(/stays put/);
+    expect(w.npc.token.update).not.toHaveBeenCalled();
+  });
+  it("no legal cell, no offer: every neighbour of the ally occupied", async () => {
+    const item = shiftItem();
+    const fill = ([square, row], i) => ({ ...ally(), id: `f${i}`, square, row });
+    const w = worldOf(item, [ally(), ...[[2, 0], [0, 1], [1, 1], [2, 1]].map(fill)]);
+    expect(await offeredIds(w, item)).not.toContain("al"); // no free neighbour: the ally cannot be moved, so it is not a target
+  });
+  it("a hazard Region on the first cell sends the ally to the next legal one (never into a hazard)", async () => {
+    const item = shiftItem();
+    const w = worldOf(item, [ally()]);
+    w.combat.scene.regions = [{ id: "h", getFlag: (m, k) => (m === MODULE && k === "hazardous" ? true : undefined), testPoint: (p) => p.x >= 200 && p.x < 300 && p.y >= 0 && p.y < 100 }];
+    await run(w, item, "al");
+    expect(at(w, "al")).toEqual([0, 1]); // east (2,0) is a hazard cell: the next free one
+  });
+  it("a throwing write posts a GM note naming what did not move; the action is spent", async () => {
+    const item = shiftItem();
+    const w = worldOf(item, [ally()]);
+    w.who("al").token.update = vi.fn(async () => { throw new Error("locked"); });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const r = await run(w, item, "al");
+    warn.mockRestore();
+    expect(r.performed).toBe(true);
+    expect(r.gmNote).toMatch(/al.*could not be moved/);
+    expect(at(w, "c1")).toEqual([0, 0]); // the user does not Step into a square the ally never left
   });
 });
