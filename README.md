@@ -807,6 +807,15 @@ Regions behaves exactly as before; generated dungeons do not place any.
   Acrobatics Balance check, with a Balance DC) and `forest`. `forest` has no
   movement cost or other effect: it only satisfies Forest Step's precondition
   (see below).
+- **Lava damage (#3472, #3668, #3669).** At the start of its turn a creature takes
+  fire damage from a `lava` Region: immersion (default 20d6) when half or more of
+  its squares are in the lava, unless it walks on liquids or is airborne; minor
+  heat (default 2d6) when it walks on liquids, is above the lava, touches it with
+  part of its space, or is within the **Lava heat reach** setting of it (default
+  5 feet, 0 turns the reach off). A creature is airborne when its token elevation
+  is above 0; a fly Speed alone does not lift it. Heat counts as area damage
+  (an area-damage weakness or resistance applies); immersion does not. How a
+  creature entered the lava is not tracked, only where it stands at turn start.
 - **Keeping the AI out of solid art (`forbidden`).** A battle map whose walls and
   solid areas exist only in the art has no Foundry walls for the pathfinder to
   see. Draw a normal Region over each such area (Region tool in the scene
