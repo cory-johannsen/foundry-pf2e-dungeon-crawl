@@ -1829,6 +1829,7 @@ graph LR
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
     scripts_breath_multi_damage_mjs["breath-multi-damage.mjs"]
+    scripts_burst_frequency_mjs["burst-frequency.mjs"]
     scripts_burst_riders_mjs["burst-riders.mjs"]
     scripts_called_shot_mjs["called-shot.mjs"]
     scripts_carry_landing_mjs["carry-landing.mjs"]
@@ -2532,6 +2533,8 @@ graph LR
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_breath_hooks_mjs --> scripts_troop_segments_mjs
+  scripts_burst_frequency_mjs --> scripts_frequency_refill_mjs
+  scripts_burst_frequency_mjs --> scripts_npc_gated_self_mjs
   scripts_burst_riders_mjs --> scripts_hazard_routine_save_mjs
   scripts_called_shot_mjs --> scripts_firearm_state_mjs
   scripts_called_shot_mjs --> scripts_form_strikes_mjs
@@ -4333,8 +4336,10 @@ graph LR
   scripts_npc_basic_burst_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_area_damage_option_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_burst_frequency_mjs
   scripts_npc_basic_burst_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_basic_burst_mjs --> scripts_burst_riders_mjs
+  scripts_npc_basic_burst_mjs --> scripts_burst_frequency_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_npc_blood_drain_apply_mjs --> scripts_quickened_minute_mjs
   scripts_npc_carry_rider_mjs --> scripts_troop_segments_mjs
