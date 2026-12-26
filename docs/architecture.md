@@ -1867,6 +1867,7 @@ graph LR
     scripts_clear_as_air_feat_mjs["clear-as-air-feat.mjs"]
     scripts_clear_as_air_mjs["clear-as-air.mjs"]
     scripts_clear_flag_mjs["clear-flag.mjs"]
+    scripts_cloak_of_high_tide_mjs["cloak-of-high-tide.mjs"]
     scripts_combat_condition_reads_mjs["combat-condition-reads.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
@@ -4298,6 +4299,7 @@ graph LR
   scripts_module_mjs --> scripts_bond_lifecycle_mjs
   scripts_module_mjs --> scripts_troop_defence_hooks_mjs
   scripts_module_mjs --> scripts_unleash_psyche_mjs
+  scripts_module_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_module_mjs --> scripts_combat_primitives_mjs
   scripts_module_mjs --> scripts_combat_leaves_2_mjs
   scripts_module_mjs --> scripts_dungeon_critical_deck_mjs
@@ -4405,6 +4407,7 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_light_model_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_light_adapter_mjs
@@ -4565,6 +4568,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
   scripts_npc_own_event_mjs --> scripts_unleash_psyche_mjs
+  scripts_npc_own_event_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_event_mjs --> scripts_chant_rider_mjs
   scripts_npc_own_event_mjs --> scripts_strike_exposure_rider_mjs
@@ -5008,6 +5012,7 @@ graph LR
   scripts_turn_start_feat_trigger_mjs --> scripts_sustained_effects_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_impulse_sustain_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_unleash_psyche_mjs
+  scripts_turn_start_feat_trigger_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_two_element_blast_mjs --> scripts_kinetic_state_mjs
   scripts_two_element_blast_mjs --> scripts_combat_leaves_mjs
   scripts_two_element_blast_mjs --> scripts_vocabulary_caps_mjs
