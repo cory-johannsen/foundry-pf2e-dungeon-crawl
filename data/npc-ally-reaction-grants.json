@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1949: reviewed texts of abilities that let allies use a reaction at once (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it. kind 'strike': up to maxAllies lower-level AI allies within rangeFeet each Strike with a statusBonus; kind 'step': every AI ally that hears and understands and has no foe in reach takes a 5-foot Step toward the nearest foe (rangeFeet null: the text names no distance). hears: the item is auditory and linguistic, so an ally must hear and understand. Read by scripts/ally-reaction-grants.mjs.",
+  "note": "#1949: reviewed texts of abilities that let allies use a reaction at once (pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it. kind 'strike': up to maxAllies lower-level AI allies within rangeFeet each Strike with a statusBonus; kind 'useAbility' (#3735): every AI-controlled ally of exactly allyName that hears and understands uses the best-ranked of its named abilities (each pinned by its own descriptionHash, at its stated action count) as a reaction; kind 'step': every AI ally that hears and understands and has no foe in reach takes a 5-foot Step toward the nearest foe (rangeFeet null: the text names no distance). hears: the item is auditory and linguistic, so an ally must hear and understand. Read by scripts/ally-reaction-grants.mjs.",
   "entries": [
     {
       "key": "ally-reaction|i-am-the-law",
@@ -49,6 +49,34 @@
         "name": "Bark Orders",
         "cost": 1,
         "descriptionHash": "171eadf1ecc6e6"
+      }
+    },
+    {
+      "key": "ally-reaction|dance-puppets-dance",
+      "name": "Dance, Puppets, Dance!",
+      "descriptionHash": "02b4e988af6001",
+      "cost": 2,
+      "kind": "useAbility",
+      "rangeFeet": null,
+      "hears": true,
+      "statusBonus": null,
+      "allyName": "Dancing Night Parade",
+      "abilities": [
+        {
+          "name": "Seiya! Soiya!",
+          "descriptionHash": "15f8aa7efca6b4"
+        },
+        {
+          "name": "Wasshoi! Wasshoi!",
+          "actions": 2,
+          "descriptionHash": "029c072771eb6c"
+        }
+      ],
+      "reviewer": "#3735 worker, read against the real pf2e 8.7.2 item text (fists-of-the-ruby-phoenix-bestiary/book-3-king-of-the-mountain/laruhao.json, level 19): 2 actions, traits auditory and linguistic. 'Laruhao plays an invigorating melody that signals his horde to attack. The dancing night parade can use either Seiya! Soiya! or the two-action version of Wasshoi! Wasshoi! as a reaction.' No range, no count and no trigger in the text. Modelled: every AI-controlled creature named exactly Dancing Night Parade that is an ally of Laruhao, standing, has its reaction unspent and hears and understands (the two traits; no distance is measured: the text names none) uses, as a reaction, the best-ranked of the two named abilities that can run now through its own executor, the ranking being the one its own planner uses for its ability candidates (table order breaks a tie); the cost is its reaction for the round, never its actions. Seiya! Soiya! is a 2-action basic-burst row (#3651); Wasshoi! Wasshoi! has no runnable row yet (#3840), so it is never offered until it has one, and then only as its two-action version. A troop with nothing that can run declines and Laruhao is not offered the command. A player-controlled troop is named on the card and never acted for.",
+      "fixture": {
+        "name": "Dance, Puppets, Dance!",
+        "cost": 2,
+        "descriptionHash": "02b4e988af6001"
       }
     }
   ]

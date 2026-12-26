@@ -5241,7 +5241,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       }
       // #1949: a reviewed I Am the Law! / Bark Orders is offered as one entry naming the allies and never falls through to the parser.
       if (grantEntryFor(item, getGrantTable())) {
-        entries.push(...allyReactionGrantEntries(combat, combatant, item, grantEntryFor(item, getGrantTable()), actionsRemaining, ALLY_REACTION_GRANT_CORE));
+        entries.push(...await allyReactionGrantEntries(combat, combatant, item, grantEntryFor(item, getGrantTable()), actionsRemaining, ALLY_REACTION_GRANT_CORE)); // #3735: a useAbility entry is async
         continue;
       }
       // #2832: the Obcisidaemon's reviewed Consume Soul is offered as one mode and never falls through to the parser.
@@ -14368,7 +14368,7 @@ const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, che
 const CONSUME_SOUL_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, npcStrikeActions, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, applyNpcSelfHeal, postNpcSelfUsage }); // #2832
 const WORD_OF_ADVICE_CORE = Object.freeze({ combatantAllies, actorHasCondition, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, bestMoveMode, strideByPosture, npcStrikeSeries, applyMoveBonusDamage, afterDamage: applyDefeatIfReducedToZero, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits });
 /** #1949: the core collaborators ally-reaction-grants.mjs gets (it never imports this file, #2388). */
-const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondition, actorIsSilenced, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, getReactionUsed, markReactionUsed, hearsAndUnderstands, strideByPosture, npcStrikeSeries, statusModifier, actionItemSlug, featGatingTraits });
+const ALLY_REACTION_GRANT_CORE = Object.freeze({ combatantAllies, actorHasCondition, actorIsSilenced, detectableOpponents, pf2eDistanceFeet, npcStrikeActions, inStrikeReach, getReactionUsed, markReactionUsed, hearsAndUnderstands, strideByPosture, npcStrikeSeries, statusModifier, actionItemSlug, featGatingTraits , allyAbilityEntries: computeNpcSelfEntries, runAllyAbility: executeNpcSelfCandidate, rankAbilities: (found) => buildNpcSelfVocabulary({ npcSelfEntries: found }) }); // #3735
 /** #2846: the core collaborators npc-area-degree-execute.mjs gets (it never imports this file, #2388). */
 /** #2382: the core collaborators npc-ended-by-execute.mjs gets (it never imports this file, #2388). */
 export const ENDED_BY_CORE = Object.freeze({ detectableOpponents, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, isImmuneToAbility, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, createEffect: createTimedEffectFromRules, computeConePlacements, combatantAllies, getAgentTurnState, lastActionSatisfies, rollTotal: rollDiceTotal, applyFall: applyFallToCombatant, loseAirDeps: () => ({ startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null), announce: (html) => ChatMessage.create({ content: html }) }), interactCard: postInteractCard });
