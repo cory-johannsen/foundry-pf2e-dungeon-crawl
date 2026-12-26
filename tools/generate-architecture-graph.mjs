@@ -711,6 +711,7 @@ const GROUPS = [
         "scripts/dungeon-sound.mjs",
         "scripts/sound-slots.mjs",
         "scripts/sound-tags.mjs",
+        "scripts/sound-duration.mjs",
         "scripts/condition-sounds.mjs",
         "scripts/human-combat-sounds.mjs", // #2543
         "scripts/spell-cast-sounds.mjs", // #2974

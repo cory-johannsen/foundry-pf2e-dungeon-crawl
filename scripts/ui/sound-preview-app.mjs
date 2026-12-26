@@ -1,5 +1,6 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
+import { fillDurations, clearDurationCache } from "../sound-duration.mjs"; // #3857
 import { getSoundTags, validateTags, tagsOfPath, taggedFilesForSlot, SOUND_TAGS_SETTING } from "../sound-tags.mjs";
 import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDATES_PER_FOLDER, MAX_BROWSE_DEPTH, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
@@ -168,6 +169,27 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       { label: globalThis.game?.i18n?.localize?.("PF2EDC.SoundPreview.ConditionsGroup") ?? "Conditions", rows: sounds.filter((r) => r.group === "conditions") },
     ];
     return { sounds, groups, isGM: isGM() };
+  }
+
+  /**
+   * #3857: lengths are filled in after the render, never awaited by _prepareContext: the pool rows at once,
+   * a candidate list when its <details> opens (it may hold hundreds of files). A cached length makes a re-render cheap.
+   */
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    const root = this.element;
+    if (!root?.querySelectorAll) return;
+    fillDurations(root, { selector: ".pf2edc-sound-preview__pool .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
+    for (const details of root.querySelectorAll("details.pf2edc-sound-preview__candidates")) {
+      const fill = () => { if (details.open) fillDurations(details).catch(() => {}); };
+      details.addEventListener("toggle", fill);
+      fill();
+    }
+  }
+
+  async _onClose(options) {
+    clearDurationCache();
+    return super._onClose?.(options);
   }
 
   /** #600: broadcast:false so auditioning a sound as GM doesn't also play

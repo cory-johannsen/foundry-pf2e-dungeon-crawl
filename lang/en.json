@@ -745,6 +745,7 @@
   "PF2EDC.Settings.SoundPreview.Label": "Open Sound Preview",
   "PF2EDC.SoundPreview.PlayButtonLabel": "Play",
   "PF2EDC.SoundPreview.Title": "Sound Preview",
+  "PF2EDC.SoundPreview.Duration": "Length",
   "PF2EDC.SoundPreview.AddToPool": "Add to pool",
   "PF2EDC.SoundPreview.Candidates": "Candidates from the installed packs",
   "PF2EDC.SoundPreview.ConditionsGroup": "Conditions",

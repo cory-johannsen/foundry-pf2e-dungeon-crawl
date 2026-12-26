@@ -1548,7 +1548,7 @@ through `module.api.setRoomKindTimeCost`). It is consumed by
 
 `ui/sound-preview-app.mjs` (#600) is the GM-only settings-menu form, registered
 by `module.mjs`, that lists every sound from `dungeon-sound.mjs` and plays it
-locally (never broadcast) through `audio.mjs`.
+locally (never broadcast) through `audio.mjs`. #3857 adds the leaf `sound-duration.mjs` (no imports): the window fills each sample's length (`m:ss`) after render from file metadata only, with a per-window cache, a 5 s timeout and at most 6 loads at once.
 
 `curse-panel.mjs` (#1209, pure; imports `curse.mjs`) collects every active curse on the scene's tokens and the party into panel rows, and `ui/curse-panel-app.mjs` (imported by `module.mjs`) is the GM-only window over it -- opened from a scene-control tool like the marching-order window, with a Remove button that calls `curse.mjs`'s `removeCurse` and live refresh hooks.
 `ui/marching-order-app.mjs` (#852) is the standalone marching-order window,
