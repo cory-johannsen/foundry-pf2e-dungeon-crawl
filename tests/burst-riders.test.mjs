@@ -75,6 +75,21 @@ describe('splitRiders (#3649)', () => {
   });
 });
 
+describe('an always list (#3797): the user\'s HP loss whatever the saves', () => {
+  const row = { riders: { always: [{ selfHpLoss: { formula: '1d4' } }], criticalFailure: [{ condition: { slug: 'clumsy', value: 1, rounds: 1 } }] } };
+  it('validates with only selfHpLoss in it; any other rider kind or an empty list is refused', () => {
+    expect(riderProblems(row.riders)).toEqual([]);
+    expect(riderProblems({ always: [{ condition: { slug: 'clumsy', value: 1, rounds: 1 } }] }).join()).toMatch(/always/);
+    expect(riderProblems({ always: [] }).join()).toMatch(/non-empty/);
+  });
+  it('selfHpLossFor returns it for every set of outcomes, including all successes and no victims', () => {
+    for (const outcomes of [['success', 'criticalSuccess'], [], ['failure'], ['criticalFailure']]) expect(selfHpLossFor(row, outcomes)).toBe('1d4');
+  });
+  it('a creature never takes an always rider (ridersFor ignores the list)', () => {
+    for (const o of ['criticalSuccess', 'success', 'failure', 'criticalFailure']) expect(JSON.stringify(ridersFor(row, o))).not.toMatch(/selfHpLoss/);
+  });
+});
+
 describe('selfHpLossFor (#3649)', () => {
   const row = { riders: { criticalFailure: [{ selfHpLoss: { formula: '1d4' } }] } };
   it('is the formula when some victim rolled a degree that carries it, once; null otherwise', () => {
@@ -106,8 +121,9 @@ describe('the shipped rows (#3649)', () => {
     expect(t.riders).toEqual({ criticalFailure: [{ condition: { slug: 'prone' } }] });
     expect(t.gmNote).toBe('tremorTerrain');
   });
-  it('the three waiting texts and Pistol Salvo have no row', () => {
-    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper', 'Pistol Salvo']) expect(byName(n)).toEqual([]);
+  it('Pistol Salvo has no row (the three frequency texts have one since #3797)', () => {
+    for (const n of ['Pistol Salvo']) expect(byName(n)).toEqual([]);
+    for (const n of ['Firecracker Salvo', 'Grem-a-pult', 'Storm of Paper']) expect(byName(n)).toHaveLength(1);
   });
 });
 

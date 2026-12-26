@@ -179,7 +179,8 @@
           "additionalProperties": false,
           "properties": {
             "fail": { "$ref": "#/definitions/riderList" },
-            "criticalFailure": { "$ref": "#/definitions/riderList" }
+            "criticalFailure": { "$ref": "#/definitions/riderList" },
+            "always": { "$ref": "#/definitions/riderList" }
           }
         },
         "zone": {

@@ -50,6 +50,14 @@ const FAILURE_SENTENCES = Object.freeze([
   [new RegExp(`^On a critical failure, a creature is also ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
   // "Creatures that fail the save also take 4d6 persistent fire damage."
   [/^Creatures (?:that|who) fail the save also take \{D:\?:(\d+d\d+)\[persistent,([a-z]+)\]\} damage\.?$/, (m) => [["fail", { persistent: { formula: m[1], type: m[2] } }]]],
+  // #3797: "A creature that fails its save is also Dazzled for 1 round." (a failure AND a critical failure, RAW "on a failure" includes the worse degree)
+  [new RegExp(`^A creature (?:who|that) fails(?: the| this| its)?(?: save)? (?:is|becomes) also ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["fail", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
+  // #3797: "A creature who critically fails the save is also Clumsy 1 for 1 round."
+  [new RegExp(`^A creature (?:who|that) critically fails(?: the| this| its)?(?: save)? (?:is|becomes) also ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
+  // #3797: "A creature that critically fails this save becomes partially buried in mounds of paper sheets and is Slowed 1 for 1 round." (the flavor words are the condition's story)
+  [new RegExp(`^A creature (?:who|that) critically fails(?: the| this| its)?(?: save)? becomes [a-z ]+? and is ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
+  // #3797: "The gremlin swarm then loses {D:1d4:healing} Hit Points as the gremlin scuttles back injured." (HP loss of the user, once per use; the pack tags the roll healing)
+  [/^The [a-z ]+? then loses \{D:(\d+d\d+):healing\} Hit Points(?: as [a-z ]+)?\.?$/, (m) => [["always", { selfHpLoss: { formula: m[1] } }]]],
   // "Earth and stone in the area is difficult terrain until the start of the mountain guardian's next turn."
   [/^Earth and stone in the area is difficult terrain until the start of the [a-z ]+?'s? next turn\.?$/, () => [["gmNote", "tremorTerrain"]]],
 ]);

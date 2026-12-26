@@ -18,7 +18,7 @@
  */
 import { degreeProblems } from "./hazard-routine-save.mjs";
 
-const LISTS = Object.freeze(["fail", "criticalFailure"]);
+const LISTS = Object.freeze(["fail", "criticalFailure", "always"]); // #3797: `always` holds only selfHpLoss (the user's own loss whatever the saves)
 const KINDS = Object.freeze(["condition", "penalty", "persistent", "selfHpLoss", "hold"]);
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
@@ -65,7 +65,7 @@ export function riderProblems(riders, where = "riders") {
       continue;
     }
     if (!Array.isArray(riders[k]) || riders[k].length === 0) p.push(`${where}.${k} must be a non-empty array`);
-    else riders[k].forEach((r, i) => p.push(...oneRiderProblems(r, `${where}.${k}[${i}]`)));
+    else riders[k].forEach((r, i) => p.push(...(k === "always" && !isObj(r?.selfHpLoss) ? [`${where}.always[${i}] must be a selfHpLoss (a creature's rider is per save degree)`] : oneRiderProblems(r, `${where}.${k}[${i}]`))));
   }
   return p;
 }
@@ -117,6 +117,8 @@ export const hasHold = (riders) => !!riders && Object.values(riders).some((list)
 
 /** The user's HP-loss formula for a burst whose victims rolled `outcomes` (the first rider that asks for it, or null): once per use, never per victim. */
 export function selfHpLossFor(row, outcomes) {
+  const always = (row?.riders?.always ?? []).find((r) => r?.selfHpLoss)?.selfHpLoss?.formula; // #3797: unconditional ("then loses 1d4 Hit Points")
+  if (always) return always;
   for (const o of outcomes) {
     const f = splitRiders(ridersFor(row, o)).selfHpLoss;
     if (f) return f;
