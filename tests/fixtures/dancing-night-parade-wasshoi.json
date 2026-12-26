@@ -1,0 +1,32 @@
+{
+ "source": "pf2e 8.7.2 packs/pathfinder-bestiary... fists-of-the-ruby-phoenix-bestiary/book-3-king-of-the-mountain/dancing-night-parade.json: the Dancing Night Parade (a troop) and its Wasshoi! Wasshoi! item",
+ "actor": "Dancing Night Parade",
+ "name": "Wasshoi! Wasshoi!",
+ "item": {
+  "name": "Wasshoi! Wasshoi!",
+  "type": "action",
+  "img": "systems/pf2e/icons/actions/OneThreeActions.webp",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "description": {
+    "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The night parade dances with wild abandon, unintentionally striking nearby creatures. It deals damage to each adjacent creature (@Check[reflex|dc:41|basic] save), and any creature that fails its save is pushed 10 feet in any direction as the night parade bounces it overhead. The damage depends on the number of actions.</p>\n<p><span class=\"action-glyph\">1</span> @Damage[(1d10+7)[bludgeoning]] damage</p>\n<p><span class=\"action-glyph\">2</span> @Damage[(4d10+14)[bludgeoning]] damage</p>\n<p><span class=\"action-glyph\">3</span> @Damage[(6d10+14)[bludgeoning]] damage</p>"
+   },
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "rules": []
+  }
+ }
+}

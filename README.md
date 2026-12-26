@@ -615,6 +615,14 @@ re-entering in the same round heals nothing more. A creature at full HP is left 
 of High Tide item it carries (or its actor slug or compendium source), since the pack gives it no tide-giant trait. The row only applies to
 the reviewed item text.
 
+### Wasshoi! Wasshoi! (Dancing Night Parade, #3840)
+
+The parade's once-per-round Wasshoi! Wasshoi! is offered at 1, 2 or 3 actions (1d10+7, 4d10+14 or 6d10+14 bludgeoning): each adjacent creature
+makes a basic Reflex save (DC 41), and a creature that fails (a failure or a critical failure) is pushed 10 feet. "In any direction" lets the
+parade choose; the module pushes straight away from the nearest segment of the troop (one of the allowed directions, a named limit). The push
+keeps its walls, occupants and fall checks: a blocked push leaves the creature where it is, and the card says so. A success or critical
+success is not pushed. The row only applies to the reviewed item text.
+
 ### Commanding Shout and Raise Defenses (#2270)
 
 An AI **Vofnir** (Prey for Death, level 12) can use **Commanding Shout** (1 action, auditory): every Gorumite infantry on the scene

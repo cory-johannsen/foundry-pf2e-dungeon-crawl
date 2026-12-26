@@ -41,6 +41,7 @@ function entryProblems(e) {
   if (!posInt(e.dc)) p.push("dc must be a positive integer");
   if (e.oncePerRound !== undefined && typeof e.oncePerRound !== "boolean") p.push("oncePerRound must be true or false"); // #3270
   p.push(...costProblems(e.costs));
+  if (e.pushOnFailure !== undefined && !(isObj(e.pushOnFailure) && Object.keys(e.pushOnFailure).length === 1 && Number.isInteger(e.pushOnFailure.feet) && e.pushOnFailure.feet > 0 && e.pushOnFailure.feet % 5 === 0)) p.push("pushOnFailure must be { feet } with feet a positive multiple of 5"); // #3840
   if (!Array.isArray(e.heldBy) || !e.heldBy.length || !e.heldBy.every((h) => typeof h === "string" && h)) p.push("heldBy must be a non-empty list of creature names");
   return p;
 }
