@@ -69,7 +69,7 @@ function why(key, message) {
   try {
     if (TRACED.has(key)) return;
     TRACED.add(key);
-    console.info(`${MODULE_ID} | #3840: no offer: ${message}`);
+    console.info(`${MODULE_ID} | #3840: ${message.startsWith('(offering) ') ? message.slice(11).replace(/^/, 'offered: ') : `no offer: ${message}`}`);
   } catch { /* a trace never breaks the offer */ }
 }
 /** Test seam: forgets what was traced. */
@@ -93,6 +93,7 @@ export async function costScaledAreaSaveEntries(combat, combatant, item, actions
   const traits = (item.system?.traits?.value ?? []).filter((t) => FEAT_TURN_GATING_TRAITS.includes(t));
   const frequency = item.system?.frequency;
   const frequencyLabel = frequency ? `${frequency.max ?? 1}/${FREQUENCY_PER_LABELS[frequency.per ?? "day"] ?? frequency.per}` : null;
+  why(`offered|${combatant?.id}|${item?.id}|${round}|${rows.length}`, `(offering) ${item.name} of ${combatant?.name}: ${rows.length} cost row(s), ${enemies.length} enemy(ies) in the emanation`);
   return rows.map((row) => ({
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: COST_SCALED_FAMILY, cost: row.actions, traits,
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel,

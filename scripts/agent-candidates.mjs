@@ -2164,9 +2164,21 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
     .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index);
   const cap = vocabularyCap(NPC_SELF_VOCABULARY_CAP);
   const ranked = sorted.filter(capSlots(cap));
+  traceReceived(npcSelfEntries); // #3840
   traceCutByCap(sorted, ranked, cap); // #3840
   traceDroppedGrants(npcSelfEntries, ranked); // #3735
   return ranked.map((r) => r.entry);
+}
+
+/** #3840: the entries the self vocabulary received (name, family, cost), once per distinct list: a missing offer is then a missing entry (an earlier branch of computeNpcSelfEntries took the item) or a later cut. Never throws. */
+function traceReceived(entries) {
+  try {
+    if (!entries.length) return;
+    const list = entries.map((e) => `${e.name}|${e.family}|${e.cost ?? '-'}`).join('; ');
+    if (SELF_CAP_TRACED.has(`received|${list}`)) return;
+    SELF_CAP_TRACED.add(`received|${list}`);
+    console.info(`pf2e-dungeon-crawl | #3840: the self vocabulary received ${entries.length} entries: ${list}`);
+  } catch { /* a trace never breaks the vocabulary */ }
 }
 
 /** #3840: an entry the cap cut is named once, so a missing offer can be told from a missing entry. Never throws. */
