@@ -236,6 +236,9 @@ export async function rollHazardDamage(formula, type, { combatant = null, flavor
  * `deps = { targets, rollSave, applyDegree, applyBasicSaveDamage, getImmunityUntil, worldTime, rollDamage?, post? }`; resolves to the number
  * of targets whose degree was applied.
  */
+/** #3763: the creatures already traced as neither immune nor Deafened. */
+const NO_NOTE_TRACED = new Set();
+
 export async function runSaveStep(combat, combatant, step, deps = {}) {
   let handled = 0;
   try {
@@ -253,6 +256,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
         try {
           const type = (step.immuneBy ? immuneToAny(t.actor, step.immuneBy, { traits: step.traits ?? [] }) : null) ?? (step.hearing && actorIsDeafened(t.actor) ? "auditory (Deafened)" : null);
           if (type) await noteDancingImmune(t, type, (html) => deps.whisper(html));
+          else if (!NO_NOTE_TRACED.has(t?.actor?.id)) { NO_NOTE_TRACED.add(t?.actor?.id); console.info(`${MODULE_ID} | #3763: ${t?.name ?? "a creature"} is neither immune nor Deafened as read (token actor ${t?.actor?.id ?? "none"}), so no note`); } // once per creature, so a missing note can be traced
         } catch (err) {
           console.warn(`${MODULE_ID} | #3763: the dancing-immunity check for ${t?.name ?? "a creature"} failed:`, err?.message ?? err);
         }

@@ -66,11 +66,25 @@ function say(key, fallback, data) {
  * note still goes (a repeated line is visible, a missing one is not). The call it prints is the empty form through `setFlag` (never `unsetFlag`, which does
  * not clear on an unlinked token's actor, #3517). Resolves to whether the note was posted. Never throws.
  */
+const traced = new Set();
+/** #3763: one console.info line per distinct (creature, outcome), so a missing note can be told from "no record" and "already noted" in the console. */
+function traceOnce(target, outcome, detail = "") {
+  try {
+    const key = `${target?.actor?.id ?? target?.id}|${outcome}`;
+    if (traced.has(key)) return;
+    traced.add(key);
+    console.info(`${MODULE_ID} | #3763: ${target?.name ?? target?.actor?.name ?? "a creature"}: ${outcome}${detail ? ` (${detail})` : ""}`);
+  } catch { /* a trace never breaks the note */ }
+}
+
 export async function noteDancingImmune(target, type, whisper) {
   try {
     const actor = target?.actor;
     const rec = readForcedActions(actor);
-    if (!rec || rec.immuneNoted || typeof whisper !== "function") return false;
+    if (!rec) return traceOnce(target, "no note: it has no forcedActions record", `flag ${JSON.stringify(actor?.getFlag?.(MODULE_ID, FORCED_ACTIONS_FLAG) ?? null)}`), false;
+    if (rec.immuneNoted) return traceOnce(target, "no note: already noted for this dance", `${type}`), false;
+    if (typeof whisper !== "function") return false;
+    traceOnce(target, "noting", `${type}`);
     try {
       await markImmuneNoted(actor);
     } catch (err) {

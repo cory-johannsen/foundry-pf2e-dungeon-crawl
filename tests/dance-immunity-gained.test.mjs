@@ -159,3 +159,47 @@ describe("wiring", () => {
     for (const k of ["Note", "Call"]) expect(lang[`PF2EDC.Hazard.DanceImmune.${k}`], k).toBeTruthy();
   });
 });
+
+// #3763 (live item 3, 2026-12-26): a plain Deafened dancer got no note live. The Deafened condition in the LIVE shape is a ConditionPF2e ITEM (a class
+// instance whose `slug` is a prototype getter, so it is not an own key), found through `actor.conditions` (a Collection: `values()`) and
+// `actor.itemTypes.condition`; an unlinked token's actor, the record written by the module's own writer.
+describe("a Deafened dancer (live shape) is noted through the production path", () => {
+  class ConditionItem { constructor(slug) { this._slug = slug; this.type = "condition"; this.system = { slug, value: { isValued: false, value: null } }; } get slug() { return this._slug; } }
+  class ConditionCollection extends Map { bySlug(slug) { return [...this.values()].filter((c) => c.slug === slug); } }
+  const deafenedDancer = (id, { viaCollection = true, viaItemTypes = true } = {}) => {
+    const actor = dancer(id);
+    const item = new ConditionItem("deafened");
+    actor.itemTypes = { condition: viaItemTypes ? [item] : [], effect: [] };
+    actor.conditions = new ConditionCollection(viaCollection ? [["c1", item]] : []);
+    delete actor.getCondition;
+    return actor;
+  };
+  it.each([["both the collection and itemTypes", {}], ["the collection only", { viaItemTypes: false }], ["itemTypes only", { viaCollection: false }]])("one 'auditory (Deafened)' note, %s", async (_l, opts) => {
+    const pc = await withCount(deafenedDancer("pcd", opts), 3);
+    const deps = await run([combatantOf(pc)]);
+    expect(deps.whisper).toHaveBeenCalledTimes(1);
+    expect(text(deps)).toContain("pcd is now immune to auditory (Deafened)");
+    expect(deps.rollSave).not.toHaveBeenCalled();
+    expect(readForcedActions(pc)).toMatchObject({ count: 3, immuneNoted: true });
+  });
+});
+
+describe("the note's exits are traced (console.info, once per creature and exit)", () => {
+  it("names 'no record', 'already noted' and 'neither immune nor Deafened' so a missing note can be told apart", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const noRec = dancer("tr-norec", { immunities: ["auditory"] }); // immune but no record
+    await run([combatantOf(noRec)]);
+    const noted = await withCount(dancer("tr-noted", { immunities: ["auditory"] }), 2);
+    await run([combatantOf(noted)]);
+    await run([combatantOf(noted)]);
+    const plain = await withCount(dancer("tr-plain"), 2);
+    await run([combatantOf(plain)]);
+    await run([combatantOf(plain)]);
+    const lines = info.mock.calls.map((c) => String(c[0]));
+    info.mockRestore();
+    expect(lines.filter((l) => l.includes("tr-norec") && l.includes("it has no forcedActions record"))).toHaveLength(1);
+    expect(lines.filter((l) => l.includes("tr-noted") && l.includes("noting"))).toHaveLength(1);
+    expect(lines.filter((l) => l.includes("tr-noted") && l.includes("already noted"))).toHaveLength(1);
+    expect(lines.filter((l) => l.includes("tr-plain") && l.includes("neither immune nor Deafened"))).toHaveLength(1);
+  });
+});
