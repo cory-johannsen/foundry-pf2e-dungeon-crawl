@@ -108,6 +108,7 @@ import { filterPartyTokens } from "./encounter-participants.mjs"; // #3078
 import { combatantForToken } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { hasFlySpeed } from "./fly-speed.mjs"; // #3696
+import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -3640,13 +3641,22 @@ export async function applyTimedDrawback(actor, drawback, item) {
  * A token still at that elevation (a hag on a raised level that never flew) is left alone, and an effect
  * with no recorded elevation changes nothing. A plain elevation write: nothing here applies falling damage. */
 export async function landAfterTimedFlight(actor, startElevation) {
-  if (typeof startElevation !== "number") return;
-  if (hasFlySpeed(actor)) return; // #3696: the prepared fly Speed, from any source (the effect is already deleted)
-  const tokens = actor?.getActiveTokens?.() ?? (actor?.token ? [actor.token] : []);
+  const who = actor?.id ?? "";
+  if (typeof startElevation !== "number") return traceTimedHook("landing-no-start-elevation", who);
+  if (hasFlySpeed(actor)) return traceTimedHook("landing-has-fly-speed", who); // #3696: the prepared fly Speed, from any source (the effect is already deleted)
+  // #3696: the TokenDocuments (getActiveTokens(false, true)), which carry `elevation` and `update`; the canvas TokenObjects it returns by default do
+  // not (the landing never moved a token live). An unlinked actor's own `actor.token` is the fallback when no token is on the viewed canvas.
+  const docs = Array.from(actor?.getActiveTokens?.(false, true) ?? []);
+  const tokens = docs.length ? docs : actor?.token ? [actor.token] : [];
+  if (!tokens.length) traceTimedHook("landing-no-token", who);
   for (const token of tokens) {
-    if ((Number(token?.elevation) || 0) === startElevation) continue;
+    if ((Number(token?.elevation) || 0) === startElevation) {
+      traceTimedHook("landing-already-at-start", who);
+      continue;
+    }
     try {
       await token.update({ elevation: startElevation });
+      traceTimedHook("landed", who);
     } catch (err) {
       console.error(`${MODULE_ID} | #1743: landing ${actor?.name} failed:`, err?.message ?? err);
     }
