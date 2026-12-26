@@ -14,16 +14,16 @@
  * Not evaluated here (said in `notes`): a cone's template shape (those rows are `offered: null` when the real path holds
  * nothing), the bonded-guardian widening of a placement (#2360), and the pistol move entries (#2317).
  */
-import { computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove, computeNpcProseEntries, proseDeps } from "./combat-leaves-4.mjs";
+import { moveSaveSetOpts, computeNpcAbilityVocabulary, computeNpcMoveEntries, combatantTargets, npcMoveDescriptorFor, planNpcMove, computeNpcProseEntries, proseDeps } from "./combat-leaves-4.mjs";
 import { computeReadyNpcAbilities } from "./combat-leaves-3.mjs";
 import { buildNpcMoveVocabulary, NPC_ABILITY_VOCABULARY_CAP, withinRangeAndSight, npcAbilityRangeSquares } from "./agent-candidates.mjs";
 import { parseSaveAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { actorActionItems, actionItemSlug, tokenCenter, isAirborne, abilityRequiresHold, MELEE_REACH_SQUARES, strikeUsable, combatantAllies } from "./combat-primitives.mjs";
+import { footprintGapSquares, actorActionItems, actionItemSlug, tokenCenter, isAirborne, abilityRequiresHold, MELEE_REACH_SQUARES, strikeUsable, combatantAllies } from "./combat-primitives.mjs";
 import { chebyshevSquares, combatantOpponents, getNpcAbilityImmunityUntil, hasLineOfSight, moverSpeedsOf, actionReachSquares } from "./combat-leaves.mjs";
 import { getAgentTurnState, isAbilityRecharged, isNpcAbilityTurnImmune } from "./combat-leaves-2.mjs";
 import { filterDuelOpponents } from "./fated-duel-guards.mjs";
 import { isImmuneToAbility } from "./sustained-effects.mjs";
-import { npcMoveBudget } from "./npc-move-parse.mjs";
+import { npcMoveBudget, scorePathHits } from "./npc-move-parse.mjs";
 import { bonusStridePostures } from "./reposition-bonus-strides.mjs";
 import { requiredEndStrike } from "./npc-optional-end-strike.mjs"; // #2809
 import { getSaveOverridesTable } from "./npc-save-overrides-table.mjs";
@@ -38,7 +38,7 @@ import { fireSourcesOnScene } from "./fire-sources.mjs";
 import { fireSideOf } from "./npc-counteract-targets.mjs";
 import { fireGateRecord, fireFailure } from "./npc-flames-gates.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs";
-import { loadMoveSaveTable } from "./npc-move-save.mjs";
+import { loadMoveSaveTable, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #3676
 import { loadTimedTable } from "./npc-timed-self-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -174,6 +174,73 @@ function saveRow({ item, descriptor, ctx, ready, vocabulary, seen, skip }) {
   return row;
 }
 
+const PATH_HIT_PAIR_CAP = 6;
+
+/**
+ * #3676: the smallest footprint-aware gap, in squares, between any square of `path` (cells `{ gx, gy }`, the mover's footprint size from `mover`
+ * `{ width, height }`) and an enemy token, minus the move's `reachSquares`, floored at 0: how far the nearest enemy is beyond what the move's set
+ * would catch. `{ name, squares }`, or null when no enemy has a token. Read only.
+ */
+export function nearestEnemyGap(path, enemies, gridSize, reachSquares, mover) {
+  let best = null;
+  for (const enemy of enemies ?? []) {
+    if (!enemy?.token) continue;
+    for (const cell of path ?? []) {
+      const { dx, dy } = footprintGapSquares({ x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover?.width ?? 1, height: mover?.height ?? 1 }, enemy.token, gridSize);
+      const squares = Math.max(0, Math.max(dx, dy) - (reachSquares ?? 0));
+      if (!best || squares < best.squares) best = { name: nameOf(enemy), squares };
+    }
+  }
+  return best;
+}
+
+/** How far from its path squares a move-save set catches a creature, in feet (the reviewed row's `set`): the path itself 0, adjacent one square, near its own distance. `null` for a set that is not distance-based (seen). */
+function moveSaveReachFeet(entry, gridDistanceFt) {
+  if (entry.set === "path") return 0;
+  if (entry.set === "adjacent") return gridDistanceFt;
+  if (entry.set === "near") return entry.setParams?.feet ?? 0;
+  return null;
+}
+
+/**
+ * #3676: why a `moveSave` ability (Wailing Dive and kin) is not offered even though it costs what is left: `computeNpcMoveEntries` drops every (posture,
+ * target) pair whose planned path catches no enemy, so the ability goes missing with nothing to say. This re-runs the offer's own reads per pair
+ * (`planNpcMove`, `moveSaveSetFor` over the planned path with `moveSaveSetOpts`, `scorePathHits`) and returns the lines: `plan:` for an unroutable pair
+ * (the planner's own reason), `path-hit:` for a route that catches no enemy (with the nearest enemy and its distance beyond the move's reach), at most
+ * 6 pair lines then `(+N more)`, and a summary when no pair catches an enemy. Reads only; `ctx` is the printout's own (rawOpponents, gridDistanceFt).
+ */
+export function pathHitReasons({ combat, combatant, descriptor, plan, ctx }) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = ctx.gridDistanceFt;
+  const enemies = combatantOpponents(combat, combatant);
+  const enemyIds = new Set(enemies.map((c) => c.id));
+  const reachFeet = moveSaveReachFeet(plan.moveSave.entry, gridDistanceFt);
+  const lines = [];
+  let caught = false;
+  for (const target of ctx.rawOpponents) {
+    for (const posture of POSTURES) {
+      const planned = planNpcMove(combat, combatant, descriptor, posture, target);
+      if (!planned.ok) {
+        lines.push(`plan: ${posture} vs ${nameOf(target)}: ${planned.reason}`);
+        continue;
+      }
+      const path = [planned.walk.start, ...planned.walk.waypoint.steps];
+      const hits = scorePathHits(moveSaveSetFor(plan.moveSave.entry, combat, combatant, path, moveSaveSetOpts(gridSize, gridDistanceFt)), (c) => enemyIds.has(c.id));
+      if (hits.enemies) {
+        caught = true;
+        continue;
+      }
+      const gap = nearestEnemyGap(path, enemies, gridSize, reachFeet == null ? 0 : reachFeet / gridDistanceFt, combatant.token);
+      const catches = reachFeet == null ? "catches no enemy that can see its squares" : `catches no enemy within ${reachFeet} ft of its squares`;
+      lines.push(`path-hit: ${posture} vs ${nameOf(target)}: the planned path (${path.length} squares) ${catches}; nearest enemy: ${gap ? `${gap.name}, ${gap.squares} squares beyond the path's reach` : "no enemy on the scene"}`);
+    }
+  }
+  const out = lines.slice(0, PATH_HIT_PAIR_CAP);
+  if (lines.length > PATH_HIT_PAIR_CAP) out.push(`(+${lines.length - PATH_HIT_PAIR_CAP} more)`);
+  if (!caught) out.push("path-hit: no posture and target pair has a route that catches an enemy");
+  return out;
+}
+
 function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
   const { combat, combatant, actions, rawOpponents, opponents, gridDistanceFt } = ctx;
   const row = { ability: item.name, itemId: item.id, vocabulary: "npcMove", offered: moveVocabulary.some((e) => e.itemId === item.id), reasons: [] };
@@ -196,6 +263,7 @@ function moveRow({ item, descriptor, ctx, moveVocabulary, moveEntries }) {
   if (!moveEntries.some((e) => e.itemId === item.id) && descriptor.cost <= actions) {
     const required = requiredEndStrike(plan); // #2809: an optional end Strike does not gate the plan
     const postures = plan.kind === "teleport" ? TELEPORT_POSTURES : required ? bonusStridePostures(plan) : POSTURES;
+    if (plan.moveSave) reasons.push(...pathHitReasons({ combat, combatant, descriptor, plan, ctx })); // #3676: the offer drops a moveSave pair whose path catches no enemy
     if (plan.kind !== "trample" && (required || plan.kind === "teleport")) {
       for (const o of rawOpponents) for (const posture of postures) {
         const planned = planNpcMove(combat, combatant, descriptor, posture, o);
