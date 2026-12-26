@@ -4316,6 +4316,8 @@ graph LR
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_aura_save_mjs --> scripts_area_damage_option_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_basic_burst_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_light_model_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_light_adapter_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_burst_riders_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_hazard_routine_save_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_npc_step_mjs
