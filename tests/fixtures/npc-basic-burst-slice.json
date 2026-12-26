@@ -2785,6 +2785,58 @@
      }
     }
    }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "actor": "Speiroikos",
+   "name": "Kestros Volley",
+   "descriptionHash": "0520767329d4dd",
+   "item": {
+    "type": "action",
+    "name": "Kestros Volley",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The speiroikos let loose a flurry of heavy darts flung from slings. The volley is a @Template[type:burst|distance:10] within 60 feet that deals @Damage[1d8[piercing]|options:area-damage] damage (@Check[reflex|dc:17|basic|options:area-effect] save) plus @Damage[1[bleed]|options:area-damage] damage. When the speiroikos are reduced to 2 or fewer segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Oprak Firestorm Battalion",
+   "name": "Rain of Fire",
+   "descriptionHash": "0503453a4b5a54",
+   "item": {
+    "type": "action",
+    "name": "Rain of Fire",
+    "system": {
+     "category": "offensive",
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The battalion draws and hurls alchemical bombs with practiced precision. The bombs rain down in a @Template[type:burst|distance:10] within 30 feet that deals @Damage[3d8[fire],1d4[persistent,fire]|options:area-damage]{3d8 fire damage and 1d4 persistent fire damage} damage (@Check[reflex|dc:22|basic] save). When the troop is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5]. Creatures adjacent to the burst take 1d4 splash fire damage.</p>"
+     }
+    }
+   }
   }
  ]
 }

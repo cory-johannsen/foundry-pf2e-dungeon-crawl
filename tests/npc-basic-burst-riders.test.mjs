@@ -56,7 +56,7 @@ describe('validation of the rider fields (#3647)', () => {
   });
   it('the shipped table validates (runtime and schema) and every pre-existing row is unchanged in shape', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(91);
+    expect(TABLE).toHaveLength(94);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     for (const r of TABLE.slice(0, 49)) for (const k of ['recharge', 'gmNote', 'rangeBonus', 'after']) expect(r[k]).toBeUndefined();

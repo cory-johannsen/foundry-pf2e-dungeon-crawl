@@ -21,6 +21,9 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const BASIC_BURST_FAMILY = "basicBurst";
 const SAVES = ["fortitude", "reflex", "will"];
 const DAMAGE_RE = /^\d+d\d+(?:\+\d+)?$/;
+const FLAT_RE = /^[1-9]\d*$/; // #3652: a flat whole-number amount ("1 bleed")
+/** #3652: the damage types a line, a type choice or a splash may name (pf2e's). */
+export const DAMAGE_TYPES = Object.freeze(["acid", "bleed", "bludgeoning", "cold", "electricity", "fire", "force", "mental", "piercing", "poison", "slashing", "sonic", "spirit", "vitality", "void"]);
 /** #3648: a troop segment is 4 squares (Troop Defenses glossary), so "reduced to 8 or fewer squares" is `whenSegmentsAtMost: 2`. */
 export const SQUARES_PER_SEGMENT = 4;
 const RECHARGE_RE = /^\d+d\d+$/;
@@ -68,9 +71,23 @@ function damageProblems(list, where) {
   if (!Array.isArray(list) || !list.length) return [`${where} must be a non-empty list`];
   list.forEach((d, i) => {
     if (!isObj(d)) return p.push(`${where}[${i}] must be an object`);
-    noExtra(d, ["formula", "type", "onlyTraits", "precision", "when"], `${where}[${i}]`, p);
-    if (!DAMAGE_RE.test(String(d.formula))) p.push(`${where}[${i}].formula must be dice like 3d6 or 2d12+7`);
-    if (!isStr(d.type)) p.push(`${where}[${i}].type required`);
+    noExtra(d, ["formula", "type", "onlyTraits", "precision", "when", "typeChoices", "choiceFlag", "persistent"], `${where}[${i}]`, p);
+    if (!DAMAGE_RE.test(String(d.formula)) && !FLAT_RE.test(String(d.formula))) p.push(`${where}[${i}].formula must be dice like 3d6 or 2d12+7, or a whole number like 1`);
+    if (d.typeChoices !== undefined || d.choiceFlag !== undefined) {
+      // #3652: the type is chosen at use (Bombing Barrage): a list of types and the item's selection key, never a fixed type
+      if (d.type !== undefined) p.push(`${where}[${i}]: typeChoices replaces type: give one`);
+      if (!Array.isArray(d.typeChoices) || d.typeChoices.length < 2) p.push(`${where}[${i}].typeChoices must be a list of two or more damage types`);
+      else for (const t of d.typeChoices) if (!DAMAGE_TYPES.includes(t)) p.push(`${where}[${i}].typeChoices: unknown damage type ${JSON.stringify(t)}`);
+      if (!isStr(d.choiceFlag)) p.push(`${where}[${i}].choiceFlag required with typeChoices (the item's rulesSelections key)`);
+      if (d.typeChoices === undefined) p.push(`${where}[${i}].choiceFlag needs typeChoices`);
+      if (d.precision !== undefined) p.push(`${where}[${i}]: a type-choice line may not be a precision line`);
+    } else if (!isStr(d.type)) p.push(`${where}[${i}].type required`);
+    if (d.persistent !== undefined) {
+      // #3652: a persistent part is applied as the persistent-damage condition per creature, never part of the immediate roll
+      if (d.persistent !== true) p.push(`${where}[${i}].persistent must be true`);
+      if (i === 0) p.push(`${where}[0] may not be a persistent line (the first line is the immediate damage)`);
+      if (d.typeChoices !== undefined || d.precision !== undefined) p.push(`${where}[${i}]: a persistent line is neither a type choice nor a precision line`);
+    }
     if (d.precision !== undefined && d.precision !== true) p.push(`${where}[${i}].precision must be true`);
     if (d.when !== undefined && d.precision !== true) p.push(`${where}[${i}].when needs precision: true`);
     if (d.precision === true) {
@@ -132,7 +149,7 @@ function shapeProblems(e) {
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency", "splash"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   p.push(...shapeProblems(e));
@@ -164,6 +181,18 @@ function rowProblems(e) {
       if (!["status", "circumstance", "item", "untyped"].includes(e.saveModifier.type)) p.push("saveModifier.type must be status, circumstance, item or untyped");
       if (e.saveModifier.when !== SAVE_MODIFIER_WHEN) p.push(`saveModifier.when must be "${SAVE_MODIFIER_WHEN}"`);
     }
+  }
+  if (e.splash !== undefined) {
+    // #3652: the ring of creatures just outside the burst (Rain of Fire): one roll, no save, no scaling
+    if (!Array.isArray(e.splash) || !e.splash.length) p.push("splash must be a non-empty list");
+    else e.splash.forEach((sp, i) => {
+      const w = `splash[${i}]`;
+      if (!isObj(sp)) return p.push(`${w} must be an object`);
+      noExtra(sp, ["formula", "type", "feet"], w, p);
+      if (!DAMAGE_RE.test(String(sp.formula)) && !FLAT_RE.test(String(sp.formula))) p.push(`${w}.formula must be dice or a whole number`);
+      if (!DAMAGE_TYPES.includes(sp.type)) p.push(`${w}.type must be a damage type`);
+      if (!posInt(sp.feet) || sp.feet % 5 !== 0) p.push(`${w}.feet must be a positive multiple of 5`);
+    });
   }
   if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
   if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
@@ -272,7 +301,7 @@ export function damageLinesFor(row, targetActor, { hiddenFromTarget = false } = 
   }
   return row.damage
     .filter((d) => (d.precision ? hiddenFromTarget : !d.onlyTraits || d.onlyTraits.some((t) => traits.has(t)))) // #3647: a precision line only against a target the user is hidden from
-    .map((d) => (d.precision ? { formula: d.formula, type: d.type, precision: true } : { formula: d.formula, type: d.type }));
+    .map((d) => (d.precision ? { formula: d.formula, type: d.type, precision: true } : d.persistent ? { formula: d.formula, type: d.type, persistent: true } : { formula: d.formula, type: d.type }));
 }
 
 /** #3647: the dice of the row's recharge ("1d4": "can't use X again for 1d4 rounds"), or null. */
@@ -317,4 +346,47 @@ export function entryForMode(row, modeIndex = 0, actions = null) {
 export function saveModifierFor(row, { brightLight } = {}) {
   const m = row?.saveModifier;
   return m && m.when === SAVE_MODIFIER_WHEN && brightLight === true ? { value: m.value, type: m.type } : null;
+}
+
+/** #3652: the types a type-choice line offers: the item's own selection when it is one of the choices, else every choice; a plain line gives its own type. */
+export function choiceTypesFor(line, selection) {
+  if (!Array.isArray(line?.typeChoices)) return [line?.type];
+  return typeof selection === "string" && line.typeChoices.includes(selection) ? [selection] : [...line.typeChoices];
+}
+
+/** #3652: how a basic save scales a persistent part: none on a critical success, half on a success, full on a failure, double on a critical failure. */
+export const persistentScale = (outcome) => ({ criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 })[outcome] ?? 1;
+
+/**
+ * #3652: the entry with each type-choice line fixed to the item's own selection (`selectionOf(choiceFlag)`), or null when a selection is unset or not one of
+ * the line's choices: no guess and no row use then (the caller says so). A plain entry comes back as is.
+ */
+export function resolveChoices(entry, selectionOf) {
+  if (!entry || !entry.damage.some((d) => d.typeChoices)) return entry;
+  const damage = [];
+  for (const d of entry.damage) {
+    if (!d.typeChoices) {
+      damage.push(d);
+      continue;
+    }
+    const picked = choiceTypesFor(d, selectionOf(d.choiceFlag));
+    if (picked.length !== 1) return null;
+    const { typeChoices, choiceFlag, ...rest } = d;
+    damage.push({ ...rest, type: picked[0] });
+  }
+  return { ...entry, damage };
+}
+
+/**
+ * #3652: a persistent line's formula as the system scales it by the save (`alter`: "0.5 * 1d4", "2 * 1d4"; a basic save: none on a critical success,
+ * half, full, double), or null when nothing is dealt (a critical success, or a flat amount whose scaled value rounds down to 0, the system's own result).
+ */
+export function scaledPersistentFormula(formula, scale) {
+  if (!(scale > 0)) return null;
+  if (scale === 1) return formula;
+  if (FLAT_RE.test(String(formula))) {
+    const n = Math.floor(Number(formula) * scale);
+    return n >= 1 ? String(n) : null;
+  }
+  return `${scale} * ${formula}`;
 }
