@@ -16,6 +16,7 @@ import { predicateProblems } from "./creature-events.mjs"; // #1864
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 import { troopConditions } from "./troop-segments.mjs"; // #3480
+import { hasFlySpeed } from "./fly-speed.mjs"; // #3775
 
 export const CARRY_MODES = Object.freeze(["fly", "stride", "swim"]);
 export const CARRY_KINDS = Object.freeze(["passive", "action"]);
@@ -242,7 +243,6 @@ export function carryEntries(actor, table) {
 }
 
 const conditionSlugsOf = (actor) => new Set(troopConditions(actor).map((c) => c?.slug).filter(Boolean));
-const hasFlySpeed = (actor) => Number(actor?.system?.movement?.speeds?.fly?.value ?? 0) > 0;
 
 /** One entry's verdict for this captive and move: `{ carry, ... }`. */
 function judge(entry, { targetActor, mode }) {

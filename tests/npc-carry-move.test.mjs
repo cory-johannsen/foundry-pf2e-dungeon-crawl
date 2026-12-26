@@ -165,6 +165,9 @@ describe("Fly restriction (Predatory Grab)", () => {
     expect(carryForbidsFly({ actor: drake, targetActor: { system: { movement: { speeds: { fly: { value: 20 } } } } }, table: TABLE })).toBe(false);
     expect(carryForbidsFly({ actor: { items: [realItem("Carry", "Roc")] }, targetActor: { system: { movement: { speeds: {} } } }, table: TABLE })).toBe(false);
     expect(carryForbidsFly({ actor: { items: [] }, targetActor: {}, table: TABLE })).toBe(false);
+    // #3775: the shared reader: a compendium-shaped captive (no prepared movement.speeds) with a source fly entry can Fly
+    const pack = { _source: { system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 40 }] } } } } };
+    expect(carryForbidsFly({ actor: drake, targetActor: pack, table: TABLE })).toBe(false);
   });
 
   it("a Fly move is not planned for a non-flying captive; a Stride still carries it", async () => {

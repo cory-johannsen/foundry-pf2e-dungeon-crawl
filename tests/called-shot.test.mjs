@@ -98,6 +98,12 @@ describe.each(SHAPES)("the readers over real creatures (%s shape)", (_name, live
     expect(calledShotFactsOf(c.actor, c.token)).toMatchObject({ flying: true });
     expect(calledShotPartFor(c)).toBe("wings");
   });
+  it("a rule-granted fly Speed (live prepared value only, no base) with the token raised is flying (#3775)", () => {
+    const c = foe("ogre-warrior", { live, elevation: 10 });
+    if (live) c.actor.system.movement.speeds.fly = { value: 25 };
+    else c.actor._source = { system: { attributes: { speed: { value: 25, otherSpeeds: [{ type: "fly", value: 25 }] } } } };
+    expect(calledShotFactsOf(c.actor, c.token)).toMatchObject({ flying: true });
+  });
   it("a harpy on the ground (elevation 0) has a fly Speed but is not flying: no wings", () => {
     const c = foe("harpy", { live, elevation: 0 });
     expect(calledShotFactsOf(c.actor, c.token)).toMatchObject({ flying: false });
