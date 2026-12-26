@@ -5,7 +5,10 @@
 // disease. No deviation, no engine change, no house rule. Reported in the PR body for the owner. Live shape: the marker is an effect item on the actor (`actor.itemTypes.effect`) with its record under
 // flags[MODULE_ID].affliction; the world clock is game.time.worldTime seconds (the same numbers the clock seam feeds `onAfflictionTurn`).
 import { describe, it, expect, vi } from "vitest";
-import { MODULE_ID, onAfflictionTurn, hasExpired, nextSaveDue } from "../scripts/afflictions.mjs";
+import { readFileSync } from "node:fs";
+import { MODULE_ID, onAfflictionTurn, hasExpired, nextSaveDue, loadAfflictionTable, resolveAfflictionForItem } from "../scripts/afflictions.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 const H = 3600;
 const DEF = {
@@ -78,5 +81,35 @@ describe("a final stage shorter than the Maximum Duration (#3672 characterisatio
     const r = await run("success");
     expect(at(r, 8)).toMatchObject({ stage: null, ended: 1 });
     expect(r.bleeds).toBe(0);
+  });
+});
+
+// #3672 Task 2: the reviewed `xill-eggs` row, from the real pf2e 8.7.2 Xill's own passive "Xill Eggs" item.
+const data = checkPf2eDataDir();
+if (!data.ok) throw new Error(data.reason);
+const raw = JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8"));
+const real = loadAfflictionTable(raw, { hashOf: descriptionHash });
+const xillItem = () => structuredClone(JSON.parse(readFileSync(`${data.packsDir}/pathfinder-bestiary-2/xill.json`, "utf8")).items.find((i) => i.name === "Xill Eggs"));
+
+describe("the xill-eggs row (#3672)", () => {
+  it("is in the validated table (not disabled) and resolves from the Xill's own item by its hash", () => {
+    expect(real.disabled.filter((d) => d.slug === "xill-eggs")).toEqual([]);
+    const item = xillItem();
+    expect(resolveAfflictionForItem("Xill Eggs", item.system.description.value, real, descriptionHash)?.slug).toBe("xill-eggs");
+  });
+  it("carries the pack's numbers: Fortitude DC 24, Maximum Duration 24 hours, stages of 8/8/4/1 hours, Sickened 1/2/2 locked from stage 2, 2d6 bleed on stage 4 only", () => {
+    const def = real.entries.get("xill-eggs");
+    expect(def).toMatchObject({ name: "Xill Eggs", traits: ["disease"], level: 6, save: { type: "fortitude", dc: 24 }, maxDuration: 24 * H });
+    expect(def.stages.map((s) => s.duration)).toEqual([8 * H, 8 * H, 4 * H, 1 * H]);
+    expect(def.stages.map((s) => s.conditions)).toEqual([[], [{ slug: "sickened", value: 1 }], [{ slug: "sickened", value: 2 }], [{ slug: "sickened", value: 2 }]]);
+    expect(def.stages.map((s) => s.lockedCondition)).toEqual([undefined, "sickened", "sickened", "sickened"]);
+    expect(def.stages.map((s) => s.damage)).toEqual([undefined, undefined, undefined, [{ formula: "2d6", type: "bleed" }]]);
+    expect(def.reviewed).toMatchObject({ book: "pathfinder-bestiary-2", textHash: descriptionHash(xillItem().system.description.value) });
+  });
+  it("a changed Xill Eggs text no longer matches the pinned row (the exposure then refuses, the Implant card stays)", () => {
+    const item = xillItem();
+    const changed = item.system.description.value.replace("dc:24", "dc:25");
+    expect(resolveAfflictionForItem("Xill Eggs", changed, real, descriptionHash)?.reviewed?.textHash).not.toBe(descriptionHash(changed));
+    expect(real.entries.get("xill-eggs").reviewed.textHash).not.toBe(descriptionHash(changed));
   });
 });

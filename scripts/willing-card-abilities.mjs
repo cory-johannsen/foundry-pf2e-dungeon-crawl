@@ -10,8 +10,9 @@
  *    transformation disease." That is cardKind `expose`: the save, DC and stages are the DISEASE row's (`vargouille-transformation`, the passive "Vargouille Transformation"
  *    item), so the entry carries no save or dc. A sleeping creature is Unconscious in PF2e (no separate "asleep" condition): a creature merely narrated as asleep is not detectable.
  *  - the Xill's Implant (pf2e 8.7.2 pathfinder-bestiary-2, 2 actions, manipulate): "Requirements The xill is adjacent to an Unconscious, willing, or
- *    Paralyzed creature. Effect The xill implants xill eggs in the creature's flesh." No save, no number: the module posts one card and a GM note
- *    (the GM rules the gestation); an AI-tuning guard keeps the AI from implanting the same creature every turn (a one-day window per target).
+ *    Paralyzed creature. Effect The xill implants xill eggs in the creature's flesh." #3672: the Xill's own "Xill Eggs" disease item is the reviewed
+ *    `xill-eggs` row of data/npc-afflictions.json (the save, stages and bleed), so this is cardKind `implant` with an `exposure`, handed to `applyExposure` through
+ *    `deps.exposeAffliction` like the Kiss; the card's gmNote is the cure (a 10-minute operation, the GM's). A throwing exposure is a fallback GM note. An AI-tuning guard keeps the AI from implanting the same creature every turn (a one-day window per target).
  *
  *  - the Knight's and the Hellknight Field-Maralictor's Warding Shift (pf2e 8.7.2 pathfinder-npc-core and hellbreakers-bestiary, 1 action): "Requirements
  *    The knight is adjacent to a willing ally. Effect The knight moves an adjacent willing ally 5 feet in any direction and can Step into the space the
@@ -76,7 +77,12 @@ export function cardProblems(e) {
     const x = e.exposure;
     if (!isObj(x) || !isStr(x.affliction) || !/^[a-z0-9-]+$/.test(String(x.slug)) || Object.keys(x).some((k) => !["affliction", "slug"].includes(k))) p.push("an expose entry needs exposure: { affliction, slug }");
   } else if (e.cardKind === "implant" || e.cardKind === "wardingShift") {
-    for (const k of ["save", "dc", "exposure"]) if (e[k] !== undefined) p.push(`${e.cardKind} entry has no ${k}`);
+    for (const k of e.cardKind === "implant" ? ["save", "dc"] : ["save", "dc", "exposure"]) if (e[k] !== undefined) p.push(`${e.cardKind} entry has no ${k}`);
+    if (e.cardKind === "implant") {
+      // #3672: the Xill Eggs disease row owns the save, DC and stages; the card is the note around the exposure.
+      const x = e.exposure;
+      if (!isObj(x) || !isStr(x.affliction) || !/^[a-z0-9-]+$/.test(String(x.slug)) || Object.keys(x).some((k) => !["affliction", "slug"].includes(k))) p.push("an implant entry needs exposure: { affliction, slug }");
+    }
     const c = e.card;
     if (!isObj(c) || !isStr(c.text) || !isStr(c.gmNote) || Object.keys(c).some((k) => !["text", "gmNote"].includes(k))) p.push(`${e.cardKind} entry needs card: { text, gmNote }`);
     if (e.cardKind === "wardingShift" && e.targetTraits !== undefined) p.push("a wardingShift entry has no targetTraits");
@@ -136,7 +142,7 @@ export function cardTargets({ combatant, entry, pool, deps }) {
     if (entry.cardKind === "wardingShift") return allyRuleHolds(target) && safe(deps.adjacent, combatant, target) === true && !!safe(deps.forcedCell, combatant, target); // #3671: a legal destination, or no offer
     if (!inLegalState(target.actor, entry, deps.hasCondition)) return false;
     if (!list(entry.targetTraits).every((t) => safe(deps.targetHasTrait, target.actor, t) === true)) return false;
-    if ((entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose") && afflictedWith(target.actor, entry.exposure.slug)) return false;
+    if ((entry.cardKind === "vargouilleKiss" || entry.cardKind === "expose" || entry.cardKind === "implant") && afflictedWith(target.actor, entry.exposure.slug)) return false;
     if (entry.cardKind === "implant" && safe(deps.isImmune, combatant, target) !== false) return false; // AI tuning: not the same creature every turn; unreadable fails closed
     return safe(deps.adjacent, combatant, target) === true;
   });
@@ -148,7 +154,7 @@ export function describeCardOffer(entry, targetName) {
   if (entry.cardKind === "vargouilleKiss") return `${targetName} (an adjacent ${list(entry.targetTraits).join(" ")} that is ${states}): Fortitude DC ${entry.dc} or it begins the transformation into a vargouille (${entry.exposure.affliction}: five 2-hour stages, halted in sunlight)`;
   if (entry.cardKind === "expose") return `${targetName} (an adjacent creature that is ${states}): exposed to ${entry.exposure.affliction} (the disease's own save and stages)`;
   if (entry.cardKind === "wardingShift") return `${targetName} (an adjacent willing ally): the user ${entry.card.text}`;
-  return `${targetName} (adjacent and ${states}): the user ${entry.card.text}; the GM rules what follows`;
+  return `${targetName} (adjacent and ${states}): the user ${entry.card.text}, exposing it to ${entry.exposure.affliction} (the disease's own save and stages)`;
 }
 
 /** One scripted placement through `deps.moveCreatureTo(token, cell)`: true when it landed, false when it said no or threw. */
@@ -204,11 +210,19 @@ export async function applyWillingCard(ctx, deps) {
       return { performed: true, tone: "failure", ...base, text: `${user} kisses ${victim}`, gmNote: `${victim}: the ${entry.exposure.affliction} exposure could not be applied (${err?.message ?? err}); roll ${entry.cardKind === "expose" ? "the disease's saving throw" : `the Fortitude DC ${entry.dc} save`} and apply the disease by hand.` };
     }
   }
-  const notes = [entry.card.gmNote];
+  const notes = [];
+  let result;
+  try {
+    result = await deps.exposeAffliction(target, entry.exposure.affliction);
+    notes.push(entry.card.gmNote);
+  } catch (err) {
+    notes.push(`${victim}: the ${entry.exposure.affliction} exposure could not be applied (${err?.message ?? err}); roll the disease's saving throw (see the item) and track its stages by hand. ${entry.card.gmNote}`);
+  }
   try {
     await deps.setImmunityUntil(target, IMPLANT_WINDOW_SECONDS);
   } catch (err) {
     notes.push(`${victim}: the one-day window could not be recorded (${err?.message ?? err}); do not implant ${victim} again for a day.`);
   }
-  return { performed: true, tone: "success", ...base, text: `${user} ${entry.card.text} (${victim})`, gmNote: notes.join("\n") };
+  const exposed = result !== undefined;
+  return { performed: true, tone: exposed ? "success" : "failure", ...base, text: `${user} ${entry.card.text} (${victim})${exposed ? `: ${result}` : ""}`, gmNote: notes.join("\n") };
 }

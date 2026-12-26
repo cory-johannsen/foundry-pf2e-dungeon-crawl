@@ -1238,5 +1238,69 @@
       "textHash": "06a40568dbe7d6",
       "sourceText": "<p>Any water the sarcovalt touches becomes diseased with filth fever.</p><hr /><p><strong>Filth Fever</strong> (disease)</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:23|traits:disease]</p>\n<p><strong>Onset</strong> [[/br 1d4 #days]]{1d4 days}</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} (1 day)</p>"
     }
+  },
+  {
+    "name": "Xill Eggs",
+    "slug": "xill-eggs",
+    "traits": [
+      "disease"
+    ],
+    "level": 6,
+    "save": {
+      "type": "fortitude",
+      "dc": 24
+    },
+    "maxDuration": 86400,
+    "stages": [
+      {
+        "conditions": [],
+        "duration": 28800,
+        "text": "Stage 1: infested, no ill effect (8 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 28800,
+        "text": "Stage 2: Sickened 1 (8 hours). Sickened from xill eggs doesn't improve on its own until the disease is cured or runs its course.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 2
+          }
+        ],
+        "duration": 14400,
+        "text": "Stage 3: Sickened 2 (4 hours). Sickened from xill eggs doesn't improve on its own until the disease is cured or runs its course.",
+        "lockedCondition": "sickened"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 2
+          }
+        ],
+        "duration": 3600,
+        "text": "Stage 4: Sickened 2 and 2d6 bleed damage as larval xills burrow out of the body and immediately fade away into the Ethereal Plane (1 hour). A failed save here repeats this stage until the 24-hour maximum.",
+        "lockedCondition": "sickened",
+        "damage": [
+          {
+            "formula": "2d6",
+            "type": "bleed"
+          }
+        ]
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-bestiary-2",
+      "textHash": "09768499bceeb0",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] condition from xill eggs doesn't improve on its own until the disease is cured or runs its course. It can be cured with a 10-minute operation that requires a successful @Check[medicine|dc:26|name:Remove Xill Eggs] check and deals @Damage[4d6[slashing]] damage to the host</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Maximum Duration</strong> 24 hours</p>\n<p><strong>Stage 1</strong> infested with no ill effect (8 hours)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (8 hours)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} (4 hours)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} and @Damage[2d6[bleed]] as larval xills burrow out of the body and immediately fade away into the Ethereal Plane (1 hour)</p>"
+    }
   }
 ]

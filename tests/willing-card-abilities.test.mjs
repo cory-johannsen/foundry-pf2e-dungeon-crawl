@@ -111,6 +111,9 @@ describe("the entries", () => {
     expect(bad(KISS, (e) => { e.card = { text: "x", gmNote: "y" }; })).toMatch(/no card/);
     expect(bad(IMPLANT, (e) => { e.dc = 10; })).toMatch(/no dc/);
     expect(bad(IMPLANT, (e) => { delete e.card; })).toMatch(/card/);
+    expect(bad(IMPLANT, (e) => { delete e.exposure; })).toMatch(/implant entry needs exposure/); // #3672
+    expect(bad(IMPLANT, (e) => { e.exposure = { affliction: "Xill Eggs", slug: "Bad Slug" }; })).toMatch(/exposure/);
+    expect(bad(SHIFT, (e) => { e.exposure = { affliction: "Xill Eggs", slug: "xill-eggs" }; })).toMatch(/no exposure/);
     expect(bad(IMPLANT, (e) => { e.extra = 1; })).toMatch(/unknown field/);
     expect(bad(IMPLANT, (e) => { delete e.variant; })).toMatch(/variant/);
     expect(bad(SHIFT, () => {})).toBe("");
@@ -149,13 +152,17 @@ describe.each([[true], [false]])("who may be kissed or implanted (live shape %s)
     expect(offered(IMPLANT(), [target({ conditions: ["unconscious"], live })], { isImmune: () => true })).toEqual([]);
     expect(offered(IMPLANT(), [target({ conditions: ["unconscious"], live })], { isImmune: undefined })).toEqual([]);
   });
+  it("Implant (#3672): a creature already carrying the Xill Eggs marker is not offered again; another affliction does not hide it", () => {
+    expect(offered(IMPLANT(), [target({ conditions: ["unconscious"], afflicted: "xill-eggs", live })])).toEqual([]);
+    expect(offered(IMPLANT(), [target({ conditions: ["unconscious"], afflicted: "filth-fever-dc14", live })])).toEqual(["v1"]);
+  });
   it("a defeated one and the user itself are not targets", () => {
     expect(offered(KISS(), [{ ...target({ conditions: ["unconscious"], live }), isDefeated: true }])).toEqual([]);
     expect(cardTargets({ combatant: { ...vargouille, id: "v1" }, entry: IMPLANT(), pool: [target({ conditions: ["unconscious"], live })], deps: deps() })).toEqual([]);
   });
   it("the offer lines name the save and the disease, and the eggs", () => {
     expect(describeGrabSaveOffer(KISS(), "Hero")).toMatch(/Hero.*humanoid.*paralyzed, unconscious or willing.*Fortitude DC 18.*five 2-hour stages.*sunlight/);
-    expect(describeGrabSaveOffer(IMPLANT(), "Hero")).toMatch(/Hero.*unconscious, willing or paralyzed.*implants xill eggs.*the GM rules/);
+    expect(describeGrabSaveOffer(IMPLANT(), "Hero")).toMatch(/Hero.*unconscious, willing or paralyzed.*implants xill eggs.*Xill Eggs.*own save and stages/);
     expect(grabSaveTargets({ combatant: vargouille, entry: KISS(), pool: [target({ willing: true, live })], deps: deps() }).map((t) => t.id)).toEqual(live ? ["v1"] : []);
   });
 });
@@ -266,20 +273,36 @@ describe("executing them", () => {
     expect(r).toMatchObject({ performed: true, tone: "failure" });
     expect(r.gmNote).toMatch(/could not be applied \(table unavailable\).*Fortitude DC 18.*by hand/);
   });
-  it("Implant posts the card and the GM note and records its one-day window for that target", async () => {
-    const d = { setImmunityUntil: vi.fn(async () => {}) };
+  it("Implant (#3672) exposes the target to Xill Eggs once, records its one-day window, and posts the card with the cure", async () => {
+    const d = { setImmunityUntil: vi.fn(async () => {}), exposeAffliction: vi.fn(async () => "failed the save: stage 1") };
     const t = target({ conditions: ["unconscious"] });
     const r = await runImplant(t, d);
+    expect(d.exposeAffliction).toHaveBeenCalledTimes(1);
+    expect(d.exposeAffliction).toHaveBeenCalledWith(t, "Xill Eggs");
     expect(d.setImmunityUntil).toHaveBeenCalledWith(t, 86400);
     expect(r).toMatchObject({ performed: true, tone: "success", target: { id: "v1" } });
-    expect(r.text).toMatch(/Vargouille implants xill eggs in the creature's flesh \(v1\)/);
-    expect(r.gmNote).toMatch(/the GM rules the gestation/);
+    expect(r.text).toMatch(/Vargouille implants xill eggs in the creature's flesh \(v1\): failed the save: stage 1/);
+    expect(r.gmNote).toMatch(/10-minute operation.*Medicine DC 26.*4d6 slashing/);
+    expect(r.gmNote).not.toMatch(/the GM rules the gestation/);
+  });
+  it("Implant (#3672): an exposure that throws is the fallback GM note (hand-rolled save, the cure), the action spent, the window still recorded", async () => {
+    const d = { setImmunityUntil: vi.fn(async () => {}), exposeAffliction: vi.fn(async () => { throw new Error("Xill Eggs text changed since review"); }) };
+    const r = await runImplant(target({ conditions: ["unconscious"] }), d);
+    expect(r).toMatchObject({ performed: true, tone: "failure" });
+    expect(r.text).toMatch(/Vargouille implants xill eggs in the creature's flesh/);
+    expect(r.gmNote).toMatch(/Xill Eggs exposure could not be applied \(Xill Eggs text changed since review\).*saving throw.*by hand.*Medicine DC 26/);
+    expect(d.setImmunityUntil).toHaveBeenCalledTimes(1);
+  });
+  it("Implant (#3672): a disease-immune target is told it is unaffected through the same exposure result", async () => {
+    const d = { setImmunityUntil: vi.fn(async () => {}), exposeAffliction: vi.fn(async () => "unaffected by Xill Eggs") };
+    expect((await runImplant(target({ conditions: ["unconscious"] }), d)).text).toMatch(/: unaffected by Xill Eggs$/);
   });
   it("a failing window record adds a GM note; a creature no longer legal is not implanted", async () => {
-    const d = { setImmunityUntil: vi.fn(async () => { throw new Error("no clock"); }) };
-    expect((await runImplant(target({ willing: true }), d)).gmNote).toMatch(/gestation[\s\S]*one-day window could not be recorded/);
-    const d2 = { setImmunityUntil: vi.fn() };
+    const d = { setImmunityUntil: vi.fn(async () => { throw new Error("no clock"); }), exposeAffliction: vi.fn(async () => "ok") };
+    expect((await runImplant(target({ willing: true }), d)).gmNote).toMatch(/Medicine DC 26[\s\S]*one-day window could not be recorded/);
+    const d2 = { setImmunityUntil: vi.fn(), exposeAffliction: vi.fn() };
     expect(await runImplant(target({}), d2)).toEqual({ performed: false });
     expect(d2.setImmunityUntil).not.toHaveBeenCalled();
+    expect(d2.exposeAffliction).not.toHaveBeenCalled();
   });
 });
