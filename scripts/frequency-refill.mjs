@@ -1,5 +1,5 @@
 /**
- * #2289: an hourly reaction frequency (`system.frequency { value, max, per: "PT1H" }`, Grit and Tenacity). PF2e refills a frequency only
+ * #2289: an hourly reaction frequency (#3653 adds PT10M and PT1M the same way; `system.frequency { value, max, per: "PT1H" }`, Grit and Tenacity). PF2e refills a frequency only
  * at daily preparation or rest, never hourly, and the module had no hourly refill. So spending a `PT1H` use also stamps
  * `flags.pf2e-dungeon-crawl.frequencyRefillAt = worldTime + 3600` on the item, and the use counts as available again once the world clock
  * reaches the stamp. Spending from a due frequency starts from `max`, which is the refill. Per-day, per-round and unknown `per` values
@@ -8,9 +8,12 @@
 const MODULE = "pf2e-dungeon-crawl";
 const REFILL_FLAG = "frequencyRefillAt";
 
-/** Seconds in a frequency's `per`, for the hourly ones only; every other `per` (day, round, turn, PT24H, ...) is null. */
+/** #3653: the per-values the module refills by the world clock, in seconds: a minute, ten minutes and an hour. */
+const PER_SECONDS = Object.freeze({ PT1M: 60, PT10M: 600, PT1H: 3600 });
+
+/** Seconds in a frequency's `per`, for the timed ones only (PT1M, PT10M, PT1H); every other `per` (day, round, turn, PT24H, ...) is null. */
 export function perSeconds(per) {
-  return per === "PT1H" ? 3600 : null;
+  return Object.hasOwn(PER_SECONDS, per) ? PER_SECONDS[per] : null;
 }
 
 function refillAt(item) {

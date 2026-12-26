@@ -15,6 +15,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { riderProblems } from "./burst-riders.mjs"; // #3649
+import { rowFrequencyProblem } from "./burst-frequency.mjs"; // #3653
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const BASIC_BURST_FAMILY = "basicBurst";
@@ -131,7 +132,7 @@ function shapeProblems(e) {
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   p.push(...shapeProblems(e));
@@ -140,6 +141,11 @@ function rowProblems(e) {
     noExtra(e.save, ["type", "dc"], "save", p);
     if (!SAVES.includes(e.save.type)) p.push(`save.type must be one of ${SAVES.join("/")} (the save is always basic here)`);
     if (!posInt(e.save.dc)) p.push("save.dc must be a positive integer");
+  }
+  if (e.frequency !== undefined) { // #3653: a row-only use frequency (an item with none of its own)
+    const f = rowFrequencyProblem(e.frequency);
+    if (f) p.push(f);
+    else noExtra(e.frequency, ["max", "per"], "frequency", p);
   }
   // #3647: the optional riders
   if (e.recharge !== undefined) {

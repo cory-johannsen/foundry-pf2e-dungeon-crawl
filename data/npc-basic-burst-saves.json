@@ -2247,6 +2247,74 @@
           "type": "mental"
         }
       ]
+    },
+    {
+      "name": "Arrow Volley",
+      "descriptionHash": "0ce29698117543",
+      "rangeFeet": 200,
+      "burst": [
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 38
+      },
+      "damage": [
+        {
+          "formula": "7d8",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Hail of Thorns",
+      "descriptionHash": "091a0c896f13f9",
+      "rangeFeet": 100,
+      "burst": [
+        {
+          "feet": 5,
+          "whenSegmentsAtMost": 2
+        },
+        {
+          "feet": 10
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "damage": [
+        {
+          "formula": "4d4",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Apocalyptic Roar",
+      "descriptionHash": "073d18c47f3d3b",
+      "rangeFeet": 120,
+      "burst": [
+        {
+          "feet": 30
+        }
+      ],
+      "save": {
+        "type": "will",
+        "dc": 44
+      },
+      "damage": [
+        {
+          "formula": "9d8",
+          "type": "sonic"
+        },
+        {
+          "formula": "6d12",
+          "type": "spirit"
+        }
+      ]
     }
   ]
 }

@@ -161,6 +161,12 @@
             "criticalFailure": { "$ref": "#/definitions/riderList" }
           }
         },
+        "frequency": {
+          "type": "object",
+          "required": ["max", "per"],
+          "additionalProperties": false,
+          "properties": { "max": { "$ref": "#/definitions/posInt" }, "per": { "const": "round" } }
+        },
         "rangeBonus": {
           "type": "object",
           "required": ["feet", "when"],

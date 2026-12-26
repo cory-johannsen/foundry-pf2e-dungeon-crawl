@@ -116,22 +116,22 @@ describe('the two rows (#3651)', () => {
     expect(rowOf(BOLTS).damage).toEqual([{ formula: '2d6', type: 'piercing' }, { formula: '2d6', type: 'poison' }]);
     expect(rowOf(SEIYA).damage).toEqual([{ formula: '3d10', type: 'sonic' }, { formula: '4d6', type: 'mental' }]);
   });
-  it('a changed pack text disables each row; Fire in the Hole! and Apocalyptic Roar match no row', () => {
+  it('a changed pack text disables each row; Fire in the Hole! matches no row (Apocalyptic Roar has one since #3653)', () => {
     for (const a of [BOLTS, SEIYA]) {
       const item = sliceItem(...a);
       item.system.description.value = item.system.description.value.replace('feet', 'foot');
       expect(basicBurstEntryFor(item, TABLE)).toBeNull();
     }
     expect(rowOf(['Brastlewark Sapper Squad', 'Fire in the Hole!'])).toBeNull();
-    expect(rowOf(['Executor Archdragon', 'Apocalyptic Roar'])).toBeNull();
+    expect(rowOf(['Executor Archdragon', 'Apocalyptic Roar'])).not.toBeNull(); // #3653: its once-per-day frequency is enforced now
   });
-  it('the audit reads the two lines as covered and keeps the two waiting texts uncovered', () => {
+  it('the audit reads the two lines as covered and keeps the waiting text uncovered', () => {
     const rows = auditBasicBursts(SLICE.map((e) => ({ name: e.actor, items: [e.item] })));
     const of = (n) => rows.find((r) => r.ability === n);
     expect(of('Poisoned Bolts').covered).toBe(true);
     expect(of('Seiya! Soiya!').covered).toBe(true);
     expect(of('Fire in the Hole!').covered).toBe(false);
-    expect(of('Apocalyptic Roar')).toMatchObject({ covered: false, reason: expect.stringMatching(/frequency/) });
+    expect(of('Apocalyptic Roar').covered).toBe(true); // #3653
     expect(rows.some((r) => /second damage line/.test(r.reason ?? ''))).toBe(false);
   });
 });

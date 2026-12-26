@@ -69,10 +69,6 @@ const NOT_COVERED_REASONS = Object.freeze({
   "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
   "Windstorm": "needs forced movement (#3671)",
   "Fire in the Hole!": "its burst sentence (satchel charges, \"to all creatures in the area\") is not read yet; the Deafened critical-failure rider is (#3649)",
-  "Apocalyptic Roar": "once per day: its row waits on the use-frequency field (#3653)",
-  "Firecracker Salvo": "waiting on the use-frequency capability (#3653)",
-  "Grem-a-pult": "waiting on the use-frequency capability (#3653)",
-  "Storm of Paper": "waiting on the use-frequency capability (#3653)",
   "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
 });
 
@@ -81,6 +77,10 @@ export const MECHANISM_ONLY = Object.freeze({
   "cone mode": "first row: Tine and Tide (needs the Cloak of High Tide state)",
   damageByActions: "first row: Fire Shortbows! (needs #3651's two damage lines)",
 });
+
+/** #3653: the item frequencies scripts/burst-frequency.mjs enforces (a round one by the recharge store, the others by the use counter and refill stamp). */
+const ENFORCED_PER = Object.freeze(["round", "day", "PT10M", "PT1M", "PT1H"]);
+const frequencyEnforced = (f) => Number.isInteger(f?.max) && f.max >= 1 && ENFORCED_PER.includes(f.per);
 
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 
@@ -269,8 +269,8 @@ export function classify(parsed) {
 }
 
 /** Rows `{ creature, ability, pack, actions, frequency, parsed, covered, reason, descriptionHash }` for every action of `actors`
- * (`{ name, items, pack? }`) that is a basic-save burst, sorted by ability then creature. An action with a frequency, or that is not 1-3 actions,
- * is never covered (the table carries no use limit and reads the cost from the item). */
+ * (`{ name, items, pack? }`) that is a basic-save burst, sorted by ability then creature. An action with a frequency the gate does not enforce (#3653), or
+ * that is not 1-3 actions, is never covered (the cost is read from the item). */
 export function auditBasicBursts(actors) {
   const rows = [];
   for (const actor of actors) {
@@ -282,7 +282,7 @@ export function auditBasicBursts(actors) {
       let { covered, reason } = classify(parsed);
       if (!covered && NOT_COVERED_REASONS[item.name]) reason = NOT_COVERED_REASONS[item.name];
       const actions = item.system?.actions?.value ?? null;
-      if (covered && item.system?.frequency) ({ covered, reason } = { covered: false, reason: "the ability has a use frequency, which the table does not carry" });
+      if (covered && item.system?.frequency && !frequencyEnforced(item.system.frequency)) ({ covered, reason } = { covered: false, reason: "the ability has a use frequency the gate does not enforce (scripts/burst-frequency.mjs)" }); // #3653
       if (covered && !(item.system?.actionType?.value === "action" && Number.isInteger(actions) && actions >= 1 && actions <= 3)) ({ covered, reason } = { covered: false, reason: "not a 1-3 action activity" });
       rows.push({ creature: actor.name, ability: item.name, pack: actor.pack ?? null, actions, frequency: item.system?.frequency ?? null, parsed, covered, reason, descriptionHash: descriptionHash(html) });
     }

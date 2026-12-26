@@ -95,11 +95,34 @@ describe('auditBasicBursts over the real slice (#3481)', () => {
     expect(rows.find((r) => r.ability === 'Sacred Salvo')).toMatchObject({ creature: 'Orc Skullcrushers', covered: true, actions: 2, descriptionHash: descriptionHash(html('Orc Skullcrushers', 'Sacred Salvo')) });
   });
   it('the covered set is exactly the fully modeled texts', () => {
-    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Poisoned Bolts', 'Rain of Arrows', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Seiya! Soiya!', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
+    expect(rows.filter((r) => r.covered).map((r) => r.ability).sort()).toEqual(['Admonishing Hymn', 'Aim as One', 'Aim as One', 'Apocalyptic Roar', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Arrow Volley', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Black Water Breath', 'Bolt Barrage', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolt Salvo', 'Bolts from the Blue', 'Bullets from the Blue', 'Cosmic Explosion', 'Crossbow Array', 'Crossbow Salvo', 'Crossbow Volley', 'Crystal Burst', 'Crystal Burst', 'Crystal Burst', 'Divine Lance Fusillade', 'Divine Lance Fusillade', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Exploding Red Breath', 'Fire Crossbows', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Crossbows!', 'Fire Longbows!', 'Focused Volley', 'Goblins Burn and Goblins Char!', 'Hail of Arrows', 'Hail of Thorns', 'Hurl Axes', 'Hurl Javelins', 'Hurl Javelins', 'Hurl Javelins!', 'Impaling Barrage', 'Iron Rain', 'Jagged Scales', 'Javelin Barrage', 'Javelin Barrage', 'Javelin Barrage', 'Launch Slings!', 'Longbow Barrage', 'Longbow Volley', 'Missile Volley', 'Mounted Volley', 'Poisoned Bolts', 'Rain of Arrows', 'Rain of Knives', 'Rain of Ruin', 'Rain of Seeds', 'Rain of Splinters', 'Ready... Fire!', 'Ready... Fire!', 'Reflective Arrows', 'Sacred Salvo', 'Seed Volley', 'Seiya! Soiya!', 'Shard Volley', 'Sharpened Advance', 'Shoot Crossbows!', 'Short Salvo', 'Short Salvo', 'Shortbow Volley', 'Sling Barrage', 'Sling Barrage', 'Snap Shot', 'Spinning Stones', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Steel Lightning Breath', 'Stop Where You Are', 'Storm of Blades', 'Storm of Daggers', 'Throw Detritus', 'Trash the Place', 'Tremor', 'Unleash Hell']);
   });
-  it('a use frequency is never covered (the table carries none), though the text parses', () => {
-    const r = rows.find((x) => x.ability === 'Hail of Thorns');
-    expect(r).toMatchObject({ covered: false, reason: expect.stringMatching(/frequency/) });
+  it('a use frequency the gate enforces (round, day, PT10M, PT1M, PT1H) is not a reason; one it does not enforce still is (#3653)', () => {
+    for (const [actor, ability] of [['Merztorlegon', 'Arrow Volley'], ['Fangwood Sentinel Corps', 'Hail of Thorns']]) {
+      expect(rows.find((x) => x.creature === actor && x.ability === ability)).toMatchObject({ covered: true, reason: null, frequency: { max: 1, per: 'round' } });
+    }
+    const covered = (frequency) => {
+      const it2 = structuredClone(item('Merztorlegon', 'Arrow Volley'));
+      it2.system.frequency = frequency;
+      return auditBasicBursts([{ name: 'X', items: [it2] }])[0];
+    };
+    for (const per of ['round', 'day', 'PT10M', 'PT1M', 'PT1H']) expect(covered({ max: 1, per, value: 1 }).covered, per).toBe(true);
+    for (const per of ['turn', 'week', 'PT24H']) expect(covered({ max: 1, per })).toMatchObject({ covered: false, reason: expect.stringMatching(/frequency the gate does not enforce/) });
+    expect(covered({ max: 0, per: 'round' }).covered).toBe(false);
+  });
+  it('the five frequency-waiting texts report only their remaining blockers, not the frequency (#3653)', () => {
+    const waiting = [
+      ['Bill-Band', 'Firecracker Salvo', /Dazzled/], ['Gremlin Swarm', 'Grem-a-pult', /Clumsy/], ['Willowshore Waldgeist', 'Storm of Paper', /partially buried/],
+      ['Watchmage Squadron', 'Fire Shortbows!', /^damage by actions spent/],
+      ['Black Powder Crew', 'Pistol Salvo', /rewrites the target's resistances/],
+    ];
+    for (const [actor, ability, re] of waiting) {
+      const r = rows.find((x) => x.creature === actor && x.ability === ability);
+      expect(r, ability).toBeTruthy();
+      expect(r.covered, ability).toBe(false);
+      expect(r.reason, ability).toMatch(re);
+      expect(r.reason, ability).not.toMatch(/use frequency/);
+    }
   });
   it('an item that is not a 1-3 action activity is never covered', () => {
     const odd = structuredClone(item('Orc Skullcrushers', 'Sacred Salvo'));

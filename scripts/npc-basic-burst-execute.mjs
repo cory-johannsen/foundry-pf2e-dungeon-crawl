@@ -31,6 +31,7 @@ import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether
 import { troopSegments, troopTokens } from "./troop-segments.mjs";
 import { areaDamageOptionsFor } from "./area-damage-option.mjs";
 import { inlineDcBonus } from "./inline-dc-bonus.mjs";
+import { burstAvailable, burstFrequencyOf, frequencyLabelOf, spendBurstFrequency } from "./burst-frequency.mjs"; // #3653: the use frequency
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -79,6 +80,11 @@ function saveModifiersFor(combat, entry, victim, item) {
   return { modifiers: [new Modifier({ slug: `${(item.slug ?? "burst")}-light`, label: `${item.name} (bright light)`, modifier: m.value, type: m.type })], note: null };
 }
 
+/** #3653: the world clock (seconds) the per-10-minutes and per-minute frequencies read; this file never imports the combat core. */
+const worldNow = () => globalThis.game?.time?.worldTime;
+/** #3653: whether the burst's use frequency (once per round, per day, ...) leaves a use; true for an ability with none. */
+const frequencyLeft = (combat, combatant, item, entry, core) => burstAvailable(combat, combatant, item, entry, core, worldNow());
+
 /** The item's own action cost (1-3), or null when it is not a 1-3 action activity. */
 const costOf = (item) => {
   const n = item?.system?.actions?.value;
@@ -116,7 +122,7 @@ async function placementsFor(combat, combatant, entry, core) {
  */
 export async function basicBurstEntries(combat, combatant, item, row, actionsRemaining, core) {
   try {
-    if (!available(combat, combatant, row, item, core)) return [];
+    if (!available(combat, combatant, row, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return [];
     const out = [];
     const variants = modeCountOf(row) > 1 || actionChoicesOf(row)[0] !== null;
     for (let modeIndex = 0; modeIndex < modeCountOf(row); modeIndex++) {
@@ -134,7 +140,8 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
         const damage = variants ? `, ${entry.damage.map((d) => `${d.formula} ${d.type}`).join(" and ")}` : ""; // #3650: the alternatives differ by damage, so say it
         out.push({
           itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: BASIC_BURST_FAMILY, cost, traits: core.featGatingTraits(item),
-          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: frequencyLabelOf(burstFrequencyOf(item, row)) || null, // #3653
+         
           targetId: best.centerId ?? null, centerType: best.centerType, centerId: best.centerId ?? null, affectedIds: best.affected.map((o) => o.id),
           modeIndex, ...(damageActions !== null ? { damageActions } : {}), // #3650: execution re-reads this mode, so a changed row is a no-op
           summary: `${item.name} (${cost} action${cost > 1 ? "s" : ""}): ${area}${damage}, ${entry.save.type} DC ${entry.save.dc} basic (hits ${names})`,
@@ -156,7 +163,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const row = basicBurstEntryFor(item);
   const entry = row ? entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null) : null; // #3650: null for a stale mode
   const cost = candidate?.damageActions ?? costOf(item);
-  if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core)) return noop;
+  if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return noop;
   const aim = (combat.combatants ?? []).find((c) => c.id === candidate?.targetId);
   if (!live(aim)) return noop;
   const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);
@@ -235,6 +242,12 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   notes.push(...loss.notes);
   const after = await afterBurst(combat, combatant, item, entry, aim, burstFeet, core);
   notes.push(...after.notes);
+  try { // #3653: the use is spent once, after the burst resolved (never for a no-op above)
+    await spendBurstFrequency(combat, combatant, item, entry, core, worldNow());
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3653: spending ${item.name}'s use frequency failed:`, err?.message ?? err);
+    notes.push(`${item.name}: its use frequency could not be recorded (${err?.message ?? err}); it is spent for ${frequencyLabelOf(burstFrequencyOf(item, entry)).replace(/^once /, "")}`);
+  }
   return {
     performed: true, tone: "success", damagedIds,
     text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${loss.text}${after.text}`,
