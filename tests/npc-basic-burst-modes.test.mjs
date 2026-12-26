@@ -301,3 +301,25 @@ describe('the core wiring (#3650)', () => {
     expect(/const BASIC_BURST_CORE = Object\.freeze\(\{[^}]*computeConePlacements[^}]*\}\)/.test(SRC)).toBe(true);
   });
 });
+
+describe('an unreadable light is named, not silent (#3650)', () => {
+  const REFLECT = ['Qadiran Camel Corps', 'Reflective Arrows'];
+  it('names the target whose light could not be read, so the GM can apply the -1 by hand; no note when the light is read', async () => {
+    const w = world({ actor: REFLECT[0], name: REFLECT[1], foes: { e1: [6, 0] }, scene: false });
+    const r = await executeBasicBurst(w.combat, w.user, w.item, (await offers(w))[0], w.core);
+    expect(r.gmNote).toMatch(/the light at e1 could not be read; if it stands in bright light, apply the -1 circumstance penalty to e1's save by hand/);
+    const ok = world({ actor: REFLECT[0], name: REFLECT[1], foes: { e1: [6, 0] }, darkness: 0.5 });
+    expect((await executeBasicBurst(ok.combat, ok.user, ok.item, (await offers(ok))[0], ok.core)).gmNote).toBeUndefined();
+  });
+  it('a bright target with no Modifier class is a note too, not a silent skip', async () => {
+    const w = world({ actor: REFLECT[0], name: REFLECT[1], foes: { e1: [6, 0] }, darkness: 0 });
+    delete globalThis.game.pf2e.Modifier;
+    const r = await executeBasicBurst(w.combat, w.user, w.item, (await offers(w))[0], w.core);
+    expect(r.gmNote).toMatch(/stands in bright light but the modifier class is unavailable/);
+    expect(saves[0].modifiers).toEqual([]);
+  });
+  it('the audit names the mechanisms that have no shipped row yet', async () => {
+    const { MECHANISM_ONLY } = await import('../tools/audit-basic-burst-saves.mjs');
+    expect(Object.keys(MECHANISM_ONLY)).toEqual(['cone mode', 'damageByActions']);
+  });
+});

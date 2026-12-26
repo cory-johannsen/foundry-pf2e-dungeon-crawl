@@ -63,12 +63,20 @@ function brightAt(combat, victim) {
   }
 }
 
-/** #3650: the pf2e Modifier a row's `saveModifier` puts on one target's save (a bright-light target only), or null (no modifier, or no Modifier class). */
+/**
+ * #3650: the pf2e Modifier a row's `saveModifier` puts on one target's save (a bright-light target only), and a GM note when it could not be decided or
+ * applied. NAMED LIMIT (fail-open for the target): an unreadable light, or a missing Modifier class, applies no penalty; the note says so, so the GM can
+ * apply it by hand. `{ modifiers, note }`.
+ */
 function saveModifiersFor(combat, entry, victim, item) {
-  const m = saveModifierFor(entry, { brightLight: brightAt(combat, victim) === true });
+  const bright = brightAt(combat, victim);
+  const m = saveModifierFor(entry, { brightLight: bright === true });
+  const label = `${entry.saveModifier.value} ${entry.saveModifier.type} penalty to ${nameOf(victim)}'s save`;
+  if (bright === null) return { modifiers: [], note: `${item.name}: the light at ${nameOf(victim)} could not be read; if it stands in bright light, apply the ${label} by hand` };
+  if (!m) return { modifiers: [], note: null };
   const Modifier = globalThis.game?.pf2e?.Modifier;
-  if (!m || typeof Modifier !== "function") return [];
-  return [new Modifier({ slug: `${(item.slug ?? "burst")}-light`, label: `${item.name} (bright light)`, modifier: m.value, type: m.type })];
+  if (typeof Modifier !== "function") return { modifiers: [], note: `${item.name}: ${nameOf(victim)} stands in bright light but the modifier class is unavailable; apply the ${label} by hand` };
+  return { modifiers: [new Modifier({ slug: `${(item.slug ?? "burst")}-light`, label: `${item.name} (bright light)`, modifier: m.value, type: m.type })], note: null };
 }
 
 /** The item's own action cost (1-3), or null when it is not a 1-3 action activity. */
@@ -191,7 +199,9 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   for (const victim of victims) {
     try {
       if (!victim.actor?.saves?.[entry.save.type]) continue;
-      const outcome = await core.rollSaveWithReactions(combat, combatant, victim, entry.save.type, dc, { traits: item.system?.traits?.value, area, ...(entry.saveModifier ? { modifiers: saveModifiersFor(combat, entry, victim, item) } : {}) });
+      const light = entry.saveModifier ? saveModifiersFor(combat, entry, victim, item) : null; // #3650
+      if (light?.note) notes.push(light.note);
+      const outcome = await core.rollSaveWithReactions(combat, combatant, victim, entry.save.type, dc, { traits: item.system?.traits?.value, area, ...(light ? { modifiers: light.modifiers } : {}) });
       if (!SAVE_DEGREE.includes(outcome)) {
         notes.push(`${nameOf(victim)}: no save result; resolve ${item.name} by hand`);
         continue;

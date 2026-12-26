@@ -72,6 +72,12 @@ const NOT_COVERED_REASONS = Object.freeze({
   "Pistol Salvo": "it rewrites the target's resistances for the damage and has a frequency (a per-use resistance override, #3726)",
 });
 
+/** #3650: mechanisms the table supports with no shipped row yet (tests with synthetic rows only); the first rows wait on the named tickets. */
+export const MECHANISM_ONLY = Object.freeze({
+  "cone mode": "first row: Tine and Tide (needs the Cloak of High Tide state)",
+  damageByActions: "first row: Fire Shortbows! (needs #3651's two damage lines)",
+});
+
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 
 /** Splits at top-level `sep` (outside brackets). */
@@ -316,6 +322,7 @@ function main() {
     const shrink = p.segmentShrink ? `${p.segmentShrink.feet} at <=${p.segmentShrink.whenSegmentsAtMost}` : "";
     console.log(`| ${r.ability} | ${r.creature} | ${p.rangeFeet} | ${p.burstFeet} | ${shrink} | ${p.save.type} ${p.save.dc} | ${dmg} | ${r.covered ? "covered" : `not covered: ${r.reason}`} |`);
   }
+  console.error(`mechanism only, no shipped row yet: ${Object.entries(MECHANISM_ONLY).map(([k, v]) => `${k} (${v})`).join("; ")}`);
   console.error(`${rows.length} actions, ${distinct.length} distinct texts, ${distinct.filter((r) => r.covered).length} covered, ${distinct.filter((r) => !r.covered).length} not covered`);
 }
 
