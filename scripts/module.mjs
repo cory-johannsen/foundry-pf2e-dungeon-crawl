@@ -1,5 +1,6 @@
 import { PHYSICAL_DICE_SETTING, PHYSICAL_DICE_TIMEOUT_SETTING, DEFAULT_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS, registerPhysicalDiceSocket, announcePhysicalDiceState } from "./roll-for-actor.mjs"; // #2863
-import { loadRoutineTable } from "./hazard-turn.mjs"; // #2664
+import { loadRoutineTable, routineFor } from "./hazard-turn.mjs"; // #2664; #3759
+import { renderHazardSheetHint } from "./hazard-sheet-hint.mjs"; // #3759
 import { setHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3251
 import { playHazardLavaTurnStart } from "./hazard-turn-runtime.mjs"; // #3448
 import { getHazardSaveCore } from "./hazard-turn-runtime.mjs"; // #3452
@@ -2214,6 +2215,7 @@ Hooks.on("deleteCombat", () => cancelPendingCorpseRechecks());
 /** #1067: Loot to Stash button on a defeated hostile's native loot sheet
  * (PF2e 8.5's LootSheetPF2e is ApplicationV1, so `html` is a jQuery object). */
 Hooks.on("renderLootSheetPF2e", (sheet, html) => renderLootStashButton(sheet, html));
+Hooks.once("ready", () => safeRegister("renderHazardSheetHint", () => Hooks.on("renderHazardSheetPF2e", (sheet, html) => renderHazardSheetHint(sheet, html, { routineFor })))); // #3759: the hazard sheet's read-only GM-flags block
 Hooks.on("canvasReady", () => cancelPendingCorpseRechecks());
 
 Hooks.on("getSceneControlButtons", (controls) => {
