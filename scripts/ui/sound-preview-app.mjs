@@ -3,6 +3,7 @@ import { playSound } from "../audio.mjs";
 import { fillDurations, clearDurationCache } from "../sound-duration.mjs"; // #3857
 import { buildLibrary, filterLibrary, slotPickerGroups, LIBRARY_DEFAULTS } from "./sound-library.mjs"; // #3920
 import { REAL_TABLES } from "../sound-marks.mjs"; // #3920
+import { getSoundLayers, validateLayers, MAX_LAYERS, DEFAULT_LAYER_VOLUME } from "../sound-layers.mjs"; // #3922
 import { getSoundTags, validateTags, tagsOfPath, taggedFilesForSlot, SOUND_TAGS_SETTING } from "../sound-tags.mjs";
 import { ALLOWED_PREFIXES, SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDATES_PER_FOLDER, MAX_BROWSE_DEPTH, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
@@ -110,6 +111,11 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       toggleFolder: SoundPreviewApp.#onToggleFolder,
       assignUse: SoundPreviewApp.#onAssignUse,
       assignAdd: SoundPreviewApp.#onAssignAdd,
+      addLayer: SoundPreviewApp.#onAddLayer,
+      addAsLayer: SoundPreviewApp.#onAddAsLayer,
+      removeLayer: SoundPreviewApp.#onRemoveLayer,
+      removeFromLayer: SoundPreviewApp.#onRemoveFromLayer,
+      setLayerField: SoundPreviewApp.#onSetLayerField,
     },
   };
 
@@ -163,7 +169,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const tagOptions = [...new Set(Object.values(tags ?? {}).flatMap((files) => Object.values(files).flat()))].sort().map((value) => ({ value, selected: value === this.#tag }));
     const view = loading
       ? { packs: [], failed: [] }
-      : filterLibrary(this.#library, { query: this.#query, tag: this.#tag, unassignedOnly: this.#unassignedOnly, tags, overrides: getSoundOverrides(), tables: REAL_TABLES, openFolders: this.#openFolders });
+      : filterLibrary(this.#library, { query: this.#query, tag: this.#tag, unassignedOnly: this.#unassignedOnly, tags, overrides: getSoundOverrides(), layers: getSoundLayers(), tables: REAL_TABLES, openFolders: this.#openFolders });
     return {
       ...view,
       loading,
@@ -173,6 +179,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       unassignedOnly: this.#unassignedOnly,
       tagOptions,
       canAssign: isGM(),
+      layerOptions: [{ value: "new", label: i18n("PF2EDC.SoundLayers.NewLayer") }, ...Array.from({ length: MAX_LAYERS }, (_, i) => ({ value: String(i + 1), label: `${i18n("PF2EDC.SoundLayers.Layer")} ${i + 1}` }))],
       slotGroups: isGM() ? slotPickerGroups(sounds).map((g) => ({ ...g, groupKey: `PF2EDC.SoundLibrary.Group.${g.group}` })) : [],
     };
   }
@@ -204,6 +211,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     const overrides = getSoundOverrides();
+    const layersBySlot = getSoundLayers(); // #3922
     const soundTags = getSoundTags();
     const sounds = await Promise.all(
       soundPreviewEntries().map(async (entry) => {
@@ -228,6 +236,15 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
           pool,
           poolRows: pool.map((path) => ({ path, name: fileName(path) })),
           overridden: !!overrides[entry.key],
+          layers: (layersBySlot[entry.key] ?? []).map((l, i) => ({
+            slot: entry.key,
+            number: i + 1,
+            offsetMs: l.offsetMs,
+            volume: l.volume,
+            poolRows: l.pool.map((path) => ({ path, name: fileName(path), slot: entry.key, layer: i + 1 })),
+          })),
+          canAddLayer: (layersBySlot[entry.key] ?? []).length < MAX_LAYERS,
+          resettable: !!overrides[entry.key] || (layersBySlot[entry.key] ?? []).length > 0,
           candidates,
           totalCandidates: all.length,
           taggedOnly,
@@ -263,7 +280,7 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender?.(context, options);
     const root = this.element;
     if (!root?.querySelectorAll) return;
-    fillDurations(root, { selector: ".pf2edc-sound-preview__pool .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
+    fillDurations(root, { selector: ".pf2edc-sound-preview__pool .pf2edc-sound-preview__duration[data-sound-path], .pf2edc-sound-preview__layers .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
     fillDurations(root, { selector: ".pf2edc-sound-library .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
     this.#wireLibraryControls(root);
     for (const details of root.querySelectorAll("details.pf2edc-sound-preview__candidates")) {
@@ -275,6 +292,9 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** #3920: the search box, the tag select and the unassigned box re-render the window; the search keeps its focus and caret. */
   #wireLibraryControls(root) {
+    for (const input of root.querySelectorAll?.('[data-role="layer-field"]') ?? []) {
+      input.addEventListener("change", (e) => SoundPreviewApp.DEFAULT_OPTIONS.actions.setLayerField.call(this, e, input));
+    }
     const q = root.querySelector?.('[data-role="library-query"]');
     if (!q) return;
     if (this.#refocus === "query") {
@@ -385,6 +405,102 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       delete o[slot];
       return o;
     });
+    await this.#changeLayers(target, { needsPath: false }, (l, slot) => {
+      delete l[slot];
+      return l;
+    }); // #3922: Reset slot clears the slot's layers too
+  }
+
+  /** #3922: like #change for the `soundLayers` setting: GM-only, a known slot, an allowed path where one is needed, validated before it is stored. */
+  async #changeLayers(target, { needsPath }, mutate) {
+    if (!isGM()) return;
+    const slot = target?.dataset?.slot;
+    if (slot !== undefined && !(slot in SLOT_DEFAULTS)) return;
+    const path = target?.dataset?.soundPath;
+    if (needsPath && !isAllowedSoundPath(path)) return;
+    const current = getSoundLayers();
+    const next = mutate(structuredClone(current), slot, path);
+    if (!next) return;
+    const { layers } = validateLayers(next);
+    if (JSON.stringify(layers) === JSON.stringify(current)) return;
+    await game.settings.set(MODULE_ID, "soundLayers", layers);
+    this.render?.();
+  }
+
+  static #newLayer(path) {
+    return { pool: [path], offsetMs: 0, volume: DEFAULT_LAYER_VOLUME };
+  }
+
+  /** A candidate row's "Add as layer": a NEW layer holding that file (refused at 4 layers). */
+  static async #onAddLayer(event, target) {
+    await this.#changeLayers(target, { needsPath: true }, (l, slot, path) => {
+      const list = l[slot] ?? [];
+      if (list.length >= MAX_LAYERS) return null;
+      return { ...l, [slot]: [...list, SoundPreviewApp.#newLayer(path)] };
+    });
+  }
+
+  /** The Library row's "Add as layer": the slot and the layer ("new" or 1-4) come from the row's pickers. */
+  static async #onAddAsLayer(event, target) {
+    const row = target?.closest?.("li");
+    const slot = row?.querySelector?.('[data-role="library-slot"]')?.value;
+    const which = row?.querySelector?.('[data-role="library-layer"]')?.value || "new";
+    if (!slot) {
+      globalThis.ui?.notifications?.warn?.(i18n("PF2EDC.SoundLibrary.PickSlotFirst"));
+      return;
+    }
+    await this.#changeLayers({ dataset: { slot, soundPath: target?.dataset?.soundPath } }, { needsPath: true }, (l, s, path) => {
+      const list = l[s] ?? [];
+      if (which === "new") {
+        if (list.length >= MAX_LAYERS) return null;
+        return { ...l, [s]: [...list, SoundPreviewApp.#newLayer(path)] };
+      }
+      const layer = list[Number(which) - 1];
+      if (!layer) return null;
+      if (layer.pool.includes(path)) return null;
+      layer.pool.push(path);
+      return { ...l, [s]: list };
+    });
+  }
+
+  static async #onRemoveLayer(event, target) {
+    const n = Number(target?.dataset?.layer);
+    await this.#changeLayers(target, { needsPath: false }, (l, slot) => {
+      const list = l[slot] ?? [];
+      if (!(n >= 1 && n <= list.length)) return null;
+      list.splice(n - 1, 1);
+      if (list.length) l[slot] = list;
+      else delete l[slot];
+      return l;
+    });
+  }
+
+  static async #onRemoveFromLayer(event, target) {
+    const n = Number(target?.dataset?.layer);
+    await this.#changeLayers(target, { needsPath: false }, (l, slot, path) => {
+      const list = l[slot] ?? [];
+      const layer = list[n - 1];
+      if (!layer) return null;
+      layer.pool = layer.pool.filter((p) => p !== path);
+      if (!layer.pool.length) list.splice(n - 1, 1);
+      if (list.length) l[slot] = list;
+      else delete l[slot];
+      return l;
+    });
+  }
+
+  /** An offset or volume field changed: `target.dataset` = { slot, layer, field } and `target.value`; validateLayers clamps the value. */
+  static async #onSetLayerField(event, target) {
+    const n = Number(target?.dataset?.layer);
+    const field = target?.dataset?.field;
+    const value = Number(target?.value);
+    if ((field !== "offsetMs" && field !== "volume") || !Number.isFinite(value)) return;
+    await this.#changeLayers(target, { needsPath: false }, (l, slot) => {
+      const layer = (l[slot] ?? [])[n - 1];
+      if (!layer) return null;
+      layer[field] = value;
+      return l;
+    });
   }
 
   /** #2474: GM-only. Reads a picked sound-tags.json (File.text()) and replaces the world setting `soundTags`; anything invalid changes nothing. */
@@ -413,7 +529,10 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** #2474: GM-only download of { slot: [paths] } (the saved overrides) for the sound index tool. */
   static async #onExportOverrides() {
     if (!isGM()) return;
-    foundry.utils.saveDataToFile(JSON.stringify(getSoundOverrides(), null, 2), "application/json", "sound-overrides.json");
+    const layers = getSoundLayers();
+    // #3922: the slot map stays flat (the index tool reads it as the overrides); the layers ride in one extra top-level key, only when there are any.
+    const data = Object.keys(layers).length ? { ...getSoundOverrides(), layers } : getSoundOverrides();
+    foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", "sound-overrides.json");
   }
 
   static async #onToggleTaggedOnly(event, target) {
@@ -425,5 +544,6 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onClearAll(event, target) {
     await this.#change(target, { needsPath: false }, () => ({}));
+    await this.#changeLayers(target, { needsPath: false }, () => ({})); // #3922: Clear all clears every layer too
   }
 }

@@ -32,6 +32,15 @@ describe("derivedMarks is one implementation behind two entry points", () => {
     expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables }).default).toEqual(["slotA"]);
     expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables, overrides: { slotA: ["modules/fake-pack/x/else.ogg"] } }).replaced).toContain("slotA");
   });
+  it("layers: a file in a saved layer's pool is marked `slot (layer N)`, identically through both entry points (#3922)", () => {
+    const layers = { slotA: [{ pool: ["modules/fake-pack/d/two.ogg"] }, { pool: ["modules/fake-pack/d/one.ogg", "modules/fake-pack/d/two.ogg"] }], slotB: [{ pool: ["modules/fake-pack/d/two.ogg"] }] };
+    const a = fromScripts.derivedMarks("modules/fake-pack/d/two.ogg", { tables, layers });
+    expect(a.layers).toEqual(["slotA (layer 1)", "slotA (layer 2)", "slotB (layer 1)"]);
+    expect(fromTool.derivedMarks("modules/fake-pack/d/two.ogg", { tables, layers })).toEqual(a);
+    expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables, layers }).layers).toEqual(["slotA (layer 2)"]);
+    expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables }).layers).toEqual([]);
+    expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables, layers: { slotA: "junk" } }).layers).toEqual([]);
+  });
   it("the scripts leaf imports no Foundry global and nothing outside sound-slots", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("../scripts/sound-marks.mjs", import.meta.url), "utf8");
