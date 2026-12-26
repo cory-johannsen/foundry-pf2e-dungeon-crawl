@@ -1,0 +1,30 @@
+<div class="pf2edc-sound-library">
+  <p class="pf2edc-sound-library__bar">
+    <input type="search" data-role="library-query" value="{{library.query}}" placeholder="{{localize "PF2EDC.SoundLibrary.Search"}}" aria-label="{{localize "PF2EDC.SoundLibrary.Search"}}">
+    <select data-role="library-tag" aria-label="{{localize "PF2EDC.SoundLibrary.Tag"}}">
+      <option value="">{{localize "PF2EDC.SoundLibrary.AllTags"}}</option>
+      {{#each library.tagOptions}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.value}}</option>{{/each}}
+    </select>
+    <label><input type="checkbox" data-role="library-unassigned"{{#if library.unassignedOnly}} checked{{/if}}> {{localize "PF2EDC.SoundLibrary.Unassigned"}}</label>
+  </p>
+  {{#if library.loading}}
+    <p class="pf2edc-sound-library__progress">{{localize "PF2EDC.SoundLibrary.Scanning"}} <span data-role="library-progress">{{library.progressText}}</span></p>
+  {{else}}
+    {{#each library.failed}}<p class="pf2edc-sound-preview__missing">{{localize "PF2EDC.SoundLibrary.PackFailed"}} {{this}}</p>{{/each}}
+    {{#unless library.packs.length}}<p>{{localize "PF2EDC.SoundLibrary.Empty"}}</p>{{/unless}}
+    {{#each library.packs}}
+      <h3 class="pf2edc-sound-library__pack">{{this.pack}} ({{this.total}}){{#if this.capped}} <em>{{localize "PF2EDC.SoundLibrary.Capped"}}</em>{{/if}}</h3>
+      {{#each this.folders}}
+        <div class="pf2edc-sound-library__folder">
+          <button type="button" data-action="toggleFolder" data-folder="{{this.folder}}" aria-expanded="{{this.open}}">{{this.folder}} ({{this.count}})</button>
+          {{#if this.open}}
+            <ul>
+              {{#each this.rows}}{{> "modules/pf2e-dungeon-crawl/templates/partials/sound-sample-row.hbs" this canAssign=@root.library.canAssign slots=@root.library.slotGroups}}{{/each}}
+            </ul>
+            {{#if this.hidden}}<p class="pf2edc-sound-library__more">{{localize "PF2EDC.SoundLibrary.MoreRows"}} ({{this.hidden}})</p>{{/if}}
+          {{/if}}
+        </div>
+      {{/each}}
+    {{/each}}
+  {{/if}}
+</div>

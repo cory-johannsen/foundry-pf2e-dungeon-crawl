@@ -64,6 +64,13 @@
 .pf2edc-sound-preview__candidates ul { list-style: none; padding-left: 1rem; margin: 0.2rem 0; }
 .pf2edc-sound-preview__pool li,
 .pf2edc-sound-preview__candidates li { display: flex; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
+.pf2edc-sound-preview__tabs { display: flex; gap: 0.3rem; margin: 0 0 0.3rem; }
+.pf2edc-sound-preview__tabs button.active { font-weight: bold; }
+.pf2edc-sound-library__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0.3rem; }
+.pf2edc-sound-library__folder > button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.pf2edc-sound-library ul { list-style: none; padding-left: 1rem; margin: 0.2rem 0; }
+.pf2edc-sound-sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
+.pf2edc-sound-sample-row__name { flex: 1; min-width: 8rem; }
 .pf2edc-sound-preview__pool li > span,
 .pf2edc-sound-preview__candidates li > span { flex: 1; min-width: 0; }
 
