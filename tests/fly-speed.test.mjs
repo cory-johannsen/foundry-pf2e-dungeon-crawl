@@ -34,7 +34,10 @@ describe("hasFlySpeed", () => {
 
 describe("landAfterTimedFlight", () => {
   let token;
-  const actorWith = (a) => ({ name: "Hag", ...a, getActiveTokens: () => [token] });
+  // #3696 live shape: getActiveTokens() returns the canvas TokenObjects (a PlaceableObject: its `document` is the TokenDocument that has `elevation` and `update`);
+  // getActiveTokens(false, true) returns the TokenDocuments themselves. The live check showed a landing that never moved the token.
+  const placeable = () => ({ id: "t1", document: token });
+  const actorWith = (a) => ({ name: "Hag", ...a, getActiveTokens: (_linked, asDocuments) => (asDocuments ? [token] : [placeable()]) });
   beforeEach(() => {
     token = { elevation: 25, update: vi.fn(async (d) => { token.elevation = d.elevation; }) };
   });
@@ -60,6 +63,10 @@ describe("landAfterTimedFlight", () => {
     await landAfterTimedFlight(actorWith(live(undefined)), 10);
     await landAfterTimedFlight(actorWith(live(undefined)), undefined);
     expect(token.update).not.toHaveBeenCalled();
+  });
+  it("an actor with no canvas token object but a token document (actor.token) is landed too", async () => {
+    await landAfterTimedFlight({ name: "Hag", ...live(undefined), getActiveTokens: () => [], token }, 0);
+    expect(token.update).toHaveBeenCalledWith({ elevation: 0 });
   });
   it("a throwing token.update is logged and never throws", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});

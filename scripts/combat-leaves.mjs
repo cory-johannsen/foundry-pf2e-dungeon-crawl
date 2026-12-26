@@ -3642,7 +3642,10 @@ export async function applyTimedDrawback(actor, drawback, item) {
 export async function landAfterTimedFlight(actor, startElevation) {
   if (typeof startElevation !== "number") return;
   if (hasFlySpeed(actor)) return; // #3696: the prepared fly Speed, from any source (the effect is already deleted)
-  const tokens = actor?.getActiveTokens?.() ?? (actor?.token ? [actor.token] : []);
+  // #3696: the TokenDocuments (getActiveTokens(false, true)), which carry `elevation` and `update`; the canvas TokenObjects it returns by default do
+  // not (the landing never moved a token live). An unlinked actor's own `actor.token` is the fallback when no token is on the viewed canvas.
+  const docs = Array.from(actor?.getActiveTokens?.(false, true) ?? []);
+  const tokens = docs.length ? docs : actor?.token ? [actor.token] : [];
   for (const token of tokens) {
     if ((Number(token?.elevation) || 0) === startElevation) continue;
     try {
