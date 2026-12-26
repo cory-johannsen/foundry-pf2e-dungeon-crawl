@@ -9,7 +9,7 @@
  * active ... The cloak is inactive when the tide giant isn't in combat." So `flipCloak` runs at the turn start (the #2166 turnStart trigger,
  * turn-start-feat-trigger.mjs) and `endCloak` when the combat ends or the giant leaves it (`registerCloakHooks`, module.mjs).
  * A leaf: it imports nothing, so the combat core and the readers (npc-basic-burst-execute.mjs) can both use it (#2388).
- * Not modeled: the aura's healing (5 HP vitality to a creature other than a tide giant, once per round, #3815); the pf2e Aura rule still draws the aura.
+ * The aura's healing (5 HP vitality to a creature other than a tide giant, once per round) is aura-heal.mjs (#3815); the pf2e Aura rule still draws the aura.
  */
 const MODULE_ID = "pf2e-dungeon-crawl";
 

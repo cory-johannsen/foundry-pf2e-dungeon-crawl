@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "#3815: reviewed auras that heal a creature once per round when it enters the aura or starts its turn in it. An entry matches an item by name and the descriptionHash of its 8.7.2 text (npc-prose-table.mjs descriptionHash); a changed text disables it, and the item text's own heal and radius must agree with the row.",
+  "entries": [
+    {
+      "key": "cloak-of-high-tide|tide-giant",
+      "name": "Cloak of High Tide",
+      "descriptionHash": "183293fe8c2972",
+      "radiusFeet": 10,
+      "toggle": { "domain": "all", "option": "cloak-of-high-tide" },
+      "heal": 5,
+      "damageType": "vitality",
+      "excludeCreature": { "carriesItem": "Cloak of High Tide", "slug": "tide-giant", "compendiumId": "9u9DrehHJk66ix5B" },
+      "reviewer": "Text read against the real Tide Giant item (pathfinder-monster-core-2, pf2e 8.7.2): an aura (primal, water), 10 feet, active only while the cloak toggle is on (the item's RollOption rule cloak-of-high-tide, which gates its Aura rule); any creature other than a tide giant that enters or starts its turn in the aura while it is active regains 5 HP (healing, vitality), and a creature can benefit from it only once per round. The Tide Giant has no tide-giant trait (its traits are amphibious, giant, humanoid, water), so a tide giant is a creature that carries the Cloak of High Tide item, or whose actor slug is tide-giant, or whose compendium source is the pack's Tide Giant. Vitality healing harms an undead creature and does not heal a construct: those are not healed, the GM gets a whisper instead.",
+      "approvedBy": "the merged plan for #3815 (docs/superpowers/plans/2026-12-26-aura-heal-once-per-round.md); per-cloak gate and same-round re-entry readings ruled by the dispatcher as RAW",
+      "fixture": { "name": "Cloak of High Tide", "descriptionHash": "183293fe8c2972" }
+    }
+  ]
+}
