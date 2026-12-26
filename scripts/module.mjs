@@ -18,6 +18,7 @@ import { onLavaTurnStart, LAVA_HEAT_SETTING, LAVA_IMMERSION_SETTING, LAVA_HEAT_F
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
+import { handlePartDisableHud } from "./hazard-part-hud.mjs"; // #3689
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerOngoingHooks, scheduleDeps } from "./ongoing-schedule.mjs"; // #2381
 import { registerFascinatedDamageHooks } from "./fascinated-ends.mjs"; // #3297
@@ -1503,6 +1504,7 @@ Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); /
 Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
 Hooks.on("renderTokenHUD", (app, element) => handleAiControlHud(app, element, { autoPlay: autoPlayCombatantTurnIfDue })); // #2321
 Hooks.on("renderTokenHUD", (app, element) => handleRegurgitateHud(app, element)); // #2354: GM-only, Nalfeshnee Claim Wealth
+Hooks.on("renderTokenHUD", (app, element) => handlePartDisableHud(app, element)); // #3689: GM-only, mark a hazard part disabled
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
