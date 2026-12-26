@@ -2656,6 +2656,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_2_mjs --> scripts_hazard_action_trigger_mjs
+  scripts_combat_leaves_2_mjs --> scripts_hazard_action_trigger_mjs
   scripts_combat_leaves_2_mjs --> scripts_flyer_fall_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
