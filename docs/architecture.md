@@ -2538,6 +2538,7 @@ graph LR
   scripts_aura_heal_mjs --> scripts_npc_aura_enter_mjs
   scripts_aura_heal_mjs --> scripts_troop_combatants_mjs
   scripts_aura_heal_mjs --> scripts_npc_regeneration_mjs
+  scripts_aura_heal_mjs --> scripts_token_destination_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_linked_save_mjs --> scripts_controlled_creature_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
@@ -4413,6 +4414,7 @@ graph LR
   scripts_npc_aura_enter_hooks_mjs --> scripts_immunity_effect_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_aura_linked_save_mjs
+  scripts_npc_aura_enter_hooks_mjs --> scripts_token_destination_mjs
   scripts_npc_aura_enter_hooks_mjs --> scripts_aura_heal_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_enter_mjs --> scripts_npc_ability_parse_mjs
