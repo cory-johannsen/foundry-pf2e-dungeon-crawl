@@ -1988,6 +1988,7 @@ graph LR
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_heuristic_spellstrike_mjs["heuristic-spellstrike.mjs"]
     scripts_hidden_choice_log_mjs["hidden-choice-log.mjs"]
+    scripts_hp_loss_mjs["hp-loss.mjs"]
     scripts_hp_tier_effect_mjs["hp-tier-effect.mjs"]
     scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
@@ -3227,6 +3228,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_icy_protection_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
+  scripts_dungeon_combat_mjs --> scripts_hp_loss_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_combat_mjs --> scripts_force_hostility_mjs
