@@ -12,8 +12,8 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 | top-level symbols | 1,236 | 359 |
 | exported symbols (declaration lines starting `export`) | 437 | 155 |
 | module-level state bindings | 48 | 11 |
-| strongly connected components | 1,180 (largest 49, next 7) | 295 (largest 69, next 8) |
-| layers | 23 (layer 0: 357) | 16 (layer 0: 23) |
+| strongly connected components | 1,180 (largest 49, next 7) | 293 (largest 69, next 8) |
+| layers | 23 (layer 0: 357) | 17 (layer 0: 23) |
 
 ## Findings for the owner
 
@@ -27,6 +27,8 @@ Approximations: a reference is an identifier match inside a symbol's line range 
   - ALLY_MOVE_CORE, aegisAfterStep, afflictionDeps, applyBaseManeuverOutcome, applyBasicSaveDamage, applyDeathReactionsAtSeam, applyDefeatIfReducedToZero, applyFallToCombatant, applyManeuverOutcome, applyManeuverRiders, applyNpcAbilityDegree, applyOtherDropReactionsAtSeam, applyOtherTriggeredReactions, attemptEscapeFromGrab, castDualHealAndApply, castDualHealAndApplyMarked, castSpellEntry, crumbleAtDamageSeam, drainBloodRiderDeps, emitDamagedAtopTerrain, emitOwnSpellCast, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeCounterStrikeReaction, executeDeathReaction, executeDyingStrike, executeElectricReflexesReaction, executeEscapeMove, executeForcedMoveOutcome, executeFreeTriggerAbility, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeOtherDeathReaction, executeOwnEventReaction, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeShoveReaction, executeStrideStrikeReaction, executeStrikeReaction, executeTossMove, finishDamageBy, forcedMoveHazardDeps, interceptSpellCasting, mistEscapeDeps, offerReactiveStrikesAgainst, ownEventDeps, resolveAllyProtection, resolveAuraEntryReactions, resolveDarknessAfterWalk, resolveDarknessReactions, resolveProximityTurnReactions, resolveShieldBlockForHit, resolveStrikeReactions, rollAndApplyStrikeAtVariant, rollAndApplyStrikeAtVariantMarked, rollSaveWithReactions, runDeathReactions, runDispellingStrikeRider, runOtherDeathReactions, runPassiveEquipmentRiders, spellInterceptDeps, strideByPosture, triggerAbilityDeps, walkNpcMoveSteps, walkScuttleMove, walkWithMoveReactions
 - **8 symbols**, bands: damage-reactions, self-entries, summoning-own-state, sustained-effects, other-reactions
   - applyAgentDecision, armAgentTimeout, playHeuristicTurn, requestSoulConfirm, resolveSoulConfirmTimeout, runAgentDecisionLoop, settleSoulConfirm, skipUnperformedFeat
+- **3 symbols**, bands: timed-self-effects, summoning-own-state, self-entries
+  - ALLY_REACTION_GRANT_CORE, computeNpcSelfEntries, executeNpcSelfCandidate
 
 ## Layer histogram
 
@@ -41,13 +43,14 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 | 6 | 4 |
 | 7 | 70 |
 | 8 | 107 |
-| 9 | 65 |
+| 9 | 64 |
 | 10 | 26 |
-| 11 | 11 |
-| 12 | 7 |
+| 11 | 10 |
+| 12 | 8 |
 | 13 | 2 |
-| 14 | 9 |
-| 15 | 2 |
+| 14 | 1 |
+| 15 | 9 |
+| 16 | 2 |
 
 ## Cumulative layers (a bottom-up extraction up to each layer)
 
@@ -64,13 +67,14 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 6 | 62 | 1137 | 32 | 10 | 17% |
 | 7 | 132 | 3243 | 61 | 10 | 37% |
 | 8 | 238 | 6014 | 91 | 10 | 66% |
-| 9 | 303 | 7981 | 116 | 11 | 84% |
-| 10 | 328 | 8751 | 132 | 11 | 91% |
-| 11 | 339 | 9890 | 139 | 11 | 94% |
-| 12 | 346 | 11477 | 145 | 11 | 96% |
-| 13 | 348 | 11513 | 146 | 11 | 97% |
-| 14 | 357 | 12695 | 153 | 11 | 99% |
-| 15 | 359 | 12768 | 155 | 11 | 100% |
+| 9 | 302 | 7980 | 116 | 11 | 84% |
+| 10 | 327 | 8750 | 132 | 11 | 91% |
+| 11 | 337 | 9354 | 138 | 11 | 94% |
+| 12 | 345 | 10512 | 145 | 11 | 96% |
+| 13 | 347 | 11509 | 145 | 11 | 97% |
+| 14 | 348 | 11513 | 146 | 11 | 97% |
+| 15 | 357 | 12695 | 153 | 11 | 99% |
+| 16 | 359 | 12768 | 155 | 11 | 100% |
 
 The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 297 symbols and 11631 lines, the orchestration the component ties together.
 
@@ -88,7 +92,7 @@ The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols
 | strike-move-planning | strike and move planning, carry, stride, trample, posture | 35 | 1126 | 5 | 1 | 13 | 9 |
 | executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 38 | 1077 | 18 | 0 | 15 | 19 |
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 22 | 1239 | 3 | 1 | 41 | 2 |
-| summoning-own-state | summoning, own-state, purge, corpses and souls | 68 | 1140 | 25 | 1 | 26 | 45 |
+| summoning-own-state | summoning, own-state, purge, corpses and souls | 68 | 1140 | 25 | 1 | 28 | 45 |
 | feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 18 | 1178 | 7 | 0 | 30 | 10 |
 | sustained-effects | sustained effects and compulsion | 3 | 668 | 2 | 0 | 43 | 2 |
 
@@ -100,12 +104,12 @@ Symbols used from two or more other bands, plus everything those need (the set i
 |---|---|---|---|---|
 | foundation-timed-self-effects | 21 | 1236 | 5-12 | 1 |
 | foundation-feat-executors | 17 | 1175 | 3-13 | 0 |
-| foundation-other-reactions | 5 | 1174 | 8-14 | 0 |
+| foundation-other-reactions | 5 | 1174 | 8-15 | 0 |
 | foundation-strike-move-planning | 33 | 1115 | 0-11 | 1 |
 | foundation-agent-turns | 27 | 1038 | 5-10 | 0 |
-| foundation-summoning-own-state | 57 | 1016 | 0-14 | 1 |
+| foundation-summoning-own-state | 57 | 1016 | 0-15 | 1 |
 | foundation-executors | 32 | 1000 | 7-12 | 0 |
-| foundation-other | 86 | 3542 | 0-14 | 8 |
+| foundation-other | 86 | 3542 | 0-15 | 8 |
 
 <details><summary>foundation-timed-self-effects</summary>
 
