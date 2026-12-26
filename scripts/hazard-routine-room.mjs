@@ -79,17 +79,22 @@ export function roomRowProblems(row) {
   return p;
 }
 
-const validChannel = (c) => isObj(c) && Number.isFinite(c.x) && Number.isFinite(c.y);
-const channelsOf = (actor) => { const raw = readHazardFlag(actor, "channels"); return Array.isArray(raw) ? raw : []; };
+export const validChannel = (c) => isObj(c) && Number.isFinite(c.x) && Number.isFinite(c.y);
+export const channelsOf = (actor) => { const raw = readHazardFlag(actor, "channels"); return Array.isArray(raw) ? raw : []; };
 
-/** Whether `row` needs something the hazard or the deps lack, so it stays a GM card: four channel points set by the GM (`needsChannels`), a save core for a channel burst. */
-export function roomStepsUnwired(row, actor, deps = {}) {
+/** What `row` still needs from the hazard or the deps, so it stays a GM card (#3678): "channels" (four valid points set by the GM, `needsChannels`) and "saveCore" (a save core for a channel burst). [] when nothing is missing. */
+export function roomStepsProblems(row, actor, deps = {}) {
+  const problems = [];
   if (row.needsChannels === true) {
     const ch = channelsOf(actor);
-    if (ch.length < MIN_CHANNELS || !ch.every(validChannel)) return true;
+    if (ch.length < MIN_CHANNELS || !ch.every(validChannel)) problems.push("channels");
   }
-  return row.steps.some((s) => s.action === "raise" && s.channelBurst !== undefined) && typeof deps.saveCore?.rollSave !== "function";
+  if (row.steps.some((s) => s.action === "raise" && s.channelBurst !== undefined) && typeof deps.saveCore?.rollSave !== "function") problems.push("saveCore");
+  return problems;
 }
+
+/** Whether `row` needs something the hazard or the deps lack, so it stays a GM card: four channel points set by the GM (`needsChannels`), a save core for a channel burst. */
+export const roomStepsUnwired = (row, actor, deps = {}) => roomStepsProblems(row, actor, deps).length > 0;
 
 /** Whether `token` is within `feet` of the point `at` (pixels), counted in squares the PF2e way (5 / 10 / 5 on diagonals) from the token's nearest square. */
 function withinFeet(token, at, feet, grid) {

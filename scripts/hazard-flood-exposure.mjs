@@ -10,6 +10,7 @@
  * a cycle with hazard-turn.mjs, which imports this file. Never imports dungeon-combat.mjs (#2388). Every entry point swallows its own errors.
  */
 import { readHazardFlag } from "./hazard-room-state.mjs";
+import { FLOOD_KINDS, floodKindHint } from "./hazard-flag-hints.mjs"; // #3678: the kinds and the hint words live in the registry
 import { applyExposure, isImmuneToAffliction } from "./afflictions.mjs";
 import { whisperGmContent } from "./combat-primitives.mjs";
 
@@ -17,7 +18,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const CARD_FLAG = "floodCard";
 const AFFLICTION = "Filth Fever";
 export const FLASH_FLOOD_NAME = "Perilous Flash Flood";
-export const FLOOD_KINDS = Object.freeze(["acidicRunoff", "batteringWaves", "repulsiveRefuse", "sharpDebris", "stickyGoo"]);
+export { FLOOD_KINDS };
 const KIND_NAMES = Object.freeze({ acidicRunoff: "Acidic Runoff", batteringWaves: "Battering Waves", repulsiveRefuse: "Repulsive Refuse", sharpDebris: "Sharp Debris", stickyGoo: "Sticky Goo" });
 export const NOTHING_TARGETED = "No creatures are targeted: target the creatures the flood touched, then click again.";
 
@@ -46,7 +47,7 @@ export function floodKindOf(actor) {
 export function floodCardHtml(actor) {
   if (!isFlashFlood(actor)) return "";
   const kind = floodKindOf(actor);
-  if (!kind) return `<p><em>Set this flood's kind with the actor flag ${MODULE_ID}.floodKind (${FLOOD_KINDS.join(", ")}) so the card can name it and offer its effects.</em></p>`;
+  if (!kind) return floodKindHint();
   const named = `<p><em>Flood kind:</em> <strong>${esc(KIND_NAMES[kind])}</strong>.</p>`;
   if (kind !== "repulsiveRefuse") return named;
   return `${named}<p>Creatures who come into contact with the flood waters are exposed to filth fever (Fortitude DC 20). You choose who was in contact: target them, then click.</p><button type="button" data-pf2edc-flood="1">Expose the targeted creatures to filth fever (DC 20)</button>`;
