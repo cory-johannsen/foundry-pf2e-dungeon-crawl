@@ -1997,6 +1997,7 @@ graph LR
     scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
     scripts_hazard_routine_room_mjs["hazard-routine-room.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
+    scripts_hazard_sheet_hint_mjs["hazard-sheet-hint.mjs"]
     scripts_hazard_trigger_diagnosis_mjs["hazard-trigger-diagnosis.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
@@ -3970,6 +3971,7 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_area_damage_option_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
+  scripts_hazard_sheet_hint_mjs --> scripts_hazard_flag_hints_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_area_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_turn_mjs
@@ -4112,6 +4114,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
+  scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
   scripts_module_mjs --> scripts_hazard_turn_runtime_mjs
