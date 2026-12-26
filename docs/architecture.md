@@ -1971,6 +1971,7 @@ graph LR
     scripts_hazard_routine_move_mjs["hazard-routine-move.mjs"]
     scripts_hazard_routine_room_mjs["hazard-routine-room.mjs"]
     scripts_hazard_routine_save_mjs["hazard-routine-save.mjs"]
+    scripts_hazard_trigger_diagnosis_mjs["hazard-trigger-diagnosis.mjs"]
     scripts_hazard_turn_runtime_mjs["hazard-turn-runtime.mjs"]
     scripts_hazard_turn_mjs["hazard-turn.mjs"]
     scripts_heal_args_mjs["heal-args.mjs"]
@@ -3860,6 +3861,7 @@ graph LR
   scripts_hazard_action_trigger_mjs --> scripts_afflictions_mjs
   scripts_hazard_action_trigger_mjs --> scripts_save_speaker_combatant_mjs
   scripts_hazard_action_trigger_mjs --> scripts_combat_primitives_mjs
+  scripts_hazard_action_trigger_mjs --> scripts_hazard_trigger_diagnosis_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
@@ -3913,6 +3915,9 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_area_damage_option_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
+  scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_reactions_mjs
+  scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_area_mjs
+  scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_turn_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_routine_room_mjs
   scripts_hazard_turn_runtime_mjs --> scripts_hazard_action_trigger_mjs
