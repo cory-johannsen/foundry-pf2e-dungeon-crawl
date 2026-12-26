@@ -2152,6 +2152,9 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.point ? { point: entry.point } : {}),
         // #1931: one entry per form of a Change Shape style ability.
         ...(entry.formSlug ? { formSlug: entry.formSlug } : {}),
+        // #3877: a basic-save burst's alternative area (modeIndex) and its action count's damage (damageActions); the executor re-reads that mode.
+        ...(Number.isInteger(entry.modeIndex) ? { modeIndex: entry.modeIndex } : {}),
+        ...(Number.isInteger(entry.damageActions) ? { damageActions: entry.damageActions } : {}),
         // #1956: the effect/holder/fire the prose executors re-find their target by.
         ...pickTargetFields(entry),
       },
@@ -2195,7 +2198,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     // single-ally buff only the pick naming that ally.
     for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}${match.itemRefId ? `:item:${match.lootTokenId}:${match.itemRefId}` : ''}`;
+      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}${match.itemRefId ? `:item:${match.lootTokenId}:${match.itemRefId}` : ''}${Number.isInteger(match.modeIndex) ? `:mode:${match.modeIndex}` : ''}${Number.isInteger(match.damageActions) ? `:actions:${match.damageActions}` : ''}`; // #3877: one candidate per mode and action count
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
@@ -2208,6 +2211,8 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
         ...(match.point ? { point: match.point } : {}),
         ...(match.formSlug ? { formSlug: match.formSlug } : {}),
+        ...(Number.isInteger(match.modeIndex) ? { modeIndex: match.modeIndex } : {}), // #3877
+        ...(Number.isInteger(match.damageActions) ? { damageActions: match.damageActions } : {}),
         // #1956: the per-target fields the prose executors match on (Arcane Consumption's effect and holder, the light abilities' fire)
         ...pickTargetFields(match),
         ...(match.needsConfirm ? { needsConfirm: true } : {}),
