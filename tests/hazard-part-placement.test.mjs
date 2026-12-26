@@ -73,20 +73,21 @@ describe("placeHazardParts (#3688)", () => {
   it("a wall through a cell's interior blocks it; a wall along its edge does not", async () => {
     const a = world({ n: 1, tiles: [roomTile("r1", 0, 0, 300, 100)] }); // a 3x1 room: the anchor at x=100, cells 0 and 2 free
     a.anchor.y = 0;
-    a.scene.walls = { contents: [{ c: [50, 0, 50, 100] }] }; // through the interior of cell 0
+    a.scene.walls = { contents: [{ c: [250, 0, 250, 100] }] }; // through the interior of cell 2, the ring search's first choice
     const r = await placeHazardParts(a.scene, a.anchor, { parts: { count: 2, name: "M" } }, { deps: a.deps });
-    expect(a.given.map((d) => d.x)).toEqual([200]);
+    expect(a.given.map((d) => d.x)).toEqual([0]);
     expect(r.total).toBe(2);
     const b = world({ n: 1, tiles: [roomTile("r1", 0, 0, 300, 100)] });
     b.anchor.y = 0;
     b.scene.walls = { contents: [{ c: [200, 0, 200, 100] }] }; // along cell 1/2's shared edge
     await placeHazardParts(b.scene, b.anchor, { parts: { count: 2, name: "M" } }, { deps: b.deps });
-    expect(b.given).toHaveLength(1);
+    expect(b.given.map((d) => d.x)).toEqual([200]);
   });
   it("no free cell creates nothing and returns null", async () => {
     const { scene, anchor, deps } = world({ n: 1, tiles: [roomTile("r1", 0, 0, 200, 100)] }); anchor.y = 0; // 2 cells: the anchor and one free; 2 are missing
     expect(await placeHazardParts(scene, anchor, ROW, { deps })).toBeNull();
     expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(console.warn.mock.calls[0][0]).toMatch(/no free cell for part 3 of 3 of Mannequin; none were placed/);
   });
   it("a throwing create returns null without throwing", async () => {
     const { scene, anchor, deps } = world({ n: 1 });

@@ -100,3 +100,28 @@ export async function placeHazardParts(scene, anchorToken, row, { combatants = [
     return null;
   }
 }
+
+/**
+ * One hazard combatant for the whole set: the combatant of ANOTHER token of the anchor's actor in the anchor's module room, or null. A second part token
+ * that triggers a join must not become a second combatant (the hazard has one initiative; its parts are one hazard).
+ */
+export function siblingPartCombatant(scene, anchorToken, combatants = []) {
+  const room = roomTileOf(scene, anchorToken);
+  const actorId = anchorToken?.actor?.id;
+  if (!room || actorId == null) return null;
+  return listOf(combatants).find((c) => {
+    if (!isHazardCombatantOf(c)) return false;
+    const id = c.tokenId ?? c.token?.id;
+    if (id == null || id === anchorToken.id) return false;
+    const t = c.token ?? listOf(scene?.tokens).find((x) => x.id === id);
+    return t?.actor?.id === actorId && roomTileOf(scene, t) === room;
+  }) ?? null;
+}
+
+/** The plain-words card reason when the hazard's part tokens are not the row's exact count ("2 of 3 mannequin tokens found: ..."), or null when the count is right or unreadable. */
+export function partCountReason(scene, anchorToken, row, combatants = []) {
+  const count = row?.parts?.count;
+  const have = partTokensIn(scene, anchorToken, combatants)?.length;
+  if (!Number.isInteger(count) || !Number.isInteger(have) || have === count) return null;
+  return `${have} of ${count} ${String(row.parts.name).toLowerCase()} tokens found: ${have < count ? "place the missing ones" : "delete the extra ones"} (the hazard's parts are exactly ${count} tokens of its actor in its room)`;
+}
