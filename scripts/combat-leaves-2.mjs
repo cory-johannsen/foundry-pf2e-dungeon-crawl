@@ -5,6 +5,7 @@
  */
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { fireActionFinished } from "./hazard-action-trigger.mjs"; // #3446
+import { traceRecordAgentAction } from "./hazard-action-trigger.mjs"; // #3708
 import { markFlew } from "./flyer-fall.mjs"; // #3256
 import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
@@ -3633,6 +3634,7 @@ export async function recordAgentAction(
   source = "model",
   decisionInfo = null,
 ) {
+  traceRecordAgentAction("record-enter", combatant, candidate, executionResult); // #3708
   let display;
   try {
     display = describeAgentAction(candidate, executionResult, {
@@ -3640,6 +3642,7 @@ export async function recordAgentAction(
     });
   } catch (err) {
     console.error(`${MODULE_ID} | #925: describing the AI action failed:`, err?.message);
+    traceRecordAgentAction("record-describe-failed", combatant, candidate, executionResult); // #3708
     return;
   }
   const round = combat.round ?? 0;
@@ -3678,6 +3681,7 @@ export async function recordAgentAction(
       ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }
       : {}),
   });
+  traceRecordAgentAction("record-stored", combatant, candidate, executionResult, `stored=${Boolean(stored)}`); // #3708: the card render, then fireActionFinished, follow
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
   try { await fireActionFinished(combat, combatant, { executionResult, candidate }); } catch { /* #3446: a hazard's free action never reaches the turn */ }
 }

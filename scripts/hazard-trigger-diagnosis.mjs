@@ -30,6 +30,38 @@ const FALLBACK = Object.freeze({
 });
 
 const listOf = (c) => Array.from(c?.contents ?? c ?? []);
+
+// ---- the gate trace (#3708) ----
+// A live run that fires nothing looks the same whichever gate stopped it, so every early return on the action-finished path writes ONE console.info
+// line (never chat, never a whisper) naming the gate and the values it compared, once per (gate, id) until reload. It never changes what fires.
+const traced = new Set();
+/** Test seam: forget what was already traced. */
+export function resetTriggerTrace() {
+  traced.clear();
+}
+/** A short, single-line rendering of any value for a trace line. */
+export function describeValue(v) {
+  if (v === null) return "null";
+  if (v === undefined) return "undefined";
+  if (typeof v === "string") return `'${v}'`;
+  if (Array.isArray(v)) return `array(${v.length})`;
+  if (typeof v === "object") return `{${Object.keys(v).slice(0, 6).join(",")}${"skipped" in v ? ` skipped=${describeValue(v.skipped)}` : ""}${"performed" in v ? ` performed=${v.performed}` : ""}}`;
+  return String(v);
+}
+/** Report a stop once per (gate, id). `detail` (a string, or a function returning one) holds the values compared and is only evaluated for a stop not yet reported. */
+export function traceTrigger(gate, id, detail) {
+  const key = `${gate}|${id ?? ""}`;
+  if (traced.has(key)) return;
+  traced.add(key);
+  try {
+    const text = String(typeof detail === "function" ? detail() : detail).replace(/\s+/g, " ");
+    console.info(`${MODULE_ID} | #3708 trigger-trace ${gate}: ${text}`);
+  } catch {
+    try { console.info(`${MODULE_ID} | #3708 trigger-trace ${gate}: (trace failed)`); } catch { /* a trace never changes what the trigger does */ }
+  }
+}
+const rawSource = (actor) => actor?._stats?.compendiumSource ?? actor?.flags?.core?.sourceId ?? null;
+
 const flagOf = (doc, key) => doc?.getFlag?.(MODULE_ID, key) ?? doc?.flags?.[MODULE_ID]?.[key];
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fill = (text, data) => text.replace(/\{(\w+)\}/g, (_, k) => esc(data[k] ?? ""));
@@ -61,19 +93,35 @@ export function whyBarrageSkipped(combat, combatant, deps = {}) {
   const out = [];
   try {
     const isHazard = deps.isHazardCombatant ?? isHazardCombatant;
-    if (!combat || !combatant?.token || isHazard(combatant) || combatant.actor?.type === "hazard") return out;
-    const table = (deps.table ?? getHazardReactionTable()).filter((e) => e.trigger?.kind === TRIGGER_KIND && e.status === "on");
-    if (!table.length) return out;
+    if (!combat || !combatant?.token || isHazard(combatant) || combatant.actor?.type === "hazard") {
+      traceTrigger("why-skip-combatant", combatant?.id, () => `combat=${combat?.id ?? "?"} combatant=${combatant?.name ?? "?"} hasToken=${Boolean(combatant?.token)} isHazardCombatant=${Boolean(combatant && isHazard(combatant))} actorType=${combatant?.actor?.type ?? "?"}: the diagnosis only reads a creature with a token`);
+      return out;
+    }
+    const full = deps.table ?? getHazardReactionTable();
+    const table = full.filter((e) => e.trigger?.kind === TRIGGER_KIND && e.status === "on");
+    if (!table.length) {
+      traceTrigger("why-empty-table", combat.id, () => `rows=${table.length} loadedRows=${full.length}: no on actionFinished row (the table is [] until it has loaded)`);
+      return out;
+    }
     const all = listOf(combat.combatants);
     const live = all.filter((c) => !isHazard(c));
-    for (const h of all.filter(isHazard)) {
+    const hazards = all.filter(isHazard);
+    if (!hazards.length) {
+      const typed = all.filter((c) => c.actor?.type === "hazard");
+      traceTrigger("why-no-flagged-hazard", combat.id, () => `combatants=${all.length} hazardTyped=${typed.length} flagged=0 names=[${typed.map((c) => c.name).join("|")}]: no combatant carries the module's hazardCombatant flag`);
+    }
+    for (const h of hazards) {
       try {
         const actor = h.actor;
-        if (!actor) continue;
+        if (!actor) { traceTrigger("why-no-actor", h.id, () => `combatant=${h.name ?? "?"}: the hazard combatant has no actor`); continue; }
+        const hid = actor.id ?? h.id;
         let cause = null;
         const source = sourceNameOf(actor, deps);
         const byName = table.some((e) => e.hazard === actor.name);
-        if (byName && source && source !== actor.name) continue; // same name, a different hazard's source: not the module's gallery
+        if (byName && source && source !== actor.name) { // same name, a different hazard's source: not the module's gallery
+          traceTrigger("why-other-source", hid, () => `name='${actor.name}' source='${rawSource(actor)}' resolves to '${source}': not the module's gallery`);
+          continue;
+        }
         if (byName) {
           if (!h.token) cause = "no-token";
           else if (isDisabled(actor)) cause = "disabled";
@@ -81,9 +129,18 @@ export function whyBarrageSkipped(combat, combatant, deps = {}) {
           else if (((deps.hazardArea ?? hazardAreaFor)(combat.scene, h.token, { combatants: live })) === null) cause = "no-room";
         } else {
           const entry = source ? table.find((e) => e.hazard === source) : null;
-          if (entry) { out.push({ hazardCombatant: h, cause: "renamed", expected: entry.hazard }); continue; }
+          if (entry) {
+            traceTrigger("why-cause", hid, () => `name='${actor.name}' cause=renamed expected='${entry.hazard}' source='${rawSource(actor)}'`);
+            out.push({ hazardCombatant: h, cause: "renamed", expected: entry.hazard }); continue;
+          }
+          traceTrigger("why-unresolved-source", hid, () => `name='${actor.name}' source=${describeValue(rawSource(actor))} resolved=${describeValue(source)} rows=[${table.map((e) => e.hazard).join("|")}]: not a gallery by name and no reviewed row matches its source`);
         }
-        if (cause) out.push({ hazardCombatant: h, cause });
+        if (cause) {
+          traceTrigger("why-cause", hid, () => `name='${actor.name}' cause=${cause}`);
+          out.push({ hazardCombatant: h, cause });
+        } else if (byName) {
+          traceTrigger("why-no-cause", hid, () => `name='${actor.name}' hasToken=${Boolean(h.token)} disabled=${isDisabled(actor)} destroyed=${isDestroyed(actor)}: no setup problem, nothing to report`);
+        }
       } catch { /* one unreadable hazard never hides another */ }
     }
   } catch { /* diagnosing never throws */ }
@@ -112,15 +169,23 @@ export async function reportSkips(skips, deps = {}) {
   for (const skip of Array.isArray(skips) ? skips : []) {
     try {
       const actor = skip?.hazardCombatant?.actor;
-      if (!actor || !DIAGNOSIS_CAUSES.includes(skip.cause)) continue;
+      if (!actor || !DIAGNOSIS_CAUSES.includes(skip.cause)) {
+        traceTrigger("report-bad-skip", actor?.id ?? skip?.cause, () => `actor=${Boolean(actor)} cause=${describeValue(skip?.cause)}`);
+        continue;
+      }
       const key = `${actor.id ?? skip.hazardCombatant.id}|${skip.cause}`;
-      if (seen.has(key)) continue;
+      if (seen.has(key)) {
+        traceTrigger("report-seen", key, () => `${key} was already whispered this session`);
+        continue;
+      }
       const expected = skip.cause === "renamed" ? (skip.expected ?? "") : "";
       const data = { hazard: expected || actor.name, name: actor.name, expected };
       await deps.whisper(`<p>${textFor(skip.cause, data)}</p>`);
       seen.add(key);
       posted.push(skip.cause);
+      traceTrigger("report-whispered", `${actor.id ?? skip.hazardCombatant.id}|${skip.cause}`, () => `cause=${skip.cause} hazard='${actor.name}'`);
     } catch (err) {
+      traceTrigger("report-failed", skip?.hazardCombatant?.actor?.id, () => `cause=${skip?.cause} error=${err?.message ?? err}`);
       console.warn(`${MODULE_ID} | #3708: the trigger diagnosis whisper failed:`, err?.message ?? err);
     }
   }
