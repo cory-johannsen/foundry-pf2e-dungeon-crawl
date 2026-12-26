@@ -64,14 +64,21 @@ describe("one trace line per silent exit (#3735)", () => {
     expect(await offer(board({ spent: ["troop"] }))).toEqual([]);
     expect(lines("reaction-used")).toHaveLength(1);
   });
-  it("not-heard: the pack troop has NO languages, so it cannot understand Laruhao (the real pack shape)", async () => {
+  it("not-heard (the strict path): a deafened troop is not commanded even though the command skips the language check", async () => {
     expect(packActor("dancing-night-parade").system.details.languages.value).toEqual([]);
-    const b = board({ troop: { languages: [] } });
+    const b = board({ troop: { conditions: ["deafened"] } });
     expect(await offer(b)).toEqual([]);
     const l = lines("not-heard");
     expect(l).toHaveLength(1);
     expect(l[0]).toContain("troopLanguages=[]");
+    expect(l[0]).toContain("troopDeafened=true");
     expect(l[0]).toContain("distance=");
+  });
+  it("not-heard stays for a row without the flag: the pack troop has NO languages and the strict check fails it", async () => {
+    const b = board();
+    b.entry = { ...b.entry, noLanguageCheck: undefined };
+    expect(await offer(b)).toEqual([]);
+    expect(lines("not-heard")[0]).toContain("troopLanguages=[]");
   });
   it("ability-not-pinned (a changed text) and no-ability-pinned (neither ability matches)", async () => {
     const changed = seiya();

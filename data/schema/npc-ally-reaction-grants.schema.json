@@ -72,6 +72,11 @@
                 "required": [
                   "abilities"
                 ]
+              },
+              {
+                "required": [
+                  "noLanguageCheck"
+                ]
               }
             ]
           }
@@ -103,6 +108,11 @@
               {
                 "required": [
                   "abilities"
+                ]
+              },
+              {
+                "required": [
+                  "noLanguageCheck"
                 ]
               }
             ]
@@ -211,6 +221,9 @@
         "allyName": {
           "type": "string",
           "minLength": 1
+        },
+        "noLanguageCheck": {
+          "type": "boolean"
         },
         "abilities": {
           "type": "array",

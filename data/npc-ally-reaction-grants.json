@@ -61,6 +61,7 @@
       "hears": true,
       "statusBonus": null,
       "allyName": "Dancing Night Parade",
+      "noLanguageCheck": true,
       "abilities": [
         {
           "name": "Seiya! Soiya!",
@@ -72,7 +73,7 @@
           "descriptionHash": "029c072771eb6c"
         }
       ],
-      "reviewer": "#3735 worker, read against the real pf2e 8.7.2 item text (fists-of-the-ruby-phoenix-bestiary/book-3-king-of-the-mountain/laruhao.json, level 19): 2 actions, traits auditory and linguistic. 'Laruhao plays an invigorating melody that signals his horde to attack. The dancing night parade can use either Seiya! Soiya! or the two-action version of Wasshoi! Wasshoi! as a reaction.' No range, no count and no trigger in the text. Modelled: every AI-controlled creature named exactly Dancing Night Parade that is an ally of Laruhao, standing, has its reaction unspent and hears and understands (the two traits; no distance is measured: the text names none) uses, as a reaction, the best-ranked of the two named abilities that can run now through its own executor, the ranking being the one its own planner uses for its ability candidates (table order breaks a tie); the cost is its reaction for the round, never its actions. Seiya! Soiya! is a 2-action basic-burst row (#3651); Wasshoi! Wasshoi! has no runnable row yet (#3840), so it is never offered until it has one, and then only as its two-action version. A troop with nothing that can run declines and Laruhao is not offered the command. A player-controlled troop is named on the card and never acted for.",
+      "reviewer": "#3735 worker, read against the real pf2e 8.7.2 item text (fists-of-the-ruby-phoenix-bestiary/book-3-king-of-the-mountain/laruhao.json, level 19): 2 actions, traits auditory and linguistic. 'Laruhao plays an invigorating melody that signals his horde to attack. The dancing night parade can use either Seiya! Soiya! or the two-action version of Wasshoi! Wasshoi! as a reaction.' No range, no count and no trigger in the text. Modelled: every AI-controlled creature named exactly Dancing Night Parade that is an ally of Laruhao, standing, has its reaction unspent and hears (the auditory trait; no distance is measured: the text names none; the language check is skipped for this command only, the owner ruled that the leader commands its own named troop although it understands no language, #3735, the card says so) uses, as a reaction, the best-ranked of the two named abilities that can run now through its own executor, the ranking being the one its own planner uses for its ability candidates (table order breaks a tie); the cost is its reaction for the round, never its actions. Seiya! Soiya! is a 2-action basic-burst row (#3651); Wasshoi! Wasshoi! has no runnable row yet (#3840), so it is never offered until it has one, and then only as its two-action version. A troop with nothing that can run declines and Laruhao is not offered the command. A player-controlled troop is named on the card and never acted for.",
       "fixture": {
         "name": "Dance, Puppets, Dance!",
         "cost": 2,

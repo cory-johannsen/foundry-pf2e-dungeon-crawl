@@ -28,6 +28,8 @@ export function packActor(file) {
 }
 export const packItem = (file, name) => structuredClone(packActor(file).items.find((i) => i.name === name));
 
+/** #3735: the REAL pack languages: Laruhao speaks Senzar and Tien, the Dancing Night Parade (a troop) understands none. The "dance" board defaults to them; sharing is explicit (`languages`). */
+export const LARUHAO_LANGUAGES = ["senzar", "tien"];
 export const SLICE = JSON.parse(readFileSync(new URL("../fixtures/npc-ally-reaction-grants-slice.json", import.meta.url), "utf8"));
 /** The three reviewed texts by short name: the pinned hash, the user's level, its action count and its name. */
 export const TEXTS = {
@@ -61,7 +63,7 @@ export function grantItem(which, { live = false, id = "g1" } = {}) {
  * `spent`: ally ids whose reaction is already spent this round (the live `reactionUsed` record). `detection`: the combat's detection matrix.
  */
 export function grantSetup({
-  which = "law", live = false, actions = 3, allies = [{ id: "ally", gx: 3 }], foes = [{ id: "foe", gx: 4 }], spent = [], userLanguages = ["common"], userConditions = [],
+  which = "law", live = false, actions = 3, allies = [{ id: "ally", gx: 3 }], foes = [{ id: "foe", gx: 4 }], spent = [], userLanguages = which === "dance" ? LARUHAO_LANGUAGES : ["common"], userConditions = [],
   picks = [], detection = undefined, outcomes = ["success"],
 } = {}) {
   installGlobals();
@@ -102,7 +104,7 @@ export function grantSetup({
     c.name = a.name ?? a.id;
     c.initiative = 10;
     c.actor.name = c.name;
-    c.actor.system.details = { level: { value: a.level ?? 5 }, languages: { value: a.languages ?? ["common"] } };
+    c.actor.system.details = { level: { value: a.level ?? 5 }, languages: { value: a.languages ?? (which === "dance" ? [] : ["common"]) } };
     c.actor.system.traits = { ...c.actor.system.traits, value: a.traits ?? ["humanoid"] };
     c.actor.traits = new Set(a.traits ?? ["humanoid"]);
     c.actor.itemTypes.effect = c.actor.itemTypes.effect ?? [];
