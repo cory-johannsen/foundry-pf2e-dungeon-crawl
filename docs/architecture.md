@@ -1893,6 +1893,7 @@ graph LR
     scripts_corpselight_hooks_mjs["corpselight-hooks.mjs"]
     scripts_corpselight_mjs["corpselight.mjs"]
     scripts_corpses_mjs["corpses.mjs"]
+    scripts_cost_scaled_push_mjs["cost-scaled-push.mjs"]
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
     scripts_cover_fire_mjs["cover-fire.mjs"]
@@ -3173,6 +3174,9 @@ graph LR
   scripts_corpselight_hooks_mjs --> scripts_clear_flag_mjs
   scripts_corpselight_mjs --> scripts_npc_prose_table_mjs
   scripts_corpses_mjs --> scripts_pending_damagers_mjs
+  scripts_cost_scaled_push_mjs --> scripts_combat_leaves_4_mjs
+  scripts_cost_scaled_push_mjs --> scripts_combat_primitives_mjs
+  scripts_cost_scaled_push_mjs --> scripts_troop_segments_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_calc_mjs --> scripts_cover_items_mjs
   scripts_cover_fire_mjs --> scripts_combat_scoped_effect_mjs
@@ -4103,6 +4107,7 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_mandible_frenzy_mjs --> scripts_area_damage_option_mjs
+  scripts_mandible_frenzy_mjs --> scripts_cost_scaled_push_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_primitives_mjs
   scripts_marshal_stance_riders_mjs --> scripts_combat_leaves_mjs
