@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { castSpellDegreeRow } from "../scripts/spell-degree-cast.mjs";
+import { castSpellDegreeRow, writeTurnEndRecord } from "../scripts/spell-degree-cast.mjs";
+import { runTurnEnd } from "../scripts/ongoing-schedule.mjs";
 import { ENDED_BY_CORE } from "../scripts/dungeon-combat.mjs";
 import { getNpcAbilityImmunityUntil } from "../scripts/combat-leaves.mjs";
 import { isModuleRolling } from "../scripts/module-roll-marker.mjs";
@@ -11,6 +12,7 @@ import { isModuleRolling } from "../scripts/module-roll-marker.mjs";
 // saves are statistics on `actor.saves`. The rows are the shipped table's.
 const TABLE = () => JSON.parse(readFileSync(new URL("../data/spell-degree-rows.json", import.meta.url), "utf8")).entries;
 const ROW = (name) => TABLE().find((e) => e.name === name);
+const MODULE_ID = "pf2e-dungeon-crawl";
 const ROUND = 3;
 const TURN = 2;
 const NOW = 1000;
@@ -29,7 +31,8 @@ function creature(id, { conditions = [], saves = ["will", "fortitude", "reflex"]
       items.push(made);
       return made;
     }),
-    createEmbeddedDocuments: vi.fn(async (_t, docs) => docs.map((d, i) => ({ id: `${id}-fx${i}`, ...d }))),
+    // live: pf2e puts a created effect on the actor (itemTypes.effect), which the module's linked-effect funnel checks
+    createEmbeddedDocuments: vi.fn(async (_t, docs) => docs.map((d, i) => { const made = { id: `${id}-fx${i}`, ...d }; if (d.type === "effect") actor.itemTypes.effect.push(made); return made; })),
     saves: Object.fromEntries(saves.map((s) => [s, { slug: s }])),
   };
   return { id, name: id, actor, token: { id: `tok-${id}`, x: 0, y: 0, width: 1, height: 1 }, isDefeated: false, getFlag: () => undefined };
@@ -103,7 +106,7 @@ describe("each reviewed spell at each degree applies exactly the row's condition
       expect(held(t)).toEqual(conditions);
       expect(expiryOf(b).map((e) => [e.conditionSlug, e.expiry?.untilRoundTurn ?? null, e.expiresAtWorldTime])).toEqual(expiry);
       expect(expiryOf(b).every((e) => e.targetId === "t1" && e.source === spell)).toBe(true);
-      const made = t.actor.createEmbeddedDocuments.mock.calls.flatMap((c) => c[1]);
+      const made = t.actor.createEmbeddedDocuments.mock.calls.flatMap((c) => c[1]).filter((d) => !d.flags?.[MODULE_ID]?.ongoing); // #3799: the turn-end record effect is checked in its own describe
       if (penalty) {
         expect(made).toHaveLength(1);
         expect(made[0].name).toBe(`${spell} (penalty)`);
@@ -323,34 +326,139 @@ describe("Blindness: the 60-second immunity (#3685)", () => {
   });
 });
 
-describe("Paralyze's recurring save is a card line, not an automated record (#3685)", () => {
-  it("a critical failure whispers the GM the new-save rule (the module records no ongoing save for a hazard)", async () => {
+describe("Paralyze's recurring save is an ongoing record the module rolls (#3799)", () => {
+  const recordMade = (t) => t.actor.createEmbeddedDocuments.mock.calls.flatMap((c) => c[1]).filter((d) => d.type === "effect");
+  it("a critical failure writes one turn-end record on the target: the caster's spell DC at cast time, four rounds out, 6 seconds a save, the granted condition", async () => {
     const t = creature("t1");
     const b = board([t], { outcomes: { t1: "criticalFailure" } });
     const out = await b.cast("Paralyze", [t]);
-    const text = b.whisper.mock.calls.map((c) => c[0]).join("");
-    expect(text).toMatch(/t1/);
-    expect(text).toMatch(/end of each of its turns/);
-    expect(text).toMatch(/Will DC 24/);
-    expect(text).toMatch(/reduce the remaining duration by 1 round/);
-    expect(text).toMatch(/critical success ends it/);
-    expect(out.notes.join("|")).toMatch(/new Will DC 24 save/);
-    expect(t.actor.createEmbeddedDocuments).not.toHaveBeenCalled(); // no ongoing-record effect
+    const made = recordMade(t);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({ type: "effect", name: "Paralyze (turn-end save)" });
+    expect(made[0].flags[MODULE_ID].agentSelfEffect).toBe(true);
+    expect(made[0].flags[MODULE_ID].ongoing).toEqual({
+      key: "spell-degree|paralyze", sourceAbility: "Paralyze", sourceCombatantId: "hz", sourceActorId: "a-hz",
+      save: { stat: "will", dc: 24 }, grants: [{ slug: "paralyzed", value: null }], expiresAt: NOW + 24, nextSaveAt: null, decay: null,
+      maxValue: null, extendRounds: 0, immuneUntil: null, traits: ["incapacitation"], outcome: "criticalFailure", grantedItemIds: ["t1-paralyzed"],
+      turnEndSave: true, turnEndReduceSeconds: 6,
+    });
+    expect(held(t)).toEqual([["paralyzed", null]]);
+    expect(b.whisper).not.toHaveBeenCalled(); // the gmNote is gone: the record carries the rule
+    expect(out.notes).toEqual([]);
   });
-  it("a failure, a success and a critical success whisper nothing of the kind", async () => {
+  it("the DC on the record is the caster's spell DC read at cast time, not the target's or the table's", async () => {
+    const t = creature("t1");
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    b.entry.statistic.dc.value = 31;
+    await b.cast("Paralyze", [t]);
+    expect(recordMade(t)[0].flags[MODULE_ID].ongoing.save).toEqual({ stat: "will", dc: 31 });
+  });
+  it("the record names the real hazard, not the unpersisted proxy caster, as its source", async () => {
+    const t = creature("t1");
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    await b.cast("Paralyze", [t]);
+    const rec = recordMade(t)[0].flags[MODULE_ID].ongoing;
+    expect([rec.sourceCombatantId, rec.sourceActorId]).toEqual([b.hazard.id, b.hazard.actor.id]);
+  });
+  it("one record per target that ends up Paralyzed for 4 rounds, on that target's own actor", async () => {
+    const [a, c, d] = [creature("a"), creature("c"), creature("d")];
+    const b = board([a, c, d], { outcomes: { a: "criticalFailure", c: "criticalFailure", d: "failure" } });
+    await b.cast("Paralyze", [a, c, d]);
+    expect([recordMade(a).length, recordMade(c).length, recordMade(d).length]).toEqual([1, 1, 0]);
+    expect(recordMade(c)[0].flags[MODULE_ID].ongoing.grantedItemIds).toEqual(["c-paralyzed"]);
+  });
+  it("a failure, a success and a critical success write no record, and nothing is whispered", async () => {
     for (const degree of ["failure", "success", "criticalSuccess"]) {
       const t = creature("t1");
       const b = board([t], { outcomes: { t1: degree } });
       await b.cast("Paralyze", [t]);
+      expect(recordMade(t), degree).toEqual([]);
       expect(b.whisper, degree).not.toHaveBeenCalled();
     }
   });
-  it("with no whisper channel the line goes to post, and with neither it is still in the result notes", async () => {
+  it("another spell's critical failure (Sleep, Blindness, Enfeeble) writes no record: only a row with turnEndSave does", async () => {
+    for (const spell of ["Sleep", "Blindness", "Enfeeble"]) {
+      const t = creature("t1");
+      const b = board([t], { outcomes: { t1: "criticalFailure" } });
+      await b.cast(spell, [t]);
+      expect(recordMade(t), spell).toEqual([]);
+    }
+  });
+  it("a target that did not take the condition (it is immune) gets no record", async () => {
+    const t = creature("t1", { increaseThrows: true });
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    await b.cast("Paralyze", [t]);
+    expect(recordMade(t)).toEqual([]);
+    expect(b.whisper).not.toHaveBeenCalled(); // nothing to shorten, so nothing for the GM to do by hand
+  });
+  it("a target already Paralyzed (the condition was there) gets no second record", async () => {
+    const t = creature("t1", { conditions: [{ slug: "paralyzed" }] });
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    await b.cast("Paralyze", [t]);
+    expect(recordMade(t)).toEqual([]);
+    expect(b.whisper).not.toHaveBeenCalled();
+  });
+  it("applyDegree is given the degree without turnEndSave (the vocabulary it reads) and without the gmNote", async () => {
     const t = creature("t1");
     const b = board([t], { outcomes: { t1: "criticalFailure" } });
-    const out = await b.cast("Paralyze", [t], { whisper: undefined });
-    expect(b.post.mock.calls.map((c) => c[0]).join("")).toMatch(/reduce the remaining duration/);
-    expect(out.notes.length).toBeGreaterThan(0);
+    const spy = vi.spyOn(b.core, "applyDegree");
+    await b.cast("Paralyze", [t]);
+    expect(Object.keys(spy.mock.calls[0][4]).sort()).toEqual(["conditions", "immuneSeconds", "none", "penalties"]);
+  });
+  it("a record the actor drops (pf2e resolves no effect) is told to the GM as a hand rule, like a throw", async () => {
+    const t = creature("t1");
+    t.actor.createEmbeddedDocuments.mockResolvedValue([]);
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    await b.cast("Paralyze", [t]);
+    expect(b.whisper.mock.calls.map((c) => c[0]).join("")).toMatch(/could not record this; apply it by hand/);
+  });
+  it("writeTurnEndRecord: expiresAt follows the LONGEST timed condition taken, an untaken condition grants nothing, and a degree with no turnEndSave writes nothing", async () => {
+    const t = creature("t1", { conditions: [{ slug: "stunned", value: 1 }, { slug: "slowed", value: 1 }] });
+    const row = { key: "spell-degree|x", name: "X" };
+    const degree = { conditions: [{ slug: "stunned", value: 1, durationSeconds: 12 }, { slug: "slowed", value: 1, durationSeconds: 30 }, { slug: "blinded", value: null, durationSeconds: 90 }], turnEndSave: { stat: "fortitude", reduceRounds: 2 } };
+    const hazard = { id: "hz", actor: { id: "a-hz", uuid: "Actor.a-hz" } };
+    expect(await writeTurnEndRecord(t, { system: { traits: { value: [] } } }, degree, { dc: 20, now: NOW, applied: "stunned 1, slowed 1, blinded (negated)", hazard, row })).toBe(true);
+    const rec = t.actor.createEmbeddedDocuments.mock.calls[0][1][0].flags[MODULE_ID].ongoing;
+    expect(rec).toMatchObject({ expiresAt: NOW + 30, turnEndReduceSeconds: 12, save: { stat: "fortitude", dc: 20 }, grants: [{ slug: "stunned", value: 1 }, { slug: "slowed", value: 1 }] });
+    expect(rec.grantedItemIds).toEqual(["t1-c0", "t1-c1"]);
+    t.actor.createEmbeddedDocuments.mockClear();
+    expect(await writeTurnEndRecord(t, {}, { conditions: degree.conditions }, { dc: 20, now: NOW, applied: "stunned 1", hazard, row })).toBe(false);
+    expect(t.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("when the record cannot be created the GM is told the rule to apply by hand and the condition stays", async () => {
+    const t = creature("t1");
+    t.actor.createEmbeddedDocuments.mockRejectedValue(new Error("no effect"));
+    const b = board([t], { outcomes: { t1: "criticalFailure" } });
+    const out = await b.cast("Paralyze", [t]);
+    expect(held(t)).toEqual([["paralyzed", null]]);
+    const text = b.whisper.mock.calls.map((c) => c[0]).join("");
+    expect(text).toMatch(/new Will DC 24 save/);
+    expect(text).toMatch(/reduce the remaining duration by 1 round/);
+    expect(out.results).toHaveLength(1);
+  });
+  it("end to end: the record the cast wrote shortens by one round on a success at the end of the target's turn, and a critical success ends it", async () => {
+    for (const [save, expiresAt] of [["success", NOW + 18], ["criticalSuccess", null]]) {
+      const t = creature("t1");
+      const b = board([t], { outcomes: { t1: "criticalFailure" } });
+      await b.cast("Paralyze", [t]);
+      const source = recordMade(t)[0];
+      const items = new Map(t.actor.itemTypes.condition.map((c) => [c.id, c]));
+      const effect = { id: "fx", type: "effect", name: source.name, flags: structuredClone(source.flags) };
+      effect.setFlag = async (m, k, v) => { effect.flags[m][k] = structuredClone(v); };
+      items.set("fx", effect);
+      const actor = { ...t.actor, items: { get: (id) => items.get(id) }, itemTypes: { effect: [effect], condition: [] }, deleteEmbeddedDocuments: vi.fn(async (_t, ids) => { ids.forEach((id) => items.delete(id)); }) };
+      const target = { ...t, actor };
+      b.combat.combatants = [target];
+      await runTurnEnd(b.combat, "t1", { isAgentControlled: () => true, rollSave: async () => save, post: vi.fn(), whisper: vi.fn(), worldTime: () => NOW });
+      if (expiresAt) {
+        expect(effect.flags[MODULE_ID].ongoing.expiresAt).toBe(expiresAt);
+        expect(b.flags.npcAbilityExpiry.map((e) => e.expiresAtWorldTime)).toEqual([expiresAt]);
+        expect(b.flags.npcAbilityExpiry.map((e) => e.expiry.untilRoundTurn.round)).toEqual([ROUND + 3]);
+      } else {
+        expect(items.size).toBe(0);
+        expect(b.flags.npcAbilityExpiry).toEqual([]);
+      }
+    }
   });
 });
 

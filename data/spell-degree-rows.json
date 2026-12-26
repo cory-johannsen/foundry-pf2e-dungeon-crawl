@@ -116,10 +116,13 @@
           ],
           "penalties": [],
           "immuneSeconds": null,
-          "gmNote": "At the end of each of its turns it can attempt a new Will DC {dc} save to reduce the remaining duration by 1 round; a critical success ends it. The module does not roll this; apply it by hand."
+          "turnEndSave": {
+            "stat": "will",
+            "reduceRounds": 1
+          }
         }
       },
-      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Paralyze (rank 3; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The target is unaffected. | Success: The target is Stunned 1. | Failure: The target is Paralyzed for 1 round. | Critical Failure: The target is Paralyzed for 4 rounds. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration by 1 round, or end it entirely on a critical success.. The recurring save is a GM line: the module's ongoing-record save ends the effect on any success, where the text only shortens it by 1 round (a critical success ends it), and no record is made for a degree applied by a hazard.",
+      "reviewer": "worker, #3685, from the pf2e 8.7.2 pack text of Paralyze (rank 3; the Wheel of Misery casts it at rank 3, DC 24): Critical Success: The target is unaffected. | Success: The target is Stunned 1. | Failure: The target is Paralyzed for 1 round. | Critical Failure: The target is Paralyzed for 4 rounds. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration by 1 round, or end it entirely on a critical success.. #3799: the recurring save is the module's own turn-end record (turnEndSave: Will, 1 round shorter per success, a critical success ends it).",
       "fixture": {
         "name": "Paralyze",
         "descriptionHash": "122264cbf13397"
