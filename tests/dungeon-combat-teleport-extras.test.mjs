@@ -130,7 +130,7 @@ describe('Ride the Moonbeams', () => {
     expect(mover.token.elevation).toBe(0);
     expect(mover.actor.applyDamage).not.toHaveBeenCalled();
     const flier = setup({ item: MOON(), opponents: [goblin(7)], picks: [] });
-    flier.mover.actor._source = { system: { attributes: { speed: { otherSpeeds: [{ type: 'fly', value: 30 }] } } } };
+    flier.mover.actor.system.movement.speeds.fly = { value: 30 }; // #3696: the live prepared shape (any source: innate or a granted BaseSpeed)
     flier.mover.token.elevation = 25;
     await handleTimedSelfStateEffectDeleted({ ...marked, parent: flier.mover.actor });
     expect(flier.mover.token.elevation).toBe(25);

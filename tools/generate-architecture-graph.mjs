@@ -431,6 +431,7 @@ const GROUPS = [
         "scripts/water-walking.mjs", // #3258
         "scripts/mount-sink.mjs", // #3471
         "scripts/lava-surface.mjs", // #3472
+        "scripts/fly-speed.mjs", // #3696
         "scripts/mount-fall.mjs", // #3614
         "scripts/mount-land.mjs", // #3643
         "scripts/terrain-balance.mjs",
