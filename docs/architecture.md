@@ -1939,6 +1939,7 @@ graph LR
     scripts_flash_web_mjs["flash-web.mjs"]
     scripts_flurry_of_blows_logic_mjs["flurry-of-blows-logic.mjs"]
     scripts_flurry_of_blows_mjs["flurry-of-blows.mjs"]
+    scripts_fly_speed_mjs["fly-speed.mjs"]
     scripts_flyer_fall_mjs["flyer-fall.mjs"]
     scripts_flyer_takeoff_mjs["flyer-takeoff.mjs"]
     scripts_forced_actions_mjs["forced-actions.mjs"]
@@ -3037,6 +3038,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_encounter_participants_mjs
   scripts_combat_leaves_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_mjs --> scripts_clear_flag_mjs
+  scripts_combat_leaves_mjs --> scripts_fly_speed_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
