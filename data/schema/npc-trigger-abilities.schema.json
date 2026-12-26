@@ -99,6 +99,7 @@
         "notes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "notesOn": { "$ref": "#/definitions/degrees" },
         "stances": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "cloak": { "const": true },
         "psyche": {
           "type": "object",
           "required": ["bonus"],

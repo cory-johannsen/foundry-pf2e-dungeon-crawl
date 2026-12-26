@@ -119,7 +119,7 @@ function effectProblems(e, i) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "bodyguard", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "psyche", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "bodyguard", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "psyche", "cloak", "reviewer", "fixture"], "entry", p);
   if (!/^[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -182,6 +182,11 @@ function entryProblems(e) {
   if (e.psyche !== undefined) {
     p.push(...psycheProblems(e.psyche));
     if (e.trigger !== "turnStart") p.push("psyche entries must use the turnStart trigger");
+  }
+  // #3729: the Tide Giant's Cloak of High Tide row flips the pf2e roll-option toggle at the start of the giant's turn.
+  if (e.cloak !== undefined) {
+    if (e.cloak !== true) p.push("cloak must be true");
+    if (e.trigger !== "turnStart") p.push("cloak entries must use the turnStart trigger");
   }
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
