@@ -25,6 +25,7 @@ import { normLimb } from "./creature-events.mjs"; // #1701
 import { strikeSaveEntryFor } from "./npc-strike-save.mjs"; // #2379
 import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
 import { unleashPsycheOptions } from "./unleash-psyche.mjs"; // #2845
+import { cloakOptions } from "./cloak-of-high-tide.mjs"; // #3729
 import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 import { runChantRider } from "./chant-rider.mjs"; // #3271
 import { settleStrikeExposure } from "./strike-exposure-rider.mjs"; // #3665
@@ -227,6 +228,10 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     }
     if (def.kind === "turnStartSustain") { // #2166: Effortless Impulse, one option per Sustain candidate
       options.push(...effortlessImpulseOptions({ combat, reactor, def, item, trigger, ctx }));
+      continue;
+    }
+    if (def.kind === "cloakOfHighTide") { // #3729: the Tide Giant's cloak flips at the start of its turn
+      options.push(...cloakOptions({ reactor, def, item, trigger, ctx }, matchTriggerEntry(table, item)));
       continue;
     }
     if (def.kind === "unleashPsyche") { // #2845: Tisbah's Unleash Psyche, only at half HP or less

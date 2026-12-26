@@ -109,6 +109,16 @@ function damageProblems(list, where) {
   return p;
 }
 
+/** #3729: a mode's optional `when`: `{ cloak: boolean }` (offered only while the actor's Cloak of High Tide is, or is not, active), and nothing else. */
+function modeWhenProblems(when, where) {
+  if (when === undefined) return [];
+  if (!isObj(when)) return [`${where} must be an object`];
+  const p = [];
+  noExtra(when, ["cloak"], where, p);
+  if (typeof when.cloak !== "boolean") p.push(`${where}.cloak must be a boolean`);
+  return p;
+}
+
 /**
  * #3650: the shape of the row's area and damage: one implicit mode (`rangeFeet`, `burst`, and `damage` or `damageByActions`), or `modes` (two to four
  * alternative areas, each `{ shape: "burst" | "cone", rangeFeet?, size, damage }`), never both forms.
@@ -122,7 +132,8 @@ function shapeProblems(e) {
     e.modes.forEach((m, i) => {
       const w = `modes[${i}]`;
       if (!isObj(m)) return p.push(`${w} must be an object`);
-      noExtra(m, ["shape", "rangeFeet", "size", "damage"], w, p);
+      noExtra(m, ["shape", "rangeFeet", "size", "damage", "when"], w, p);
+      p.push(...modeWhenProblems(m.when, `${w}.when`)); // #3729
       if (!MODE_SHAPES.includes(m.shape)) p.push(`${w}.shape must be one of ${MODE_SHAPES.join("/")}`);
       if (m.shape === "burst" && !posInt(m.rangeFeet)) p.push(`${w}: a burst needs rangeFeet`);
       if (m.shape === "cone" && m.rangeFeet !== undefined) p.push(`${w}: a cone starts at the caster and has no rangeFeet`);
@@ -351,6 +362,18 @@ export function rangeFeetFor(row, { userElevation, targetElevation } = {}) {
 
 /** #3650: how many alternative areas the row has (1 for a plain row). */
 export const modeCountOf = (row) => (Array.isArray(row?.modes) ? row.modes.length : 1);
+
+/**
+ * #3729: whether mode `modeIndex` of `row` applies in `state` (`{ cloak }`, whether the user's Cloak of High Tide is active): a mode with no `when` always
+ * does, one with `when: { cloak }` only while the state matches, a missing mode never. A plain row has one mode and no condition. The caller reads the
+ * state (cloakActive), so this file stays pure.
+ */
+export function modeApplies(row, modeIndex, { cloak = false } = {}) {
+  if (!row) return false;
+  if (!Array.isArray(row.modes)) return modeIndex === 0;
+  const m = row.modes[modeIndex];
+  return Boolean(m) && (m.when?.cloak === undefined || m.when.cloak === cloak);
+}
 
 /** #3650: the damage-by-actions costs a row offers (`[1, 2, 3]` entries it lists), or `[null]` for a row with one damage list. */
 export const actionChoicesOf = (row) => (Array.isArray(row?.damageByActions) ? row.damageByActions.map((a) => a.actions) : [null]);

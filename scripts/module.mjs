@@ -401,6 +401,7 @@ import { registerMountHooks } from "./mount.mjs"; // #1069
 import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { registerTroopDefenceHooks } from "./troop-defence-hooks.mjs"; // #2270
 import { registerUnleashPsycheHooks } from "./unleash-psyche.mjs"; // #2845
+import { registerCloakHooks } from "./cloak-of-high-tide.mjs"; // #3729
 import { isActiveGmClient, combatantAllies, whisperGmContent, writeLargerTempHp, rollSkillAgainstDc, degreeVsDc, partyActorIds } from "./combat-primitives.mjs"; // #2845, #2763, #3294, #3450
 import { setNpcAbilityImmunityUntil } from "./combat-leaves-2.mjs"; // #3294: the "name spoken" correction removes the 24-hour immunity
 import { naturalD20 } from "./dungeon-critical-deck.mjs"; // #3294: the natural d20 of a stored save roll
@@ -1823,6 +1824,7 @@ safeRegister("registerFreshProduceHooks", () => registerFreshProduceHooks(Hooks,
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout
+safeRegister("registerCloakHooks", () => registerCloakHooks(Hooks, { isActiveGm: isActiveGmClient })); // #3729: the Tide Giant's cloak of high tide is off when the combat ends
 safeRegister("registerUnleashPsycheHooks", () => registerUnleashPsycheHooks(Hooks, { isActiveGm: isActiveGmClient })); // #2845: Tisbah loses Unleash Psyche when Unconscious
 safeRegister("registerSpellRegionHooks", () => registerSpellRegionHooks(Hooks)); // #2115: an AI cast's fire or darkness Region ends with its duration or the combat
 safeRegister("registerPleromaHooks", () => registerPleromaHooks(Hooks, PLEROMA_CORE)); // #2981: a Pleroma sphere ends with its minute, its range or the combat

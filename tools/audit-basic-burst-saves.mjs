@@ -82,7 +82,7 @@ const MOVE_RE = /,? then the [a-z]+ either Steps or Strides up to (\d+) feet tow
 /** #3647: abilities that stay a GM card, with the reason the audit gives. */
 const NOT_COVERED_REASONS = Object.freeze({
   "Acid Rain": "its amnesia venom has no affliction row",
-  "Tine and Tide": "needs the Cloak of High Tide state (a cone or burst, larger while the cloak is active)",
+  "Tine and Tide": "a hand-reviewed row reads the Cloak of High Tide state (#3729: a cone or burst, larger while the cloak is active); the generic parse does not read that alternative",
   "Fire Shortbows!": "damage by actions spent with two damage lines no trait limits (#3651)",
   "Windstorm": "needs forced movement (#3671)",
   "Fire in the Hole!": "its burst sentence (satchel charges, \"to all creatures in the area\") is not read yet; the Deafened critical-failure rider is (#3649)",
@@ -100,7 +100,6 @@ const SECONDS_PER_MINUTE = 60;
 
 /** #3650: mechanisms the table supports with no shipped row yet (tests with synthetic rows only); the first rows wait on the named tickets. */
 export const MECHANISM_ONLY = Object.freeze({
-  "cone mode": "first row: Tine and Tide (needs the Cloak of High Tide state)",
   damageByActions: "first row: Fire Shortbows! (needs #3651's two damage lines)",
 });
 

@@ -361,6 +361,19 @@
         "cost": 0,
         "descriptionHash": "1a26aad1f63f1e"
       }
+    },
+    {
+      "key": "cloak-of-high-tide|tide-giant",
+      "name": "Cloak of High Tide",
+      "descriptionHash": "183293fe8c2972",
+      "trigger": "turnStart",
+      "cloak": true,
+      "reviewer": "Checked against the pf2e 8.7.2 text (Tide Giant, pathfinder-monster-core-2, level 15; aura, primal and water traits, 10 feet): 'At the start of each of the giant's turns in combat, their cloak of high tide automatically activates if it's inactive or ends if it's already active ... The cloak is inactive when the tide giant isn't in combat.' The state is pf2e's own RollOption toggle `cloak-of-high-tide` on the item (an Aura rule is gated on it), flipped at the start of the giant's turn through the turnStart trigger and switched off when the combat ends or the giant leaves it (scripts/cloak-of-high-tide.mjs). A free automatic effect with no action cost and no frequency. The aura's healing (5 HP vitality to a creature other than a tide giant, once per round) is not modeled (#3815).",
+      "fixture": {
+        "name": "Cloak of High Tide",
+        "cost": 0,
+        "descriptionHash": "183293fe8c2972"
+      }
     }
   ]
 }

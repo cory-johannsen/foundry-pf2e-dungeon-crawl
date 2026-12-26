@@ -791,6 +791,15 @@ for the row validator `psycheProblems`, by `npc-own-event.mjs` for the option bu
 executor and by `module.mjs` for the `createItem` hook) holds the gate (half HP or less), the module-built +2/+4 spell-damage effect, the executor and the
 Unconscious handler. The rows live in `data/npc-trigger-abilities.json` (`psyche`); the core hands the executor its collaborators in the frozen
 `UNLEASH_PSYCHE_CORE`, reached through the turn-start deps (`psyche`).
+#3729 adds the Tide Giant's Cloak of High Tide. `cloak-of-high-tide.mjs` (a leaf: no imports, so no combat code; imported by `turn-start-feat-trigger.mjs` for the
+turn-start flip, by `npc-own-event.mjs` for the option builder `cloakOptions`, by `npc-basic-burst-execute.mjs` for the read `cloakActive`, and by `module.mjs`
+for the combat-end hooks) holds the state, which is pf2e's own `cloak-of-high-tide` roll-option toggle (read from `actor.rollOptions.all`, written through
+`actor.toggleRollOption`; the module stores nothing). The reviewed `turnStart` row in `data/npc-trigger-abilities.json` (`cloak: true`, pinned by
+`descriptionHash`) makes `turn-start-feat-trigger.mjs`'s `executeTurnStartCloak` flip it at the start of the giant's turn, before the AI plans, and `deleteCombat` /
+`deleteCombatant` switch it off. Tine and Tide is a basic-burst row whose four `modes` each carry `when: { cloak: boolean }` (a mode field of the basic-burst table
+only; `npc-basic-burst.mjs`'s `modeApplies` is the pure check, the offer and the execution in `npc-basic-burst-execute.mjs` pass it `cloakActive`), so the 15-foot cone
+and 5-foot burst are offered inactive and the 30-foot cone and 10-foot burst active, and a mode whose state flipped since the offer is a no-op. Blood Tide and the
+aura's healing are not modeled.
 #2846 adds Zogototaru's Thrash, a non-basic cone save whose damage and conditions differ by degree. `npc-area-degree.mjs` (reviewed table
 `data/npc-area-degree-abilities.json`, schema `data/schema/npc-area-degree-abilities.schema.json`; imports `npc-prose-table.mjs`'s
 `descriptionHash`; imported by `dungeon-combat.mjs` and `tools/npc-self-audit.mjs`, never back, #2388) holds the validator, loader, matcher,

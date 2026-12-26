@@ -23,7 +23,8 @@
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { cloakActive } from "./cloak-of-high-tide.mjs"; // #3729: a leaf, no combat import
+import { basicBurstEntryFor, modeApplies, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
 import { readLightSources, tokenPoint } from "./light-adapter.mjs";
 import { ridersFor, splitRiders, selfHpLossFor, escapeRecord } from "./burst-riders.mjs"; // #3649; #3828: the Escape record of a held condition
@@ -128,7 +129,9 @@ export async function basicBurstEntries(combat, combatant, item, row, actionsRem
     if (!available(combat, combatant, row, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return [];
     const out = [];
     const variants = modeCountOf(row) > 1 || actionChoicesOf(row)[0] !== null;
+    const cloak = cloakActive(combatant.actor); // #3729: Tine and Tide's areas depend on the Cloak of High Tide
     for (let modeIndex = 0; modeIndex < modeCountOf(row); modeIndex++) {
+      if (!modeApplies(row, modeIndex, { cloak })) continue;
       for (const damageActions of actionChoicesOf(row)) {
         const cost = damageActions ?? costOf(item);
         const entry = resolveChoices(entryForMode(row, modeIndex, damageActions), selectionFor(item)); // #3652: a type chosen at use is the item's own selection
@@ -178,7 +181,8 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const row = basicBurstEntryFor(item);
   const entry = row ? resolveChoices(entryForMode(row, candidate?.modeIndex ?? 0, candidate?.damageActions ?? null), selectionFor(item)) : null; // #3650: null for a stale mode; #3652: or a type selection no longer legal
   const cost = candidate?.damageActions ?? costOf(item);
-  if (!entry || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return noop;
+  const modeStale = !modeApplies(row, candidate?.modeIndex ?? 0, { cloak: cloakActive(combatant?.actor) }); // #3729: the cloak flipped since the offer: a stale mode is a no-op
+  if (!entry || modeStale || cost === null || cost > (candidate?.cost ?? cost) || !available(combat, combatant, entry, item, core) || !frequencyLeft(combat, combatant, item, row, core)) return noop;
   const aim = (combat.combatants ?? []).find((c) => c.id === candidate?.targetId);
   if (!live(aim)) return noop;
   const { placements, burstFeet } = await placementsFor(combat, combatant, entry, core);

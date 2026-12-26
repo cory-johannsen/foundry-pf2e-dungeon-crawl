@@ -14,6 +14,7 @@ import { kineticState } from "./kinetic-state.mjs";
 import { buildSustainCandidates } from "./sustained-effects.mjs";
 import { ownEffectPresent } from "./impulse-sustain.mjs"; // #2490
 import { executeUnleashPsyche } from "./unleash-psyche.mjs"; // #2845
+import { flipCloak } from "./cloak-of-high-tide.mjs"; // #3729
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -222,7 +223,25 @@ export async function executeTurnStartPsyche({ combat, reactor, ctx = {} }, deps
   return executeUnleashPsyche({ combat, reactor, item: ctx.item, entry }, deps.psyche);
 }
 
-const EXECUTORS = { turnStartStance: executeTurnStartStance, turnStartSustain: executeTurnStartSustain, unleashPsyche: executeTurnStartPsyche };
+/**
+ * The Tide Giant's Cloak of High Tide (#3729): at the start of the giant's turn the cloak turns on if it is off and ends if it is on, through pf2e's own
+ * roll-option toggle (cloak-of-high-tide.mjs). The pinned row is re-matched here, so a changed text does nothing. A free automatic effect: no action.
+ * args: { combat, reactor, ctx: { item, entry } }.
+ */
+export async function executeTurnStartCloak({ reactor, ctx = {} }) {
+  if (!live(reactor)) return NOT_PERFORMED;
+  const entry = matchTriggerEntry(getTriggerTable(), ctx.item);
+  if (!entry || entry.key !== ctx.entry?.key || entry.trigger !== "turnStart" || entry.cloak !== true) return NOT_PERFORMED;
+  const flipped = await flipCloak(reactor, ctx.item);
+  if (!flipped) return NOT_PERFORMED;
+  return {
+    performed: true, tone: "success",
+    text: flipped.on ? "activates their cloak of high tide" : "ends their cloak of high tide",
+    gmNote: `${reactor.name}'s cloak of high tide: ${flipped.on ? "active" : "ended"}`,
+  };
+}
+
+const EXECUTORS = { turnStartStance: executeTurnStartStance, turnStartSustain: executeTurnStartSustain, unleashPsyche: executeTurnStartPsyche, cloakOfHighTide: executeTurnStartCloak };
 
 /**
  * `ownDeps` (the combat core's own-event deps) with `execute` taking the two turn-start kinds here and handing every other

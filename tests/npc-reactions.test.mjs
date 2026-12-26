@@ -35,6 +35,7 @@ describe("REACTION_DEFS", () => {
         "sustaining-steel", // #1872
         "imperious-aura", "effortless-impulse", // #2166
         "unleash-psyche", // #2845
+        "cloak-of-high-tide", // #3729
         "hit-the-dirt", "deflecting-shot", // #1880
         "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
         "nimble-dodge", "retributive-strike", "flash-of-grandeur", // #962
@@ -61,7 +62,7 @@ describe("REACTION_DEFS", () => {
         "counteractForSelf", "counteractRedirect", "counterCasting", "traditionPreEffect", "allyProtect",
         "escapeMove", "burrowAway", "counteractEffect",
         "allyProtectChoice", "selfChoice", "allyFree" /* #1030 */, "scuttleAway" /* #1156 */, "stepThenSelfEffect" /* #3626 */,
-        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */, "divineWeapon" /* #1700 */, "debilitate", "chooseOneStrike" /* #1701 */, "nearbyBleedEffect" /* #2088 */, "allyAcBonus" /* #1880 */, "sustainingSteel" /* #1872 */, "initiativeSpell" /* #1903 */, "weaponSwap" /* #2290 */, "turnStartStance", "turnStartSustain", "unleashPsyche" /* #2845 */ /* #2166 */, "bodyguardEffect" /* #2149 */, "instantReturn", "fakeOut", "redirectingShot" /* #2288 */, "strikeSaveRider" /* #2379 */]).toContain(def.kind);
+        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */, "divineWeapon" /* #1700 */, "debilitate", "chooseOneStrike" /* #1701 */, "nearbyBleedEffect" /* #2088 */, "allyAcBonus" /* #1880 */, "sustainingSteel" /* #1872 */, "initiativeSpell" /* #1903 */, "weaponSwap" /* #2290 */, "turnStartStance", "turnStartSustain", "unleashPsyche" /* #2845 */ /* #2166 */, "cloakOfHighTide" /* #3729 */, "bodyguardEffect" /* #2149 */, "instantReturn", "fakeOut", "redirectingShot" /* #2288 */, "strikeSaveRider" /* #2379 */]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }

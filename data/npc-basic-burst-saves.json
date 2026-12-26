@@ -2615,6 +2615,86 @@
           "bludgeoning"
         ]
       }
+    },
+    {
+      "name": "Tine and Tide",
+      "descriptionHash": "0fd5350c931a7d",
+      "save": {
+        "type": "reflex",
+        "dc": 33
+      },
+      "modes": [
+        {
+          "shape": "cone",
+          "size": [
+            {
+              "feet": 15
+            }
+          ],
+          "damage": [
+            {
+              "formula": "9d8",
+              "type": "bludgeoning"
+            }
+          ],
+          "when": {
+            "cloak": false
+          }
+        },
+        {
+          "shape": "burst",
+          "rangeFeet": 100,
+          "size": [
+            {
+              "feet": 5
+            }
+          ],
+          "damage": [
+            {
+              "formula": "9d8",
+              "type": "bludgeoning"
+            }
+          ],
+          "when": {
+            "cloak": false
+          }
+        },
+        {
+          "shape": "cone",
+          "size": [
+            {
+              "feet": 30
+            }
+          ],
+          "damage": [
+            {
+              "formula": "9d8",
+              "type": "bludgeoning"
+            }
+          ],
+          "when": {
+            "cloak": true
+          }
+        },
+        {
+          "shape": "burst",
+          "rangeFeet": 100,
+          "size": [
+            {
+              "feet": 10
+            }
+          ],
+          "damage": [
+            {
+              "formula": "9d8",
+              "type": "bludgeoning"
+            }
+          ],
+          "when": {
+            "cloak": true
+          }
+        }
+      ]
     }
   ]
 }

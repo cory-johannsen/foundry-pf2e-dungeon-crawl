@@ -193,7 +193,7 @@ describe('the world clock reaches the 10-minute refill through globalThis.game (
 describe('the table (#3653)', () => {
   it('validates (runtime and schema); a row-only frequency of per day is rejected, of per round accepted', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(100); // #3718: Take Root; #3726: the two Pistol Salvo rows
+    expect(TABLE).toHaveLength(101); // #3729: Tine and Tide; #3718: Take Root; #3726: the two Pistol Salvo rows
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     const row = (frequency) => ({ ...clone(TABLE[0]), frequency });
@@ -235,6 +235,7 @@ describe('the table (#3653)', () => {
       const core = {
         combatantTargets: () => [foe], combatantAllies: () => [], pf2eDistanceFeet: (a, b) => feetBetween(a, b),
         computeAreaPlacements: async (_c, centers) => centers.map((c) => ({ centerType: c.centerType, centerId: c.centerId, affected: [{ id: 'e1', name: 'e1' }], affectedAllies: [] })),
+        computeConePlacements: async (_c, _t, foes) => foes.map((f) => ({ centerType: 'opponent', centerId: f.id, affected: [{ id: f.id, name: f.name }], affectedAllies: [] })), // #3729: Tine and Tide has cone modes
         actionItemSlug: (i) => slugify(i.name), featGatingTraits: () => [],
         isAbilityRecharged: vi.fn(() => false), setAbilityRecharge: vi.fn(),
       };

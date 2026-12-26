@@ -777,6 +777,20 @@ export const REACTION_DEFS = Object.freeze([
     policy: always,
     free: true,
   }),
+  // #3729: the Tide Giant's Cloak of High Tide (a passive `action` item, "At the start of each of the giant's turns in combat ... automatically activates if it's
+  // inactive or ends if it's already active"): flipped on its own at the start of the giant's turn through the #2166 turnStart trigger; the reviewed row
+  // (data/npc-trigger-abilities.json `cloak`) holds the text, scripts/cloak-of-high-tide.mjs the toggle.
+  Object.freeze({
+    id: "cloak-of-high-tide",
+    label: "Cloak of High Tide",
+    match: /^Cloak of High Tide\b/i,
+    triggers: ["turnStart"],
+    kind: "cloakOfHighTide",
+    priority: 5,
+    policy: always,
+    free: true,
+    passiveAction: true, // the pack files it as a passive `action` item (an aura), not a free one
+  }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
   // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
   // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text

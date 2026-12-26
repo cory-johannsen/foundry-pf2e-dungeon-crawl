@@ -129,7 +129,13 @@
               "shape": { "enum": ["burst", "cone"] },
               "rangeFeet": { "$ref": "#/definitions/posInt" },
               "size": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/burst" } },
-              "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } }
+              "damage": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/damage" } },
+              "when": {
+                "type": "object",
+                "required": ["cloak"],
+                "additionalProperties": false,
+                "properties": { "cloak": { "type": "boolean" } }
+              }
             }
           }
         },
