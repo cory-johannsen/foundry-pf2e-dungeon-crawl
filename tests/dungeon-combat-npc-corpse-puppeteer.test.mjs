@@ -169,7 +169,7 @@ describe('Necro Puppeteer entries and execution (#1063)', () => {
     const { combat, dragon, item, corpse, e1, e2 } = build();
     const result = await executeNpcSelfCandidate(combat, dragon, { type: 'npcSelf', itemId: 'np1', family: 'corpseMoveBlast', targetId: 'corpse1' });
     expect(result.performed).toBe(true);
-    expect(corpse.move).toHaveBeenCalledWith({ x: 11 * G, y: 6 * G, action: 'displace' });
+    expect(corpse.move).toHaveBeenCalledWith({ x: 11 * G, y: 6 * G, action: 'displace' }, { pf2edcScripted: true });
     expect(e1.actor.applyDamage).toHaveBeenCalledTimes(1);
     expect(e2.actor.applyDamage).toHaveBeenCalledTimes(1);
     expect(item.toMessage).toHaveBeenCalled();
