@@ -4108,6 +4108,7 @@ graph LR
   scripts_maelstrom_flow_mjs --> scripts_combat_scoped_effect_mjs
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_mandible_frenzy_mjs --> scripts_combat_primitives_mjs
+  scripts_mandible_frenzy_mjs --> scripts_npc_prose_table_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_cost_scaled_area_save_mjs
   scripts_mandible_frenzy_mjs --> scripts_combat_leaves_2_mjs
   scripts_mandible_frenzy_mjs --> scripts_troop_segments_mjs
