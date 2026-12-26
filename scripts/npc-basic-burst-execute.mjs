@@ -98,7 +98,10 @@ const costOf = (item) => {
 /** The placements of the burst centred on each foe within range: the foes and allies (the user included, a burst hits its own caster) it catches. */
 async function placementsFor(combat, combatant, entry, core) {
   const foes = (core.combatantTargets(combat, combatant) ?? []).filter(live);
-  const allies = [...(core.combatantAllies(combat, combatant) ?? []).filter(live), ...(live(combatant) ? [combatant] : [])];
+  const others = (core.combatantAllies(combat, combatant) ?? []).filter(live);
+  // #3911: a burst is centred on a foe and CAN hit its own caster; a cone starts at its caster's corner (his centre is the polygon's vertex, which the
+  // containment test counts as inside), so a cone never catches him and he is not one of its allies.
+  const allies = entry.shape === "cone" ? others : [...others, ...(live(combatant) ? [combatant] : [])];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   if (entry.shape === "cone") { // #3650: a cone starts at the caster and has no range; its length is the size
@@ -375,7 +378,10 @@ async function applySplash(combat, combatant, item, entry, aim, victims, burstFe
   if (!entry.splash?.length) return "";
   try {
     const foes = (core.combatantTargets(combat, combatant) ?? []).filter(live);
-    const allies = [...(core.combatantAllies(combat, combatant) ?? []).filter(live), ...(live(combatant) ? [combatant] : [])];
+    const others = (core.combatantAllies(combat, combatant) ?? []).filter(live);
+  // #3911: a burst is centred on a foe and CAN hit its own caster; a cone starts at its caster's corner (his centre is the polygon's vertex, which the
+  // containment test counts as inside), so a cone never catches him and he is not one of its allies.
+  const allies = entry.shape === "cone" ? others : [...others, ...(live(combatant) ? [combatant] : [])];
     const feet = Math.max(...entry.splash.map((sp) => sp.feet));
     const [ring] = (await core.computeAreaPlacements(combat, [{ centerType: "opponent", centerId: aim.id, originToken: aim.token }], foes, allies, burstFeet + feet)) ?? [];
     const inside = new Set(victims.map((v) => v.id));
