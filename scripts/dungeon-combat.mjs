@@ -385,6 +385,7 @@ import { withDialogsSuppressed, setTrapSaveCover } from "./trap-combat.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
 import { isHazardCombatant } from "./hazard-turn.mjs"; // #2664
 import { playHazardTurn } from "./hazard-turn-runtime.mjs"; // #2664
+import { castDebuffViaDegreeRow } from "./cast-debuff-degree-route.mjs"; // #3900
 import { eligibilityModifiers, ridersFor, maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { SELF_EFFECT_DENYLIST } from "./self-effect-denylist.mjs";
 import { describeAgentAction, renderAgentTurnCardHtml } from "./agent-action-display.mjs";
@@ -11304,6 +11305,8 @@ async function castDebuffSpellAndApplyCondition(
   );
   const spell = entry?.spells?.contents?.find((s) => s.id === spellId);
   if (!entry || !spell) return null;
+  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it
+  if (routed.handled) return routed.outcome;
 
   const saveStat = target.actor?.saves?.[save];
   if (!saveStat) return null;
