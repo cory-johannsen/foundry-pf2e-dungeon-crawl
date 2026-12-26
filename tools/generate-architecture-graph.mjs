@@ -621,6 +621,7 @@ const GROUPS = [
         "scripts/puzzle.mjs",
         "scripts/trap-mechanics.mjs",
         "scripts/trap-combat.mjs",
+        "scripts/trap-trace.mjs",
         "scripts/hazard-buffs.mjs",
         "scripts/technology-control.mjs",
         "scripts/technology-control-combat.mjs",
