@@ -29,6 +29,7 @@ import { isMistEscapeActive, mistEscapeCandidates, hasArrived, mistEscapeExpired
 import { useMistEscape, endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
 import { executeBodyguardEffect } from "./icy-protection.mjs"; // #2149
 import { dropWispRestricted } from "./corpselight.mjs"; // #2301
+import { applyHpLoss } from "./hp-loss.mjs"; // #3797
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
@@ -14398,7 +14399,7 @@ export const ONGOING_SCHEDULE_CORE = Object.freeze({ loadTable: loadOngoingTable
 const AREA_DEGREE_CORE = Object.freeze({ combatantTargets, combatantAllies, computeConePlacements, rollSaveWithReactions, saveAreaFor, applyDegree: applyNpcAbilityDegree, applyDefeatIfReducedToZero, actionItemSlug, featGatingTraits });
 export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithReactions, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil }); // #3685: the core collaborators spell-degree-cast.mjs gets (it never imports this file, #2388)
 /** #3481: the core collaborators npc-basic-burst-execute.mjs gets (it never imports this file, #2388). */
-const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture, applyDegree: applyNpcAbilityDegree, computeConePlacements, createZone, markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker) }); // #3718: a row's timed zone and the hold marker (the mist's flag); #3650: a cone mode; #3647: the riders (recharge, GM note, the Stride after); #3649: the failure riders
+const BASIC_BURST_CORE = Object.freeze({ combatantTargets, combatantAllies, computeAreaPlacements, rollSaveWithReactions, saveAreaFor, applyBasicSaveDamage, pf2eDistanceFeet, actionItemSlug, featGatingTraits, isAbilityRecharged, setAbilityRecharge, whisperGmContent, strideByPosture, applyDegree: applyNpcAbilityDegree, computeConePlacements, createZone, applyHpLoss: (combat, combatant, amount) => applyHpLoss(combatant?.actor, amount, { applyDefeat: () => applyDefeatIfReducedToZero(combatant) }), markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker) }); // #3797: a selfHpLoss rider is HP loss; // #3718: a row's timed zone and the hold marker (the mist's flag); #3650: a cone mode; #3647: the riders (recharge, GM note, the Stride after); #3649: the failure riders
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });

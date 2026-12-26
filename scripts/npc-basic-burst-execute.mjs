@@ -258,7 +258,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     }
   }
   const splash = await applySplash(combat, combatant, item, entry, aim, victims, burstFeet, core, notes); // #3652: once, after the burst
-  if (!lines.length && !notes.length) return noop;
+  if (!lines.length && !notes.length && !selfHpLossFor(entry, [])) return noop; // #3797: an unconditional HP loss still happens with nobody to save
   const loss = await selfLoss(combat, combatant, item, entry, outcomes, core); // #3649: once per use, never per victim
   notes.push(...loss.notes);
   const after = await afterBurst(combat, combatant, item, entry, aim, burstFeet, core);

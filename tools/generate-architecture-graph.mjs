@@ -305,6 +305,7 @@ const GROUPS = [
         "scripts/npc-basic-burst-execute.mjs", // #3481
         "scripts/burst-riders.mjs", // #3649
         "scripts/burst-frequency.mjs", // #3653
+        "scripts/hp-loss.mjs", // #3797
         "scripts/change-characters-logic.mjs", // #2130
         "scripts/change-characters.mjs", // #2130
         "scripts/npc-two-strike-save.mjs", // #2379

@@ -193,7 +193,7 @@ describe('the world clock reaches the 10-minute refill through globalThis.game (
 describe('the table (#3653)', () => {
   it('validates (runtime and schema); a row-only frequency of per day is rejected, of per round accepted', () => {
     expect(problems).toEqual([]);
-    expect(TABLE).toHaveLength(95); // #3718: Take Root
+    expect(TABLE).toHaveLength(98); // #3718: Take Root
     const validate = new Ajv({ allErrors: true, strict: false }).compile(SCHEMA);
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     const row = (frequency) => ({ ...clone(TABLE[0]), frequency });
@@ -215,6 +215,7 @@ describe('the table (#3653)', () => {
       if (!row.frequency) continue;
       const entry = SLICE.find((e) => e.name === row.name && e.descriptionHash === row.descriptionHash);
       expect(entry, row.name).toBeTruthy();
+      if (!entry.item.system.frequency) { expect(row.name).toBe('Grem-a-pult'); expect(row.frequency).toEqual({ max: 1, per: 'round' }); continue; } // #3797: the one row-only frequency (the item has none: the text says once per round)
       expect(row.frequency).toEqual({ max: entry.item.system.frequency.max, per: entry.item.system.frequency.per });
     }
     for (const name of ['Arrow Volley', 'Hail of Thorns']) {
@@ -224,7 +225,7 @@ describe('the table (#3653)', () => {
     }
   });
   it('the offer for every other shipped row is unchanged: no frequency read, no store read, a null label', async () => {
-    const real = SLICE.filter((e) => !e.item.system.frequency && TABLE.some((r) => r.name === e.name && r.descriptionHash === e.descriptionHash && !r.recharge && !r.damage?.some((d) => d.typeChoices))); // #3652: a type-choice row is offered only with the item's own selection
+    const real = SLICE.filter((e) => !e.item.system.frequency && TABLE.some((r) => r.name === e.name && r.descriptionHash === e.descriptionHash && !r.recharge && !r.frequency && !r.damage?.some((d) => d.typeChoices))); // #3652: a type-choice row is offered only with the item's own selection
     expect(real.length).toBeGreaterThan(40);
     for (const e of real) {
       const item = { ...clone(e.item), id: 'x', toMessage: async () => {} };
