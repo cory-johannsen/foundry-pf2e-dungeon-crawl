@@ -3940,6 +3940,7 @@ graph LR
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_combat_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_placement_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_token_destination_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_prose_zones_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_runner_mjs
   scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
@@ -4967,6 +4968,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_dungeon_runner_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_permissions_mjs
   scripts_trap_combat_mjs --> scripts_placement_mjs
+  scripts_trap_combat_mjs --> scripts_token_destination_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_hazard_turn_mjs
