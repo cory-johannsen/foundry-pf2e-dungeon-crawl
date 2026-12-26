@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { checkAuraEntry, rememberBeforeMove, runAuraEnterTurnEvents } from "../scripts/npc-aura-enter-hooks.mjs";
 import { setAuraEnterTable } from "../scripts/npc-aura-enter.mjs";
+import { noteArrival, clearArrivals } from "../scripts/token-destination.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import {
-  validateAuraHealTable, matchAuraHealEntry, setAuraHealTable, runAuraHealEnter, runAuraHealTurnStart, isExcluded, STAMP_FLAG,
+  validateAuraHealTable, matchAuraHealEntry, setAuraHealTable, resetAuraHealTrace, runAuraHealEnter, runAuraHealTurnStart, isExcluded, STAMP_FLAG,
 } from "../scripts/aura-heal.mjs";
 
 // #3815: the Cloak of High Tide heals once per round. Live shapes: an unlinked token's actor keeps its items in an iterable collection,
@@ -61,7 +62,7 @@ const move = async (combat, who, to, deps) => {
 };
 const hpOf = (c) => c.actor.system.attributes.hp.value;
 
-beforeEach(() => setAuraHealTable(ROWS));
+beforeEach(() => { setAuraHealTable(ROWS); resetAuraHealTrace(); });
 
 describe("the shipped row (#3815)", () => {
   it("validates, and is the Cloak of High Tide pinned by hash, fixture equal to itself", () => {
@@ -346,5 +347,141 @@ describe("the call-throughs in npc-aura-enter-hooks.mjs", () => {
     await runAuraEnterTurnEvents(combat, { turn: 1 }, core());
     await runAuraEnterTurnEvents(combat, { turn: 1 }, core());
     expect(hpOf(gob)).toBe(15);
+  });
+});
+
+describe("every exit that heals nothing is traced once (console.info, behaviour unchanged)", () => {
+  const lines = () => info.mock.calls.map((c) => String(c[0]));
+  let info;
+  beforeEach(() => { info = vi.spyOn(console, "info").mockImplementation(() => {}); });
+  afterEach(() => info.mockRestore());
+
+  it("names a closed gate, an empty table, an off cloak, a text that does not match, and no combatant for the token", async () => {
+    const combat = combatOf(1);
+    addGiant(combat, { on: false });
+    const gob = addCreature(combat, { x: 300 });
+    await runAuraHealTurnStart(combat, gob, depsOf({ isModuleCombat: () => false }));
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    const c2 = combatOf(1);
+    addGiant(c2, { items: [cloak(ITEM_HTML.replace("5[healing", "9[healing"))] });
+    const g2 = addCreature(c2, { x: 300 });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await runAuraHealTurnStart(c2, g2, depsOf());
+    spy.mockRestore();
+    setAuraHealTable([]);
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    setAuraHealTable(ROWS);
+    await runAuraHealEnter(combat, { id: "ghost", x: 0, y: 0 }, { x: 0, y: 0 }, depsOf());
+    const out = lines().join("\n");
+    expect(out).toMatch(/gate closed \(started true, active GM true, module combat false\)/);
+    expect(out).toMatch(/Tide Giant's Cloak of High Tide is off \(roll option undefined\)/);
+    expect(out).toMatch(/does not match the row \(live text hash [0-9a-f]{14}, row 183293fe8c2972\)/);
+    expect(out).toMatch(/the aura-heal table is empty/);
+    expect(out).toMatch(/token ghost has no combatant/);
+    expect(out).toMatch(/no active heal aura/);
+    expect(lines().length).toBe(new Set(lines()).size);
+  });
+  it("names a creature that reads as outside after a move (the document may still hold the old square) with its positions, once", async () => {
+    const combat = combatOf(1);
+    addGiant(combat);
+    const gob = addCreature(combat, { x: 600 });
+    const deps = depsOf();
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps); // the document still holds the old square
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps);
+    const hit = lines().filter((l) => l.includes("reads as OUTSIDE"));
+    expect(hit).toHaveLength(1);
+    expect(hit[0]).toMatch(/Goblin read at x 600, y 0 \(document x 600, y 0\), Tide Giant at x 0, y 0, before x 600, y 0/);
+    expect(hpOf(gob)).toBe(10);
+  });
+  it("names a creature that was already inside, one at full HP, and one already healed this round", async () => {
+    const combat = combatOf(1);
+    addGiant(combat);
+    const inside = addCreature(combat, { id: "in", x: 300, name: "Inside" });
+    await move(combat, inside, { x: 400, y: 0 }, depsOf());
+    const full = addCreature(combat, { id: "fu", x: 300, y: 100, hp: 20, max: 20, name: "Full" });
+    await runAuraHealTurnStart(combat, full, depsOf());
+    const gob = addCreature(combat, { id: "hl", x: 300, y: 200, name: "Healed" });
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    await runAuraHealTurnStart(combat, gob, depsOf());
+    const out = lines().join("\n");
+    expect(out).toMatch(/Inside was already inside Tide Giant's aura before the move/);
+    expect(out).toMatch(/Full is at full HP \(20\/20\)/);
+    expect(out).toMatch(/Healed already healed by Tide Giant in round 1/);
+  });
+});
+
+// #3815 live fail on 574: v14 fires updateToken at the START of a move and the token DOCUMENT keeps its old square until the animation lands
+// (token-destination.mjs); the destination is only in the payload. So the entry check must read the mover's destination, not the document.
+describe("a move whose document still holds the old square (the live shape: the payload carries x/y)", () => {
+  beforeEach(() => clearArrivals());
+  afterEach(() => clearArrivals());
+  const stage = (over = {}) => {
+    const combat = combatOf(1);
+    const giant = addGiant(combat);
+    const gob = addCreature(combat, { x: 600, hp: 40, max: 100, ...over });
+    return { combat, giant, gob };
+  };
+  it("heals a creature whose payload destination is inside the aura while the document is still outside", async () => {
+    const { combat, gob } = stage();
+    const deps = depsOf();
+    const before = { x: gob.token.x, y: gob.token.y }; // the document is NOT moved
+    noteArrival(gob.token, { x: 300, y: 0 });
+    await runAuraHealEnter(combat, gob.token, before, deps);
+    expect(hpOf(gob)).toBe(45);
+    expect(combat.getFlag(MODULE, STAMP_FLAG)).toEqual({ "g1:m1": 1 });
+  });
+  it("reads the destination from a v14 _movement payload too, and a move that stays outside heals nothing", async () => {
+    const { combat, gob } = stage();
+    const deps = depsOf();
+    noteArrival(gob.token, { _movement: { m1: { destination: { x: 300, y: 0 } } } });
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps);
+    expect(hpOf(gob)).toBe(45);
+    const s2 = stage();
+    noteArrival(s2.gob.token, { x: 500, y: 0 });
+    await runAuraHealEnter(s2.combat, s2.gob.token, { x: 600, y: 0 }, depsOf());
+    expect(hpOf(s2.gob)).toBe(40);
+  });
+  it("a vertical move: the y of the destination counts too", async () => {
+    const { combat, gob } = stage({ x: 0, y: 600 });
+    noteArrival(gob.token, { x: 0, y: 300 });
+    await runAuraHealEnter(combat, gob.token, { x: 0, y: 600 }, depsOf());
+    expect(hpOf(gob)).toBe(45);
+  });
+  it("a moving giant whose document still holds the old square heals the creature its destination now covers", async () => {
+    const combat = combatOf(1);
+    const giant = addGiant(combat, { x: 1000 });
+    const gob = addCreature(combat, { x: 300, hp: 40, max: 100 });
+    noteArrival(giant.token, { x: 0, y: 0 });
+    await runAuraHealEnter(combat, giant.token, { x: 1000, y: 0 }, depsOf());
+    expect(hpOf(gob)).toBe(45);
+  });
+  it("the production path: preUpdateToken then updateToken with a payload while the document is old", async () => {
+    const { combat, gob } = stage();
+    combat.scene = { id: "s1", grid: { size: 100, distance: 5 } };
+    gob.token.parent = combat.scene;
+    globalThis.game = { combats: { contents: [combat] }, time: { worldTime: 1 } };
+    globalThis.ChatMessage = { create: vi.fn(async () => {}) };
+    setAuraEnterTable(null);
+    const coreBag = { isActiveGmClient: () => true, isModuleCombat: () => true, auraCenterOf: (b) => b.token, pf2eDistanceFeet: (c, t) => distanceFeet(c, t), whisperGmContent: vi.fn(async () => {}) };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    rememberBeforeMove(gob.token, { x: 300 });
+    await checkAuraEntry(gob.token, { x: 300, y: 0 }, coreBag); // the document keeps x 600
+    err.mockRestore();
+    delete globalThis.game; delete globalThis.ChatMessage;
+    expect(gob.token.x).toBe(600);
+    expect(hpOf(gob)).toBe(45);
+  });
+  it("a creature at FULL HP leaves one 'full HP' trace line and is not stamped", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { combat, gob } = stage({ hp: 100, max: 100 });
+    noteArrival(gob.token, { x: 300, y: 0 });
+    const deps = depsOf();
+    await runAuraHealEnter(combat, gob.token, { x: 600, y: 0 }, deps);
+    const lines = info.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("full HP"));
+    info.mockRestore();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/Goblin is at full HP \(100\/100\)/);
+    expect(combat.setFlag).not.toHaveBeenCalled();
+    expect(hpOf(gob)).toBe(100);
   });
 });

@@ -12,6 +12,7 @@ import { readActorImmunity } from "./npc-ability-immunity-record.mjs";
 import { mirrorImmunity } from "./immunity-effect.mjs";
 import { endOfTargetsNextTurn } from "./combat-primitives.mjs";
 import { sourceFamilyOf, sourceActorOf } from "./aura-linked-save.mjs";
+import { noteArrival } from "./token-destination.mjs"; // #3815
 import { loadAuraHealTable, runAuraHealEnter, runAuraHealTurnStart } from "./aura-heal.mjs"; // #3815
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -82,6 +83,7 @@ export async function checkAuraEntry(tokenDoc, changes, core) {
     const deps = makeAuraEnterDeps(combat, core);
     await runAuraEntry(combat, tokenDoc, before, deps);
     await loadAuraHealTable();
+    noteArrival(tokenDoc, changes); // #3815: v14 keeps the document on its old square until the animation lands; the destination is in the payload
     await runAuraHealEnter(combat, tokenDoc, before, deps); // #3815
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: the aura entry check failed:`, err?.message ?? err);
