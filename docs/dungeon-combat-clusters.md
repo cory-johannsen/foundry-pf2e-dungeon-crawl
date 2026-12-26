@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,987 |
+| file size (lines) | 33,050 | 16,988 |
 | top-level symbols | 1,236 | 359 |
 | exported symbols (declaration lines starting `export`) | 437 | 155 |
 | module-level state bindings | 48 | 11 |
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2516 | damage-reactions |
-| inChampionReaction | let | self-entries | 4150 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5643 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5644 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6184 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6268 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6269 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6855 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10849 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12237 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13702 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2517 | damage-reactions |
+| inChampionReaction | let | self-entries | 4151 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5644 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5645 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6185 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6269 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6270 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6856 | vocabulary-entries |
+| spellshapeDeps | let | strike-move-planning | 10850 | executors, strike-move-planning **(shared)** |
+| timedStrikeSeam | let | timed-self-effects | 12238 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13703 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6204: `registerTurnStartFeatDeps(() => ({`
-- line 6961: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14421: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14422: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6205: `registerTurnStartFeatDeps(() => ({`
+- line 6962: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14422: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14423: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1956-line import block, plus 20 percent: **under 2,350 lines** (from 16,987 now). The foundation's 278 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1957-line import block, plus 20 percent: **under 2,350 lines** (from 16,988 now). The foundation's 278 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
