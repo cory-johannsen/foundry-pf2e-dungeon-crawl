@@ -148,6 +148,7 @@ import { persistentDamageTaken } from "./persistent-damage-taken.mjs"; // #2368
 import { loadStrikeRiderTable, riderFor, conditionFactsOf } from "./strike-target-riders.mjs"; // #2790
 import { grabHoldsOf } from "./grab-limb-holds.mjs"; // #1917
 import { resolveAttachRider, endAttachesOnDefeat, executeAttachEscape, afterAttachedDrain } from "./attach-rider.mjs"; // #2738
+import { resolveStrikeExposureRider } from "./strike-exposure-rider.mjs"; // #3665
 import { executeEscapeGrab } from "./escape-grab.mjs"; // #2968
 import { runEscapeCritFailReaction } from "./escape-crit-fail-reaction.mjs"; // #3505
 import { loadAttachTable } from "./npc-attach.mjs"; // #2738
@@ -7032,6 +7033,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
       await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738
+      await resolveStrikeExposureRider(combat, combatant, target, strike, outcome, { afflictions: afflictionDeps }); // #3665
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
@@ -10681,6 +10683,7 @@ async function rollAndApplyStrikeAtVariantMarked(
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
       await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738
+      await resolveStrikeExposureRider(combat, combatant, target, strike, outcome, { afflictions: afflictionDeps }); // #3665
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
