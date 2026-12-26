@@ -10,6 +10,7 @@ import { stampActivity } from "./hazard-activity.mjs"; // #3683
 import { footprintGapSquares } from "./combat-primitives.mjs"; // #3452
 import { bindParts, partsRowProblems, validatePerPartStep, partsUnwired, runPerPart, rowIsStateful, partStatesReadable } from "./hazard-parts.mjs"; // #3451, #3581
 import { TARGET_SET_FLAG, readPartState, writePartState, readTargetSet, liveMembers, designateTargets, trapPointOf } from "./hazard-part-state.mjs"; // #3581
+import { placeHazardParts, siblingPartCombatant, partCountReason } from "./hazard-part-placement.mjs"; // #3688
 import { floodCardHtml, floodCardFlags } from "./hazard-flood-exposure.mjs"; // #3606
 import { validateHealStep, healHazard, resetHazard, isBelowMaxHp, pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452
 
@@ -44,6 +45,10 @@ export async function joinHazard(combat, hazardToken) {
     if (!combat || typeof combat.createEmbeddedDocuments !== "function") return { joined: false, reason: "noCombat" };
     const existing = listOf(combat.combatants).find((c) => c.tokenId === hazardToken.id);
     if (existing) return { joined: false, combatantId: existing.id, reason: "already" };
+    const sibling = siblingPartCombatant(combat.scene, hazardToken, listOf(combat.combatants)); // #3688: one combatant per hazard, not one per part token
+    if (sibling) return { joined: false, combatantId: sibling.id, reason: "already" };
+    const partsRow = routineFor(actor)?.parts ? routineFor(actor) : null;
+    if (partsRow) await placeHazardParts(combat.scene, hazardToken, partsRow, { combatants: listOf(combat.combatants) }); // #3688: tops up a short set before the hazard joins; never throws
     const [created] = await combat.createEmbeddedDocuments("Combatant", [
       { tokenId: hazardToken.id, actorId: actor.id, sceneId: combat.scene?.id ?? hazardToken.parent?.id, flags: { [MODULE_ID]: { [HAZARD_COMBATANT_FLAG]: true } } },
     ]);
@@ -309,7 +314,8 @@ export async function hazardTurn(combat, combatant, deps) {
     const castRefused = row && ran === null && row.steps.some((s) => s.action === "castSpell"); // #3449: the spell was not cast (a GM-cast face, no creature in range, a proxy that could not be proven)
     const noArea = row && ran === null && !castRefused; // #3251: the routine is reviewed but its room is not on this scene (#3452: or an ability text it pins has changed)
     const routine = actor?.system?.details?.routine;
-    const why = noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? (pending.castReason ? `the module did not cast its spell: ${esc(pending.castReason)}` : "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)") : "the module does not model this routine";
+    const partsWhy = noArea && row.parts ? partCountReason(combat.scene, combatant.token, row, listOf(combat.combatants)) : null; // #3688
+    const why = partsWhy ?? (noArea ? "the area it acts on cannot be read (no module room where the hazard stands, or no readable footprint on its token) an ability text it was reviewed against has changed, or the hazard\'s parts (its tokens of one actor in the room, the row\'s exact count) cannot all be found" : castRefused ? (pending.castReason ? `the module did not cast its spell: ${esc(pending.castReason)}` : "the module did not cast its spell (a spell it cannot resolve for a hazard, no creature in range, or the caster could not be proven)") : "the module does not model this routine");
     const flood = floodCardHtml(actor); // #3606: a Perilous Flash Flood's kind line or hint and, for Repulsive Refuse, the filth fever button ("" for any other hazard)
     const floodFlags = flood ? floodCardFlags(actor, { sceneId: combat.scene?.id, hazardTokenId: combatant.token?.id, combatId: combat.id }) : null;
     await deps.whisper?.(`<p>The <strong>${esc(actor.name)}</strong> acts.</p>${routine ? `<p><em>Routine:</em> ${routine}</p>` : ""}<p>${why[0].toUpperCase()}${why.slice(1)}: run it and end the hazard's turn.</p>${flood}`, ...(floodFlags ? [floodFlags] : []));

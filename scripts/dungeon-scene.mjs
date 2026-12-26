@@ -106,6 +106,8 @@ import { selectTrap } from "./trap-library.mjs";
 import { classifyTrap } from "./trap-combat.mjs";
 import { trapFootprintSize } from "./trap-mechanics.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
+import { routineFor } from "./hazard-turn.mjs"; // #3688
+import { placeHazardParts } from "./hazard-part-placement.mjs"; // #3688
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { corridorPieceForOpenings, openingsOf, cellKey, hasBlock2x2 } from "./corridor-pieces.mjs";
 
@@ -1492,6 +1494,10 @@ export async function populateSlotTrap(
       name: actor.name,
       description: actor.system?.details?.description ?? "",
     });
+    // #3688: a parts hazard (Malevolent Mannequins, Telekinetic Swarm Trap) gets its full set of part tokens from its one actor; a room that is not
+    // built yet places none here and joinHazard tops the set up (placeHazardParts never throws)
+    const partsRow = routineFor(actor);
+    if (partsRow?.parts && hazardTokenDoc) await placeHazardParts(scene, hazardTokenDoc, partsRow);
   }
 }
 

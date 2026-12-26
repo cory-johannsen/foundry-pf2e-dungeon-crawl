@@ -34,4 +34,5 @@ export const SIDE_ALLOWLIST = [
   { file: "combat-leaves.mjs", includes: "sideCombatant(combat, c).token.disposition", reason: "reportMoveOverlap diagnostic payload carries the side's disposition" },
   { file: "combat-leaves.mjs", includes: "sideCombatant(combat, combatant).token.disposition", reason: "reportMoveOverlap diagnostic payload carries the side's disposition" },
   { file: "dungeon-combat.mjs", includes: "sideCombatant(combat, combatant).token?.disposition", reason: "a summoned creature is spawned on its summoner's side" },
+  { file: "hazard-part-placement.mjs", includes: "disposition: anchorToken.disposition ?? obj.disposition", reason: "a new hazard part token copies its anchor token's own disposition into the token data it creates; nothing compares sides" },
 ];
