@@ -12,6 +12,7 @@ import { readActorImmunity } from "./npc-ability-immunity-record.mjs";
 import { mirrorImmunity } from "./immunity-effect.mjs";
 import { endOfTargetsNextTurn } from "./combat-primitives.mjs";
 import { sourceFamilyOf, sourceActorOf } from "./aura-linked-save.mjs";
+import { loadAuraHealTable, runAuraHealEnter, runAuraHealTurnStart } from "./aura-heal.mjs"; // #3815
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const positionChanged = (changes) => changes?.x !== undefined || changes?.y !== undefined;
@@ -78,7 +79,10 @@ export async function checkAuraEntry(tokenDoc, changes, core) {
     const combat = activeCombatFor(tokenDoc.parent);
     if (!combat) return;
     await loadAuraEnterTable();
-    await runAuraEntry(combat, tokenDoc, before, makeAuraEnterDeps(combat, core));
+    const deps = makeAuraEnterDeps(combat, core);
+    await runAuraEntry(combat, tokenDoc, before, deps);
+    await loadAuraHealTable();
+    await runAuraHealEnter(combat, tokenDoc, before, deps); // #3815
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: the aura entry check failed:`, err?.message ?? err);
   }
@@ -110,6 +114,8 @@ export async function runAuraEnterTurnEvents(combat, changes, core) {
     const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
     if (previous) await runAuraTurnEnd(combat, previous, deps, { round: combat.previous?.round, turn: combat.previous?.turn });
     if (current) await runAuraTurnStart(combat, current, deps);
+    await loadAuraHealTable();
+    if (current) await runAuraHealTurnStart(combat, current, deps); // #3815
   } catch (err) {
     console.error(`${MODULE_ID} | #2545: aura turn events failed:`, err?.message ?? err);
   } finally {

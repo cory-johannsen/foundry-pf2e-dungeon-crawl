@@ -605,6 +605,16 @@ re-enters; a creature that crosses the aura during a move without ending inside 
 until the end of the creature's next turn (the same convention as the other aura table). If a save cannot be rolled the GM is
 whispered to apply the effect by hand.
 
+### Cloak of High Tide healing (Tide Giant, #3815)
+
+While a Tide Giant's cloak is active, a creature other than a tide giant that enters the 10-foot aura or starts its turn in it regains 5 HP
+(healing, vitality), once per round. The GM's client heals it (player characters too, capped at its maximum) and posts a card line. Two
+readings, both named: each giant's cloak gates on its own (two giants' cloaks each heal the same creature once per round), and leaving and
+re-entering in the same round heals nothing more. A creature at full HP is left alone and does not use up its heal. An undead creature
+(vitality harms it) or a construct (it is not healed) is not healed: the GM gets a whisper instead. A tide giant is told apart by the Cloak
+of High Tide item it carries (or its actor slug or compendium source), since the pack gives it no tide-giant trait. The row only applies to
+the reviewed item text.
+
 ### Commanding Shout and Raise Defenses (#2270)
 
 An AI **Vofnir** (Prey for Death, level 12) can use **Commanding Shout** (1 action, auditory): every Gorumite infantry on the scene

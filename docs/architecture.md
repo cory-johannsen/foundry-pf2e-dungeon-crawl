@@ -774,7 +774,7 @@ Phantasm is a `ally-single|spotlight-theater-phantasm` entry with two new option
 `npc-aura-enter-hooks.mjs` (imports the combat leaf modules `combat-primitives.mjs`, `immunity-effect.mjs`, `aura-linked-save.mjs` and the immunity record, never
 `dungeon-combat.mjs`) is the Foundry side: the `preUpdateToken`/`updateToken` pair that judges a move by the position before it, the `deleteCombat`,
 `updateCombatant` and `deleteCombatant` hold releases, and `runAuraEnterTurnEvents`, called from `module.mjs`'s `updateCombat` handler beside `runAuraOwnSaves`;
-the core hands it its collaborators in the exported frozen `AURA_ENTER_CORE`.
+the core hands it its collaborators in the exported frozen `AURA_ENTER_CORE`. #3815 adds `aura-heal.mjs` (a leaf: reviewed table `data/npc-aura-heals.json`, imports `npc-prose-table.mjs`, `npc-aura-save.mjs`, `npc-aura-enter.mjs` for `insideKey`, `troop-combatants.mjs` and `npc-regeneration.mjs` for `applyHealing`, never the core), the Tide Giant's Cloak of High Tide heal once per round per creature, called from `npc-aura-enter-hooks.mjs` beside the entry check and the turn-start pull.
 #2272 adds Irabel of Eiseth's Asp Stance and Flurry of Blows. Asp Stance is a `gated-self|asp-stance-irabel` entry with the new optional
 `stance: true` field: `npc-gated-self.mjs` now also imports `linked-effect.mjs` (`ownEffectLive`, the "already in this stance" fact
 `readGateFacts` reads), `npc-gated-self-apply.mjs` calls the injected `endOtherStance` before the effect is created (the module's own

@@ -132,6 +132,7 @@ const GROUPS = [
         "scripts/npc-aura-save.mjs",
         "scripts/npc-aura-enter.mjs", // #2545
         "scripts/npc-aura-enter-hooks.mjs", // #2545
+        "scripts/aura-heal.mjs", // #3815
         "scripts/npc-sustained-abilities.mjs",
         "scripts/sustained-effects.mjs",
         "scripts/sustained-effects-dialog.mjs",
