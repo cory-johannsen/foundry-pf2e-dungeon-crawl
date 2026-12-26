@@ -91,6 +91,7 @@ import { pickUnarmedStrike, isUnarmedMeleeStrike } from "./flurry-of-blows-logic
 import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
 import { canTargetState, hostileAwareness, stateFor, afterAttack, DETECTION } from "./stealth-detection.mjs";
 import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
+import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
@@ -3021,9 +3022,10 @@ export async function escalateTimedSelfState(combat, combatant, item, entry, eff
 export async function settleTimedSelfState(effect, { reason, combat = null }) {
   const actor = effect?.parent ?? effect?.actor ?? null;
   const rec = timedStateOf(effect);
-  if (!actor || !rec || rec.settled) return false;
+  if (!actor || !rec || rec.settled) return traceTimedHook(!actor ? "no-actor" : !rec ? "no-timed-state" : "already-settled", actor?.id ?? effect?.id ?? "") ?? false; // #3696
   await loadTimedTable();
   const entry = timedEntryByKey(rec.entryKey);
+  if (!entry) traceTimedHook("unknown-entry", rec.entryKey ?? ""); // #3696
   try {
     await effect.setFlag?.(MODULE_ID, "timedSelfState", { ...rec, settled: true });
   } catch {
@@ -3051,6 +3053,7 @@ export async function settleTimedSelfState(effect, { reason, combat = null }) {
   if (entry?.suspends) await restoreSuspended(actor, effect.id, { drop: reason === "defeated" }).catch((err) => console.error(`${MODULE_ID} | #1932: restoring failed:`, err?.message ?? err));
   // #1743: a creature still airborne on Ride the Moonbeams' flight floats down: no fall damage, just the ground.
   if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor, rec.startElevation);
+  else if (entry) traceTimedHook("no-landing-for-entry", rec.entryKey ?? ""); // #3696
   const rechargeReasons = ["earlyEnd", "expired", "swept"];
   const fight = combat ?? timedCombatOf(actor);
   if (entry?.recharge && rechargeReasons.includes(reason) && fight) {

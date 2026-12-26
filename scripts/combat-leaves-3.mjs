@@ -96,6 +96,7 @@ import { isHelplessTarget, helplessInReachOfCombatant } from "./npc-helpless-tar
 import { livePlayerReactionOwners, isAiSource, isHostileSpellCard, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, thrownStrikeFor, reactionDecisionRequester, featGatingTraits, noteMissingMarker, ownStateHeldItems, underFearEffect, hasAbilityImmunity, actorIsSilenced, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, readyMeleeStrikeActions, hasLineOfSight, walkStepsOnTerrainBare, existingCoverLevel, readSwallows, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, whisperAntagonize, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, timedSwirlOf, escalationSkipped, recoverFromPersistent, appendAgentActionRecord, renderAgentTurnCard } from "./combat-leaves.mjs";
 import { isReactionActor, createCombat, stealthAwarenessFor, revealSneakerAfterAttack, isAbilityRecharged, strikeReactionAt, requestPlayerReactionDecision, applyDamageWithAllyResistance, handleAttackForRetaliationInner, actorIsAiControlled, heldCreaturesOf, allyMatchesBuffFilter, resolveAllyHealTargets, standingOpponents, checkHealPool, resolveAreaHealRecipients, eligibleBrainCorpses, soulModeNow, readInfusedCorpse, eligibleFontCorpses, mountSpotContext, mistDeps, runeRemovalDeps, targetedStrikeActionFor, sequenceWeaponMatches, twinFeintStrikePair, lungeStrikeFor, getAgentTurnState, setAgentTurnState, hostileFootprints, spendSaveReactionEconomy, activeCoverCells, livingCoverFootprints, swallowRecordOf, readGateFacts, swallowTargetScope, followSwallowed, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, readyNpcStrikes, creaturesInShapeAt, recordAntagonizeFloor, removeAntagonizeEntries, isNpcAbilityTurnImmune, timedEffectsOf, settleTimedSelfState, applyNpcWeaponRider, removedFromPlayDeps, applyNpcAbilityCondition, endSustainedConditions, sustainAlliesInView, recordAgentAction } from "./combat-leaves-2.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
+import { traceTimedHook, actorGoneAfterDelete } from "./timed-hook-trace.mjs"; // #3696
 import { hazardousRegionAt, untriggeredTrapNamesAt } from "./combat-leaves.mjs"; // #3671: Warding Shift never moves an ally onto a hazard
 import { chooseForcedCell, stepInto, moveCreatureTo } from "./forced-move-single.mjs"; // #3671
 
@@ -2694,10 +2695,12 @@ export async function endTimedSelfState(combat, combatant, { reason = "earlyEnd"
 /** #1743: the deleteItem hook body: a timed effect that is gone (expired, removed by hand) settles. Active GM only. */
 export async function handleTimedSelfStateEffectDeleted(item) {
   try {
-    if (!(globalThis.game?.users?.activeGM?.isSelf ?? false) || item?.type !== "effect" || !timedStateOf(item)) return;
+    if (item?.type !== "effect") return traceTimedHook("not-an-effect", item?.type ?? "");
+    if (!timedStateOf(item)) return traceTimedHook("no-timed-state");
+    if (!(globalThis.game?.users?.activeGM?.isSelf ?? false)) return traceTimedHook("not-active-gm", item?.id ?? "");
     // A dungeon cleanup deletes the whole actor: its effects go with it, and there is nothing left to settle.
     const parent = item.parent;
-    if (parent && (parent._deleting === true || parent._deleted === true || (parent.collection && parent.id && !parent.collection.has(parent.id)))) return;
+    if (actorGoneAfterDelete(parent)) return traceTimedHook("actor-gone", parent?.id ?? ""); // #3696: token-aware (an unlinked actor's id is not a key of its collection)
     await settleTimedSelfState(item, { reason: "expired" });
   } catch (err) {
     console.error(`${MODULE_ID} | #1743: settling a deleted timed self-state failed:`, err?.message ?? err);
