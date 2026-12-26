@@ -26,7 +26,7 @@
 import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
 import { readLightSources, tokenPoint } from "./light-adapter.mjs";
-import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
+import { ridersFor, splitRiders, selfHpLossFor, escapeRecord } from "./burst-riders.mjs"; // #3649; #3828: the Escape record of a held condition
 import { addPersistentDamage } from "./hazard-routine-save.mjs"; // #3649: persistent damage on a failure
 import { stepToward } from "./npc-step.mjs"; // #3647: the Stride after the burst
 import { stateFor, DETECTION } from "./stealth-detection.mjs"; // #3647: whether the user is hidden from a target
@@ -263,7 +263,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       if (entry.gmNote === "criticalFailureExtraDamage" && outcome === "criticalFailure") critFailed.push(nameOf(victim)); // #3726
       const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
-      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId); // #3649: after this creature's damage; #3718: the Region that holds it
+      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId, outcome); // #3649: after this creature's damage; #3718: the Region that holds it
       notes.push(...rider.notes);
       lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
     } catch (err) {
@@ -408,16 +408,18 @@ async function applySplash(combat, combatant, item, entry, aim, victims, burstFe
  * creature's condition immunity and says so), each persistent damage through `addPersistentDamage`. One rider's failure is a note and never stops the
  * others. `{ text, notes }`; the text is "; also <what was applied>" or "".
  */
-async function applyRiders(combat, combatant, item, victim, riders, core, regionId = null) {
+async function applyRiders(combat, combatant, item, victim, riders, core, regionId = null, outcome = null) {
   if (!riders.length) return { text: "", notes: [] };
-  const { degree, persistent, holds = [] } = splitRiders(riders);
+  const { degree, persistent, escapes, holds = [] } = splitRiders(riders);
   const parts = [];
   const notes = [];
   if (degree.conditions.length || degree.penalties.length) {
     try {
+      const before = new Set(Array.from(victim.actor?.itemTypes?.condition ?? []).map((c) => c?.id));
       const said = await core.applyDegree(combat, combatant, item, victim, degree);
       if (said) parts.push(said);
       await recordHolds(item, combatant, victim, holds, said, regionId, core, notes); // #3718
+      for (const e of escapes) await recordEscape(item, combatant, victim, e, before, outcome, core, notes); // #3828
     } catch (err) {
       console.error(`${MODULE_ID} | #3649: ${item.name}'s riders on ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name}'s conditions could not be applied (${err?.message ?? err}); apply them by hand`);
@@ -452,6 +454,28 @@ async function recordHolds(item, combatant, victim, holds, said, regionId, core,
       console.error(`${MODULE_ID} | #3718: recording ${item.name}'s hold on ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name}'s hold could not be recorded (${err?.message ?? err}); remove Immobilized by hand when ${h.subject} let go`);
     }
+  }
+}
+
+/**
+ * #3828: a held condition (Immobilized) the text lets the creature Escape, with the DC the text states: when the creature really gained the condition
+ * (an immune creature, or one that already had it from another source, gets no record) one ended-by effect carries the DC, so the existing Escape ends it.
+ */
+async function recordEscape(item, combatant, victim, { slug, dc }, before, outcome, core, notes) {
+  const gained = victim.actor?.getCondition?.(slug);
+  if (!gained?.id || before.has(gained.id)) return;
+  const label = `${nameOf(victim)}: ${slug[0].toUpperCase()}${slug.slice(1)} from ${item.name}`;
+  try {
+    if (!core.createEffect) throw new Error("no effect route");
+    const record = escapeRecord({ item, combatant, slug, dc, grantedItemIds: [gained.id], outcome });
+    await core.createEffect(combatant, item, victim, [], null, {
+      name: item.name,
+      description: `<p>${esc(item.name)}: ${esc(slug)}. Escape (DC ${esc(dc)}) ends it.</p>`,
+      flags: { [MODULE_ID]: { agentSelfEffect: true, endedBy: record } },
+    });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3828: ${item.name}'s Escape record on ${nameOf(victim)} failed:`, err?.message ?? err);
+    notes.push(`${label} has no Escape record (${err?.message ?? err}); it can be ended by an Escape (DC ${dc}) rolled by hand`);
   }
 }
 

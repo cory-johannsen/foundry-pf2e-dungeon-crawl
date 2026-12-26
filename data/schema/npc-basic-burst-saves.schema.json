@@ -30,7 +30,8 @@
               "value": { "$ref": "#/definitions/posInt" },
               "rounds": { "type": "number", "exclusiveMinimum": 0 },
               "minutes": { "type": "number", "exclusiveMinimum": 0 },
-              "untilSourceTurn": { "const": true }
+              "untilSourceTurn": { "const": true },
+              "escapeDc": { "$ref": "#/definitions/posInt" }
             }
           },
           "penalty": {

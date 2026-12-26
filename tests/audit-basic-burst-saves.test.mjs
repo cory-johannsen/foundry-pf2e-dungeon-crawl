@@ -145,7 +145,7 @@ describe('the failure riders (#3649)', () => {
   it('reads each covered text to its rider lists', () => {
     expect(riders('Vordine Legion', 'Impaling Barrage')).toEqual({ fail: [{ condition: { slug: 'clumsy', value: 1, untilSourceTurn: true } }], criticalFailure: [{ condition: { slug: 'clumsy', value: 2, untilSourceTurn: true } }] });
     expect(riders('Angelic Chorus', 'Admonishing Hymn')).toEqual({ criticalFailure: [{ condition: { slug: 'deafened', minutes: 1 } }] });
-    expect(riders('Dottari Excruciator Division', 'Stop Where You Are')).toEqual({ fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized' } }] });
+    expect(riders('Dottari Excruciator Division', 'Stop Where You Are')).toEqual({ fail: [{ penalty: { type: 'circumstance', value: -10, selectors: ['all-speeds'], rounds: 1 } }], criticalFailure: [{ condition: { slug: 'immobilized', escapeDc: 25 } }] }); // #3828: the escape DC the text states (`[[/act escape dc=25]]`) rides on the condition
     expect(riders('Underworld Dragon (Young)', 'Exploding Red Breath')).toEqual({ fail: [{ persistent: { formula: '1d6', type: 'fire' } }] });
     const tremor = parseBurstAbility(html('Mountain Guardian', 'Tremor'));
     expect(tremor.failureRiders).toEqual({ criticalFailure: [{ condition: { slug: 'prone' } }] });

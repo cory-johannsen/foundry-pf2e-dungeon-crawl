@@ -5,7 +5,8 @@
  * selectors) the critical failure's replaces the failure's (Impaling Barrage is Clumsy 2 on a critical failure, not 1 plus 2).
  *
  * A Rider is exactly one of
- *   { condition: { slug, value?, rounds | minutes | untilSourceTurn: true } }   (no duration: the condition has its own end, Prone, Immobilized)
+ *   { condition: { slug, value?, rounds | minutes | untilSourceTurn: true, escapeDc? } }   (no duration: the condition has its own end, Prone, Immobilized;
+ *     #3828 `escapeDc`: the Escape DC the pack text states for a held condition, `[[/act escape dc=25]]`; grabbed, immobilized or restrained only)
  *   { penalty: { type, value, selectors, rounds | minutes } }
  *   { persistent: { formula, type } }
  *   { selfHpLoss: { formula } }                                                 (HP the USER loses once after the burst, never typed damage)
@@ -22,6 +23,7 @@ const LISTS = Object.freeze(["fail", "criticalFailure", "always"]); // #3797: `a
 const KINDS = Object.freeze(["condition", "penalty", "persistent", "selfHpLoss", "hold"]);
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
+const HOLDING = Object.freeze(["grabbed", "immobilized", "restrained"]); // #3828: the conditions an Escape ends
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** The problems with one rider (empty when valid), by the hazard degree checks on the one-field degree it stands for. */
@@ -42,7 +44,11 @@ function oneRiderProblems(r, where) {
     return p;
   }
   if (kind === "condition") {
-    const { untilSourceTurn, ...rest } = body;
+    const { untilSourceTurn, escapeDc, ...rest } = body;
+    if (escapeDc !== undefined) {
+      if (!Number.isInteger(escapeDc) || escapeDc <= 0) return [`${where}.condition.escapeDc must be a positive integer`];
+      if (!HOLDING.includes(body.slug)) return [`${where}.condition.escapeDc only applies to ${HOLDING.join(", ").replace(/, ([a-z]+)$/, " or $1")}`];
+    }
     if (untilSourceTurn !== undefined) {
       if (untilSourceTurn !== true) return [`${where}.condition.untilSourceTurn must be true`];
       if (rest.rounds !== undefined || rest.minutes !== undefined) return [`${where}.condition: give untilSourceTurn or rounds or minutes, not both`];
@@ -96,6 +102,7 @@ const secondsOf = (o) => (o.untilSourceTurn ? "actorNextTurnStart" : o.rounds !=
 export function splitRiders(riders) {
   const degree = { none: false, conditions: [], penalties: [], effects: [], immuneSeconds: null };
   const persistent = [];
+  const escapes = []; // #3828: { slug, dc } of each held condition whose text states an Escape DC
   let selfHpLoss = null;
   const holds = [];
   for (const r of riders ?? []) {
@@ -104,12 +111,13 @@ export function splitRiders(riders) {
       holds.push({ condition: r.hold.condition, escapeDC: r.hold.escapeDC, subject: r.hold.subject });
     } else if (r.condition) {
       const d = secondsOf(r.condition);
+      if (r.condition.escapeDc !== undefined) escapes.push({ slug: r.condition.slug, dc: r.condition.escapeDc });
       degree.conditions.push({ slug: r.condition.slug, ...(r.condition.value !== undefined ? { value: r.condition.value } : {}), ...(d !== undefined ? { durationSeconds: d } : {}) });
     } else if (r.penalty) degree.penalties.push({ type: r.penalty.type, value: r.penalty.value, selectors: [...r.penalty.selectors], durationSeconds: secondsOf(r.penalty) });
     else if (r.persistent) persistent.push({ formula: r.persistent.formula, type: r.persistent.type });
     else if (r.selfHpLoss && selfHpLoss === null) selfHpLoss = r.selfHpLoss.formula;
   }
-  return { degree, persistent, selfHpLoss, ...(holds.length ? { holds } : {}) };
+  return { degree, persistent, selfHpLoss, escapes, ...(holds.length ? { holds } : {}) };
 }
 
 /** #3718: whether any list of `riders` holds a `hold` rider (a hold needs the row's zone). */
@@ -124,4 +132,19 @@ export function selfHpLossFor(row, outcomes) {
     if (f) return f;
   }
   return null;
+}
+
+/**
+ * #3828: the ended-by record (scripts/npc-ended-by.mjs, `flags.pf2e-dungeon-crawl.endedBy`) for a held condition a rider just applied, so the existing
+ * Escape (flash-web.mjs `escapeMarkerOf`, the AI's Escape candidate and a player's Escape card) can end it against the DC the pack text states.
+ * `grantedItemIds` are only the condition items THIS use created (a condition the creature already had from another source is not ended).
+ */
+export function escapeRecord({ item, combatant, slug, dc, grantedItemIds, outcome }) {
+  return {
+    key: `burst-rider|${String(item?.slug ?? item?.name ?? "ability").toLowerCase().replace(/[^a-z0-9]+/g, "-")}|${slug}`,
+    sourceAbility: item?.name ?? "the ability",
+    source: { combatantId: combatant?.id ?? null, actorId: combatant?.actor?.id ?? null, itemName: item?.name ?? null },
+    escape: { dc },
+    interact: null, replaces: null, grantedItemIds: [...grantedItemIds], airEffectId: null, outcome,
+  };
 }

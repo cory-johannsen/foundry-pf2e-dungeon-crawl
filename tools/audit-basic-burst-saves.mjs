@@ -44,8 +44,8 @@ const FAILURE_SENTENCES = Object.freeze([
   [new RegExp(`^Creatures (?:that|who) fail the saving throw are ${COND} until the start of the [a-z ]+?'s? next turn \\(\\1 (\\d+) on a critical failure\\)\\.?$`), (m) => [["fail", condRider(m[1], m[2], { untilSourceTurn: true })], ["criticalFailure", condRider(m[1], m[3], { untilSourceTurn: true })]]],
   // "On a failure, a creature also takes a -10-foot circumstance penalty to its Speeds for 1 round."
   [/^On a failure, a creature also takes an? [\u2013\u2212-](\d+)-foot (circumstance|status|item) penalty to its Speeds for (\d+) rounds?\.?$/, (m) => [["fail", { penalty: { type: m[2], value: -Number(m[1]), selectors: ["all-speeds"], rounds: Number(m[3]) } }]]],
-  // "On a critical failure, a creature also gains the Immobilized condition ()."
-  [/^On a critical failure, a creature also gains the ([A-Z][a-z]+) condition(?: \(\))?\.?$/, (m) => [["criticalFailure", condRider(m[1], null)]]],
+  // "On a critical failure, a creature also gains the Immobilized condition ()." / "... condition ({E:25})." (#3828: the text's own `[[/act escape dc=25]]`)
+  [/^On a critical failure, a creature also gains the ([A-Z][a-z]+) condition(?: \((?:\{E:(\d+)\})?\))?\.?$/, (m) => [["criticalFailure", condRider(m[1], null, m[2] ? { escapeDc: Number(m[2]) } : {})]]],
   // "On a critical failure, a creature is also Deafened for 1 round."
   [new RegExp(`^On a critical failure, a creature is also ${COND} for (\\d+) (round|minute)s?\\.?$`), (m) => [["criticalFailure", condRider(m[1], m[2], { [`${m[4]}s`]: Number(m[3]) })]]],
   // "Creatures that fail the save also take 4d6 persistent fire damage."
@@ -154,6 +154,7 @@ export function tokenize(html) {
   });
   text = text.replace(/\[\[\/act escape dc=(\d+)\]\]\{[^}]*\}/g, "{E:$1}"); // #3718: a labelled Escape link keeps its DC (an unlabelled one reads as before)
   text = text.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@UUID\[[^\]]*\/([^/\]]+)\]/g, "$1").replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\]/g, "$1"); // #3647: a bare compendium uuid ("...conditionitems.Item.Hidden") reads as its name
+  text = text.replace(/\[\[\/act escape dc=(\d+)\]\](?:\{[^}]*\})?/g, "{E:$1}"); // #3828: the Escape DC the text states, kept as a token
   text = text.replace(/\[\[\/[^\]]*\]\](?:\{([^}]*)\})?/g, "$1").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
   return clean(text);
 }

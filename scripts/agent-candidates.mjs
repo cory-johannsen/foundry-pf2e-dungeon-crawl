@@ -15,6 +15,7 @@ import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpe
 import { riderMatches, riderNote } from './strike-target-riders.mjs'; // #2790
 import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
+import { withoutMoveActions } from './immobilized-candidates.mjs'; // #3828
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2260,7 +2261,7 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {} }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, takeoff = null, landMount = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [], riders = [], grabHolds = {}, immobilized = false }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -2300,7 +2301,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   // attack trait for the rest of your turn."
   // #1188: the one join point every builder passes through -- drop a pair the
   // GM declined (or the setting forbids) earlier this turn.
-  const unexcluded = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  const unexcluded = withoutMoveActions(candidates, immobilized).filter((c) => !isExcluded(c, turnState.excludedCandidates)); // #3828: an Immobilized creature takes no action with the move trait
   // #1120: a pending spellshape modifies the spells it can and filters the ones it cannot
   // (the same array comes back when nothing is pending).
   const offered = applyPendingSpellshape(unexcluded, turnState.pendingSpellshape);
