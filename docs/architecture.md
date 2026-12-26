@@ -4388,6 +4388,7 @@ graph LR
   scripts_npc_basic_burst_execute_mjs --> scripts_troop_segments_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_area_damage_option_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_inline_dc_bonus_mjs
+  scripts_npc_basic_burst_execute_mjs --> scripts_damage_wrapper_state_mjs
   scripts_npc_basic_burst_execute_mjs --> scripts_burst_frequency_mjs
   scripts_npc_basic_burst_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_basic_burst_mjs --> scripts_burst_riders_mjs
