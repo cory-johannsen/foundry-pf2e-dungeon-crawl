@@ -1964,6 +1964,7 @@ graph LR
     scripts_hazard_flood_exposure_mjs["hazard-flood-exposure.mjs"]
     scripts_hazard_immunity_mjs["hazard-immunity.mjs"]
     scripts_hazard_move_mjs["hazard-move.mjs"]
+    scripts_hazard_part_hud_mjs["hazard-part-hud.mjs"]
     scripts_hazard_part_placement_mjs["hazard-part-placement.mjs"]
     scripts_hazard_part_state_mjs["hazard-part-state.mjs"]
     scripts_hazard_parts_mjs["hazard-parts.mjs"]
@@ -3879,6 +3880,9 @@ graph LR
   scripts_hazard_immunity_mjs --> scripts_effect_trait_immunity_mjs
   scripts_hazard_move_mjs --> scripts_pathfinding_mjs
   scripts_hazard_move_mjs --> scripts_placement_mjs
+  scripts_hazard_part_hud_mjs --> scripts_hazard_turn_mjs
+  scripts_hazard_part_hud_mjs --> scripts_hazard_parts_mjs
+  scripts_hazard_part_hud_mjs --> scripts_hazard_part_placement_mjs
   scripts_hazard_part_placement_mjs --> scripts_placement_mjs
   scripts_hazard_part_placement_mjs --> scripts_hazard_area_mjs
   scripts_hazard_part_placement_mjs --> scripts_hazard_parts_mjs
@@ -4078,6 +4082,7 @@ graph LR
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_regurgitate_hud_mjs
+  scripts_module_mjs --> scripts_hazard_part_hud_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_ongoing_schedule_mjs
   scripts_module_mjs --> scripts_fascinated_ends_mjs
