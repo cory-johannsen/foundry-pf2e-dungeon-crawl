@@ -18,10 +18,12 @@
  * #3649 (the failure riders of a row, scripts/burst-riders.mjs): applyDegree(combat, caster, item, target, degree) (applyNpcAbilityDegree: the condition and
  * penalty rows, durations in seconds or until the caster's next turn) and, optionally, addPersistentDamage(actor, { formula, type }) (default: the hazard
  * degree applier's own) and applyHpLoss(combat, combatant, amount) for `selfHpLoss`.
+ * #3718 (a row's `zone`): createZone(scene, params) (prose-zones.mjs's createZone) -> { regionId }, which throws when the Region cannot be made; for a `hold`
+ * rider markHeld(victim, marker) writes the creature's hold marker (area-move.mjs's SOLIDIFY_MARKER flag on its token).
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
 import { readLightSources, tokenPoint } from "./light-adapter.mjs";
 import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
@@ -184,6 +186,11 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const victims = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
   if (!victims.length) return noop;
 
+  let regionId = null;
+  if (entry.zone) { // #3718: before the card, the damage and the saves, so a zone that cannot be made spends nothing
+    regionId = await makeZone(combat, combatant, item, entry, aim, burstFeet, core);
+    if (!regionId) return noop;
+  }
   try {
     await item.toMessage?.();
   } catch (err) {
@@ -242,7 +249,7 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
       if (hitIndexes.length && outcome !== "criticalSuccess") damagedIds.push(victim.id);
       const persisted = await applyPersistentLines(item, victim, hits.filter((l) => l.persistent), outcome, core, notes); // #3652
       outcomes.push(outcome);
-      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core); // #3649: after this creature's damage
+      const rider = await applyRiders(combat, combatant, item, victim, ridersFor(entry, outcome), core, regionId); // #3649: after this creature's damage; #3718: the Region that holds it
       notes.push(...rider.notes);
       lines.push(`${nameOf(victim)} ${DEGREE_LABEL[outcome]} the ${entry.save.type} save${hits.length ? ` (${hits.map((d) => `${d.formula} ${d.persistent ? "persistent " : ""}${d.type}`).join(" and ")})` : ""}${persisted}${rider.text}`);
     } catch (err) {
@@ -267,6 +274,41 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${splash}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * #3718: the timed difficult-terrain Region of a row's `zone`: a circle of the burst's radius at the burst centre (the aim's token centre), the
+ * module's plain difficult terrain (ZONE_TERRAIN), removed on the world clock after `durationSeconds`. Returns its id, or null after telling the GM
+ * the action was not spent (Solidify Mist's wording); never throws.
+ */
+async function makeZone(combat, combatant, item, entry, aim, burstFeet, core) {
+  try {
+    const grid = combat.scene?.grid ?? {};
+    const gridSize = grid.size ?? 100;
+    const doc = aim.token?.document ?? aim.token;
+    const made = await core.createZone(combat.scene, {
+      name: item.name,
+      shape: "burst",
+      distanceFeet: burstFeet,
+      center: { x: (doc?.x ?? 0) + ((doc?.width ?? 1) * gridSize) / 2, y: (doc?.y ?? 0) + ((doc?.height ?? 1) * gridSize) / 2 },
+      gridSize,
+      gridDistance: grid.distance ?? 5,
+      terrain: { kind: ZONE_TERRAIN.kind, appliesToModes: [...ZONE_TERRAIN.appliesToModes] },
+      durationSeconds: entry.zone.durationSeconds,
+      sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+      itemKey: `${core.actionItemSlug(item)}|${combatant.id}`,
+    });
+    if (!made?.regionId) throw new Error("the Region was not created");
+    return made.regionId;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3718: ${item.name} zone failed:`, err?.message ?? err);
+    try {
+      await core.whisperGmContent?.(`<p>${item.name}: the difficult-terrain zone could not be created, so the action was not spent; resolve it by hand.</p>`);
+    } catch (e) {
+      console.error(`${MODULE_ID} | #3718: telling the GM about ${item.name}'s zone failed:`, e?.message ?? e);
+    }
+    return null;
+  }
 }
 
 /**
@@ -339,15 +381,16 @@ async function applySplash(combat, combatant, item, entry, aim, victims, burstFe
  * creature's condition immunity and says so), each persistent damage through `addPersistentDamage`. One rider's failure is a note and never stops the
  * others. `{ text, notes }`; the text is "; also <what was applied>" or "".
  */
-async function applyRiders(combat, combatant, item, victim, riders, core) {
+async function applyRiders(combat, combatant, item, victim, riders, core, regionId = null) {
   if (!riders.length) return { text: "", notes: [] };
-  const { degree, persistent } = splitRiders(riders);
+  const { degree, persistent, holds = [] } = splitRiders(riders);
   const parts = [];
   const notes = [];
   if (degree.conditions.length || degree.penalties.length) {
     try {
       const said = await core.applyDegree(combat, combatant, item, victim, degree);
       if (said) parts.push(said);
+      await recordHolds(item, combatant, victim, holds, said, regionId, core, notes); // #3718
     } catch (err) {
       console.error(`${MODULE_ID} | #3649: ${item.name}'s riders on ${nameOf(victim)} failed:`, err?.message ?? err);
       notes.push(`${nameOf(victim)}: ${item.name}'s conditions could not be applied (${err?.message ?? err}); apply them by hand`);
@@ -363,6 +406,26 @@ async function applyRiders(combat, combatant, item, victim, riders, core) {
     }
   }
   return { text: parts.length ? `; also ${parts.join(", ")}` : "", notes };
+}
+
+/**
+ * #3718: binds each `hold` rider to the Region of the burst, but only for a creature that REALLY gained the condition (the applier's text names it bare:
+ * not "(negated)", not "(already at least that)", not FAILED), so a creature already held by the mist, a rune or a web keeps that hold and this effect can
+ * never free it. The marker is Solidify Mist's (`endsWhen` escape or the Region ending; the Escape names `subject`). A failure to record leaves the creature
+ * Immobilized and tells the GM to remove it by hand; it never stops the burst.
+ */
+async function recordHolds(item, combatant, victim, holds, said, regionId, core, notes) {
+  const applied = String(said ?? "").split(", ");
+  for (const h of holds) {
+    if (!applied.includes(h.condition)) continue;
+    try {
+      if (!regionId || typeof core.markHeld !== "function") throw new Error(!regionId ? "no zone Region" : "no way to record a hold");
+      await core.markHeld(victim, { zoneRegionId: regionId, escapeDC: h.escapeDC, sourceId: combatant.id, endsWhen: ["escape", "zoneEnds"], subject: h.subject });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #3718: recording ${item.name}'s hold on ${nameOf(victim)} failed:`, err?.message ?? err);
+      notes.push(`${nameOf(victim)}: ${item.name}'s hold could not be recorded (${err?.message ?? err}); remove Immobilized by hand when ${h.subject} let go`);
+    }
+  }
 }
 
 /** #3649: a `selfHpLoss` rider ("the swarm then loses 1d4 Hit Points"): HP loss, not typed damage, rolled once and taken by the user once. `{ text, notes }`. */
@@ -411,6 +474,14 @@ async function afterBurst(combat, combatant, item, entry, aim, burstFeet, core) 
     } catch (err) {
       console.warn(`${MODULE_ID} | #3649: whispering ${item.name}'s terrain note failed:`, err?.message ?? err);
       notes.push(`${item.name}: earth and stone in the ${burstFeet}-foot burst around ${nameOf(aim)} is difficult terrain until the start of ${nameOf(combatant)}'s next turn; mark it by hand`);
+    }
+  }
+  if (entry.gmNote === "plantsItself") { // #3718: Take Root's requirement and the planting, which are the GM's to confirm
+    try {
+      await core.whisperGmContent(`<p><strong>${esc(item.name)}:</strong> ${esc(nameOf(combatant))} must be on the ground, and plants itself there: confirm it was on the ground and mark it planted by hand.</p>`);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3718: whispering ${item.name}'s planting note failed:`, err?.message ?? err);
+      notes.push(`${item.name}: ${nameOf(combatant)} must be on the ground and plants itself there; confirm it by hand`);
     }
   }
   const move = entry.after?.move;

@@ -9,6 +9,8 @@
  *   { penalty: { type, value, selectors, rounds | minutes } }
  *   { persistent: { formula, type } }
  *   { selfHpLoss: { formula } }                                                 (HP the USER loses once after the burst, never typed damage)
+ *   { hold: { condition: "immobilized", escapeDC, subject } }                   (#3718: Immobilized until the creature Escapes or the row's `zone` ends;
+ *                                                                                 `subject` is what holds it, "the roots"; only on a row with a zone)
  * The condition, penalty and persistent checks are the hazard degree vocabulary of #3447 (`degreeProblems` in hazard-routine-save.mjs), so one set of
  * known condition ids, penalty types, selectors and persistent types serves both. `untilSourceTurn` is the degree applier's own
  * `actorNextTurnStart` duration ("until the start of the source's next turn", counted from the source combatant's turn, #947).
@@ -17,7 +19,7 @@
 import { degreeProblems } from "./hazard-routine-save.mjs";
 
 const LISTS = Object.freeze(["fail", "criticalFailure"]);
-const KINDS = Object.freeze(["condition", "penalty", "persistent", "selfHpLoss"]);
+const KINDS = Object.freeze(["condition", "penalty", "persistent", "selfHpLoss", "hold"]);
 const SECONDS_PER_ROUND = 6;
 const SECONDS_PER_MINUTE = 60;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -31,6 +33,14 @@ function oneRiderProblems(r, where) {
   const body = r[kind];
   if (!isObj(body)) return [`${where}.${kind} must be an object`];
   if (kind === "selfHpLoss") return Object.keys(body).length === 1 && /^[\dd+\-() ]+$/.test(String(body.formula ?? "")) && /\d/.test(String(body.formula)) ? [] : [`${where}.selfHpLoss must be { formula }`];
+  if (kind === "hold") { // #3718
+    const p = [];
+    for (const k of Object.keys(body)) if (!["condition", "escapeDC", "subject"].includes(k)) p.push(`${where}.hold: unknown field ${JSON.stringify(k)}`);
+    if (body.condition !== "immobilized") p.push(`${where}.hold.condition must be "immobilized"`);
+    if (!Number.isInteger(body.escapeDC) || body.escapeDC < 1) p.push(`${where}.hold.escapeDC must be a positive integer`);
+    if (typeof body.subject !== "string" || !body.subject.trim()) p.push(`${where}.hold.subject must be a non-empty string`);
+    return p;
+  }
   if (kind === "condition") {
     const { untilSourceTurn, ...rest } = body;
     if (untilSourceTurn !== undefined) {
@@ -61,7 +71,7 @@ export function riderProblems(riders, where = "riders") {
 }
 
 /** A rider's identity for the replace rule: a condition by slug, a penalty by its selectors+type, anything else by itself (never replaced). */
-const identity = (r) => (r.condition ? `c:${r.condition.slug}` : r.penalty ? `p:${r.penalty.type}:${[...r.penalty.selectors].sort().join(",")}` : null);
+const identity = (r) => (r.hold ? "hold" : r.condition ? `c:${r.condition.slug}` : r.penalty ? `p:${r.penalty.type}:${[...r.penalty.selectors].sort().join(",")}` : null);
 
 /** The riders a creature that rolled `outcome` takes, in table order: a failure the `fail` list; a critical failure `fail` merged with `criticalFailure`
  * (a critical failure rider replaces a failure rider of the same identity); anything else none. */
@@ -80,22 +90,30 @@ const secondsOf = (o) => (o.untilSourceTurn ? "actorNextTurnStart" : o.rounds !=
 /**
  * Splits riders for the executor: `degree` is the one object `applyNpcAbilityDegree` reads (`conditions`, `penalties`, durations in seconds, or the
  * `actorNextTurnStart` duration; a condition with no duration carries none), `persistent` the `{ formula, type }` list and `selfHpLoss` the one formula
- * (the first, or null).
+ * (the first, or null). #3718: a `hold` is the degree's Immobilized (no duration: it has its own end) and, in `holds`, the hold to record once the condition
+ * really landed (the key is present only when a hold rider is).
  */
 export function splitRiders(riders) {
   const degree = { none: false, conditions: [], penalties: [], effects: [], immuneSeconds: null };
   const persistent = [];
   let selfHpLoss = null;
+  const holds = [];
   for (const r of riders ?? []) {
-    if (r.condition) {
+    if (r.hold) {
+      degree.conditions.push({ slug: r.hold.condition });
+      holds.push({ condition: r.hold.condition, escapeDC: r.hold.escapeDC, subject: r.hold.subject });
+    } else if (r.condition) {
       const d = secondsOf(r.condition);
       degree.conditions.push({ slug: r.condition.slug, ...(r.condition.value !== undefined ? { value: r.condition.value } : {}), ...(d !== undefined ? { durationSeconds: d } : {}) });
     } else if (r.penalty) degree.penalties.push({ type: r.penalty.type, value: r.penalty.value, selectors: [...r.penalty.selectors], durationSeconds: secondsOf(r.penalty) });
     else if (r.persistent) persistent.push({ formula: r.persistent.formula, type: r.persistent.type });
     else if (r.selfHpLoss && selfHpLoss === null) selfHpLoss = r.selfHpLoss.formula;
   }
-  return { degree, persistent, selfHpLoss };
+  return { degree, persistent, selfHpLoss, ...(holds.length ? { holds } : {}) };
 }
+
+/** #3718: whether any list of `riders` holds a `hold` rider (a hold needs the row's zone). */
+export const hasHold = (riders) => !!riders && Object.values(riders).some((list) => Array.isArray(list) && list.some((r) => r?.hold));
 
 /** The user's HP-loss formula for a burst whose victims rolled `outcomes` (the first rider that asks for it, or null): once per use, never per victim. */
 export function selfHpLossFor(row, outcomes) {

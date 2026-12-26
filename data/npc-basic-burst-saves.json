@@ -2409,6 +2409,42 @@
           "feet": 5
         }
       ]
+    },
+    {
+      "name": "Take Root",
+      "descriptionHash": "17d0d1d8c1762f",
+      "rangeFeet": 60,
+      "burst": [
+        {
+          "feet": 5
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "damage": [
+        {
+          "formula": "4d4",
+          "type": "bludgeoning"
+        }
+      ],
+      "gmNote": "plantsItself",
+      "zone": {
+        "difficult": true,
+        "durationSeconds": 60
+      },
+      "riders": {
+        "fail": [
+          {
+            "hold": {
+              "condition": "immobilized",
+              "escapeDC": 20,
+              "subject": "the roots"
+            }
+          }
+        ]
+      }
     }
   ]
 }

@@ -700,11 +700,16 @@ export async function freeIfLeftZone(tokenDoc, changes, deps) {
   if (changes?.x === undefined && changes?.y === undefined) return false;
   const marker = deps.markerOf(tokenDoc);
   if (!marker) return false;
+  if (!endsOnLeaving(marker)) return false; // #3718: a hold that ends with its Region or an Escape (the roots) is not undone by being moved out
   const region = deps.zoneRegion(tokenDoc.parent, marker.zoneRegionId);
   if (region && deps.insideZone(region, tokenDoc, changes)) return false;
   await deps.free(tokenDoc, marker);
   return true;
 }
+
+/** #3718: whether a hold ends when its creature is outside the Region: the mist's does (`endsWhen` has "leavesZone"), and so does a marker written before
+ * `endsWhen` existed; the roots' (`["escape", "zoneEnds"]`) does not. */
+const endsOnLeaving = (marker) => !Array.isArray(marker?.endsWhen) || marker.endsWhen.includes("leavesZone");
 
 /** Frees every token of `scene` marked with `regionId` (the zone expired or
  * was removed). Returns how many were freed. */
@@ -728,15 +733,20 @@ export async function freeTokensOfZone(scene, regionId, deps) {
 export function escapeMistCandidates(combatant, deps) {
   const marker = deps.markerOf(combatant);
   if (!marker) return [];
-  return [{ type: "escapeMist", slug: "escape-the-mist", name: "Escape the mist", cost: 1, dc: marker.escapeDC, summary: `Escape the mist (Athletics or Acrobatics vs DC ${marker.escapeDC})` }];
+  const subject = holdSubjectOf(marker);
+  return [{ type: "escapeMist", slug: "escape-the-mist", name: `Escape ${subject}`, cost: 1, dc: marker.escapeDC, summary: `Escape ${subject} (Athletics or Acrobatics vs DC ${marker.escapeDC})` }];
 }
+
+/** #3718: what holds the creature, from its marker's `subject` ("the roots"); the mist's marker names none, so it reads "the mist". */
+const holdSubjectOf = (marker) => (typeof marker?.subject === "string" && marker.subject.trim() ? marker.subject.trim() : "the mist");
 
 /** Escape: the better of Athletics and Acrobatics against the marker's DC
  * (PF2e Escape allows unarmed attack, Acrobatics or Athletics; unarmed is not
  * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker), blockEscape(combatant)? (#2968, called on a critical failure). */
-export async function executeEscapeMist(combatant, deps, { subject = "the mist", mapIncrement = 0 } = {}) {
+export async function executeEscapeMist(combatant, deps, { subject = undefined, mapIncrement = 0 } = {}) {
   const marker = deps.markerOf(combatant);
   if (!marker) return { performed: false };
+  subject ??= holdSubjectOf(marker); // #3718: an explicit subject (a rune, a web, a swallower) wins; else the marker's, else "the mist"
   const mod = (s) => Number(s?.mod ?? s?.check?.mod ?? 0);
   const skills = ["athletics", "acrobatics"].map((slug) => ({ slug, stat: combatant.actor?.skills?.[slug] })).filter((s) => s.stat);
   // #2968: Escape's default statistic is the unarmed attack modifier; the best of it, Acrobatics and Athletics rolls (a tie goes to a skill).
@@ -811,7 +821,7 @@ export function registerAreaMoveHooks(Hooks, isActiveGM = () => globalThis.game?
     const scene = region.parent;
     for (const token of Array.from(scene?.tokens?.contents ?? [])) {
       const marker = deps.markerOf(token);
-      if (marker?.zoneRegionId === region.id && !deps.insideZone(region, token, {})) await deps.free(token, marker);
+      if (marker?.zoneRegionId === region.id && endsOnLeaving(marker) && !deps.insideZone(region, token, {})) await deps.free(token, marker);
     }
   }));
   Hooks.on("deleteRegion", guarded("mist release", (region) => freeTokensOfZone(region.parent, region.id, deps)));

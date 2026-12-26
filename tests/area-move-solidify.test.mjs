@@ -222,3 +222,68 @@ describe("registerAreaMoveHooks (#1104)", () => {
     expect(decrease).toHaveBeenCalledOnce();
   });
 });
+
+// #3718: a marker may name what holds the creature (`subject`, "the roots") and when the hold ends (`endsWhen`); the mist's own marker names neither.
+describe("a held creature's Escape names what holds it (#3718)", () => {
+  const stat = (mod) => ({ mod });
+  const roots = { zoneRegionId: "reg1", escapeDC: 20, sourceId: "src", endsWhen: ["escape", "zoneEnds"], subject: "the roots" };
+  const mist = { zoneRegionId: "reg1", escapeDC: 20, sourceId: "src", endsWhen: ["leavesZone", "escape"] };
+  const combatant = (m) => ({ id: "c", name: "Cee", token: { marker: m }, actor: { skills: { athletics: stat(5), acrobatics: stat(9) } } });
+  const deps = (over = {}) => ({ markerOf: (c) => c.token.marker, rollSkill: vi.fn(async () => "success"), free: vi.fn(async () => {}), ...over });
+
+  it("the candidate says Escape the roots for the roots' marker and Escape the mist for the mist's, with the same type, slug and DC", () => {
+    expect(escapeMistCandidates(combatant(roots), deps())).toEqual([{ type: "escapeMist", slug: "escape-the-mist", name: "Escape the roots", cost: 1, dc: 20, summary: "Escape the roots (Athletics or Acrobatics vs DC 20)" }]);
+    expect(escapeMistCandidates(combatant(mist), deps())).toEqual([{ type: "escapeMist", slug: "escape-the-mist", name: "Escape the mist", cost: 1, dc: 20, summary: "Escape the mist (Athletics or Acrobatics vs DC 20)" }]);
+  });
+  it("a success reads Escapes the roots against the marker's DC; the mist still reads Escapes the mist", async () => {
+    const d = deps();
+    const r = await executeEscapeMist(combatant(roots), d);
+    expect(d.rollSkill).toHaveBeenCalledWith(expect.anything(), "acrobatics", 20);
+    expect(r.text).toBe("Escapes the roots (acrobatics vs DC 20, success).");
+    expect((await executeEscapeMist(combatant(mist), deps())).text).toBe("Escapes the mist (acrobatics vs DC 20, success).");
+  });
+  it("an explicit subject (a rune, a web, a swallower) still wins over the marker's", async () => {
+    expect((await executeEscapeMist(combatant(roots), deps(), { subject: "the rune" })).text).toMatch(/^Escapes the rune /);
+  });
+  it("a blank or non-string subject on a marker reads as the mist", async () => {
+    for (const subject of ["", "   ", 7, null]) {
+      expect((await executeEscapeMist(combatant({ ...roots, subject }), deps())).text, String(subject)).toMatch(/^Escapes the mist /);
+      expect(escapeMistCandidates(combatant({ ...roots, subject }), deps())[0].name).toBe("Escape the mist");
+    }
+  });
+});
+
+describe("a hold that does not end by leaving the zone (#3718)", () => {
+  const roots = { zoneRegionId: "reg1", escapeDC: 20, sourceId: "src", endsWhen: ["escape", "zoneEnds"], subject: "the roots" };
+  const deps = (marker, inside) => ({ markerOf: () => marker, zoneRegion: () => ({ id: "reg1" }), insideZone: vi.fn(() => inside), free: vi.fn(async () => {}) });
+  const tokenDoc = { id: "t1", x: 100, y: 100, width: 1, height: 1, parent: {} };
+
+  it("a roots-held creature moved out of the Region (forced movement) stays held; the mist's marker still frees on leaving", async () => {
+    const held = deps(roots, false);
+    expect(await freeIfLeftZone(tokenDoc, { x: 900 }, held)).toBe(false);
+    expect(held.free).not.toHaveBeenCalled();
+    const mist = deps({ zoneRegionId: "reg1", escapeDC: 20, sourceId: "src", endsWhen: ["leavesZone", "escape"] }, false);
+    expect(await freeIfLeftZone(tokenDoc, { x: 900 }, mist)).toBe(true);
+    const legacy = deps({ zoneRegionId: "reg1", escapeDC: 20, sourceId: "src" }, false); // a marker written before endsWhen existed
+    expect(await freeIfLeftZone(tokenDoc, { x: 900 }, legacy)).toBe(true);
+  });
+  it("the live hooks: deleting the Region frees a roots-held token; an updateRegion re-check and an updateToken out of the Region do not", async () => {
+    const { registerAreaMoveHooks } = await import("../scripts/area-move.mjs");
+    const handlers = {};
+    registerAreaMoveHooks({ on: (n, f) => { handlers[n] = f; } }, () => true);
+    const decrease = vi.fn(async () => {});
+    const unset = vi.fn(async () => {});
+    const region = { id: "reg1", testPoint: () => false };
+    const token = { id: "t", x: 0, y: 0, width: 1, height: 1, actor: { decreaseCondition: decrease }, getFlag: () => roots, unsetFlag: unset };
+    const scene = { grid: { size: 100 }, regions: { get: () => region }, tokens: { contents: [token] } };
+    token.parent = scene;
+    region.parent = scene;
+    await handlers.updateToken(token, { x: 900 });
+    await handlers.updateRegion(region);
+    expect(decrease).not.toHaveBeenCalled();
+    expect(unset).not.toHaveBeenCalled();
+    await handlers.deleteRegion(region);
+    expect(decrease).toHaveBeenCalledWith("immobilized", { forceRemove: true });
+    expect(unset).toHaveBeenCalledWith("pf2e-dungeon-crawl", "solidifyMistHold");
+  });
+});
