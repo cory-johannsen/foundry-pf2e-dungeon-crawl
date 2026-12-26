@@ -1,0 +1,40 @@
+// #3920: derivedMarks lives in scripts/ (the window uses it live) and the sound-index tool re-exports it: one implementation, one shared test.
+import { describe, it, expect } from "vitest";
+import * as fromScripts from "../scripts/sound-marks.mjs";
+import * as fromTool from "../tools/lib/sound-derived.mjs";
+
+const tables = {
+  defaults: { slotA: ["modules/fake-pack/d/one.ogg"] },
+  shortlist: { slotA: ["modules/fake-pack/d"], slotB: ["modules/fake-pack/d"], slotC: ["modules/gAudioBundle-9/b"] },
+  matches: (slot, p) => !(slot === "slotB" && p.endsWith("two.ogg")) && !(slot === "slotC" && !/hit/.test(p)),
+  offered: () => true,
+};
+const cases = [
+  ["modules/fake-pack/d/one.ogg", {}],
+  ["modules/fake-pack/d/two.ogg", {}],
+  ["modules/fake-pack/d/one.ogg", { slotA: ["modules/fake-pack/x/else.ogg"] }],
+  ["modules/gAudioBundle-9/b/hit-1.ogg", {}],
+  ["modules/gAudioBundle-9/b/miss-1.ogg", { slotC: ["modules/fake-pack/x/else.ogg"] }],
+  ["modules/fake-pack/elsewhere/z.ogg", {}],
+];
+
+describe("derivedMarks is one implementation behind two entry points", () => {
+  it("is the same function from the scripts leaf and the tool re-export", () => {
+    expect(fromTool.derivedMarks).toBe(fromScripts.derivedMarks);
+    expect(fromTool.REAL_TABLES).toBe(fromScripts.REAL_TABLES);
+  });
+  it("gives identical results for default, shortlist, bundle pattern and replaced inputs", () => {
+    for (const [path, overrides] of cases) {
+      expect(fromTool.derivedMarks(path, { tables, overrides })).toEqual(fromScripts.derivedMarks(path, { tables, overrides }));
+    }
+    const marks = fromScripts.derivedMarks("modules/gAudioBundle-9/b/hit-1.ogg", { tables });
+    expect(marks.pattern).toEqual(["slotC"]);
+    expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables }).default).toEqual(["slotA"]);
+    expect(fromScripts.derivedMarks("modules/fake-pack/d/one.ogg", { tables, overrides: { slotA: ["modules/fake-pack/x/else.ogg"] } }).replaced).toContain("slotA");
+  });
+  it("the scripts leaf imports no Foundry global and nothing outside sound-slots", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../scripts/sound-marks.mjs", import.meta.url), "utf8");
+    expect([...src.matchAll(/^import .* from "(.*)";/gm)].map((m) => m[1])).toEqual(["./sound-slots.mjs"]);
+  });
+});

@@ -1,8 +1,10 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
 import { fillDurations, clearDurationCache } from "../sound-duration.mjs"; // #3857
+import { buildLibrary, filterLibrary, slotPickerGroups, LIBRARY_DEFAULTS } from "./sound-library.mjs"; // #3920
+import { REAL_TABLES } from "../sound-marks.mjs"; // #3920
 import { getSoundTags, validateTags, tagsOfPath, taggedFilesForSlot, SOUND_TAGS_SETTING } from "../sound-tags.mjs";
-import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDATES_PER_FOLDER, MAX_BROWSE_DEPTH, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
+import { ALLOWED_PREFIXES, SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDATES_PER_FOLDER, MAX_BROWSE_DEPTH, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -104,6 +106,10 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       importTags: SoundPreviewApp.#onImportTags,
       exportOverrides: SoundPreviewApp.#onExportOverrides,
       toggleTaggedOnly: SoundPreviewApp.#onToggleTaggedOnly,
+      showTab: SoundPreviewApp.#onShowTab,
+      toggleFolder: SoundPreviewApp.#onToggleFolder,
+      assignUse: SoundPreviewApp.#onAssignUse,
+      assignAdd: SoundPreviewApp.#onAssignAdd,
     },
   };
 
@@ -116,6 +122,72 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** folder -> { files: [path], failed } for this window's lifetime (browsing ~60 folders on every render is slow). */
   #browsed = new Map();
+
+  /** #3920: the Library tab. Nothing is browsed until it first opens; the list is cached for the window's lifetime. */
+  #tab = "slots";
+  #library = null; // the unfiltered { packs, failed } once built
+  #libraryLoading = false;
+  #libraryProgress = null;
+  #openFolders = new Set();
+  #query = "";
+  #tag = "";
+  #unassignedOnly = false;
+  #refocus = null;
+
+  async #startLibrary() {
+    if (this.#library || this.#libraryLoading) return;
+    this.#libraryLoading = true;
+    this.#libraryProgress = { folders: 0, files: 0 };
+    try {
+      this.#library = await buildLibrary({
+        ...LIBRARY_DEFAULTS,
+        browse: (folder) => browseFn(folder),
+        roots: ALLOWED_PREFIXES.map((p) => p.replace(/\/$/, "")),
+        onProgress: (p) => {
+          this.#libraryProgress = p;
+          const el = this.element?.querySelector?.('[data-role="library-progress"]');
+          if (el) el.textContent = `${p.files}`;
+        },
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3920: the sound library scan failed`, err);
+      this.#library = { packs: [], failed: ALLOWED_PREFIXES.map((p) => p.replace(/\/$/, "")) };
+    }
+    this.#libraryLoading = false;
+    this.render?.();
+  }
+
+  #libraryContext(sounds) {
+    const loading = this.#libraryLoading || !this.#library;
+    const tags = getSoundTags();
+    const tagOptions = [...new Set(Object.values(tags ?? {}).flatMap((files) => Object.values(files).flat()))].sort().map((value) => ({ value, selected: value === this.#tag }));
+    const view = loading
+      ? { packs: [], failed: [] }
+      : filterLibrary(this.#library, { query: this.#query, tag: this.#tag, unassignedOnly: this.#unassignedOnly, tags, overrides: getSoundOverrides(), tables: REAL_TABLES, openFolders: this.#openFolders });
+    return {
+      ...view,
+      loading,
+      progressText: this.#libraryProgress ? `${this.#libraryProgress.files}` : "",
+      query: this.#query,
+      tag: this.#tag,
+      unassignedOnly: this.#unassignedOnly,
+      tagOptions,
+      canAssign: isGM(),
+      slotGroups: isGM() ? slotPickerGroups(sounds).map((g) => ({ ...g, groupKey: `PF2EDC.SoundLibrary.Group.${g.group}` })) : [],
+    };
+  }
+
+  async _preFirstRender(context, options) {
+    await super._preFirstRender?.(context, options);
+    try {
+      await foundry.applications.handlebars.loadTemplates([
+        `modules/${MODULE_ID}/templates/sound-library.hbs`,
+        `modules/${MODULE_ID}/templates/partials/sound-sample-row.hbs`,
+      ]);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3920: the sound library templates did not load`, err);
+    }
+  }
 
   async #browseFolder(folder) {
     if (this.#browsed.has(folder)) return this.#browsed.get(folder);
@@ -168,7 +240,19 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       { label: "", rows: sounds.filter((r) => r.group !== "conditions") },
       { label: globalThis.game?.i18n?.localize?.("PF2EDC.SoundPreview.ConditionsGroup") ?? "Conditions", rows: sounds.filter((r) => r.group === "conditions") },
     ];
-    return { sounds, groups, isGM: isGM() };
+    const showLibrary = this.#tab === "library";
+    if (showLibrary) this.#startLibrary();
+    return {
+      sounds,
+      groups,
+      isGM: isGM(),
+      showLibrary,
+      tabs: [
+        { id: "slots", labelKey: "PF2EDC.SoundLibrary.TabSlots", active: !showLibrary },
+        { id: "library", labelKey: "PF2EDC.SoundLibrary.TabLibrary", active: showLibrary },
+      ],
+      ...(showLibrary ? { library: this.#libraryContext(sounds) } : {}),
+    };
   }
 
   /**
@@ -180,11 +264,72 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const root = this.element;
     if (!root?.querySelectorAll) return;
     fillDurations(root, { selector: ".pf2edc-sound-preview__pool .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
+    fillDurations(root, { selector: ".pf2edc-sound-library .pf2edc-sound-preview__duration[data-sound-path]" }).catch(() => {});
+    this.#wireLibraryControls(root);
     for (const details of root.querySelectorAll("details.pf2edc-sound-preview__candidates")) {
       const fill = () => { if (details.open) fillDurations(details).catch(() => {}); };
       details.addEventListener("toggle", fill);
       fill();
     }
+  }
+
+  /** #3920: the search box, the tag select and the unassigned box re-render the window; the search keeps its focus and caret. */
+  #wireLibraryControls(root) {
+    const q = root.querySelector?.('[data-role="library-query"]');
+    if (!q) return;
+    if (this.#refocus === "query") {
+      q.focus?.();
+      q.setSelectionRange?.(q.value.length, q.value.length);
+      this.#refocus = null;
+    }
+    let timer = null;
+    q.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        this.#query = q.value;
+        this.#refocus = "query";
+        this.render?.();
+      }, 200);
+    });
+    root.querySelector('[data-role="library-tag"]')?.addEventListener("change", (e) => {
+      this.#tag = e.target.value;
+      this.render?.();
+    });
+    root.querySelector('[data-role="library-unassigned"]')?.addEventListener("change", (e) => {
+      this.#unassignedOnly = !!e.target.checked;
+      this.render?.();
+    });
+  }
+
+  static async #onShowTab(event, target) {
+    const tab = target?.dataset?.tab === "library" ? "library" : "slots";
+    this.#tab = tab;
+    this.render?.();
+  }
+
+  static async #onToggleFolder(event, target) {
+    const folder = target?.dataset?.folder;
+    if (!folder) return;
+    if (!this.#openFolders.delete(folder)) this.#openFolders.add(folder);
+    this.render?.();
+  }
+
+  /** #3920: the row's slot picker + the EXISTING use-this / add-to-pool handlers, so GM-only, the allow-list, validateOverrides and the pool cap apply unchanged. */
+  static async #assign(handler, event, target) {
+    const slot = target?.closest?.("li")?.querySelector?.('[data-role="library-slot"]')?.value;
+    if (!slot) {
+      globalThis.ui?.notifications?.warn?.(i18n("PF2EDC.SoundLibrary.PickSlotFirst"));
+      return;
+    }
+    await handler.call(this, event, { dataset: { slot, soundPath: target?.dataset?.soundPath } });
+  }
+
+  static async #onAssignUse(event, target) {
+    await SoundPreviewApp.#assign.call(this, SoundPreviewApp.#onUseThis, event, target);
+  }
+
+  static async #onAssignAdd(event, target) {
+    await SoundPreviewApp.#assign.call(this, SoundPreviewApp.#onAddToPool, event, target);
   }
 
   async _onClose(options) {

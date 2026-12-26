@@ -1,0 +1,19 @@
+<li class="pf2edc-sound-sample-row" data-sound-path="{{this.path}}">
+  <span class="pf2edc-sound-sample-row__name">{{this.name}}</span>
+  <small class="pf2edc-sound-preview__duration" data-sound-path="{{this.path}}" title="{{localize "PF2EDC.SoundPreview.Duration"}}"></small>
+  {{#if this.tags.length}}<small class="pf2edc-sound-preview__tags">{{#each this.tags}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</small>{{/if}}
+  {{#each this.markList}}<small class="pf2edc-sound-sample-row__mark" data-mark="{{this.kind}}" title="{{localize this.labelKey}}">{{this.kind}}: {{this.slotText}}</small>{{/each}}
+  <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundPreview.PlayButtonLabel"}}</button>
+  {{#if canAssign}}
+    <select data-role="library-slot" aria-label="{{localize "PF2EDC.SoundLibrary.PickSlot"}}">
+      <option value="">{{localize "PF2EDC.SoundLibrary.PickSlot"}}</option>
+      {{#each slots}}
+        <optgroup label="{{localize this.groupKey}}">
+          {{#each this.options}}<option value="{{this.key}}">{{this.label}}</option>{{/each}}
+        </optgroup>
+      {{/each}}
+    </select>
+    <button type="button" data-action="assignUse" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundPreview.UseThis"}}</button>
+    <button type="button" data-action="assignAdd" data-sound-path="{{this.path}}">{{localize "PF2EDC.SoundPreview.AddToPool"}}</button>
+  {{/if}}
+</li>

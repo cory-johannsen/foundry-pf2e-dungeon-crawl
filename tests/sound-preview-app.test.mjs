@@ -619,3 +619,129 @@ describe("sample durations in the window (#3857)", () => {
     }
   });
 });
+
+describe("the Library tab (#3920)", () => {
+  const fakeRoots = () => {
+    const calls = [];
+    setBrowseForTests(async (f) => {
+      calls.push(f);
+      return f === PACK.split("/").slice(0, 2).join("/") ? { files: [A, B], dirs: [] } : { files: [], dirs: [] };
+    });
+    return calls;
+  };
+  const settle = async (app) => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); return app._prepareContext(); };
+  const row = (path, slot) => ({ closest: () => ({ querySelector: () => ({ value: slot }) }), dataset: { soundPath: path } });
+
+  it("opening the window never builds the library; the Library tab builds it once and caches it", async () => {
+    setup();
+    const calls = fakeRoots();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    const first = await app._prepareContext();
+    expect(first.showLibrary).toBe(false);
+    expect(first.library).toBeUndefined();
+    expect(first.tabs.map((t) => [t.id, t.active])).toEqual([["slots", true], ["library", false]]);
+    const roots = (c) => c.filter((f) => /^modules\/psfx$/.test(f));
+    expect(roots(calls)).toEqual([]);
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "library" } });
+    const loading = await app._prepareContext();
+    expect(loading.showLibrary).toBe(true);
+    expect(loading.library.loading).toBe(true);
+    const done = await settle(app);
+    expect(done.library.loading).toBe(false);
+    expect(done.library.packs.map((p) => p.pack)).toContain("psfx");
+    expect(roots(calls)).toHaveLength(1);
+    await app._prepareContext();
+    await app._prepareContext();
+    expect(roots(calls)).toHaveLength(1);
+    expect(app.render).toHaveBeenCalled(); // the finished scan re-renders
+  });
+
+  it("a folder opens on toggleFolder and its rows carry the marks; the other tab switches back", async () => {
+    setup();
+    fakeRoots();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "library" } });
+    await app._prepareContext();
+    let ctx = await settle(app);
+    const folder = ctx.library.packs.find((p) => p.pack === "psfx").folders[0];
+    expect(folder.open).toBe(false);
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.toggleFolder.call(app, {}, { dataset: { folder: folder.folder } });
+    ctx = await app._prepareContext();
+    const rows = ctx.library.packs.find((p) => p.pack === "psfx").folders[0].rows;
+    expect(rows.map((r) => r.name)).toEqual(["a.ogg", "b.ogg"]);
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.toggleFolder.call(app, {}, { dataset: { folder: folder.folder } });
+    ctx = await app._prepareContext();
+    expect(ctx.library.packs.find((p) => p.pack === "psfx").folders[0].open).toBe(false);
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "slots" } });
+    expect((await app._prepareContext()).showLibrary).toBe(false);
+  });
+
+  it("assignUse and assignAdd call the existing handlers with the picked slot; the row's override mark updates at once", async () => {
+    setup();
+    fakeRoots();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "library" } });
+    await app._prepareContext();
+    await settle(app);
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.toggleFolder.call(app, {}, { dataset: { folder: "modules/psfx" } });
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignUse.call(app, {}, row(A, "heal"));
+    expect(stored).toEqual({ heal: [A] });
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignAdd.call(app, {}, row(B, "heal"));
+    expect(stored).toEqual({ heal: [A, B] });
+    const ctx = await app._prepareContext();
+    const folder = ctx.library.packs.find((p) => p.pack === "psfx").folders[0];
+    expect(folder.rows.find((r) => r.name === "a.ogg").override).toEqual(["heal"]);
+    expect(folder.rows.find((r) => r.name === "b.ogg").markList.map((m) => m.kind)).toContain("override");
+  });
+
+  it("no slot picked changes nothing and warns; a non-GM cannot assign and sees no assign controls", async () => {
+    setup();
+    fakeRoots();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignUse.call(app, {}, row(A, ""));
+    expect(set).not.toHaveBeenCalled();
+    expect(globalThis.ui.notifications.warn).toHaveBeenCalled();
+    isGM = false;
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignUse.call(app, {}, row(A, "heal"));
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignAdd.call(app, {}, row(A, "heal"));
+    expect(set).not.toHaveBeenCalled();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.showTab.call(app, {}, { dataset: { tab: "library" } });
+    const ctx = await app._prepareContext();
+    expect(ctx.library.canAssign).toBe(false);
+    expect(ctx.library.slotGroups).toEqual([]);
+  });
+
+  it("a disallowed path and a full pool are refused by the existing handler", async () => {
+    setup();
+    const app = new SoundPreviewApp();
+    app.render = vi.fn();
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignUse.call(app, {}, row("modules/other/x.ogg", "heal"));
+    expect(set).not.toHaveBeenCalled();
+    stored = { heal: Array.from({ length: 40 }, (_, i) => `modules/psfx/s${i}.ogg`) };
+    await SoundPreviewApp.DEFAULT_OPTIONS.actions.assignAdd.call(app, {}, row(A, "heal"));
+    expect(stored.heal).toHaveLength(40);
+  });
+
+  it("the templates carry the tab bar, the library part, the row partial and the lang keys", () => {
+    const rd = (u) => readFileSync(fileURLToPath(new URL(u, import.meta.url)), "utf8");
+    const hbs = rd("../templates/sound-preview.hbs");
+    expect(hbs).toContain('data-action="showTab"');
+    expect(hbs).toContain("templates/sound-library.hbs");
+    const lib = rd("../templates/sound-library.hbs");
+    expect(lib).toContain('data-action="toggleFolder"');
+    expect(lib).toContain("templates/partials/sound-sample-row.hbs");
+    const row = rd("../templates/partials/sound-sample-row.hbs");
+    for (const a of ['data-action="play"', 'data-action="assignUse"', 'data-action="assignAdd"', "pf2edc-sound-preview__duration"]) expect(row).toContain(a);
+    expect(row).toMatch(/\{\{#if canAssign\}\}/);
+    const lang = JSON.parse(rd("../lang/en.json"));
+    const keys = [...(hbs + lib + row).matchAll(/localize "(PF2EDC\.SoundLibrary\.[A-Za-z.]+)"/g)].map((m) => m[1]);
+    for (const k of new Set(keys)) expect(lang[k], k).toBeTruthy();
+    for (const g of ["door", "strike", "creature", "spell", "heal", "trap", "reaction", "cast", "condition", "other"]) expect(lang[`PF2EDC.SoundLibrary.Group.${g}`], g).toBeTruthy();
+    for (const m of ["override", "default", "shortlist", "pattern"]) expect(lang[`PF2EDC.SoundLibrary.Mark.${m}`], m).toBeTruthy();
+    for (const k of ["TabSlots", "TabLibrary", "PickSlotFirst"]) expect(lang[`PF2EDC.SoundLibrary.${k}`], k).toBeTruthy();
+  });
+});

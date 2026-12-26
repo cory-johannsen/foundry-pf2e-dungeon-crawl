@@ -1,4 +1,10 @@
 <section class="pf2edc-sound-preview">
+  <nav class="pf2edc-sound-preview__tabs">
+    {{#each tabs}}<button type="button" data-action="showTab" data-tab="{{this.id}}" aria-pressed="{{this.active}}"{{#if this.active}} class="active"{{/if}}>{{localize this.labelKey}}</button>{{/each}}
+  </nav>
+  {{#if showLibrary}}
+  {{> "modules/pf2e-dungeon-crawl/templates/sound-library.hbs"}}
+  {{else}}
   {{#if isGM}}
     <p class="pf2edc-sound-preview__toolbar">
       <button type="button" data-action="clearAll">{{localize "PF2EDC.SoundPreview.ClearAll"}}</button>
@@ -78,4 +84,5 @@
     {{/each}}
   </ul>
   {{/each}}
+  {{/if}}
 </section>

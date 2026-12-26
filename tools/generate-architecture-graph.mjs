@@ -713,6 +713,7 @@ const GROUPS = [
         "scripts/sound-slots.mjs",
         "scripts/sound-tags.mjs",
         "scripts/sound-duration.mjs",
+        "scripts/sound-marks.mjs",
         "scripts/condition-sounds.mjs",
         "scripts/human-combat-sounds.mjs", // #2543
         "scripts/spell-cast-sounds.mjs", // #2974
@@ -731,6 +732,7 @@ const GROUPS = [
         "scripts/module.mjs",
         "scripts/ui/dungeon-app.mjs",
         "scripts/ui/sound-preview-app.mjs",
+        "scripts/ui/sound-library.mjs",
         "scripts/ui/marching-order-app.mjs",
         "scripts/ui/curse-panel-app.mjs",
         "scripts/ui/ai-action-log-app.mjs",
