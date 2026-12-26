@@ -1416,6 +1416,10 @@ data.
 
 `light-of-avarice.mjs`, `light-of-avarice-cast.mjs`, `light-of-avarice-conditions.mjs` and `light-of-avarice-retch.mjs` (#2353) are the Nalfeshnee's Light of Avarice. `light-of-avarice.mjs` is the leaf of rules (the numbers of the ability's text, `isHolding`/`isDemon`/`isGlowing`, the glow flag, the two effect sources; imports `stolen-items.mjs`, `treasure.mjs`, `condition-uuid.mjs` and `npc-prose-table.mjs`'s hash). `light-of-avarice-cast.mjs` (imports `combat-primitives.mjs`'s `footprintGapSquares` and `sameSideAs`; imported by `npc-prose-abilities.mjs` and `npc-prose-execute.mjs`) finds the items in range, chooses up to four, rolls each holder's Reflex save through the injected `rollSaveWithReactions` and writes the `lightOfAvarice` flag that Claim Wealth reads. `light-of-avarice-conditions.mjs` (imported by `module.mjs`) reconciles one module effect per (creature, glowing item) under a per-actor lock and sweeps the glow on `updateWorldTime`, a combat round change and `deleteCombat`. `light-of-avarice-retch.mjs` (imported by `dungeon-combat.mjs`, one candidate hook and one dispatch branch) is the AI's 1-action Retch with a Will DC 29 save. None of them imports `dungeon-combat.mjs`.
 
+`offer-trace.mjs` (#3735, a leaf with no imports; imported by `ally-reaction-grants.mjs` and `agent-candidates.mjs`) writes one
+`console.info` line per (gate, leader, troop) for every silent no-offer exit of the Dance, Puppets, Dance!
+command, naming the values compared; it never posts to chat.
+
 `trap-trace.mjs` (#3581, a leaf with no imports; imported by `trap-combat.mjs`) writes one
 `console.info` line per stopped walk-over check and hazard, so a silent stop is named
 live; it never posts to chat.

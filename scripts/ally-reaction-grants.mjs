@@ -29,10 +29,13 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { STEP_FEET, STEP_MIN_SPEED_FEET, stepToward } from "./npc-step.mjs";
+import { traceOffer } from "./offer-trace.mjs"; // #3735
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const ALLY_REACTION_GRANT_FAMILY = "allyReactionGrant";
 const KINDS = ["strike", "step", "useAbility"];
+/** #3735: the one command whose silent exits are traced (grantEntryFor runs for every action item of every NPC, so the item name gates the trace). */
+const TRACED_COMMAND = "Dance, Puppets, Dance!";
 /** The reach, in squares, of an ally with no melee Strike when deciding whether a foe is "already in reach" (every creature threatens its adjacent squares). AI tuning or reading, dispatcher to accept. */
 const NO_STRIKE_REACH_SQUARES = 1;
 /** Step: "You carefully move 5 feet" and "Requirements: Your Speed is at least 10 feet", land Speed only (pf2e 8.7.2 actions/basic/step); the constants and the one-square stride are npc-step.mjs's (#3267, shared with the check family). */
@@ -141,9 +144,14 @@ export function setGrantTable(entries) {
 
 /** The entry whose name and description hash both match `item`, or null. */
 export function grantEntryFor(item, table = getGrantTable()) {
-  if (!item || !Array.isArray(table) || !table.length) return null;
+  if (!item || !Array.isArray(table) || !table.length) {
+    if (item?.name === TRACED_COMMAND) traceOffer("table-not-loaded", null, null, `${item.name}: the ally reaction-grant table is empty (${Array.isArray(table) ? table.length : typeof table} rows)`); // #3735
+    return null;
+  }
   const hash = descriptionHash(item?.system?.description?.value);
-  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  const found = table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+  if (!found && item.name === TRACED_COMMAND) traceOffer("item-hash-mismatch", null, null, `${item.name}: expected=${table.filter((e) => e.name === item.name).map((e) => e.descriptionHash).join("|") || "(no row)"} actual=${hash}`); // #3735
+  return found;
 }
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id;
@@ -264,37 +272,53 @@ const plural = (n, one, many) => (n === 1 ? one : many);
  */
 async function scanAbility(combat, combatant, entry, core) {
   const out = { chosen: [], players: [] };
-  if (!entry || !combatant?.token || !combatant.actor) return out;
+  if (!entry || !combatant?.token || !combatant.actor) {
+    traceOffer("leader-unusable", combatant, null, `entry=${!!entry} token=${!!combatant?.token} actor=${!!combatant?.actor}`); // #3735
+    return out;
+  }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const seenNames = []; // #3735: every ally the leader has, for the name-mismatch trace
+  let named = 0;
   for (const ally of core.combatantAllies(combat, combatant) ?? []) {
     if (!ally || ally.id === combatant.id || ally.isDefeated || !ally.token || !ally.actor) continue;
+    seenNames.push(`${nameOf(ally)}/${ally.actor.name}`); // #3735
     if ((ally.actor.name ?? ally.name) !== entry.allyName) continue;
-    if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) continue;
-    if (core.getReactionUsed(combat, ally.id, combat.round)) continue;
+    named += 1; // #3735
+    if (core.actorHasCondition(ally.actor, "dying") || core.actorHasCondition(ally.actor, "unconscious")) { traceOffer("troop-dying-or-unconscious", combatant, ally, "the troop is dying or unconscious"); continue; } // #3735
+    if (core.getReactionUsed(combat, ally.id, combat.round)) { traceOffer("reaction-used", combatant, ally, `the troop's reaction is spent in round ${combat.round}`); continue; } // #3735
     const distance = core.pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridFeet);
-    if (entry.hears && !heardBy(ally, combatant, entry, distance, core)) continue;
+    if (entry.hears && !heardBy(ally, combatant, entry, distance, core)) {
+      traceOffer("not-heard", combatant, ally, () => `distance=${distance} range=${entry.rangeFeet ?? Infinity} leaderSilenced=${core.actorIsSilenced(combatant.actor)} leaderLanguages=${JSON.stringify(Array.from(combatant.actor?.system?.details?.languages?.value ?? []))} troopLanguages=${JSON.stringify(Array.from(ally.actor?.system?.details?.languages?.value ?? []))} troopDeafened=${ally.actor?.conditions == null ? "unreadable" : core.actorHasCondition(ally.actor, "deafened")}`); // #3735
+      continue;
+    }
     const items = Array.from(ally.actor.items ?? []);
     const pinned = entry.abilities.map((a) => {
       const item = items.find((i) => i?.name === a.name);
-      return item && descriptionHash(item.system?.description?.value) === a.descriptionHash ? { a, item } : null;
+      const ok = item && descriptionHash(item.system?.description?.value) === a.descriptionHash;
+      if (!ok) traceOffer(`ability-not-pinned:${a.name}`, combatant, ally, () => item ? `expected hash=${a.descriptionHash} actual=${descriptionHash(item.system?.description?.value)}` : `the troop has no item named '${a.name}' (items: ${items.map((i) => i?.name).join(", ")})`); // #3735
+      return ok ? { a, item } : null;
     }).filter(Boolean);
-    if (!pinned.length) continue;
+    if (!pinned.length) { traceOffer("no-ability-pinned", combatant, ally, "none of the named abilities is on the troop with the expected text"); continue; } // #3735
     // the troop's own candidates, built at the ability's stated action count (the entry's, else the item's own) and kept only when they cost exactly that
     const kept = [];
     for (const { a, item } of pinned) {
       const stated = a.actions ?? item.system?.actions?.value ?? 1;
       const ready = (await core.allyAbilityEntries(combat, ally, stated)) ?? [];
-      kept.push(...ready.filter((e) => e?.itemId === item.id && e.cost === stated));
+      const mine = ready.filter((e) => e?.itemId === item.id && e.cost === stated);
+      if (!mine.length) traceOffer(`no-ready-entry:${a.name}`, combatant, ally, () => `stated cost=${stated} itemId=${item.id}; the troop's own builder offered ${ready.length}: ${ready.map((e) => `${e?.name}(item ${e?.itemId}, cost ${e?.cost})`).join(", ") || "(nothing)"}`); // #3735
+      kept.push(...mine);
     }
     const best = kept.length ? (core.rankAbilities(kept) ?? [])[0] : null;
-    if (!best) continue;
+    if (!best) { traceOffer("no-best", combatant, ally, `kept=${kept.length} entries, rankAbilities returned none`); continue; } // #3735
     if (!ally.getFlag?.(MODULE_ID, "agentControlled")) {
+      traceOffer("not-agent-controlled", combatant, ally, "the troop combatant lacks the agentControlled flag, so it is listed as player-controlled"); // #3735
       out.players.push(nameOf(ally)); // a player's character: the module cannot act for a player
       continue;
     }
     out.chosen.push({ ally, best });
   }
+  if (!named) traceOffer("troop-name-mismatch", combatant, null, () => `expected='${entry.allyName}' actual (combatant/actor) among ${seenNames.length} allies: ${seenNames.join("; ") || "(none)"}`); // #3735
   out.chosen.sort((a, b) => byName(a.ally, b.ally));
   return out;
 }
@@ -311,9 +335,9 @@ async function grantAbilityAllies(combat, combatant, entry, core) {
 /** #3735: the one vocabulary entry of a useAbility command (async: the troop's own candidates are built on demand). */
 async function abilityEntries(combat, combatant, item, entry, actionsRemaining, core) {
   try {
-    if (entry.cost > actionsRemaining) return [];
+    if (entry.cost > actionsRemaining) { traceOffer("cost-over-actions", combatant, null, `cost=${entry.cost} actionsRemaining=${actionsRemaining}`); return []; } // #3735
     const { chosen } = await scanAbility(combat, combatant, entry, core);
-    if (!chosen.length) return [];
+    if (!chosen.length) { traceOffer("no-troop-can-act", combatant, null, `${item?.name}: no troop of '${entry.allyName}' can run one of its abilities now (see the lines above)`); return []; } // #3735
     return [{
       itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: ALLY_REACTION_GRANT_FAMILY, cost: entry.cost, traits: core.featGatingTraits(item),
       hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null, targetId: null, affectedIds: chosen.map((r) => r.ally.id),
@@ -331,7 +355,7 @@ async function executeAbility(combat, combatant, item, entry, candidate, core) {
   const { chosen, players } = await scanAbility(combat, combatant, entry, core);
   const named = Array.isArray(candidate?.affectedIds) && candidate.affectedIds.length ? new Set(candidate.affectedIds) : null;
   const acting = chosen.filter((r) => !named || named.has(r.ally.id));
-  if (!acting.length) return noop;
+  if (!acting.length) { traceOffer("execute-no-troop", combatant, null, () => `candidate.affectedIds=${JSON.stringify(candidate?.affectedIds ?? null)} chosen=${JSON.stringify(chosen.map((r) => r.ally.id))} players=${JSON.stringify(players)}`); return noop; } // #3735
   const lines = [];
   const notes = [];
   let tone = "neutral";
@@ -339,6 +363,7 @@ async function executeAbility(combat, combatant, item, entry, candidate, core) {
     try {
       const result = await core.runAllyAbility(combat, ally, best);
       if (!result?.performed) {
+        traceOffer("execute-not-performed", combatant, ally, () => `${best.name} (family ${best.family}) returned ${JSON.stringify(result ?? null)}; candidate fields: ${Object.keys(best).join(",")}`); // #3735
         if (result?.gmNote) notes.push(result.gmNote);
         continue;
       }
@@ -449,7 +474,7 @@ export async function executeAllyReactionGrant(combat, combatant, item, candidat
   const noop = { performed: false };
   try {
     const entry = grantEntryFor(item);
-    if (!entry) return noop;
+    if (!entry) { traceOffer("execute-entry-missing", combatant, null, `${item?.name}: the grant table has no row for it now`); return noop; } // #3735
     if (entry.kind === "useAbility") return await executeAbility(combat, combatant, item, entry, candidate, core); // #3735
     const { chosen, players } = scan(combat, combatant, entry, core);
     const named = Array.isArray(candidate?.affectedIds) && candidate.affectedIds.length ? new Set(candidate.affectedIds) : null;

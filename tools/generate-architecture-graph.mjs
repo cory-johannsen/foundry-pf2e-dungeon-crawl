@@ -293,6 +293,7 @@ const GROUPS = [
         "scripts/consume-soul.mjs", // #2832
         "scripts/infested-shadow.mjs", // #3743
         "scripts/ally-reaction-grants.mjs", // #1949
+        "scripts/offer-trace.mjs", // #3735
         "scripts/forced-strike.mjs", // #2835
         "scripts/combat-scoped-effect.mjs", // #2878
         "scripts/npc-ongoing-effects.mjs", // #2381
