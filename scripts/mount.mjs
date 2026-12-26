@@ -17,6 +17,7 @@ import { freeSpot, footprint, overlaps } from "./placement.mjs";
 import { findPath, blockedEdgesFromWalls, wallBlocksMovement } from "./pathfinding.mjs";
 import { isLiveMinion } from "./npc-summon.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -106,8 +107,7 @@ function mountTokenOf(combat, mountCombatant) {
 }
 
 async function moveToken(token, x, y) {
-  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
-  else await token.update({ x, y }, { teleport: true });
+  await placeToken(token, { x, y }); // #3820
 }
 
 /** The rider's speed effect. PF2e's BaseSpeed rule element takes the highest

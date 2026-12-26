@@ -14,6 +14,7 @@ import {
   MERGE_FLAG, WISP_TURN_FLAG, WISP_FLAT_DC, chooseClaimEffect, claimWindowOpen, collapseOutcome, isCorpselight, isWispForm, readMerge, sceneIsSunlit, wispLossFails,
 } from "./corpselight.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const CORPSE_FLAG = "corpse";
@@ -37,7 +38,7 @@ async function undoClaim({ actor, token, from, corpseToken, effectId, flagged, h
   };
   if (stamped) await attempt("stamp", () => corpseToken.setFlag(MODULE_ID, CORPSE_FLAG, record));
   if (hidden) await attempt("unhide", () => corpseToken.update({ hidden: false }));
-  if (from) await attempt("token", () => token.update({ x: from.x, y: from.y }, { teleport: true }));
+  if (from) await attempt("token", () => placeToken(token, { x: from.x, y: from.y }));
   if (flagged) await attempt("flag", () => clearFlag(actor, MODULE_ID, MERGE_FLAG));
   if (effectId) await attempt("effect", () => actor.deleteEmbeddedDocuments("Item", [effectId]));
 }
@@ -67,7 +68,7 @@ export async function applyNpcClaimCorpse(combat, combatant, item, descriptor, c
     await actor.setFlag(MODULE_ID, MERGE_FLAG, { corpseTokenId: corpse.tokenId, corpseActorId: corpse.token.actor?.id ?? null, effectKind: kind, effectItemId: state.effectId, claimedAt: now });
     state.flagged = true;
     state.from = { x: token.x, y: token.y };
-    await token.update({ x: corpse.token.x ?? record.x, y: corpse.token.y ?? record.y }, { teleport: true });
+    await placeToken(token, { x: corpse.token.x ?? record.x, y: corpse.token.y ?? record.y });
     const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: descriptor.params.formula } });
     if (!heal?.performed) throw new Error("the healing failed");
     healed = heal.healed ?? 0;

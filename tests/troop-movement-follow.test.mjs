@@ -10,7 +10,7 @@ import { walkTokenThroughSteps } from "../scripts/token-walk.mjs";
 // one (`{ x, _movementHistory: [...], _id }`, the #2586 capture). Plain Arrays are exercised beside the Collection-like shape.
 const MOD = "pf2e-dungeon-crawl";
 const G = 100;
-const FOLLOW = { teleport: true, fromTroopFollow: true };
+const FOLLOW = { pf2edcScripted: true, fromTroopFollow: true };
 const collection = (arr) => Object.assign(new Map(arr.map((x) => [x.id, x])), { find: (f) => arr.find(f), filter: (f) => arr.filter(f), some: (f) => arr.some(f), contents: arr, [Symbol.iterator]: () => arr[Symbol.iterator]() });
 const troopActor = () => ({ id: "oprak", name: "Oprak", type: "npc", system: { traits: { value: ["troop"] } }, items: [], statuses: new Set() });
 
@@ -94,7 +94,7 @@ describe("followTroop (#3512)", () => {
 
   it("an update carrying fromTroopFollow does nothing (no re-entry)", async () => {
     const w = world();
-    const r = await followTroop(w.byId("seg2"), { x: 12 * G, y: 5 * G }, { fromTroopFollow: true, teleport: true }, w.deps);
+    const r = await followTroop(w.byId("seg2"), { x: 12 * G, y: 5 * G }, { fromTroopFollow: true, pf2edcScripted: true }, w.deps);
     expect(r.moved).toBe(0);
     expect(w.docs.some((d) => d.update.mock.calls.length)).toBe(false);
   });
@@ -303,9 +303,9 @@ describe("every movement driver reaches the hook as one segment token's updateTo
     const h = hooked(w);
     const mover = w.byId("seg1");
     // Foundry v14: move() fires updateToken at move START (document still old), then the document lands. Live shape of a module `displace` move
-    // (#3492, v0.134.465): changes `{ x, y, _id }` with NO movement history, options `{ teleport: true, diff: false }`.
+    // (#3492, v0.134.465): changes `{ x, y, _id }` with NO movement history, options `{ pf2edcScripted: true, diff: false }`.
     mover.move = vi.fn(async ({ x, y }) => {
-      for (const fn of h.updateToken) await fn(mover, { x, y, _id: mover.id }, { teleport: true, diff: false }, "gm");
+      for (const fn of h.updateToken) await fn(mover, { x, y, _id: mover.id }, { pf2edcScripted: true, diff: false }, "gm");
       Object.assign(mover, { x, y });
     });
     await walkTokenThroughSteps(mover, [{ gx: 6, gy: 5 }, { gx: 7, gy: 5 }, { gx: 8, gy: 5 }], G, undefined, 0);
@@ -335,10 +335,10 @@ describe("every movement driver reaches the hook as one segment token's updateTo
   });
 });
 
-// #3512 live failure: an AI move reaches updateToken as `{ x, y, _id }` + `{ teleport: true, diff: false }`, NO movement history, NO origin, and the
+// #3512 live failure: an AI move reaches updateToken as `{ x, y, _id }` + `{ pf2edcScripted: true, diff: false }`, NO movement history, NO origin, and the
 // document ALREADY at the destination. The only trace of the origin is the preUpdateToken stash. Dispatch in the real order: pre, apply, post.
 describe("an AI / teleport move: the origin comes from the preUpdateToken stash (#3512 live)", () => {
-  const AI_OPTS = () => ({ teleport: true, diff: false });
+  const AI_OPTS = () => ({ pf2edcScripted: true, diff: false });
   function hooked(w) {
     const handlers = {};
     registerTroopMovementHooks({ on: (name, fn) => { (handlers[name] ??= []).push(fn); } }, w.deps);
@@ -403,9 +403,9 @@ describe("an AI / teleport move: the origin comes from the preUpdateToken stash 
     expect(equallyDisplaced(w, 3, 0)).toBe(true);
     // a follower write alone leaves no stash: replaying its landed position as a plain teleport (no fromTroopFollow) finds no origin
     const seg2 = w.byId("seg2");
-    h.preUpdateToken[0](seg2, { x: 11 * G }, { teleport: true, fromTroopFollow: true }, "gm"); // doc still at 10
+    h.preUpdateToken[0](seg2, { x: 11 * G }, { pf2edcScripted: true, fromTroopFollow: true }, "gm"); // doc still at 10
     Object.assign(seg2, { x: 11 * G });
-    const r = await followTroop(seg2, { x: 11 * G }, { teleport: true }, w.deps);
+    const r = await followTroop(seg2, { x: 11 * G }, { pf2edcScripted: true }, w.deps);
     expect(r.moved).toBe(0);
     expect(w.byId("seg1").x).toBe(8 * G);
   });

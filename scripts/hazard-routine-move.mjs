@@ -1,5 +1,6 @@
 import { directionForRoll, planHazardMove, planHazardMoveToward, nearestDirection } from "./hazard-move.mjs";
 import { validateSaveStep, runSaveStep } from "./hazard-routine-save.mjs";
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 // #3447 capability D: a hazard routine's `move` step, `{ action: "move", feet, direction: "randomCardinal" | "towardNearest", saveOnPath? }`.
 // The sibling of hazard-routine-save.mjs: validation, the runner and the two Foundry defaults live here, so hazard-turn.mjs only dispatches.
@@ -106,7 +107,7 @@ export async function rollDirectionRoll() {
   return roll.total;
 }
 
-/** The default token writer: a scripted `{ teleport: true }` update, never a wall-constrained one (#141, #87). */
+/** The default token writer: placeToken (a displace move marked pf2edcScripted, #3820), never a wall-constrained update (#141, #87). */
 export async function teleportToken(token, { x, y }) {
-  await token.update({ x, y }, { teleport: true });
+  await placeToken(token, { x, y });
 }

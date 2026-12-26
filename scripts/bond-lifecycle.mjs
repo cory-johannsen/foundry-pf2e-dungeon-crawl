@@ -27,6 +27,7 @@ import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs
 import { findPath } from "./pathfinding.mjs";
 import { stashShareLifeHp, handleShareLifeHpChange } from "./share-life.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 /** The actor flag a GM sets on a player character to make it a legal host/ward: the guardian's token id. */
@@ -190,11 +191,9 @@ export function isHiddenBondedGuardian(combatant) {
   }
 }
 
-/** Puts `token` at pixel (x, y) with a scripted placement: `token.move({ action: "displace" })` (Foundry v14's wall-free
- * movement action, #631) or, without it, `update` with `{ teleport: true }` (#141). Never a wall-constrained update. */
+/** Puts `token` at pixel (x, y) with a scripted placement (placeToken: a displace move marked pf2edcScripted, #3820). Never a wall-constrained update. */
 export async function moveToken(token, x, y) {
-  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
-  else await token.update({ x, y }, { teleport: true });
+  await placeToken(token, { x, y });
 }
 
 const tokenOn = (scene, id) => {

@@ -139,9 +139,9 @@ const recentlyWrittenByUs = new Map(); // tokenId -> Date.now() of our own last 
 // write itself is therefore redundant for every token position write
 // this module makes, and is the actual mechanism silently relocating
 // followers to the wrong cell. Foundry's `displace` movement action
-// (`CONFIG.Token.movement.actions.displace`: `{ teleport: true, walls: null }`,
-// i.e. no collision check at all) is exactly this. The first fix (#87) passed
-// the update option `{ teleport: true }` -- a deprecated-but-functional
+// (`CONFIG.Token.movement.actions.displace`: its own teleport flag set and
+// `walls: null`, i.e. no collision check at all) is exactly this. The first fix (#87) passed
+// the teleport update option -- a deprecated-but-functional
 // compatibility shim (since v13, removal "until: 15") that maps to
 // `displace`. #631 replaced it with `token.move({ x, y, action: "displace" })`,
 // the non-deprecated per-call form (never write `movementAction` through

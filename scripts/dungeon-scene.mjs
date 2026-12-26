@@ -1895,7 +1895,7 @@ export async function moveTokensToRoom(
   rank,
   col,
   seed,
-  { teleport = false } = {},
+  { displace = false } = {},
 ) {
   if (!tokenIds?.length) return;
   const rect = roomRect(seed, roomId, rank, col);
@@ -1906,13 +1906,13 @@ export async function moveTokensToRoom(
   }));
   // #439: a plain update is constrained by Foundry's wall-collision pipeline
   // (the #87/#141 root cause); retreat must cross walls. #631: that used to
-  // pass the deprecated update option { teleport: true }; it now batches one
+  // pass the deprecated teleport update option; it now batches one
   // Scene#moveTokens instruction per token (the same primitive
   // TokenDocument#move delegates to) whose waypoint carries the per-call
   // "displace" action (no collision check). The action is per-waypoint, so
   // movementAction is never persisted on the documents -- never write it
   // through an update payload, that would stick.
-  if (teleport) {
+  if (displace) {
     await scene.moveTokens(
       Object.fromEntries(
         positions.map((p) => [
@@ -2804,7 +2804,7 @@ export async function retreatToFork(
     rank,
     col,
     state.seed,
-    { teleport: true },
+    { displace: true },
   );
   const result = await runnerRetreatTo({
     sceneId,

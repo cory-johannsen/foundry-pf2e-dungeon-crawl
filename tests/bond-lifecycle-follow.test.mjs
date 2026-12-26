@@ -42,16 +42,16 @@ describe("followHost", () => {
     const g = scene.add("g", 2, 2, { hidden: true, bond: bondedTo("host") });
     Object.assign(host, { x: 5 * G, y: 4 * G });
     await followHost(host, { x: 5 * G, y: 4 * G });
-    expect(g.move).toHaveBeenCalledWith({ x: 5 * G, y: 4 * G, action: "displace" });
+    expect(g.move).toHaveBeenCalledWith({ x: 5 * G, y: 4 * G, action: "displace" }, { pf2edcScripted: true });
     expect(at(g)).toEqual([5, 4]);
     expect(g.hidden).toBe(true);
   });
-  it("follows a teleport and a push the same way (the hook is the same; options.teleport changes nothing), and a one-axis change reads the other axis from the document", async () => {
+  it("follows a teleport and a push the same way (the hook is the same; the scripted marker changes nothing), and a one-axis change reads the other axis from the document", async () => {
     const scene = makeScene();
     const host = scene.add("host", 4, 4);
     const g = scene.add("g", 4, 4, { hidden: true, bond: bondedTo("host") });
     Object.assign(host, { x: 9 * G, y: 4 * G });
-    await followHost(host, { x: 9 * G }, { teleport: true }, "user1");
+    await followHost(host, { x: 9 * G }, { pf2edcScripted: true }, "user1");
     expect(at(g)).toEqual([9, 4]);
     Object.assign(host, { y: 7 * G });
     await followHost(host, { y: 7 * G });
@@ -65,14 +65,14 @@ describe("followHost", () => {
     await followHost(host, { _movement: { host: { origin: { x: 400, y: 400 }, destination: { x: 600, y: 500 }, method: "keyboard" } } });
     expect(at(g)).toEqual([6, 5]);
   });
-  it("falls back to a teleport update when the guardian token has no move()", async () => {
+  it("falls back to a marked update when the guardian token has no move()", async () => {
     const scene = makeScene();
     const host = scene.add("host", 1, 1);
     const g = scene.add("g", 1, 1, { hidden: true, bond: bondedTo("host") });
     delete g.move;
     Object.assign(host, { x: 3 * G, y: 1 * G });
     await followHost(host, { x: 3 * G });
-    expect(g.update).toHaveBeenCalledWith({ x: 3 * G, y: 1 * G }, { teleport: true });
+    expect(g.update).toHaveBeenCalledWith({ x: 3 * G, y: 1 * G }, { pf2edcScripted: true });
   });
   it("moves nothing for a change that is not a move (a name, an elevation, hidden)", async () => {
     const scene = makeScene();

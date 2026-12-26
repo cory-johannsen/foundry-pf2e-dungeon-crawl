@@ -95,10 +95,10 @@ async function seed(state) { await replaceRunState(SID, state); }
 
 beforeEach(() => { combatStarts.length = 0; });
 
-describe('moveTokensToRoom teleport option (#439 R3.1)', () => {
+describe('moveTokensToRoom displace option (#439 R3.1)', () => {
   it('uses scene.moveTokens with a per-waypoint displace action when asked, a plain batch update otherwise (#631)', async () => {
     const scene = makeScene();
-    await moveTokensToRoom(scene, ['t1'], 'r', 0, 0, 'seed', { teleport: true });
+    await moveTokensToRoom(scene, ['t1'], 'r', 0, 0, 'seed', { displace: true });
     expect(scene.updates).toHaveLength(0);
     expect(scene.moves).toHaveLength(1);
     const { x, y } = scene.moves[0].instructions.t1.waypoints[0];
@@ -115,7 +115,7 @@ describe('moveTokensToRoom teleport option (#439 R3.1)', () => {
   it('moves EVERY listed token, each to its own cell, never persisting movementAction (#631)', async () => {
     const scene = makeScene();
     const ids = ['t1', 't2', 't3', 't4'];
-    await moveTokensToRoom(scene, ids, 'r', 0, 0, 'seed', { teleport: true });
+    await moveTokensToRoom(scene, ids, 'r', 0, 0, 'seed', { displace: true });
     const { instructions } = scene.moves[0];
     expect(Object.keys(instructions)).toEqual(ids);
     const cells = new Set();

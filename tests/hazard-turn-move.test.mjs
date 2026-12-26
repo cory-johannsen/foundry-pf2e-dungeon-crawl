@@ -244,10 +244,10 @@ describe("the defaults the runtime wires: the 1d4 roll and the teleport move", (
       expect(toMessage.mock.calls[0][0].flavor).toMatch(/Direction/);
     } finally { globalThis.Roll = saved; }
   });
-  it("teleportToken updates x and y with { teleport: true } (never a wall-constrained update, #141/#87)", async () => {
+  it("teleportToken updates x and y with the scripted marker (never a wall-constrained update, #141/#87)", async () => {
     const token = { update: vi.fn(async () => {}) };
     await teleportToken(token, { x: 700, y: 900 });
-    expect(token.update).toHaveBeenCalledWith({ x: 700, y: 900 }, { teleport: true });
+    expect(token.update).toHaveBeenCalledWith({ x: 700, y: 900 }, { pf2edcScripted: true });
   });
   it("hazard-turn-runtime.mjs hands hazardTurn both defaults, and the new modules never import dungeon-combat.mjs (#2388)", () => {
     const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");

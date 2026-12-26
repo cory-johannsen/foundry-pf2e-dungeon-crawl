@@ -8,11 +8,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 // token's movement pauses before the next one, so players can actually see
 // it move instead of it jumping straight to its destination. Every hop
 // still writes via token.move({ x, y, action: "displace" }) (#631; formerly
-// the deprecated update option { teleport: true }) -- this paces the
+// the deprecated teleport update option) -- this paces the
 // write-by-write sequence, it does not reintroduce Foundry's own animated
 // movement pipeline (see #87/#141/#361: that pipeline's own wall-collision
 // check silently relocates a token to the wrong cell; the "displace"
-// movement action is registered as { teleport: true, walls: null }, so it
+// movement action is registered with its teleport flag set and walls: null, so it
 // bypasses that check on every single hop, same as before).
 // DEFAULT value (ms); the live value is the world setting
 // `movementStepDelayMs`, read at call time by movementStepDelayMs().
@@ -41,7 +41,7 @@ export const followerStepDelayMs = () =>
 /** Writes `token`'s position through each cell in `steps` in order (an
  * ordered list of {gx, gy} cells, not including the token's own starting
  * cell), each via token.move({ x, y, action: "displace" }) (#631; was the
- * deprecated { teleport: true } update option) so Foundry's wall-collision
+ * deprecated teleport update option) so Foundry's wall-collision
  * check never relocates a single hop (#87/#141/#361), with
  * `delayMs` (default movementStepDelayMs(), #689) between each write except after the last one.
  * `onHop` (optional) is called immediately before and after every write

@@ -33,6 +33,7 @@ import { footprint, freeSpot, isPositionChange } from "./placement.mjs";
 import { listOf } from "./spell-region.mjs";
 import { immuneToEffectTraits } from "./effect-trait-immunity.mjs";
 import { isDamageWrapperInstalled, iwrKeysSeen } from "./damage-wrapper-state.mjs"; // #3329
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPHERE_FLAG = "pleromaSphere";
@@ -443,12 +444,9 @@ export function bestPropel(combat, combatant, sphere, entry, deps) {
 const SAVE_VERB = Object.freeze({ criticalSuccess: "critically succeeds at", success: "succeeds at", failure: "fails", criticalFailure: "critically fails" });
 const saveVerb = (o) => SAVE_VERB[o] ?? `rolls ${o} on`;
 
-/** Moves a token to a grid square: v14's scripted displace, or a teleport update (never a wall-constrained one). */
+/** Moves a token to a grid square: placeToken, a displace move marked pf2edcScripted (#3820; never a wall-constrained update). */
 async function moveToken(token, cell, gridSize) {
-  const x = cell.gx * gridSize;
-  const y = cell.gy * gridSize;
-  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
-  else await token.update({ x, y }, { teleport: true });
+  await placeToken(token, { x: cell.gx * gridSize, y: cell.gy * gridSize });
 }
 
 /**

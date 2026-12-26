@@ -12,6 +12,7 @@ import { combatantForToken, troopIdOf } from "./troop-combatants.mjs";
 import { sceneWallBlockedEdges, sceneBounds, isActiveGmClient, whisperGmContent } from "./combat-primitives.mjs";
 import { noteArrival, positionOf } from "./token-destination.mjs";
 import { footprint, overlaps } from "./placement.mjs";
+import { placeToken } from "./scripted-move.mjs"; // #3820
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -150,7 +151,7 @@ const applied = new Map();
 const APPLIED_TTL_MS = 5000;
 /**
  * `preUpdateToken` stash (GM client): `sceneId:tokenId` -> the token's position BEFORE an x/y update, `{ x, y, at }`. An AI `displace` move (and any
- * `{ teleport: true, diff: false }` write) reaches updateToken with the document already at the destination and no movement origin in the payload,
+ * scripted `diff: false` write) reaches updateToken with the document already at the destination and no movement origin in the payload,
  * so the pre-update position is the only origin there is. Consumed (deleted) by the follow, replaced by the next stash for the same token and
  * ignored after STASH_TTL_MS, so it never leaks into a later move.
  */
@@ -260,7 +261,7 @@ function defaultCombat(tokenDoc) {
 /**
  * updateToken: a troop segment that moved during this module's combat drags the other segments with it (#3512). One trigger for every driver:
  * the AI's token.move hops, a player's drag and a GM's drag all end in one segment token's update. Active GM only; the mover's own move is never
- * touched and any failure is logged, never thrown. Followers are written with `{ teleport: true, fromTroopFollow: true }` (#141: an ordinary
+ * touched and any failure is logged, never thrown. Followers are written through placeToken with `{ fromTroopFollow: true }` (#141, #3820: an ordinary
  * update is wall-collision constrained; the flag keeps this hook from re-entering on its own writes).
  * deps: { isActiveGm, isModuleCombat, getCombat(tokenDoc), whisperGm(text), isDefeated(token), now(), log }.
  * Returns `{ moved, reason? }`, `moved` = followers written.
@@ -336,7 +337,7 @@ export async function followTroop(tokenDoc, changes, options, deps = {}) {
     for (const m of plan.moves) {
       const follower = tokens.find((t) => t.id === m.id);
       try {
-        await follower.update({ x: m.gx * size, y: m.gy * size }, { teleport: true, fromTroopFollow: true });
+        await placeToken(follower, { x: m.gx * size, y: m.gy * size }, { fromTroopFollow: true });
         moved += 1;
       } catch (err) {
         log.error?.(`${MODULE_ID} | #3512: moving troop segment ${m.id} failed:`, err?.message ?? err);
