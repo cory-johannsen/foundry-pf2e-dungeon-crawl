@@ -1940,6 +1940,7 @@ graph LR
     scripts_flyer_fall_mjs["flyer-fall.mjs"]
     scripts_flyer_takeoff_mjs["flyer-takeoff.mjs"]
     scripts_forced_actions_mjs["forced-actions.mjs"]
+    scripts_forced_move_single_mjs["forced-move-single.mjs"]
     scripts_forced_strike_mjs["forced-strike.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
     scripts_form_strikes_mjs["form-strikes.mjs"]
@@ -2779,6 +2780,8 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_3_mjs --> scripts_troop_combatants_mjs
+  scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
