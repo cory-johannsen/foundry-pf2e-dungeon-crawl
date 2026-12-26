@@ -132,6 +132,7 @@ import { executeExitStage } from "./exit-stage.mjs"; // #2458
 import { EXIT_STAGE_CORE } from "./exit-stage-core.mjs"; // #2458
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { teleportAdjacentLive } from "./shadow-chain-runtime.mjs"; // #2758
+import { placeToken } from "./scripted-move.mjs"; // #3820
 import { loadHatTossTable, executeHatToss } from "./hat-toss.mjs"; // #2758
 import { revealForFrighten } from "./natural-invisibility.mjs"; // #2874
 import { alliesOf as isolationAlliesOf, isolate as isolateFromAllies } from "./isolating-lash.mjs"; // #2758
@@ -8610,7 +8611,7 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
     gm.push(`${targetName}: could not apply the swallow damage ${params.damage}; roll it by hand.`);
   }
   try {
-    await target.token?.update?.({ x: combatant.token.x, y: combatant.token.y, elevation: Number(combatant.token.elevation) || 0 }, { teleport: true });
+    if (target.token) await placeToken(target.token, { x: combatant.token.x, y: combatant.token.y, elevation: Number(combatant.token.elevation) || 0 }); // #3820
   } catch (err) {
     console.error(`${MODULE_ID} | #1421: placing ${targetName} in the swallower's space failed:`, err?.message ?? err);
     gm.push(`${targetName}: could not be moved into the swallower's space; place the token by hand.`);
@@ -10290,8 +10291,7 @@ async function executeCastThenStrike(combat, combatant, item, descriptor, target
   await emitOwnSpellCast(combatant); // #1699
   const token = combatant.token;
   try {
-    if (typeof token.move === "function") await token.move({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize, action: "displace" });
-    else await token.update({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }, { teleport: true });
+    await placeToken(token, { x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }); // #3820
   } catch (err) {
     console.error(`${MODULE_ID} | #1047: ${combatant.name}'s teleport failed:`, err?.message);
     return { aborted: true, reason: "the destination is blocked" };
@@ -12645,8 +12645,7 @@ async function applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, cand
   const subjectCombatant = (combat.combatants ?? []).find((c) => c.token?.id === token.id) ?? null;
   const subjectName = subjectCombatant?.name ?? readCorpseRecord(token)?.name ?? token.name ?? "a creature";
   try {
-    if (typeof token.move === "function") await token.move({ x: resolved.destination.x, y: resolved.destination.y, action: "displace" });
-    else await token.update({ x: resolved.destination.x, y: resolved.destination.y }, { teleport: true });
+    await placeToken(token, { x: resolved.destination.x, y: resolved.destination.y }); // #3820
   } catch (err) {
     console.error(`${MODULE_ID} | #1063: moving ${subjectName} failed:`, err?.message);
     return { performed: false };

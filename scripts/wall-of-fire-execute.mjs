@@ -255,7 +255,7 @@ export async function runWallTurnStart(combat, combatant, core) {
  */
 export async function runWallCrossing(combat, tokenDoc, pre, core, options = {}) {
   try {
-    if (!combat || !tokenDoc || !pre || options?.[SCRIPTED_MOVE_OPTION] || options?.teleport /* TRANSITIONAL (#3820), removed in the last batch */ || !core.isActiveGm() || !core.isModuleCombat(combat)) return;
+    if (!combat || !tokenDoc || !pre || options?.[SCRIPTED_MOVE_OPTION] || !core.isActiveGm() || !core.isModuleCombat(combat)) return;
     const target = combatantForToken(combat, tokenDoc); // #3495
     if (!target || target.isDefeated) return;
     const gridSize = combat.scene?.grid?.size ?? 100;
