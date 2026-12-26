@@ -93,7 +93,7 @@ export async function costScaledAreaSaveEntries(combat, combatant, item, actions
   const traits = (item.system?.traits?.value ?? []).filter((t) => FEAT_TURN_GATING_TRAITS.includes(t));
   const frequency = item.system?.frequency;
   const frequencyLabel = frequency ? `${frequency.max ?? 1}/${FREQUENCY_PER_LABELS[frequency.per ?? "day"] ?? frequency.per}` : null;
-  why(`offered|${combatant?.id}|${item?.id}|${round}|${rows.length}`, `(offering) ${item.name} of ${combatant?.name}: ${rows.length} cost row(s), ${enemies.length} enemy(ies) in the emanation`);
+  why(`offered|${combatant?.id}|${item?.id}|${round}|${rows.length}|${actionsRemaining}`, `(offering) ${item.name} of ${combatant?.name}: ${rows.length} cost row(s) with ${actionsRemaining} action(s) remaining, ${enemies.length} enemy(ies) in the emanation (${enemies.map((e) => e?.id).join(',')})`);
   return rows.map((row) => ({
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: COST_SCALED_FAMILY, cost: row.actions, traits,
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel,

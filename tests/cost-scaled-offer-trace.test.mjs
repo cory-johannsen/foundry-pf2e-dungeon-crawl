@@ -64,7 +64,7 @@ describe("the offer and the received list are traced too", () => {
     const withFoe = { opponents: () => [foe], lineOfSight: () => true };
     const out = await costScaledAreaSaveEntries(combat([c, foe]), c, it1, 3, withFoe);
     expect(out).toHaveLength(3);
-    expect(lines().join("\n")).toMatch(/#3840: offered: Wasshoi! Wasshoi! of Dancing Night Parade: 3 cost row\(s\), 1 enemy\(ies\) in the emanation/);
+    expect(lines().join("\n")).toMatch(/#3840: offered: Wasshoi! Wasshoi! of Dancing Night Parade: 3 cost row\(s\) with 3 action\(s\) remaining, 1 enemy\(ies\) in the emanation \(foe\)/);
     const entries = [{ family: "costScaledAreaSave", itemId: "a", slug: "w", name: "Wasshoi! Wasshoi!", cost: 1, traits: [], summary: "s", tier: 2 }];
     buildNpcSelfVocabulary({ npcSelfEntries: entries });
     buildNpcSelfVocabulary({ npcSelfEntries: entries });
