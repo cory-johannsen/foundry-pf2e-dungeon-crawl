@@ -545,3 +545,77 @@ describe("tags in the preview (#2474)", () => {
     for (const k of ["ImportTags", "ExportOverrides", "TaggedOnly", "TagsImported", "TagsInvalid"]) expect(lang[`PF2EDC.SoundPreview.${k}`]).toBeTruthy();
   });
 });
+
+describe("sample durations in the window (#3857)", () => {
+  const hbs = readFileSync(fileURLToPath(new URL("../templates/sound-preview.hbs", import.meta.url)), "utf8");
+
+  it("the template has an empty duration element for each pool row and each candidate row, and the lang key", () => {
+    const els = hbs.match(/<small class="pf2edc-sound-preview__duration" data-sound-path="\{\{this\.path\}\}" title="\{\{localize "PF2EDC\.SoundPreview\.Duration"\}\}"><\/small>/g) ?? [];
+    expect(els).toHaveLength(2);
+    const pool = hbs.slice(hbs.indexOf("__pool"), hbs.indexOf("packMissing"));
+    const cands = hbs.slice(hbs.indexOf("__candidates"));
+    expect(pool).toContain("__duration");
+    expect(cands).toContain("__duration");
+    const lang = JSON.parse(readFileSync(fileURLToPath(new URL("../lang/en.json", import.meta.url)), "utf8"));
+    expect(lang["PF2EDC.SoundPreview.Duration"]).toBe("Length");
+  });
+
+  it("_prepareContext does not touch Audio (it never waits for a length)", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    const prior = globalThis.Audio;
+    const ctor = vi.fn();
+    globalThis.Audio = ctor;
+    try {
+      await new SoundPreviewApp()._prepareContext();
+      expect(ctor).not.toHaveBeenCalled();
+    } finally {
+      globalThis.Audio = prior;
+    }
+  });
+
+  it("_onRender fills the pool rows at once and a candidate list when its details opens; _onClose clears the cache", async () => {
+    const made = [];
+    const prior = globalThis.Audio;
+    globalThis.Audio = class {
+      constructor() { made.push(this); this.listeners = {}; }
+      addEventListener(t, f) { this.listeners[t] = f; }
+      removeEventListener() {}
+      set src(v) { this._src = v; }
+    };
+    const el = (p) => ({ dataset: { soundPath: p }, textContent: "", isConnected: true });
+    const poolEl = el("modules/fake-pack/pool.ogg");
+    const candEl = el("modules/fake-pack/cand.ogg");
+    const handlers = {};
+    const details = { open: false, addEventListener: (t, f) => { handlers[t] = f; }, querySelectorAll: () => [candEl] };
+    const element = {
+      querySelectorAll: (sel) => (sel.startsWith("details") ? [details] : sel.includes("__pool") ? [poolEl] : []),
+    };
+    try {
+      const app = new SoundPreviewApp();
+      Object.defineProperty(app, "element", { value: element });
+      await app._onRender({}, {});
+      await Promise.resolve();
+      expect(made).toHaveLength(1); // only the pool row loads while the list is closed
+      made[0].duration = 2;
+      made[0].listeners.loadedmetadata();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(poolEl.textContent).toBe("0:02");
+      expect(candEl.textContent).toBe("");
+      details.open = true;
+      handlers.toggle();
+      await Promise.resolve();
+      expect(made).toHaveLength(2);
+      made[1].duration = 70;
+      made[1].listeners.loadedmetadata();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(candEl.textContent).toBe("1:10");
+      await app._onClose({});
+      await app._onRender({}, {}); // after the close the cache is clear: the pool row and the open list load again
+      await Promise.resolve();
+      expect(made).toHaveLength(4);
+    } finally {
+      globalThis.Audio = prior;
+    }
+  });
+});
