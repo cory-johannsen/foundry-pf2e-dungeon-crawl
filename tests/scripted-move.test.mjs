@@ -45,3 +45,54 @@ describe("placeToken", () => {
     expect(JSON.stringify(token.move.mock.calls[0][1])).not.toContain("teleport");
   });
 });
+
+// #3820 (dispatcher): v14's displace move ANIMATES and the document keeps its old position until the animation lands; the old teleport write updated the
+// document at once. placeToken therefore resolves only when the document holds the destination (or a bounded wait runs out), so a caller that reads the
+// token right after `await placeToken` (a swallow follow, a Strike's range and cover, a landing check) sees where it is, as before.
+describe("placeToken waits for the document to land", () => {
+  const lander = (landAfterMs) => {
+    const doc = { x: 0, y: 0, elevation: 0 };
+    doc.move = vi.fn(async ({ x, y, elevation }) => { setTimeout(() => { doc.x = x; doc.y = y; if (elevation !== undefined) doc.elevation = elevation; }, landAfterMs); return true; });
+    return doc;
+  };
+  it("resolves at once when the document already holds the destination", async () => {
+    const doc = { x: 100, y: 100, elevation: 0, move: vi.fn(async () => true) };
+    const t0 = Date.now();
+    await placeToken(doc, { x: 100, y: 100 });
+    expect(Date.now() - t0).toBeLessThan(50);
+  });
+  it("waits until the document holds x, y and elevation, however the move animates", async () => {
+    vi.useFakeTimers();
+    try {
+      const doc = lander(300);
+      let done = false;
+      const p = placeToken(doc, { x: 300, y: 200, elevation: 10 }).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(400);
+      await p;
+      expect(done).toBe(true);
+      expect([doc.x, doc.y, doc.elevation]).toEqual([300, 200, 10]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("gives up after the bounded wait: a move that never lands does not hang the caller", async () => {
+    vi.useFakeTimers();
+    try {
+      const doc = { x: 0, y: 0, elevation: 0, move: vi.fn(async () => true) };
+      let done = false;
+      const p = placeToken(doc, { x: 300, y: 200 }, {}, { landTimeoutMs: 1000 }).then(() => { done = true; });
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      await vi.advanceTimersByTimeAsync(1500);
+      await p;
+      expect(done).toBe(true);
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(String(info.mock.calls[0].join(" "))).toMatch(/#3820 placeToken did not land: the token is at 0, 0.*not at 300, 200/);
+    } finally { vi.useRealTimers(); }
+  });
+  it("an elevation-only update (immediate) and a token with no readable position do not wait", async () => {
+    const t0 = Date.now();
+    await placeToken({ update: vi.fn(async function (c) { Object.assign(this, c); }), elevation: 0 }, { elevation: 5 });
+    await placeToken({ move: vi.fn(async () => true) }, { x: 1, y: 1 });
+    expect(Date.now() - t0).toBeLessThan(100);
+  });
+});
