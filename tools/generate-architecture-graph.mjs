@@ -189,6 +189,7 @@ const GROUPS = [
         "scripts/hazard-parts.mjs", // #3451
         "scripts/hazard-part-state.mjs", // #3581
         "scripts/hazard-part-placement.mjs", // #3688
+        "scripts/hazard-part-hud.mjs", // #3689
         "scripts/hazard-routine-save.mjs",
         "scripts/hazard-move.mjs",
         "scripts/hazard-routine-move.mjs",
