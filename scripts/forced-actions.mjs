@@ -24,19 +24,70 @@ export const OVERLOAD_FORMULA = "10d6";
 
 const isCount = (n) => Number.isInteger(n) && n > 0;
 
-/** The creature's record `{ source, count, kind, fraction, spent? }`, or null when there is none or it is not a positive integer count (fail closed). */
+/** The creature's record `{ source, count, kind, fraction, spent?, immuneNoted? }`, or null when there is none or it is not a positive integer count (fail closed). */
 export function readForcedActions(actor) {
   const raw = actor?.getFlag?.(MODULE_ID, FORCED_ACTIONS_FLAG);
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !isCount(raw.count)) return null;
-  return { source: raw.source ?? null, count: raw.count, kind: raw.kind ?? "stride", fraction: Number.isFinite(raw.fraction) ? raw.fraction : DANCING_FRACTION, ...(raw.spent ? { spent: raw.spent } : {}) };
+  return { source: raw.source ?? null, count: raw.count, kind: raw.kind ?? "stride", fraction: Number.isFinite(raw.fraction) ? raw.fraction : DANCING_FRACTION, ...(raw.spent ? { spent: raw.spent } : {}), ...(raw.immuneNoted === true ? { immuneNoted: true } : {}) };
 }
 
-/** Writes the creature's count (floor 0; a count of 0 clears the record). The turn's spend stamp, when there is one, is kept. */
+/** Writes the creature's count (floor 0; a count of 0 clears the record). The turn's spend stamp and the once-per-dance note (#3763), when there are ones, are kept. */
 export async function setForcedActions(actor, { source, count }) {
   const n = Math.max(0, Math.floor(Number(count)));
   if (!(n > 0)) return clearForcedActions(actor);
   const previous = readForcedActions(actor);
-  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: source ?? previous?.source ?? null, count: n, kind: "stride", fraction: DANCING_FRACTION, ...(previous?.spent ? { spent: previous.spent } : {}) });
+  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: source ?? previous?.source ?? null, count: n, kind: "stride", fraction: DANCING_FRACTION, ...(previous?.spent ? { spent: previous.spent } : {}), ...(previous?.immuneNoted ? { immuneNoted: true } : {}) });
+}
+
+/**
+ * #3763: remembers that the GM was told this dancer gained the dance's immunity (one note per dancer per dance): the same record plus `immuneNoted: true`.
+ * Every writer of the record carries the field (setForcedActions, stampSpent), clearForcedActions removes it with the record. No record, no write.
+ */
+export async function markImmuneNoted(actor) {
+  const rec = readForcedActions(actor);
+  if (!rec) return;
+  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, ...(rec.spent ? { spent: rec.spent } : {}), immuneNoted: true });
+}
+
+const escName = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escMarkup = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function say(key, fallback, data) {
+  try {
+    const loc = globalThis.game?.i18n?.format?.(key, data);
+    if (typeof loc === "string" && loc !== key && !loc.startsWith(`${key}|`)) return loc;
+  } catch { /* the English words */ }
+  return Object.entries(data).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, String(v)), fallback);
+}
+
+/**
+ * #3763: the GM's one note for a dancer that now has the dance's immunity (a ruling where the rules are silent: a gained immunity does not end the dance under
+ * way, Player Core's temporary-immunity text read by analogy). `target` is the combatant-like `{ actor, token, name }`, `type` what it is immune to,
+ * `whisper(html)` the GM whisper. A creature with no record, or already noted, gets nothing. The memory is written FIRST; a failing write is logged and the
+ * note still goes (a repeated line is visible, a missing one is not). The call it prints is the empty form through `setFlag` (never `unsetFlag`, which does
+ * not clear on an unlinked token's actor, #3517). Resolves to whether the note was posted. Never throws.
+ */
+export async function noteDancingImmune(target, type, whisper) {
+  try {
+    const actor = target?.actor;
+    const rec = readForcedActions(actor);
+    if (!rec || rec.immuneNoted || typeof whisper !== "function") return false;
+    try {
+      await markImmuneNoted(actor);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3763: remembering ${target?.name ?? "a creature"}'s immunity note failed:`, err?.message ?? err);
+    }
+    const name = target?.name ?? actor?.name ?? "A creature";
+    const tokenId = target?.token?.id;
+    const owner = tokenId ? `canvas.scene.tokens.get(${JSON.stringify(String(tokenId))}).actor` : `game.actors.get(${JSON.stringify(String(actor?.id))})`;
+    const call = `${owner}.setFlag("${MODULE_ID}", "${FORCED_ACTIONS_FLAG}", null)`;
+    const note = say("PF2EDC.Hazard.DanceImmune.Note", "{name} is now immune to {type}; the rules don't say whether a gained immunity ends a dance already under way, so it keeps dancing. Release it by hand if you rule otherwise.", { name: escName(name), type: escName(type) });
+    const how = say("PF2EDC.Hazard.DanceImmune.Call", "To end its dance, run this and delete its Effect: Compelled to Dance:", {});
+    await whisper(`<p>${note}</p><p>${escName(how)} <code>${escMarkup(call)}</code></p>`);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3763: the dancing-immunity note failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** Changes the creature's count by `delta` (floor 0) and resolves to the new count. A creature with no record starts from 0. */
@@ -175,7 +226,7 @@ const landSpeedOf = (actor) => Number(actor?.system?.movement?.speeds?.land?.val
 async function stampSpent(actor, combat, spent, used) {
   const rec = readForcedActions(actor);
   if (!rec) return;
-  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, [MODULE_FLAG_SPENT]: { stamp: turnStampOf(combat), spent, used } });
+  await actor.setFlag(MODULE_ID, FORCED_ACTIONS_FLAG, { source: rec.source, count: rec.count, kind: rec.kind, fraction: rec.fraction, [MODULE_FLAG_SPENT]: { stamp: turnStampOf(combat), spent, used }, ...(rec.immuneNoted ? { immuneNoted: true } : {}) });
 }
 
 /**

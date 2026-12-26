@@ -105,6 +105,8 @@
   "PF2EDC.Hazard.Channels.Failed": "The channels could not be set: use the console line.",
   "PF2EDC.Hazard.Channels.Done": "channels set",
   "PF2EDC.Hazard.Channels.Reset": "(old markers were reset)",
+  "PF2EDC.Hazard.DanceImmune.Note": "{name} is now immune to {type}; the rules don't say whether a gained immunity ends a dance already under way, so it keeps dancing. Release it by hand if you rule otherwise.",
+  "PF2EDC.Hazard.DanceImmune.Call": "To end its dance, run this and delete its Effect: Compelled to Dance:",
   "PF2EDC.Hazard.PartHud.WhisperNoCountEnabled": "{token} re-enabled",
   "PF2EDC.Hazard.PartHud.Failed": "Could not mark {token} disabled: the token flag could not be written",
   "PF2EDC.Regurgitate.Button": "Regurgitate stolen items",
