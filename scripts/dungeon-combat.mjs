@@ -207,6 +207,7 @@ import {
   applyPassiveEquipmentRiders,
   erosionAuraBearers,
   auraHardnessReduction,
+  auraInRange,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
 import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode, withRestrictedExtra } from "./hear-and-understand.mjs";
@@ -6793,7 +6794,7 @@ export async function applyErosionAuraTurnStart(combat) {
   await combat.setFlag?.(MODULE_ID, "erosionAuraLast", stamp);
   const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
   for (const { combatant: bearer, item, aura } of bearers) {
-    if (!auraHardnessReduction(combat, bearer, creature, aura.radiusFeet)) continue;
+    if (!auraInRange(combat, bearer, creature, aura.radiusFeet)) continue;
     try {
       const outcome = await rollNpcAbilitySave(bearer, creature, item, {
         save: aura.save,
