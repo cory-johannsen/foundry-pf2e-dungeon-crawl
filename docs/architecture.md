@@ -2561,7 +2561,7 @@ graph LR
   scripts_burst_frequency_mjs --> scripts_npc_gated_self_mjs
   scripts_burst_riders_mjs --> scripts_hazard_routine_save_mjs
   scripts_called_shot_mjs --> scripts_firearm_state_mjs
-  scripts_called_shot_mjs --> scripts_form_strikes_mjs
+  scripts_called_shot_mjs --> scripts_fly_speed_mjs
   scripts_called_shot_mjs --> scripts_condition_uuid_mjs
   scripts_called_shot_mjs --> scripts_stunning_blows_mjs
   scripts_called_shot_mjs --> scripts_combat_scoped_effect_mjs
@@ -4405,6 +4405,7 @@ graph LR
   scripts_npc_carry_mjs --> scripts_area_move_mjs
   scripts_npc_carry_mjs --> scripts_creature_events_mjs
   scripts_npc_carry_mjs --> scripts_troop_segments_mjs
+  scripts_npc_carry_mjs --> scripts_fly_speed_mjs
   scripts_npc_cast_with_ability_apply_mjs --> scripts_npc_cast_with_ability_mjs
   scripts_npc_cast_with_ability_apply_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_cast_with_ability_mjs
