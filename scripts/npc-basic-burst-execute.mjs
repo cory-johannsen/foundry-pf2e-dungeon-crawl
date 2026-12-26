@@ -18,10 +18,11 @@
  * #3649 (the failure riders of a row, scripts/burst-riders.mjs): applyDegree(combat, caster, item, target, degree) (applyNpcAbilityDegree: the condition and
  * penalty rows, durations in seconds or until the caster's next turn) and, optionally, addPersistentDamage(actor, { formula, type }) (default: the hazard
  * degree applier's own) and applyHpLoss(combat, combatant, amount) for `selfHpLoss`.
+ * #3718 (a row's `zone`): createZone(scene, params) (prose-zones.mjs's createZone) -> { regionId }, which throws when the Region cannot be made.
  * #3650 (alternative areas): computeConePlacements(combat, token, foes, distanceFeet, allies) for a cone mode; a per-target save modifier goes to
  * rollSaveWithReactions as `{ modifiers: [game.pf2e.Modifier] }`.
  */
-import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
+import { basicBurstEntryFor, burstFeetFor, damageLinesFor, rangeFeetFor, rechargeFormulaOf, ZONE_TERRAIN, entryForMode, modeCountOf, actionChoicesOf, saveModifierFor, resolveChoices, scaledPersistentFormula, persistentScale, BASIC_BURST_FAMILY } from "./npc-basic-burst.mjs";
 import { lightAt } from "./light-model.mjs"; // #3650: whether a target stands in bright light
 import { readLightSources, tokenPoint } from "./light-adapter.mjs";
 import { ridersFor, splitRiders, selfHpLossFor } from "./burst-riders.mjs"; // #3649
@@ -184,6 +185,11 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
   const victims = [...(placement?.affected ?? []), ...(placement?.affectedAllies ?? [])].map((o) => byId.get(o.id)).filter(Boolean);
   if (!victims.length) return noop;
 
+  let regionId = null;
+  if (entry.zone) { // #3718: before the card, the damage and the saves, so a zone that cannot be made spends nothing
+    regionId = await makeZone(combat, combatant, item, entry, aim, burstFeet, core);
+    if (!regionId) return noop;
+  }
   try {
     await item.toMessage?.();
   } catch (err) {
@@ -267,6 +273,41 @@ export async function executeBasicBurst(combat, combatant, item, candidate, core
     text: `${item.name} (${burstFeet}-foot ${entry.shape}): ${lines.join("; ")}${splash}${loss.text}${after.text}`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * #3718: the timed difficult-terrain Region of a row's `zone`: a circle of the burst's radius at the burst centre (the aim's token centre), the
+ * module's plain difficult terrain (ZONE_TERRAIN), removed on the world clock after `durationSeconds`. Returns its id, or null after telling the GM
+ * the action was not spent (Solidify Mist's wording); never throws.
+ */
+async function makeZone(combat, combatant, item, entry, aim, burstFeet, core) {
+  try {
+    const grid = combat.scene?.grid ?? {};
+    const gridSize = grid.size ?? 100;
+    const doc = aim.token?.document ?? aim.token;
+    const made = await core.createZone(combat.scene, {
+      name: item.name,
+      shape: "burst",
+      distanceFeet: burstFeet,
+      center: { x: (doc?.x ?? 0) + ((doc?.width ?? 1) * gridSize) / 2, y: (doc?.y ?? 0) + ((doc?.height ?? 1) * gridSize) / 2 },
+      gridSize,
+      gridDistance: grid.distance ?? 5,
+      terrain: { kind: ZONE_TERRAIN.kind, appliesToModes: [...ZONE_TERRAIN.appliesToModes] },
+      durationSeconds: entry.zone.durationSeconds,
+      sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+      itemKey: `${core.actionItemSlug(item)}|${combatant.id}`,
+    });
+    if (!made?.regionId) throw new Error("the Region was not created");
+    return made.regionId;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3718: ${item.name} zone failed:`, err?.message ?? err);
+    try {
+      await core.whisperGmContent?.(`<p>${item.name}: the difficult-terrain zone could not be created, so the action was not spent; resolve it by hand.</p>`);
+    } catch (e) {
+      console.error(`${MODULE_ID} | #3718: telling the GM about ${item.name}'s zone failed:`, e?.message ?? e);
+    }
+    return null;
+  }
 }
 
 /**

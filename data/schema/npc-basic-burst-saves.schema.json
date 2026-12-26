@@ -176,6 +176,12 @@
             "criticalFailure": { "$ref": "#/definitions/riderList" }
           }
         },
+        "zone": {
+          "type": "object",
+          "required": ["difficult", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": { "difficult": { "const": true }, "durationSeconds": { "$ref": "#/definitions/posInt" } }
+        },
         "frequency": {
           "type": "object",
           "required": ["max", "per"],

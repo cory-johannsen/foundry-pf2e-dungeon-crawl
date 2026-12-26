@@ -9,6 +9,7 @@
  * A row: `{ name, descriptionHash, rangeFeet, burst: [{ feet, whenSegmentsAtMost? }], save: { type, dc }, damage: [{ formula, type, onlyTraits? }] }`.
  * #3647: five optional rider fields: `recharge: { dice }`, `gmNote`, a precision damage line (`precision`, `when`), `rangeBonus: { feet, when }` and `after.move`.
  * #3649: `riders: { fail, criticalFailure }` (scripts/burst-riders.mjs): a condition, penalty or persistent damage after the damage, from the creature's own degree.
+ * #3718: `zone: { difficult: true, durationSeconds }` makes a burst-shaped timed difficult-terrain Region at the burst centre before the saves (Take Root).
  * The cost is the item's own `system.actions.value` and the area-damage roll option comes from the item's own text (areaDamageOptionsFor, #3385), so
  * neither is stored. This file is the pure part: the validator, loader and matcher, `burstFeetFor` and `damageLinesFor`; the offer and the execution
  * are npc-basic-burst-execute.mjs. #2388: neither file imports the combat core.
@@ -32,6 +33,9 @@ export const GM_NOTES = Object.freeze(["extinguishFire", "tremorTerrain"]);
 const PRECISION_WHEN = "userHiddenFromTarget";
 export const MODE_SHAPES = Object.freeze(["burst", "cone"]); // #3650
 const SAVE_MODIFIER_WHEN = "targetInBrightLight"; // #3650
+
+/** #3718: the terrain a row's `zone` makes: plain difficult terrain, the precedent of Solidify Mist and the toppling shelf (every movement mode, no per-mode level). */
+export const ZONE_TERRAIN = Object.freeze({ kind: "rubble", appliesToModes: Object.freeze(["land", "fly", "swim", "burrow", "climb"]) });
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -146,10 +150,20 @@ function shapeProblems(e) {
   return p;
 }
 
+/** #3718: the problems with a row's `zone`: exactly `{ difficult: true, durationSeconds: a positive integer }`. */
+export function zoneProblems(zone, where = "zone") {
+  if (!isObj(zone)) return [`${where} must be { difficult: true, durationSeconds }`];
+  const p = [];
+  noExtra(zone, ["difficult", "durationSeconds"], where, p);
+  if (zone.difficult !== true) p.push(`${where}.difficult must be true`);
+  if (!posInt(zone.durationSeconds)) p.push(`${where}.durationSeconds must be a positive integer`);
+  return p;
+}
+
 function rowProblems(e) {
   const p = [];
   if (!isObj(e)) return ["row must be an object"];
-  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency", "splash"], "row", p);
+  noExtra(e, ["name", "descriptionHash", "rangeFeet", "burst", "save", "damage", "recharge", "gmNote", "rangeBonus", "after", "riders", "modes", "damageByActions", "saveModifier", "frequency", "splash", "zone"], "row", p);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   p.push(...shapeProblems(e));
@@ -193,6 +207,10 @@ function rowProblems(e) {
       if (!DAMAGE_TYPES.includes(sp.type)) p.push(`${w}.type must be a damage type`);
       if (!posInt(sp.feet) || sp.feet % 5 !== 0) p.push(`${w}.feet must be a positive multiple of 5`);
     });
+  }
+  if (e.zone !== undefined) { // #3718
+    p.push(...zoneProblems(e.zone, "zone"));
+    if (e.modes !== undefined) p.push("zone needs a burst row (a row with alternative areas has no one burst to centre it on)");
   }
   if (e.riders !== undefined) p.push(...riderProblems(e.riders, "riders")); // #3649
   if (e.gmNote !== undefined && !GM_NOTES.includes(e.gmNote)) p.push(`gmNote must be one of ${GM_NOTES.join("/")}`);
