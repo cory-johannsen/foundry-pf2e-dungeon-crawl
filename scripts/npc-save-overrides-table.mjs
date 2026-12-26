@@ -29,7 +29,8 @@ const COND_KEYS = ["slug", "value", "durationSeconds", "requiresTrait", "exclude
  * applies; #933's tracked expiry). */
 const rolledOk = (v) => isObj(v) && Object.keys(v).length === 2 && typeof v.dice === "string" && /^\d+d\d+$/.test(v.dice) && v.unit === "rounds";
 const durationOk = (v) => secondsOk(v) || rolledOk(v) || // #2448: { dice: "1d4", unit: "rounds" }, rolled once per affected creature (resolveBlockDurations)
-   v === "untilNextTurn" || v === "targetNextTurnStart" || (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
+   v === "untilNextTurn" || v === "targetNextTurnStart" || v === "actorNextTurnStart" || // #3685: "until the start of your next turn", the source's own turn (Enfeeble's success; applyNpcAbilityDegree records it)
+    (typeof v === "string" && v.startsWith("while:") && KNOWN_CONDITION_SLUGS.includes(v.slice(6)));
 
 function conditionProblems(c, where) {
   const p = [];
@@ -62,6 +63,10 @@ function afterProblems(a, d, where) {
 }
 
 const EFFECT_ITEM_RE = /^Compendium\.pf2e\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
+
+export function degreeRowProblems(d, where) { // #3685: also the degree validator of data/spell-degree-rows.json (scripts/spell-degree-cast.mjs reuses it)
+  return degreeProblems(d, where);
+}
 
 function degreeProblems(d, where) {
   const p = [];
