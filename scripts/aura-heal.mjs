@@ -12,6 +12,7 @@ import { inAura } from "./npc-aura-save.mjs";
 import { insideKey } from "./npc-aura-enter.mjs";
 import { combatantForToken } from "./troop-combatants.mjs";
 import { applyHealing } from "./npc-regeneration.mjs";
+import { positionOf } from "./token-destination.mjs"; // #3815: v14 keeps the token document on its old square until the move animation lands
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STAMP_FLAG = "auraHealStamps";
@@ -29,7 +30,7 @@ function why(key, message) {
   try {
     if (TRACED.has(key)) return;
     TRACED.add(key);
-    console.info(`${MODULE_ID} | #3815: no heal: ${message}`);
+    console.info(`${MODULE_ID} | #3815: ${message.startsWith("(not a skip)") ? message.slice(13) : `no heal: ${message}`}`);
   } catch { /* a trace never breaks the heal */ }
 }
 const at = (tok) => `x ${tok?.x}, y ${tok?.y}`;
@@ -164,6 +165,7 @@ async function healOne(combat, bearer, creature, item, entry, deps) {
     const hp = actor?.system?.attributes?.hp;
     if (!hp || !(Number(hp.value) < Number(hp.max))) return why(`fullhp|${creature.id}`, `${creature.name} is at full HP (${hp?.value}/${hp?.max}), nothing to heal and nothing stamped`); // full HP: nothing to heal, nothing stamped
     const block = vitalityBlock(actor);
+    why(`read|${creature.id}|${combat.round}`, `(not a skip) ${creature.name} HP read ${hp.value}/${hp.max} (system.attributes.hp, the prepared maximum), vitality block ${block ?? "none"}: healing`);
     await writeStamp(combat, bearer.id, creature.id); // before the heal: a failure part-way never heals twice
     if (block) {
       const how = block === "undead" ? "harms an undead creature" : "does not heal a construct";
@@ -213,15 +215,20 @@ export async function runAuraHealEnter(combat, movedToken, before, deps) {
     const mover = combatantForToken({ combatants: Array.from(combat.combatants ?? []) }, movedToken);
     if (!mover) return why(`no-mover|${movedToken?.id}`, `token ${movedToken?.id} has no combatant in this combat`);
     const placed = (tok) => ({ x: before.x, y: before.y, width: tok.width, height: tok.height });
+    // The moved token's DESTINATION (the update payload the caller noted with noteArrival), not its document, which still holds the old square.
+    const dest = positionOf(movedToken);
+    const arrived = (tok) => (tok?.id === movedToken.id ? { id: tok.id, x: dest.x, y: dest.y, width: dest.width ?? tok.width, height: dest.height ?? tok.height } : tok);
     for (const { bearer, item, entry } of activeAuras(combat, table)) {
       const sized = { radiusFeet: entry.radiusFeet };
-      const centerNow = deps.auraCenterOf(bearer);
-      const centerBefore = mover === bearer && centerNow === bearer.token ? placed(bearer.token) : centerNow;
+      const rawNow = deps.auraCenterOf(bearer);
+      const centerNow = rawNow === bearer.token ? arrived(bearer.token) : rawNow;
+      const centerBefore = mover === bearer && rawNow === bearer.token ? placed(bearer.token) : centerNow;
       const within = (center, tok) => inAura(deps.distanceFeet(center, tok), sized);
       const creatures = mover === bearer ? Array.from(combat.combatants ?? []).filter((c) => c !== bearer) : [mover];
       for (const creature of creatures) {
         if (!eligible(entry, bearer, creature)) { why(`ineligible|${bearer.id}|${creature.id}`, `${creature.name} is not eligible for ${bearer.name}'s aura (defeated, no token, the bearer itself, or a tide giant)`); continue; }
-        if (!within(centerNow, creature.token)) { why(`outside|${bearer.id}|${creature.id}`, `${creature.name} reads as OUTSIDE ${bearer.name}'s aura after the move (${deps.distanceFeet(centerNow, creature.token)} ft; ${creature.name} at ${at(creature.token)}, ${bearer.name} at ${at(bearer.token)}, before ${at(before)}; the token document may still hold the old square)`); continue; }
+        const tokNow = arrived(creature.token);
+        if (!within(centerNow, tokNow)) { why(`outside|${bearer.id}|${creature.id}`, `${creature.name} reads as OUTSIDE ${bearer.name}'s aura after the move (${deps.distanceFeet(centerNow, tokNow)} ft; ${creature.name} read at ${at(tokNow)} (document ${at(creature.token)}), ${bearer.name} at ${at(centerNow)}, before ${at(before)})`); continue; }
         if (within(centerBefore, creature === mover ? placed(creature.token) : creature.token)) { why(`was-inside|${bearer.id}|${creature.id}|${at(before)}`, `${creature.name} was already inside ${bearer.name}'s aura before the move (before ${at(before)}), so it did not enter`); continue; }
         await healOne(combat, bearer, creature, item, entry, deps);
       }
