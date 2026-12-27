@@ -145,9 +145,9 @@
       "trackers": [3210, 3211, 3212],
       "name": "Furious Finish",
       "featSlugs": ["furious-finish"],
-      "route": "off",
+      "route": "sequence",
       "allowedValues": null,
-      "reason": "the choice is the rounds left in Rage (module does not track it), and the feat ends Rage and fatigues, so the floor of 1 is pointless."
+      "reason": "runs as a Strike sequence (#3318): the bonus is the rounds left in Rage, read from the live Rage effect when the feat is used, and after the Strike Rage ends and Fatigued applies until rest."
     },
     {
       "issue": null,

@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { rageRoundsRemaining } from "./rage-rounds.mjs"; // #3318
 import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
 import { actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
@@ -1658,6 +1659,8 @@ export function sequenceVocabularyEntries(actor, item, descriptor, opponents, tu
   const dc = params.dc !== undefined ? resolveFeatDC(actor, params.dc) : null;
   if (params.dc !== undefined && dc === null) return [];
   if (params.spend?.mythic && !canSpendMythic(actor, params.spend.mythic)) return [];
+  // #3318: a sequence that reads the rounds left in Rage is offered only while a running Rage can be read.
+  if (params.steps.some((st) => st.kind === "selfEffect" && st.valueFrom === "rageRounds") && rageRoundsRemaining(actor) === null) return [];
   const strikeSteps = params.steps.filter((st) => st.kind === "strike");
   for (const st of strikeSteps) {
     const pseudo = sequenceStrikeDescriptor(st);

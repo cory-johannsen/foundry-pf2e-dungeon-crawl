@@ -484,6 +484,15 @@ Trance"). The module does not apply Enter Spirit Trance for the character: a pla
 Defense offers one entry per damage type (bludgeoning, piercing, slashing) and Invoke Movement one per movement type (burrow,
 climb, fly, swim); the resistance and the Speed values come from the compendium effect's own rule elements.
 
+### Furious Finish (#3318)
+
+An AI barbarian who is raging is offered Furious Finish (1 action): the module reads the rounds left in Rage from the Rage
+effect on the character (the time left divided by 6 seconds, rounded up, at most 10; a Rage with no readable end time is not
+offered) and applies the feat's own damage bonus with that number, makes the Strike, and then, whether the Strike hits or
+misses, ends the bonus and the Rage and applies Fatigued, which lasts until the GM or a rest removes it (the same Fatigued
+every other rage leaves behind; the module does not time the 10 minutes of rest). A Strike that cannot be made leaves the
+Rage as it was.
+
 ### Spirit Guide Form and Worm Form (#3316)
 
 An AI character with the battle-form feats Spirit Guide Form (claws or jaws) or Worm Form (purple worm or hybrid) is offered
