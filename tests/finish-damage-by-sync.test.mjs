@@ -14,7 +14,8 @@ const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"
 describe("every finishDamageBy caller awaits it inside an async function (source guard)", () => {
   const files = ["scripts/dungeon-combat.mjs", "scripts/combat-leaves.mjs", "scripts/combat-leaves-2.mjs", "scripts/combat-leaves-3.mjs",
     "scripts/combat-leaves-4.mjs", "scripts/combat-primitives.mjs", "scripts/module.mjs", "scripts/gunslinger-ally-reactions.mjs",
-    "scripts/combat-spell-executors.mjs"]; // #2728 PR 5: two of the three call sites and the declaration moved here
+    "scripts/combat-spell-executors.mjs", // #2728 PR 5: two of the three call sites and the declaration moved here
+    "scripts/combat-strike-executors.mjs"]; // #2728 PR 8: the third call site moved here from dungeon-combat.mjs
   const calls = [];
   for (const f of files) {
     const lines = read(f).split("\n");
@@ -29,7 +30,7 @@ describe("every finishDamageBy caller awaits it inside an async function (source
     });
   }
   it("finds the three real call sites", () => {
-    expect(calls.map((c) => c.f)).toEqual(["scripts/dungeon-combat.mjs", "scripts/combat-spell-executors.mjs", "scripts/combat-spell-executors.mjs"]);
+    expect(calls.map((c) => c.f)).toEqual(["scripts/combat-spell-executors.mjs", "scripts/combat-spell-executors.mjs", "scripts/combat-strike-executors.mjs"]);
   });
   it("each call is awaited", () => {
     for (const c of calls) expect(c.line, `${c.f}:${c.n}`).toMatch(/\bawait finishDamageBy\(/);

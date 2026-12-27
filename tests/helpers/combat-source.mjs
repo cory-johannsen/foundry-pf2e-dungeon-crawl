@@ -22,7 +22,7 @@ const CORE_NAME = "dungeon-combat.mjs";
 const CORE_PATH = join(SCRIPTS_DIR, CORE_NAME);
 
 /** File names under scripts/ whose text is appended after the core's, one per extraction PR. */
-export const SERIES_MODULES = Object.freeze(["combat-base-reactions.mjs", "combat-ability-reactions.mjs", "combat-spell-executors.mjs", "combat-strike-reactions.mjs", "combat-death-and-movement.mjs"]);
+export const SERIES_MODULES = Object.freeze(["combat-base-reactions.mjs", "combat-ability-reactions.mjs", "combat-spell-executors.mjs", "combat-strike-reactions.mjs", "combat-death-and-movement.mjs", "combat-strike-executors.mjs"]);
 
 /**
  * The core's text followed by each listed module's text, newline-joined.  `modules` defaults to

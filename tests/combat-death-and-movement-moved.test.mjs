@@ -36,16 +36,17 @@ const EXPORTED = [
   "applyNpcTimedSelfState", "runGlideFallAtEndOfTurn", "executeCoordinatedChargeReaction", "raiseCoordinatedCharge",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): startCombat, npcFlyAfterStrike, raiseCoordinatedCharge.
 const IMPORT_BACK = [
-  "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction", "startCombat", "GLIDE_CORE",
-  "ALLY_REACTION_GRANT_CORE", "timedSelfStateEntries", "stepToward", "walkNpcMoveSteps", "executeStrideStrikeChain",
-  "npcFlyAfterStrike", "applyNpcCheckVsDc", "applyNpcTimedSelfState", "applyNpcTelepathicStride", "sequenceStepExecutors",
-  "raiseCoordinatedCharge", "spellstrikeFeint", "offerReactiveStrikesAgainst", "SIEGEBREAKER_CORE", "executeSuddenCharge",
+  "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction", "GLIDE_CORE", "ALLY_REACTION_GRANT_CORE",
+  "timedSelfStateEntries", "stepToward", "walkNpcMoveSteps", "executeStrideStrikeChain", "applyNpcCheckVsDc",
+  "applyNpcTimedSelfState", "applyNpcTelepathicStride", "sequenceStepExecutors", "spellstrikeFeint",
+  "offerReactiveStrikesAgainst", "SIEGEBREAKER_CORE", "executeSuddenCharge",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 7. */
 const LETS = [];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"];
+const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const SEAMS_MOVED = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction"];

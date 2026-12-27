@@ -55,7 +55,7 @@ const IMPORT_BACK = [
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 6. */
 const LETS = [];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"];
+const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const SEAMS_MOVED = ["executeAllyProtectionBody", "interceptSpellCasting"];

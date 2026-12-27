@@ -14,9 +14,11 @@ const SOUND_CALLS = ["playStrikeSound", "playSpellSaveSound", "playAttackSpellSo
 // The explicit, sized list of wrapped functions (file -> function names). A site added or removed must change this list.
 const EXPECTED = {
   "dungeon-combat.mjs": [
-    "rollAndApplyStrike", "applySaveSpellOutcome", "castAreaSpellAndApplySaves",
-    "castTierScalingAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "castAutoHitAreaSpellAndApplyDamage", "executeSpellstrikeSupport",
+    "applySaveSpellOutcome", "castAreaSpellAndApplySaves",
+    "castAttackSpellAndApplyRoll", "executeSpellstrikeSupport",
   ],
+  // #2728 PR 8: the three `...Marked` bodies moved here (rollAndApplyStrike, castTierScalingAreaSpellAndApplySaves, castAutoHitAreaSpellAndApplyDamage); their wrappers stay in dungeon-combat.mjs
+  "combat-strike-executors.mjs": ["rollAndApplyStrike", "castTierScalingAreaSpellAndApplySaves", "castAutoHitAreaSpellAndApplyDamage"],
   // #2728 PR 5: the `...Marked` bodies moved here; their hoisted wrappers stayed in dungeon-combat.mjs until #2728 PR 6 moved them to combat-strike-reactions.mjs
   "combat-spell-executors.mjs": ["rollAndApplyStrikeAtVariant", "castHealSpellAndApply", "castDualHealAndApply", "castDualAreaAndApply", "castTargetCountSpellAndApply"],
   "combat-primitives.mjs": ["applyNpcSelfHeal"],
@@ -79,7 +81,7 @@ describe("module-roll marker covers every sound site (#2543)", () => {
   });
 
   it("every file with a wrapper imports withModuleRoll from module-roll-marker.mjs exactly once", () => {
-    for (const file of Object.keys(EXPECTED).filter((f) => f !== "combat-spell-executors.mjs")) { // #2728 PR 5: its wrappers (and the import) stay in dungeon-combat.mjs
+    for (const file of Object.keys(EXPECTED).filter((f) => f !== "combat-spell-executors.mjs" && f !== "combat-strike-executors.mjs")) { // #2728 PR 8: so for combat-strike-executors.mjs; PR 5: its wrappers (and the import) stay in dungeon-combat.mjs
       const src = readFileSync(new URL(file, SCRIPTS), "utf8");
       const imports = src.match(/import\s*\{[^}]*\bwithModuleRoll\b[^}]*\}\s*from\s*"\.\/module-roll-marker\.mjs"/g) ?? [];
       expect(imports.length, file).toBe(1);
