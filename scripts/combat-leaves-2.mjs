@@ -75,6 +75,7 @@ import { describeAgentAction } from "./agent-action-display.mjs";
 import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./self-effect-summary.mjs";
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
+import { lastCastGateHolds } from "./cast-derived-choices.mjs"; // #3337
 import { parryBonusFor } from "./parry-bonus.mjs"; // #3320
 import { multiPickCtx } from "./multi-pick-choices.mjs"; // #3334
 import { twoWeaponsOneLoaded, failedStrikeSetsUpFinish, holdsCombinationWeapon } from "./sequence-strike-fields.mjs"; // #3163
@@ -998,7 +999,17 @@ function multiPickRestrictCtx(actor, config, combat, combatantId = actor?.combat
       waterActionThisTurn = false;
     }
   }
-  return multiPickCtx(actor, config, { combat, waterActionThisTurn });
+  return multiPickCtx(actor, config, { combat, waterActionThisTurn, turnState: castTurnState(config, combat, combatantId) });
+}
+
+/** #3337: the turn state whose `lastAction.spellCast` an entry with a cast gate or a cast-derived `choicesFrom` reads (null for any other entry, or when it cannot be read). */
+function castTurnState(config, combat, combatantId) {
+  if (!config?.requiresLastActionCast && config?.choicesFrom !== "castRank" && config?.choicesFrom !== "castInstead") return null;
+  try {
+    return combat && combatantId ? getAgentTurnState(combat, combatantId) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** #991: the vocabulary entries of one CHOICE_EFFECT_ALLOWLIST feat (Hunt
@@ -1069,7 +1080,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
       frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
       ...(config.requiresDivineSlotCast ? { requiresDivineSlotCast: true } : {}),
       ...(config.requiresLastActionDivineCast ? { requiresLastActionDivineCast: true } : {}), // #3213
-      ...(config.requiresLastActionCast ? { requiresLastActionCast: true, ...(config.nonCantrip ? { nonCantrip: true } : {}) } : {}), // #3335
+      ...(config.requiresLastActionCast ? { requiresLastActionCast: true, ...(config.nonCantrip ? { nonCantrip: true } : {}), ...(config.dealtEnergy ? { dealtEnergy: true } : {}) } : {}), // #3335, #3337
     },
   }));
 }
@@ -3019,6 +3030,8 @@ export async function executeSelfEffectFeat(combatant, candidate) {
     const takenTypes = choiceConfig.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
     const parryBonus = choiceConfig.choicesFrom === "parryBonus" ? parryBonusFor(actor, choiceConfig.parryFeat) : undefined; // #3320
     const pickCtx = multiPickRestrictCtx(actor, choiceConfig, combatant.combat ?? actor.combatant?.combat ?? globalThis.game?.combat ?? null, combatant.id); // #3334
+    // #3337: the cast gate (most recent action a non-cantrip cast, one that dealt energy damage for Energy Ward) holds NOW, not only when the entry was offered.
+    if (choiceConfig.requiresLastActionCast && !lastCastGateHolds(choiceConfig, castTurnState(choiceConfig, combatant.combat ?? actor.combatant?.combat ?? globalThis.game?.combat ?? null, combatant.id))) return { performed: false };
     source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { ...pickCtx, spellTypes, takenTypes, parryBonus });
     if (!source) return { performed: false };
     // #3334: Exploding Bullet's "Interact to reload your firearm" comes first; the weapon is the pick just validated against the wielded unloaded one-Interact firearms. A failed reload spends nothing.

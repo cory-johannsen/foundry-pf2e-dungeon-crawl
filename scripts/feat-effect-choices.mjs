@@ -46,6 +46,10 @@ export const isOffGuardUuid = (uuid) => uuid === OFF_GUARD_UUID || uuid === OFF_
  * - `requiresLastActionCast`: #3335, offered only when the turn's most recent action WAS a Cast a Spell (`lastAction.spellCast`, stamped
  *   by agent-feature-state.mjs `markLastActionSpellCast`: `{cantrip: boolean|null, rank: number|null}`, replaced by every later action),
  *   Psi Strikes' and Apparition's Enhancement's requirement; with `nonCantrip: true` only a spell known not to be a cantrip qualifies.
+ * - `dealtEnergy`: #3337, with `requiresLastActionCast`: the cast spell must also have been able to deal an energy type (the stamp's `types`;
+ *   Energy Ward: "a non-cantrip spell that dealt energy damage").
+ * - `choicesFrom: "castRank"` / `"castInstead"`: #3337, ChoiceSets derived from the most recent cast's stamp (cast-derived-choices.mjs): the `rank`
+ *   set fixed to the rank cast at (Energy Ward), the damage-type set limited to the spell's own types without force, else force (Bespell Strikes).
  * - `requiresSkillRank`: #3335, `{skill, rank}`: not offered unless the actor's rank in that skill is at least `rank` (Inspiring Recitation).
  * - `equippedOnly`: #3213, an `ownedItems` choice is limited to held or worn weapons.
  * - `note`: appended to the vocabulary summary, naming the trade-off.
@@ -356,6 +360,31 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     weaponPick: "primary",
     note: "free action, once per turn, only right after casting a non-cantrip spell: your wielded Strike that hits hardest deals an extra 1d6 spirit damage and gains the divine trait until the end of your turn",
   }),
+  // #3337: the cast-derived feats (docs/superpowers/specs/2026-12-26-cast-spell-derived-choices-design.md; record in tests/fixtures/stance-choice-review.json,
+  // group "cast-spell-derived"). Energy Ward (sorcerer 6): the type is a free pick among the eight (the text lists all eight), the `rank` set is fixed to the
+  // stamp's rank (`choicesFrom: "castRank"`), so the resistance is 4 + that rank. Bespell Strikes: the primary Strike and the spell's own damage type instead
+  // of force (`choicesFrom: "castInstead"`). Both are "once per turn" (pf2e refills a per-turn frequency itself) and free, offered only straight after a
+  // non-cantrip cast (`requiresLastActionCast` + `nonCantrip`, #3335), Energy Ward only if the spell could deal an energy type.
+  "energy-ward": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    choicesFrom: "castRank",
+    requiresLastActionCast: true,
+    nonCantrip: true,
+    dealtEnergy: true,
+    note: "free action, once per turn, only right after casting a non-cantrip spell that could deal energy damage: resistance to one energy type of your choice equal to 4 + that spell's rank until the start of your next turn",
+  }),
+  "bespell-strikes": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    choicesFrom: "castInstead",
+    requiresLastActionCast: true,
+    nonCantrip: true,
+    weaponPick: "primary",
+    note: "free action, once per turn, only right after casting a non-cantrip spell: your wielded Strike that hits hardest deals an extra 1d6 damage of the spell's own damage type instead of force (force when the spell dealt no other type) and gains your tradition's trait until the end of your turn",
+  }),
   // #3334: the several-free-picks feats (docs/superpowers/specs/2026-12-26-multi-pick-choice-feats-design.md; record in
   // tests/fixtures/stance-choice-review.json, group "multi-pick"). Mineral Deposits' effect is unlimited in the pack and the text says "until
   // the end of your turn": `until: "endOfTurn"` gives the created copy pf2e's own end-of-turn duration (agentSelfEffectSource, #2833).
@@ -429,6 +458,13 @@ export const restrictChoices = (options, config, ctx = null) => {
   }
   if (config?.choicesFrom === "unloadedFirearm" && ctx?.flag === config.reloadsFirearm) return options.filter((o) => (ctx.reloadableFirearms ?? []).includes(o.value));
   if (config?.choicesFrom === "waterDivisor" && ctx?.flag === "value" && (ctx.waterDivisor === 1 || ctx.waterDivisor === 2)) return options.filter((o) => o.value === ctx.waterDivisor);
+  // #3337: `choicesFrom: "castRank"` fixes the `rank` set to `ctx.castRank` (the stamp's rank; none, nothing); every other set (the energy type) stays fully legal.
+  if (config?.choicesFrom === "castRank") return ctx?.flag === "rank" ? options.filter((o) => o.value === ctx.castRank) : options;
+  // #3337: `choicesFrom: "castInstead"` limits the damage-type set to `ctx.insteadTypes` (the spell's types without force, else force; none, nothing).
+  if (config?.choicesFrom === "castInstead" && ctx?.flag === "bespellStrikesDamage") {
+    const types = Array.isArray(ctx.insteadTypes) ? ctx.insteadTypes : [];
+    return options.filter((o) => types.includes(o.value));
+  }
   if (config?.choicesFrom === "lastSpellCast") {
     if (ctx && ctx.setCount > 1) return [];
     const types = Array.isArray(ctx?.spellTypes) ? ctx.spellTypes : [];
@@ -582,6 +618,7 @@ export function testPredicate(predicate, options) {
  * (`config` skills/ranks/energyDamageTypes, `attacks: true`; see choice-resolvers.mjs). */
 export function isInterpretableChoiceSet(rule) {
   const choices = rule?.choices;
+  if (typeof choices === "string") return isResolvableChoices(choices); // #3337: `choices: "damageTypes"` (Bespell Strikes)
   if (Array.isArray(choices)) {
     return choices.length > 0 && choices.every((c) => c && typeof c === "object" && (typeof c.value === "string" || typeof c.value === "number"));
   }

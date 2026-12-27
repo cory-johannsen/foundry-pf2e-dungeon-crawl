@@ -30,17 +30,17 @@ describe("committed choice-effect audit (no pf2e data needed)", () => {
   });
   it("multi-ChoiceSet candidates are allow-list-only; the 2x2 and over-cap rows differ in needsNarrowing (#3364)", () => {
     const row = (n) => committed.rows.find((r) => r.name === n && r.pack === "feat-effects");
-    for (const n of ["Effect: Energy Ablation", "Effect: Energy Ward"]) {
-      expect(row(n), n).toMatchObject({ allowlistOnly: true, needsNarrowing: true });
-    }
+    // #3337: Energy Ward is reviewed now (cast-derived rank); Energy Ablation is a spellshape and stays a candidate
+    expect(row("Effect: Energy Ablation")).toMatchObject({ allowlistOnly: true, needsNarrowing: true });
+    expect(row("Effect: Energy Ward")).toMatchObject({ status: "allowed", allowlistOnly: false, needsNarrowing: false });
     // #3334: Exploding Bullet, Mineral Deposits, Mutate Weapon and Shielding Wave were multi-set candidates; their entries are reviewed now
     for (const n of ["Effect: Exploding Bullet", "Effect: Mineral Deposits", "Effect: Mutate Weapon", "Effect: Shielding Wave"]) {
       expect(row(n), n).toMatchObject({ status: "allowed", allowlistOnly: false, needsNarrowing: false });
     }
     // 2 x 2 options fit the combination cap, so an entry needs no per-flag narrowing
     for (const n of ["Effect: Sacred Defense"]) expect(row(n), n).toMatchObject({ allowlistOnly: true, needsNarrowing: false });
-    // not interpretable (needs module support)
-    expect(row("Effect: Bespell Strikes")).toMatchObject({ allowlistOnly: false, needsNarrowing: false });
+    // #3337: Bespell Strikes' `choices: "damageTypes"` string is resolvable now and its entry is reviewed
+    expect(row("Effect: Bespell Strikes")).toMatchObject({ status: "allowed", allowlistOnly: false, needsNarrowing: false });
   });
   it("needsNarrowing only marks multi-set allow-list-only rows, and an allowed row is never a candidate flag (#3364)", () => {
     for (const r of committed.rows) {

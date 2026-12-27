@@ -18,6 +18,7 @@ import { isEscapeCandidate } from './escape-block.mjs'; // #3111
 import { withoutRefusedStrides } from './stride-refusal.mjs'; // #3710
 import { withoutMoveActions } from './immobilized-candidates.mjs'; // #3828
 import { traceOffer } from './offer-trace.mjs'; // #3735
+import { dealtEnergy, lastCastFacts } from './cast-derived-choices.mjs'; // #3337
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -1468,7 +1469,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
     if (entry.requiresLastActionDivineCast && turnState?.lastAction?.divineSlotCast !== true) continue;
     // #3335: Psi Strikes, Apparition's Enhancement -- the MOST RECENT action must have been a Cast a Spell (`lastAction.spellCast`, replaced by any later action);
     // `nonCantrip` refuses a cantrip and a spell whose cantrip fact is unknown.
-    if (entry.requiresLastActionCast && (!turnState?.lastAction?.spellCast || (entry.nonCantrip && turnState.lastAction.spellCast.cantrip !== false))) continue;
+    // #3337: `dealtEnergy` (Energy Ward) also needs the cast spell's stamped `types` to hold an energy type.
+    if (entry.requiresLastActionCast && (!turnState?.lastAction?.spellCast || (entry.nonCantrip && turnState.lastAction.spellCast.cantrip !== false) || (entry.dealtEnergy && !dealtEnergy(lastCastFacts(turnState))))) continue;
     vocabulary.push({
       type: 'feat', kind: 'selfEffect',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,

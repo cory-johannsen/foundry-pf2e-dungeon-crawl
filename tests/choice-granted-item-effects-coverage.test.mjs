@@ -61,6 +61,9 @@ const REVIEWED = {
   "psi-strikes": { effect: "Effect: Psi Strikes", status: "supported" },
   "heralds-weapon": { effect: "Effect: Herald's Weapon", status: "supported" },
   "apparitions-enhancement": { effect: "Effect: Apparition's Enhancement", status: "supported" },
+  // #3337: the cast-derived feats
+  "energy-ward": { effect: "Effect: Energy Ward", status: "supported" },
+  "bespell-strikes": { effect: "Effect: Bespell Strikes", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

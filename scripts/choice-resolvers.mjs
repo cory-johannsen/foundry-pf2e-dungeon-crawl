@@ -10,8 +10,15 @@
  */
 export const RESOLVABLE_CONFIGS = Object.freeze(["skills", "ranks", "energyDamageTypes"]);
 
+/**
+ * #3337: the CONFIG.PF2E lists a ChoiceSet may name as a bare STRING (`choices: "damageTypes"`, Effect: Bespell Strikes). pf2e reads a string
+ * `choices` as `getProperty(CONFIG.PF2E, choices)` (ChoiceSetRuleElement `#n`), the same key-is-the-value list as `{config: "damageTypes"}`.
+ */
+export const RESOLVABLE_STRING_CONFIGS = Object.freeze(["damageTypes"]);
+
 /** Whether `choices` is exactly one table entry (an optional `predicate` array is the only other key allowed). */
 export function isResolvableChoices(choices) {
+  if (typeof choices === "string") return RESOLVABLE_STRING_CONFIGS.includes(choices); // #3337
   if (!choices || typeof choices !== "object" || Array.isArray(choices)) return false;
   const keys = Object.keys(choices).filter((k) => k !== "predicate");
   if (choices.predicate !== undefined && !Array.isArray(choices.predicate)) return false;
@@ -51,7 +58,7 @@ export function resolveChoiceSource(choices, actor, localize = (s) => s, pf2eCon
     }
     return out;
   }
-  const table = pf2eConfig?.[choices.config];
+  const table = pf2eConfig?.[typeof choices === "string" ? choices : choices.config]; // #3337: a bare string names the CONFIG.PF2E list itself
   if (!table || typeof table !== "object" || Array.isArray(table)) return null;
   const entries = Object.entries(table);
   if (!entries.length) return null;

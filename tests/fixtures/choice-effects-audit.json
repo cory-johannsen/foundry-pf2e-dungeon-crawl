@@ -9,9 +9,9 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 38,
-   "candidate: list": 10,
-   "candidate: query": 3,
+   "allowed": 40,
+   "candidate: list": 9,
+   "candidate: query": 2,
    "out of scope": 594
   },
   "bySource": {
@@ -818,7 +818,7 @@
    "choiceSets": 2,
    "grantItemUuids": [],
    "shape": "query",
-   "interpretable": false,
+   "interpretable": true,
    "duration": "rounds",
    "feats": [
     {
@@ -831,8 +831,8 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set); choices legalChoices cannot resolve (needs module support)",
+   "status": "allowed",
+   "reason": "bespell-strikes is on the AI choice-effect allowlist",
    "allowlistOnly": false,
    "needsNarrowing": false
   },
@@ -4379,10 +4379,10 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices)",
-   "allowlistOnly": true,
-   "needsNarrowing": true
+   "status": "allowed",
+   "reason": "energy-ward is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Enjoy the Show",
