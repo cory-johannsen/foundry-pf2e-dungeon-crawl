@@ -19,7 +19,7 @@
  * placement.mjs); this file imports nothing from dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { readBond, bondTargetToken, guardiansBondedTo } from "./bond.mjs";
+import { readBond, bondTargetToken, guardiansBondedTo, isHiddenBondedGuardian } from "./bond.mjs";
 import { registerGuardianDefenseHooks } from "./guardian-defenses.mjs"; // #2360
 import { chebyshevSquares } from "./combat-leaves.mjs";
 import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
@@ -180,16 +180,8 @@ export function bondedCandidateFilter(candidates, actor, scene) {
   return candidates.filter((c) => c?.type === "endTurn" || (c?.type === "npcSelf" && c.family === RELEASE_FAMILY));
 }
 
-/** A combatant whose token is hidden because it is bonded to a host: nothing can target it (attacks land on the host).
- * Reads the raw flag, so it never cleans a record. */
-export function isHiddenBondedGuardian(combatant) {
-  try {
-    if (combatant?.token?.hidden !== true) return false;
-    return combatant.actor?.getFlag?.(MODULE_ID, "bond")?.state === "bonded";
-  } catch {
-    return false;
-  }
-}
+// isHiddenBondedGuardian lives in bond.mjs (#2857: area-move.mjs needs it and must not import this file); re-exported for its existing callers.
+export { isHiddenBondedGuardian };
 
 /** Puts `token` at pixel (x, y) with a scripted placement (placeToken: a displace move marked pf2edcScripted, #3820). Never a wall-constrained update. */
 export async function moveToken(token, x, y) {

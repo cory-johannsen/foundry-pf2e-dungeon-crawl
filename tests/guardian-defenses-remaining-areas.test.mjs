@@ -169,7 +169,7 @@ describe("pinned: the trap area scan already includes the hidden guardian", () =
   });
 });
 
-describe("pinned: the area-move scans include the hidden guardian (set membership only: see the PR body on moving it)", () => {
+describe("pinned: the area-move scans (Entangling Rune and Solidify Mist hold a creature, they do not move it: the hidden guardian is included)", () => {
   const { entries: slice } = load("tests/fixtures/npc-save-ability-slice.json");
   const item = (actorName, name, id, over = {}) => {
     const e = slice.find((x) => x.actor === actorName && x.name === name);
@@ -195,11 +195,11 @@ describe("pinned: the area-move scans include the hidden guardian (set membershi
     globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
-  it("Hurricane Blast: the host's aura set holds the guardian too", () => {
+  it("Hurricane Blast: the guardian is NOT in the move set (it moves with its host, #2857 follow-up; tests/area-move-hidden-guardian.test.mjs)", () => {
     const djinni = mk({ id: "djinni", gx: 10, gy: 10, disposition: -1, size: "lg", traits: ["air", "elemental"], items: [item("Djinni", "Hurricane Blast", "hb1", { frequency: { value: 1, max: 1, per: "round" } })] });
     const combat = board(djinni, [12, 10]);
     const [entry] = computeAreaMoveEntries(combat, djinni, 3);
-    expect(entry.affectedIds.sort()).toEqual(["guard", "host"]);
+    expect(entry.affectedIds).toEqual(["host"]);
   });
   it("Entangling Rune: the burst around the host catches the guardian", () => {
     const rune = mk({ id: "dragon", gx: 10, gy: 10, disposition: -1, size: "lg", traits: ["dragon"], items: [item("Rune Dragon (Adult)", "Entangling Rune", "er1")] });

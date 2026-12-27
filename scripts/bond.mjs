@@ -111,3 +111,14 @@ export function guardiansBondedTo(scene, hostTokenId) {
     }
   });
 }
+
+/** A combatant whose token is hidden because it is bonded to a host: nothing can target it (attacks land on the host).
+ * Reads the raw flag, so it never cleans a record. (Moved here from bond-lifecycle.mjs by #2857.) */
+export function isHiddenBondedGuardian(combatant) {
+  try {
+    if (combatant?.token?.hidden !== true) return false;
+    return combatant.actor?.getFlag?.(MODULE_ID, BOND_FLAG)?.state === "bonded";
+  } catch {
+    return false;
+  }
+}
