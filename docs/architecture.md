@@ -2227,6 +2227,7 @@ graph LR
     scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
     scripts_remorseless_lash_mjs["remorseless-lash.mjs"]
     scripts_reposition_bonus_strides_mjs["reposition-bonus-strides.mjs"]
+    scripts_restricted_quickened_merge_mjs["restricted-quickened-merge.mjs"]
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
     scripts_rocketing_strafe_pistol_mjs["rocketing-strafe-pistol.mjs"]
     scripts_rust_ability_mjs["rust-ability.mjs"]
@@ -2484,6 +2485,7 @@ graph LR
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_agent_candidates_mjs --> scripts_vocabulary_caps_mjs
+  scripts_agent_candidates_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
   scripts_agent_candidates_mjs --> scripts_two_element_infusion_mjs
   scripts_agent_candidates_mjs --> scripts_spellshape_pending_mjs
@@ -3105,6 +3107,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_mjs --> scripts_fly_speed_mjs
   scripts_combat_leaves_mjs --> scripts_timed_hook_trace_mjs
+  scripts_combat_leaves_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_combat_leaves_mjs --> scripts_scripted_move_mjs
   scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_roll_for_actor_mjs
