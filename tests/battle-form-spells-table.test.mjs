@@ -14,7 +14,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const RAW = () => load("data/battle-form-spells.json");
 const SCHEMA = () => load("data/schema/battle-form-spells.schema.json");
 const PACK = checkPf2eDataDir().ok;
-const LANDED = ["Animal Form", "Insect Form", "Ooze Form"]; // the rows landed so far, in table order
+const LANDED = ["Animal Form", "Insect Form", "Ooze Form", "Aerial Form", "Dinosaur Form", "Elephant Form", "Fey Form"]; // the rows landed so far, in table order
 const HASH = "0123456789abcd";
 
 const strike = { name: "fist", modifier: 9, dice: 2, die: "d6", bonus: 1, damageType: "bludgeoning", traits: ["unarmed"], averageDamage: 8 };
@@ -164,6 +164,57 @@ describe("the shipped battle-form table (#3958)", () => {
       const { choiceSet, forms } = effectForms(byId.get(x.uuid.split(".").pop()), e.rank);
       expect({ choiceSet: x.choiceSet, forms: x.forms }, `${e.name}: ${x.name}`).toEqual({ choiceSet, forms });
     }
+  });
+});
+
+// Written HERE from the pf2e 8.7.2 pack effect JSON (BattleForm overrides + brackets), not copied from the table, so a wrong value in the data fails.
+describe("spot checks against the pack effect rules (#3958)", () => {
+  const has = (n) => LANDED.includes(n);
+  const row = (n) => RAW().entries.find((e) => e.name === n);
+  const form = (n, v) => row(n).effects.flatMap((e) => e.forms).find((f) => f.value === v);
+  it.skipIf(!has("Animal Form"))("Animal Form: ape is Medium 2d6+1 at +9 at rank 2, Large at 4 (+16, +9), Huge at 5 (+18, 4d6+7); orca and shark have no land speed", () => {
+    const ape = form("Animal Form", "ape");
+    expect(ape.rollOption).toBe("animal-form:ape");
+    expect(ape.tiers.map((t) => [t.from, t.size, t.strikes[0].modifier, t.strikes[0].dice, t.strikes[0].die, t.strikes[0].bonus])).toEqual([[2, "med", 9, 2, "d6", 1], [3, "med", 14, 2, "d6", 5], [4, "lg", 16, 2, "d6", 9], [5, "huge", 18, 4, "d6", 7]]);
+    expect(row("Animal Form").effects[0].forms.map((f) => f.value)).toEqual(["ape", "bear", "bull", "canine", "cat", "crab", "crocodile", "deer", "frog", "orca", "seal", "shark", "snake"]);
+    expect(row("Animal Form").effects[0].forms.filter((f) => !f.usable).map((f) => f.value)).toEqual(["orca", "shark"]);
+    expect(form("Animal Form", "orca")).toMatchObject({ usable: false, landSpeed: false, speeds: expect.not.objectContaining({ land: expect.anything() }) });
+    expect(form("Animal Form", "orca").reason).toMatch(/no land speed/);
+    expect(form("Animal Form", "snake").extraDamage).toHaveLength(1); // the poison die on the fangs
+  });
+  it.skipIf(!has("Insect Form"))("Insect Form: ant is Medium at rank 3 (+13, 2d6+2), Large at 4, Huge at 5 (4d6+2); the spider's Web deals no damage itself", () => {
+    expect(form("Insect Form", "ant").tiers.map((t) => [t.from, t.size, t.strikes[0].modifier, t.strikes[0].dice, t.strikes[0].bonus])).toEqual([[3, "med", 13, 2, 2], [4, "lg", 16, 2, 6], [5, "huge", 18, 4, 2]]);
+    const web = form("Insect Form", "spider").tiers[0].strikes.find((x) => x.name === "web");
+    expect([web.dice, web.die, web.bonus, web.averageDamage]).toEqual([null, null, null, null]);
+  });
+  it.skipIf(!has("Ooze Form"))("Ooze Form: four choices; the rank-8 tier makes it Gargantuan (+28)", () => {
+    expect(row("Ooze Form").effects[0].forms.map((f) => f.value)).toEqual(["black-pudding", "gelatinous-cube", "gray-ooze", "ochre-jelly"]);
+    expect(form("Ooze Form", "gray-ooze").tiers.map((t) => [t.from, t.size, t.strikes[0].modifier])).toEqual([[3, "med", 14], [4, "lg", 16], [5, "huge", 18], [8, "grg", 28]]);
+  });
+  it.skipIf(!has("Dinosaur Form"))("Dinosaur Form: six effects, no ChoiceSet, one form each; Large from rank 4, Huge at 5, Gargantuan at 7", () => {
+    const r = row("Dinosaur Form");
+    expect(r.effects.map((e) => e.name)).toEqual(["Ankylosaurus", "Brontosaurus", "Deinonychus", "Stegosaurus", "Triceratops", "Tyrannosaurus"].map((n) => `Spell Effect: Dinosaur Form (${n})`));
+    for (const e of r.effects) { expect(e.choiceSet, e.name).toBeNull(); expect(e.forms, e.name).toHaveLength(1); expect(e.forms[0].tiers.map((t) => [t.from, t.size]), e.name).toEqual([[4, "lg"], [5, "huge"], [7, "grg"]]); }
+    expect(r.effects[5].forms[0].tiers[0].strikes.map((x) => [x.name, x.dice, x.die])).toEqual([["jaws", 1, "d12"], ["tail", 1, "d10"]]);
+  });
+  it.skipIf(!has("Elemental Form"))("Elemental Form: the air form has no land speed (fly only) and is not usable; the other five are", () => {
+    const f = row("Elemental Form").effects[0].forms;
+    expect(f.map((x) => [x.value, x.usable])).toEqual([["air", false], ["earth", true], ["fire", true], ["metal", true], ["water", true], ["wood", true]]);
+    expect(row("Elemental Form").effects[0].choiceSet).toMatchObject({ flag: "spellEffectElementalForm", rollOption: "elemental-form" });
+  });
+  it.skipIf(!has("Demon Form"))("Demon Form: each choice keeps only the Strikes whose predicate names it (the vloriak has the claw and tongue, not the hoof); Kithangian is Large", () => {
+    expect(form("Demon Form", "vloriak").tiers[0].strikes.map((x) => x.name)).toEqual(["claw", "tongue"]);
+    expect(form("Demon Form", "brimorak").tiers[0].strikes.map((x) => x.name)).toEqual(["hoof", "longsword"]);
+    expect(form("Demon Form", "kithangian").tiers[0].size).toBe("lg");
+  });
+  it.skipIf(!has("Angel Form"))("Angel Form: the choral and the kuribu are Small at rank 7, Large at 9", () => {
+    for (const v of ["choral", "kuribu"]) expect(form("Angel Form", v).tiers.map((t) => [t.from, t.size]), v).toEqual([[7, "sm"], [9, "lg"]]);
+    expect(form("Angel Form", "balisse").tiers.map((t) => [t.from, t.size])).toEqual([[7, "med"], [9, "lg"]]);
+  });
+  it.skipIf(!has("Primal Herd"))("Primal Herd: a rank-10, self-only row with a Huge form and Strikes with no fixed attack modifier", () => {
+    const r = row("Primal Herd");
+    expect([r.rank, r.actions, r.effects[0].forms[0].tiers[0].size, r.effects[0].forms[0].tiers[0].strikes.map((x) => x.modifier)]).toEqual([10, 2, "huge", [null, null, null]]);
+    expect(r.note).toMatch(/Self-only/);
   });
 });
 
