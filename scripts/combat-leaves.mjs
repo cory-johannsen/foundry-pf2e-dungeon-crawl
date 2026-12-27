@@ -112,6 +112,7 @@ import { hasFlySpeed } from "./fly-speed.mjs"; // #3696
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 import { mergeExtraActionSeeds } from "./restricted-quickened-merge.mjs"; // #2960
 import { placeToken } from "./scripted-move.mjs"; // #3820
+import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #3338
 
 /** #2778: the combatant flag a GM sets to mark a party member AI-controlled on a scene with no module run (the run list is the store
  * when a run exists). It ends with the combat. */
@@ -2021,7 +2022,7 @@ export function elementalTransformationNow(actor, item) {
 
 export function targetedActionUsable(actor, item, descriptor, turnState) {
   if (descriptor.cost > (turnState?.actionsRemaining ?? 0)) return false;
-  if (item.system?.frequency && !(item.system.frequency.value > 0)) return false;
+  if (item.system?.frequency && !isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) return false; // #3338: an hourly use that has come due is available again
   if (hasUnresolvedChoiceSet(item)) return false;
   const traits = descriptor.traits ?? [];
   const raging = (actor.itemTypes?.effect ?? []).some((e) => e?.slug === "effect-rage");

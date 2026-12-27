@@ -137,19 +137,27 @@ describe("owned-item choice review rows (#3213)", () => {
 });
 
 
-// #3348: Sacred Defense and Memory of Skill, recorded as `off` pending a separate allow-list review.
-describe("npc skill-rank review rows (#3348)", () => {
-  it("has exactly two rows (Sacred Defense, Memory of Skill), each `off` with a reason, tracked by #3348", () => {
+// #3348: Sacred Defense and Memory of Skill were recorded as `off` pending a separate allow-list review; #3338 then moved Sacred Defense to the `sequence` route.
+describe("npc skill-rank review rows (#3348, #3338)", () => {
+  it("has exactly two rows (Sacred Defense, Memory of Skill), tracked by #3348, each with a reason and no allow-list entry", () => {
     expect(npcRankRows.flatMap((r) => r.featSlugs).sort()).toEqual(["memory-of-skill", "sacred-defense"]);
     expect(npcRankRows).toHaveLength(2);
     for (const r of npcRankRows) {
       expect(r.issue, r.name).toBeNull();
       expect(r.trackers, r.name).toEqual([3348]);
-      expect(r.route, r.name).toBe("off");
       expect(r.allowedValues, r.name).toBeNull();
       expect(r.reason.length, r.name).toBeGreaterThan(20);
       for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
     }
+  });
+  it("Memory of Skill stays `off`", () => {
+    expect(npcRankRows.find((r) => r.featSlugs.includes("memory-of-skill")).route).toBe("off");
+  });
+  it("Sacred Defense (#3338) moved off the choice route: it is a `sequence` row and ships as a reviewed override", () => {
+    const row = npcRankRows.find((r) => r.featSlugs.includes("sacred-defense"));
+    expect(row.route).toBe("sequence");
+    expect(row.reason).toContain("Religion-check sequence");
+    expect(FEAT_ACTION_OVERRIDES.has("sacred-defense")).toBe(true);
   });
   it("the stance and action-feat checks ignore these rows", () => {
     for (const r of npcRankRows) expect(rows).not.toContain(r);

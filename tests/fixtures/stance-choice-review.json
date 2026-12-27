@@ -299,9 +299,9 @@
       "trackers": [3348],
       "name": "Sacred Defense",
       "featSlugs": ["sacred-defense"],
-      "route": "off",
+      "route": "sequence",
       "allowedValues": null,
-      "reason": "the NPC reader now offers the DC 30 option only (no rank is proven); the feat is not on CHOICE_EFFECT_ALLOWLIST, so admitting it is a separate review"
+      "reason": "runs as a Religion-check sequence (#3338): the check is DC 30 (the better of DC 30 and DC 40 for expected temporary HP at legendary Religion), the degree picks both of the effect's choices (5 or 10 temporary HP, 15 or 25 at DC 40), a failure applies nothing and a critical failure locks the feat for a day."
     },
     {
       "issue": null,

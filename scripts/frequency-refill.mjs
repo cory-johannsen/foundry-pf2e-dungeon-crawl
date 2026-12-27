@@ -35,6 +35,20 @@ export function isFrequencyAvailable(item, now) {
   return frequency.value > 0 || refillDue(item, now);
 }
 
+/**
+ * #3338: the `item.update` data that locks the feat for `seconds` of world time (Sacred Defense's critical failure: "You cannot attempt
+ * to call to your deity again for 1 day"): no use left, and for a timed frequency the refill stamp pushed out to `now + seconds`, which
+ * is when the use counts as available again. A frequency with no timed `per` just loses its use (it returns at the daily refill); null
+ * with no frequency to lock.
+ */
+export function frequencyLockUpdate(item, now, seconds) {
+  const frequency = item?.system?.frequency;
+  if (!frequency) return null;
+  const update = { "system.frequency.value": 0 };
+  if (perSeconds(frequency.per) !== null && Number.isFinite(Number(now)) && Number.isFinite(Number(seconds))) update[`flags.${MODULE}.${REFILL_FLAG}`] = Number(now) + Number(seconds);
+  return update;
+}
+
 /** The `item.update` data that spends one use (from `max` when the refill is due) and, for an hourly frequency, stamps the next refill; null with no numeric use count. */
 export function frequencySpendUpdate(item, now) {
   const frequency = item?.system?.frequency;
