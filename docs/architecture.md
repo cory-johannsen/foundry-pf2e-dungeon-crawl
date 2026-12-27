@@ -1845,6 +1845,7 @@ graph LR
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
+    scripts_blast_attack_parity_mjs["blast-attack-parity.mjs"]
     scripts_blast_reactions_mjs["blast-reactions.mjs"]
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blindheim_light_mjs["blindheim-light.mjs"]
@@ -2575,6 +2576,7 @@ graph LR
   scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
   scripts_battle_medicine_mjs --> scripts_heal_args_mjs
   scripts_battle_medicine_mjs --> scripts_troop_combatants_mjs
+  scripts_blast_attack_parity_mjs --> scripts_blast_reactions_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
@@ -3739,6 +3741,7 @@ graph LR
   scripts_elemental_blast_mjs --> scripts_trap_combat_mjs
   scripts_elemental_blast_mjs --> scripts_module_roll_marker_mjs
   scripts_elemental_blast_mjs --> scripts_blast_reactions_mjs
+  scripts_elemental_blast_mjs --> scripts_blast_attack_parity_mjs
   scripts_elemental_blast_mjs --> scripts_vocabulary_caps_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
