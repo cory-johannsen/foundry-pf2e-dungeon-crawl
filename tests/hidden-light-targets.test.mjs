@@ -7,6 +7,7 @@
 // detectableOpponents stays OBSERVED-only: reactions, flanking, off-guard, area sets and every other consumer keep reading it unchanged.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 import { detectableOpponents, lightHiddenOpponents } from "../scripts/combat-leaves-3.mjs";
 import { hiddenTargets, hiddenOpponentFacts, resolveOpponentForTurn, resolveAttackTargetForTurn, combatantTargets } from "../scripts/combat-leaves-4.mjs";
 
@@ -176,7 +177,7 @@ describe("the pair blast and the infusion read the observed list only (source pi
 });
 
 describe("dungeon-combat.mjs wiring (#4075): exactly the three seams, each one line", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8").split("\n");
+  const src = readCombatSource().split("\n");
   it("only the strike and castAttack executions resolve through resolveAttackTargetForTurn", () => {
     const uses = src.filter((l) => /resolveAttackTargetForTurn\(/.test(l));
     expect(uses.length).toBe(2);
