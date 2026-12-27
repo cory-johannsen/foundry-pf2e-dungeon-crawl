@@ -3626,6 +3626,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_combat_mjs --> scripts_extra_reaction_mjs
+  scripts_dungeon_combat_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_condition_reads_mjs
   scripts_dungeon_combat_mjs --> scripts_tumble_through_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
@@ -4823,7 +4824,6 @@ graph LR
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_quickened_minute_mjs --> scripts_hear_and_understand_mjs
-  scripts_quickened_minute_mjs --> scripts_troop_segments_mjs
   scripts_rage_temp_lockout_mjs --> scripts_npc_rage_mjs
   scripts_rage_temp_lockout_mjs --> scripts_save_outcome_effects_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs
