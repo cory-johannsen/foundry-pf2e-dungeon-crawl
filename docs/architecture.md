@@ -2285,6 +2285,7 @@ graph LR
     scripts_setup_timing_mjs["setup-timing.mjs"]
     scripts_shadow_chain_runtime_mjs["shadow-chain-runtime.mjs"]
     scripts_shadow_chain_mjs["shadow-chain.mjs"]
+    scripts_share_life_seam_mjs["share-life-seam.mjs"]
     scripts_share_life_mjs["share-life.mjs"]
     scripts_shield_wall_mjs["shield-wall.mjs"]
     scripts_siegebreaker_mjs["siegebreaker.mjs"]
@@ -4966,6 +4967,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_troop_combatants_mjs
   scripts_reaction_intercept_mjs --> scripts_damage_wrapper_state_mjs
   scripts_reaction_intercept_mjs --> scripts_hazard_damage_seam_mjs
+  scripts_reaction_intercept_mjs --> scripts_share_life_seam_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
@@ -5037,6 +5039,9 @@ graph LR
   scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_2_mjs
   scripts_shadow_chain_runtime_mjs --> scripts_combat_leaves_mjs
   scripts_shadow_chain_runtime_mjs --> scripts_scripted_move_mjs
+  scripts_share_life_seam_mjs --> scripts_bond_mjs
+  scripts_share_life_seam_mjs --> scripts_combat_primitives_mjs
+  scripts_share_life_seam_mjs --> scripts_share_life_mjs
   scripts_share_life_mjs --> scripts_bond_mjs
   scripts_share_life_mjs --> scripts_combat_primitives_mjs
   scripts_share_life_mjs --> scripts_damage_taken_record_mjs
