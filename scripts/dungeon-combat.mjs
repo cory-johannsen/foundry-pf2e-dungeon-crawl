@@ -1646,6 +1646,7 @@ import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs";
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
+import { sequenceStrikeFields } from "./sequence-strike-fields.mjs"; // #3163
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -14180,12 +14181,12 @@ async function executeTwinFeint(combat, combatant, target) {
  * degree's own condition/duration through #915's condition helper, and
  * never on a target immune to the feat (its fear/mental/emotion traits) or
  * to the condition. No usable strike at execution time: nothing spent. */
-async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice = 0, skipUse = false, mapExtra = 0 } = {}) {
+async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice = 0, skipUse = false, mapExtra = 0, strikeFields = null } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
   const distance = chebyshevSquares(combatant.token, target.token, gridSize);
-  const action = targetedStrikeActionFor(combatant.actor, descriptor, distance, gridDistanceFt);
+  const action = strikeFields?.action ?? targetedStrikeActionFor(combatant.actor, descriptor, distance, gridDistanceFt); // #3163: a sequence step may name its Strike
   if (!action) return { performed: false };
   const finisher = (descriptor.traits ?? []).includes("finisher") ? finisherRollOption(item) : null;
   if ((descriptor.traits ?? []).includes("finisher") && !finisher) return { performed: false };
@@ -14209,7 +14210,7 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
   let outcome = null;
   if (finisher) await actor.toggleRollOption("all", "finisher", item.id, true, finisher.suboption);
   try {
-    outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement);
+    outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement, strikeFields?.extras ?? null); // #3163
   } finally {
     if (finisher) await actor.toggleRollOption("all", "finisher", item.id, false);
     if (extraDiceEffectId) await removeMythicExtraDiceEffect(actor, extraDiceEffectId);
@@ -14543,14 +14544,20 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
       };
     },
 
-    strike: async (step, { target, state }) => {
+    strike: async (step, { target, state, steps, index }) => {
+      // #3163: the Strike-sequence feats' step fields (a named weapon, a skipped step, a bonus, a held MAP); a plain step is unchanged.
+      const fields = sequenceStrikeFields(step, { actor, state, steps, index, turn: getAgentTurnState(combat, combatant.id), distanceSquares: chebyshevSquares(combatant.token, target.token, gridSize), gridDistanceFt });
+      if (fields.skip) return { started: true, silent: true, text: fields.skip };
+      if (fields.abort) return { started: false, text: fields.abort };
       const result = await executeTargetedStrikeFeat(combat, combatant, item, sequenceStrikeDescriptor(step), target, {
         extraDice: step.extraDice ?? 0,
         skipUse: true,
-        mapExtra: (step.mapIncrement ?? 0) + (state.attacksMade ?? 0),
+        mapExtra: (step.mapIncrement ?? 0) + (state.attacksMade ?? 0) + fields.mapAdjust,
+        strikeFields: fields,
       });
       if (!result?.performed) return { started: false, text: "no Strike possible" };
       state.attacksMade = (state.attacksMade ?? 0) + (result.attacks ?? 0);
+      fields.settle(result);
       await endFeintOffGuard(target.actor, actor); // #1860: the Strike is the "next melee attack"
       return { started: true, ...result };
     },

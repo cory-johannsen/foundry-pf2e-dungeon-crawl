@@ -41,9 +41,10 @@
   {
    "slug": "break-them-down",
    "name": "Break Them Down",
-   "outcome": "not offered",
-   "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "reason": "modelled as a sequence (#3163): melee then ranged Strike with a combination weapon, +1 to the ranged roll if the melee hit, MAP held until both; the both-hit bleed and Dazzled is a GM note",
+   "shape": "sequence"
   },
   {
    "slug": "bullet-and-a-broadside",
@@ -57,7 +58,7 @@
    "name": "Bullet Split",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "needs a pair of targets adjacent to each other within range (-2 each, one attack for MAP); a sequence step has no pair-target selection"
   },
   {
    "slug": "called-shot",
@@ -116,7 +117,7 @@
    "name": "Dance of Thunder",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "three Step, Strike and Interact-to-reload actions in any order, repeated while Strikes succeed, then fatigued for a minute: a branching loop"
   },
   {
    "slug": "dazzling-block",
@@ -169,14 +170,14 @@
    "name": "Drifter's Juke",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "Step, Strike, Step, Strike; the sequence has no Step kind, and dropping the Steps would change the feat"
   },
   {
    "slug": "drifters-wake",
    "name": "Drifter's Wake",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "a Stride with up to three Strikes at points during the movement, each at a different target; the runner cannot interleave Strikes within a move"
   },
   {
    "slug": "final-shot",
@@ -189,9 +190,10 @@
   {
    "slug": "finish-the-job",
    "name": "Finish The Job",
-   "outcome": "not offered",
-   "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "reason": "modelled as a sequence (#3163): offered after a failed Strike with a one-handed firearm or crossbow, then one melee or unarmed Strike at the failed Strike's MAP",
+   "shape": "sequence"
   },
   {
    "slug": "flesh-wound",
@@ -372,7 +374,7 @@
    "name": "Rebounding Assault",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "hurls the melee weapon (thrown 10), combines both Strikes' damage by the thrown weapon's type and retrieves it on a double hit; needs weapon state the module does not track"
   },
   {
    "slug": "recharging-flurry",
@@ -527,9 +529,10 @@
   {
    "slug": "stab-and-blast",
    "name": "Stab and Blast",
-   "outcome": "not offered",
-   "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "reason": "modelled as a sequence (#3163) for a combination weapon: melee Strike, then a ranged Strike at +2 only if it hit, MAP held until both; a bayonet, reinforced stock or fire lance is not offered",
+   "shape": "sequence"
   },
   {
    "slug": "stolen-spell",
@@ -571,7 +574,7 @@
    "name": "Touch and Go",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "Step, Interact to switch modes and Interact to reload, with no Strike: a reload composition (#3164)"
   },
   {
    "slug": "trick-shot",
@@ -586,14 +589,15 @@
    "name": "Triggerbrand Blitz",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "a Stride with up to three Strikes at points during the movement, each at a different target; the runner cannot interleave Strikes within a move"
   },
   {
    "slug": "triggerbrand-salvo",
    "name": "Triggerbrand Salvo",
-   "outcome": "not offered",
-   "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "reason": "modelled as a sequence (#3163): a melee Strike with the combination weapon, then a ranged Strike at +2 only if it hit, MAP held until both are made",
+   "shape": "sequence"
   },
   {
    "slug": "twin-shot-knockdown",
@@ -606,9 +610,10 @@
   {
    "slug": "two-weapon-fusillade",
    "name": "Two-Weapon Fusillade",
-   "outcome": "not offered",
-   "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "reason": "modelled as a sequence (#3163): one Strike with each of two held weapons, one a loaded firearm or crossbow, at the normal MAP",
+   "shape": "sequence"
   },
   {
    "slug": "unsheathing-the-sword-light",
@@ -653,7 +658,7 @@
    "name": "Wind Them Up",
    "outcome": "not offered",
    "route": "strike-sequence",
-   "reason": "several Strikes in order, two-weapon or combination-weapon mode and loaded-firearm state"
+   "reason": "a melee Strike, then a Thievery Steal at -5 needing no free hand, a conditional off-guard against ranged attacks and reaction suppression: state the module lacks"
   }
  ]
 }
