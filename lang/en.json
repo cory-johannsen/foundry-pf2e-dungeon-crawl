@@ -878,6 +878,8 @@
   "PF2EDC.Dungeon.Trap.Reaction.Fired": "{trap}'s {reaction} reaction triggers on {name}.",
   "PF2EDC.Dungeon.Trap.Reaction.InitiativeNote": "{trap} rolls initiative: add it to the combat by hand (the module does not add a hazard to a combat).",
   "PF2EDC.Dungeon.Trap.Reaction.ShelvesNote": "{trap}: only an attack that does not destroy the shelf topples it here. A touch or a Shove into it that is not an attack must be resolved by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.BloodDrainNote": "{trap}: {name} entered the room, so the trap drains the blood of every living creature in it. The trap automatically deactivates after 1 minute and resets in 1 hour: the module does not time that, so remove it from the combat and re-arm it by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.AreaSaveUnavailableNote": "{trap}: the module could not run its area save (the combat save core is not wired), so apply it by hand: every living creature in the room makes the save and takes the damage.",
   "PF2EDC.Dungeon.Trap.Reaction.SpewToxinsNote": "{trap}: {name} entered the room, so a vent aims at them and spews boiling toxin. A Stealthy creature failing to remain Hidden from the furnace is not detected by the module: resolve that trigger by hand.",
   "PF2EDC.Dungeon.Trap.Reaction.SteamJetNote": "{trap}: Steam Jet fires on any failed skill check by a creature in the field, because the module cannot tell a check to navigate it from another. Discard this jet if {name}'s check was unrelated.",
   "PF2EDC.Dungeon.Trap.Reaction.TerrainFailedChat": "{trap}: the toppled area could not be marked as difficult terrain. Mark it by hand.",

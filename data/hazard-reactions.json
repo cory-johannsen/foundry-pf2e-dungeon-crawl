@@ -203,6 +203,34 @@
       "status": "on",
       "reason": null,
       "reviewer": "Reviewed against the 8.7.2 text (\"Trigger The prison takes acid, cold, electricity, or fire damage. Effect The prison takes the damage but then gains immunity to the triggering damage type until the hazard resets.\"): the damage lands, then the module adds an Immunity effect for that type; the reset deletes it. It shares the hazard's one reaction a round with Lockdown Protocol, which the module prefers when there is a module combat to run it in (it includes the same immunity), so this one runs when there is no module combat."
+    },
+    {
+      "key": "blood-drain-drain-blood",
+      "hazard": "Blood Drain",
+      "reaction": "Drain Blood",
+      "descriptionHash": "11a8b715ecf897",
+      "trigger": { "kind": "entersRoom" },
+      "resolve": {
+        "kind": "areaSave",
+        "save": {
+                  "action": "save",
+                  "targets": "hazardArea",
+                  "living": true,
+                  "save": { "type": "fortitude", "dc": 26 },
+                  "damage": { "formula": "2d6+8", "type": "void" },
+                  "traits": ["divine", "void"],
+                  "degrees": {
+                    "criticalSuccess": { "damageMultiplier": 0 },
+                    "success": { "damageMultiplier": 0.5 },
+                    "failure": { "damageMultiplier": 1, "increaseConditions": ["drained"] },
+                    "criticalFailure": { "damageMultiplier": 2, "increaseConditions": ["drained"] }
+                  }
+                }
+      },
+      "notes": ["PF2EDC.Dungeon.Trap.Reaction.BloodDrainNote"],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text (shades-of-blood-bestiary, level 6): a living creature entering the room makes every living creature in it save (basic Fortitude DC 26) for 2d6+8 void damage, drained +1 on a failure (a critical failure is a failure too: also +1, no second increase); the trap then rolls initiative. 'Of their own accord' is not modeled (a forced move triggers too); the 1-minute deactivation and 1-hour reset are a GM note."
     }
   ]
 }

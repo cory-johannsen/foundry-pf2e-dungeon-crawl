@@ -249,6 +249,28 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Blood Drain",
+      "descriptionHash": "1ed711f7edbd7a",
+      "reviewer": "#2749, from the pf2e 8.7.2 pack text (shades-of-blood-bestiary, level 6): on its initiative the trap drains every living creature in its room again: 2d6+8 void, basic Fortitude DC 26, drained +1 on a failure (a critical failure included). The 1-minute deactivation and 1-hour reset stay with the GM.",
+      "fixture": { "name": "Blood Drain", "descriptionHash": "1ed711f7edbd7a" },
+      "steps": [
+        {
+            "action": "save",
+            "targets": "hazardArea",
+            "living": true,
+            "save": { "type": "fortitude", "dc": 26 },
+            "damage": { "formula": "2d6+8", "type": "void" },
+            "traits": ["divine", "void"],
+            "degrees": {
+              "criticalSuccess": { "damageMultiplier": 0 },
+              "success": { "damageMultiplier": 0.5 },
+              "failure": { "damageMultiplier": 1, "increaseConditions": ["drained"] },
+              "criticalFailure": { "damageMultiplier": 2, "increaseConditions": ["drained"] }
+            }
+          }
+      ]
     }
   ]
 }

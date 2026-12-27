@@ -10,11 +10,12 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 import { parseDamageTerms } from "./trap-mechanics.mjs";
 import { countedLink } from "./pack-links.mjs";
 import { immuneByProblems } from "./hazard-immunity.mjs"; // #3682
+import { validateSaveStep } from "./hazard-routine-save.mjs"; // #2749: an areaSave row carries a routine-style save step
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const HAZARD_TRIGGER_KINDS = Object.freeze(["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt", "actionFinished", "approachesWithin", "takesDamage"]);
-export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity"]);
+export const HAZARD_RESOLVE_KINDS = Object.freeze(["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave", "forcedActions", "lockdown", "energyImmunity", "areaSave"]);
 const DEGREE_KEYS = Object.freeze(["criticalSuccess", "success", "failure", "criticalFailure"]);
 /** The most dancing actions a creature can owe in a round: a creature has three actions (#3450). */
 const MAX_FORCED_ACTIONS = 3;
@@ -37,8 +38,12 @@ function forcedActionsProblems(e) {
     for (const k of ["offGuard", "noReactions"]) if (typeof resolve[k] !== "boolean") p.push(`resolve.${k} must be true or false`);
     for (const k of Object.keys(resolve)) if (!["kind", "degrees", "offGuard", "noReactions"].includes(k)) p.push(`resolve.${k} is not a field of forcedActions`);
     if (trigger.kind !== "approachesWithin") p.push("a forcedActions resolve needs the approachesWithin trigger");
+  } else if (resolve.kind === "areaSave") { // #2749: Blood Drain: every living creature in the room saves; the step is the routine save step's shape
+    for (const k of Object.keys(resolve)) if (k !== "kind" && k !== "save") p.push(`resolve.${k} is not a field of areaSave`);
+    if (trigger.kind !== "entersRoom") p.push("an areaSave resolve needs the entersRoom trigger");
+    p.push(...validateSaveStep(resolve.save, ["hazardArea"]).map((m) => `resolve.save: ${m}`));
   } else {
-    for (const k of Object.keys(resolve)) if (k !== "kind") p.push(`resolve.${k} belongs to the forcedActions kind only`);
+    for (const k of Object.keys(resolve)) if (k !== "kind") p.push(k === "save" ? "resolve.save belongs to the areaSave kind only" : `resolve.${k} belongs to the forcedActions kind only`);
   }
   return p;
 }

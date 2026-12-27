@@ -17,7 +17,7 @@ describe("data/hazard-routines.json", () => {
     expect(problems).toEqual([]);
   });
   it("the shipped rows are exactly the ten reviewed ones of the hazards pack plus (#3452) Aethusa's Prison from the Revenge of the Runelords bestiary, each pinned to its routine hash, with the reaction half (Unmask, Lunging Dead; no hazard-reactions.json row exists for either) named as left to the GM", () => {
-    expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual({ ...ROWS, "Aethusa's Prison": descriptionHash(packHazard("aethusas-prison").system.details.routine) });
+    expect(Object.fromEntries(entries.map((e) => [e.name, e.descriptionHash]))).toEqual({ ...ROWS, "Aethusa's Prison": descriptionHash(packHazard("aethusas-prison").system.details.routine), "Blood Drain": descriptionHash(packHazard("blood-drain").system.details.routine) }); // #2749: Blood Drain is the second hazard outside the hazards pack (shades-of-blood-bestiary)
     const reaction = { "Confounding Betrayal": "Unmask", "Gravehall Trap": "Lunging Dead" };
     for (const e of entries.filter((x) => reaction[x.name])) expect(e.reviewer, e.name).toMatch(new RegExp(`${reaction[e.name]} .*no row in hazard-reactions\\.json.*GM`));
     expect(readFileSync(new URL("../data/hazard-reactions.json", import.meta.url), "utf8")).not.toMatch(/Unmask|Lunging Dead/); // if a row is ever added, this note must change

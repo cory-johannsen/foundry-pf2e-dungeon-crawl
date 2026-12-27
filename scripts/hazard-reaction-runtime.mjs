@@ -377,6 +377,28 @@ export async function fireHazardStrike(entry, { hazardToken, hazardActor, scene,
   return svc.trigger(hazardActor, { actor: mover.actor, token: mover.object ?? mover }, { hazardToken, scene, combat });
 }
 
+/**
+ * #2749: Blood Drain's Drain Blood: "All living creatures in the room are dealt (2d6+8) void damage (basic Fortitude DC 26). On a failure, a creature increases
+ * the value of their drained condition by 1. The trap then rolls initiative." The entry's own save step (the routine save step's shape, so the damage, the basic
+ * save multipliers and `increaseConditions` are the ONE code path of runSaveStep, whose `living` filter leaves out the non-living) runs over every creature token whose
+ * footprint overlaps the room, hidden or not (area effects apply to a hidden bonded guardian as to its ward, #2857); the trap then joins the combat (joinOrNote). Never throws.
+ */
+async function fireAreaSave(entry, { hazardToken, hazardActor, scene, mover, rect, size }, svc, deps) {
+  const core = deps.saveCore ?? reactionCore?.saveCore;
+  if (typeof core?.rollSave !== "function") return await svc.whisper(`${KEY}AreaSaveUnavailableNote`, { trap: hazardActor.name });
+  await announceFired(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  await postNotes(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  const combat = moduleCombatOn(scene);
+  const inCombat = (token) => combatantsOf(combat).find((c) => c.tokenId === token.id || c.token?.id === token.id);
+  const targets = Array.from(scene.tokens)
+    .filter((t) => t !== hazardToken && t.actor && t.actor !== hazardActor && t.actor.type !== "hazard" && isAffectableCreature(t.actor))
+    .filter((t) => overlapsRect(rect, footprint(positionOf(t), size)))
+    .map((t) => inCombat(t) ?? { id: t.id, tokenId: t.id, name: t.name ?? t.actor.name, actor: t.actor, token: t.object ?? t, isDefeated: false, getFlag: () => undefined });
+  const me = combatantOfToken(combat, hazardToken.id) ?? { id: hazardToken.id, tokenId: hazardToken.id, name: hazardActor.name, actor: hazardActor, token: hazardToken, isDefeated: false, getFlag: () => undefined }; // not in the combat yet: it rolls initiative after
+  await runSaveStep(combat, me, entry.resolve.save, { ...core, post: deps.post ?? postPublicChat, whisper: deps.whisperContent ?? whisperGmContent, rollType: deps.rollType, targets });
+  await joinOrNote(entry, { hazardToken, hazardActor, scene }, svc);
+}
+
 /** Whether the creature is Avoiding Notice (its Stealth, not its visibility, decides what the furnace senses). */
 function isAvoidingNotice(actor) {
   return (
@@ -410,6 +432,7 @@ export async function handleHazardRoomEntry(tokenDoc, changes, deps = {}) {
       if (!overlapsRect(rect, moverFp)) continue;
       for (const entry of entries) {
         await latched(hazardActor, `${entry.key}|enters|${actor.id}`, true, async () => {
+          if (entry.resolve.kind === "areaSave") return await fireAreaSave(entry, { hazardToken, hazardActor, scene, mover: tokenDoc, rect, size }, svc, deps); // #2749: no Stealth clause in the trigger
           if (isAvoidingNotice(actor)) return await svc.whisper(`${KEY}SneakingChat`, { trap: hazardActor.name, name: actor.name });
           await fireStrike(entry, { hazardToken, hazardActor, scene, mover: tokenDoc }, svc);
         });

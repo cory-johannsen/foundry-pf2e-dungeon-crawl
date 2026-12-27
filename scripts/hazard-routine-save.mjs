@@ -4,6 +4,7 @@ import { actorIsDeafened } from "./troop-segments.mjs"; // #3450: hearing is the
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385, #3452: the option comes from the ability's own pack text
 import { immuneToAny, immuneByProblems } from "./hazard-immunity.mjs"; // #3682
 import { pinnedAbilityItem } from "./hazard-reset.mjs"; // #3452: the ability's text pin
+import { isLivingActor } from "./npc-reactions-death.mjs"; // #2749: the module's one "living creature" test (not undead, construct or spirit)
 
 // #3251 capability B: a hazard routine step with its own save and a reviewed per-degree table (`degrees`), e.g. Confounding Betrayal and
 // Gravehall Trap. Never imports dungeon-combat.mjs (#2388): the save roller, the degree applier, the damage applier and the immunity reader
@@ -119,6 +120,7 @@ export function validateSaveStep(step, allowedTargets = null) {
   if (step.traits !== undefined && !(Array.isArray(step.traits) && step.traits.every(nonEmpty))) p.push("traits must be an array of strings");
   if (step.hearing !== undefined && typeof step.hearing !== "boolean") p.push("hearing must be true or false"); // #3450
   if (step.immuneBy !== undefined) p.push(...immuneByProblems(step.immuneBy)); // #3682
+  if (step.living !== undefined && typeof step.living !== "boolean") p.push("living must be true or false"); // #2749
   if (step.overload !== undefined && !(isObj(step.overload) && /^[\dd+\-() ]+$/.test(String(step.overload.formula ?? "")) && /\d/.test(String(step.overload.formula ?? "")) && Object.keys(step.overload).length === 1)) p.push("overload must be { formula }");
   p.push(...areaAndTypeProblems(step)); // #3452
   const d = validateDegrees(step.degrees);
@@ -195,6 +197,9 @@ async function applyDancingCount(target, row, outcome, step, combatant, deps, sh
   return out;
 }
 
+/** #2749: "living creature": the module's trait test (not undead, construct or spirit) and pf2e's own `modeOfBeing` (live: "living" | "undead" | "construct" | ...; absent in a compendium shape = living). */
+const isLivingTarget = (actor) => isLivingActor(actor) && (actor?.modeOfBeing ?? "living") === "living";
+
 const slugOf = (s) => String(s ?? "hazard").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The stand-in ability item a hazard routine hands the degree applier: a hazard has no ability item, so the id keys the temporary immunity by the hazard's name. */
@@ -259,6 +264,7 @@ export async function runSaveStep(combat, combatant, step, deps = {}) {
       }
     }
     const targets = (deps.targets ?? [])
+      .filter((t) => !step.living || isLivingTarget(t.actor)) // #2749: "all living creatures in the room" (Blood Drain): a construct, an undead or a spirit makes no save
       .filter((t) => !(step.hearing && actorIsDeafened(t.actor))) // #3450: only a creature that can hear makes the save (Deafened, a troop's segments too)
       .filter((t) => { // #3682: a creature immune to one of the step's reviewed types is unaffected (the troop actor's immunities, not a segment's)
         if (!step.immuneBy) return true;

@@ -15,6 +15,7 @@ export const HAZARD_FILES = {
   "dance-of-death": "hazards/dance-of-death", // #3450
   "malevolent-mannequins": "hazards/malevolent-mannequins", // #3451
   "telekinetic-swarm-trap": "hazards/telekinetic-swarm-trap", // #3581
+  "blood-drain": "shades-of-blood-bestiary/book-3-to-blot-out-the-sun/blood-drain", // #2749: a level 6 complex trap outside the hazards pack
   "aethusas-prison": "revenge-of-the-runelords-bestiary/book-2-crypt-of-runes/aethusas-prison", // #3452: outside the hazards pack
 };
 
