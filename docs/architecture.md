@@ -2248,6 +2248,7 @@ graph LR
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
     scripts_regurgitate_hud_mjs["regurgitate-hud.mjs"]
+    scripts_reload_composition_feats_mjs["reload-composition-feats.mjs"]
     scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
     scripts_remorseless_lash_mjs["remorseless-lash.mjs"]
     scripts_reposition_bonus_strides_mjs["reposition-bonus-strides.mjs"]
@@ -3026,6 +3027,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_trick_shot_mjs
   scripts_combat_leaves_4_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
+  scripts_combat_leaves_4_mjs --> scripts_reload_composition_feats_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_recall_mjs
@@ -3641,6 +3643,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
+  scripts_dungeon_combat_mjs --> scripts_reload_composition_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_form_spells_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
@@ -4010,6 +4013,7 @@ graph LR
   scripts_gunslinger_ally_reactions_mjs --> scripts_cover_calc_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
+  scripts_gunslinger_shot_feats_mjs --> scripts_reload_composition_feats_mjs
   scripts_hat_toss_mjs --> scripts_npc_prose_table_mjs
   scripts_hat_toss_mjs --> scripts_troop_segments_mjs
   scripts_hazard_action_trigger_mjs --> scripts_hazard_reactions_mjs
@@ -4914,6 +4918,9 @@ graph LR
   scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
   scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
   scripts_regurgitate_hud_mjs --> scripts_troop_combatants_mjs
+  scripts_reload_composition_feats_mjs --> scripts_firearm_state_mjs
+  scripts_reload_composition_feats_mjs --> scripts_combat_primitives_mjs
+  scripts_reload_composition_feats_mjs --> scripts_area_damage_option_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_remorseless_lash_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
