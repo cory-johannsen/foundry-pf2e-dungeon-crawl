@@ -12,9 +12,8 @@ const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 /** { file, fn, sound, count } rows; `count` defaults to 1. */
 const CALLERS = [];
 CALLERS.push(
-  ...[
-    ["executeFastSwallowReaction"],
-  ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #2728 PR 10: executeFastSwallowReaction moved to combat-self-and-casts.mjs (dungeon-combat.mjs has no direct caller any more)
+  { file: "combat-self-and-casts.mjs", fn: "executeFastSwallowReaction", sound: "none" },
   // #2728 PR 3: moved to combat-base-reactions.mjs
   { file: "combat-base-reactions.mjs", fn: "executeShoveReaction", sound: "none" }, // #2312 Long-horned Bison Toss
   { file: "combat-base-reactions.mjs", fn: "executeTossMove", sound: "none" }, // #2312 Beheaded Bison Toss

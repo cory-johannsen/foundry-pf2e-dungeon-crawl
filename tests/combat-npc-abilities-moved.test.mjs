@@ -32,13 +32,11 @@ const EXPORTED = [
   "executeTargetedActionFeat", "executeGunslingerFeat",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): continueManualStrikeDamage, PLEROMA_CORE, TWO_STRIKE_CORE, applyNpcGrabSave, executeFireThenUse, rollSwallowDamage, executeBundleWithBothHitRider, executeMultiStrikeVariant, applySaveSpellOutcomeMarked, castAreaSpellAndApplySavesMarked, applyNpcOwnState, applyNpcFoeAreaDamage, applyNpcDrain, applyNpcDrainSoul, applyNpcSoulFeeding, applyNpcTrapSoul, executeSpellstrikeSupportMarked.
 const IMPORT_BACK = [
-  "continueManualStrikeDamage", "PLEROMA_CORE", "TWO_STRIKE_CORE", "computeTargetedActionVocabularyEntries",
-  "rollAndApplyStrike", "applyNpcGrabSave", "executeFireThenUse", "rollSwallowDamage", "executeBundleWithBothHitRider",
-  "executeMultiStrikeVariant", "applySaveSpellOutcomeMarked", "castAreaSpellAndApplySavesMarked", "applyAttackSpellOutcome",
-  "saveOutcomeDeps", "applyNpcOwnState", "applyNpcFoeAreaDamage", "applyNpcDrain", "applyNpcDrainSoul", "applyNpcSoulFeeding",
-  "applyNpcTrapSoul", "executeSpellstrikeSupportMarked", "executeTargetedActionFeat", "executeGunslingerFeat",
-  "castTierScalingAreaSpellAndApplySaves", "castAutoHitAreaSpellAndApplyDamage", "executeNpcAbilityCandidate",
+  "computeTargetedActionVocabularyEntries", "rollAndApplyStrike", "applyAttackSpellOutcome", "saveOutcomeDeps",
+  "executeTargetedActionFeat", "executeGunslingerFeat", "castTierScalingAreaSpellAndApplySaves",
+  "castAutoHitAreaSpellAndApplyDamage", "executeNpcAbilityCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 9. */
 const LETS = [];
@@ -46,6 +44,8 @@ const LETS = [];
 const DEFERRED = [];
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
+/** #2728 PR 10: seam functions that moved to combat-self-and-casts.mjs (pinned by tests/combat-self-and-casts-moved.test.mjs; only their registration stays in the core). */
+const SEAMS_PR10 = ["computeNpcSelfEntries", "executeNpcSelfCandidate"];
 const SEAMS_MOVED = [];
 /** Seam functions that moved in earlier PRs (PR 6: executeAllyProtectionBody, interceptSpellCasting; PR 7: applyDefeatIfReducedToZero, strideByPosture, executeAttackTriggeredReaction); only their registrations stay in the core. */
 const SEAMS_EARLIER = ["executeAllyProtectionBody", "interceptSpellCasting", "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction"];
@@ -90,7 +90,7 @@ describe("combat-npc-abilities.mjs: where the moved code lives (#2728 PR 9)", ()
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

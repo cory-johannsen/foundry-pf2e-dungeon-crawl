@@ -59,7 +59,7 @@ const SWAPPED = {
   "combat-leaves-4.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(found\.combat, victimTokenId\)/, /combatantForTokenId\(combat, targetTokenId\)/],
   "reaction-intercept.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, id\)/, /combatantForTokenId\(c, tokenId\)/],
   "check-roll-intercept.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, attackerTokenId\)/, /combatantForTokenId\(combat, tokenId\)/],
-  "dungeon-combat.mjs": [/combatantForTokenId\(combat, targetTokenId\)/],
+  "combat-self-and-casts.mjs": [/combatantForTokenId\(combat, targetTokenId\)/], // #2728 PR 10: moved here from dungeon-combat.mjs (its last lookup left with it)
   "combat-death-and-movement.mjs": [/combatantForTokenId\(combat, tokenDoc\.id\)/], // #2728 PR 7: handleTokenMoveForReactions moved here from dungeon-combat.mjs
   "combat-spell-executors.mjs": [/combatantForTokenId\(combat, bleed\.targetTokenId\)/], // #2728 PR 5: handlePersistentBleedForBloodletting moved here
   "vicious-swing.mjs": [/combatantForToken\(combat, targetDoc\)/],
@@ -76,7 +76,7 @@ const SWAPPED = {
   "light-of-avarice-cast.mjs": [/combatantForToken\(\{ combatants \}, token\)/],
 };
 // Hunks per file (a pattern shared by several hunks is counted, so dropping one is caught).
-const MIN_USES = { "check-roll-intercept.mjs": 6, "combat-leaves-4.mjs": 3, "reaction-intercept.mjs": 3, "dungeon-combat.mjs": 1, "combat-death-and-movement.mjs": 2 }; // #2728 PR 5: dungeon-combat.mjs 4 -> 3 (one use moved); #2728 PR 7: dungeon-combat.mjs 3 -> 1 and the two moved uses are pinned in combat-death-and-movement.mjs (total unchanged)
+const MIN_USES = { "check-roll-intercept.mjs": 6, "combat-leaves-4.mjs": 3, "reaction-intercept.mjs": 3, "combat-self-and-casts.mjs": 1, "combat-death-and-movement.mjs": 2 }; // #2728 PR 5: dungeon-combat.mjs 4 -> 3 (one use moved); #2728 PR 7: dungeon-combat.mjs 3 -> 1 and the two moved uses are pinned in combat-death-and-movement.mjs (total unchanged)
 describe("lookup sites use the troop-aware helper (source pin)", () => {
   for (const [file, pats] of Object.entries(SWAPPED)) {
     it(`${file} imports and uses it`, () => {

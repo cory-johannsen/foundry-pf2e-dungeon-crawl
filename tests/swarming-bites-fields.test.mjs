@@ -394,7 +394,9 @@ describe("the offer line names when the exposure applies", () => {
 describe("dungeon-combat.mjs wires the one new dep (source pin)", () => {
   it("swarmingBitesDeps hands the executor the NPC-ability degree applier", () => {
     const src = readCombatSource();
-    const body = src.slice(src.indexOf("function swarmingBitesDeps("), src.indexOf("function fatedDuelDeps("));
+    const body = src.slice(src.indexOf("function swarmingBitesDeps("), src.indexOf("\n}\n", src.indexOf("function swarmingBitesDeps(")));
+    // #2728 PR 10: swarmingBitesDeps moved to combat-self-and-casts.mjs, which follows fatedDuelDeps in the combined source; the body now ends at its own closing brace
+    expect(body.length).toBeGreaterThan(20);
     expect(body).toMatch(/applyDegree: applyNpcAbilityDegree/);
   });
 });

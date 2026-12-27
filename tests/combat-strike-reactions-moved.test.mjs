@@ -42,12 +42,10 @@ const EXPORTED = [
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): npcStrikeSeries, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE.
+// #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): INFESTED_SHADOW_CORE, executeHeldStrike, applyCarryRider, applyPathDamage, executeStrikeAgainstGrabbed, executeExtendedReachStrike, executeTwoTargetStrikes, executeEachInReach, executeStrikePlusSelfBuff, executeStrikeWithBleedOnDamage, executeCastThenStrike, applyNpcReleaseCorpse, applyNpcCorpseMoveBlast.
 const IMPORT_BACK = [
   "executeAllyProtectionBody", "interceptSpellCasting", "executeCounterStrikeReaction", "rollAndApplyStrikeAtVariant",
-  "INFESTED_SHADOW_CORE", "castDualHealAndApply", "TRICK_SHOT_CORE", "executeHeldStrike", "applyCarryRider", "applyPathDamage",
-  "executeStrikeAgainstGrabbed", "executeExtendedReachStrike", "executeTwoTargetStrikes", "executeEachInReach",
-  "executeStrikePlusSelfBuff", "executeStrikeWithBleedOnDamage", "executeCastThenStrike", "applyNpcReleaseCorpse",
-  "applyNpcCorpseMoveBlast", "executeLunge", "executeTwinFeint", "castDebuffSpellAndApplyCondition",
+  "castDualHealAndApply", "TRICK_SHOT_CORE", "executeLunge", "executeTwinFeint", "castDebuffSpellAndApplyCondition",
   "castMultiStrikeBundleAndApply", "castHealSpellAndApply", "castDualAreaAndApply", "castTargetCountSpellAndApply",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 6. */
@@ -56,6 +54,8 @@ const LETS = [];
 const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
+/** #2728 PR 10: seam functions that moved to combat-self-and-casts.mjs (pinned by tests/combat-self-and-casts-moved.test.mjs; only their registration stays in the core). */
+const SEAMS_PR10 = ["computeNpcSelfEntries", "executeNpcSelfCandidate"];
 const SEAMS_MOVED = ["executeAllyProtectionBody", "interceptSpellCasting"];
 // #2728 PR 7: these three moved on to combat-death-and-movement.mjs (so they are in neither this module nor the core any more).
 const SEAMS_PR7 = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction"];
@@ -100,7 +100,7 @@ describe("combat-strike-reactions.mjs: where the moved code lives (#2728 PR 6)",
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_PR7.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_PR7.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });
