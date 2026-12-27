@@ -46,8 +46,8 @@ Not applicable: no live data is read or written; the change is module structure 
 
 **Files:** none changed; findings are written into PR 1's body (and the pinned name list of Task 2).
 
-- [ ] **Step 1:** Run `node tools/combat-symbol-graph.mjs` and extract the 69-symbol component's internal edges (the tool's dependency data: `components(deps)`, exported from the tool). Compute a minimum feedback vertex set (the fewest symbols whose removal leaves no cycle; cost = seams, tie-break by fewest call sites to rewrite and smallest symbols). Compare with the greedy seven. Re-check the 8-symbol and 3-symbol components in the report, which overlap the 69-symbol one, so the final cut leaves every component at size 1. Record the chosen names, their internal call-site counts and the resulting layer count.
-- [ ] **Step 2:** Run the module's own load once for a baseline: `hooksRegisteredOnLoad("../scripts/dungeon-combat.mjs")` event list and order, saved as the expected list in Task 2's load test.
+- [x] **Step 1:** Run `node tools/combat-symbol-graph.mjs` and extract the 69-symbol component's internal edges (the tool's dependency data: `components(deps)`, exported from the tool). Compute a minimum feedback vertex set (the fewest symbols whose removal leaves no cycle; cost = seams, tie-break by fewest call sites to rewrite and smallest symbols). Compare with the greedy seven. Re-check the 8-symbol and 3-symbol components in the report, which overlap the 69-symbol one, so the final cut leaves every component at size 1. Record the chosen names, their internal call-site counts and the resulting layer count.
+- [x] **Step 2 (superseded: vacuous for the core, see Amendment):** Run the module's own load once for a baseline: `hooksRegisteredOnLoad("../scripts/dungeon-combat.mjs")` event list and order, saved as the expected list in Task 2's load test.
 
 ### Task 2 (PR 1): The seam foundation
 
@@ -97,3 +97,21 @@ Not applicable: no live data is read or written; the change is module structure 
 - Plan-level decisions: Task 4 is deliberately a repeatable recipe, because the layer order comes from the tool's regenerated report after PR 1, which does not exist yet; each iteration is its own PR and its own targeted-test list.
 - Left to code reads at implementation: Task 1's minimum cut and the seam name list; the exact accessor set of Task 3.
 - Types: `SEAM_NAMES`, `registerSeam`, `seam` are named the same in every task.
+
+## Amendment (PR 1, #2728 Task 1 result, supersedes the greedy seven above)
+
+Task 1 computed the true minimum cut from the tool's data (`components(symbolDeps(...))`, exact search over each component's feedback vertex sets). The greedy seven is **not** used. The cut is **eight seams**, one set per strongly connected component, and the three components are disjoint SCCs (the 8- and 3-symbol components do not overlap the 69-symbol one; they are separate cycles that each need their own seam):
+
+| Component | Seams | In-group call sites rewritten to `seam.<name>` |
+|---|---|---|
+| 69 symbols | `applyDefeatIfReducedToZero` (14), `strideByPosture` (5 value sites; the two `strideByPosture:` destructuring keys stay as written but are quoted so the identifier scan does not count a property name as a reference), `executeAllyProtectionBody` (1), `executeAttackTriggeredReaction` (1), `interceptSpellCasting` (1) | 22 |
+| 8 symbols | `armAgentTimeout` | 5 |
+| 3 symbols | `computeNpcSelfEntries`, `executeNpcSelfCandidate` | 1 line each, both members of the frozen `ALLY_REACTION_GRANT_CORE` |
+
+- **`ALLY_REACTION_GRANT_CORE` is a frozen const object, not a function, so it is not itself a seam (verbatim-safe rule).** Its two function members are seamed by value: `allyAbilityEntries: seam.computeNpcSelfEntries, runAllyAbility: seam.executeNpcSelfCandidate`. The object stays frozen and in place; the wrapper is a stable function, safe to read at load. The functions' own references to the const (the other half of that cycle) stay direct.
+- Values passed by reference inside the group (`applyDefeat: applyDefeatIfReducedToZero`, `armTimeout = armAgentTimeout`, the `?? strideByPosture` defaults) become `seam.<name>` values; the stable wrapper makes this safe even when read before registration.
+- After the rewrite the tool reports no component above one symbol (guard: `tests/combat-recursive-group.test.mjs`).
+- The group is a chain of about 23 layers, so Task 4 extracts by **layer ranges** (several adjacent layers per PR, subject to the stop rule), not one layer per PR.
+- **Shared state for Task 3** (replaces "`spellshapeDeps` moves"): `moduleSaveRollDepth`, `moduleConditionDepth` and `timedStrikeSeam` span bands and move into `combat-state.mjs` behind enter/leave accessors (never a get/set pair, none spans an `await`); `spellshapeDeps` is single-band and stays with its band.
+- **The hook baseline was vacuous** (`hooksRegisteredOnLoad` is `[]` for the core, which registers no hooks at load). It is replaced by a registration-order load test: with the four injecting modules mocked, each seam is registered exactly once and before `registerTurnStartFeatDeps`, `setTrapSaveCover`, `installInstantBackup` and `installAllyReactions`.
+- Source-pin reality: 43 test files pin a one-line shape of `dungeon-combat.mjs`, 74 read it more broadly; every PR runs all 74.
