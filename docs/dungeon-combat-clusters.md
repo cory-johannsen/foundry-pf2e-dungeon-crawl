@@ -8,17 +8,17 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 3,823 |
-| top-level symbols | 1,236 | 14 |
-| exported symbols (declaration lines starting `export`) | 437 | 10 |
+| file size (lines) | 33,050 | 2,601 |
+| top-level symbols | 1,236 | 8 |
+| exported symbols (declaration lines starting `export`) | 437 | 7 |
 | module-level state bindings | 48 | 0 |
-| strongly connected components | 1,180 (largest 49, next 7) | 41 (largest 1, next 1) |
-| layers | 23 (layer 0: 357) | 9 (layer 0: 29) |
+| strongly connected components | 1,180 (largest 49, next 7) | 36 (largest 1, next 1) |
+| layers | 23 (layer 0: 357) | 6 (layer 0: 28) |
 
 ## Findings for the owner
 
-- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 10 of 14 symbols (71%). The 13 bands are tangled: one 1-symbol component spans 1 of them.
-- **A layer-ordered extraction works.** The 14 symbols (100%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (0 symbols) stay as the orchestration core until last, or are split by the owner's call.
+- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 6 of 8 symbols (75%). The 13 bands are tangled: one 1-symbol component spans 1 of them.
+- **A layer-ordered extraction works.** The 8 symbols (100%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (0 symbols) stay as the orchestration core until last, or are split by the owner's call.
 - **State.** 0 module-level bindings; those referenced from two or more bands are marked shared in the state table and must move with their readers and writers.
 
 ## Strongly connected components of more than one symbol
@@ -28,15 +28,12 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Layer | Symbols |
 |---|---|
-| 0 | 29 |
-| 1 | 1 |
-| 2 | 2 |
-| 3 | 1 |
-| 4 | 2 |
-| 5 | 1 |
-| 6 | 2 |
-| 7 | 1 |
-| 8 | 2 |
+| 0 | 28 |
+| 1 | 2 |
+| 2 | 1 |
+| 3 | 2 |
+| 4 | 1 |
+| 5 | 2 |
 
 ## Cumulative layers (a bottom-up extraction up to each layer)
 
@@ -44,15 +41,12 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 
 | Up to layer | Symbols | Lines | Exports | State bindings | Share of symbols |
 |---|---|---|---|---|---|
-| 0 | 3 | 1027 | 1 | 0 | 21% |
-| 1 | 4 | 1031 | 2 | 0 | 29% |
-| 2 | 6 | 1081 | 3 | 0 | 43% |
-| 3 | 7 | 1707 | 4 | 0 | 50% |
-| 4 | 9 | 1999 | 6 | 0 | 64% |
-| 5 | 10 | 2075 | 6 | 0 | 71% |
-| 6 | 12 | 2087 | 8 | 0 | 86% |
-| 7 | 13 | 2166 | 9 | 0 | 93% |
-| 8 | 14 | 2230 | 10 | 0 | 100% |
+| 0 | 1 | 626 | 1 | 0 | 13% |
+| 1 | 3 | 918 | 3 | 0 | 38% |
+| 2 | 4 | 994 | 3 | 0 | 50% |
+| 3 | 6 | 1006 | 5 | 0 | 75% |
+| 4 | 7 | 1085 | 6 | 0 | 88% |
+| 5 | 8 | 1149 | 7 | 0 | 100% |
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -62,55 +56,41 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | turn-automation | non-player turn automation, spell scope, area and range helpers | 0 | 0 | 0 | 0 | 0 | 0 |
 | damage-reactions | reactions to damage, strike and attack execution | 0 | 0 | 0 | 0 | 0 | 0 |
 | self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 0 | 0 | 0 | 0 | 0 | 0 |
-| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 2 | 302 | 2 | 0 | 4 | 2 |
-| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 2 | 98 | 1 | 0 | 2 | 1 |
-| agent-turns | external agent-controlled turn decisions, Swallow Whole | 6 | 176 | 6 | 0 | 5 | 3 |
-| strike-move-planning | strike and move planning, carry, stride, trample, posture | 1 | 973 | 0 | 0 | 0 | 1 |
-| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 0 | 0 | 0 | 0 | 0 | 0 |
-| timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 0 | 0 | 0 | 0 | 0 | 0 |
-| summoning-own-state | summoning, own-state, purge, corpses and souls | 3 | 681 | 1 | 0 | 1 | 1 |
+| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 0 | 0 | 0 | 0 | 0 | 0 |
+| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 0 | 0 | 0 | 0 | 0 | 0 |
+| agent-turns | external agent-controlled turn decisions, Swallow Whole | 2 | 302 | 2 | 0 | 3 | 2 |
+| strike-move-planning | strike and move planning, carry, stride, trample, posture | 0 | 0 | 0 | 0 | 0 | 0 |
+| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 4 | 152 | 3 | 0 | 4 | 1 |
+| timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 2 | 695 | 2 | 0 | 0 | 2 |
+| summoning-own-state | summoning, own-state, purge, corpses and souls | 0 | 0 | 0 | 0 | 0 | 0 |
 | feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 0 | 0 | 0 | 0 | 0 | 0 |
 | sustained-effects | sustained effects and compulsion | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **10 symbols, 2108 lines** (71% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **6 symbols, 1076 lines** (75% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
-| foundation-strike-move-planning | 1 | 973 | 0-0 | 0 |
-| foundation-summoning-own-state | 3 | 681 | 0-3 | 0 |
-| foundation-vocabulary-entries | 2 | 302 | 4-7 | 0 |
-| foundation-agent-turns | 3 | 76 | 1-6 | 0 |
-| foundation-other-reactions | 1 | 76 | 5-5 | 0 |
+| foundation-timed-self-effects | 2 | 695 | 0-1 | 0 |
+| foundation-agent-turns | 2 | 302 | 1-4 | 0 |
+| foundation-executors | 2 | 79 | 2-3 | 0 |
 
-<details><summary>foundation-strike-move-planning</summary>
+<details><summary>foundation-timed-self-effects</summary>
 
-buildPendingAgentTurn
-
-</details>
-
-<details><summary>foundation-summoning-own-state</summary>
-
-applyAgentDecision, executeFeatCandidate, skipUnperformedFeat
-
-</details>
-
-<details><summary>foundation-vocabulary-entries</summary>
-
-armAgentTimeout, runAgentDecisionLoop
+applyAgentDecision, playHeuristicTurn
 
 </details>
 
 <details><summary>foundation-agent-turns</summary>
 
-getPendingAgentTurn, playHeuristicTurn, resolveSoulConfirmTimeout
+armAgentTimeout, runAgentDecisionLoop
 
 </details>
 
-<details><summary>foundation-other-reactions</summary>
+<details><summary>foundation-executors</summary>
 
-settleSoulConfirm
+resolveSoulConfirmTimeout, settleSoulConfirm
 
 </details>
 
@@ -121,17 +101,17 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 | # | Cluster | Symbols | Lines | State | Needs from the foundation | Needs from other clusters | Upward needs on the core |
 |---|---|---|---|---|---|---|---|
 | 1 | damage-reactions | 0 | 0 | 0 | 0 | - | 0 |
-| 2 | executors | 0 | 0 | 0 | 0 | - | 0 |
-| 3 | feat-executors | 0 | 0 | 0 | 0 | - | 0 |
+| 2 | feat-executors | 0 | 0 | 0 | 0 | - | 0 |
+| 3 | other-reactions | 0 | 0 | 0 | 0 | - | 0 |
 | 4 | self-entries | 0 | 0 | 0 | 0 | - | 0 |
-| 5 | sustained-effects | 0 | 0 | 0 | 0 | - | 0 |
-| 6 | timed-self-effects | 0 | 0 | 0 | 0 | - | 0 |
-| 7 | turn-automation | 0 | 0 | 0 | 0 | - | 0 |
-| 8 | strike-move-planning | 0 | 0 | 0 | 0 | - | 0 |
-| 9 | other-reactions | 1 | 22 | 0 | 0 | - | 0 |
-| 10 | vocabulary-entries | 0 | 0 | 0 | 0 | - | 0 |
-| 11 | summoning-own-state | 0 | 0 | 0 | 0 | - | 0 |
-| 12 | agent-turns | 3 | 100 | 0 | 5 | - | 0 |
+| 5 | strike-move-planning | 0 | 0 | 0 | 0 | - | 0 |
+| 6 | summoning-own-state | 0 | 0 | 0 | 0 | - | 0 |
+| 7 | sustained-effects | 0 | 0 | 0 | 0 | - | 0 |
+| 8 | turn-automation | 0 | 0 | 0 | 0 | - | 0 |
+| 9 | vocabulary-entries | 0 | 0 | 0 | 0 | - | 0 |
+| 10 | agent-turns | 0 | 0 | 0 | 0 | - | 0 |
+| 11 | timed-self-effects | 0 | 0 | 0 | 0 | - | 0 |
+| 12 | executors | 2 | 73 | 0 | 4 | - | 0 |
 
 The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward needs on the core" are symbols that live in setup-core today: each must move down (into the foundation) before its cluster can leave without an upward import.
 
@@ -142,20 +122,20 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 1103: `registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);`
-- line 1104: `registerSeam("strideByPosture", strideByPosture);`
-- line 1105: `registerSeam("executeAllyProtectionBody", executeAllyProtectionBody);`
-- line 1106: `registerSeam("executeAttackTriggeredReaction", executeAttackTriggeredReaction);`
-- line 1107: `registerSeam("interceptSpellCasting", interceptSpellCasting);`
-- line 1108: `registerSeam("armAgentTimeout", armAgentTimeout);`
-- line 1109: `registerSeam("computeNpcSelfEntries", computeNpcSelfEntries);`
-- line 1110: `registerSeam("executeNpcSelfCandidate", executeNpcSelfCandidate);`
-- line 1920: `registerTurnStartFeatDeps(() => ({`
-- line 1931: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 3150: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 3151: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 998: `registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);`
+- line 999: `registerSeam("strideByPosture", strideByPosture);`
+- line 1000: `registerSeam("executeAllyProtectionBody", executeAllyProtectionBody);`
+- line 1001: `registerSeam("executeAttackTriggeredReaction", executeAttackTriggeredReaction);`
+- line 1002: `registerSeam("interceptSpellCasting", interceptSpellCasting);`
+- line 1003: `registerSeam("armAgentTimeout", armAgentTimeout);`
+- line 1004: `registerSeam("computeNpcSelfEntries", computeNpcSelfEntries);`
+- line 1005: `registerSeam("executeNpcSelfCandidate", executeNpcSelfCandidate);`
+- line 1786: `registerTurnStartFeatDeps(() => ({`
+- line 1797: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 1964: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 1965: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.06), plus the 1451-line import block, plus 20 percent: **under 1,750 lines** (from 3,823 now). The foundation's 10 symbols and the 0 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.09), plus the 1346-line import block, plus 20 percent: **under 1,650 lines** (from 2,601 now). The foundation's 6 symbols and the 0 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
