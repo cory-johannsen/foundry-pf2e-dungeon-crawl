@@ -431,7 +431,11 @@ const hookDeps = (deps) => ({ ...defaultHookDeps(), ...deps });
 const slugOfItem = (item) => item?.slug ?? item?.system?.slug ?? null;
 
 /** True for what can change a ward's standing: a shield, PF2e's Raise a Shield effect, or a ward effect itself. */
-const relevantItem = (item) => item?.type === "shield" || (item?.type === "effect" && (slugOfItem(item) === "raise-a-shield" || isWardEffect(item)));
+// #4020: the pack effect ("Effect: Raise a Shield") has no system.slug, so pf2e's live slug is the sluggified name, "effect-raise-a-shield";
+// the old "raise-a-shield" (the action's slug) never matched an effect. Kept as an accepted alias. Not imported from shield-wall.mjs, which
+// imports this module.
+const RAISE_SHIELD_EFFECT_SLUGS = new Set(["effect-raise-a-shield", "raise-a-shield"]);
+const relevantItem = (item) => item?.type === "shield" || (item?.type === "effect" && (RAISE_SHIELD_EFFECT_SLUGS.has(slugOfItem(item)) || isWardEffect(item)));
 
 export async function onWardItemChange(item, _info = {}, deps = {}) {
   const d = hookDeps(deps);
