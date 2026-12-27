@@ -1923,6 +1923,7 @@ graph LR
     scripts_damage_delta_mjs["damage-delta.mjs"]
     scripts_damage_link_options_mjs["damage-link-options.mjs"]
     scripts_damage_taken_record_mjs["damage-taken-record.mjs"]
+    scripts_damage_types_taken_mjs["damage-types-taken.mjs"]
     scripts_damage_wrapper_state_mjs["damage-wrapper-state.mjs"]
     scripts_death_curse_mjs["death-curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
@@ -2671,6 +2672,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_clear_flag_mjs
   scripts_combat_glide_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_target_requirements_mjs
+  scripts_combat_leaves_2_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_2_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_2_mjs --> scripts_hazard_action_trigger_mjs
   scripts_combat_leaves_2_mjs --> scripts_hazard_action_trigger_mjs
@@ -2765,6 +2767,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_3_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_3_mjs --> scripts_marked_target_requirements_mjs
   scripts_combat_leaves_3_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_3_mjs --> scripts_arcane_shroud_mjs
@@ -4834,6 +4837,7 @@ graph LR
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_saves_mjs
   scripts_reaction_intercept_core_mjs --> scripts_character_reaction_feats_mjs
+  scripts_reaction_intercept_mjs --> scripts_damage_types_taken_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_saves_mjs
