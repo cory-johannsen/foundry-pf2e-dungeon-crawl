@@ -9,8 +9,8 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 24,
-   "candidate: list": 18,
+   "allowed": 26,
+   "candidate: list": 16,
    "candidate: query": 9,
    "out of scope": 594
   },
@@ -6381,9 +6381,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "3 options",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "invoke-defense is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {
@@ -6409,9 +6409,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "4 options",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "invoke-movement is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {

@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { parseFeatRequirements, actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { fireActionFinished } from "./hazard-action-trigger.mjs"; // #3446
 import { traceRecordAgentAction } from "./hazard-action-trigger.mjs"; // #3708
@@ -2927,6 +2928,11 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
+    if (choiceConfig.requiresFeatRequirements) {
+      // #3315: re-check the feat's Requirements at execution; only the reviewed hasEffect predicate is evaluated here, anything else fails closed.
+      const requirements = parseFeatRequirements(item.system?.description?.value);
+      if (!requirements || !requirements.every((p) => p.type === "hasEffect" && actorHasEffectSlug(actor, p.effectSlug))) return { performed: false };
+    }
     const spellTypes = choiceConfig.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, combatant.combat ?? actor.combatant?.combat ?? game.combat) : undefined; // #3146
     source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes });
     if (!source) return { performed: false };

@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { actorHasEffectSlug } from "./marked-target-requirements.mjs";
 import { findCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { endArcaneShroudEffects } from "./arcane-shroud.mjs"; // #2240
 import { isWarshardWeapon } from "./warshard-weapon.mjs";
@@ -1087,6 +1088,9 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     case "regenerationActive":
       // #1671: a live regeneration rule that listed damage has not deactivated (npc-regeneration.mjs).
       return isRegenerationActive(actor);
+    case "hasEffect":
+      // #3315: "You're under the effects of <reviewed effect>": the actor carries that effect item (actor.itemTypes.effect).
+      return actorHasEffectSlug(actor, predicate.effectSlug);
     case "nimbusActive":
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).

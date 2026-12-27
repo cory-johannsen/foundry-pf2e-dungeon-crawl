@@ -181,18 +181,18 @@
       "trackers": [3210, 3211, 3212],
       "name": "Invoke Defense",
       "featSlugs": ["invoke-defense"],
-      "route": "off",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "require Enter Spirit Trance; the #3124 requirement vocabulary has no \"has this effect\" predicate."
+      "reason": "Resistance equal to half your level to bludgeoning, piercing or slashing for the duration of the spirit trance; all three are legal, the feat text allows each. Offered only while the actor carries the Enter Spirit Trance effect (hasEffect requirement, #3315)."
     },
     {
       "issue": null,
       "trackers": [3210, 3211, 3212],
       "name": "Invoke Movement",
       "featSlugs": ["invoke-movement"],
-      "route": "off",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "require Enter Spirit Trance; the #3124 requirement vocabulary has no \"has this effect\" predicate."
+      "reason": "A Speed in burrow, climb, fly or swim for the duration of the spirit trance; all four are legal, the feat text allows each, and the pack's own rule elements set the value (base Speed, half for burrow). Offered only while the actor carries the Enter Spirit Trance effect (hasEffect requirement, #3315)."
     },
     {
       "issue": null,

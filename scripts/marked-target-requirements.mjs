@@ -83,6 +83,26 @@ function parseStatefulClause(text) {
   return null;
 }
 
+/**
+ * #3315: the reviewed names a "You're under the effects of <Name>" requirement may name (lower case), each mapped to the slug the
+ * applied effect item carries on the sheet and the compendium uuid it is applied from (a data table: add a row per reviewed effect).
+ * A name not listed makes the whole requirement null (the feat is not offered). Live values (read on the ticket): the applied copy
+ * keeps the pack slug and `_stats.compendiumSource` is the compendium uuid.
+ */
+export const REVIEWED_EFFECT_NAMES = Object.freeze({
+  "enter spirit trance": Object.freeze({ slug: "effect-enter-spirit-trance", sourceUuid: "Compendium.pf2e.feat-effects.Item.2O1MmFvLdGZodvVc" }),
+});
+const UNDER_EFFECTS_RE = /^you(?:'|\u2019)re under the effects of (.+)$|^you are under the effects of (.+)$/i;
+
+/** #3315: whether `actor` carries an effect item with slug `slug`, or applied from that reviewed slug's compendium effect (closed-world: no actor or no effect list is false). */
+export function actorHasEffectSlug(actor, slug) {
+  if (!slug) return false;
+  const effects = actor?.itemTypes?.effect;
+  if (!Array.isArray(effects)) return false;
+  const sourceUuid = Object.values(REVIEWED_EFFECT_NAMES).find((r) => r.slug === slug)?.sourceUuid;
+  return effects.some((e) => (e?.slug ?? e?.system?.slug) === slug || (!!sourceUuid && e?._stats?.compendiumSource === sourceUuid));
+}
+
 function parseCharacterClause(clause) {
   const text = String(clause).trim().replace(/\.$/, "");
   const stateful = parseStatefulClause(text);
@@ -95,6 +115,11 @@ function parseCharacterClause(clause) {
   if (/^you(?:'|\u2019)re wielding your warshard weapon$/i.test(text)) return { type: "wieldingWarshardWeapon" };
   if (/^you are wielding a melee warshard weapon$/i.test(text)) return { type: "wieldingMeleeWarshardWeapon" };
   if (/^you are wielding a polearm or spear$/i.test(text)) return { type: "wieldingWeaponGroup", groups: ["polearm", "spear"] };
+  const under = UNDER_EFFECTS_RE.exec(text);
+  if (under) {
+    const name = (under[1] ?? under[2]).trim().toLowerCase();
+    return Object.hasOwn(REVIEWED_EFFECT_NAMES, name) ? { type: "hasEffect", effectSlug: REVIEWED_EFFECT_NAMES[name].slug } : null;
+  }
   return parseRequirementClause(text);
 }
 
