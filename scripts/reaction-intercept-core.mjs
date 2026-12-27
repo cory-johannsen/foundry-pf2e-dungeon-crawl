@@ -51,6 +51,17 @@ export function decideShieldBlock(options, event) {
   return fallbackReaction(rows);
 }
 
+/**
+ * #3336: Energy Ward (kind `resistTriggeringType`) against damage being applied: the option whose own policy says the roll carries one of its
+ * types. `event`: `{ incomingDamage, damageTypes, damageAmounts }`. Any attacker, any item type: the resistance is not about the weapon.
+ */
+export function decideTriggeringTypeResist(options, event) {
+  const rows = (options ?? [])
+    .filter((o) => o?.def?.kind === "resistTriggeringType")
+    .map((o) => ({ ...o, ctx: { ...o.ctx, incomingDamage: event?.incomingDamage, damageTypes: event?.damageTypes, damageAmounts: event?.damageAmounts } }));
+  return fallbackReaction(rows);
+}
+
 /** Condition negation (Slough Skin): the first option whose policy says yes. */
 export function decideConditionNegation(options) {
   const rows = (options ?? []).filter((o) => o?.def?.kind === "conditionNegate");

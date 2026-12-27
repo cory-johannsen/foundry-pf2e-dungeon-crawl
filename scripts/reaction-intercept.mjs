@@ -66,9 +66,10 @@
  * player's own client creates.
  */
 import { hpTotal, recordAppliedDamage } from "./damage-types-taken.mjs"; // #3317
-import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock } from "./reaction-intercept-core.mjs";
+import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock, decideTriggeringTypeResist } from "./reaction-intercept-core.mjs";
 import { CHECK_DEGREE_LABELS, patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
 import { saveTraits } from "./npc-reactions-saves.mjs";
+import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs"; // #3187
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
@@ -735,9 +736,11 @@ export async function interceptDamage(actor, args) {
     if (!target || !attacker || target.id === attacker.id || attacker.isDefeated) return null;
     if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return null;
     const damageTypes = damageTypesOf(args.damage);
+    const damageAmounts = damageAmountsOf(args.damage); // #3336: per-type amounts, for the triggering-type pick
     const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
       incomingDamage: total,
       damageTypes,
+      damageAmounts,
     }).filter((o) => !spentLocally.has(spentKey(o.reactor, combat)));
     let adjusted = null;
     const chosen = decideShieldBlock(options, { itemType: item.type, damageTypes, incomingDamage: total });
@@ -745,6 +748,14 @@ export async function interceptDamage(actor, args) {
       spentLocally.add(spentKey(chosen.reactor, combat));
       await executeShieldBlock(combat, chosen, attacker, { source: "policy", rationale: null });
       adjusted = { ...args, shieldBlockRequest: true };
+    }
+    // #3336: Energy Ward (Facetbound Cascader): resistance to the triggering type, created before pf2e applies this damage. One reaction: not after a Shield Block.
+    if (!chosen) {
+      const ward = decideTriggeringTypeResist(options.filter((o) => !spentLocally.has(spentKey(o.reactor, combat))), { incomingDamage: total, damageTypes, damageAmounts });
+      if (ward) {
+        spentLocally.add(spentKey(ward.reactor, combat));
+        await executeShieldBlock(combat, ward, attacker, { source: "policy", rationale: null }); // dispatches to executeEnergyWardReaction on the option's kind
+      }
     }
     // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
     const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total, allowNpc: true }); // #1887: #1392 (a)(b)(c) identify the attacker, and the resistance lands before the damage

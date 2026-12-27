@@ -42,6 +42,7 @@ CALLERS.push(
   // #2388: moved to combat-leaves-2.mjs
   { file: "combat-leaves-2.mjs", fn: "executeOverwhelmingLight", sound: "none" },
   { file: "combat-leaves-2.mjs", fn: "executeShieldBlock", sound: '"reactionShieldBlock"' },
+  { file: "combat-leaves-2.mjs", fn: "executeEnergyWardReaction", sound: "none" }, // #3336
   { file: "combat-leaves-2.mjs", fn: "commitUnveilSecretReveal", sound: "none" },
   { file: "check-roll-install.mjs", fn: "commitAcBonusReaction", sound: "none" },
   { file: "npc-skill-reaction-rolls.mjs", fn: "commitSkillBoost", sound: "none" }, // #1893

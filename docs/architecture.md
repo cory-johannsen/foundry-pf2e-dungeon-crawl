@@ -1234,7 +1234,7 @@ message whose flag the active GM's `reaction-intercept.mjs` hook commits; held f
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
 `createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
 wrapper commits Shield Block first (both GM clients only); `reaction-intercept-core.mjs` holds the
-pure decisions and `reaction-intercept-html.mjs` patches the degree markup in a card's flavor. A
+pure decisions and `reaction-intercept-html.mjs` patches the degree markup in a card's flavor. #3336: the Facetbound Cascader's Energy Ward is a hash-pinned `npc-reactions.mjs` row (kind `resistTriggeringType`) whose pick is `triggering-damage-type.mjs` (a leaf: the triggering energy type from the roll's per-type amounts, the pinned item lookup, the create-then-replace ward swap), run from `executeShieldBlock` (combat-leaves-2.mjs, which also applies cold at combat start in `createCombat`) and by the wrapper before pf2e applies the damage. A
 player's spell-cast card (#1391) is marked the same way (`spell-intercept.mjs`'s
 `markSpellReactionForPlayerCast`) and the active GM's `createChatMessage` commits the `spellCast`
 reactions. It imports `dungeon-combat.mjs` and is kill-switched by the `reactionInterception` setting.

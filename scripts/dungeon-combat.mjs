@@ -657,6 +657,7 @@ import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; //
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { spendReactionFor, stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
+import { damageAmountsOf } from "./triggering-damage-type.mjs"; // #3336
 import { grantStrikeBuffExtraAction } from "./restricted-quickened-merge.mjs"; // #3972
 import { troopPresent, selfConditionSlugs, carriedCondition, troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
@@ -4395,6 +4396,7 @@ async function resolveShieldBlockForHit(combat, attacker, target, damageRoll) {
       allowPlayers: true,
       incomingDamage: Number(damageRoll?.total ?? 0),
       damageTypes: damageRollTypes(damageRoll),
+      damageAmounts: damageAmountsOf(damageRoll), // #3336
     });
     if (!options.length) return false;
     const ran = await resolveReactions(
@@ -4623,6 +4625,7 @@ async function resolvePlayerShieldBlock(combat, message, attacker, target) {
     const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
       incomingDamage: Number(message.rolls?.[0]?.total ?? 0),
       damageTypes: damageRollTypes(message.rolls?.[0]),
+      damageAmounts: damageAmountsOf(message.rolls?.[0]), // #3336
     });
     if (!options.length) return "none";
     const mode = defensiveReactionMode({ attackerIsPlayerDriven: true, gmLess: isGmLessCombat(combat) });

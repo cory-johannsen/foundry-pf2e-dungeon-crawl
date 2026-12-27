@@ -95,6 +95,7 @@ import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs";
 import { canTargetState, hostileAwareness, stateFor, afterAttack, DETECTION } from "./stealth-detection.mjs";
 import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible, gmNote, goDarkGM, goDarkInvisibleGone, REBUILD_ACTION, chariotRebuildAvailable, confirmChariotRebuild, postPublicChat, CANDIDATE_FAILURE_FLAG, escapeChatHtml, isDownedCharacter, combatantAllies, REACH_EPSILON, spellRangeSquares, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, damagerMessagesUsed, positionCentre, playerReactionRegistry, promptEffectText, enemyChoiceSnapshot, reactionDecisionNote, postSelfReactionChat, isGmLessCombat, tokenCenter, actorFeatSlugs, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, actorIsRaging, castSpellOf, actorTraitSet, ALLY_HEAL_CAP, npcMeleeReachFeet, auraCenterOf, DYING_TARGET_CAP, actorLevelOf, conditionValue, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, historyStateFields, isMeleeStrikeAction, isMeleeWeaponStrike, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, findPreparedHeal, SAVE_OUTCOME_LABELS, SWALLOWS_FLAG, terrainKindsAround, ensureCarryTable, positionAt, markedToggleLabel, promptCurseCounteract, combatantById, whileConditionEnded, remainingTimeLabel, itemHasTrait, actorHasPanache, findFeatItem, timedEntryByKey, systemFlagScope, timedCombatOf, applyNpcSelfHeal, writeLargerTempHp, SOUL_DRAINED_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_RETURN_DONE_FLAG, postNpcSelfUsage, VOLCANIC_PURGE_KEY, escHtml, spendTargetedFeatUse, sustainTagMatches, extendSustainedMark, compulsionReported, whisperGmContent } from "./combat-primitives.mjs";
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
+import { ENERGY_WARD_TYPES, ENERGY_WARD_RESISTANCE, ENERGY_WARD_EFFECT_UUID, triggeringEnergyType, setEnergyWard, applyEnergyWardsWith } from "./triggering-damage-type.mjs"; // #3336
 import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
@@ -144,6 +145,7 @@ export async function createCombat(scene, flagKey, flagValue, { forces = null, l
       combatantCreationData(t, scene.id, { flags: isAgentEligible(t.actor?.id, partyIds, aiControlledIds) ? { [MODULE_ID]: { agentControlled: true } } : {} }),
     ),
   );
+  await applyEnergyWardsAtStart(combatants); // #3336: a Facetbound Cascader begins combat with its ward on cold
   return { combat, combatants, partyIds };
 }
 
@@ -827,6 +829,7 @@ export async function executeOverwhelmingLight(combat, reactor, darknessEffect, 
  * the shield's own damage. */
 export async function executeShieldBlock(combat, chosen, attacker, decision) {
   const { reactor, def, ctx } = chosen;
+  if (def.kind === "resistTriggeringType") return executeEnergyWardReaction(combat, chosen, attacker, decision); // #3336: every damageIncoming call site dispatches here
   await markReactionUsed(combat, reactor.id, combat.round, "reactionShieldBlock"); // #2236
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
@@ -838,6 +841,40 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
   return { shieldBlock: true };
 }
+
+/** #3336: the effect source for one ward and the live glue `setEnergyWard` needs (the pack read is `applyBestiaryEffect`'s). */
+const energyWardDeps = () => ({
+  effectsOf: (actor) => Array.from(actor?.itemTypes?.effect ?? []),
+  createEffect: (combatant, item, type) => applyBestiaryEffect(combatant, item, combatant, ENERGY_WARD_EFFECT_UUID, { selection: type, flags: { [MODULE_ID]: { agentSelfEffect: true, energyWard: type } } }),
+  deleteEffects: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
+});
+
+/**
+ * #3336: Energy Ward (the Facetbound Cascader): resistance 15 to the triggering damage, created BEFORE the hit is applied so the very hit is
+ * resisted (the Shield Block ordering). The type is the one on the incoming roll (`triggeringEnergyType`); an earlier ward is replaced. Spent
+ * reaction, announced, never throws; a creation that fails leaves the hit unresisted (`energyWard: null`). Returns `{ energyWard: type | null }`;
+ * no `shieldBlock`, so the caller applies the damage as for any other hit.
+ */
+export async function executeEnergyWardReaction(combat, chosen, attacker, decision) {
+  const { reactor, def, ctx } = chosen;
+  const type = triggeringEnergyType(ctx.damageTypes, def.allowed ?? ENERGY_WARD_TYPES, ctx.damageAmounts);
+  if (!type) return { energyWard: null };
+  await markReactionUsed(combat, reactor.id, combat.round);
+  let created = false;
+  try {
+    created = await setEnergyWard(reactor, ctx.item, type, energyWardDeps());
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3336: ${reactor?.name}'s Energy Ward failed:`, err?.message ?? err);
+  }
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", { name: esc(reactor.name), reaction: esc(def.label), target: esc(attacker?.name ?? "the attacker") });
+  const numbers = created ? `Resistance ${def.resistance ?? ENERGY_WARD_RESISTANCE} to ${type} (the triggering damage).` : `The ward to ${type} could not be applied.`;
+  await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
+  return { energyWard: created ? type : null };
+}
+
+/** #3336: combat start, called from `createCombat`: each Cascader begins with its ward set to cold. Never throws. */
+export const applyEnergyWardsAtStart = (combatants) => applyEnergyWardsWith(combatants, energyWardDeps());
 
 /**
  * #962: `actor.applyDamage(args)` with the ally-protection resistance (all
@@ -871,6 +908,7 @@ export async function applyDamageWithAllyResistance(actor, args, resistance) {
  */
 export async function postReactionConfirmCard(combat, chosen, attacker, decision, { attackMessageId = null, damageMessageId = null } = {}) {
   const { reactor, def, ctx } = chosen;
+  if (def.kind === "resistTriggeringType") return executeEnergyWardReaction(combat, chosen, attacker, decision); // #3336: a defensive buff the module owns, never held for a GM card
   const confirmId = foundry.utils.randomID();
   await updatePendingReactionMap(combat, confirmId, {
     kind: def.kind,

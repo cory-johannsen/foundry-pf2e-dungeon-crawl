@@ -568,6 +568,7 @@ const GROUPS = [
         "scripts/dropped-weapon.mjs", // #2277
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
+        "scripts/triggering-damage-type.mjs", // #3336
         "scripts/toss-move.mjs",
         "scripts/player-reactions.mjs",
         "scripts/offered-options-log.mjs",
