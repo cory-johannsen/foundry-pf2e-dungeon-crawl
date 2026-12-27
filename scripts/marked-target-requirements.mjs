@@ -91,6 +91,9 @@ function parseStatefulClause(text) {
  */
 export const REVIEWED_EFFECT_NAMES = Object.freeze({
   "enter spirit trance": Object.freeze({ slug: "effect-enter-spirit-trance", sourceUuid: "Compendium.pf2e.feat-effects.Item.2O1MmFvLdGZodvVc" }),
+  // #3317 (Null Field's "You are overflowing"): the pack effect "Effect: Overflowing" has no system.slug, so the applied slug is the
+  // name's slug, the same derivation as Enter Spirit Trance's live-confirmed one; confirmed live on the ticket before release.
+  overflowing: Object.freeze({ slug: "effect-overflowing", sourceUuid: "Compendium.pf2e.feat-effects.Item.SGM1wyBdYyv9bZBT" }),
 });
 const UNDER_EFFECTS_RE = /^you(?:'|\u2019)re under the effects of (.+)$|^you are under the effects of (.+)$/i;
 
@@ -115,6 +118,9 @@ function parseCharacterClause(clause) {
   if (/^you(?:'|\u2019)re wielding your warshard weapon$/i.test(text)) return { type: "wieldingWarshardWeapon" };
   if (/^you are wielding a melee warshard weapon$/i.test(text)) return { type: "wieldingMeleeWarshardWeapon" };
   if (/^you are wielding a polearm or spear$/i.test(text)) return { type: "wieldingWeaponGroup", groups: ["polearm", "spear"] };
+  // #3317: Null Field's two clauses (the Requirements line is split on "and", so the second has no subject).
+  if (/^you are overflowing$/i.test(text)) return { type: "hasEffect", effectSlug: REVIEWED_EFFECT_NAMES.overflowing.slug };
+  if (/^(?:you )?have taken energy damage within the last minute$/i.test(text)) return { type: "energyDamageTakenLastMinute" };
   const under = UNDER_EFFECTS_RE.exec(text);
   if (under) {
     const name = (under[1] ?? under[2]).trim().toLowerCase();

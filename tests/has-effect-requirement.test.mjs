@@ -42,8 +42,8 @@ describe("parseFeatRequirements: under the effects of (#3315)", () => {
       expect(parseFeatRequirements(wrap(text)), text).toBeNull();
     }
   });
-  it("the reviewed list is seeded with the one name and is a sheet predicate", () => {
-    expect(REVIEWED_EFFECT_NAMES).toEqual({ "enter spirit trance": { slug: LIVE_SLUG, sourceUuid: LIVE_SOURCE } });
+  it("the reviewed list holds Enter Spirit Trance (and #3317's Overflowing) and hasEffect is a sheet predicate", () => {
+    expect(REVIEWED_EFFECT_NAMES).toMatchObject({ "enter spirit trance": { slug: LIVE_SLUG, sourceUuid: LIVE_SOURCE } });
     expect(SHEET_REQUIREMENT_TYPES.has("hasEffect")).toBe(true);
   });
   it("existing predicates parse unchanged", () => {

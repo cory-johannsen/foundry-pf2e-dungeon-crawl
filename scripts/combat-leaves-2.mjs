@@ -4,6 +4,7 @@
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
 import { parseFeatRequirements, actorHasEffectSlug } from "./marked-target-requirements.mjs";
+import { energyTypesTakenWithin } from "./damage-types-taken.mjs";
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { fireActionFinished } from "./hazard-action-trigger.mjs"; // #3446
 import { traceRecordAgentAction } from "./hazard-action-trigger.mjs"; // #3708
@@ -967,6 +968,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   if (legal === null) return [];
   // #3146: Arcane Cascade offers each damage type of the spell cast this very round and turn (force always).
   const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
+  const takenTypes = config.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
     legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor }) : null;
@@ -982,7 +984,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
         ruleIndex: c.picks[0].ruleIndex,
       }))
     : legal.length
-      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes, takenTypes }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
   if (!options.length) {
     // #3348: an NPC or hazard has no skill ranks, so a rank-gated ChoiceSet can come up empty; say why instead of dropping it silently.
@@ -2929,12 +2931,15 @@ export async function executeSelfEffectFeat(combatant, candidate) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
     if (choiceConfig.requiresFeatRequirements) {
-      // #3315: re-check the feat's Requirements at execution; only the reviewed hasEffect predicate is evaluated here, anything else fails closed.
+      // #3315/#3317: re-check the feat's Requirements at execution; only the reviewed hasEffect and energyDamageTakenLastMinute predicates are evaluated here, anything else fails closed.
       const requirements = parseFeatRequirements(item.system?.description?.value);
-      if (!requirements || !requirements.every((p) => p.type === "hasEffect" && actorHasEffectSlug(actor, p.effectSlug))) return { performed: false };
+      const worldTime = globalThis.game?.time?.worldTime;
+      const holds = (p) => (p.type === "hasEffect" ? actorHasEffectSlug(actor, p.effectSlug) : p.type === "energyDamageTakenLastMinute" ? energyTypesTakenWithin(actor, worldTime).length > 0 : false);
+      if (!requirements || !requirements.every(holds)) return { performed: false };
     }
     const spellTypes = choiceConfig.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, combatant.combat ?? actor.combatant?.combat ?? game.combat) : undefined; // #3146
-    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes });
+    const takenTypes = choiceConfig.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
+    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes, takenTypes });
     if (!source) return { performed: false };
     if (choiceConfig.endsWithCombat) {
       source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
