@@ -133,11 +133,35 @@ export function sharingSpace(combat, a, b) {
   }
 }
 
-/** The living united partner of `combatant` that shares its space, or null. */
+/**
+ * #4077: the united partner of `combatant` found through its TOKEN on the scene, for a companion that has no combatant. pf2e refuses a Combatant for a
+ * minion-trait actor (createEmbeddedDocuments("Combatant") returns []), and an animal companion is a minion, so `combat.combatants` never lists it. A scene
+ * token counts when both pair flags point at each other (`united`'s test, read on tokens), it has no combatant in `combat` (a combatant is the other path's
+ * business, defeat included), its footprint overlaps the combatant's, and its actor is not at 0 HP or dead. Returns a combatant-shaped stand-in
+ * `{ id: <token id>, token, actor, tokenOnly: true }` (every consumer reads `.id` or its truthiness), or null.
+ */
+function tokenOnlyPartnerOf(combat, combatant) {
+  const own = tokenOfCombatant(combat, combatant);
+  const pair = pairOf(combatant?.actor);
+  if (!own || !pair) return null;
+  const grid = combat?.scene?.grid?.size ?? 100;
+  const withCombatant = new Set(listOf(combat?.combatants).map((c) => c.tokenId ?? c.token?.id));
+  for (const t of listOf(combat?.scene?.tokens)) {
+    if (!t || t.id === own.id || withCombatant.has(t.id) || !t.actor) continue;
+    if (!pointsAt(pair, t) || !pointsAt(pairOf(t.actor), own)) continue;
+    if (!overlaps(footprint(own, grid), footprint(t, grid))) continue;
+    const hp = t.actor.system?.attributes?.hp?.value;
+    if ((typeof hp === "number" && hp <= 0) || t.actor.statuses?.has?.("dead")) continue;
+    return { id: t.id, token: t, actor: t.actor, isDefeated: false, tokenOnly: true };
+  }
+  return null;
+}
+
+/** The living united partner of `combatant` that shares its space, or null: a combatant first, else (#4077) a scene token with no combatant. */
 export function sharingPartnerOf(combat, combatant) {
   try {
     if (!pairOf(combatant?.actor)) return null;
-    return listOf(combat?.combatants).find((c) => !c.isDefeated && sharingSpace(combat, combatant, c)) ?? null;
+    return listOf(combat?.combatants).find((c) => !c.isDefeated && sharingSpace(combat, combatant, c)) ?? tokenOnlyPartnerOf(combat, combatant);
   } catch {
     return null;
   }
@@ -146,7 +170,7 @@ export function sharingPartnerOf(combat, combatant) {
 /** The value of the cover input's `sharedWith`: the partner's combatant id when `target`'s united partner shares its space (and is not the attacker), else null. */
 export function coverSharedWith(combat, attacker, target) {
   const partner = sharingPartnerOf(combat, target);
-  return partner && partner.id !== attacker?.id ? partner.id : null;
+  return partner && partner.id !== attacker?.id && (partner.token?.id ?? partner.id) !== (attacker?.token?.id ?? attacker?.tokenId) ? partner.id : null;
 }
 
 // --- the carrier ---------------------------------------------------------------------------------------------------------------------------
