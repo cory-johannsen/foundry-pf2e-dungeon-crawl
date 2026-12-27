@@ -2353,6 +2353,8 @@ graph LR
     scripts_room_feature_art_mjs["room-feature-art.mjs"]
     scripts_room_feature_check_mjs["room-feature-check.mjs"]
     scripts_room_feature_tokens_mjs["room-feature-tokens.mjs"]
+    scripts_room_terrain_regions_mjs["room-terrain-regions.mjs"]
+    scripts_room_terrain_mjs["room-terrain.mjs"]
     scripts_skill_challenge_mechanics_mjs["skill-challenge-mechanics.mjs"]
     scripts_skill_challenge_mjs["skill-challenge.mjs"]
     scripts_skill_critical_failure_flavor_mjs["skill-critical-failure-flavor.mjs"]
@@ -3694,6 +3696,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_scene_level_mjs
   scripts_dungeon_scene_mjs --> scripts_hazard_turn_mjs
   scripts_dungeon_scene_mjs --> scripts_hazard_part_placement_mjs
+  scripts_dungeon_scene_mjs --> scripts_room_terrain_regions_mjs
   scripts_dungeon_scene_mjs --> scripts_prng_mjs
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
@@ -4846,6 +4849,8 @@ graph LR
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
+  scripts_room_terrain_regions_mjs --> scripts_room_terrain_mjs
+  scripts_room_terrain_mjs --> scripts_prng_mjs
   scripts_save_outcome_effects_mjs --> scripts_troop_segments_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_save_outcome_effects_mjs --> scripts_breath_math_mjs
@@ -5125,6 +5130,7 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_generator_registry_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_retreat_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_layout_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_room_terrain_mjs
   scripts_ui_dungeon_app_mjs --> scripts_environments_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_reseed_mjs
   scripts_ui_marching_order_app_mjs --> scripts_dungeon_runner_mjs
