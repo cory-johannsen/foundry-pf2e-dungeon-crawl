@@ -35,8 +35,9 @@ const EXPORTED = [
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): maybeRunDeathReactionAfterSystemDefeat, THREE_RANGED_CORE, rollAndApplyStrikeMarked, rollAndApplyDamage, applyAllHitRider, applyBasicSaveDamagePlusCriticalDeath, applySpellshapeEffects, castTierScalingAreaSpellAndApplySavesMarked, castAutoHitAreaSpellAndApplyDamageMarked, killCombatant, executeTwoUnarmedStrikes, executeSequenceFeat, PENETRATING_FIRE_CORE, PAIRED_SHOTS_CORE, applySelfEffects.
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): applyManualStrikeDamage, WORD_OF_ADVICE_CORE, AREA_DEGREE_CORE, BASIC_BURST_CORE, executeNpcTrample, executeStrideStrikes, moveSaveDeps, executeNpcMoveStrike, strikeSaveCore, executeEquipmentStrike, executeSingleRollMultiAC, executeRend, executeStrikeWithAreaSave, applyNpcCheckHeal, applyDevastatingEmanation.
+// #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): RECHARGE_FEAT_CORE.
 const IMPORT_BACK = [
-  "RECHARGE_FEAT_CORE", "castBreathWeaponAndApplyDamage", "SMOKE_CORE",
+  "castBreathWeaponAndApplyDamage", "SMOKE_CORE",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): spellshapeDeps (with setSpellshapeDeps and applySpellshapeEffects, its only readers/writers). */
 const LETS = ["spellshapeDeps"];

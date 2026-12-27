@@ -34,9 +34,9 @@ const EXPORTED = [
   "executeSpellstrike", "executeSpellstrikeSupport", "runSustainedTurnStart",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): executeFastSwallowReaction, computeKineticAuraEntries, executeSpellstrike, executeSpellstrikeSupport.
 const IMPORT_BACK = [
-  "computeNpcSelfEntries", "executeNpcSelfCandidate", "executeFastSwallowReaction", "computeKineticAuraEntries",
-  "executeSpellstrike", "executeSpellstrikeSupport", "applySaveSpellOutcome", "castSpellAndApplySave",
+  "computeNpcSelfEntries", "executeNpcSelfCandidate", "applySaveSpellOutcome", "castSpellAndApplySave",
   "castAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "executeNpcMoveCandidate", "executeCommandMinionCandidate",
   "executeNpcStrikeCandidate",
 ];

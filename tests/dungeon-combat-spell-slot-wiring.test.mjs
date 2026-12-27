@@ -19,9 +19,10 @@ function lineOf(offset) {
 
 describe("#620 spell-slot check wiring in dungeon-combat.mjs", () => {
   it("imports hasSpellSlotRemaining from ./agent-candidates.mjs", () => {
-    const m = SRC.match(/import\s*\{([^}]*)\}\s*from\s*"\.\/agent-candidates\.mjs"/);
-    expect(m, "no import from ./agent-candidates.mjs found").not.toBeNull();
-    expect(m[1]).toMatch(/\bhasSpellSlotRemaining\b/);
+    // #2728 PR 11: getPendingAgentTurn moved to combat-agent-turn.mjs, so the import sits in the combined source's second agent-candidates import
+    const ms = [...SRC.matchAll(/import\s*\{([^}]*)\}\s*from\s*"\.\/agent-candidates\.mjs"/g)];
+    expect(ms.length, "no import from ./agent-candidates.mjs found").toBeGreaterThan(0);
+    expect(ms.some((m) => /\bhasSpellSlotRemaining\b/.test(m[1]))).toBe(true);
   });
 
   it(`has exactly ${EXPECTED_SITES} ${USES_FILTER} candidate-builder sites`, () => {
