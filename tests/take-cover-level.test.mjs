@@ -366,6 +366,74 @@ describe("the offer and the effect it applies", () => {
     expect(total({ prone: true, ranged: true })).toBe(4);
     expect(bonusFor("greater-prone", 4, { prone: true, ranged: false })).toBe(0); // greater-prone alone loses the melee half: why there are two
   });
+  // #4078: pf2e roll options are ACTOR-WIDE, so the greater-prone copy's `self:cover-level:greater-prone` switched the standard copy's
+  // `not self:cover-level:greater-prone` clauses off: AC 15 before and after for a melee attack. The two effects must hold up TOGETHER.
+  describe("both copies on one actor (#4078): the options are actor-wide", () => {
+    const subst = (text, cover) => String(text).replace(/\{item\|flags\.system\.rulesSelections\.cover\.(bonus|level)\}|@item\.flags\.system\.rulesSelections\.cover\.(bonus|level)/g, (_m, a, b) => String(cover[a ?? b]));
+    /** The bonus a set of created Effect: Cover items gives on `selector` for `attackOptions`, read the way pf2e does: every RollOption of EVERY effect joins one actor-wide set, then each FlatModifier's predicate is tested against it; circumstance bonuses do not stack, the highest applies. */
+    const bonusOn = (fx, selector, attackOptions) => {
+      const options = new Set(["self:condition:prone", ...attackOptions]);
+      for (const f of fx) {
+        const cover = f.flags.pf2e.rulesSelections.cover;
+        for (const r of f.system.rules) if (r.key === "RollOption") options.add(subst(r.option, cover));
+      }
+      let best = 0;
+      for (const f of fx) {
+        const cover = f.flags.pf2e.rulesSelections.cover;
+        for (const r of f.system.rules) {
+          if (r.key !== "FlatModifier" || r.selector !== selector) continue;
+          if (testPredicate(r.predicate ?? [], options)) best = Math.max(best, Number(subst(r.value, cover)) || 0);
+        }
+      }
+      return best;
+    };
+    const proneFx = async () => {
+      const s = arena({ heroProne: true });
+      await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+      return takeCoverEffectsOf(s.hero);
+    };
+    it("a prone Take Cover (live shape: both copies created) gives AC +2 against a melee attack and +4 against a ranged one", async () => {
+      const fx = await proneFx();
+      expect(fx).toHaveLength(2);
+      expect(bonusOn(fx, "ac", ["item:melee"])).toBe(2);
+      expect(bonusOn(fx, "ac", ["item:ranged"])).toBe(4);
+      expect(bonusOn(fx, "ac", [])).toBe(2); // no attack type named: the standard half
+    });
+    it("the standard half still reaches Reflex against an area effect, Stealth to hide or sneak, and initiative to avoid notice", async () => {
+      const fx = await proneFx();
+      expect(bonusOn(fx, "reflex", ["area-effect"])).toBe(2);
+      expect(bonusOn(fx, "stealth", ["action:hide"])).toBe(2);
+      expect(bonusOn(fx, "initiative", ["action:avoid-notice"])).toBe(2);
+    });
+    it("the greater-prone copy alone is still ranged-only (why there are two), and a lone standard or greater effect is unchanged", async () => {
+      const fx = await proneFx();
+      const greaterProne = fx.filter((f) => f.flags.pf2e.rulesSelections.cover.level === "greater-prone");
+      expect(bonusOn(greaterProne, "ac", ["item:melee"])).toBe(0);
+      expect(bonusOn(greaterProne, "ac", ["item:ranged"])).toBe(4);
+      const s = arena({ walls: [hWall(3, 6, 4)] });
+      await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+      const lone = takeCoverEffectsOf(s.hero);
+      expect(lone).toHaveLength(1);
+      expect(bonusOn(lone, "ac", ["item:melee"])).toBe(2);
+    });
+    it("a standard or greater effect NOT paired with a greater-prone copy keeps the pack's rules exactly (only the prone pair's standard half is rewritten)", () => {
+      for (const level of ["standard", "greater"]) {
+        const alone = buildTakeCoverSource(structuredClone(COVER), level, {});
+        const paired = buildTakeCoverSource(structuredClone(COVER), level, { pairedWithGreaterProne: level === "standard" });
+        expect(JSON.stringify(alone.system.rules)).toContain("self:cover-level:greater-prone");
+        expect(JSON.stringify(paired.system.rules).includes("self:cover-level:greater-prone")).toBe(level !== "standard");
+      }
+      const gp = buildTakeCoverSource(structuredClone(COVER), "greater-prone", { pairedWithGreaterProne: true });
+      expect(JSON.stringify(gp.system.rules)).toContain("self:cover-level:greater-prone");
+    });
+    it("the standard copy no longer depends on `self:cover-level:greater-prone`; the greater-prone copy keeps the pack's predicates", async () => {
+      const fx = await proneFx();
+      const std = fx.find((f) => f.flags.pf2e.rulesSelections.cover.level === "standard");
+      const gp = fx.find((f) => f.flags.pf2e.rulesSelections.cover.level === "greater-prone");
+      expect(JSON.stringify(std.system.rules)).not.toContain("self:cover-level:greater-prone");
+      expect(JSON.stringify(gp.system.rules)).toContain("self:cover-level:greater-prone");
+    });
+  });
   it("existingCoverLevel and coverBetween with the two effects: the calculator reads the standard one (greater-prone is ranged-only and ignored), once", () => {
     const s = arena({ heroProne: true });
     addCoverEffect(s.hero, "standard", 2);
