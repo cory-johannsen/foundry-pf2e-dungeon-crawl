@@ -34,6 +34,7 @@ import {
   returnFromEncounterScene,
 } from "./encounter-scene.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
+import { pairGuardians } from "./guardian-pairing.mjs"; // #2012
 import { weigherForNow, isTimeOfDayEnabled } from "./time-of-day.mjs";
 import { findCreatureArt } from "./creature-art.mjs";
 import { creatureArtUrl } from "./art-module.mjs";
@@ -163,6 +164,8 @@ async function spawnEncounterTokens(
     // #1443: an allied force's creatures are created friendly (disposition 1:
     // spawnCreatures sets the party alliance and skips loot/ambush for them).
     allied = false,
+    // #2012: the scene the tokens were placed on (pairGuardians reads them back from it).
+    scene = null,
   } = {},
 ) {
   const foeDisposition = allied ? 1 : -1;
@@ -227,6 +230,7 @@ async function spawnEncounterTokens(
     ];
     spawned.push(...((await api.spawnCreatures(entries, { ...place(true), disposition: foeDisposition })) ?? []));
   }
+  await pairGuardians(scene, spawned); // #2012: a generated Chakanaj / Tattoo / Thorn Guardian starts bonded to its group (never throws)
   return spawned;
 }
 
@@ -500,6 +504,7 @@ async function generateForces({
       { inplace: false },
     );
     const spawnedForForce = await spawnEncounterTokens(spawnApi, roster, partyMembers, {
+      scene: combatScene,
       originArea,
       forceHidden,
       // #1393: a swamp force's room supplies mud (Rise Up reads it).
@@ -695,6 +700,7 @@ export async function generateEncounter({
     { inplace: false },
   );
   await spawnEncounterTokens(api, roster, partyMembers, {
+    scene,
     originArea,
     forceHidden,
     // #1393: a swamp room supplies mud (cover items keep the plain flags).

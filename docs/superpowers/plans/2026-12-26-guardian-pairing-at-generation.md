@@ -77,3 +77,12 @@
 - Found beyond the spec: `performBond` needs a combat and adjacency, so "no combat yet" is not a deps tweak but a write-half extraction (or an injected form), decided in Task 1.
 - Left to code reads at implementation: the placement function and the Share Life stash (Task 1).
 - Types: `pairGuardians`, `writeBond` are named the same in every task.
+
+## Corrections found in Task 1
+
+- **Share Life is not stashed at bond time.** `performBond` stashes nothing; Share Life is the hook-driven constant effect (`share-life.mjs`) reading the bond record through `guardiansBondedTo`. The record plus the hidden token on the host's square is the whole state; tests assert `guardiansBondedTo` finds the guardian.
+- **The bond table is keyed by the Bond item**, not the actor: a guardian is a creature with an item for which `bondEntryFor(item, table)?.ability === "bond"`.
+- **Placement:** `spawnEncounterTokens` (`encounter-generator.mjs`) is the one function both `generateEncounter` and `generateForces` call; it returns the group (`foes`, `twins`, `lurker`; the Friend is a party ally and not in it) as `[{ name, actorId, tokenId }]`. It had no scene, so both callers now pass a `scene` option (`generateForces`: `combatScene`). The group is the ally set by construction, so no disposition comparison is needed.
+- **`revealSlotTokens` would un-hide a bonded guardian** (it un-hides every hidden token of the room's slot): it now skips a hidden bonded guardian (`isHiddenBondedGuardian`), so the guardian stays hidden on its host after the room is revealed.
+- **Pack text:** Interpose needs the bonded state for the Chakanaj only; Tattoo and Thorn Guardian accept "Bonded with or adjacent to its ward". The pack says nothing about generation; Tattoo Guardian lore ("most remain on their ward") supports starting bonded.
+- **Stricter than combat:** no guardian is a candidate host (combat only refuses a bonded one), so two generated guardians never chain onto each other.
