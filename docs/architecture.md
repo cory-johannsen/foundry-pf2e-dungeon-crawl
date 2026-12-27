@@ -1849,6 +1849,7 @@ graph LR
     scripts_arcane_consumption_item_mjs["arcane-consumption-item.mjs"]
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
     scripts_area_damage_option_mjs["area-damage-option.mjs"]
+    scripts_area_effect_option_mjs["area-effect-option.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_attach_record_mjs["attach-record.mjs"]
     scripts_attach_rider_mjs["attach-rider.mjs"]
@@ -3680,6 +3681,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_troop_combatants_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_flag_mjs
   scripts_dungeon_combat_mjs --> scripts_area_damage_option_mjs
+  scripts_dungeon_combat_mjs --> scripts_area_effect_option_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
@@ -5090,6 +5092,7 @@ graph LR
   scripts_tracker_scripted_moves_mjs --> scripts_scripted_move_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_technology_control_combat_mjs
+  scripts_trap_combat_mjs --> scripts_area_effect_option_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_runner_mjs
