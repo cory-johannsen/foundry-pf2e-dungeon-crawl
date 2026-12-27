@@ -1990,6 +1990,7 @@ graph LR
     scripts_frequency_refill_mjs["frequency-refill.mjs"]
     scripts_fresh_produce_feat_mjs["fresh-produce-feat.mjs"]
     scripts_fresh_produce_mjs["fresh-produce.mjs"]
+    scripts_furious_finish_steps_mjs["furious-finish-steps.mjs"]
     scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
@@ -2232,6 +2233,7 @@ graph LR
     scripts_pleroma_spheres_mjs["pleroma-spheres.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
     scripts_quickened_minute_mjs["quickened-minute.mjs"]
+    scripts_rage_rounds_mjs["rage-rounds.mjs"]
     scripts_rage_temp_lockout_mjs["rage-temp-lockout.mjs"]
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
@@ -2780,6 +2782,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
   scripts_combat_leaves_2_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_3_mjs --> scripts_rage_rounds_mjs
   scripts_combat_leaves_3_mjs --> scripts_damage_types_taken_mjs
   scripts_combat_leaves_3_mjs --> scripts_marked_target_requirements_mjs
   scripts_combat_leaves_3_mjs --> scripts_save_speaker_combatant_mjs
@@ -3570,6 +3573,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_kinetic_state_mjs
   scripts_dungeon_combat_mjs --> scripts_mythic_points_mjs
   scripts_dungeon_combat_mjs --> scripts_imprison_turn_mjs
+  scripts_dungeon_combat_mjs --> scripts_furious_finish_steps_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_sequences_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_clear_as_air_feat_mjs
@@ -3944,6 +3948,9 @@ graph LR
   scripts_fresh_produce_feat_mjs --> scripts_combat_leaves_2_mjs
   scripts_fresh_produce_feat_mjs --> scripts_fresh_produce_mjs
   scripts_fresh_produce_mjs --> scripts_npc_prose_table_mjs
+  scripts_furious_finish_steps_mjs --> scripts_rage_rounds_mjs
+  scripts_furious_finish_steps_mjs --> scripts_feat_effect_choices_mjs
+  scripts_furious_finish_steps_mjs --> scripts_timed_fatigued_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_prose_table_mjs
   scripts_giant_ant_army_mjs --> scripts_npc_army_grab_table_mjs
   scripts_giant_ant_army_mjs --> scripts_troop_segments_mjs
