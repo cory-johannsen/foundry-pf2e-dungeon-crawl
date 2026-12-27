@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
+import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs";
 
 // #3148: the empty magusGunslinger allowlist is recorded as correct. Every audited feat has one review row (outcome, route, reason),
 // and a feat that later classifies "parses" must be on the allowlist while nothing else is.
@@ -8,8 +9,8 @@ const read = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.me
 const AUDIT = read("magus-gunslinger-feat-audit.json");
 const REVIEW = read("magus-gunslinger-review.json");
 const ROUTES = ["reaction-or-initiative", "strike-sequence", "reload-composition", "strike-rider", "tracked-state", "magus-recharge-or-special", "choice-effect", "handled-elsewhere"];
-// The spec's group sizes (9+13+7+4+8+7+1) and Spellstrike, which the audit calls unsupported by shape but scripts/spellstrike.mjs handles.
-const GROUP_SIZES = { "reaction-or-initiative": 9, "strike-sequence": 13, "reload-composition": 7, "strike-rider": 4, "tracked-state": 8, "magus-recharge-or-special": 7, "choice-effect": 1, "handled-elsewhere": 1 };
+// The spec's group sizes (9+13+7+4+8+7+1; #3163 moved five of the 13 strike-sequence feats to handled) and Spellstrike, which the audit calls unsupported by shape but scripts/spellstrike.mjs handles.
+const GROUP_SIZES = { "reaction-or-initiative": 9, "strike-sequence": 8, "reload-composition": 7, "strike-rider": 4, "tracked-state": 8, "magus-recharge-or-special": 7, "choice-effect": 1, "handled-elsewhere": 1 };
 
 /** Problem lines for a review against an audit (pure, so a synthetic audit can prove the ratchet). */
 export function reviewProblems(audit, review, allowlist) {
@@ -41,10 +42,10 @@ describe("Magus and Gunslinger review record (#3148)", () => {
   it("the shipped record has no problem lines", () => {
     expect(reviewProblems(AUDIT, REVIEW, FEAT_ALLOWLIST.magusGunslinger)).toEqual([]);
   });
-  it("covers all 88 audited feats, 38 handled and 50 not offered, none parsing", () => {
+  it("covers all 88 audited feats, 43 handled and 45 not offered, none parsing", () => {
     expect(REVIEW.entries).toHaveLength(88);
-    expect(REVIEW.entries.filter((r) => r.outcome === "handled")).toHaveLength(38);
-    expect(REVIEW.entries.filter((r) => r.outcome === "not offered")).toHaveLength(50);
+    expect(REVIEW.entries.filter((r) => r.outcome === "handled")).toHaveLength(43);
+    expect(REVIEW.entries.filter((r) => r.outcome === "not offered")).toHaveLength(45);
     expect(AUDIT.entries.filter((e) => e.outcome === "parses")).toHaveLength(0);
     expect([...FEAT_ALLOWLIST.magusGunslinger]).toEqual([]);
   });
@@ -71,5 +72,31 @@ describe("Magus and Gunslinger review record (#3148)", () => {
     const i = REVIEW.entries.findIndex((r) => r.outcome === "handled");
     const drift = { entries: REVIEW.entries.map((r, k) => (k === i ? { ...r, shape: "other" } : r)) };
     expect(reviewProblems(AUDIT, drift, new Set())).toHaveLength(1);
+  });
+});
+
+// #3163: the 13 Strike-sequence feats: five modelled as sequence overrides, eight recorded as never offered, each with a reason.
+const MODELLED_SEQUENCE = ["break-them-down", "finish-the-job", "stab-and-blast", "triggerbrand-salvo", "two-weapon-fusillade"];
+const NEVER_OFFERED_SEQUENCE = ["bullet-split", "dance-of-thunder", "drifters-juke", "drifters-wake", "rebounding-assault", "touch-and-go", "triggerbrand-blitz", "wind-them-up"];
+describe("the 13 Strike-sequence feats (#3163)", () => {
+  const row = (slug) => REVIEW.entries.find((r) => r.slug === slug);
+  it("each of the 13 has an outcome and a reason", () => {
+    for (const slug of [...MODELLED_SEQUENCE, ...NEVER_OFFERED_SEQUENCE]) {
+      expect(row(slug), slug).toBeTruthy();
+      expect(["handled", "not offered"]).toContain(row(slug).outcome);
+      expect(row(slug).reason.trim().length, slug).toBeGreaterThan(20);
+    }
+  });
+  it("the five modelled feats are handled as sequence overrides, and shipped", () => {
+    for (const slug of MODELLED_SEQUENCE) {
+      expect(row(slug)).toMatchObject({ outcome: "handled", shape: "sequence" });
+      expect(FEAT_ACTION_OVERRIDES.get(slug)?.shape, slug).toBe("sequence");
+    }
+  });
+  it("the eight never-offered feats stay on the strike-sequence route and have no override", () => {
+    for (const slug of NEVER_OFFERED_SEQUENCE) {
+      expect(row(slug)).toMatchObject({ outcome: "not offered", route: "strike-sequence" });
+      expect(FEAT_ACTION_OVERRIDES.has(slug), slug).toBe(false);
+    }
   });
 });

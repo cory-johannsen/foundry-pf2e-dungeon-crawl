@@ -108,6 +108,9 @@ function checkWeaponRequirement(req, where) {
   if (!isObj(req)) fail(`${where}: weaponRequirement must be an object`);
   if (req.melee !== undefined && typeof req.melee !== "boolean") fail(`${where}: bad weaponRequirement.melee`);
   if (req.damageType !== undefined && !["bludgeoning", "piercing", "slashing"].includes(req.damageType)) fail(`${where}: bad weaponRequirement.damageType`);
+  // #3163: a combination weapon (melee or ranged mode), a ranged mode, and a one-handed weapon (Finish the Job).
+  for (const key of ["ranged", "combination", "oneHanded"]) if (req[key] !== undefined && typeof req[key] !== "boolean") fail(`${where}: bad weaponRequirement.${key}`);
+  if (req.melee === true && req.ranged === true) fail(`${where}: weaponRequirement cannot be both melee and ranged`);
 }
 
 function checkRange(step, where) {
@@ -134,6 +137,18 @@ function checkOffGuardAgainst(block, where) {
     if (spec.until === "nextMeleeOrTurnEnd" && (degree !== "success" || spec.on !== "target")) fail(`${w} ${degree}: nextMeleeOrTurnEnd is only valid for success on the target`);
     if (spec.until === "nextAttackOrTurnEnd" && (degree !== "success" || spec.on !== "target")) fail(`${w} ${degree}: nextAttackOrTurnEnd is only valid for success on the target`);
   }
+}
+
+/** #3163: the optional `strike` step fields the Strike-sequence feats use (semantics: scripts/sequence-strike-fields.mjs). */
+const STRIKE_FIELD_KEYS = ["hand", "onlyIfPreviousHit", "attackBonus", "mapDeferred", "mapFromLast", "bothHitNote"];
+
+function checkStrikeFields(step, index, where) {
+  if (step.hand !== undefined && step.hand !== "main" && step.hand !== "off") fail(`${where}: hand must be "main" or "off"`);
+  for (const key of ["onlyIfPreviousHit", "mapDeferred", "mapFromLast"]) if (step[key] !== undefined && typeof step[key] !== "boolean") fail(`${where}: bad ${key}`);
+  if (step.attackBonus !== undefined && !isPosInt(step.attackBonus)) fail(`${where}: bad attackBonus`);
+  if (step.bothHitNote !== undefined && !(typeof step.bothHitNote === "string" && step.bothHitNote.trim())) fail(`${where}: bad bothHitNote`);
+  if (index === 0 && (step.onlyIfPreviousHit !== undefined || step.attackBonus !== undefined || step.bothHitNote !== undefined)) fail(`${where}: the first step has no previous Strike`);
+  if (step.mapDeferred === true && step.mapFromLast === true) fail(`${where}: mapDeferred and mapFromLast cannot both be set`);
 }
 
 function checkStep(step, index, params) {
@@ -169,8 +184,9 @@ function checkStep(step, index, params) {
       }
       break;
     case "strike":
-      allowedKeys(step, new Set(["kind", "weaponRequirement", "mapIncrement", "extraDice", "onHit"]), where);
+      allowedKeys(step, new Set(["kind", "weaponRequirement", "mapIncrement", "extraDice", "onHit", ...STRIKE_FIELD_KEYS]), where);
       if (step.weaponRequirement !== undefined) checkWeaponRequirement(step.weaponRequirement, where);
+      checkStrikeFields(step, index, where);
       if (step.mapIncrement !== undefined && !(Number.isInteger(step.mapIncrement) && step.mapIncrement >= 0)) fail(`${where}: bad mapIncrement`);
       if (step.extraDice !== undefined && !isPosInt(step.extraDice)) fail(`${where}: bad extraDice`);
       checkConditions(step.onHit, `${where} onHit`);
@@ -223,6 +239,12 @@ function checkRequires(requires) {
       // no parameters
     } else if (p.type === "weapon") {
       checkWeaponRequirement(p, "requires weapon");
+    } else if (p.type === "lastStrikeFailed") {
+      // #3163: Finish the Job: the last action was a failed (not critically failed) Strike with a one-handed firearm or crossbow.
+      if (p.weapon !== "firearm") fail('requires: lastStrikeFailed needs weapon: "firearm"');
+    } else if (p.type === "twoWeapons") {
+      // #3163: Two-Weapon Fusillade: two weapons, each in a different hand, at least one a loaded firearm or crossbow.
+      if (p.oneLoaded !== true) fail("requires: twoWeapons needs oneLoaded: true");
     } else {
       fail(`requires: unknown predicate ${JSON.stringify(p.type)}`);
     }
@@ -289,6 +311,18 @@ function degreeText(block) {
  * Goblin". `opts.dc` is the resolved DC, named in a save step ("Will DC 41
  * Ogre"). Never throws.
  */
+/** #3163: the vocabulary text of one `strike` step, naming what its new fields do. */
+function strikeText(step, targetName) {
+  const wr = step.weaponRequirement ?? {};
+  let text = `${wr.ranged === true ? "ranged " : wr.melee === true && wr.combination === true ? "melee " : ""}Strike ${targetName}`;
+  if (step.hand) text += ` with the ${step.hand}-hand weapon`;
+  if (step.onlyIfPreviousHit) text += " (only if the previous Strike hit)";
+  if (step.attackBonus) text += ` at +${step.attackBonus} if the previous Strike hit`;
+  if (step.mapFromLast) text += " at the last Strike's multiple attack penalty";
+  if (step.mapDeferred) text += " (no multiple attack penalty until the group is done)";
+  return text;
+}
+
 export function summarizeSequence(params, targetName, { dc = null } = {}) {
   try {
     const parts = [];
@@ -301,7 +335,7 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
           parts.push(`${step.action === "feint" ? "Feint" : `${step.skill} check on`} ${targetName}`);
           break;
         case "strike":
-          parts.push(`Strike ${targetName}`);
+          parts.push(strikeText(step, targetName));
           break;
         case "save": {
           const label = `${step.save[0].toUpperCase()}${step.save.slice(1)}`;
@@ -405,8 +439,13 @@ export function sequenceRequirementsHold({ requires, lastAction, lastEvent, targ
         if (!lastEventDamaged(lastEvent, predicate.target === "same" ? (target?.id ?? null) : undefined)) return false;
       } else if (LAST_ACTION_TYPES.has(predicate?.type)) {
         if (!lastActionSatisfies(lastAction, [predicate], { targetId: target?.id ?? null })) return false;
-      } else if (predicate?.type === "weapon") {
+      } else if (predicate?.type === "weapon" || predicate?.type === "twoWeapons") {
         if (typeof weaponMatches !== "function" || !weaponMatches(predicate)) return false;
+      } else if (predicate?.type === "lastStrikeFailed") {
+        // #3163: a failed (not critically failed) Strike; the weapon facts come from the caller's matcher.
+        if (!lastActionSatisfies(lastAction, [{ type: "lastActionWasStrike" }], { targetId: target?.id ?? null })) return false;
+        if (lastAction.strike.degree !== "failure") return false;
+        if (typeof weaponMatches !== "function" || !weaponMatches({ ...predicate, limb: lastAction.strike.limb ?? null })) return false;
       } else {
         return false;
       }
@@ -486,7 +525,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       try {
         const run = deps[STEP_DEP[step.kind]];
         if (typeof run !== "function") throw new Error(`no ${step.kind} executor`);
-        result = await run(step, { combat, combatant, target, dc, state, index });
+        result = await run(step, { combat, combatant, target, dc, state, index, steps: params.steps });
       } catch (err) {
         record.error = errText(err);
         texts.push(`${step.kind} failed: ${record.error}`);

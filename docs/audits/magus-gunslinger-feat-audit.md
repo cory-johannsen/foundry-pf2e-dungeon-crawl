@@ -2,17 +2,18 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 38, partial: 21, unsupported: 29
+Counts: override: 43, partial: 17, unsupported: 28
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (38)
+## override (43)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
 | Cover Fire | cover-fire | 1 |  | shape: gunslinger:coverFire |
+| Finish The Job | finish-the-job | 1 |  | shape: sequence |
 | Maelstrom Flow | maelstrom-flow | 1 |  | shape: spellstrike:maelstromFlow |
 | Magus's Analysis | maguss-analysis | 1 |  | shape: spellstrike:magusAnalysis |
 | Nightwave Springing Reload | nightwave-springing-reload | 1 |  | shape: gunslinger:nightwaveSpringingReload |
@@ -21,9 +22,13 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
+| Stab and Blast | stab-and-blast | 1 |  | shape: sequence |
+| Triggerbrand Salvo | triggerbrand-salvo | 1 |  | shape: sequence |
+| Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | shape: sequence |
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Alchemical Shot | alchemical-shot | 2 |  | shape: gunslinger:alchemicalShot |
 | Blast Tackle | blast-tackle | 2 |  | shape: gunslinger:blastTackle |
+| Break Them Down | break-them-down | 2 |  | shape: sequence |
 | Called Shot | called-shot | 2 |  | shape: gunslinger:calledShot |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
@@ -49,7 +54,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (21)
+## partial (17)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -59,14 +64,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Bullet Split | bullet-split | 1 |  | requirement outside the closed set |
 | Cauterize | cauterize | 1 |  | requirement outside the closed set |
 | Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
-| Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
-| Stab and Blast | stab-and-blast | 1 |  | requirement outside the closed set |
 | Surface Tension | surface-tension | 1 |  | requirement outside the closed set |
 | Touch and Go | touch-and-go | 1 |  | requirement outside the closed set |
-| Triggerbrand Salvo | triggerbrand-salvo | 1 |  | requirement outside the closed set |
-| Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | requirement outside the closed set |
 | Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
 | Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
@@ -75,7 +76,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (29)
+## unsupported (28)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -101,7 +102,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
-| Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |

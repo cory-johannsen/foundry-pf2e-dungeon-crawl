@@ -92,6 +92,7 @@ import { coverTokensOf, pickCoverSegments } from "./troop-cover.mjs"; // #2530
 import { coverBetween } from "./cover-calc.mjs"; // #2530
 import { effectTraitsToCheck, buffEffectTraits, immuneTraitsOf } from "./effect-trait-immunity.mjs"; // #3122, #3130
 import { extraReactionAgainst } from "./extra-reaction.mjs"; // #3609
+import { stepUsesStrikeFields, pickStrikeAction } from "./sequence-strike-fields.mjs"; // #3163
 import { MODULE_ID, stealthDefaults, STEALTH_BREAK_TYPES, gmNote, isDyingDefeatedCharacter, isDownedCharacter, combatantAllies, REACH_EPSILON, actionItemSlug, matchMultiStrikeActionSlug, actorActionItems, isReactiveStrikeInScope, glanceBlocked, initiativeIndexOf, reactionDecisionNote, OTHER_TRIGGERED_KINDS, grabEscapeDc, postSelfReactionChat, FREEABLE_CONDITION_SLUGS, actorHasAnyConditionOf, isGmLessCombat, soulConfirmationRecord, featActionCost, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, weaponIsRanged, heldItemsOf, itemNameIncludes, eventsOfCtx, strikeReachFeet, npcMeleeReachFeet, CHECK_HEAL_CAP, rankAreaHealEntries, hpMissing, plural, EIGHT_DIRECTIONS, PUPPETEER_CAP, placedAt, isUndeadActor, INFUSED_FLAG, INFUSED_BY_FLAG, strikeUsable, sequenceStrikeDescriptor, COMPOSITE_FEAT_SLUGS, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, sameSideAs, SAVE_OUTCOME_LABELS, footprintCells, SWALLOW_OFF_GUARD_FLAG, strideStrikeLimbs, actorSizeOf, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, timedEntryByKey, isMoveActionCandidate, applyNpcSelfHeal, writeLargerTempHp, postNpcSelfUsage, endOfTargetsNextTurn, abilityRequiresHold, roundUseKey, sustainedAlive, whisperGmContent } from "./combat-primitives.mjs";
 import { logOfferedOptions } from "./offered-options-log.mjs"; // #2143
 import { endsWithCombatOnly } from "./combat-scoped-effect.mjs"; // #2905
@@ -1665,14 +1666,17 @@ export function sequenceVocabularyEntries(actor, item, descriptor, opponents, tu
   const strikeSteps = params.steps.filter((st) => st.kind === "strike");
   for (const st of strikeSteps) {
     const pseudo = sequenceStrikeDescriptor(st);
-    if (!(actor.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, pseudo))) return [];
+    // #3163: a step with the Strike-sequence fields names its own weapon (a combination weapon's melee mode is an alternate usage).
+    if (stepUsesStrikeFields(st)) {
+      if (!pickStrikeAction(st, { actor, lastAction: turnState?.lastAction ?? null })) return [];
+    } else if (!(actor.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, pseudo))) return [];
   }
   const first = params.steps[0];
   const entries = [];
   for (const o of opponents ?? []) {
     if (o.hasLineOfSight === false) continue;
     if (first.kind === "strike") {
-      if (!targetedStrikeActionFor(actor, sequenceStrikeDescriptor(first), o.distanceSquares, gridDistanceFt)) continue;
+      if (stepUsesStrikeFields(first) ? !pickStrikeAction(first, { actor, distanceSquares: o.distanceSquares, gridDistanceFt, lastAction: turnState?.lastAction ?? null }) : !targetedStrikeActionFor(actor, sequenceStrikeDescriptor(first), o.distanceSquares, gridDistanceFt)) continue;
     } else if (first.kind !== "stride" && first.rangeFeet !== undefined && !(o.distanceFeet <= first.rangeFeet)) {
       continue;
     }

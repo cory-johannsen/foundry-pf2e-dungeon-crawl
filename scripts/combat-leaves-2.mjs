@@ -76,6 +76,7 @@ import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./sel
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
 import { parryBonusFor } from "./parry-bonus.mjs"; // #3320
+import { twoWeaponsOneLoaded, failedStrikeSetsUpFinish, holdsCombinationWeapon } from "./sequence-strike-fields.mjs"; // #3163
 import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
@@ -1538,6 +1539,10 @@ export function computeElementalTransformationEntries(actor, turnState) {
 /** #1118: whether `actor` holds a ready Strike that satisfies a sequence's
  * `weapon` predicate (the `requires` form of a weapon requirement). */
 export function sequenceWeaponMatches(actor, predicate) {
+  // #3163: the Strike-sequence feats' own weapon requirements (a combination weapon, two weapons, a failed one-handed firearm Strike).
+  if (predicate.type === "twoWeapons") return twoWeaponsOneLoaded(actor);
+  if (predicate.type === "lastStrikeFailed") return failedStrikeSetsUpFinish(actor, predicate.limb);
+  if (predicate.combination === true) return holdsCombinationWeapon(actor);
   const wr = { params: { melee: predicate.melee === true || !!predicate.damageType }, requirements: { weapon: predicate.damageType ? { melee: true, damageType: predicate.damageType } : null } };
   return (actor?.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, wr));
 }

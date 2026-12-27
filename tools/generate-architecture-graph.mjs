@@ -488,6 +488,7 @@ const GROUPS = [
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
         "scripts/feat-action-sequences.mjs",
+        "scripts/sequence-strike-fields.mjs", // #3163
         "scripts/feint-off-guard-effect.mjs",
         "scripts/cover-fire.mjs",
         "scripts/effect-start-stamp.mjs", // #1762

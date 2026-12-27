@@ -1,7 +1,23 @@
 {
   "source": "golden list of the shipped FEAT_ACTION_OVERRIDES entries (scripts/feat-action-overrides.mjs), as overrideAuditRows() reports them; a change to the table shows in this diff (#1118)",
-  "minEntries": 4,
+  "minEntries": 9,
   "entries": [
+    {
+      "slug": "break-them-down",
+      "shape": "sequence",
+      "steps": [
+        "strike",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [
+        "weapon"
+      ],
+      "approximate": false,
+      "reviewer": "#3163 worker, read against pf2e 8.7.2 break-them-down (the both-hit rider is a GM note)",
+      "verifiedTextCount": 4
+    },
     {
       "slug": "coordinated-charge",
       "shape": "sequence",
@@ -15,6 +31,21 @@
       "approximate": false,
       "reviewer": "#1859 worker, read against pf2e 8.7.2 coordinated-charge",
       "verifiedTextCount": 3
+    },
+    {
+      "slug": "finish-the-job",
+      "shape": "sequence",
+      "steps": [
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [
+        "lastStrikeFailed"
+      ],
+      "approximate": false,
+      "reviewer": "#3163 worker, read against pf2e 8.7.2 finish-the-job",
+      "verifiedTextCount": 2
     },
     {
       "slug": "furious-finish",
@@ -61,6 +92,54 @@
       "requires": [],
       "approximate": false,
       "reviewer": "#1118 worker (owner-approved), read against pf2e 8.7.2 scouts-charge and the feint action",
+      "verifiedTextCount": 2
+    },
+    {
+      "slug": "stab-and-blast",
+      "shape": "sequence",
+      "steps": [
+        "strike",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [
+        "weapon"
+      ],
+      "approximate": false,
+      "reviewer": "#3163 worker, read against pf2e 8.7.2 stab-and-blast (combination weapon only)",
+      "verifiedTextCount": 2
+    },
+    {
+      "slug": "triggerbrand-salvo",
+      "shape": "sequence",
+      "steps": [
+        "strike",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [
+        "weapon"
+      ],
+      "approximate": false,
+      "reviewer": "#3163 worker, read against pf2e 8.7.2 triggerbrand-salvo",
+      "verifiedTextCount": 2
+    },
+    {
+      "slug": "two-weapon-fusillade",
+      "shape": "sequence",
+      "steps": [
+        "strike",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [
+        "twoWeapons"
+      ],
+      "approximate": false,
+      "reviewer": "#3163 worker, read against pf2e 8.7.2 two-weapon-fusillade (the second Strike takes the normal MAP increase)",
       "verifiedTextCount": 2
     }
   ]

@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 38,
-  "partial": 21,
-  "unsupported": 29
+  "override": 43,
+  "partial": 17,
+  "unsupported": 28
  },
  "entries": [
   {
@@ -65,6 +65,23 @@
    "outcome": "override",
    "reason": null,
    "shape": "gunslinger:coverFire"
+  },
+  {
+   "name": "Finish The Job",
+   "slug": "finish-the-job",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> On your last action, you failed (but didn't critically fail) a Strike with a firearm or crossbow you're holding in one hand, and your other hand is either wielding a melee weapon or empty.</p>\n<hr />\n<p>Your last attack failed, but it set you up for another. Make a Strike with your other hand, using a one-handed melee weapon or unarmed attack. This Strike uses the same multiple attack penalty as the Strike that failed on the last action. Afterward, increase your multiple attack penalty normally.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "sequence"
   },
   {
    "name": "Maelstrom Flow",
@@ -208,6 +225,60 @@
    "shape": "gunslinger:runningReload"
   },
   {
+   "name": "Stab and Blast",
+   "slug": "stab-and-blast",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm with an attached bayonet or reinforced stock, a fire lance, or a combination weapon.</p><hr /><p>You slice or smash your opponent with the melee portion of your weapon before pulling the trigger at point-blank range. Make a melee Strike with the required weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "sequence"
+  },
+  {
+   "name": "Triggerbrand Salvo",
+   "slug": "triggerbrand-salvo",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>You slice, stab, or batter your opponent with the melee portion of your combination weapon before pulling the trigger at point-blank range. Make a melee Strike with your combination weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with that combination weapon, and you get a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "sequence"
+  },
+  {
+   "name": "Two-Weapon Fusillade",
+   "slug": "two-weapon-fusillade",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each in a different hand. At least one of these weapons must be a loaded firearm or loaded crossbow.</p>\n<hr />\n<p>You attack with both your weapons in a furious barrage. Strike twice, once with each weapon.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "sequence"
+  },
+  {
    "name": "Warning Shot",
    "slug": "warning-shot",
    "pack": "pf2e.feats-srd",
@@ -257,6 +328,23 @@
    "outcome": "override",
    "reason": null,
    "shape": "gunslinger:blastTackle"
+  },
+  {
+   "name": "Break Them Down",
+   "slug": "break-them-down",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your foes are but dross from which you carve and shoot your legend. Make a melee Strike and then a ranged Strike with a combination weapon, both against the same enemy; you don't need to change modes to do so. If the melee Strike hits, you gain a +1 circumstance bonus to the attack roll with the ranged Strike. Each attack counts toward your multiple attack penalty, but your multiple attack penalty doesn't increase until you've made both attacks. If both Strikes hit, you deal an additional @Damage[2d6[bleed]] damage to the enemy, and they're @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} until this persistent bleed damage ends.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "sequence"
   },
   {
    "name": "Called Shot",
@@ -776,22 +864,6 @@
    "reason": "requirement outside the closed set"
   },
   {
-   "name": "Finish The Job",
-   "slug": "finish-the-job",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> On your last action, you failed (but didn't critically fail) a Strike with a firearm or crossbow you're holding in one hand, and your other hand is either wielding a melee weapon or empty.</p>\n<hr />\n<p>Your last attack failed, but it set you up for another. Make a Strike with your other hand, using a one-handed melee weapon or unarmed attack. This Strike uses the same multiple attack penalty as the Strike that failed on the last action. Afterward, increase your multiple attack penalty normally.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
    "name": "Seize an Advantage",
    "slug": "seize-an-advantage",
    "pack": "pf2e.feats-srd",
@@ -825,23 +897,6 @@
    "reason": "requirement outside the closed set"
   },
   {
-   "name": "Stab and Blast",
-   "slug": "stab-and-blast",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "flourish",
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a firearm with an attached bayonet or reinforced stock, a fire lance, or a combination weapon.</p><hr /><p>You slice or smash your opponent with the melee portion of your weapon before pulling the trigger at point-blank range. Make a melee Strike with the required weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
    "name": "Surface Tension",
    "slug": "surface-tension",
    "pack": "pf2e.feats-srd",
@@ -871,40 +926,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>Your body's shadows mask your hands' steel. You can Step toward an enemy, you can Interact to change your weapon between melee or ranged modes, and you then Interact to reload.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Triggerbrand Salvo",
-   "slug": "triggerbrand-salvo",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "flourish",
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>You slice, stab, or batter your opponent with the melee portion of your combination weapon before pulling the trigger at point-blank range. Make a melee Strike with your combination weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with that combination weapon, and you get a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Two-Weapon Fusillade",
-   "slug": "two-weapon-fusillade",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "flourish",
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each in a different hand. At least one of these weapons must be a loaded firearm or loaded crossbow.</p>\n<hr />\n<p>You attack with both your weapons in a furious barrage. Strike twice, once with each weapon.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1404,22 +1425,6 @@
    "description": "<p>You briefly conjure a tendril of water that allows you to grab an improvised weapon and then subsume that water to power your magic. You Interact to pick up an unattended object within 15 feet you could use as an improvised weapon and then Cast a Spell that is a cantrip or conflux spell that takes 1 action to cast.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
-  },
-  {
-   "name": "Break Them Down",
-   "slug": "break-them-down",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Your foes are but dross from which you carve and shoot your legend. Make a melee Strike and then a ranged Strike with a combination weapon, both against the same enemy; you don't need to change modes to do so. If the melee Strike hits, you gain a +1 circumstance bonus to the attack roll with the ranged Strike. Each attack counts toward your multiple attack penalty, but your multiple attack penalty doesn't increase until you've made both attacks. If both Strikes hit, you deal an additional @Damage[2d6[bleed]] damage to the enemy, and they're @UUID[Compendium.pf2e.conditionitems.Item]{Dazzled} until this persistent bleed damage ends.</p>",
-   "outcome": "unsupported",
-   "reason": "no plain 'Make a Strike.' sentence"
   },
   {
    "name": "Halyard Strike",

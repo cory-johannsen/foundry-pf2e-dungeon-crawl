@@ -134,6 +134,43 @@ const FURIOUS_FINISH_PARAMS = Object.freeze({
   ],
 });
 
+// #3163: the five Strike-sequence feats modelled through the `strike` step fields (scripts/sequence-strike-fields.mjs). A combination
+// weapon's melee Strike, then (if it hit) a ranged Strike with it at +2; the MAP waits until both are made.
+const COMBINATION_MELEE = { melee: true, combination: true };
+const COMBINATION_RANGED = { ranged: true, combination: true };
+const SALVO_PARAMS = Object.freeze({
+  requires: [{ type: "weapon", combination: true }],
+  steps: [
+    { kind: "strike", weaponRequirement: COMBINATION_MELEE, mapDeferred: true, onHit: [] },
+    { kind: "strike", weaponRequirement: COMBINATION_RANGED, onlyIfPreviousHit: true, attackBonus: 2, mapDeferred: true, onHit: [] },
+  ],
+});
+const BREAK_THEM_DOWN_PARAMS = Object.freeze({
+  requires: [{ type: "weapon", combination: true }],
+  steps: [
+    { kind: "strike", weaponRequirement: COMBINATION_MELEE, mapDeferred: true, onHit: [] },
+    {
+      kind: "strike",
+      weaponRequirement: COMBINATION_RANGED,
+      attackBonus: 1,
+      mapDeferred: true,
+      bothHitNote: "Break Them Down: both Strikes hit, so the enemy takes an additional 2d6 persistent bleed damage and is Dazzled until that bleed ends. The module does not apply it; apply it by hand.",
+      onHit: [],
+    },
+  ],
+});
+const TWO_WEAPON_FUSILLADE_PARAMS = Object.freeze({
+  requires: [{ type: "twoWeapons", oneLoaded: true }],
+  steps: [
+    { kind: "strike", hand: "main", onHit: [] },
+    { kind: "strike", hand: "off", onHit: [] },
+  ],
+});
+const FINISH_THE_JOB_PARAMS = Object.freeze({
+  requires: [{ type: "lastStrikeFailed", weapon: "firearm" }],
+  steps: [{ kind: "strike", weaponRequirement: { melee: true, oneHanded: true }, mapFromLast: true, onHit: [] }],
+});
+
 /**
  * slug -> `{ shape: "sequence", params, verifiedText: string[], reviewer }`.
  * `verifiedText` pins the entry to the item's own compendium text (as
@@ -143,6 +180,69 @@ const FURIOUS_FINISH_PARAMS = Object.freeze({
  * read the item against the entry. Pins checked against pf2e 8.7.2.
  */
 export const FEAT_ACTION_OVERRIDES = new Map([
+  [
+    "triggerbrand-salvo",
+    {
+      shape: "sequence",
+      params: SALVO_PARAMS,
+      verifiedText: [
+        "Make a melee Strike with your combination weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with that combination weapon, and you get a +2 circumstance bonus to the attack roll.",
+        "This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.",
+      ],
+      reviewer: "#3163 worker, read against pf2e 8.7.2 triggerbrand-salvo",
+    },
+  ],
+  [
+    // Named limit: a firearm with an attached bayonet or reinforced stock, and a fire lance, are not offered (their melee mode is a separate attached item); a combination weapon is.
+    "stab-and-blast",
+    {
+      shape: "sequence",
+      params: SALVO_PARAMS,
+      verifiedText: [
+        "Make a melee Strike with the required weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with a +2 circumstance bonus to the attack roll.",
+        "This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.",
+      ],
+      reviewer: "#3163 worker, read against pf2e 8.7.2 stab-and-blast (combination weapon only)",
+    },
+  ],
+  [
+    "break-them-down",
+    {
+      shape: "sequence",
+      params: BREAK_THEM_DOWN_PARAMS,
+      verifiedText: [
+        "Make a melee Strike and then a ranged Strike with a combination weapon, both against the same enemy; you don't need to change modes to do so.",
+        "If the melee Strike hits, you gain a +1 circumstance bonus to the attack roll with the ranged Strike.",
+        "Each attack counts toward your multiple attack penalty, but your multiple attack penalty doesn't increase until you've made both attacks.",
+        "If both Strikes hit, you deal an additional @Damage[2d6[bleed]] damage to the enemy, and they're Dazzled until this persistent bleed damage ends.",
+      ],
+      reviewer: "#3163 worker, read against pf2e 8.7.2 break-them-down (the both-hit rider is a GM note)",
+    },
+  ],
+  [
+    "two-weapon-fusillade",
+    {
+      shape: "sequence",
+      params: TWO_WEAPON_FUSILLADE_PARAMS,
+      verifiedText: [
+        "You're wielding two weapons, each in a different hand. At least one of these weapons must be a loaded firearm or loaded crossbow.",
+        "Strike twice, once with each weapon.",
+      ],
+      reviewer: "#3163 worker, read against pf2e 8.7.2 two-weapon-fusillade (the second Strike takes the normal MAP increase)",
+    },
+  ],
+  [
+    "finish-the-job",
+    {
+      shape: "sequence",
+      params: FINISH_THE_JOB_PARAMS,
+      verifiedText: [
+        "On your last action, you failed (but didn't critically fail) a Strike with a firearm or crossbow you're holding in one hand, and your other hand is either wielding a melee weapon or empty.",
+        "Make a Strike with your other hand, using a one-handed melee weapon or unarmed attack. This Strike uses the same multiple attack penalty as the Strike that failed on the last action. Afterward, increase your multiple attack penalty normally.",
+      ],
+      reviewer: "#3163 worker, read against pf2e 8.7.2 finish-the-job",
+    },
+  ],
   [
     // #3318: Furious Finish. The bonus is the rounds left in Rage, read from the live Rage effect at the moment of use; after the
     // Strike (hit or miss) Rage ends and Fatigued applies until rest. The `selfEffect` step applies the feat's own effect.
@@ -207,7 +307,7 @@ export const FEAT_ACTION_OVERRIDES = new Map([
 /** The ratchet (#1118): the table never shrinks below this without the
  * golden file tests/fixtures/feat-action-override-audit.json changing with it.
  * Raise it when entries are added. */
-export const MIN_OVERRIDE_ENTRIES = 4;
+export const MIN_OVERRIDE_ENTRIES = 9;
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();
