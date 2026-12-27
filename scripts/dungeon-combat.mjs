@@ -624,6 +624,7 @@ import { executeBlastTackle, executeSiegebreaker } from "./siegebreaker.mjs"; //
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
+import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958
 import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
 import { wallOfFireEntries, executeWallOfFire, runWallTurnStart } from "./wall-of-fire-execute.mjs"; // #1991
@@ -8279,6 +8280,7 @@ async function buildPendingAgentTurn(combat, timer) {
     takeoff, // #2917
     landMount: landMountFor(combat, combatant, { actionsRemaining: turnState.actionsRemaining }), // #3643: an NPC owner's AI lands its airborne Marvelous Mount
     immobilized: actorHasAnyConditionOf(combatant.actor, IMMOBILIZING_CONDITION_SLUGS), // #3828
+    battleFormOffer: battleFormOfferFor(combatant), // #3958
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   const offeredCandidates = withoutRefusedStrides(withThrallOrders(candidates, combat, combatant), turnState); // #2965: a spectral thrall does not obey obviously self-destructive orders; #3710: nor is a Stride this turn already refused offered again (the mist escape and a compulsion build their own)
   return {
@@ -14375,6 +14377,9 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
+/** #3958: the core collaborators battle-form-spells.mjs gets (it never imports this file, #2388); the globals are read at call time. */
+const BATTLE_FORM_SPELL_CORE = Object.freeze({ castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user });
+
 /** #3011: the core collaborators blast-attack-parity.mjs wraps for the AI Elemental Blast (it never imports this file, #2388). */
 const BLAST_PARITY_CORE = Object.freeze({ lightFlatCheckMisses, withCoverBonus, preAttackAssist, applyOtherTriggeredReactions, resolveShieldBlockForHit });
 
@@ -16755,6 +16760,7 @@ export async function applyAgentDecision(
         candidate.cost,
         { centerType: candidate.centerType, centerId: candidate.centerId },
       );
+  } else if (candidate.type === "castBattleForm") { const result = await executeBattleFormSpell(combat, combatant, candidate, BATTLE_FORM_SPELL_CORE); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #3958
   } else if (candidate.type === "maneuver") {
     executionResult = await executeManeuverCandidate(combat, combatant, candidate);
   } else if (candidate.type === "feat") {

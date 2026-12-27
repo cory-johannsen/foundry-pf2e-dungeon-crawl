@@ -120,6 +120,14 @@ describe.skipIf(!PACK.ok)("the battle-form spell offer (#3958)", () => {
     expect(battleFormCandidates(equal.actor, ctxOf())).toEqual([]);
   });
 
+  it("the actor's own Strike: a ranged weapon takes no Strength modifier, a Strike that is not ready (stowed) does not count", () => {
+    const ranged = { ready: true, item: { isRanged: true, system: { damage: { dice: 1, die: "d8" }, runes: { striking: 1 } } } }; // striking: 2 dice
+    const stowed = { ready: false, item: { isRanged: false, system: { damage: { dice: 3, die: "d12" }, runes: { striking: 0 } } } };
+    const actor = actorOf({ actions: [ranged, stowed], strMod: 4 });
+    expect(ownBestStrikeDamage(actor)).toBe(9); // 2d8 = 9, no Strength; the unready 3d12 is ignored
+    expect(ownBestStrikeDamage(actorOf({ actions: [] }))).toBe(0);
+  });
+
   it("a non-caster's form must beat its own: an actor with no Strike at all is offered it", () => {
     const { actor } = casterOf("Animal Form", { actions: [] });
     expect(battleFormCandidates(actor, ctxOf())).toHaveLength(1);
@@ -377,6 +385,9 @@ describe.skipIf(!PACK.ok)("the self cast (#3958)", () => {
     huge.combatant.token = sceneOf([{ gx: 1, gy: 1 }]).tokenDoc; // a token in the 3x3
     expect(await executeBattleFormSpell({}, huge.combatant, huge.candidate, core)).toEqual({ performed: false });
     expect(core.castSpellEntry).not.toHaveBeenCalled();
+    const wrongRow = setup();
+    expect(await executeBattleFormSpell({}, wrongRow.combatant, { ...wrongRow.candidate, rowKey: "battle-form|insect-form" }, core)).toEqual({ performed: false });
+    expect(await executeBattleFormSpell({}, wrongRow.combatant, { ...wrongRow.candidate, rowKey: undefined }, core)).toEqual({ performed: false });
     const ok = setup();
     await executeBattleFormSpell({}, ok.combatant, ok.candidate, core);
     expect(core.castSpellEntry).toHaveBeenCalledTimes(1);
@@ -388,5 +399,22 @@ describe.skipIf(!PACK.ok)("the self cast (#3958)", () => {
     await executeBattleFormSpell({}, combatant, candidate, core);
     actor.rollOptions.all["battle-form"] = true; // what pf2e's BattleForm rule raises once the effect is on
     expect(battleFormCandidates(actor, ctxOf())).toEqual([]);
+  });
+});
+
+describe("the wiring in dungeon-combat.mjs (source pins, #3958)", () => {
+  it("pins the import, the core, the dispatch and the argument verbatim", () => {
+    expect(DC).toContain('import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958\n');
+    expect(DC).toContain("const BATTLE_FORM_SPELL_CORE = Object.freeze({ castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user });\n");
+    expect(DC).toContain('  } else if (candidate.type === "castBattleForm") { const result = await executeBattleFormSpell(combat, combatant, candidate, BATTLE_FORM_SPELL_CORE); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #3958\n');
+    expect(DC).toContain("    battleFormOffer: battleFormOfferFor(combatant), // #3958\n");
+    expect(DC.split("battleFormOfferFor(").length - 1).toBe(1);
+    expect(DC.split("executeBattleFormSpell(").length - 1).toBe(1);
+  });
+
+  it("pins the closure parameter and its single splice before End turn in agent-candidates.mjs", () => {
+    expect(AC).toContain("immobilized = false, battleFormOffer = null }) {");
+    expect(AC).toContain("if (typeof battleFormOffer === 'function') candidates.splice(candidates.length - 1, 0, ...battleFormOffer(candidates, turnState.actionsRemaining));");
+    expect(AC).not.toMatch(/from ['"]\.\/battle-form-spells\.mjs['"]/);
   });
 });
