@@ -320,6 +320,20 @@ describe.each(SHAPES)("a creature entering the light through the real updateToke
     expect(whispered).toMatch(/Blinded/);
     expect(whispered).toMatch(/by hand|remove/i);
   });
+  it("#2727: with no combat the condition's duration is recorded on the actor and the GM note says it ends on its own, not 'by hand'", async () => {
+    const s = litSetup({ inCombat: false });
+    s.byId.walker.__degree = "criticalFailure";
+    const actor = s.byId.walker.actor;
+    const flags = {};
+    actor.getFlag = (m, k) => flags[`${m}.${k}`];
+    actor.setFlag = async (m, k, v) => { flags[`${m}.${k}`] = v; };
+    actor.getCondition = () => (s.byId.walker.conditionsMade.length ? { id: "blinded-item" } : null);
+    await handlerFor()(...walk(s, "walker", 5));
+    expect(flags[`${MODULE_ID}.npcConditionExpiry`]).toMatchObject([{ slug: "blinded", itemId: "blinded-item", expiresAtWorldTime: 1000 + 3600 }]);
+    const whispered = globalThis.ChatMessage.create.mock.calls.map(([m]) => String(m.content ?? "")).join("\n");
+    expect(whispered).toMatch(/ends on its own when the world clock reaches it/);
+    expect(whispered).not.toMatch(/remove Blinded by hand/);
+  });
   it("a creature on the scene that is not in the combat (a bystander) is saved and its condition applied, with the same note", async () => {
     const s = litSetup({ creatures: [] });
     const by = bystander(s, { id: "visitor", gx: 9, degree: "success" });

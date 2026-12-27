@@ -18,6 +18,7 @@ const READABILITY_CHECK = /conditions\s*[!=]=\s*null/;
 
 /** file -> { count, reason }: the direct reads that stay per-actor on purpose. */
 export const ALLOWED = {
+  "npc-condition-expiry.mjs": { count: 2, reason: "records the id of the condition item it just created on the target actor and later finds that recorded item to delete it (per-actor, the id is the target)" },
   "aura-linked-save.mjs": { count: 2, reason: "reads the condition items it records/restores for the aura's own prior state on that actor (a write target), and whether that actor still has the state it stored" },
   "npc-aura-enter-hooks.mjs": { count: 1, reason: "lists the condition items on the actor it is deleting aura-granted conditions from (it deletes those items)" },
   "npc-ongoing-execute.mjs": { count: 3, reason: "records the ids of the condition items it just created on the target actor and checks its own grants there (per-actor, to delete them later)" },
