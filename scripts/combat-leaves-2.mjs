@@ -75,6 +75,7 @@ import { describeAgentAction } from "./agent-action-display.mjs";
 import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./self-effect-summary.mjs";
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
+import { parryBonusFor } from "./parry-bonus.mjs"; // #3320
 import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
 import { describeModification, readyRange, widenSpellRanges } from "./spellshape-state.mjs";
@@ -1010,6 +1011,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   // #3146: Arcane Cascade offers each damage type of the spell cast this very round and turn (force always).
   const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
   const takenTypes = config.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
+  const parryBonus = config.choicesFrom === "parryBonus" ? parryBonusFor(actor, config.parryFeat) : undefined; // #3320
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
     legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor }) : null;
@@ -1025,7 +1027,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
         ruleIndex: c.picks[0].ruleIndex,
       }))
     : legal.length
-      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes, takenTypes }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes, takenTypes, parryBonus }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
   if (!options.length) {
     // #3348: an NPC or hazard has no skill ranks, so a rank-gated ChoiceSet can come up empty; say why instead of dropping it silently.
@@ -2984,7 +2986,8 @@ export async function executeSelfEffectFeat(combatant, candidate) {
     }
     const spellTypes = choiceConfig.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, combatant.combat ?? actor.combatant?.combat ?? game.combat) : undefined; // #3146
     const takenTypes = choiceConfig.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
-    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes, takenTypes });
+    const parryBonus = choiceConfig.choicesFrom === "parryBonus" ? parryBonusFor(actor, choiceConfig.parryFeat) : undefined; // #3320
+    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes, takenTypes, parryBonus });
     if (!source) return { performed: false };
     if (choiceConfig.endsWithCombat) {
       source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
