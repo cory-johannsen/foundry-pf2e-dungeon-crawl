@@ -1854,6 +1854,7 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_battle_form_spells_mjs["battle-form-spells.mjs"]
     scripts_battle_form_mjs["battle-form.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
     scripts_blast_attack_parity_mjs["blast-attack-parity.mjs"]
@@ -2585,6 +2586,10 @@ graph LR
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
   scripts_aura_source_mjs --> scripts_clear_flag_mjs
+  scripts_battle_form_spells_mjs --> scripts_npc_prose_table_mjs
+  scripts_battle_form_spells_mjs --> scripts_battle_form_mjs
+  scripts_battle_form_spells_mjs --> scripts_feat_effect_choices_mjs
+  scripts_battle_form_spells_mjs --> scripts_agent_candidates_mjs
   scripts_battle_form_mjs --> scripts_marked_target_requirements_mjs
   scripts_battle_form_mjs --> scripts_pathfinding_mjs
   scripts_battle_form_mjs --> scripts_placement_mjs
@@ -3620,6 +3625,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
+  scripts_dungeon_combat_mjs --> scripts_battle_form_spells_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_mjs
   scripts_dungeon_combat_mjs --> scripts_smoke_cone_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_wall_of_fire_execute_mjs
@@ -4212,6 +4218,7 @@ graph LR
   scripts_module_off_guard_effect_mjs --> scripts_incoming_attack_lifecycle_mjs
   scripts_module_off_guard_effect_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_spell_never_offered_mjs
+  scripts_module_mjs --> scripts_battle_form_spells_mjs
   scripts_module_mjs --> scripts_roll_for_actor_mjs
   scripts_module_mjs --> scripts_hazard_turn_mjs
   scripts_module_mjs --> scripts_hazard_sheet_hint_mjs
