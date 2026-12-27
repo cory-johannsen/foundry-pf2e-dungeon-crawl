@@ -1922,6 +1922,7 @@ graph LR
     scripts_combat_primitives_mjs["combat-primitives.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combat_scoped_effect_mjs["combat-scoped-effect.mjs"]
+    scripts_combat_seams_mjs["combat-seams.mjs"]
     scripts_combat_three_ranged_strikes_mjs["combat-three-ranged-strikes.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_transform_mjs["combatant-transform.mjs"]
@@ -3746,6 +3747,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_area_damage_option_mjs
   scripts_dungeon_combat_mjs --> scripts_area_effect_option_mjs
   scripts_dungeon_combat_mjs --> scripts_sequence_strike_fields_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_seams_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
