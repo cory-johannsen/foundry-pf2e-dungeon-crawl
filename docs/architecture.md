@@ -3069,6 +3069,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_4_mjs --> scripts_scripted_move_mjs
+  scripts_combat_leaves_4_mjs --> scripts_frequency_refill_mjs
   scripts_combat_leaves_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_mjs --> scripts_npc_coupled_conditions_mjs
   scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
