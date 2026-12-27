@@ -4,6 +4,7 @@ import { applyAgentDecision, executeSpellstrike, executeSpellstrikeSupport, getP
 import { isSpellstrikeCharged } from "../scripts/agent-feature-state.mjs";
 import { findMagusFeat, MAGUS_FEATS } from "../scripts/spellstrike.mjs";
 import { halfSpeedFeet, isOneHandedSword, preparedSpellSlots, spellCrashChoices, spellCrashDamageType } from "../scripts/spellstrike-recharge-feats.mjs";
+import { FEAT_KIND_CLASS } from "../scripts/form-state.mjs";
 import { installGlobals, turnState, scriptedStrike, spellDoc, magusSetup, targetFixture } from "./helpers/magus-fixture.mjs";
 import { FakeDamageRoll, formulas } from "./helpers/trick-shot-fixture.mjs";
 
@@ -436,5 +437,13 @@ describe("Unsheathing the Sword-Light", () => {
     expect((await executeSpellstrike(axe.combat, axe.magus, candidate)).performed).toBe(false);
     const uncharged = sl({ charged: false });
     expect((await executeSpellstrike(uncharged.combat, uncharged.magus, candidate)).performed).toBe(false);
+  });
+});
+
+describe("form restrictions", () => {
+  it("Spell Crash counts as spellcasting, the Stride and the Strikes do not", () => {
+    expect(FEAT_KIND_CLASS.spellCrash).toBe("spell");
+    expect(FEAT_KIND_CLASS.runningRecharge).toBe("other");
+    expect(FEAT_KIND_CLASS.rechargingFlurry).toBe("other");
   });
 });
