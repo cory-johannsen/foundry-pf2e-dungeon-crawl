@@ -22,7 +22,7 @@ export const TRACKER_HOOK_MARK = "__pf2edcTrackerGuard";
 const lastOf = (list) => (Array.isArray(list) && list.length ? list[list.length - 1] : null);
 
 /**
- * Whether an updateToken is a scripted move: `options.pf2edcScripted` is true (#3820; the live shape had the deprecated `teleport`), or the last entry of its `_movementHistory`, or the last waypoint of the
+ * Whether an updateToken is a scripted move: `options.pf2edcScripted` is true (#3820), or the last entry of its `_movementHistory`, or the last waypoint of the
  * last `_movement` entry, carries the `displace` or `blink` action. Live shape: `{ x, y, _movementHistory: [{ x, y, action, movementId }], _id }`.
  */
 export function isScriptedMove(changes, options) {
@@ -30,7 +30,7 @@ export function isScriptedMove(changes, options) {
   // Live (#3492, v0.134.465): token.move({ action: "displace" }) reaches updateToken as changes { x, y, _id } with NO movement history in
   // the payload. #3820: the module marks its own placements with the pf2edcScripted option (scripted-move.mjs), not the deprecated teleport one; a
   // player's drag or key move never carries it.
-  if (options && typeof options === "object" && (options[SCRIPTED_MOVE_OPTION] === true || options.teleport === true)) return true; // TRANSITIONAL (#3820): the legacy teleport read goes in the last batch
+  if (options && typeof options === "object" && options[SCRIPTED_MOVE_OPTION] === true) return true; // the deprecated teleport option is no longer read (#3820)
   const history = lastOf(changes._movementHistory);
   if (history && SCRIPTED_ACTIONS.has(history.action)) return true;
   const moves = changes._movement && typeof changes._movement === "object" ? Object.values(changes._movement) : [];

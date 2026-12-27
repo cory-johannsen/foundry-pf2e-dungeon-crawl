@@ -120,7 +120,7 @@ describe("executing Dimensional Ambush", () => {
     await getPendingAgentTurn(combat);
     await applyAgentDecision(combat, "npc", "npcStrike:ab1:mid", "r");
     expect(entry.cast).toHaveBeenCalledTimes(1);
-    expect(npc.token.move).toHaveBeenCalledWith({ x: 4 * G, y: 0, action: "displace" });
+    expect(npc.token.move).toHaveBeenCalledWith({ x: 4 * G, y: 0, action: "displace" }, { pf2edcScripted: true });
     expect(claw.variants[1].roll).toHaveBeenCalledTimes(1);
     expect(claw.variants[0].roll).not.toHaveBeenCalled();
     expect(trace).toEqual([

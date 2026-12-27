@@ -157,7 +157,7 @@ describe('applyNpcSwallowWhole (#1421)', () => {
     expect(record).toMatchObject({ swallowerId: 'npc', damage: ENTRY.damage, rupture: 20, size: 'huge', escapeDc: 27, restoreElevation: 5 });
     expect(record.appliedConditions.sort()).toEqual(['grabbed', 'slowed']);
     expect(Object.keys(readSwallows(combat))).toEqual(['pc']);
-    expect(pc.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: npc.token.x, y: npc.token.y }), { teleport: true });
+    expect(pc.token.move).toHaveBeenCalledWith(expect.objectContaining({ x: npc.token.x, y: npc.token.y, action: "displace" }), { pf2edcScripted: true });
   });
   it('uses the original grab escape DC when the grab record stores one', async () => {
     const { npc, pc, combat } = await setup();
@@ -182,7 +182,7 @@ describe('applyNpcSwallowWhole (#1421)', () => {
     expect(createRemainingAir).not.toHaveBeenCalled();
     expect(pc.actor.applyDamage).not.toHaveBeenCalled();
     expect(readSwallows(combat)).toEqual({});
-    expect(pc.token.update).not.toHaveBeenCalled();
+    expect(pc.token.move).not.toHaveBeenCalled();
   });
   it('a pre-existing Slowed from another source is left alone and not recorded', async () => {
     const { npc, pc, combat } = await setup({ preSlowed: true });

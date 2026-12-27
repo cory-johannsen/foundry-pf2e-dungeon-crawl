@@ -52,6 +52,9 @@ describe("the live Step payload (teleport option, no movement history in the cha
     expect(isScriptedMove(LIVE_STEP.changes, undefined)).toBe(false);
     expect(isScriptedMove(LIVE_STEP.changes, null)).toBe(false);
   });
+  it("the deprecated teleport option is no longer read: it does not make a move scripted (#3820; Foundry 15 removes it)", () => {
+    expect(isScriptedMove(LIVE_STEP.changes, { teleport: true, diff: false })).toBe(false);
+  });
   it("the wrapped tracker hook never runs for it, and runs for a player's move (control)", () => {
     const { hooks, entries } = makeHooks();
     guardTrackerMoveHooks(hooks);
