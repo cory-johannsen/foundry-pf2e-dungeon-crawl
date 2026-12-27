@@ -576,6 +576,7 @@ const GROUPS = [
         "scripts/treasure-dive.mjs", // #2217
         "scripts/stat-block-firearm.mjs", // #2744
         "scripts/instant-backup.mjs", // #2290
+        "scripts/player-misfire-button.mjs", // #2734
         "scripts/gunslinger-ally-reactions.mjs", // #2288
         "scripts/gunslinger-shot-feats.mjs", // #2285
         "scripts/penetrating-fire.mjs", // #2283
