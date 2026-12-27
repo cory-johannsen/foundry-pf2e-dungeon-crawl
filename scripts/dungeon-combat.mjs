@@ -88,6 +88,7 @@ import {
   nextFailureRun,
   withLightFacts, // #1424
   MAX_ACTIONS_PER_TURN, // #1687
+  modelFacingSelfVocabulary, // #2726
 } from "./agent-candidates.mjs";
 import { hitPointSnapshot, annotateDamaged } from "./strike-damage-dealt.mjs"; // #3058
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
@@ -2747,7 +2748,7 @@ export async function runAgentDecisionLoop(
           ...(pending.npcAbilityVocabulary ?? []),
           ...(pending.npcMoveVocabulary ?? []),
           ...(pending.npcStrikeVocabulary ?? []),
-          ...(pending.npcSelfVocabulary ?? []),
+          ...modelFacingSelfVocabulary(pending.npcSelfVocabulary), // #2726: no buff on an enemy for the model
           ...(pending.npcSummonVocabulary ?? []),
         ];
         // #1205: the candidates call gets its own full fallback budget.
@@ -5492,6 +5493,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
             for (const target of ranked.slice(0, ALLY_HEAL_CAP)) {
               entries.push({
                 ...base, targetId: target.id, affectedIds: [target.id], ...(choice ? { effect: choice.key } : {}),
+                ...(descriptor.params.audience === "all" && combatantOpponents(combat, combatant).some((o) => o.id === target.id) ? { hostileTarget: true } : {}), // #2726
                 summary: describeNpcSelfAbility(descriptor, { ...effectInfo, allyNames: [target.name ?? target.actor?.name ?? target.id], choice }),
               });
             }
