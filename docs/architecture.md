@@ -2316,6 +2316,7 @@ graph LR
     scripts_trick_shot_mjs["trick-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_triggering_damage_type_mjs["triggering-damage-type.mjs"]
     scripts_troop_combatants_mjs["troop-combatants.mjs"]
     scripts_troop_cover_mjs["troop-cover.mjs"]
     scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
@@ -2763,6 +2764,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_timed_hook_trace_mjs
+  scripts_combat_leaves_2_mjs --> scripts_triggering_damage_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
   scripts_combat_leaves_2_mjs --> scripts_clear_flag_mjs
@@ -3634,6 +3636,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_combat_mjs --> scripts_extra_reaction_mjs
+  scripts_dungeon_combat_mjs --> scripts_triggering_damage_type_mjs
   scripts_dungeon_combat_mjs --> scripts_restricted_quickened_merge_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_condition_reads_mjs
   scripts_dungeon_combat_mjs --> scripts_tumble_through_mjs
@@ -4718,6 +4721,7 @@ graph LR
   scripts_npc_reactions_saves_mjs --> scripts_grit_and_tenacity_mjs
   scripts_npc_reactions_spells_mjs --> scripts_counteract_mjs
   scripts_npc_reactions_spells_mjs --> scripts_agent_candidates_mjs
+  scripts_npc_reactions_mjs --> scripts_triggering_damage_type_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_mjs --> scripts_npc_prose_table_mjs
@@ -4841,6 +4845,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_reaction_intercept_mjs --> scripts_triggering_damage_type_mjs
   scripts_reaction_intercept_mjs --> scripts_save_speaker_combatant_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
@@ -5081,6 +5086,8 @@ graph LR
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trick_shot_mjs --> scripts_area_damage_option_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
+  scripts_triggering_damage_type_mjs --> scripts_npc_prose_table_mjs
+  scripts_triggering_damage_type_mjs --> scripts_linked_effect_mjs
   scripts_troop_cover_mjs --> scripts_troop_segments_mjs
   scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
   scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs

@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 17,002 |
+| file size (lines) | 33,050 | 17,005 |
 | top-level symbols | 1,236 | 361 |
 | exported symbols (declaration lines starting `export`) | 437 | 155 |
 | module-level state bindings | 48 | 11 |
@@ -65,18 +65,18 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 4 | 48 | 871 | 23 | 10 | 13% |
 | 5 | 58 | 1007 | 31 | 10 | 16% |
 | 6 | 62 | 1137 | 32 | 10 | 17% |
-| 7 | 132 | 3243 | 61 | 10 | 37% |
-| 8 | 238 | 5957 | 91 | 10 | 66% |
-| 9 | 304 | 7974 | 116 | 11 | 84% |
-| 10 | 329 | 8744 | 132 | 11 | 91% |
-| 11 | 339 | 9348 | 138 | 11 | 94% |
-| 12 | 347 | 10517 | 145 | 11 | 96% |
-| 13 | 349 | 11515 | 145 | 11 | 97% |
-| 14 | 350 | 11519 | 146 | 11 | 97% |
-| 15 | 359 | 12701 | 153 | 11 | 99% |
-| 16 | 361 | 12774 | 155 | 11 | 100% |
+| 7 | 132 | 3244 | 61 | 10 | 37% |
+| 8 | 238 | 5959 | 91 | 10 | 66% |
+| 9 | 304 | 7976 | 116 | 11 | 84% |
+| 10 | 329 | 8746 | 132 | 11 | 91% |
+| 11 | 339 | 9350 | 138 | 11 | 94% |
+| 12 | 347 | 10519 | 145 | 11 | 96% |
+| 13 | 349 | 11517 | 145 | 11 | 97% |
+| 14 | 350 | 11521 | 146 | 11 | 97% |
+| 15 | 359 | 12703 | 153 | 11 | 99% |
+| 16 | 361 | 12776 | 155 | 11 | 100% |
 
-The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 299 symbols and 11637 lines, the orchestration the component ties together.
+The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols (17%) and 1137 lines** and depend on nothing above them; layer 7 upward holds 299 symbols and 11639 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -85,7 +85,7 @@ The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols
 | setup-core | setup, initiative, small per-creature special cases | 0 | 0 | 0 | 0 | 0 | 0 |
 | turn-automation | non-player turn automation, spell scope, area and range helpers | 11 | 371 | 7 | 0 | 3 | 1 |
 | damage-reactions | reactions to damage, strike and attack execution | 39 | 1248 | 30 | 1 | 21 | 13 |
-| self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 25 | 1319 | 15 | 1 | 34 | 6 |
+| self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 25 | 1321 | 15 | 1 | 34 | 6 |
 | vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 64 | 1086 | 30 | 6 | 18 | 27 |
 | other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1266 | 5 | 0 | 22 | 3 |
 | agent-turns | external agent-controlled turn decisions, Swallow Whole | 29 | 1057 | 8 | 0 | 19 | 15 |
@@ -98,7 +98,7 @@ The largest component (69 symbols) sits in layer 7. Layers 0-6 hold **62 symbols
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **281 symbols, 11303 lines** (78% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **281 symbols, 11304 lines** (78% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Symbols used from two or more other bands, plus everything those need (the set i
 | foundation-agent-turns | 27 | 1038 | 5-10 | 0 |
 | foundation-summoning-own-state | 60 | 1018 | 0-15 | 1 |
 | foundation-executors | 32 | 1002 | 7-12 | 0 |
-| foundation-other | 86 | 3548 | 0-15 | 8 |
+| foundation-other | 86 | 3549 | 0-15 | 8 |
 
 <details><summary>foundation-timed-self-effects</summary>
 
@@ -174,7 +174,7 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 | 7 | strike-move-planning | 2 | 11 | 0 | 3 | - | 0 |
 | 8 | executors | 6 | 77 | 0 | 6 | agent-turns (1) | 0 |
 | 9 | vocabulary-entries | 21 | 321 | 0 | 16 | - | 0 |
-| 10 | self-entries | 12 | 355 | 0 | 10 | vocabulary-entries (1) | 0 |
+| 10 | self-entries | 12 | 356 | 0 | 10 | vocabulary-entries (1) | 0 |
 | 11 | damage-reactions | 14 | 281 | 0 | 11 | vocabulary-entries (2) | 0 |
 | 12 | summoning-own-state | 10 | 123 | 0 | 8 | - | 0 |
 
@@ -184,26 +184,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2523 | damage-reactions |
-| inChampionReaction | let | self-entries | 4157 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5656 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5657 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6197 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6281 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6282 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6868 | vocabulary-entries |
-| spellshapeDeps | let | strike-move-planning | 10855 | executors, strike-move-planning **(shared)** |
-| timedStrikeSeam | let | timed-self-effects | 12245 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13713 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2524 | damage-reactions |
+| inChampionReaction | let | self-entries | 4158 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5659 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5660 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6200 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6284 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6285 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6871 | vocabulary-entries |
+| spellshapeDeps | let | strike-move-planning | 10858 | executors, strike-move-planning **(shared)** |
+| timedStrikeSeam | let | timed-self-effects | 12248 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13716 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6217: `registerTurnStartFeatDeps(() => ({`
-- line 6974: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14436: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14437: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6220: `registerTurnStartFeatDeps(() => ({`
+- line 6977: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14439: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14440: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1963-line import block, plus 20 percent: **under 2,400 lines** (from 17,002 now). The foundation's 281 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1964-line import block, plus 20 percent: **under 2,400 lines** (from 17,005 now). The foundation's 281 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
