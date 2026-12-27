@@ -1,0 +1,418 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "battle-form-spells",
+  "description": "#3958: reviewed battle-form spells the AI casts on a CHARACTER-type actor (scripts/battle-form-spells.mjs mirrors this). A row is pinned to the pack spell's text by descriptionHash; a changed text drops only its own row. Per form facts are computed from the pack effect rules, never typed.",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "spellUuid",
+        "descriptionHash",
+        "rank",
+        "actions",
+        "duration",
+        "effects",
+        "reviewer",
+        "fixture"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^battle-form\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spellUuid": {
+          "type": "string",
+          "pattern": "^Compendium\\.pf2e\\.spells-srd\\.Item\\.[A-Za-z0-9]{16}$"
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "actions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/effect"
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "descriptionHash"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uuid",
+        "name",
+        "choiceSet",
+        "forms"
+      ],
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "pattern": "^Compendium\\.pf2e\\.spell-effects\\.Item\\.[A-Za-z0-9]{16}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "choiceSet": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "flag",
+                "rollOption",
+                "prompt"
+              ],
+              "properties": {
+                "flag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                },
+                "rollOption": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "prompt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "forms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/form"
+          }
+        }
+      }
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "rollOption",
+        "speeds",
+        "landSpeed",
+        "hasHands",
+        "canCast",
+        "usable",
+        "tiers",
+        "extraDamage"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "rollOption": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "speeds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "landSpeed": {
+          "type": "boolean"
+        },
+        "hasHands": {
+          "type": "boolean"
+        },
+        "canCast": {
+          "type": "boolean"
+        },
+        "usable": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/tier"
+          }
+        },
+        "extraDamage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/extraDamage"
+          }
+        }
+      }
+    },
+    "tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "size",
+        "armorClass",
+        "tempHP",
+        "strikes",
+        "bestStrike"
+      ],
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "size": {
+          "enum": [
+            "tiny",
+            "sm",
+            "med",
+            "lg",
+            "huge",
+            "grg",
+            null
+          ]
+        },
+        "armorClass": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "tempHP": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "strikes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/strike"
+          }
+        },
+        "bestStrike": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "strike": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "modifier",
+        "dice",
+        "die",
+        "bonus",
+        "damageType",
+        "traits",
+        "averageDamage"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modifier": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "dice": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "die": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^d[0-9]+$"
+        },
+        "bonus": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "damageType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "averageDamage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "extraDamage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selector",
+        "dice",
+        "die",
+        "damageType",
+        "category",
+        "conditional"
+      ],
+      "properties": {
+        "selector": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        "dice": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "die": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^d[0-9]+$"
+        },
+        "damageType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "conditional": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

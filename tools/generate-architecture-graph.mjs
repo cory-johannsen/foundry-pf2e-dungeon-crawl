@@ -204,6 +204,7 @@ const GROUPS = [
         "scripts/spell-degree-cast.mjs", // #3685
         "scripts/cast-debuff-degree-route.mjs", // #3900
         "scripts/spell-never-offered.mjs", // #3924
+        "scripts/battle-form-spells.mjs", // #3958
         "scripts/hazard-turn-runtime.mjs",
         "scripts/hazard-action-trigger.mjs",
         "scripts/hazard-trigger-diagnosis.mjs", // #3708

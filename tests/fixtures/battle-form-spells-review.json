@@ -1,0 +1,221 @@
+{
+  "note": "#3958: every pf2e 8.7.2 pack spell whose description says 'battle form', and how it is handled: row (data/battle-form-spells.json, AI-controlled character-type actors only) or never offered (the record lives only here; data/spell-never-offered.json is read only by the debuff scope check). Hashes are computed from the pack text by a script, never typed.",
+  "spells": [
+    {
+      "name": "Devouring Dark Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.wTldMJx0vyBAehrI",
+      "rank": 1,
+      "descriptionHash": "148a91b26da913",
+      "outcome": "never offered",
+      "reason": "A 1-action focus spell that is sustained: it needs Sustain and focus points, which the module does not model."
+    },
+    {
+      "name": "Pest Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.gfPjmG6Fe6D3MFjl",
+      "rank": 1,
+      "descriptionHash": "0b8f21f513f0e5",
+      "outcome": "never offered",
+      "reason": "The effect's BattleForm has strikes: [] and the text says you can't make Strikes: a Tiny form with no attack, so nothing to gain."
+    },
+    {
+      "name": "Animal Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.wp09USMB3GIW1qbp",
+      "rank": 2,
+      "descriptionHash": "168f6cca7146cf",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "The Everfull Moon",
+      "uuid": "Compendium.pf2e.spells-srd.Item.sfiH3lBvpGR1TTUk",
+      "rank": 2,
+      "descriptionHash": "0cc17cdf827ec7",
+      "outcome": "never offered",
+      "reason": "No spell effect item exists for it: its werewolf form is described in the text only, so there is nothing to apply."
+    },
+    {
+      "name": "Insect Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.XI6Lzd2B5pernkPd",
+      "rank": 3,
+      "descriptionHash": "0a3d2ecb32e462",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Ooze Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.0gdZrT9lwO17EIxc",
+      "rank": 3,
+      "descriptionHash": "01fc868f6a25a1",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Aerial Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.NzXpEzcZAjuDTZjK",
+      "rank": 4,
+      "descriptionHash": "1dc9793ff64ab9",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Dinosaur Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.KhM8MhoUgoUjBMIz",
+      "rank": 4,
+      "descriptionHash": "18328c93cf97da",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Elephant Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.zjYQyuBNT5VjV4mz",
+      "rank": 4,
+      "descriptionHash": "1c453eb16b0013",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Familiar Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.CHZQJg7O7991Vl4m",
+      "rank": 4,
+      "descriptionHash": "1e885304c662e8",
+      "outcome": "never offered",
+      "reason": "No spell effect item exists for it: it is pest form heightened (a Tiny form with no Strikes) and a focus spell, so there is nothing to apply."
+    },
+    {
+      "name": "Fey Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Qu4IThrk1wpONwjT",
+      "rank": 4,
+      "descriptionHash": "0c96a01eb28c9d",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Aberrant Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.Fu8Ml47ZfXpSYe7E",
+      "rank": 5,
+      "descriptionHash": "0119c071000128",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Elemental Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.1K6AYGisvo9gqdhs",
+      "rank": 5,
+      "descriptionHash": "11b932fb6e1b39",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Plant Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.zCcfPS4y5SrZzU2x",
+      "rank": 5,
+      "descriptionHash": "1611a53a78b02c",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Daemon Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.aSDfGcUOUVGU5m1g",
+      "rank": 6,
+      "descriptionHash": "0712e44625dc26",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Demon Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.dKbv80rlAWVpz83C",
+      "rank": 6,
+      "descriptionHash": "0f5c52d59bdc00",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Devil Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.dR53f0p15EW7D0xC",
+      "rank": 6,
+      "descriptionHash": "0e7dcf5931a90a",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Dragon Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.5c692cCcTDXjSEzk",
+      "rank": 6,
+      "descriptionHash": "0c9ce1ec4ff652",
+      "outcome": "never offered",
+      "reason": "The effect grants the breath weapon through a GrantItem and reshapes it with ItemAlteration and DamageAlteration rules, and the dragon type is a 40-way ChoiceSet on the flag dragonForm: the module does not model the granted item or the alterations."
+    },
+    {
+      "name": "Sacred Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.MMCQsh12TPaDdPbV",
+      "rank": 6,
+      "descriptionHash": "1241501a591e38",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Angel Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.E3zIZ4pjlOuWeGRz",
+      "rank": 7,
+      "descriptionHash": "198bfce690c0bf",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Cosmic Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.IHUs4qn27RrdFQ5Y",
+      "rank": 7,
+      "descriptionHash": "161153d2807a6b",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    },
+    {
+      "name": "Monstrosity Form",
+      "uuid": "Compendium.pf2e.spells-srd.Item.8AMvNVOUEtxBCDvJ",
+      "rank": 8,
+      "descriptionHash": "1c50b4b9ff4fe8",
+      "outcome": "never offered",
+      "reason": "The effect has an Aura rule and a GrantItem alongside its BattleForm (and its ChoiceSet lists phoenix twice): the module does not model the granted item or the aura."
+    },
+    {
+      "name": "Apex Companion",
+      "uuid": "Compendium.pf2e.spells-srd.Item.qqQYrXaRJXr7uc4i",
+      "rank": 10,
+      "descriptionHash": "0168dc80f59897",
+      "outcome": "never offered",
+      "reason": "No BattleForm rule: it transforms the caster's animal companion (CreatureSize, TempHP, ItemAlteration), not the caster, and is a focus spell."
+    },
+    {
+      "name": "Avatar",
+      "uuid": "Compendium.pf2e.spells-srd.Item.ckUOoqOM7Kg7VqxB",
+      "rank": 10,
+      "descriptionHash": "0446f6f9fb437b",
+      "outcome": "never offered",
+      "reason": "No spell effect item exists for it: its form is described in the text only, so there is nothing to apply."
+    },
+    {
+      "name": "Element Embodied",
+      "uuid": "Compendium.pf2e.spells-srd.Item.vQMAdnIwnV9prPiG",
+      "rank": 10,
+      "descriptionHash": "065ceb7b5a9457",
+      "outcome": "never offered",
+      "reason": "Six spell effects (one per element), each with an Aura rule alongside its BattleForm: the module has no aura-from-a-form support."
+    },
+    {
+      "name": "Nature Incarnate",
+      "uuid": "Compendium.pf2e.spells-srd.Item.ZXwxs5tRjEGrjAJT",
+      "rank": 10,
+      "descriptionHash": "1932e5e864b0ac",
+      "outcome": "never offered",
+      "reason": "The effect has an Aura rule alongside its BattleForm: the module has no aura-from-a-form support."
+    },
+    {
+      "name": "Primal Herd",
+      "uuid": "Compendium.pf2e.spells-srd.Item.pmP8HhXvvEKP3LqU",
+      "rank": 10,
+      "descriptionHash": "1db317b5fddb73",
+      "outcome": "row",
+      "reason": "A row in data/battle-form-spells.json: a self-cast battle form with a land-speed form and Strikes the AI can use."
+    }
+  ]
+}
