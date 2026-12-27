@@ -289,6 +289,7 @@ import {
 } from "./dungeon-combat.mjs";
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
+import { registerShieldWallHooks } from "./shield-wall.mjs"; // #3983
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
 import { registerDrainDecayHooks } from "./drain-decay.mjs"; // #2746
@@ -1994,6 +1995,7 @@ Hooks.on("deleteItem", handlePersistentFireEnded);
  * the targeted enemy when the first movement ends in melee reach. */
 safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
 safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(Hooks, { isModuleCombat })); // #2586
+safeRegister("registerShieldWallHooks", () => registerShieldWallHooks(Hooks)); // #3983: createItem (an ally Raises a Shield) and the wall's re-check hooks, active GM client only
 safeRegister("registerBattleMedicineHooks", () => registerBattleMedicineHooks()); // #2588
 safeRegister("registerNoCauseForAlarmHooks", () => registerNoCauseForAlarmHooks()); // #2589
 safeRegister("registerMonsterHunterHooks", () => registerMonsterHunterHooks()); // #2593

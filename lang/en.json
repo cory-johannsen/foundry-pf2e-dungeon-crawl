@@ -165,6 +165,7 @@
   "PF2EDC.Dungeon.Combat.DevotedGuardian.NoAdjacent": "Devoted Guardian: no creature is adjacent to guard.",
   "PF2EDC.Dungeon.Combat.DevotedGuardian.Prompt": "Choose the adjacent creature to guard.",
   "PF2EDC.Dungeon.Combat.DevotedGuardian.Drift": "Devoted Guardian: the feat's text no longer matches the version the module was written for, so the module ignores it until it is reviewed again.",
+  "PF2EDC.Dungeon.Combat.ShieldWall.Drift": "Shield Wall: the feat's text no longer matches the version the module was written for, so the module ignores it until it is reviewed again.",
   "PF2EDC.Dungeon.Combat.BattleMedicine.NoToolkit": "Battle Medicine: you need a healer's toolkit held or worn.",
   "PF2EDC.Dungeon.Combat.BattleMedicine.Immune": "Battle Medicine: the target is still immune to your Battle Medicine.",
   "PF2EDC.Dungeon.Combat.BattleMedicine.Drift": "Battle Medicine: the feat's text no longer matches the version the module was written for, so the module ignores it until it is reviewed again.",
