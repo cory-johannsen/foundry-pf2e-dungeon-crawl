@@ -4,7 +4,7 @@
  * The first half is pure over token/actor snapshots, like `corpses.mjs`.
  * #1067 (loot-to-stash) can reuse `isLootEmpty` / `removeCorpse`.
  */
-import { readCorpseRecord, isConsumedBy } from "./corpses.mjs";
+import { readCorpseRecord, isConsumedBy, isVanished } from "./corpses.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { parseSelfAbility } from "./npc-self-parse.mjs";
 import { readMerge as mergeOf } from "./corpselight.mjs"; // #2301
@@ -57,6 +57,7 @@ export function corpseAbilitiesOf(actor) {
 export function isCorpseUsable(token, livingTokens, now) {
   const record = readCorpseRecord(token);
   if (!record || !Number.isFinite(now)) return false;
+  if (isVanished(token)) return false; // #1938: no ability can use a body that vanished; its gear is all that is left
   const age = now - record.diedAtWorldTime;
   for (const living of livingTokens ?? []) {
     if (living.id === token.id) continue;

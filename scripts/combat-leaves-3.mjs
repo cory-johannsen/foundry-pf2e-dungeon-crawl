@@ -2694,7 +2694,7 @@ export async function swirlTimedSelfState(combat, combatant, { effectId = null }
 }
 
 /** #1747: a creature that drops while its Crimson Shroud is up vanishes, leaving its gear: the token is flagged
- * `vanished` (nothing reads it yet: #1938) and the GM is told once. True when it flagged the token. */
+ * `vanished` (corpse readers skip it, #1938) and the GM is told once. True when it flagged the token. */
 export async function vanishOnDefeat(combatant) {
   const actor = combatant?.actor;
   const shroud = timedEffectsOf(actor).find((e) => !timedStateOf(e).settled && timedEntryByKey(timedStateOf(e).entryKey)?.onDeath === "vanish");
@@ -2703,7 +2703,7 @@ export async function vanishOnDefeat(combatant) {
   try {
     await token.setFlag(MODULE_ID, "vanished", true);
     await ChatMessage.create({
-      content: `<p>${foundry.utils.escapeHTML?.(actor.name) ?? actor.name} died while its ${shroud.name.replace(/^Effect: /, "")} was active: its body vanishes, leaving only its gear. Remove the corpse by hand (corpse handling that honors the flag is #1938).</p>`,
+      content: `<p>${foundry.utils.escapeHTML?.(actor.name) ?? actor.name} died while its ${shroud.name.replace(/^Effect: /, "")} was active: its body vanishes, leaving only its gear. Its gear stays as a loot pile; the token is removed once the gear is taken.</p>`,
       whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
     });
     return true;

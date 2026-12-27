@@ -198,6 +198,8 @@ describe('Crimson Shroud', () => {
     expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(1);
     expect(globalThis.ChatMessage.create.mock.calls[0][0]).toMatchObject({ whisper: ['gm1'] });
     expect(globalThis.ChatMessage.create.mock.calls[0][0].content).toMatch(/vanish/);
+    expect(globalThis.ChatMessage.create.mock.calls[0][0].content).not.toMatch(/by hand/); // #1938: the module now handles the body
+    expect(globalThis.ChatMessage.create.mock.calls[0][0].content).toMatch(/gear stays as a loot pile.*removed once the gear is taken/);
     await vanishOnDefeat(combatant);
     expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(1);
     expect(effectOf(actor)).toBeTruthy();
