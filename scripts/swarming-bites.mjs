@@ -399,7 +399,7 @@ async function applyDegreeResults({ combat, combatant, item, victim, outcome, en
       if (!DamageRollClass) throw new Error("no damage roll class");
       const roll = new DamageRollClass(`(${extra.formula})[${extra.type}]`);
       await roll.evaluate();
-      await deps.applyBasicSaveDamage(roll, "failure", victim, combatant, { rollOptions: [] }); // "failure" = the full roll once: this damage is not part of the basic save
+      await deps.applyBasicSaveDamage(roll, "failure", victim, combatant, { rollOptions: [] }); // not-area: a degree's own extra damage (Fen Mosquito, Skin Beetle) is a separate @Damage with no options:area-damage in its text; "failure" = the full roll once, it is not part of the basic save
       parts.push(`${extra.formula} ${extra.type}`);
     } catch (err) {
       console.error(`${MODULE_ID} | #2993: ${item.name}'s ${extra.type} damage to ${who} failed:`, err?.message ?? err);
