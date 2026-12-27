@@ -55,6 +55,12 @@ const REVIEWED = {
   "mutate-weapon": { effect: "Effect: Mutate Weapon", status: "supported" },
   "shielding-wave": { effect: "Effect: Shielding Wave", status: "supported" },
   "exploding-bullet": { effect: "Effect: Exploding Bullet", status: "supported" },
+  // #3335: the one-unresolvable-ChoiceSet feats
+  "inspiring-recitation": { effect: "Effect: Inspiring Recitation", status: "supported" },
+  "memory-of-skill": { effect: "Effect: Memory of Skill", status: "supported" },
+  "psi-strikes": { effect: "Effect: Psi Strikes", status: "supported" },
+  "heralds-weapon": { effect: "Effect: Herald's Weapon", status: "supported" },
+  "apparitions-enhancement": { effect: "Effect: Apparition's Enhancement", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {

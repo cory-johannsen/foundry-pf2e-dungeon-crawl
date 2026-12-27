@@ -79,3 +79,14 @@
 - Found beyond the spec: a character `memory-of-skill` row must coexist with the existing NPC `npc-skill-rank` row for the same slug (#3348); the cast fact (with the cantrip bit) needs a new stamp beside `divineSlotCast`; the slug-vs-id answer may change `legalChoices`' attacks resolution for #3360's Inventive Offensive too (run its tests).
 - Left to code reads at implementation: Task 1's value shape, skill set and stamp site.
 - Types: `requiresLastActionCast`, `nonCantrip` and the five entry slugs named the same in every task.
+
+## Corrections found in Task 1
+
+Read against pf2e 8.7.2 (`pf2e.mjs` ChoiceSetRuleElement) and the repo:
+
+- **An `attacks` ChoiceSet value is the Strike's SLUG** (`item.slug ?? sluggify(item.name)`), not an item id (that is `ownedItems`: #3334, Inventive Offensive). The #3214 spec line is wrong; the effects' `{weapon}-damage` and `item:slug:{weapon}` selectors match the slug. `choice-resolvers.mjs` (#3359) already returned the slug, so `legalChoices` needed no change. What did need a fix: `primaryWeaponId` matched option values against `item.id`, so a slug-valued set (and `weaponPick` itself, applied only to multi-set effects in `choiceCombinations`) would have offered nothing. It now matches a slug through `actor.system.actions` (the virtual fist is not an embedded item) and only a `ready` strike (wielded or unarmed), and `applyWeaponPick` also runs on the single-set path. Inventive Offensive (ids) is unchanged and its tests pass.
+- **Combat skills** (the skills the AI rolls): acrobatics (balance), athletics (Trip, Shove, Grapple, Disarm), deception and stealth (Feint, Scout's Charge), intimidation (Demoralize), medicine (Battle Medicine), thievery (Sly Disarm): `COMBAT_SKILLS`, seven.
+- **The cast stamp** needs no new line in `dungeon-combat.mjs`: `lastAction.type` is already `cast`, and `markLastActionDivineCast` (called there for #3213) now also stamps `lastAction.spellCast = {cantrip, rank}` through the new `markLastActionSpellCast` (`agent-feature-state.mjs`). Any later action writes a new record, a fresh turn has `lastAction: null`. #3337 reads this stamp.
+- **Inspiring Recitation needs a rank gate** (`requiresSkillRank: {skill: "performance", rank: 1}`) and **Memory of Skill a live gain pick** (`choicesFrom: "skillGain"`, `multi-pick-choices.mjs` `skillGainsFor`); neither was in the plan's file list.
+- **The NPC `memory-of-skill` row**: the allow-list is keyed by feat slug, so the character entry makes `tests/stance-choice-review.test.mjs`'s "no allow-list entry" assertion for the NPC row false. That assertion now exempts `memory-of-skill`; the NPC row stays `off` because an NPC's skill rank is unproven and the pack predicate offers it nothing (pinned in `tests/unresolvable-choice-set-feats.test.mjs`).
+- Unleash Psyche has no AI candidate (only NPC trigger code), so Psi Strikes is built for the Cast a Spell case alone.

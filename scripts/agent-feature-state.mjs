@@ -287,10 +287,42 @@ export function divineSlotCastRecorded({ candidate, executionResult, actor, turn
   return { divineSlotCastThisTurn: hit, offerChanged: hit, ...water };
 }
 
+/** #3335: the spell a resolved cast `candidate` (type `cast*`) cast, `{spell}` (null when `entry` or `spell` cannot be read), or null when the
+ * candidate is no cast or did not resolve (`executionResult` undefined, `{performed:false}` or `{skipped}`). */
+function resolvedCastSpell({ candidate, executionResult, actor }) {
+  const isCast = String(candidate?.type ?? "").startsWith("cast");
+  const resolved = executionResult !== undefined && !(executionResult && (executionResult.performed === false || executionResult.skipped));
+  if (!isCast || !resolved) return null;
+  const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+  const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+  return { spell: spell ?? null };
+}
+
+/**
+ * #3335: `lastAction` with `spellCast: {cantrip, rank}` when that action was a resolved Cast a Spell, else unchanged. THE STAMP API (read by
+ * agent-candidates.mjs `requiresLastActionCast`, and by #3337's cast-spell derived choices):
+ *  - `lastAction.spellCast` is present only on the record of a resolved cast; every later action writes a new record without it (a fresh turn has
+ *    `lastAction: null`), so it always means "the most recent action was to Cast a Spell".
+ *  - `cantrip`: true / false from the spell (`isCantrip` or the `cantrip` trait), or null when the spell cannot be read (never counted as a non-cantrip).
+ *  - `rank`: the spell's rank (`spell.rank`, else `system.level.value`) as a number, or null when unreadable. For a cantrip it is the heightened rank.
+ * Never mutates; null stays null.
+ */
+export function markLastActionSpellCast({ lastAction, candidate, executionResult, actor }) {
+  if (!lastAction) return lastAction ?? null;
+  const cast = resolvedCastSpell({ candidate, executionResult, actor });
+  if (!cast) return lastAction;
+  const { spell } = cast;
+  const rankValue = Number(spell?.rank ?? spell?.system?.level?.value);
+  const cantrip = spell ? spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip") : null;
+  return { ...lastAction, spellCast: { cantrip, rank: Number.isFinite(rankValue) ? rankValue : null } };
+}
+
 /** #3213: `lastAction` (the record `recordLastAction` just wrote for `candidate`) with `divineSlotCast: true` when that action was a
  * resolved non-cantrip divine slot cast, else unchanged. The latest action always replaces the record, so a later Strike or cast
- * drops the flag: Prayer-Touched Weapon's "most recent action was to cast a non-cantrip divine spell". Never mutates; null stays null. */
+ * drops the flag: Prayer-Touched Weapon's "most recent action was to cast a non-cantrip divine spell". Never mutates; null stays null.
+ * #3335: also stamps `spellCast` for any resolved cast (`markLastActionSpellCast`), so dungeon-combat.mjs's one call here covers both. */
 export function markLastActionDivineCast({ lastAction, candidate, executionResult, actor }) {
   if (!lastAction) return lastAction ?? null;
-  return isResolvedDivineSlotCast({ candidate, executionResult, actor }) ? { ...lastAction, divineSlotCast: true } : lastAction;
+  const stamped = markLastActionSpellCast({ lastAction, candidate, executionResult, actor });
+  return isResolvedDivineSlotCast({ candidate, executionResult, actor }) ? { ...stamped, divineSlotCast: true } : stamped;
 }

@@ -15,7 +15,9 @@ const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
 const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
 // #3334: the four several-free-picks feats carry `group: "multi-pick"`.
 const multiRows = record.rows.filter((r) => r.group === "multi-pick");
-const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick");
+// #3335: the five one-unresolvable-ChoiceSet feats carry `group: "unresolvable-choice-set"`.
+const unresolvableRows = record.rows.filter((r) => r.group === "unresolvable-choice-set");
+const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick" && r.group !== "unresolvable-choice-set");
 const ROUTES = ["allow", "off", "sequence"]; // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "spirit-guide-form", "turn-aside-ambient-magic", "twin-parry", "worm-form"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
@@ -147,7 +149,9 @@ describe("npc skill-rank review rows (#3348, #3338)", () => {
       expect(r.trackers, r.name).toEqual([3348]);
       expect(r.allowedValues, r.name).toBeNull();
       expect(r.reason.length, r.name).toBeGreaterThan(20);
-      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
+      // #3335: the allow-list is keyed by feat slug, so the CHARACTER Memory of Skill entry (group unresolvable-choice-set) is listed; an NPC
+      // still gets nothing from it (rank unproven, see tests/unresolvable-choice-set-feats.test.mjs), so this row stays `off`.
+      for (const s of r.featSlugs.filter((x) => x !== "memory-of-skill")) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeUndefined();
     }
   });
   it("Memory of Skill stays `off`", () => {
@@ -220,5 +224,50 @@ describe("multi-pick review rows (#3334)", () => {
   });
   it("the stance and action-feat checks ignore these rows", () => {
     for (const r of multiRows) expect(rows).not.toContain(r);
+  });
+});
+
+// #3335: Inspiring Recitation, Memory of Skill (character), Psi Strikes, Herald's Weapon, Apparition's Enhancement.
+describe("unresolvable-ChoiceSet review rows (#3335)", () => {
+  const SLUGS = ["apparitions-enhancement", "heralds-weapon", "inspiring-recitation", "memory-of-skill", "psi-strikes"];
+  const COMBAT = ["acrobatics", "athletics", "deception", "intimidation", "medicine", "stealth", "thievery"];
+  it("has exactly the five feats, each an `allow` row tracked by #3335 with an allow-list entry and the pack text in its reason", () => {
+    expect(unresolvableRows.flatMap((r) => r.featSlugs).sort()).toEqual(SLUGS);
+    for (const r of unresolvableRows) {
+      expect(r.issue, r.name).toBeNull();
+      expect(r.trackers, r.name).toEqual([3335]);
+      expect(r.route, r.name).toBe("allow");
+      expect(r.reason, r.name).toContain("Pack text:");
+      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeTruthy();
+    }
+  });
+  it("each row's allowedValues, choicesFrom, weaponPick and cast gate equal the allow-list entry", () => {
+    for (const r of unresolvableRows) {
+      const entry = CHOICE_EFFECT_ALLOWLIST[r.featSlugs[0]];
+      expect(entry.allowedChoices ?? null, r.name).toEqual(r.allowedValues);
+      expect(entry.choicesFrom, r.name).toBe(r.choicesFrom);
+      expect(entry.weaponPick, r.name).toBe(r.weaponPick);
+      expect(entry.requiresLastActionCast ?? false, r.name).toBe(r.requiresLastActionCast ?? false);
+      expect(entry.nonCantrip ?? false, r.name).toBe(r.nonCantrip ?? false);
+    }
+  });
+  it("the reviewed skill set is the seven combat skills; the cast gates and endings are the reviewed ones", () => {
+    expect(CHOICE_EFFECT_ALLOWLIST["inspiring-recitation"].allowedChoices).toEqual({ skill: COMBAT });
+    expect(CHOICE_EFFECT_ALLOWLIST["memory-of-skill"].allowedChoices).toEqual({ skill: COMBAT });
+    expect(CHOICE_EFFECT_ALLOWLIST["inspiring-recitation"].requiresSkillRank).toEqual({ skill: "performance", rank: 1 });
+    expect(CHOICE_EFFECT_ALLOWLIST["psi-strikes"].requiresLastActionCast).toBe(true);
+    expect(CHOICE_EFFECT_ALLOWLIST["psi-strikes"].nonCantrip).toBeUndefined();
+    expect(CHOICE_EFFECT_ALLOWLIST["apparitions-enhancement"]).toMatchObject({ requiresLastActionCast: true, nonCantrip: true });
+    for (const s of ["heralds-weapon", "memory-of-skill"]) expect(CHOICE_EFFECT_ALLOWLIST[s].endsWithCombat, s).toBe(true);
+    for (const s of ["psi-strikes", "heralds-weapon", "apparitions-enhancement"]) expect(CHOICE_EFFECT_ALLOWLIST[s].weaponPick, s).toBe("primary");
+  });
+  it("the named limits are in the rows", () => {
+    const reason = (slug) => unresolvableRows.find((r) => r.featSlugs.includes(slug)).reason;
+    expect(reason("inspiring-recitation")).toContain("Sustaining is not modelled");
+    expect(reason("psi-strikes")).toContain("Unleash Psyche is not an AI action");
+    expect(reason("memory-of-skill")).toContain("npc-skill-rank");
+  });
+  it("the stance and action-feat checks ignore these rows", () => {
+    for (const r of unresolvableRows) expect(rows).not.toContain(r);
   });
 });

@@ -11,6 +11,7 @@
  *   (the entry's `allowedChoices` then keeps the dry value 2).
  * - `unloadedFirearm` (Exploding Bullet, "You're wielding an unloaded firearm", one Interact to reload): `reloadableFirearms`, the item ids of
  *   the wielded firearms (group `firearm`) with no round loaded that one Interact can reload (a multi-action reload is not offered).
+ * - `skillGain` (#3335, Memory of Skill): `skillGains`, per-skill modifier gain of one proficiency rank step (`skillGainsFor`); restrictChoices keeps the best.
  *
  * Never imports dungeon-combat.mjs or the combat leaves (#2388). Never throws: an unreadable fact is left out of the context.
  */
@@ -67,6 +68,23 @@ export function waterDivisorFor(actor, { combat = null, waterActionThisTurn = fa
   return submergedAt(scene, point) && !walksOnWater(actor) ? 1 : 2;
 }
 
+/**
+ * #3335: Memory of Skill's per-skill modifier gain, `{[slug]: {gain, mod}}` for every skill the actor has at rank 0-2 (a master or legendary skill
+ * cannot rise: "can't increase a skill's proficiency rank beyond master"). One rank step adds 2 to the proficiency bonus, and untrained to trained
+ * also adds the level (untrained is 0, trained is level + 2). `mod` is the current modifier (the tie-break). Live: `actor.skills[slug].rank` 0-4
+ * and `.mod`; an NPC's rank is null, so it has no gain.
+ */
+export function skillGainsFor(actor) {
+  const level = Number(actor?.level ?? actor?.system?.details?.level?.value) || 0;
+  const out = {};
+  for (const [slug, skill] of Object.entries(actor?.skills ?? {})) {
+    const rank = skill?.rank;
+    if (typeof rank !== "number" || rank < 0 || rank > 2) continue;
+    out[slug] = { gain: rank === 0 ? level + 2 : 2, mod: Number(skill.mod ?? skill.totalModifier) || 0 };
+  }
+  return out;
+}
+
 /** The extra `restrictChoices` context for `config.choicesFrom` (see the file comment); `{}` for any other entry. */
 export function multiPickCtx(actor, config, { combat = null, waterActionThisTurn = false } = {}) {
   try {
@@ -77,6 +95,8 @@ export function multiPickCtx(actor, config, { combat = null, waterActionThisTurn
         const waterDivisor = waterDivisorFor(actor, { combat, waterActionThisTurn });
         return waterDivisor === undefined ? {} : { waterDivisor };
       }
+      case "skillGain":
+        return { skillGains: skillGainsFor(actor) };
       case "unloadedFirearm":
         return { reloadableFirearms: reloadableFirearmIds(actor) };
       default:
