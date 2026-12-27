@@ -229,7 +229,8 @@ describe("wiring (#3958)", () => {
     const i = mod.findIndex((l) => /^Hooks\.once\("ready", \(\) => loadSpellNeverOffered/.test(l));
     expect(mod[i + 1]).toMatch(/loadBattleFormSpells/);
   });
-  it("the leaf imports only npc-prose-table.mjs (no import cycle, no dungeon-combat)", () => {
-    expect([...src("scripts/battle-form-spells.mjs").matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1])).toEqual(["./npc-prose-table.mjs"]);
+  it("the leaf imports only these four modules (Task 3 added the offer and the cast; never dungeon-combat or a combat leaf, and agent-candidates does not import it back)", () => {
+    expect([...src("scripts/battle-form-spells.mjs").matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1])).toEqual(["./npc-prose-table.mjs", "./battle-form.mjs", "./feat-effect-choices.mjs", "./agent-candidates.mjs"]);
+    expect(src("scripts/agent-candidates.mjs")).not.toMatch(/from .\.\/battle-form-spells/);
   });
 });
