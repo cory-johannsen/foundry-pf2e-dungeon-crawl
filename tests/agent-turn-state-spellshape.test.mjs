@@ -52,10 +52,10 @@ describe("pendingSpellshape turn state (#1120)", () => {
       excludedCandidates: [{ abilitySlug: "a", targetId: "t" }], pendingConfirm: "k", pendingSpellshape: RECORD,
     };
     await setAgentTurnState(combat, "caster", full);
-    expect(getAgentTurnState(combat, "caster")).toEqual({ ...full, extraActions: [] });
+    expect(getAgentTurnState(combat, "caster")).toEqual({ ...full, extraActions: [], extraGranted: false }); // #3972: the stored flag adds extraGranted
     // and the persisted flag has exactly the previous keys plus the new one
     const { combatantId, round, turn, counter, ...rest } = turnState(combat);
-    expect(Object.keys(rest).sort()).toEqual([...Object.keys(initAgentTurnState())].sort());
+    expect(Object.keys(rest).sort()).toEqual([...Object.keys(initAgentTurnState()), "extraGranted"].sort()); // #3972
     expect({ combatantId, round, turn }).toEqual({ combatantId: "caster", round: 1, turn: 0 });
   });
 

@@ -1541,6 +1541,7 @@ export function getAgentTurnState(combat, combatantId) {
         lastAction: stored.lastAction ?? null,
         // #978: a restricted extra action lapses once its expiresAt passes.
         extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
+        extraGranted: stored.extraGranted === true, // #3972: the turn already had its one extra action (a spent one counts)
         commanded: stored.commanded ?? [],
         divineSlotCastThisTurn: stored.divineSlotCastThisTurn ?? false,
         // #1188: state stored before this field existed reads the defaults.
@@ -1586,6 +1587,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     finisherUsed: turnState.finisherUsed ?? false,
     lastAction: turnState.lastAction ?? null,
     extraActions: turnState.extraActions ?? [],
+    extraGranted: turnState.extraGranted === true, // #3972
     commanded: turnState.commanded ?? [],
     divineSlotCastThisTurn: turnState.divineSlotCastThisTurn ?? false,
     // #1188

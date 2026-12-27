@@ -51,14 +51,13 @@ describe("applyBloodDrain with quickenedMinute", () => {
     expect(r.text).not.toMatch(/not stacked/);
     expect(w.actor.itemTypes.effect.filter((e) => e.flags[MODULE].restrictedQuickened)).toHaveLength(2);
   });
-  it("a real Quickened condition (not modelled) still blocks only the Quickened, and Drained still applies", async () => {
+  it("a real Quickened condition no longer blocks it (#3972: RAW one extra action from any mix of sources; the condition's own is not modelled): the effect is created and Drained applies", async () => {
     const w = world(SUCK, { quickened: "condition" });
     const r = await w.go();
-    expect(w.created).toEqual([]);
-    expect(w.deps.createEffect).not.toHaveBeenCalled();
+    expect(w.created).toHaveLength(1);
     expect(w.deps.applyUntilHealed).toHaveBeenCalledTimes(1);
-    expect(r.text).toMatch(/already Quickened \(not stacked\)/);
-    expect(r.tone).toBe("success");
+    expect(r.text).toMatch(/Chupacabra is Quickened for 1 minute/);
+    expect(r.text).not.toMatch(/not stacked/);
   });
   it("a second use while the effect exists adds nothing (the effect is the guard)", async () => {
     const w = world(SUCK);
@@ -92,8 +91,9 @@ describe("applyBloodDrain with quickenedMinute", () => {
     const w = world(SUCK, { untilHealed: "failed" });
     const r = await w.go();
     expect(r.tone).toBe("success");
-    const none = world(SUCK, { untilHealed: "failed", quickened: "condition" });
-    expect((await none.go()).tone).toBe("failure");
+    const own = world(SUCK, { untilHealed: "failed" });
+    own.actor.itemTypes.effect.push({ flags: { [MODULE]: { quickenedBy: SUCK.key, restrictedQuickened: { restrictTo: ["strike", "stride"], recurring: true } } } });
+    expect((await own.go()).tone).toBe("failure"); // its own effect still blocks the grant: nothing landed
   });
   it("an entry without quickenedMinute never creates an effect", async () => {
     const other = TABLE.find((e) => e.ability === "bloodDrain" && !e.quickenedMinute && e.requires === "heldGrabbed" && e.damage);

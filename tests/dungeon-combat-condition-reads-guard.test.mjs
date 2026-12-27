@@ -39,7 +39,8 @@ describe("dungeon-combat.mjs condition reads (#3602)", () => {
     expect(src).toContain('troopPresent(attacker.actor, "prone", { rethrow: true })');
     expect(src).toContain("selfConditionSlugs(combatant.actor)");
     expect(src).toContain("carriedCondition(foe.actor, entry.escalation.whenCarrying, { rethrow: true })");
-    expect(src).toContain('troopPresent(combatant.actor, "quickened", { rethrow: true })');
+    // #3972: the ally buff's "already quickened" condition read is gone (RAW one extra action from any mix of sources, restricted-quickened-merge.mjs).
+    expect(src).not.toContain('troopPresent(combatant.actor, "quickened"');
     expect(src.match(/troopConditionValueOf\(actor, (?:condition|slug), \{ rethrow: true \}\)/g)).toHaveLength(4);
     expect(src).toContain("conditionValue: (actor, slug) => troopConditionValueOf(actor, slug, { rethrow: true }), kill: killCombatan"); // the 13th read: TWO_STRIKE_CORE (the spec found 12)
   });

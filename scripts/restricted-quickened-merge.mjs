@@ -23,12 +23,48 @@ export function permitsCandidate(source, candidate) {
 export function mergeExtraActionSeeds(seeds) {
   const list = (Array.isArray(seeds) ? seeds : []).filter(Boolean);
   if (list.length <= 1) return list;
-  return [{
-    count: 1,
-    permits: list.map((s) => ({
-      restrictTo: [...(s.restrictTo ?? [])],
-      ...(Array.isArray(s.restrictToActions) && s.restrictToActions.length ? { restrictToActions: [...s.restrictToActions] } : {}),
-    })),
-    expiresAt: { ...list[0].expiresAt },
-  }];
+  // #3972: an entry that is already a merge (carries `permits`) contributes each of its permits, so merging again never nests them.
+  const permits = list.flatMap((s) => (Array.isArray(s.permits) && s.permits.length
+    ? s.permits.map((p) => ({ ...p, restrictTo: [...(p.restrictTo ?? [])] }))
+    : [{
+        restrictTo: [...(s.restrictTo ?? [])],
+        ...(Array.isArray(s.restrictToActions) && s.restrictToActions.length ? { restrictToActions: [...s.restrictToActions] } : {}),
+      }]));
+  return [{ count: 1, permits, expiresAt: { ...list[0].expiresAt } }];
+}
+
+/**
+ * #3972: an extra action granted MID-TURN (a Strike followed by a self buff: `executeStrikePlusSelfBuff`) joins the same one extra action the
+ * turn's seeding made. RAW (Quickened): an actor is quickened once; from several sources it has ONE extra action, usable for any single action
+ * allowed by any of the effects that made it quickened. `turnState.extraGranted` is stamped by the first grant of a turn (the seeding or this
+ * function), so a seeded extra action that was already SPENT still counts: a later source adds nothing (`"already"`). With a live entry the
+ * new one merges into it (`"merged"`: one entry, a permit per source); with none and no earlier grant the entry is added (`"added"`).
+ * Pure; returns `{ turnState, result }`, the state unchanged for `"already"`. `entry` is `{ count: 1, restrictTo, expiresAt }`.
+ */
+export function grantExtraAction(turnState, entry) {
+  const all = Array.isArray(turnState?.extraActions) ? turnState.extraActions : [];
+  const live = all.filter((e) => e && e.count > 0);
+  if (live.length) {
+    const rest = all.filter((e) => !(e && e.count > 0));
+    return { turnState: { ...turnState, extraGranted: true, extraActions: [...rest, ...mergeExtraActionSeeds([...live, entry])] }, result: "merged" };
+  }
+  if (turnState?.extraGranted === true) return { turnState, result: "already" };
+  return { turnState: { ...turnState, extraGranted: true, extraActions: [...all, entry] }, result: "added" };
+}
+
+/**
+ * #3972: the whole "Strike, then gain a restricted extra action" buff step of `executeStrikePlusSelfBuff` (dungeon-combat.mjs calls this one
+ * function). Reads and stores the turn state through `deps` (`getAgentTurnState(combat, id)`, `setAgentTurnState(combat, id, state)`), grants
+ * through `grantExtraAction` (one extra action for any mix of sources) and returns the result text. A real `quickened` CONDITION no longer
+ * refuses it: the AI turn loop does not model that condition's own extra action, so granting this restricted one never makes two; RAW the
+ * actor gets one extra action usable for any single action either source allows, and this is the part the module models.
+ */
+export async function grantStrikeBuffExtraAction(combat, combatant, buff, deps) {
+  const only = (buff?.restrictTo ?? []).join(" and ");
+  const turnState = deps.getAgentTurnState(combat, combatant.id);
+  const entry = { count: 1, restrictTo: [...(buff?.restrictTo ?? [])], expiresAt: { round: combat.round ?? 0, turn: combat.turn ?? 0 } };
+  const { turnState: next, result } = grantExtraAction(turnState, entry);
+  if (result === "already") return "already quickened (one extra action per turn)";
+  await deps.setAgentTurnState(combat, combatant.id, next);
+  return result === "merged" ? `its extra action may also be used for ${only} (one extra action in all)` : `gains an extra action for ${only} only`;
 }
