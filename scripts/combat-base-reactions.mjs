@@ -1002,6 +1002,7 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
       }));
     if (intercepted.cancelledCasting || intercepted.cancelledFor.has(target.id)) return "criticalSuccess";
   }
+  await guidedByTheStarsBeforeSave(caster, target, saveSlug, combat); // #4104: the second save funnel (every spell, breath and burst save); #3319 hooked only rollNpcAbilitySaveDetailed
   let roll;
   enterModuleSaveRoll();
   try {
