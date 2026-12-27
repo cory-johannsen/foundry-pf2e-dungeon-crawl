@@ -30,15 +30,33 @@ describe("sampleDisplayName: the rules, in order", () => {
     ["an all-digit name takes its folder", "fake-impacts/012.ogg", "Fake Impacts · #12"],
     ["the folder prefix drops the folder's own index", "fake-impacts-02/ab_07.ogg", "Fake Impacts · Ab #7"],
     ["a name with no folder and few letters falls back to itself", "ab.ogg", "Ab"],
+    // #3941 live read (verifier, shapes only): a variant number that is NOT trailing, with one more word after it, is still the variant index
+    ["a mid-name padded variant number followed by a word is the index, shown at the end", "mix/Fake_0000_Door_Slam_Hard_000_Shut.ogg", "Fake 0000 Door Slam Hard Shut #0"],
+    ["only the LAST digit-only token is the index; a trailing one still wins", "mix/fake_02_door_slam_07.ogg", "Fake 02 Door Slam #7"],
+    ["a mid-name digit token before the last word", "mix/fake_door_03_shut_hard.ogg", "Fake Door Shut Hard #3"],
   ])("%s", (_n, rest, want) => {
     expect(sampleDisplayName(rest.startsWith("modules/") || !rest.includes("/") ? rest : P(rest))).toBe(want);
   });
-  it("cuts a very long name at 60 characters with an ellipsis (the full text is the tooltip)", () => {
-    const path = P(`${"abcdefghij_".repeat(10)}.ogg`);
+  it("a name longer than 60 characters is cut at the last word boundary before the limit, never inside a word, with an ellipsis (the full text is the tooltip)", () => {
+    const path = P("fake_creaking_wooden_door_slamming_shut_hardly_inside_enormous_stone_hall_01.ogg");
     const shown = sampleDisplayName(path);
+    expect(shown).toBe("Fake Creaking Wooden Door Slamming Shut Hardly Inside…");
+    expect(shown.length).toBeLessThanOrEqual(60);
+    expect(displayNames([{ path }])[0].title).toBe(path);
+  });
+  it("the cut keeps whole words whatever the word lengths", () => {
+    for (const w of [3, 5, 7, 9, 11]) {
+      const path = P(`${Array.from({ length: 24 }, () => "a".repeat(w)).join("_")}.ogg`);
+      const shown = sampleDisplayName(path);
+      expect(shown.length).toBeLessThanOrEqual(60);
+      expect(shown.endsWith("…")).toBe(true);
+      for (const word of shown.slice(0, -1).split(" ")) expect(word).toHaveLength(w);
+    }
+  });
+  it("a single word longer than the limit is cut hard (the fallback)", () => {
+    const shown = sampleDisplayName(P(`${"a".repeat(100)}.ogg`));
     expect(shown).toHaveLength(60);
     expect(shown.endsWith("…")).toBe(true);
-    expect(displayNames([{ path }])[0].title).toBe(path);
   });
   it("never throws and never returns empty for a non-empty path", () => {
     for (const p of ["", "/", "///", "%", "%E0%A4%A", ".ogg", "a/.ogg", null, undefined, 12, "x/y/"]) {

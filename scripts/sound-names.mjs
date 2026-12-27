@@ -6,10 +6,10 @@
  * `sampleDisplayName(path)` rules, in order: (1) the last path segment, URI-decoded safely (a malformed escape keeps the raw text), the
  * extension dropped; (2) split on `_`, runs of `-` and spaces, stray separators trimmed; (3) the trailing index: the final run of 1 to 4 digit
  * tokens (or the 1 to 4 digits ending the last token) becomes a variant label, leading zeros dropped, groups joined by a hyphen
- * (`012` -> `#12`, `001-04` -> `#1-4`); (4) case: all-lowercase words are Title Case, mixed-case words are kept, an ALL-CAPS word of 5 or more
+ * (`012` -> `#12`, `001-04` -> `#1-4`); with no trailing number, the LAST digit-only token anywhere in the name is the index, shown at the end; (4) case: all-lowercase words are Title Case, mixed-case words are kept, an ALL-CAPS word of 5 or more
  * letters becomes Title Case and a short one (4 or fewer) stays as written, a token mixing letters and digits is kept with its first letter
  * capitalised, a decimal (`5.1`) is kept intact; (5) fewer than 3 letters left: the parent folder's readable name is prefixed
- * (`Fake Impacts · Qz #18`); (6) cut at 60 characters with an ellipsis.
+ * (`Fake Impacts · Qz #18`); (6) over 60 characters, cut at the last word boundary with an ellipsis (a hard cut only for one word alone over the limit).
  */
 
 const EXTENSIONS = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
@@ -46,6 +46,10 @@ function parts(name) {
   const tokens = name.replace(EXTENSIONS, "").split(/[_\s]+|-+/).filter((t) => t !== "");
   const tail = [];
   while (tokens.length && /^\d{1,4}$/.test(tokens[tokens.length - 1])) tail.unshift(tokens.pop());
+  if (!tail.length) {
+    const at = tokens.map((t) => /^\d{1,4}$/.test(t)).lastIndexOf(true); // a variant number that is not trailing: the LAST digit-only token, wherever it sits
+    if (at >= 0) tail.push(...tokens.splice(at, 1));
+  }
   if (!tail.length && tokens.length) {
     const glued = /^([A-Za-z]+?)(\d{1,4})$/.exec(tokens[tokens.length - 1]); // `Qz018`: the digits ending the last token are the index
     if (glued && !/[A-Za-z]\d+[A-Za-z]/.test(tokens[tokens.length - 1])) {
@@ -57,7 +61,13 @@ function parts(name) {
   return { words: tokens.map(caseWord), index };
 }
 
-const cut = (text) => (text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH - 1).trimEnd()}…` : text);
+/** Rule 6: over 60 characters, cut at the last word boundary that leaves room for the ellipsis (a hard cut only when one word alone exceeds the limit). */
+function cut(text) {
+  if (text.length <= MAX_LENGTH) return text;
+  const room = MAX_LENGTH - 1;
+  const boundary = text[room] === " " ? room : text.lastIndexOf(" ", room);
+  return `${text.slice(0, boundary > 0 ? boundary : room).trimEnd()}…`;
+}
 
 /** The readable name of the sample at `path`. Never throws, never returns an empty string for a non-empty path. */
 export function sampleDisplayName(path) {
