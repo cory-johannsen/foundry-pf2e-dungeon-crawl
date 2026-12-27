@@ -4283,6 +4283,989 @@
         "name": "Fey Form",
         "descriptionHash": "0c96a01eb28c9d"
       }
+    },
+    {
+      "key": "battle-form|aberrant-form",
+      "name": "Aberrant Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.Fu8Ml47ZfXpSYe7E",
+      "descriptionHash": "0119c071000128",
+      "rank": 5,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.OH3sdHE6xWwOjq9v",
+          "name": "Spell Effect: Aberrant Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "aberrant-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "chuul",
+              "rollOption": "aberrant-form:chuul",
+              "speeds": {
+                "land": 30,
+                "swim": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 13,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 8,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "reach-10"
+                      ],
+                      "averageDamage": 17
+                    }
+                  ],
+                  "bestStrike": "claw"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 26,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "reach-15"
+                      ],
+                      "averageDamage": 22
+                    }
+                  ],
+                  "bestStrike": "claw"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "gogiteth",
+              "rollOption": "aberrant-form:gogiteth",
+              "speeds": {
+                "climb": 30,
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 13,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 8,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach-10"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "leg",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 8,
+                      "damageType": "piercing",
+                      "traits": [
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 15
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 26,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 13,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach-15"
+                      ],
+                      "averageDamage": 24
+                    },
+                    {
+                      "name": "leg",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 13,
+                      "damageType": "piercing",
+                      "traits": [
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "gug",
+              "rollOption": "aberrant-form:gug",
+              "speeds": {
+                "climb": 20,
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 13,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 8,
+                      "damageType": "slashing",
+                      "traits": [
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 17
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d12",
+                      "bonus": 8,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach-10"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 26,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 13,
+                      "damageType": "slashing",
+                      "traits": [
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 22
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d12",
+                      "bonus": 13,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach-15"
+                      ],
+                      "averageDamage": 26
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "ofalth",
+              "rollOption": "aberrant-form:ofalth",
+              "speeds": {
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 13,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d12",
+                      "bonus": 8,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "reach-10"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "fist"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 26,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d12",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "reach-15"
+                      ],
+                      "averageDamage": 26
+                    }
+                  ],
+                  "bestStrike": "fist"
+                }
+              ],
+              "extraDamage": []
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Aberrant Form",
+        "descriptionHash": "0119c071000128"
+      }
+    },
+    {
+      "key": "battle-form|elemental-form",
+      "name": "Elemental Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.1K6AYGisvo9gqdhs",
+      "descriptionHash": "11b932fb6e1b39",
+      "rank": 5,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.Qp0dlhJaCzXIx73r",
+          "name": "Spell Effect: Elemental Form",
+          "choiceSet": {
+            "flag": "spellEffectElementalForm",
+            "rollOption": "elemental-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Element"
+          },
+          "forms": [
+            {
+              "value": "air",
+              "rollOption": "elemental-form:air",
+              "speeds": {
+                "fly": 80
+              },
+              "landSpeed": false,
+              "hasHands": true,
+              "canCast": false,
+              "usable": false,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "gust",
+                      "modifier": 18,
+                      "dice": 1,
+                      "die": "d4",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 11.5
+                    }
+                  ],
+                  "bestStrike": "gust"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "gust",
+                      "modifier": 23,
+                      "dice": 1,
+                      "die": "d4",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "gust"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "gust",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "gust"
+                }
+              ],
+              "extraDamage": [],
+              "reason": "no land speed (fly only): the form cannot walk the grid"
+            },
+            {
+              "value": "earth",
+              "rollOption": "elemental-form:earth",
+              "speeds": {
+                "burrow": 20,
+                "land": 20
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "boulder",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "boulder"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "boulder",
+                      "modifier": 23,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 24
+                    }
+                  ],
+                  "bestStrike": "boulder"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "boulder",
+                      "modifier": 25,
+                      "dice": 4,
+                      "die": "d10",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 33
+                    }
+                  ],
+                  "bestStrike": "boulder"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "fire",
+              "rollOption": "elemental-form:fire",
+              "speeds": {
+                "land": 50
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "tendril",
+                      "modifier": 18,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "fire",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 13.5
+                    }
+                  ],
+                  "bestStrike": "tendril"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "tendril",
+                      "modifier": 23,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 13,
+                      "damageType": "fire",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 17.5
+                    }
+                  ],
+                  "bestStrike": "tendril"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "tendril",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 11,
+                      "damageType": "fire",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "tendril"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "metal",
+              "rollOption": "elemental-form:metal",
+              "speeds": {
+                "fly": 20,
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "blade",
+                      "modifier": 18,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "versatile-s"
+                      ],
+                      "averageDamage": 13.5
+                    }
+                  ],
+                  "bestStrike": "blade"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "blade",
+                      "modifier": 23,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 13,
+                      "damageType": "slashing",
+                      "traits": [
+                        "reach-10",
+                        "unarmed",
+                        "versatile-s"
+                      ],
+                      "averageDamage": 17.5
+                    }
+                  ],
+                  "bestStrike": "blade"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "blade",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 11,
+                      "damageType": "slashing",
+                      "traits": [
+                        "reach-15",
+                        "unarmed",
+                        "versatile-s"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "blade"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "water",
+              "rollOption": "elemental-form:water",
+              "speeds": {
+                "land": 20,
+                "swim": 60
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "wave",
+                      "modifier": 18,
+                      "dice": 1,
+                      "die": "d12",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "wave"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "wave",
+                      "modifier": 23,
+                      "dice": 1,
+                      "die": "d12",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 19.5
+                    }
+                  ],
+                  "bestStrike": "wave"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "wave",
+                      "modifier": 25,
+                      "dice": 2,
+                      "die": "d12",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 24
+                    }
+                  ],
+                  "bestStrike": "wave"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "wood",
+              "rollOption": "elemental-form:wood",
+              "speeds": {
+                "climb": 30,
+                "land": 20
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "med",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "branch",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "branch"
+                },
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "branch",
+                      "modifier": 23,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 24
+                    }
+                  ],
+                  "bestStrike": "branch"
+                },
+                {
+                  "from": 7,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "branch",
+                      "modifier": 25,
+                      "dice": 4,
+                      "die": "d10",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 33
+                    }
+                  ],
+                  "bestStrike": "branch"
+                }
+              ],
+              "extraDamage": []
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Elemental Form",
+        "descriptionHash": "11b932fb6e1b39"
+      }
+    },
+    {
+      "key": "battle-form|plant-form",
+      "name": "Plant Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.zCcfPS4y5SrZzU2x",
+      "descriptionHash": "1611a53a78b02c",
+      "rank": 5,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.tu8FyCtmL3YYR2jL",
+          "name": "Spell Effect: Plant Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "plant-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "arboreal",
+              "rollOption": "plant-form:arboreal",
+              "speeds": {
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 12,
+                  "strikes": [
+                    {
+                      "name": "branch",
+                      "modifier": 17,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 22
+                    },
+                    {
+                      "name": "foot",
+                      "modifier": 17,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 11,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "branch"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 24,
+                  "strikes": [
+                    {
+                      "name": "branch",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 16,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-20"
+                      ],
+                      "averageDamage": 27
+                    },
+                    {
+                      "name": "foot",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 16,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-5"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "branch"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "flytrap",
+              "rollOption": "plant-form:flytrap",
+              "speeds": {
+                "land": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 5,
+                  "size": "lg",
+                  "armorClass": "19 + @actor.level",
+                  "tempHP": 12,
+                  "strikes": [
+                    {
+                      "name": "leaf",
+                      "modifier": 17,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 11,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "leaf"
+                },
+                {
+                  "from": 6,
+                  "size": "huge",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 24,
+                  "strikes": [
+                    {
+                      "name": "leaf",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 16,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "leaf"
+                }
+              ],
+              "extraDamage": []
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Plant Form",
+        "descriptionHash": "1611a53a78b02c"
+      }
     }
   ]
 }
