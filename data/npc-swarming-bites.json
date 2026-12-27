@@ -226,6 +226,115 @@
         "name": "Swarming Bites",
         "descriptionHash": "1ed32a6f957df0"
       }
+    },
+    {
+      "key": "swarming-bites|krooth-hatchlings",
+      "name": "Swarming Bites",
+      "descriptionHash": "187bb6bc15d489",
+      "cost": 1,
+      "heldBy": [
+        "Krooth Hatchlings"
+      ],
+      "damage": [
+        {
+          "formula": "1d8",
+          "type": "piercing"
+        },
+        {
+          "formula": "1d4",
+          "type": "bleed"
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d8 piercing (basic Reflex DC 20) and 1d4 bleed (the same roll, scaled by the save). Carried by: Krooth Hatchlings (pfs-season-1-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "187bb6bc15d489"
+      }
+    },
+    {
+      "key": "swarming-bites|sarcovalt-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "02e5a7e8fe76cc",
+      "cost": 1,
+      "heldBy": [
+        "Sarcovalt Swarm"
+      ],
+      "damage": [
+        {
+          "formula": "4d6",
+          "type": "piercing"
+        },
+        {
+          "formula": "2d4",
+          "type": "bleed",
+          "persistent": true
+        }
+      ],
+      "save": {
+        "type": "fortitude",
+        "dc": 27
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The item's save has no area-effect option in its text; the module rolls it as an area save like the other swarms."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 4d6 piercing and 2d4 persistent bleed (basic Fortitude DC 27: the persistent bleed is scaled by the save, critical failure doubles it). Carried by: Sarcovalt Swarm (hellbreakers-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "02e5a7e8fe76cc"
+      }
+    },
+    {
+      "key": "swarming-bites|gibtas-spawn-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0f628595bdefe1",
+      "cost": 1,
+      "heldBy": [
+        "Gibtas Spawn Swarm"
+      ],
+      "damage": [
+        {
+          "formula": "2d8",
+          "type": "piercing"
+        },
+        {
+          "formula": "1d6",
+          "type": "acid"
+        }
+      ],
+      "save": {
+        "type": "reflex",
+        "dc": 22
+      },
+      "degrees": {
+        "failure": {
+          "persistent": {
+            "formula": "1d4",
+            "type": "acid"
+          }
+        },
+        "criticalFailure": {
+          "persistent": {
+            "formula": "1d4",
+            "type": "acid"
+          }
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 2d8 piercing and 1d6 acid (basic Reflex DC 22, one roll); a creature that fails its save also takes 1d4 persistent acid (failure or critical failure, applied as written). Carried by: Gibtas Spawn Swarm (abomination-vaults-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0f628595bdefe1"
+      }
     }
   ]
 }

@@ -24,4 +24,12 @@ export const BATCHES = [
       { slug: "sportlebore-swarm", heldBy: ["Sportlebore Swarm"], read: "each creature in the swarm's area (read as its own space; allies too) takes 3d6 piercing (basic Reflex DC 25)", row: { cost: 1, damage: piercing("3d6"), save: reflex(25), audience: "all" }, limitations: ["The text says the swarm's \"area\"; the swarm's own space is the only area modelled."] },
     ],
   },
+  {
+    shape: "extra damage inside the basic save",
+    rows: [
+      { slug: "krooth-hatchlings", heldBy: ["Krooth Hatchlings"], read: "each enemy takes 1d8 piercing (basic Reflex DC 20) and 1d4 bleed (the same roll, scaled by the save)", row: { cost: 1, damage: [piercing("1d8"), { formula: "1d4", type: "bleed" }], save: reflex(20) } },
+      { slug: "sarcovalt-swarm", heldBy: ["Sarcovalt Swarm"], read: "each enemy takes 4d6 piercing and 2d4 persistent bleed (basic Fortitude DC 27: the persistent bleed is scaled by the save, critical failure doubles it)", row: { cost: 1, damage: [piercing("4d6"), { formula: "2d4", type: "bleed", persistent: true }], save: { type: "fortitude", dc: 27 } }, limitations: ["The item's save has no area-effect option in its text; the module rolls it as an area save like the other swarms."] },
+      { slug: "gibtas-spawn-swarm", heldBy: ["Gibtas Spawn Swarm"], read: "each enemy takes 2d8 piercing and 1d6 acid (basic Reflex DC 22, one roll); a creature that fails its save also takes 1d4 persistent acid (failure or critical failure, applied as written)", row: { cost: 1, damage: [piercing("2d8"), { formula: "1d6", type: "acid" }], save: reflex(22), degrees: { failure: { persistent: { formula: "1d4", type: "acid" } }, criticalFailure: { persistent: { formula: "1d4", type: "acid" } } } } },
+    ],
+  },
 ];
