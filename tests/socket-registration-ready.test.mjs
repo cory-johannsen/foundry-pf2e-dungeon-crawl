@@ -33,6 +33,21 @@ function socketRegistrations() {
   return out;
 }
 
+// #2728 PR 5: the ONE predicate that exempts a line, a single-line `export { a, b } from "<module>"` re-export (it names a function, it does not call it).
+const REEXPORT_LIST = /^export\s*\{[^}]*\}\s*from\b/;
+describe("the re-export exemption is narrow (#2728 PR 5)", () => {
+  it("exempts only a column-0 one-line export-from list", () => {
+    expect(REEXPORT_LIST.test('export { registerTriggerRuneWiring, setOwnEventDeps } from "./combat-spell-executors.mjs";')).toBe(true);
+    for (const l of [
+      "registerTriggerRuneWiring(args);",
+      "export const x = registerTriggerRuneWiring(args);",
+      "  export { registerTriggerRuneWiring } from \"./x.mjs\";",
+      "export { registerTriggerRuneWiring };",
+      "registerTriggerRuneWiring({ a }); // export { a } from \"./x.mjs\"",
+    ]) expect(REEXPORT_LIST.test(l), l).toBe(false);
+  });
+});
+
 function offendingCalls(fn) {
   const bad = [];
   const re = new RegExp(`\\b${fn}\\b`);
@@ -42,6 +57,7 @@ function offendingCalls(fn) {
       if (/^\s*(\/\/|\*|\/\*)/.test(line) || /^\s*import\b/.test(line) || /^\s*}?\s*from\b/.test(line)) return;
       if (new RegExp(`function\\s+${fn}\\b`).test(line)) return;
       if (/^\s+\w+,?\s*(\/\/.*)?$/.test(line)) return; // import-list member
+      if (REEXPORT_LIST.test(line)) return; // #2728 PR 5: a one-line `export { a, b } from` re-export is a list, not a call
       if (/Hooks\.once\(\s*["']ready["']/.test(line)) return; // ready-time
       if (/^\S/.test(line)) bad.push(`${file}:${i + 1}: ${line.trim()}`); // column-0 = top-level call
     });

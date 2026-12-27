@@ -336,13 +336,31 @@ describe.skipIf(!PACK)("through the real hazardTurn path (#3685)", () => {
   });
 });
 
+// #2728 PR 5: the ONE predicate that skips a line, a single-line `import { ... } from "./combat-..."` or `export { ... } from "./combat-..."` statement.
+const MODULE_LIST_STATEMENT = /^(import|export) \{[^}]*\} from "\.\/combat-/;
+describe("the SPELL_DEGREE_CORE line filter skips only module list statements (#2728 PR 5)", () => {
+  it("skips an import-back and a re-export statement", () => {
+    expect(MODULE_LIST_STATEMENT.test('import { SPELL_DEGREE_CORE } from "./combat-spell-executors.mjs";')).toBe(true);
+    expect(MODULE_LIST_STATEMENT.test('export { WALL_OF_FIRE_CORE, SPELL_DEGREE_CORE } from "./combat-spell-executors.mjs";')).toBe(true);
+  });
+  it("still sees the same words anywhere else (a call, a declaration, an indented line, a non-combat module)", () => {
+    for (const l of [
+      "  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target);",
+      "export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry });",
+      '  import { SPELL_DEGREE_CORE } from "./combat-x.mjs";',
+      'import { SPELL_DEGREE_CORE } from "./other.mjs";',
+      "const x = { SPELL_DEGREE_CORE }; // export { SPELL_DEGREE_CORE } from \"./combat-x.mjs\"",
+    ]) expect(MODULE_LIST_STATEMENT.test(l), l).toBe(false);
+  });
+});
+
 describe("the core and its wiring (#3685)", () => {
   const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("SPELL_DEGREE_CORE is one frozen object of the members the cast needs (#3988: with markHeld and heldMarker), and the combat core holds no logic for it", () => {
     expect(Object.isFrozen(SPELL_DEGREE_CORE)).toBe(true);
     expect(Object.keys(SPELL_DEGREE_CORE).sort()).toEqual(["applyDegree", "castSpellEntry", "getImmunityUntil", "heldMarker", "markHeld", "rollSaveWithReactions"]);
     for (const v of Object.values(SPELL_DEGREE_CORE)) expect(typeof v).toBe("function");
-    const lines = src("dungeon-combat.mjs").split("\n").filter((l) => /SPELL_DEGREE_CORE/.test(l));
+    const lines = src("dungeon-combat.mjs").split("\n").filter((l) => /SPELL_DEGREE_CORE/.test(l) && !MODULE_LIST_STATEMENT.test(l)); // #2728 PR 5: not the core's import-back / re-export statements
     expect(lines).toEqual([
       "  const routed = await castDebuffViaDegreeRow(SPELL_DEGREE_CORE, combatant, target, spellId, entryId, { save }); // #3900: a spell with a reviewed row casts through it", // #3900: the one place an NPC caster's debuff cast hands the core over
       "export const SPELL_DEGREE_CORE = Object.freeze({ castSpellEntry, rollSaveWithReactions, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil, markHeld: (victim, marker) => (victim.token?.document ?? victim.token)?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker), heldMarker: (victim) => (victim.token?.document ?? victim.token)?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null }); // #3988: the Escape marker of a row\'s hold; #3685: the core collaborators spell-degree-cast.mjs gets (it never imports this file, #2388)",

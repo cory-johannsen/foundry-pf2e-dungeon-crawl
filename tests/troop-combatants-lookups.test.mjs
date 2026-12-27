@@ -59,7 +59,8 @@ const SWAPPED = {
   "combat-leaves-4.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(found\.combat, victimTokenId\)/, /combatantForTokenId\(combat, targetTokenId\)/],
   "reaction-intercept.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, id\)/, /combatantForTokenId\(c, tokenId\)/],
   "check-roll-intercept.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, attackerTokenId\)/, /combatantForTokenId\(combat, tokenId\)/],
-  "dungeon-combat.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, tokenDoc\.id\)/, /combatantForTokenId\(combat, bleed\.targetTokenId\)/],
+  "dungeon-combat.mjs": [/combatantForTokenId\(combat, targetTokenId\)/, /combatantForTokenId\(combat, tokenDoc\.id\)/],
+  "combat-spell-executors.mjs": [/combatantForTokenId\(combat, bleed\.targetTokenId\)/], // #2728 PR 5: handlePersistentBleedForBloodletting moved here
   "vicious-swing.mjs": [/combatantForToken\(combat, targetDoc\)/],
   "defensive-advance.mjs": [/combatantForToken\(combat, targetDoc\)/],
   "flurry-of-blows-logic.mjs": [/combatantForTokenId\(combat, tokenId\)/],
@@ -74,7 +75,7 @@ const SWAPPED = {
   "light-of-avarice-cast.mjs": [/combatantForToken\(\{ combatants \}, token\)/],
 };
 // Hunks per file (a pattern shared by several hunks is counted, so dropping one is caught).
-const MIN_USES = { "check-roll-intercept.mjs": 6, "combat-leaves-4.mjs": 3, "reaction-intercept.mjs": 3, "dungeon-combat.mjs": 4 };
+const MIN_USES = { "check-roll-intercept.mjs": 6, "combat-leaves-4.mjs": 3, "reaction-intercept.mjs": 3, "dungeon-combat.mjs": 3 }; // #2728 PR 5: dungeon-combat.mjs 4 -> 3 (one use moved)
 describe("lookup sites use the troop-aware helper (source pin)", () => {
   for (const [file, pats] of Object.entries(SWAPPED)) {
     it(`${file} imports and uses it`, () => {

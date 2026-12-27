@@ -47,7 +47,7 @@ const IMPORT_BACK = [
   "nextAgentTimerGeneration", "executeShoveReaction", "executeInvokingReaction", "resolveDarknessReactions",
   "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions", "executeIronCommand",
   "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE", "applyFallToCombatant",
-  "resolveDarknessAfterWalk", "crumbleAtDamageSeam", "executeTossMove", "mistEscapeDeps", "withSaveCover", "withCoverBonus",
+  "resolveDarknessAfterWalk", "crumbleAtDamageSeam", "mistEscapeDeps", "withSaveCover", "withCoverBonus",
   "applyOtherTriggeredReactions", "resolveShieldBlockForHit", "runPassiveEquipmentRiders", "fatedDuelDeps", "PISTOL_CORE",
   "executeForcedMoveOutcome", "demoralizeOnHitDeps", "executeStrikeWithOnHit", "applyNpcAfterStrikeUse", "applyNpcMarkedTarget",
   "MARK_HOST", "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep", "OSTENTATIOUS_RELOAD_CORE",
@@ -58,7 +58,7 @@ const LETS = [
   "agentTimerGenerationSeq", "kineticJunctionOverride", "kineticJunctionRaw", "coverFallbackLogged", "summonRemovalDepth",
 ];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setOwnEventDeps", "ownEventDepsOverride", "setSpellshapeDeps", "spellshapeDeps"];
+const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"]; // #2728 PR 5: setOwnEventDeps / ownEventDepsOverride moved
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));

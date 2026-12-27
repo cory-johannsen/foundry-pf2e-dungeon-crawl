@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripSource, parseSymbols, symbolDeps, components, layers, assignBands, clusterNeeds, buildReport, BANDS } from "../tools/combat-symbol-graph.mjs";
 
+import { SERIES_MODULES } from "./helpers/combat-source.mjs";
+
 const ROOT = new URL("..", import.meta.url).pathname;
+// The symbols of the core PLUS every series module, counted with the same tokenizer.  Moving code conserves symbols, so this total
+// only ever goes UP when new code lands: NEVER lower SERIES_SYMBOL_FLOOR (it was 387 after #2728 PR 5: core 215, base 68, ability 63,
+// spell-executors 41).  Raise it when a PR adds symbols.  There is deliberately no floor on the core alone: the core is meant to shrink.
+const SERIES_SYMBOL_FLOOR = 387;
 
 const SAMPLE = `import { x } from "./x.mjs";
 
@@ -179,7 +185,12 @@ describe("the real dungeon-combat.mjs", () => {
   it("parses into symbols with a plausible shape (a guard on the tokenizer, not on the numbers)", () => {
     const src = readFileSync(join(ROOT, "scripts/dungeon-combat.mjs"), "utf8");
     const symbols = parseSymbols(src);
-    expect(symbols.length).toBeGreaterThan(100); // the core shrinks as clusters leave it (#2388); a floor that proves the tokenizer found declarations
+    // The core shrinks as clusters leave it (#2388, #2728), so the old floor of 300 is checked over the core PLUS every module of the
+    // series (moving code conserves symbols; same tokenizer on each file), and the core alone gets one small fixed floor.
+    const perModule = SERIES_MODULES.map((f) => [f, parseSymbols(readFileSync(join(ROOT, "scripts", f), "utf8")).length]);
+    const total = symbols.length + perModule.reduce((n, [, c]) => n + c, 0);
+    expect(total).toBeGreaterThanOrEqual(SERIES_SYMBOL_FLOOR); // dropping a module from the manifest, or deleting a moved symbol, trips this
+    for (const [f, c] of perModule) expect(c, `${f} contributes no symbols`).toBeGreaterThanOrEqual(1);
     const names = new Set(symbols.map((s) => s.name));
     expect(names.has("executeNpcSelfCandidate")).toBe(true);
     const deps = symbolDeps(symbols, src);

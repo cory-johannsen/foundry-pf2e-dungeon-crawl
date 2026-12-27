@@ -46,16 +46,16 @@ const EXPORTED = [
 const IMPORT_BACK = [
   "rollStealthInitiativeAndDetect", "executeSaveConditionReaction", "executeSaveDamageReaction", "rollNpcAbilitySave",
   "executeSaveEffectWithDamageReaction", "executeLiberatingStep", "aegisAfterStep", "resolveAllyProtection", "armyDeps",
-  "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE", "runeEventDeps", "resolveAuraEntryReactions",
-  "triggerAbilityDeps", "executeChooseOneStrike", "drainBloodRiderDeps", "afflictionDeps", "FLYER_CORE", "applyNpcAbilityDegree",
+  "MIMICRY_CORE", "ONGOING_CORE", "ENDED_BY_CORE", "BLINDHEIM_CORE", "resolveAuraEntryReactions",
+  "drainBloodRiderDeps", "afflictionDeps", "FLYER_CORE", "applyNpcAbilityDegree",
   "HOARD_DIVE_CORE", "executePostMoveSave", "hatCore", "CHAOTIC_CORE", "applyNpcAreaSaveCondition", "applyNpcChooseOne",
-  "applyNpcAreaHeal", "SELF_CHECK_HOST", "RECALL_CHECK_HOST", "BLAST_PARITY_CORE", "refreshSustainedTarget",
+  "applyNpcAreaHeal", "SELF_CHECK_HOST", "RECALL_CHECK_HOST", "BLAST_PARITY_CORE",
   "executeAreaMoveCandidate", "executeSolidifyMistCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = ["inChampionReaction"];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["setOwnEventDeps", "ownEventDepsOverride", "setSpellshapeDeps", "spellshapeDeps"];
+const DEFERRED = ["setSpellshapeDeps", "spellshapeDeps"]; // #2728 PR 5: setOwnEventDeps / ownEventDepsOverride moved
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));
