@@ -625,6 +625,7 @@ import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { RELOAD_COMPOSITION_KINDS, executeReloadCompositionFeat } from "./reload-composition-feats.mjs"; // #3164
+import { RECHARGE_FEAT_KINDS, applySwordLightEmanation, executeRechargeFeat, spellCrashVictims } from "./spellstrike-recharge-feats.mjs"; // #3165
 import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958
 import { loadSmokeTable } from "./smoke-cone.mjs"; // #2418
 import { recordSmoke, runSmokeBlast, runSmokeTurnEnd } from "./smoke-cone-execute.mjs"; // #2418
@@ -7539,6 +7540,9 @@ async function buildPendingAgentTurn(combat, timer) {
         worldTime: globalThis.game?.time?.worldTime ?? 0, // #1874
         adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),
         sideIds: sideActorUuids(combat, combatant), // #2226: Dispelling Spellstrike never counteracts the Magus's own side's effects
+        canStrideToward: (o, maxFeet) => { const t = resolveOpponentForTurn(combat, combatant, o.id); return !!t && typeof planStrideToward(combat, combatant, t, o.distanceSquares, { maxFeet }) !== "string"; }, // #3165: Running Recharge
+        reachSquares: (strike) => actionReachSquares(strike, gridDistanceFt), // #3165: Recharging Flurry
+        spellCrashVictims: (shape) => spellCrashVictims(combat, combatant, shape, RECHARGE_FEAT_CORE), // #3165: Spell Crash's area now
       }),
     ),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
@@ -14383,6 +14387,15 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
+/** #3165: the core collaborators spellstrike-recharge-feats.mjs gets (it never imports this file, #2388). */
+const RECHARGE_FEAT_CORE = Object.freeze({
+  isSpellstrikeCharged, recordSpellstrikeCharge, stepToward, resolveOpponentForTurn, chebyshevSquares, hasLineOfSight, actionReachSquares, getAgentTurnState,
+  twinStrikePair: twinFeintStrikePair, rollAndApplyStrikeAtVariant: (...args) => rollAndApplyStrikeAtVariant(...args), creaturesInShapeAt, rollSharedDamageAndSaves, pushTokenAway,
+  isOpponent: (combat, me, c) => combatantOpponents(combat, me).some((o) => o.id === c.id),
+  applyDefeat: (c) => applyDefeatIfReducedToZero(c),
+  get DamageRoll() { return CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0]; },
+});
+
 /** #3164: the core collaborators reload-composition-feats.mjs gets (it never imports this file, #2388): the Shove and Demoralize run through the module's own maneuver check and outcome. */
 const RELOAD_COMPOSITION_CORE = Object.freeze({
   reloadOneInteract, spendFirearmRound, resolveOpponentForTurn, hasLineOfSight, chebyshevSquares, pf2eDistanceFeet, getAgentTurnState,
@@ -14870,7 +14883,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering", "dispelling", "meteoric"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering", "dispelling", "meteoric", "swordLight"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "split" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
@@ -15013,6 +15026,12 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       if (trail.line) results.push({ targetId: targets[0].id, text: trail.line, tone: "neutral" });
       gmLines.push(...trail.gmLines);
     }
+    // #3165: Unsheathing the Sword-Light: the emanation of swords of light resolves once the Spellstrike was made, hit or miss.
+    if (kind === "swordLight") {
+      const light = await applySwordLightEmanation(combat, combatant, targets[0], { rank: candidate.spellRank, type: damageTypesForStrike(picked.weapon)[0] ?? null, core: RECHARGE_FEAT_CORE });
+      if (light.hits.length) results.push({ targetId: targets[0].id, text: `swords of light: ${light.hits.length} creature${light.hits.length === 1 ? "" : "s"} within 10 feet take ${light.hits[0].damage}`, tone: "neutral" });
+      gmLines.push(...light.gmLines);
+    }
     // #2246: twofold tine's extra benefit between the two Strikes is the GM's to apply.
     if (kind === "split" && inArcaneCascade(combatant.actor) === true) gmLines.push("Split Spellstrike: in Arcane Cascade, twofold tine's extra benefit may apply between the two Strikes (GM)");
     // #1871: Devastating Spellstrike's emanation is part of the feat, not of the hit: it resolves once the Spellstrike was made.
@@ -15125,6 +15144,11 @@ async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
     await spendTargetedFeatUse(item);
     await recordSpellstrikeCharge(combat, combatant.id, true);
     return { performed: true, attacks: 0, text: `${item.name}: Spellstrike recharged`, tone: "success" };
+  }
+  if (RECHARGE_FEAT_KINDS.has(candidate.kind)) { // #3165: Running Recharge, Recharging Flurry, Spell Crash
+    const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
+    if (!item || findMagusFeat(item)?.kind !== candidate.kind || candidate.slug !== `spellstrike:${item.slug}`) return noop;
+    return executeRechargeFeat(combat, combatant, candidate, { item }, RECHARGE_FEAT_CORE);
   }
   if (candidate.kind === "magusAnalysis") return executeMagusAnalysis(combat, combatant, candidate);
   if (candidate.kind === "maelstromFlow") return executeMaelstromFlow(combat, combatant, candidate, { spendUse: spendTargetedFeatUse }); // #2242
@@ -15657,7 +15681,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "fatedDuel") return executeFatedDuel(combat, combatant, candidate, fatedDuelDeps()); // #2175
   if (candidate.kind === "pickUpDroppedWeapon") return executePickUpDroppedWeapon(combat, combatant, candidate); // #2277
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
-  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
+  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow" || RECHARGE_FEAT_KINDS.has(candidate.kind)) return executeSpellstrikeSupport(combat, combatant, candidate); // #3165
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };

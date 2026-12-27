@@ -126,6 +126,7 @@ import { trickShotDice, trickShotLevelOf, trickShotSummary, trickShotWeapons } f
 import { easyDcForLevel } from "./skill-challenge-mechanics.mjs"; // #2251
 import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
 import { RELOAD_COMPOSITION_KINDS, reloadCompositionOffers } from "./reload-composition-feats.mjs"; // #3164
+import { isOneHandedSword, rechargeFeatOffers } from "./spellstrike-recharge-feats.mjs"; // #3165
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { bestRecallSkill, recallDcOf } from "./npc-check-recall.mjs"; // #3266
@@ -1752,6 +1753,9 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
  * `targetId`, `summary`; Strike entries add `weaponSlug`, `spellId`,
  * `entryId`, `spellRank`.
  */
+/** #3165: the Magus feats whose own branch re-reads the Requirements (the text parses to clauses nothing evaluates). */
+const RECHARGE_BYPASS = new Set(["runningRecharge", "rechargingFlurry", "spellCrash", "swordLight"]);
+
 export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRemaining, ctx = {}) {
   try {
     if (actor?.type !== "character") return [];
@@ -1802,7 +1806,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
         if (magusFeat?.kind === "devastating" && !spellCanDealDamage(spell)) continue; // #1871
         if (magusFeat?.kind === "overwhelming" && !overwhelmingSafe(spell)) continue; // #1871: no persistent, sustained or ongoing damage
-        if (magusFeat?.kind === "lunging" || magusFeat?.kind === "meteoric") { // #2225: Meteoric's spell can't be a cantrip or focus spell either
+        if (magusFeat?.kind === "lunging" || magusFeat?.kind === "meteoric" || magusFeat?.kind === "swordLight") { // #3165: Sword-Light's spell is no cantrip or focus spell either // #2225: Meteoric's spell can't be a cantrip or focus spell either
           const traits = spell.system?.traits?.value ?? [];
           if (traits.includes("cantrip") || traits.includes("focus")) continue;
         }
@@ -1811,6 +1815,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           if (!weaponSlug) continue;
           if (magusFeat?.kind === "shattering" && !isImprovisedWeapon(weapon.item)) continue; // #2227
           if (magusFeat?.kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) continue;
+          if (magusFeat?.kind === "swordLight" && !isOneHandedSword(weapon.item)) continue; // #3165
           const key = `${weaponSlug}:${spell.slug}-r${rank}`;
           if (seen.has(key)) continue;
           seen.add(key);
@@ -1845,7 +1850,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       if (cost === null || cost > actionsRemaining) continue;
       // #2246: Split Spellstrike's "two melee weapons, each in a different hand" is outside the closed requirement set; its branch
       // checks the pair itself (twinFeintStrikePair) and the charge, and the pinned text guarantees the clause.
-      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "maelstromFlow" || magusFeat.kind === "meteoric" ? [] : parseFeatRequirements(item.system?.description?.value);
+      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "maelstromFlow" || magusFeat.kind === "meteoric" || RECHARGE_BYPASS.has(magusFeat.kind) ? [] : parseFeatRequirements(item.system?.description?.value);
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
       const base = `spellstrike:${item.slug}`;
       if (magusFeat.kind === "spellSwipe") {
@@ -1888,7 +1893,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, vocabularyCap(SPELLSTRIKE_VOCABULARY_CAP)));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling" || magusFeat.kind === "meteoric") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling" || magusFeat.kind === "meteoric" || magusFeat.kind === "swordLight") {
         if (!charged) continue;
         if (magusFeat.kind === "shattering" && inArcaneCascade(actor) !== true) continue; // #2227: the stance must be readable and on
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
@@ -1920,6 +1925,19 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, vocabularyCap(SPELLSTRIKE_VOCABULARY_CAP)));
+      } else if (magusFeat.kind === "runningRecharge" || magusFeat.kind === "rechargingFlurry" || magusFeat.kind === "spellCrash") {
+        // #3165: Running Recharge and Recharging Flurry only while the Spellstrike is spent (they recharge it); Spell Crash only while charged (it spends it).
+        if ((magusFeat.kind === "spellCrash") !== charged) continue;
+        const pair = magusFeat.kind === "rechargingFlurry" ? twinFeintStrikePair(actor) : null;
+        for (const o of rechargeFeatOffers(magusFeat.kind, { actor, itemName: item.name, foes, pair, ctx })) {
+          const slug = magusFeat.kind === "spellCrash" ? `${base}:r${o.spellRank}:${o.area}` : base;
+          entries.push({
+            kind: magusFeat.kind, itemId: item.id, slug, baseSlug: base, name: item.name, cost, targetId: o.foe?.id ?? null,
+            ...(o.weaponSlug ? { weaponSlug: o.weaponSlug, secondWeaponSlug: o.secondWeaponSlug } : {}),
+            ...(o.spellId ? { entryId: o.entryId, spellId: o.spellId, spellRank: o.spellRank, area: o.area } : {}),
+            summary: o.summary,
+          });
+        }
       } else if (magusFeat.kind === "maelstromFlow") {
         // #2242: a non-Strike activity (1 action, once per hour): one entry per rune per held improvised weapon with no application on it.
         if (!(item.system?.frequency?.value > 0)) continue;
@@ -5311,7 +5329,7 @@ export function spellstrikeFeatNow(combat, combatant, candidate) {
   const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
   const magusFeat = item ? findMagusFeat(item) : null;
   if (!magusFeat || `spellstrike:${item.slug}` !== candidate.slug) return false;
-  const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "meteoric" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246, #2227: checked by the executor
+  const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "meteoric" || RECHARGE_BYPASS.has(magusFeat.kind) ? [] : parseFeatRequirements(item.system?.description?.value); // #2246, #2227, #3165: checked by the executor
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
   if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
@@ -5330,11 +5348,12 @@ export function resolveSpellstrikePick(combat, combatant, candidate, kind, targe
   if (!hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) return null;
   const traits = spell.system?.traits?.value ?? [];
   if (traits.includes("focus") && !((actor.system?.resources?.focus?.value ?? 0) > 0)) return null;
-  if ((kind === "lunging" || kind === "meteoric") && (traits.includes("cantrip") || traits.includes("focus"))) return null;
+  if ((kind === "lunging" || kind === "meteoric" || kind === "swordLight") && (traits.includes("cantrip") || traits.includes("focus"))) return null;
   // #2225: Meteoric Spellstrike resolves a ranged Strike, every other kind a melee one.
   const weapon = (kind === "meteoric" ? meteoricStrikes(actor) : readyMeleeStrikeActions(actor)).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
   if (!weapon) return null;
   if (kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) return null;
+  if (kind === "swordLight" && !isOneHandedSword(weapon.item)) return null; // #3165
   // #2227: Shattering Spellstrike needs the stance and a weapon flagged improvised, re-read now.
   if (kind === "shattering" && (inArcaneCascade(actor) !== true || !isImprovisedWeapon(weapon.item))) return null;
   // #2246: Split Spellstrike strikes with the two weapons held one per hand (the same reader as Twin Feint), each at its own foe.

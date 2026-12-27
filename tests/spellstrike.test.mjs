@@ -71,7 +71,7 @@ describe("conflux spells and the recharge rule", () => {
 
 describe("the reviewed Magus feat table", () => {
   const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "dispelling-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maelstrom-flow", "maguss-analysis", "meteoric-spellstrike", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
-  const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
+  const SLUGS = [...SLICE_SLUGS, "double-spellstrike", "running-recharge", "recharging-flurry", "spell-crash", "unsheathing-the-sword-light"].sort(); // #3165 added the last four
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
     for (const entry of MAGUS_FEATS.values()) {
@@ -91,6 +91,7 @@ describe("the reviewed Magus feat table", () => {
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
       "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering", "dispelling-spellstrike": "dispelling", "meteoric-spellstrike": "meteoric", "maelstrom-flow": "maelstromFlow",
+      "running-recharge": "runningRecharge", "recharging-flurry": "rechargingFlurry", "spell-crash": "spellCrash", "unsheathing-the-sword-light": "swordLight",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {

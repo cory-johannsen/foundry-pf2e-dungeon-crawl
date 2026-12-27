@@ -381,9 +381,10 @@
   {
    "slug": "recharging-flurry",
    "name": "Recharging Flurry",
-   "outcome": "not offered",
-   "route": "magus-recharge-or-special",
-   "reason": "Spellstrike recharge state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:rechargingFlurry",
+   "reason": "handled by spellstrike:rechargingFlurry"
   },
   {
    "slug": "reloading-strike",
@@ -411,9 +412,10 @@
   {
    "slug": "running-recharge",
    "name": "Running Recharge",
-   "outcome": "not offered",
-   "route": "magus-recharge-or-special",
-   "reason": "Spellstrike recharge state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:runningRecharge",
+   "reason": "handled by spellstrike:runningRecharge"
   },
   {
    "slug": "running-reload",
@@ -480,9 +482,10 @@
   {
    "slug": "spell-crash",
    "name": "Spell Crash",
-   "outcome": "not offered",
-   "route": "magus-recharge-or-special",
-   "reason": "Spellstrike recharge state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:spellCrash",
+   "reason": "handled by spellstrike:spellCrash"
   },
   {
    "slug": "spell-retaliation",
@@ -621,9 +624,10 @@
   {
    "slug": "unsheathing-the-sword-light",
    "name": "Unsheathing the Sword-Light",
-   "outcome": "not offered",
-   "route": "magus-recharge-or-special",
-   "reason": "Spellstrike recharge state"
+   "outcome": "handled",
+   "route": "handled-elsewhere",
+   "shape": "spellstrike:swordLight",
+   "reason": "handled by spellstrike:swordLight"
   },
   {
    "slug": "vital-shot",
@@ -646,7 +650,7 @@
    "name": "Whirlpool's Pull",
    "outcome": "not offered",
    "route": "magus-recharge-or-special",
-   "reason": "Spellstrike state"
+   "reason": "Picks up an unattended improvised-weapon object within 15 feet, then casts a cantrip or conflux spell; the module has no loose-object model, so the pick-up cannot run"
   },
   {
    "slug": "whirlwind-spell",
