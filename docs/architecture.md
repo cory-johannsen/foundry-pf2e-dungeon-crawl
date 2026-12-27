@@ -2092,6 +2092,7 @@ graph LR
     scripts_mount_sink_mjs["mount-sink.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
+    scripts_multi_pick_choices_mjs["multi-pick-choices.mjs"]
     scripts_mundane_item_restore_mjs["mundane-item-restore.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
     scripts_natural_invisibility_mjs["natural-invisibility.mjs"]
@@ -2780,6 +2781,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_marked_toggle_effects_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_cascade_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_parry_bonus_mjs
+  scripts_combat_leaves_2_mjs --> scripts_multi_pick_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_sequence_strike_fields_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_effect_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_feat_action_shapes_mjs
@@ -4481,6 +4483,10 @@ graph LR
   scripts_mount_mjs --> scripts_clear_flag_mjs
   scripts_mount_mjs --> scripts_scripted_move_mjs
   scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
+  scripts_multi_pick_choices_mjs --> scripts_firearm_state_mjs
+  scripts_multi_pick_choices_mjs --> scripts_combat_primitives_mjs
+  scripts_multi_pick_choices_mjs --> scripts_submerged_regions_mjs
+  scripts_multi_pick_choices_mjs --> scripts_water_walking_mjs
   scripts_mundane_item_restore_mjs --> scripts_arcane_consumption_item_mjs
   scripts_natural_invisibility_mjs --> scripts_npc_prose_table_mjs
   scripts_natural_invisibility_mjs --> scripts_clear_flag_mjs
