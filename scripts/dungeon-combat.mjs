@@ -1655,6 +1655,7 @@ import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
 import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
 import { sequenceStrikeFields } from "./sequence-strike-fields.mjs"; // #3163
 import { registerSeam, seam } from "./combat-seams.mjs"; // #2728
+import { enterModuleSaveRoll, leaveModuleSaveRoll, isModuleSaveRolling, enterModuleCondition, leaveModuleCondition, isModuleConditionApplying, getTimedStrikeSeamState, setTimedStrikeSeamState } from "./combat-state.mjs"; // #2728
 // #2728: the eight seams that cut the recursive group (scripts/combat-seams.mjs). Registered first, before any load-time statement below can call one; function declarations hoist.
 registerSeam("applyDefeatIfReducedToZero", applyDefeatIfReducedToZero);
 registerSeam("strideByPosture", strideByPosture);
@@ -2898,6 +2899,7 @@ export async function executeInvokingReaction(combat, option, deps = {}) {
   const { reactor, def, ctx = {} } = option ?? {};
   try {
     if (def?.kind === "escapeMove") {
+      // quoted on purpose: tools/combat-symbol-graph.mjs counts a bare key as a reference to the symbol and would re-create the recursive component (#2728)
       return await executeEscapeMove(combat, reactor, ctx.subject, def, { "strideByPosture": deps.strideByPosture ?? seam.strideByPosture });
     }
     if (def?.kind === "burrowAway") return await executeCrumble(combat, reactor, ctx.item);
@@ -3796,6 +3798,7 @@ export async function executeStrideStrikeReaction(combat, chosen, attacker, deci
  * actually moved: with no Speed or no legal square it is simply not used.
  * Returns `{ moved }`. Never throws.
  */
+// quoted on purpose (#2728): tools/combat-symbol-graph.mjs counts a bare `strideByPosture` key as a reference to the symbol and would re-create the recursive component
 export async function executeEscapeMove(combat, reactor, attacker, def, { "strideByPosture": strideFn = seam.strideByPosture } = {}) {
   try {
     const move = def.move;
@@ -6305,14 +6308,13 @@ const finishDamageBy = (combat, tracked, outcome) => { const c = combat ?? track
 /** Saves/conditions the module is driving itself right now (it rolled, or is
  * applying, them): the system-owned handlers below ignore these, since the
  * module-owned path already offered the reactions. */
-let moduleSaveRollDepth = 0;
-let moduleConditionDepth = 0;
+// #2728: the two depth counters live in combat-state.mjs (enter/leave accessors).
 /** #963: whether the module itself is applying a condition right now (the
  * interception layer must not negate a module-owned application). */
-export const isModuleApplyingCondition = () => moduleConditionDepth > 0;
+export const isModuleApplyingCondition = () => isModuleConditionApplying();
 /** #1035: whether the module is rolling a save itself right now (the
  * `Check.roll` reroll interception must leave those to applySaveReactions). */
-export const isModuleRollingSave = () => moduleSaveRollDepth > 0;
+export const isModuleRollingSave = () => isModuleSaveRolling();
 
 /** #960: a function that rolls `saver`'s save again (Cat's Luck, Shift Fate,
  * Distracting Frolic) -- a real, visible chat message, never a silent swap.
@@ -6323,7 +6325,7 @@ function saveRerollFor(saver, saveSlug, dc, rollArgs = {}) {
   return async (bonus = null) => {
     const statistic = saver?.actor?.saves?.[saveSlug];
     if (!statistic) return null;
-    moduleSaveRollDepth++;
+    enterModuleSaveRoll();
     try {
       const roll = await statistic.roll({ dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs, ...gritRerollArgs(bonus) });
       const summary = summarizeSaveRoll(roll);
@@ -6332,7 +6334,7 @@ function saveRerollFor(saver, saveSlug, dc, rollArgs = {}) {
       console.error(`${MODULE_ID} | #960: re-rolling ${saver?.name}'s ${saveSlug} save failed:`, err?.message ?? err);
       return null;
     } finally {
-      moduleSaveRollDepth--;
+      leaveModuleSaveRoll();
     }
   };
 }
@@ -6402,7 +6404,7 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
     if (intercepted.cancelledCasting || intercepted.cancelledFor.has(target.id)) return "criticalSuccess";
   }
   let roll;
-  moduleSaveRollDepth++;
+  enterModuleSaveRoll();
   try {
     // #1452: a Reflex save against an area effect carries `area-effect` (what
     // Effect: Cover's reflex modifier is predicated on) and gets standard /
@@ -6416,7 +6418,7 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
       ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => saveStat.roll(rollArgs))
       : await saveStat.roll(rollArgs);
   } finally {
-    moduleSaveRollDepth--;
+    leaveModuleSaveRoll();
   }
   const outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
   if (!outcome) return outcome;
@@ -6533,7 +6535,7 @@ async function applyRedirectedSpell(combatant, intercepted, spell, save, dc) {
  */
 export async function handleSaveRollForReactions(message) {
   try {
-    if (!isActiveGmClient() || moduleSaveRollDepth > 0) return;
+    if (!isActiveGmClient() || isModuleSaveRolling()) return;
     const context = message?.flags?.pf2e?.context;
     if (context?.type !== "saving-throw" || !context.outcome) return;
     if (message.id && handledSaveMessages.has(message.id)) return;
@@ -6618,7 +6620,7 @@ export async function applyConditionWithReactions(combat, target, condition, { s
       console.error(`${MODULE_ID} | #960: condition reactions failed, applying the condition:`, err?.message ?? err);
     }
   }
-  moduleConditionDepth++;
+  enterModuleCondition();
   try {
     // #1784: a condition that carries a `sourceFamily` is also flagged with the applying creature's
     // actor id, so a later use can tell "drained by THIS creature's gaze" from another Drained.
@@ -6627,7 +6629,7 @@ export async function applyConditionWithReactions(combat, target, condition, { s
     await recordExpiryOutsideCombat(combat, target, tagged, applied, { source: source?.name ?? null }); // #2727: no combat holds the target: the actor store ends it on the world clock
     return applied;
   } finally {
-    moduleConditionDepth--;
+    leaveModuleCondition();
   }
 }
 
@@ -6642,7 +6644,7 @@ export async function applyConditionWithReactions(combat, target, condition, { s
  */
 export async function handleConditionCreatedForReactions(item) {
   try {
-    if (!isActiveGmClient() || moduleConditionDepth > 0) return;
+    if (!isActiveGmClient() || isModuleConditionApplying()) return;
     if (item?.type !== "condition" || !item.actor || item.actor.type === "character") return;
     const slug = item.slug ?? item.system?.slug;
     if (!isHarmfulCondition(slug)) return;
@@ -11366,14 +11368,14 @@ async function castDebuffSpellAndApplyCondition(
           if (ran.some((r) => r.result?.negated)) continue;
         }
       }
-      moduleConditionDepth++;
+      enterModuleCondition();
       try {
         await target.actor.increaseCondition(
           slug,
           value != null ? { value } : undefined,
         );
       } finally {
-        moduleConditionDepth--;
+        leaveModuleCondition();
       }
     }
     return outcome;
@@ -12278,10 +12280,10 @@ async function executeManeuverCandidate(combat, combatant, candidate) {
 }
 
 const DEFAULT_TIMED_STRIKE_SEAM = Object.freeze({ pick: pickTimedStrike, strikeAt: (...args) => rollAndApplyStrikeAtVariant(...args) });
-let timedStrikeSeam = DEFAULT_TIMED_STRIKE_SEAM;
+const currentTimedStrikeSeam = () => getTimedStrikeSeamState() ?? DEFAULT_TIMED_STRIKE_SEAM; // #2728: the value lives in combat-state.mjs, the default stays here
 /** Test seam: replaces `pick` and/or `strikeAt` (null restores both). */
 export function setTimedStrikeSeam(overrides) {
-  timedStrikeSeam = overrides ? { ...DEFAULT_TIMED_STRIKE_SEAM, ...overrides } : DEFAULT_TIMED_STRIKE_SEAM;
+  setTimedStrikeSeamState(overrides ? { ...DEFAULT_TIMED_STRIKE_SEAM, ...overrides } : null);
 }
 
 /** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built.
@@ -12299,7 +12301,7 @@ async function timedSelfStateEntries(combat, combatant, item, descriptor, base) 
   if (entry.heal && !(typeof hp?.value === "number" && hp.max > 0 && hp.value < hp.max)) return [];
   // #1747: Recalibrate has no effect, but needs a melee Strike it can lose (never the last one).
   if (entry.permanentCost ? !lowestDamageMeleeStrike(combatant.actor) : !(await timedEffectSource(entry))) return [];
-  const strike = entry.afterStrike ? timedStrikeSeam.pick(combat, combatant) : null;
+  const strike = entry.afterStrike ? currentTimedStrikeSeam().pick(combat, combatant) : null;
   if (entry.afterStrike && !strike) return [];
   const hpFraction = entry.heal && hp.max > 0 ? hp.value / hp.max : null;
   return [{
@@ -12417,10 +12419,10 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
 /** #1747: the one Strike of an after-Strike entry, at the turn's current MAP variant: `{ target, slug, outcome }`, or
  * null when no Strike can be made (nothing is spent). A Strike that misses is still a Strike. */
 async function timedAfterStrike(combat, combatant) {
-  const pick = timedStrikeSeam.pick(combat, combatant);
+  const pick = currentTimedStrikeSeam().pick(combat, combatant);
   if (!pick) return null;
   const mapIncrement = getAgentTurnState(combat, combatant.id)?.mapIncrement ?? 0;
-  const outcome = await timedStrikeSeam.strikeAt(combat, combatant, pick.target, pick.slug, mapIncrement);
+  const outcome = await currentTimedStrikeSeam().strikeAt(combat, combatant, pick.target, pick.slug, mapIncrement);
   return outcome == null ? null : { ...pick, outcome };
 }
 
@@ -15783,7 +15785,7 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
   const rollArgs = { origin: combatant.actor, item, extraRollOptions };
   let outcome;
   let roll;
-  moduleSaveRollDepth++;
+  enterModuleSaveRoll();
   try {
     const doRoll = () =>
       statistic.roll({
@@ -15806,7 +15808,7 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
         : (game.messages?.contents?.at(-1)?.flags?.pf2e?.context?.outcome ?? null);
   } finally {
     clearTimeout(timer);
-    moduleSaveRollDepth--;
+    leaveModuleSaveRoll();
   }
   if (!outcome) return { outcome, ...(chosen ?? {}) };
   // #960: offer the saveRolled reactions; the adjusted outcome is what the
