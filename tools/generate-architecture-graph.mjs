@@ -376,6 +376,7 @@ const GROUPS = [
         "scripts/bond.mjs",
         "scripts/bond-lifecycle.mjs", // #2011
         "scripts/share-life.mjs", // #2359
+        "scripts/share-life-seam.mjs", // #2827
         "scripts/guardian-defenses.mjs", // #2360
         "scripts/guardian-pairing.mjs", // #2012
         "scripts/generated-form-flags.mjs", // #2181

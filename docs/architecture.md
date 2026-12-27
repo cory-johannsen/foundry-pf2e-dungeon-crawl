@@ -900,6 +900,7 @@ gate and riders.
 `whisperGmContent`; nothing from the core or from `bond-lifecycle.mjs`) holds the split (`landedDamage`, `splitDamage`,
 `isSplitEligible`) and the `preUpdateActor` / `updateActor` pair on the stashed-HP pattern of `fated-duel-guards.mjs`;
 `bond-lifecycle.mjs` imports it, registers the pair in `registerBondHooks` and passes it `guardiansBondedTo`.
+#2827 adds `share-life-seam.mjs` (imports `bond.mjs`, `combat-primitives.mjs` and `share-life.mjs`; imported by `reaction-intercept.mjs`), which halves a hit BEFORE the host's IWR inside the `applyDamage` wrapper and writes the guardian's remainder through `share-life.mjs`; the pair stands down while a seam call is in flight and stays the fallback for direct HP writes.
 #2360 adds the higher AC and saves of a bonded guardian and its host, and area effects on both: `guardian-defenses.mjs` (imports only
 `bond.mjs`'s `guardiansBondedTo`, which moved there from `bond-lifecycle.mjs`, still re-exported by it; nothing from the core) holds the
 comparison (`defenseDeltas`, `hostValueWithout`), the module-managed host effect (an untyped `FlatModifier` per statistic equal to the
