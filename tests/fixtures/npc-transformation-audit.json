@@ -3,16 +3,16 @@
  "counts": {
   "groups": 612,
   "byClass": {
-   "needs-battleform": 39,
-   "table-clean": 13,
-   "unsupported": 560
+   "needs-battleform": 37,
+   "table-clean": 17,
+   "unsupported": 558
   },
   "byReason": {
    "appearance-only": 12,
-   "battle-form-stat-block": 5,
-   "change-shape-appearance": 226,
-   "change-shape-stat-block": 34,
-   "named-entry": 5,
+   "battle-form-stat-block": 4,
+   "change-shape-appearance": 224,
+   "change-shape-stat-block": 33,
+   "named-entry": 9,
    "needs-a-choice": 4,
    "not-an-active-action": 180,
    "other-mechanics": 105,
@@ -1716,8 +1716,8 @@
   {
    "name": "Change Shape",
    "hash": "0bf0f0de74b623",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 9,
    "creaturesSharingName": 3,
    "encounterFrequency": 3,
@@ -1727,7 +1727,10 @@
     "Greater Barghest (PFS 4-07)"
    ],
    "creatureCount": 3,
-   "text": "The barghest takes on the shape of a goblinoid (a goblin, hobgoblin, or bugbear) or a wolf, or it transforms back into its true form. When the barghest is a goblinoid, it loses its jaws and claw Strikes, it becomes Small"
+   "text": "The barghest takes on the shape of a goblinoid (a goblin, hobgoblin, or bugbear) or a wolf, or it transforms back into its true form. When the barghest is a goblinoid, it loses its jaws and claw Strikes, it becomes Small",
+   "proposal": {
+    "note": "Barghest and Greater Barghest: assumeForm goblinoid or wolf, its Speed and Strike changes (change-shape|greater-barghest)"
+   }
   },
   {
    "name": "Change Shape",
@@ -3364,8 +3367,8 @@
   {
    "name": "Change Shape",
    "hash": "00e86a6d263432",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -3373,7 +3376,10 @@
     "Barrow Quasit"
    ],
    "creatureCount": 1,
-   "text": "Bat Senses Echolocation 40 feet Speed 15 feet, fly 30 feet Melee fangs [[/r 1d20+10 #Fangs]]{+10}/[[/r 1d20+6 #Fangs]]{+6}/[[/r 1d20+2 #Fangs]]{+2} (agile), Damage @Damage[1d8[piercing]] damage Melee wing [[/r 1d20+10 #W"
+   "text": "Bat Senses Echolocation 40 feet Speed 15 feet, fly 30 feet Melee fangs [[/r 1d20+10 #Fangs]]{+10}/[[/r 1d20+6 #Fangs]]{+6}/[[/r 1d20+2 #Fangs]]{+2} (agile), Damage @Damage[1d8[piercing]] damage Melee wing [[/r 1d20+10 #W",
+   "proposal": {
+    "note": "Barrow Quasit: assumeForm bat, centipede, toad or wolf with the form's Speeds, senses and Strikes (change-shape|barrow-quasit)"
+   }
   },
   {
    "name": "Change Shape",
@@ -4764,8 +4770,8 @@
   {
    "name": "Change Shape",
    "hash": "1366542f9b68d8",
-   "cls": "needs-battleform",
-   "reason": "change-shape-stat-block",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -4773,7 +4779,10 @@
     "Quasit"
    ],
    "creatureCount": 1,
-   "text": "Bat Senses Echolocation 40 feet Speed 15 feet, fly 30 feet Melee fangs +7, Damage 1d4-1 piercing damage Melee wing +7 (agile), Damage 1d4-1 bludgeoning damage Centipede Speed 10 feet, climb 10 feet Melee mandibles +7 (po"
+   "text": "Bat Senses Echolocation 40 feet Speed 15 feet, fly 30 feet Melee fangs +7, Damage 1d4-1 piercing damage Melee wing +7 (agile), Damage 1d4-1 bludgeoning damage Centipede Speed 10 feet, climb 10 feet Melee mandibles +7 (po",
+   "proposal": {
+    "note": "Quasit: assumeForm bat, centipede, toad or wolf with the form's Speeds, senses and Strikes (change-shape|quasit)"
+   }
   },
   {
    "name": "Change Shape",
@@ -6657,8 +6666,8 @@
   {
    "name": "Fold Form",
    "hash": "0478464eb551be",
-   "cls": "needs-battleform",
-   "reason": "battle-form-stat-block",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -6666,7 +6675,10 @@
     "Kinzaruk"
    ],
    "creatureCount": 1,
-   "text": "The kinzaruk swiftly unfolds and refolds its body into a new shape chosen from the options of Animal Form. This grants it the movement Speeds and Strikes of the chosen form, but none of the other benefits. Its attack bon"
+   "text": "The kinzaruk swiftly unfolds and refolds its body into a new shape chosen from the options of Animal Form. This grants it the movement Speeds and Strikes of the chosen form, but none of the other benefits. Its attack bon",
+   "proposal": {
+    "note": "Kinzaruk: assumeForm one of the Animal Form options, Speeds and Strikes only (fold-form|kinzaruk)"
+   }
   },
   {
    "name": "Font of Death",

@@ -76,6 +76,17 @@ const NAMED_CLEAN = {
   "Sand Form": "inline physical Resistance 10, Immunity precision and BaseSpeed fly 40 for 5 minutes, cast-spell/activate-item/manipulate-action restrictions and Dismiss",
   "Cloud of Giggles": "inline physical Resistance 20, Immunity precision and CreatureSize huge for 10 minutes, fly-only movement, shared squares, the end-of-turn giggles Will save (the item's own DC) and a Dismiss that needs room (#1972)",
 };
+/**
+ * #2180: the modelled Change Shape / Fold Form groups, keyed "<name>|<descriptionHash>" (the audit's
+ * group key). Matched by hash, not name, so another creature's Change Shape stays out and a changed
+ * text falls back to its old class. Checked before the Change Shape and battle-form early returns.
+ */
+export const NAMED_CLEAN_BY_GROUP = {
+  "Change Shape|1366542f9b68d8": "Quasit: assumeForm bat, centipede, toad or wolf with the form's Speeds, senses and Strikes (change-shape|quasit)",
+  "Change Shape|00e86a6d263432": "Barrow Quasit: assumeForm bat, centipede, toad or wolf with the form's Speeds, senses and Strikes (change-shape|barrow-quasit)",
+  "Change Shape|0bf0f0de74b623": "Barghest and Greater Barghest: assumeForm goblinoid or wolf, its Speed and Strike changes (change-shape|greater-barghest)",
+  "Fold Form|0478464eb551be": "Kinzaruk: assumeForm one of the Animal Form options, Speeds and Strikes only (fold-form|kinzaruk)",
+};
 /** Unsupported by hand: the mechanics a form needs that the module does not have (#1554). None left (#1972 modeled Cloud of Giggles). */
 const MISSING_MECHANICS = {};
 
@@ -100,6 +111,8 @@ export function classifyTransformation(item, { spellEffects = new Set() } = {}) 
   const text = renderPlain(html);
   const type = sys.actionType?.value;
   if (!["action", "free"].includes(type)) return { cls: "unsupported", reason: "not-an-active-action" };
+  const groupKey = `${item?.name}|${descriptionHash(html)}`;
+  if (Object.hasOwn(NAMED_CLEAN_BY_GROUP, groupKey)) return { cls: "table-clean", reason: "named-entry", proposal: { note: NAMED_CLEAN_BY_GROUP[groupKey] } };
   if (/@Localize\[[^\]]*ChangeShape\]/.test(html) || item?.name === "Change Shape") {
     if (BATTLE_FORM_RE.test(text) || BATTLE_FORM_SPELLS.some((s) => new RegExp(`\\b${s}\\b`, "i").test(text))) {
       return { cls: "needs-battleform", reason: "change-shape-stat-block" };
