@@ -421,6 +421,8 @@ const GROUPS = [
         "scripts/npc-summon-vocabulary.mjs",
         "scripts/summon-derive.mjs",
         "scripts/mount.mjs",
+        "scripts/united-companions.mjs", // #3985
+        "scripts/united-companion-hud.mjs", // #3985
         "scripts/condition-timers.mjs",
         "scripts/npc-prose-table.mjs",
         "scripts/npc-prose-toggle.mjs",

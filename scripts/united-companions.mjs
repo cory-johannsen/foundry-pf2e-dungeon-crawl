@@ -1,0 +1,360 @@
+/**
+ * #3985: We Are One (Beast Lord, level 14): "You and your united companion can share each other's spaces. When you do so, both you and your
+ * united companion provide Lesser Cover to one another. You and your united companion also count as being adjacent to one another when sharing
+ * each other's spaces. A target is automatically Off-Guard against the first Strike each round each of you and your united companion make while
+ * sharing one another's spaces; this benefit also applies if you are mounted on your united companion."
+ *
+ * Leaf: no dungeon-combat.mjs import. The pair record, `sharingSpace`, auto-pairing, the occupancy partner list, the cover flag and the Off-Guard
+ * wrapper live here; the shared files carry one-line calls.
+ *
+ * Live shapes (pf2e 8.7.2, read from the system and the packs, not recalled):
+ *  - pf2e has no `actor.companions`; an animal companion is an NPC actor with traits `[animal, minion]` (a plain Array). Beast Lord Dedication has
+ *    `rules: []`, so "the united companion" is recorded nowhere by the system: this module records it.
+ *  - the pair record is the actor flag `unitedCompanion = { actorId, tokenId }` on BOTH actors; unlinked duplicates share `actor.id`, so a reader
+ *    prefers `tokenId` (`pointsAt`).
+ *  - the feat carries a toggleable RollOption `we-are-one` (domain `strike-attack-roll`) and an EphemeralEffect Off-Guard predicated on it. The
+ *    companion has no feat item, so it gets a module-owned effect (flag `unitedCompanionEffect`) with the same two rules, copied from the pack
+ *    pin data/united-companion-we-are-one.json (tools/gen-we-are-one-pin.mjs writes it; a test checks it against the pack).
+ *  - READING (recorded here and in the PR): the benefit is spent on the ATTEMPT, whatever the degree. The text says "the first Strike each round
+ *    each of you ... make", with no hit condition (unlike Mark for Death's "first time ... hits"), so a miss spends it and #3352's hit-gated rows
+ *    are untouched. A Strike made while NOT sharing space spends nothing.
+ *  - flags on an unlinked token's synthetic actor are cleared with clearFlag, never unsetFlag (#3517).
+ */
+import { footprint, overlaps } from "./placement.mjs";
+import { mountPartnerIds } from "./mount.mjs";
+import { clearFlag } from "./clear-flag.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+export const MODULE_ID = "pf2e-dungeon-crawl";
+export const UNITED_FLAG = "unitedCompanion";
+export const EFFECT_FLAG = "unitedCompanionEffect";
+export const USED_FLAG = "weAreOneUsed";
+export const FEAT_SLUG = "we-are-one";
+export const BEAST_LORD_SLUG = "beast-lord-dedication";
+export const TOGGLE_DOMAIN = "strike-attack-roll";
+export const TOGGLE_OPTION = "we-are-one";
+export const EFFECT_NAME = "We Are One (united companion)";
+
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const listOf = (c) => {
+  try {
+    return Array.from(c?.contents ?? c ?? []);
+  } catch {
+    return [];
+  }
+};
+const flagOf = (doc, key) => {
+  try {
+    return doc?.getFlag?.(MODULE_ID, key) ?? doc?.flags?.[MODULE_ID]?.[key];
+  } catch {
+    return undefined;
+  }
+};
+
+// --- the pinned feat data -----------------------------------------------------------------------------------------------------------------
+
+let PIN_CACHE = null;
+
+/** The pinned We Are One data (name, itemId, descriptionHash, rules), or null. Never rejects; a failure is not cached. */
+export async function loadWeAreOnePin() {
+  if (PIN_CACHE) return PIN_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/united-companion-we-are-one.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const raw = await res.json();
+    if (!isStr(raw?.descriptionHash) || !Array.isArray(raw?.rules) || !raw.rules.length) throw new Error("malformed pin");
+    PIN_CACHE = raw;
+    return raw;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3985: We Are One pin unavailable:`, err?.message ?? err);
+    return null;
+  }
+}
+/** Test seam: replaces (or clears, with null) the cached pin. */
+export function setWeAreOnePin(pin) {
+  PIN_CACHE = pin;
+}
+
+// --- the pair record ----------------------------------------------------------------------------------------------------------------------
+
+/** The partner recorded on `actor`: `{ actorId, tokenId|null }`, or null. */
+export function pairOf(actor) {
+  const v = flagOf(actor, UNITED_FLAG);
+  return isStr(v?.actorId) ? { actorId: v.actorId, tokenId: isStr(v.tokenId) ? v.tokenId : null } : null;
+}
+
+/** Whether `pair` names `token` (a token document or a combatant's token): the token id when recorded, else the actor id. */
+function pointsAt(pair, token) {
+  if (!pair || !token) return false;
+  if (pair.tokenId) return token.id === pair.tokenId;
+  return (token.actor?.id ?? null) === pair.actorId;
+}
+
+const tokenOfCombatant = (combat, c) => c?.token ?? listOf(combat?.scene?.tokens).find((t) => t.id === c?.tokenId) ?? null;
+
+/** Both flags point at each other (a half-cleaned pair is not united). */
+function united(combat, a, b) {
+  const ta = tokenOfCombatant(combat, a);
+  const tb = tokenOfCombatant(combat, b);
+  return pointsAt(pairOf(a?.actor), tb) && pointsAt(pairOf(b?.actor), ta);
+}
+
+const hasFeat = (actor, slug) => listOf(actor?.items).some((i) => i?.type === "feat" && i.slug === slug);
+export const hasWeAreOne = (actor) => hasFeat(actor, FEAT_SLUG);
+
+/** The combatant ids a mover may share a space with because they are its united partner (empty when it has none). */
+export function unitedPartnerIds(combat, combatant) {
+  try {
+    const pair = pairOf(combatant?.actor);
+    if (!pair) return [];
+    return listOf(combat?.combatants)
+      .filter((c) => c.id !== combatant.id && united(combat, combatant, c))
+      .map((c) => c.id);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Whether the united pair `a`, `b` (combatants) share a space: united AND (their footprints overlap OR one is mounted on the other). A mounted
+ * rider is resized to the mount's footprint by mount.mjs, so the mount partner test only names the case the text spells out ("mounted on your
+ * united companion").
+ */
+export function sharingSpace(combat, a, b) {
+  try {
+    if (!a?.actor || !b?.actor || a.id === b.id || !united(combat, a, b)) return false;
+    if (mountPartnerIds(a).includes(b.id) || mountPartnerIds(b).includes(a.id)) return true;
+    const grid = combat?.scene?.grid?.size ?? 100;
+    const ta = tokenOfCombatant(combat, a);
+    const tb = tokenOfCombatant(combat, b);
+    return !!ta && !!tb && overlaps(footprint(ta, grid), footprint(tb, grid));
+  } catch {
+    return false;
+  }
+}
+
+/** The living united partner of `combatant` that shares its space, or null. */
+export function sharingPartnerOf(combat, combatant) {
+  try {
+    if (!pairOf(combatant?.actor)) return null;
+    return listOf(combat?.combatants).find((c) => !c.isDefeated && sharingSpace(combat, combatant, c)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The value of the cover input's `sharedWith`: the partner's combatant id when `target`'s united partner shares its space (and is not the attacker), else null. */
+export function coverSharedWith(combat, attacker, target) {
+  const partner = sharingPartnerOf(combat, target);
+  return partner && partner.id !== attacker?.id ? partner.id : null;
+}
+
+// --- the carrier ---------------------------------------------------------------------------------------------------------------------------
+
+/** The module-owned effect on a companion (tagged `unitedCompanionEffect`). */
+const companionEffects = (actor) => listOf(actor?.items).filter((i) => i?.type === "effect" && flagOf(i, EFFECT_FLAG) === true);
+
+/**
+ * The item carrying the `we-are-one` toggle for `actor`: the Beast Lord's own We Are One feat when its text hashes to the pin, else the
+ * companion's tagged effect. Null when neither.
+ */
+export function carrierOf(actor, pin) {
+  const feat = listOf(actor?.items).find((i) => i?.type === "feat" && i.slug === FEAT_SLUG);
+  if (feat) return pin && descriptionHash(feat.system?.description?.value) === pin.descriptionHash ? feat : null;
+  return companionEffects(actor)[0] ?? null;
+}
+
+/** The effect source for a united companion (no feat item): the two rules of the pinned feat, tagged so it is recognisable and removable. */
+export function companionEffectSource(pin) {
+  return {
+    type: "effect",
+    name: EFFECT_NAME,
+    img: "systems/pf2e/icons/default-icons/effect.svg",
+    system: {
+      description: { value: `<p>${pin.name}: you and your united companion share spaces and each makes its first Strike each round with the target Off-Guard.</p>` },
+      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+      tokenIcon: { show: false },
+      rules: structuredClone(pin.rules),
+    },
+    flags: { [MODULE_ID]: { [EFFECT_FLAG]: true } },
+  };
+}
+
+// --- pairing and cleanup ----------------------------------------------------------------------------------------------------------------
+
+/** Removes the actor's pair flag and tagged effects. The clean-up for ONE side; never throws. */
+export async function unpairActor(actor) {
+  if (!actor) return;
+  for (const item of companionEffects(actor)) {
+    try {
+      await item.delete();
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3985: could not remove the companion effect:`, err?.message ?? err);
+    }
+  }
+  try {
+    await clearFlag(actor, MODULE_ID, UNITED_FLAG, null);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3985: could not clear the pair flag:`, err?.message ?? err);
+  }
+}
+
+/** Unpairs two actors (both sides). */
+export async function unpair(actorA, actorB) {
+  await unpairActor(actorA);
+  await unpairActor(actorB);
+}
+
+/**
+ * Pairs two tokens: writes `{ actorId, tokenId }` on both actors and gives the one without the We Are One feat item (an NPC companion) its tagged
+ * effect. A token already paired elsewhere is unpaired first. Resolves true when both flags are written; false (and a rollback) on any failure.
+ */
+export async function pairUnited(tokenA, tokenB, deps = {}) {
+  const a = tokenA?.actor;
+  const b = tokenB?.actor;
+  if (!a || !b || tokenA.id === tokenB.id) return false;
+  try {
+    for (const [actor, token, other] of [[a, tokenA, tokenB], [b, tokenB, tokenA]]) {
+      const old = pairOf(actor);
+      if (!old || pointsAt(old, other)) continue;
+      const scene = token.parent;
+      const oldToken = listOf(scene?.tokens).find((t) => pointsAt(old, t));
+      await unpair(actor, oldToken?.actor ?? null);
+    }
+    const pin = deps.pin ?? (await loadWeAreOnePin());
+    await a.setFlag(MODULE_ID, UNITED_FLAG, { actorId: b.id, tokenId: tokenB.id });
+    await b.setFlag(MODULE_ID, UNITED_FLAG, { actorId: a.id, tokenId: tokenA.id });
+    for (const actor of [a, b]) {
+      if (actor.type !== "npc" || hasWeAreOne(actor) || companionEffects(actor).length || !pin) continue;
+      await actor.createEmbeddedDocuments("Item", [companionEffectSource(pin)]);
+    }
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3985: pairing failed:`, err?.message ?? err);
+    await unpair(a, b);
+    return false;
+  }
+}
+
+/**
+ * `deleteToken` clean-up: the deleted token's pair is dissolved on every side. Finds the partner by the deleted token's own record AND by any scene
+ * token whose record names the deleted token, so a half-written pair is cleaned too; the deleted token's own actor is cleaned best effort (a linked
+ * actor outlives its token and would otherwise keep a flag naming nothing). Never throws.
+ */
+export async function handleUnitedTokenDeleted(tokenDoc) {
+  try {
+    const scene = tokenDoc?.parent;
+    const actors = new Set();
+    const own = tokenDoc?.actor ?? null;
+    const ownPair = pairOf(own);
+    for (const t of listOf(scene?.tokens)) {
+      if (t.id === tokenDoc.id || !t.actor) continue;
+      if (pairOf(t.actor)?.tokenId === tokenDoc.id || (ownPair && pointsAt(ownPair, t))) actors.add(t.actor);
+    }
+    if (own) actors.add(own);
+    for (const actor of actors) await unpairActor(actor);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3985: deleted-token clean-up failed:`, err?.message ?? err);
+  }
+}
+
+// --- auto-pairing ---------------------------------------------------------------------------------------------------------------------
+
+const traitsOf = (actor) => Array.from(actor?.system?.traits?.value ?? []);
+
+/**
+ * Pairs a Beast Lord (a character with We Are One; the Beast Lord Dedication alone grants no sharing) with its companion ONLY when it is
+ * unambiguous: the lord has one token on the scene and exactly one other scene token is a non-summoned (no combatant flag `minionOf`),
+ * not-yet-paired NPC with the `minion` trait on the lord's own disposition. Anything else does nothing (the GM control pairs by choice: the text
+ * makes the companion a choice). Resolves true when it paired.
+ */
+export async function autoPairBeastLord(actor, scene, deps = {}) {
+  try {
+    if (!actor || pairOf(actor) || !hasWeAreOne(actor)) return false;
+    const tokens = listOf(scene?.tokens);
+    const lords = tokens.filter((t) => t.actor?.id === actor.id);
+    if (lords.length !== 1) return false;
+    const lord = lords[0];
+    const summoned = new Set(listOf(deps.combat?.combatants).filter((c) => isStr(c.getFlag?.(MODULE_ID, "minionOf"))).map((c) => c.tokenId ?? c.token?.id));
+    const candidates = tokens.filter(
+      (t) => t.id !== lord.id && t.actor?.type === "npc" && traitsOf(t.actor).includes("minion") && t.disposition === lord.disposition && !summoned.has(t.id) && !pairOf(t.actor),
+    );
+    if (candidates.length !== 1) return false;
+    return await pairUnited(lord, candidates[0], deps);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3985: auto-pair failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Auto-pairs every unpaired We Are One character in `combat`. */
+export async function autoPairCombat(combat, deps = {}) {
+  for (const c of listOf(combat?.combatants)) {
+    if (c.actor?.type === "character") await autoPairBeastLord(c.actor, combat.scene, { ...deps, combat });
+  }
+}
+
+// --- the Off-Guard wrapper ------------------------------------------------------------------------------------------------------------
+
+const usedThisRound = (carrier, combat) => {
+  const u = flagOf(carrier, USED_FLAG);
+  return !!u && typeof u === "object" && u.round === combat?.round && u.combatId === combat?.id;
+};
+
+/**
+ * Flips the carrier's `we-are-one` toggle (domain strike-attack-roll) around ONE Strike when the striker is sharing space with its united partner
+ * and has not spent the benefit this round, spends it on the attempt (see the file comment: no hit condition), and always clears the toggle in
+ * `finally`. Any other action, an unpaired creature, a creature apart from its partner, and an already-spent round just run. A toggle that cannot
+ * be set (`deps.gmNote`, default console.warn) lets the Strike run without it. Returns `run()`'s result unchanged.
+ */
+export async function withWeAreOneToggle(combat, combatant, target, action, run, deps = {}) {
+  if (action !== "strike") return run();
+  const actor = combatant?.actor;
+  let carrier = null;
+  try {
+    if (pairOf(actor) && sharingPartnerOf(combat, combatant)) {
+      const pin = deps.pin ?? (await loadWeAreOnePin());
+      const found = pin ? carrierOf(actor, pin) : null;
+      if (found && !usedThisRound(found, combat)) carrier = found;
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #3985: reading the pair failed:`, err?.message ?? err);
+  }
+  if (!carrier) return run();
+  const gmNote = deps.gmNote ?? ((msg) => console.warn(`${MODULE_ID} | #3985: ${msg}`));
+  try {
+    if (typeof actor.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
+    await actor.toggleRollOption(TOGGLE_DOMAIN, TOGGLE_OPTION, carrier.id, true);
+  } catch (err) {
+    await gmNote(`We Are One: could not set toggle "${TOGGLE_OPTION}" (${err?.message}); the Strike proceeds without it.`);
+    return run();
+  }
+  try {
+    return await run();
+  } finally {
+    try {
+      await carrier.setFlag(MODULE_ID, USED_FLAG, { combatId: combat?.id ?? null, round: combat?.round ?? null });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3985: could not record the spent benefit:`, err?.message);
+    }
+    try {
+      await actor.toggleRollOption(TOGGLE_DOMAIN, TOGGLE_OPTION, carrier.id, false);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #3985: could not clear toggle "${TOGGLE_OPTION}":`, err?.message);
+    }
+  }
+}
+
+// --- hooks ---------------------------------------------------------------------------------------------------------------------------------
+
+const isActiveGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false;
+
+/** Registers the auto-pair (combat start) and the deleted-token clean-up. GM-side only; `hooks` is the Foundry Hooks global (a test seam). */
+export function registerUnitedCompanionHooks(hooks = globalThis.Hooks) {
+  hooks.on("combatStart", (combat) => {
+    if (isActiveGm()) void autoPairCombat(combat);
+  });
+  hooks.on("deleteToken", (tokenDoc) => {
+    if (isActiveGm()) void handleUnitedTokenDeleted(tokenDoc);
+  });
+}

@@ -190,3 +190,21 @@ describe("multi-cell creatures count by footprint (#1869)", () => {
     expect(r).toMatchObject({ level: "lesser", source: "creature" });
   });
 });
+
+describe("sharedWith (#3985: We Are One)", () => {
+  const base = { attacker: A, target: T, creatures: [], coverCells: [], lineBlocked: false };
+  it("gives Lesser cover with nothing between, even for an adjacent attacker", () => {
+    expect(coverBetween({ ...base, sharedWith: "partner" })).toEqual({ level: "lesser", bonus: 1, source: "sharedSpace" });
+    expect(coverBetween({ ...base, attacker: at("a", 3, 0), sharedWith: "partner" }).bonus).toBe(1);
+  });
+  it("is absent-safe: no key, no change", () => {
+    expect(coverBetween(base)).toEqual({ level: "none", bonus: 0, source: "none" });
+  });
+  it("a higher cover wins and a wall still blocks", () => {
+    expect(coverBetween({ ...base, sharedWith: "p", coverCells: [{ gx: 2, gy: 0 }] }).level).toBe("standard");
+    expect(coverBetween({ ...base, sharedWith: "p", lineBlocked: true }).level).toBe("noLineOfEffect");
+  });
+  it("Lesser counts for AC only", () => {
+    expect(coverBetween({ ...base, sharedWith: "p", forRoll: "save" }).level).toBe("none");
+  });
+});
