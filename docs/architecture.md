@@ -1861,6 +1861,7 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_barrier_shield_mjs["barrier-shield.mjs"]
     scripts_battle_form_spells_mjs["battle-form-spells.mjs"]
     scripts_battle_form_mjs["battle-form.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
@@ -2605,6 +2606,7 @@ graph LR
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
   scripts_aura_source_mjs --> scripts_clear_flag_mjs
+  scripts_barrier_shield_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_form_spells_mjs --> scripts_npc_prose_table_mjs
   scripts_battle_form_spells_mjs --> scripts_battle_form_mjs
   scripts_battle_form_spells_mjs --> scripts_feat_effect_choices_mjs
@@ -2916,6 +2918,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_forced_move_single_mjs
   scripts_combat_leaves_3_mjs --> scripts_scripted_move_mjs
   scripts_combat_leaves_4_mjs --> scripts_battle_form_mjs
+  scripts_combat_leaves_4_mjs --> scripts_barrier_shield_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_segments_mjs
   scripts_combat_leaves_4_mjs --> scripts_save_speaker_combatant_mjs
   scripts_combat_leaves_4_mjs --> scripts_damage_delta_mjs
@@ -4357,6 +4360,7 @@ graph LR
   scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_shield_wall_mjs
+  scripts_module_mjs --> scripts_barrier_shield_mjs
   scripts_module_mjs --> scripts_take_cover_watch_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
@@ -5136,12 +5140,14 @@ graph LR
   scripts_take_cover_level_mjs --> scripts_combat_leaves_mjs
   scripts_take_cover_level_mjs --> scripts_combat_leaves_3_mjs
   scripts_take_cover_level_mjs --> scripts_shield_wall_mjs
+  scripts_take_cover_level_mjs --> scripts_barrier_shield_mjs
   scripts_take_cover_level_mjs --> scripts_combat_primitives_mjs
   scripts_take_cover_watch_mjs --> scripts_take_cover_level_mjs
   scripts_take_cover_watch_mjs --> scripts_placement_mjs
   scripts_take_cover_mjs --> scripts_take_cover_level_mjs
   scripts_take_cover_mjs --> scripts_feat_effect_choices_mjs
   scripts_take_cover_mjs --> scripts_combat_primitives_mjs
+  scripts_take_cover_mjs --> scripts_barrier_shield_mjs
   scripts_take_cover_mjs --> scripts_combat_leaves_2_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
