@@ -648,6 +648,7 @@ const GROUPS = [
         "scripts/dungeon-strike-riders.mjs",
         "scripts/dungeon-critical-deck.mjs",
         "scripts/flanking-indicator.mjs",
+        "scripts/troop-flankable.mjs",
         "scripts/cover-calc.mjs",
         "scripts/cover-indicator.mjs",
         "scripts/aura-overlay.mjs",

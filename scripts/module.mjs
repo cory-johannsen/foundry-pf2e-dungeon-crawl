@@ -375,6 +375,7 @@ import {
   handleHazardRoomEntry,
 } from "./hazard-reaction-runtime.mjs"; // #2311
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
+import { installTroopFlankable } from "./troop-flankable.mjs"; // #2938
 import { registerAuraOverlay } from "./aura-overlay.mjs";
 import { registerAirCounter } from "./air-counter.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
@@ -1018,6 +1019,7 @@ setHazardAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); // #3446: a hazard 
 installHazardActionTrigger(); // #3446: Continuous Barrage's GM button for a player character's action
 setHazardFloodAfflictionCore(HAZARD_AFFLICTION_CORE.afflictions); installHazardFloodExposure(); // #3606: the Perilous Flash Flood's filth fever button
 Hooks.once("ready", () => safeRegister("installHazardChannelsButton", () => installHazardChannelsButton())); // #3757: the Lava Flume Tube card's "set the channels" button
+Hooks.once("ready", () => safeRegister("installTroopFlankable", () => installTroopFlankable())); // #2938: a troop segment can be flanked (the NPC prepareBaseData sets it true; a later rule element still wins)
 
 /** #2734: the "Firearm misfired" button on a Gunslinger's firearm Strike card. Every dep reads `game` lazily (nothing at load); the click runs on the active GM client, a player's click is relayed to it. */
 const PLAYER_MISFIRE_DEPS = {
