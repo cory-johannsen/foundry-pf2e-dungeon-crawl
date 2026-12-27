@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Hunt Prey, Hunt Will, Lawbringer, Challenge Foe, Engaging Duel, Sight Prey, Hunter's Onslaught, Denounce, Guiding Words, Davai!, Magnificent…!, Pinpoint Weakness, Evoke Fault, Stalk Prey and Mark for Death on npc actors across all packs (#1760); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Hunt Prey, Hunt Will, Lawbringer, Challenge Foe, Engaging Duel, Sight Prey, Hunter's Onslaught, Denounce, Guiding Words, Davai!, Magnificent…!, Pinpoint Weakness, Evoke Fault, Stalk Prey and Mark for Death on npc actors across all packs (#1760); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules; #3352 moves the Hunt Prey / Hunt Will / Mark for Death texts the first-attack driver now carries into entries and adds the three On the Hunt texts",
  "entries": [
   {
    "pack": "pathfinder-monster-core-2",
@@ -671,77 +671,6 @@
        "value": "deadly-d8"
       }
      ]
-    }
-   }
-  }
- ],
- "leftOut": [
-  {
-   "pack": "book-3-titanbane",
-   "name": "Engaging Duel",
-   "descriptionHash": "0e8d0f7ddab539",
-   "actors": [
-    "Exthenios"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Engaging Duel",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": {
-      "name": "Effect: Engaging Duel",
-      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel"
-     },
-     "description": {
-      "value": "<p>Exthenios singles out a creature he can see, calling them to face him directly. Exthenios gains a +1 circumstance bonus to Strikes and DCs against the targeted creature. If the creature takes an action that affects anyone other than themselves or Exthenios, this bonus increases to +2 until the end of Exthenios's next turn. Exthenios takes a –1 circumstance penalty to all checks and DCs against any creature other than the target of the Engaging Duel. These effects last until Exthenios uses Engaging Duel again.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel (Unengaged Target)]</p>"
-     },
-     "rules": []
-    }
-   }
-  },
-  {
-   "pack": "hellbreakers-bestiary",
-   "name": "Evoke Fault",
-   "descriptionHash": "1ad0aa411c5f1d",
-   "actors": [
-    "Brakknap"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Evoke Fault",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate",
-       "divine"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": {
-      "name": "Effect: Evoke Fault",
-      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Evoke Fault"
-     },
-     "description": {
-      "value": "<p>The spirits of his ancestors tell Brakknap of a weakness of a foe within 30 feet. Until the end of his turn, Brakknap gains a +1 status bonus to the attack roll of his next Strike against that target, and that Strike deals an extra 1d6 precision damage. At the end of his turn, Brakknap becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} for 1 minute. If Brakknap uses Evoke Fault while clumsy, he increases the value of his clumsy condition by 1, to a maximum of @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3}.</p>"
-     },
-     "rules": []
     }
    }
   },
@@ -3201,60 +3130,6 @@
    }
   },
   {
-   "pack": "book-2-the-destiny-war",
-   "name": "Hunt Prey",
-   "descriptionHash": "090b143b52677d",
-   "actors": [
-    "The Prince of Wolves"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Hunt Prey",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The Prince designates one or two targets he can see or hear as his prey. He gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey. If he uses Hunt Prey against a third creature when he already has two designated, a prior creature of his choice loses the designation. His designation lasts until his next daily preparations.</p>"
-     },
-     "rules": [
-      {
-       "key": "RollOption",
-       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
-       "option": "hunted-prey",
-       "toggleable": true
-      },
-      {
-       "key": "FlatModifier",
-       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
-       "predicate": [
-        {
-         "or": [
-          "action:seek",
-          "action:track"
-         ]
-        },
-        "hunted-prey"
-       ],
-       "selector": "perception",
-       "type": "circumstance",
-       "value": 2
-      }
-     ]
-    }
-   }
-  },
-  {
    "pack": "book-3-hurricanes-howl",
    "name": "Hunt Prey",
    "descriptionHash": "065afb45603889",
@@ -3333,135 +3208,6 @@
         "first-attack"
        ],
        "selector": "strike-damage"
-      }
-     ]
-    }
-   }
-  },
-  {
-   "pack": "book-2-hoof-cinder-and-storm",
-   "name": "Hunt Prey",
-   "descriptionHash": "07e422eec24480",
-   "actors": [
-    "Moonstalker"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Hunt Prey",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The moonstalker designates a single creature they can see and hear, or one they're Tracking, as their prey. The moonstalker gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the moonstalker hits the designated prey in a round, they deal an additional 1d8 precision damage. The moonstalker also ignores the penalty for making ranged attacks within their second range increment. These effects last until the moonstalker uses Hunt Prey again.</p>"
-     },
-     "rules": [
-      {
-       "key": "RollOption",
-       "option": "hunt-prey",
-       "toggleable": true
-      },
-      {
-       "category": "precision",
-       "diceNumber": 1,
-       "dieSize": "d8",
-       "key": "DamageDice",
-       "predicate": [
-        "hunt-prey"
-       ],
-       "selector": "strike-damage"
-      },
-      {
-       "key": "FlatModifier",
-       "predicate": [
-        "hunt-prey",
-        {
-         "or": [
-          "action:seek",
-          "action:track"
-         ]
-        }
-       ],
-       "selector": [
-        "perception",
-        "survival"
-       ],
-       "type": "circumstance",
-       "value": 2
-      },
-      {
-       "key": "AdjustModifier",
-       "predicate": [
-        "target:range-increment:2",
-        "hunt-prey"
-       ],
-       "selector": "strike-attack-roll",
-       "slug": "range-penalty",
-       "suppress": true
-      }
-     ]
-    }
-   }
-  },
-  {
-   "pack": "book-3-destroyers-doom",
-   "name": "Hunt Prey",
-   "descriptionHash": "11347c0c3cdb04",
-   "actors": [
-    "Orc Hunter"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Hunt Prey",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The orc hunter designates a single creature as their prey. They must be able to see or hear the prey, or must be tracking the prey during exploration. They gain a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and a +2 circumstance bonus to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. They also ignore the penalty for making ranged attacks within their second range increment against the prey. They can only have one creature designated as their prey at a time. If they use Hunt Prey against another creature, the prior creature loses the designation and the new prey gains the designation.</p>"
-     },
-     "rules": [
-      {
-       "key": "RollOption",
-       "option": "hunt-prey",
-       "toggleable": true
-      },
-      {
-       "key": "FlatModifier",
-       "predicate": [
-        "hunt-prey",
-        {
-         "or": [
-          "action:seek",
-          "action:track"
-         ]
-        }
-       ],
-       "selector": [
-        "perception",
-        "survival"
-       ],
-       "value": 2
       }
      ]
     }
@@ -3726,6 +3472,629 @@
    }
   },
   {
+   "pack": "book-3-heavy-is-the-crown",
+   "name": "Mark for Death",
+   "descriptionHash": "14adedf46ae20b",
+   "actors": [
+    "Hryngar Skull Collector"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals 1d12 additional precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
+     },
+     "rules": [
+      {
+       "disabledIf": [
+        {
+         "not": "self:effect:mark-for-death"
+        }
+       ],
+       "disabledValue": false,
+       "key": "RollOption",
+       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d12",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Mark for Death",
+   "descriptionHash": "01438e1e4f3b91",
+   "actors": [
+    "Executioner"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mark for Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Mark for Death",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
+     },
+     "description": {
+      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals an extra 1d12 precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
+     },
+     "rules": [
+      {
+       "disabledIf": [
+        {
+         "not": "self:effect:mark-for-death"
+        }
+       ],
+       "disabledValue": false,
+       "key": "RollOption",
+       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d12",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:mark-for-death",
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "On the Hunt",
+   "descriptionHash": "0768ad007afe6e",
+   "actors": [
+    "Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "On the Hunt",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The hunter designates one creature they're observing or tracking as their prey.</p>\n<p>The hunter gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey.</p>\n<p>The first time the hunter hits the designated prey in a round, they deal an additional 1d8 precision damage. These effects last until the hunter uses On the Hunt again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "On the Hunt",
+   "descriptionHash": "11a5a1a370b843",
+   "actors": [
+    "Poacher"
+   ],
+   "item": {
+    "type": "action",
+    "name": "On the Hunt",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The poacher designates one creature they're observing or tracking as their prey. The poacher gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey. The first time the poacher hits the designated prey in a round, they deal an additional 1d4 precision damage. These effects last until the poacher uses On the Hunt again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d4",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "On the Hunt",
+   "descriptionHash": "015487b453e76e",
+   "actors": [
+    "Tracker"
+   ],
+   "item": {
+    "type": "action",
+    "name": "On the Hunt",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tracker designates one creature they're observing or tracking as their prey.</p>\n<p>The tracker gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey.</p>\n<p>The first time the tracker hits the designated prey in a round, they deal an additional 1d4 precision damage. These effects last until the tracker uses On the Hunt again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d4",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "book-3-titanbane",
+   "name": "Engaging Duel",
+   "descriptionHash": "0e8d0f7ddab539",
+   "actors": [
+    "Exthenios"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Engaging Duel",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Engaging Duel",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel"
+     },
+     "description": {
+      "value": "<p>Exthenios singles out a creature he can see, calling them to face him directly. Exthenios gains a +1 circumstance bonus to Strikes and DCs against the targeted creature. If the creature takes an action that affects anyone other than themselves or Exthenios, this bonus increases to +2 until the end of Exthenios's next turn. Exthenios takes a –1 circumstance penalty to all checks and DCs against any creature other than the target of the Engaging Duel. These effects last until Exthenios uses Engaging Duel again.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel (Unengaged Target)]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Evoke Fault",
+   "descriptionHash": "1ad0aa411c5f1d",
+   "actors": [
+    "Brakknap"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Evoke Fault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Evoke Fault",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Evoke Fault"
+     },
+     "description": {
+      "value": "<p>The spirits of his ancestors tell Brakknap of a weakness of a foe within 30 feet. Until the end of his turn, Brakknap gains a +1 status bonus to the attack roll of his next Strike against that target, and that Strike deals an extra 1d6 precision damage. At the end of his turn, Brakknap becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} for 1 minute. If Brakknap uses Evoke Fault while clumsy, he increases the value of his clumsy condition by 1, to a maximum of @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-2-the-destiny-war",
+   "name": "Hunt Prey",
+   "descriptionHash": "090b143b52677d",
+   "actors": [
+    "The Prince of Wolves"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Prince designates one or two targets he can see or hear as his prey. He gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey. If he uses Hunt Prey against a third creature when he already has two designated, a prior creature of his choice loses the designation. His designation lasts until his next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        },
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-hoof-cinder-and-storm",
+   "name": "Hunt Prey",
+   "descriptionHash": "07e422eec24480",
+   "actors": [
+    "Moonstalker"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The moonstalker designates a single creature they can see and hear, or one they're Tracking, as their prey. The moonstalker gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the moonstalker hits the designated prey in a round, they deal an additional 1d8 precision damage. The moonstalker also ignores the penalty for making ranged attacks within their second range increment. These effects last until the moonstalker uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "hunt-prey",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "hunt-prey"
+       ],
+       "selector": "strike-damage"
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunt-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "AdjustModifier",
+       "predicate": [
+        "target:range-increment:2",
+        "hunt-prey"
+       ],
+       "selector": "strike-attack-roll",
+       "slug": "range-penalty",
+       "suppress": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-destroyers-doom",
+   "name": "Hunt Prey",
+   "descriptionHash": "11347c0c3cdb04",
+   "actors": [
+    "Orc Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The orc hunter designates a single creature as their prey. They must be able to see or hear the prey, or must be tracking the prey during exploration. They gain a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and a +2 circumstance bonus to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. They also ignore the penalty for making ranged attacks within their second range increment against the prey. They can only have one creature designated as their prey at a time. If they use Hunt Prey against another creature, the prior creature loses the designation and the new prey gains the designation.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "hunt-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunt-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
    "pack": "mercenary",
    "name": "Hunter's Onslaught",
    "descriptionHash": "0f6e5f32feff74",
@@ -3969,123 +4338,6 @@
       "value": "<p>The strix hunter designates a single creature they can see and hear, or one they're Tracking, as their prey. The hunter gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey. The first time the hunter hits their prey in a round, they deal an additional 1d8 precision damage. These effects last until the hunter uses Stalk Prey again.</p>"
      },
      "rules": []
-    }
-   }
-  },
-  {
-   "pack": "book-3-heavy-is-the-crown",
-   "name": "Mark for Death",
-   "descriptionHash": "14adedf46ae20b",
-   "actors": [
-    "Hryngar Skull Collector"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Mark for Death",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "rarity": "common",
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": {
-      "name": "Effect: Mark for Death",
-      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
-     },
-     "description": {
-      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals 1d12 additional precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
-     },
-     "rules": [
-      {
-       "disabledIf": [
-        {
-         "not": "self:effect:mark-for-death"
-        }
-       ],
-       "disabledValue": false,
-       "key": "RollOption",
-       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
-       "option": "first-attack",
-       "toggleable": true
-      },
-      {
-       "category": "precision",
-       "diceNumber": 1,
-       "dieSize": "d12",
-       "key": "DamageDice",
-       "predicate": [
-        "target:mark:mark-for-death",
-        "first-attack"
-       ],
-       "selector": "strike-damage"
-      }
-     ]
-    }
-   }
-  },
-  {
-   "pack": "pathfinder-npc-core",
-   "name": "Mark for Death",
-   "descriptionHash": "01438e1e4f3b91",
-   "actors": [
-    "Executioner"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Mark for Death",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "concentrate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": {
-      "name": "Effect: Mark for Death",
-      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Mark for Death"
-     },
-     "description": {
-      "value": "<p>The executioner marks a single creature they can see for death. The first time each round the executioner Strikes that creature, the Strike deals an extra 1d12 precision damage.</p>\n<p>The creature remains marked for death until the executioner is knocked out, marks a different creature for death, or the encounter ends.</p>"
-     },
-     "rules": [
-      {
-       "disabledIf": [
-        {
-         "not": "self:effect:mark-for-death"
-        }
-       ],
-       "disabledValue": false,
-       "key": "RollOption",
-       "label": "PF2E.NPCAbility.MarkForDeath.FirstAttack",
-       "option": "first-attack",
-       "toggleable": true
-      },
-      {
-       "category": "precision",
-       "diceNumber": 1,
-       "dieSize": "d12",
-       "key": "DamageDice",
-       "predicate": [
-        "target:mark:mark-for-death",
-        "first-attack"
-       ],
-       "selector": "strike-damage"
-      }
-     ]
     }
    }
   }

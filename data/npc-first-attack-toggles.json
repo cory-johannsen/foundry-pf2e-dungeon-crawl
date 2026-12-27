@@ -410,30 +410,6 @@
       }
     },
     {
-      "key": "first-attack|hunt-prey-090b143b",
-      "name": "Hunt Prey",
-      "descriptionHash": "090b143b52677d",
-      "carrier": "item",
-      "source": "designated-prey",
-      "options": [
-        {
-          "option": "hunted-prey",
-          "domain": "all",
-          "scope": "perAction",
-          "actions": [
-            "strike",
-            "seek",
-            "track"
-          ]
-        }
-      ],
-      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of The Prince of Wolves: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
-      "fixture": {
-        "name": "Hunt Prey",
-        "descriptionHash": "090b143b52677d"
-      }
-    },
-    {
       "key": "first-attack|hunt-prey-09bf28c9",
       "name": "Hunt Prey",
       "descriptionHash": "09bf28c9ff319b",
@@ -705,9 +681,17 @@
             "seek",
             "track"
           ]
+        },
+        {
+          "option": "precision-edge",
+          "domain": "damage",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
         }
       ],
-      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Werebear: its toggleable roll option(s) all:hunted-prey carry the +2 Seek/Track and the ignored range penalty against the designated prey; the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Werebear: its toggleable roll option(s) all:hunted-prey, damage:precision-edge carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
       "fixture": {
         "name": "Hunt Prey",
         "descriptionHash": "10603bacd572d4"
@@ -1431,6 +1415,28 @@
       "fixture": {
         "name": "Precision Edge",
         "descriptionHash": "0d1d64878ac9a3"
+      }
+    },
+    {
+      "key": "first-attack|precision-edge-1b7aea1d",
+      "name": "Precision Edge",
+      "descriptionHash": "1b7aea1d1bb41d",
+      "carrier": "item",
+      "source": "designated-prey",
+      "options": [
+        {
+          "option": "precision-edge",
+          "domain": "all",
+          "scope": "firstPerRound",
+          "actions": [
+            "strike"
+          ]
+        }
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Blue Streak Ambushers (5-6): its toggleable roll option(s) all:precision-edge carry the first-hit precision damage ('the first time ... hits' the prey in a round, spent only on a hit); the marks come from the Hunt Prey designation (flag designatedPrey).",
+      "fixture": {
+        "name": "Precision Edge",
+        "descriptionHash": "1b7aea1d1bb41d"
       }
     },
     {

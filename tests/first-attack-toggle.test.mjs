@@ -177,6 +177,16 @@ describe("the Hunt Prey family (the designatedPrey flag)", () => {
     await withFirstAttackToggle(combat(), combatant(b), target(), "strike", async () => "success");
     expect(b.calls).toEqual([]);
   });
+  it("a Hunt Prey whose first-hit switch is `precision-edge` (Werebear) flips it in the damage domain and spends it on a hit", async () => {
+    const hp = item(real("Hunt Prey", "Werebear"));
+    const a = actorWith({ items: [hp], designated: { tokenUuid: T, source: "hunt-prey" } });
+    const c = combatant(a);
+    await withFirstAttackToggle(combat(), c, target(), "strike", async () => "success");
+    expect(flipped(a)).toEqual(["all:hunted-prey", "damage:precision-edge"]);
+    a.calls.length = 0;
+    await withFirstAttackToggle(combat(), c, target(), "strike", async () => "success");
+    expect(flipped(a)).toEqual(["all:hunted-prey"]);
+  });
   it("a passive Precision Edge on the designated prey flips its own item's first-attack", async () => {
     const pe = item(real("Precision Edge", "Aspis Veteran Guard"));
     const a = actorWith({ items: [pe], designated: { tokenUuid: T, source: "hunt-prey" } });
@@ -191,7 +201,15 @@ describe("the Hunt Prey family (the designatedPrey flag)", () => {
     await withFirstAttackToggle(combat(), combatant(a), target(), "strike", async () => "success");
     expect(a.calls.filter((c) => c[3]).map((c) => c[2])).toEqual([pe.id]);
   });
-  it("an effect mark (markedBy) does not satisfy a designated-prey row", async () => {
+  it("the Hunt Prey effect the marked-target family creates (markedBy hunt-prey / on-the-hunt) is the designation", async () => {
+    for (const markedBy of ["hunt-prey", "on-the-hunt"]) {
+      const hp = item(real("Hunt Prey", "Isgeri Slayer"));
+      const a = actorWith({ items: [hp], effects: [markEffect(markedBy)] });
+      await withFirstAttackToggle(combat(), combatant(a), target(), "strike", async () => "success");
+      expect(flipped(a), markedBy).toEqual(["all:first-attack", "all:hunted-prey"]);
+    }
+  });
+  it("an effect mark of another ability (markedBy) does not satisfy a designated-prey row", async () => {
     const hp = item(real("Hunt Prey", "Isgeri Slayer"));
     const a = actorWith({ items: [hp], effects: [markEffect("denounce")] });
     await withFirstAttackToggle(combat(), combatant(a), target(), "strike", async () => "success");

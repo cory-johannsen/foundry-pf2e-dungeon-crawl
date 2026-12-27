@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * #3352: audit of every pf2e 8.7.2 item text that hangs a benefit on the toggleable `first-attack` roll option (Mark for Death, Hunt Will,
+ * #3352: audit of every pf2e 8.7.2 item text that hangs a benefit on the toggleable `first-attack` / `precision-edge` roll options (Mark for Death, Hunt Will,
  * Hunt Prey, On the Hunt, Precision Edge, Hunter's Edge, Precision) or on a `hunted-prey` / `target:mark:hunted-prey` /
  * `target:mark:hunt-will` toggle. One entry per distinct text (name + descriptionHash) with the creatures that carry it and the toggles it
  * holds. The ratchet (tests/first-attack-review.test.mjs over tests/fixtures/first-attack-review.json) demands each text be decided
@@ -60,7 +60,7 @@ export function buildReview(texts, tableEntries, previous = null) {
   const rows = new Set(tableEntries.map((e) => `${e.name}|${e.descriptionHash}`));
   const before = new Map((previous?.texts ?? []).map((t) => [`${t.name}|${t.descriptionHash}`, t]));
   return {
-    source: previous?.source ?? "pf2e 8.7.2 packs (~/pf2e-data): every distinct npc-actor item and effect text whose rules hold a toggleable first-attack / hunted-prey / target:mark:hunted-prey / target:mark:hunt-will roll option (#3352)",
+    source: previous?.source ?? "pf2e 8.7.2 packs (~/pf2e-data): every distinct npc-actor item and effect text whose rules hold a toggleable first-attack / precision-edge / hunted-prey / target:mark:hunted-prey / target:mark:hunt-will roll option (#3352)",
     notDriven: previous?.notDriven ?? [],
     texts: texts.map((t) => {
       const key = `${t.name}|${t.descriptionHash}`;

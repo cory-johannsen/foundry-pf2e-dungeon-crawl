@@ -6,7 +6,7 @@ import Ajv from "ajv";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { auditFirstAttackTexts, readFirstAttackDocs, buildReview } from "../tools/audit-first-attack-rows.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { validateFirstAttackTable, firstAttackRowFor, loadFirstAttackTable, getFirstAttackTable, setFirstAttackTable, TOGGLE_OPTIONS } from "../scripts/first-attack-toggle.mjs";
+import { validateFirstAttackTable, firstAttackRowFor, loadFirstAttackTable, getFirstAttackTable, setFirstAttackTable, TOGGLE_OPTIONS, FIRST_HIT_OPTIONS } from "../scripts/first-attack-toggle.mjs";
 import { vi, afterEach } from "vitest";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -36,7 +36,7 @@ describe("the shipped table", () => {
       const t = texts.find((x) => x.name === e.name && x.descriptionHash === e.descriptionHash);
       expect(t, e.key).toBeTruthy();
       expect(e.options.map((o) => `${o.domain}:${o.option}`).sort(), e.key).toEqual(t.toggles.map((x) => `${x.domain}:${x.option}`).sort());
-      for (const o of e.options) expect(o.scope, `${e.key} ${o.option}`).toBe(o.option === "first-attack" ? "firstPerRound" : "perAction");
+      for (const o of e.options) expect(o.scope, `${e.key} ${o.option}`).toBe(FIRST_HIT_OPTIONS.includes(o.option) ? "firstPerRound" : "perAction");
       expect(e.carrier, e.key).toBe(t.type === "effect" ? "effect" : "item");
     }
   });

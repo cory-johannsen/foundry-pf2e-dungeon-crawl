@@ -18,11 +18,15 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** The roll options the table may flip (the audit's universe): every toggle the pf2e 8.7.2 texts hang their first-hit and prey benefits on. */
-export const TOGGLE_OPTIONS = Object.freeze(["first-attack", "hunted-prey", "target:mark:hunted-prey", "target:mark:hunt-will"]);
+export const TOGGLE_OPTIONS = Object.freeze(["first-attack", "precision-edge", "hunted-prey", "target:mark:hunted-prey", "target:mark:hunt-will"]);
+/** The options that carry a first-hit precision rider: spent on the first hit of a round (the rest hold for the whole roll). */
+export const FIRST_HIT_OPTIONS = Object.freeze(["first-attack", "precision-edge"]);
 const SCOPES = ["firstPerRound", "perAction"];
 const ACTIONS = ["strike", "seek", "track"];
 /** The `source` of a row whose marks are the Hunt Prey family's designation (the `designatedPrey` actor flag). */
 export const DESIGNATED_PREY = "designated-prey";
+/** The abilities whose designation is the Hunt Prey family's prey: the marked-target family's `markedBy` for the Hunt Prey / On the Hunt entries (Effect: Hunt Prey is the mark). */
+export const DESIGNATING_ABILITIES = Object.freeze(["hunt-prey", "on-the-hunt"]);
 export const DESIGNATED_FLAG = "designatedPrey";
 /** The per-carrier flag recording the round (and combat) its first hit was spent in. */
 export const USED_FLAG = "firstAttackUsed";
@@ -137,7 +141,8 @@ export function markedTargetsOf(actor) {
   return out;
 }
 
-const rowSourceMatches = (row, mark) => (row.source === DESIGNATED_PREY ? mark.kind === "designated" : mark.kind === "effect" && mark.source === row.source);
+const rowSourceMatches = (row, mark) =>
+  row.source === DESIGNATED_PREY ? mark.kind === "designated" || (mark.kind === "effect" && DESIGNATING_ABILITIES.includes(mark.source)) : mark.kind === "effect" && mark.source === row.source;
 
 const HIT = new Set(["success", "criticalSuccess"]);
 const hitOf = (result) => HIT.has(typeof result === "string" ? result : result?.outcome);

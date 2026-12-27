@@ -180,7 +180,8 @@
       "toggles": [
         "all:hunted-prey"
       ],
-      "class": "row"
+      "class": "leftOut",
+      "reason": "The Prince of Wolves designates one or two creatures as prey (the designation holds two at a time and a third replaces one of the owner's choice); the marked-target family designates one creature, so no entry makes its marks and a row would never apply (#3352)."
     },
     {
       "name": "Hunt Prey",
@@ -296,7 +297,8 @@
         "Werebear"
       ],
       "toggles": [
-        "all:hunted-prey"
+        "all:hunted-prey",
+        "damage:precision-edge"
       ],
       "class": "row"
     },
@@ -599,6 +601,17 @@
       ],
       "toggles": [
         "all:first-attack"
+      ],
+      "class": "row"
+    },
+    {
+      "name": "Precision Edge",
+      "descriptionHash": "1b7aea1d1bb41d",
+      "actors": [
+        "Blue Streak Ambushers (5-6)"
+      ],
+      "toggles": [
+        "all:precision-edge"
       ],
       "class": "row"
     },
