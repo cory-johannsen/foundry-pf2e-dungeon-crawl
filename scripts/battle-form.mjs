@@ -40,20 +40,55 @@ const hasOption = (actor) => {
 
 const hasSpiritGuide = (actor) => actorHasEffectSlug(actor, SPIRIT_GUIDE_EFFECT_SLUG) || actor?.rollOptions?.all?.["self:effect:spirit-guide-form"] === true;
 
-/** Whether the actor is in a battle form (the system's roll option) or the Spirit Guide Form. */
+/**
+ * The module's own battle-form effects (applied effect items, slug = the pack name's slug; ONE slug whatever the choice, live-confirmed
+ * for Worm Form: `effect-worm-form`). The system's BattleForm rule only runs on CHARACTER actors (an NPC with the effect has no
+ * `battle-form` roll option and no active rule), so the module reads the effect itself for the rest.
+ */
+export const BATTLE_FORM_EFFECT_SLUGS = Object.freeze(["effect-worm-form"]);
+
+const battleFormEffects = (actor) => {
+  const effects = actor?.itemTypes?.effect;
+  return Array.isArray(effects) ? effects.filter((e) => BATTLE_FORM_EFFECT_SLUGS.includes(e?.slug ?? e?.system?.slug)) : [];
+};
+
+/** Whether the actor is in a battle form (the system's roll option, or one of the module's battle-form effects on an actor the system ignores) or the Spirit Guide Form. */
 export function inBattleForm(actor) {
   if (!actor) return false;
-  return hasOption(actor) || hasSpiritGuide(actor);
+  return hasOption(actor) || battleFormEffects(actor).length > 0 || hasSpiritGuide(actor);
 }
 
-/** `["cast-spell"]` while a battle form without `canCast` is active; `[]` otherwise. Fails closed when the active rules cannot be read. */
+/** Whether the effect's chosen BattleForm rule carries `canCast`: the rule whose predicate names the ChoiceSet's rollOption with the selection. False when unreadable. */
+function effectAllowsCasting(effect) {
+  try {
+    const rules = effect?.system?.rules ?? [];
+    const set = rules.find((r) => r?.key === "ChoiceSet" && typeof r.rollOption === "string");
+    if (!set) return false;
+    const selection = effect?.flags?.pf2e?.rulesSelections?.[set.flag] ?? set.selection;
+    if (typeof selection !== "string" || selection === "") return false;
+    const wanted = `${set.rollOption}:${selection}`;
+    return rules.some((r) => r?.key === "BattleForm" && r.canCast === true && Array.isArray(r.predicate) && r.predicate.includes(wanted));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `["cast-spell"]` while a battle form without `canCast` is active; `[]` otherwise. On a character the system's active BattleForm
+ * rule decides (ONE rule is active, the chosen one); on an actor the system ignores (an NPC), the module's own effect decides, read
+ * from the chosen ChoiceSet option's BattleForm rule. Unreadable fails closed (no spells).
+ */
 export function battleFormRestricts(actor) {
-  if (!hasOption(actor)) return [];
-  const rules = actor?.rules;
-  if (!Array.isArray(rules)) return ["cast-spell"];
-  const active = rules.filter((r) => r?.key === "BattleForm" && r.ignored !== true);
-  if (!active.length) return ["cast-spell"];
-  return active.some((r) => r.canCast === true) ? [] : ["cast-spell"];
+  if (hasOption(actor)) {
+    const rules = actor?.rules;
+    if (!Array.isArray(rules)) return ["cast-spell"];
+    const active = rules.filter((r) => r?.key === "BattleForm" && r.ignored !== true);
+    if (!active.length) return ["cast-spell"];
+    return active.some((r) => r.canCast === true) ? [] : ["cast-spell"];
+  }
+  const effects = battleFormEffects(actor);
+  if (!effects.length) return [];
+  return effects.some(effectAllowsCasting) ? [] : ["cast-spell"];
 }
 
 /** Whether `candidate` is one of the archetype's other actions while the Spirit Guide effect is on. */

@@ -32,7 +32,7 @@ const inForm = ({ canCast = false, via = "object" } = {}) => ({
   type: "character",
   rollOptions: { all: via === "object" ? { "polymorph": true, "battle-form": true } : {} },
   getRollOptions: () => (via === "array" ? ["polymorph", "battle-form"] : []),
-  rules: [rule(!canCast, true), rule(canCast, false)],
+  rules: [rule(canCast, false)], // live (verifier): ONE active BattleForm rule, the chosen one
   itemTypes: { effect: [] },
 });
 const plain = () => ({ type: "character", rollOptions: { all: {} }, getRollOptions: () => [], rules: [], itemTypes: { effect: [] } });
@@ -65,6 +65,42 @@ describe("battleFormRestricts (#3316)", () => {
   });
   it("Spirit Guide Form forbids nothing of its own through the restriction list", () => {
     expect(battleFormRestricts({ ...plain(), itemTypes: { effect: [spiritEffect] } })).toEqual([]);
+  });
+});
+
+describe("an NPC actor: the system ignores BattleForm there, so the module's own effect decides (#3316)", () => {
+  // Live (verifier): on an NPC no battle-form option and no active rule; the applied effect keeps ONE slug whatever the choice, and its
+  // ChoiceSet selection is stored in flags.pf2e.rulesSelections.wormForm.
+  const wormEffect = (selection) => ({
+    id: "wf",
+    type: "effect",
+    slug: "effect-worm-form",
+    flags: { pf2e: { rulesSelections: selection ? { wormForm: selection } : {} } },
+    system: { slug: "effect-worm-form", rules: structuredClone(effects["worm-form"].system.rules) },
+  });
+  const npc = (selection) => ({ type: "npc", rollOptions: { all: {} }, getRollOptions: () => [], rules: [], itemTypes: { effect: [wormEffect(selection)] } });
+  const spell = { type: "cast", spellId: "s1", slug: "fireball" };
+  const strike = { type: "strike", slug: "strike" };
+  it("is in a battle form by the effect alone (one slug for both choices)", () => {
+    expect(inBattleForm(npc("hybrid"))).toBe(true);
+    expect(inBattleForm(npc("purple-worm"))).toBe(true);
+    expect(inBattleForm({ ...npc("hybrid"), itemTypes: { effect: [] } })).toBe(false);
+  });
+  it("the purple worm forbids spells; the hybrid keeps them; an unreadable or missing choice fails closed", () => {
+    expect(battleFormRestricts(npc("purple-worm"))).toEqual(["cast-spell"]);
+    expect(battleFormRestricts(npc("hybrid"))).toEqual([]);
+    expect(battleFormRestricts(npc(null))).toEqual(["cast-spell"]);
+    expect(battleFormRestricts(npc("nonsense"))).toEqual(["cast-spell"]);
+  });
+  it("the skip place drops spells for an NPC purple worm and keeps Strikes; the hybrid keeps spells", () => {
+    expect(dropFormRestricted([spell, strike], npc("purple-worm"))).toEqual([strike]);
+    expect(dropFormRestricted([spell, strike], npc("hybrid"))).toEqual([spell, strike]);
+    expect(formExecutionRefusal(npc("purple-worm"), spell)).toMatch(/cannot cast spells/);
+    expect(formExecutionRefusal(npc("hybrid"), spell)).toBeNull();
+  });
+  it("a character that has the effect but no system option (not yet prepared) is also read through the effect", () => {
+    const c = { ...npc("purple-worm"), type: "character" };
+    expect(battleFormRestricts(c)).toEqual(["cast-spell"]);
   });
 });
 
