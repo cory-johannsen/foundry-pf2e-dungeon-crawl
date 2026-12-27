@@ -7,6 +7,9 @@ import {
   battleFormRestricts,
   spiritGuideBlocks,
   hugeFootprintFits,
+  HUGE_SQUARES,
+  SIZE_SQUARES,
+  squaresOfSize,
   SPIRIT_GUIDE_OTHER_ACTIONS,
   BATTLE_FORM_ROLL_OPTION,
 } from "../scripts/battle-form.mjs";
@@ -146,7 +149,7 @@ describe("form-state drops what a battle form forbids (#3316)", () => {
   });
 });
 
-describe("hugeFootprintFits: the 4x4 block from the token's top-left (#3316)", () => {
+describe("hugeFootprintFits: the 3x3 block from the token's top-left (#3316, #4012)", () => {
   const G = 100;
   const tok = (id, gx, gy, w = 1, h = 1, extra = {}) => ({ id, x: gx * G, y: gy * G, width: w, height: h, ...extra });
   const scene = (tokens, walls = [], { width = 2000, height = 2000 } = {}) => ({ width, height, grid: { size: G }, tokens, walls: { contents: walls } });
@@ -160,25 +163,43 @@ describe("hugeFootprintFits: the 4x4 block from the token's top-left (#3316)", (
     return hugeFootprintFits({ ...me, parent: s }, s);
   };
   it("fits in open space", () => expect(check([], [])).toBe(true));
-  it("does not fit with another creature's token in any of the 4x4 squares (a hidden token too)", () => {
-    expect(check([tok("o", 8, 8)], [])).toBe(false);
-    expect(check([tok("o", 8, 8, 1, 1, { hidden: true })], [])).toBe(false);
-    expect(check([tok("big", 7, 7, 2, 2)], [])).toBe(false);
-    expect(check([tok("o", 9, 9)], [])).toBe(true); // just outside the block
+  it("does not fit with another creature's token in any of the 3x3 squares (a hidden token too)", () => {
+    expect(check([tok("o", 7, 7)], [])).toBe(false);
+    expect(check([tok("o", 7, 7, 1, 1, { hidden: true })], [])).toBe(false);
+    expect(check([tok("big", 6, 6, 2, 2)], [])).toBe(false);
+    expect(check([tok("o", 8, 8)], [])).toBe(true); // just outside the block (the old 4x4's corner)
+    expect(check([tok("o", 8, 5)], [])).toBe(true); // the 4th column
+    expect(check([tok("o", 5, 8)], [])).toBe(true); // the 4th row
+  });
+  it("Huge is a 3x3 footprint from one squares-per-size source (#4012)", () => {
+    expect(HUGE_SQUARES).toEqual({ gw: 3, gh: 3 });
+    expect(HUGE_SQUARES).toEqual({ gw: SIZE_SQUARES.huge, gh: SIZE_SQUARES.huge });
+    expect(squaresOfSize("lg")).toEqual({ gw: 2, gh: 2 });
+    expect(squaresOfSize("huge")).toEqual({ gw: 3, gh: 3 });
+    expect(squaresOfSize("grg")).toEqual({ gw: 4, gh: 4 });
+    expect(squaresOfSize("med")).toBeNull();
+    expect(squaresOfSize(undefined)).toBeNull();
+  });
+  it("battle-form-spells reads the single source, with no second SIZE_SQUARES definition", () => {
+    const src = readFileSync(new URL("../scripts/battle-form-spells.mjs", import.meta.url), "utf8");
+    expect(src).not.toMatch(/(const|let|var)\s+SIZE_SQUARES\s*=/);
+    expect(src).not.toMatch(/(const|let|var)\s+squaresOf\s*=/);
   });
   it("does not fit with a wall inside the block (between two of its squares), and fits with a wall on its outer edge", () => {
     expect(check([], [wall(7 * G, 5 * G, 7 * G, 6 * G)])).toBe(false);
     expect(check([], [wall(5 * G, 7 * G, 6 * G, 7 * G)])).toBe(false);
-    expect(check([], [wall(9 * G, 5 * G, 9 * G, 9 * G)])).toBe(true); // the block's east edge
-    expect(check([], [wall(5 * G, 5 * G, 5 * G, 9 * G)])).toBe(true); // its west edge
+    expect(check([], [wall(8 * G, 5 * G, 8 * G, 8 * G)])).toBe(true); // the block's east edge
+    expect(check([], [wall(5 * G, 5 * G, 5 * G, 8 * G)])).toBe(true); // its west edge
+    expect(check([], [wall(8 * G, 5 * G, 8 * G, 6 * G)])).toBe(true); // between the old 4x4's 3rd and 4th columns
   });
   it("a door standing open is not a wall; a closed one is", () => {
     expect(check([], [{ c: [7 * G, 5 * G, 7 * G, 6 * G], move: 20, door: 1, ds: 1 }])).toBe(true);
     expect(check([], [{ c: [7 * G, 5 * G, 7 * G, 6 * G], move: 20, door: 1, ds: 0 }])).toBe(false);
   });
   it("does not fit when any square is off the scene, and fails closed on an unreadable scene or token", () => {
-    expect(check([], [], { width: 800, height: 2000 })).toBe(false); // 5+4 = 9 columns needed
-    expect(check([], [], { width: 900, height: 900 })).toBe(true);
+    expect(check([], [], { width: 700, height: 2000 })).toBe(false); // 5+3 = 8 columns needed
+    expect(check([], [], { width: 800, height: 2000 })).toBe(true);
+    expect(check([], [], { width: 800, height: 800 })).toBe(true);
     expect(hugeFootprintFits(null, scene([]))).toBe(false);
     expect(hugeFootprintFits(me, null)).toBe(false);
     expect(hugeFootprintFits(me, { ...scene([me]), width: undefined })).toBe(false);
@@ -228,17 +249,19 @@ describe("the offer: allowed choices only, a space guard, no stacking (#3316)", 
       expect(CHOICE_EFFECT_ALLOWLIST[slug]?.noOtherBattleForm, slug).toBe(true);
       expect(CHOICE_EFFECT_ALLOWLIST[slug].allowedChoices, slug).toBeUndefined();
     }
-    expect(CHOICE_EFFECT_ALLOWLIST["worm-form"].needsSquares).toEqual({ gw: 4, gh: 4 });
+    expect(CHOICE_EFFECT_ALLOWLIST["worm-form"].needsSquares).toEqual({ gw: 3, gh: 3 });
+    expect(CHOICE_EFFECT_ALLOWLIST["worm-form"].needsSquares).toEqual(HUGE_SQUARES);
     expect(CHOICE_EFFECT_ALLOWLIST["spirit-guide-form"].needsSquares).toBeUndefined();
   });
   it("Spirit Guide Form is offered with claw and jaws, anywhere (no space guard)", async () => {
     expect(await offered(actorFor("spirit-guide-form", { tokens: [{ id: "o", x: 6 * G, y: 6 * G, width: 1, height: 1 }] }))).toEqual(["claw", "jaws"]);
   });
-  it("Worm Form is offered with purple-worm and hybrid in open space and declined with a token or wall in the 4x4 block", async () => {
+  it("Worm Form is offered with purple-worm and hybrid in open space and declined with a token or wall in the 3x3 block", async () => {
     expect(await offered(actorFor("worm-form"))).toEqual(["hybrid", "purple-worm"]);
-    expect(await offered(actorFor("worm-form", { tokens: [{ id: "o", x: 8 * G, y: 8 * G, width: 1, height: 1 }] }))).toEqual([]);
+    expect(await offered(actorFor("worm-form", { tokens: [{ id: "o", x: 7 * G, y: 7 * G, width: 1, height: 1 }] }))).toEqual([]);
+    expect(await offered(actorFor("worm-form", { tokens: [{ id: "o", x: 8 * G, y: 8 * G, width: 1, height: 1 }] }))).toEqual(["hybrid", "purple-worm"]); // the 4th row/column is free now
     expect(await offered(actorFor("worm-form", { walls: [{ c: [7 * G, 5 * G, 7 * G, 6 * G], move: 20, door: 0, ds: 0 }] }))).toEqual([]);
-    expect(await offered(actorFor("worm-form", { width: 800 }))).toEqual([]);
+    expect(await offered(actorFor("worm-form", { width: 700 }))).toEqual([]);
   });
   it("neither is offered while any battle form is active (no stacking)", async () => {
     expect(await offered(actorFor("worm-form", { inFormAlready: true }))).toEqual([]);
@@ -252,7 +275,7 @@ describe("the offer: allowed choices only, a space guard, no stacking (#3316)", 
     const ok = actorFor("worm-form");
     await executeSelfEffectFeat({ id: "c1", actor: ok, token: ok.getActiveTokens()[0].document }, pick).catch(() => {});
     expect(ok.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
-    const crowded = actorFor("worm-form", { tokens: [{ id: "o", x: 8 * G, y: 8 * G, width: 1, height: 1 }] });
+    const crowded = actorFor("worm-form", { tokens: [{ id: "o", x: 7 * G, y: 7 * G, width: 1, height: 1 }] });
     await executeSelfEffectFeat({ id: "c1", actor: crowded, token: crowded.getActiveTokens()[0].document }, pick).catch(() => {});
     expect(crowded.createEmbeddedDocuments).not.toHaveBeenCalled();
     const formed = actorFor("worm-form", { inFormAlready: true });

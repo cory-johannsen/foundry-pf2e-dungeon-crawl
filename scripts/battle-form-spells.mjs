@@ -1,5 +1,5 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { inBattleForm, hugeFootprintFits } from "./battle-form.mjs";
+import { inBattleForm, hugeFootprintFits, SIZE_SQUARES, squaresOfSize as squaresOf } from "./battle-form.mjs";
 import { applyChoice, weaponAverageDamage } from "./feat-effect-choices.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining } from "./agent-candidates.mjs";
 
@@ -189,9 +189,8 @@ export const BATTLE_FORM_CANDIDATE_TYPE = "castBattleForm";
  * would take away.
  */
 export const READY_SPELL_CANDIDATE_TYPES = Object.freeze(["cast", "castArea", "castAreaTier", "castAttack", "castAutoHitAreaTier", "castBuff", "castChain", "castDebuff", "castDualArea", "castDualHarm", "castDualHeal", "castHeal", "castTargetCount"]);
-/** Squares per side of a form's size, derived here from the size bracket (PF2e: Large 10 ft = 2, Huge 15 ft = 3, Gargantuan 20 ft = 4); NOT battle-form.mjs's HUGE_SQUARES, which is Worm Form's own 4x4. */
-export const SIZE_SQUARES = Object.freeze({ tiny: 1, sm: 1, med: 1, lg: 2, huge: 3, grg: 4 });
-const squaresOf = (size) => { const n = SIZE_SQUARES[size] ?? 1; return n > 1 ? { gw: n, gh: n } : null; };
+// Squares per side of a form's size come from battle-form.mjs's single source (#4012); re-exported for the tests and callers.
+export { SIZE_SQUARES };
 const effectLabel = (name) => String(name ?? "").replace(/^Spell Effect:\s*/i, "");
 
 /** The rank a form's tier applies at: the tier with the highest `from` not above `rank`, or null. */
