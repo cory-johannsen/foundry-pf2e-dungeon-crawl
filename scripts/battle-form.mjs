@@ -9,7 +9,7 @@
  *    hybrid keeps spellcasting through its own `canCast`); an unreadable rule list fails closed.
  *  - `spiritGuideBlocks(actor, candidate)`: while the Spirit Guide effect is on, the archetype's other action feats are not used
  *    ("you can't use any other actions granted by this archetype").
- *  - `hugeFootprintFits(token, scene)`: Worm Form's "must have enough space to expand into or the ability is lost", read as the 4x4
+ *  - `hugeFootprintFits(token, scene)`: Worm Form's "must have enough space to expand into or the ability is lost", read as the 3x3
  *    squares from the token's top-left being free of walls between them, other tokens and the scene's edge.
  * The form-state drop/refusal reads it (form-state.mjs); the offer and the execution check it (combat-leaves-4.mjs, combat-leaves-2.mjs).
  */
@@ -25,8 +25,12 @@ export const SPIRIT_GUIDE_EFFECT_SLUG = "effect-spirit-guide-form";
  * derives the same list from the pack): Spirit Guide Form's text bars them while it lasts.
  */
 export const SPIRIT_GUIDE_OTHER_ACTIONS = Object.freeze(["guardians-embrace", "guided-skill", "invigorating-breath", "spiritual-strike"]);
-/** Worm Form's Huge size, in squares. */
-export const HUGE_SQUARES = Object.freeze({ gw: 4, gh: 4 });
+/** Squares per side of a creature's size (PF2e: Large 10 ft = 2, Huge 15 ft = 3, Gargantuan 20 ft = 4); the one source (#4012). */
+export const SIZE_SQUARES = Object.freeze({ tiny: 1, sm: 1, med: 1, lg: 2, huge: 3, grg: 4 });
+/** The `{ gw, gh }` footprint of a size, or null when it is one square (or unknown). */
+export const squaresOfSize = (size) => { const n = SIZE_SQUARES[size] ?? 1; return n > 1 ? { gw: n, gh: n } : null; };
+/** Worm Form's Huge size, in squares (3x3, derived from SIZE_SQUARES). */
+export const HUGE_SQUARES = Object.freeze(squaresOfSize("huge"));
 
 const hasOption = (actor) => {
   try {
@@ -99,7 +103,7 @@ export function spiritGuideBlocks(actor, candidate) {
 }
 
 /**
- * Whether `squares` (default Huge, 4x4) from `token`'s top-left fit on `scene`: inside the scene, no other token (hidden ones too) over
+ * Whether `squares` (default Huge, 3x3) from `token`'s top-left fit on `scene`: inside the scene, no other token (hidden ones too) over
  * any square, and no movement-blocking wall between two squares of the block. Walls on the block's outer edge do not count. False when
  * the token, the scene or its size cannot be read.
  */

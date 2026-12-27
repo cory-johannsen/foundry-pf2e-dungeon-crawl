@@ -800,7 +800,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
           const requirements = parseFeatRequirements(item.system?.description?.value);
           if (!requirements || !requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) continue;
         }
-        if (battleFormGuardRefuses(actor, choiceConfig, tokenDocOf(actor))) continue; // #3316: no second battle form; Worm Form's 4x4 space
+        if (battleFormGuardRefuses(actor, choiceConfig, tokenDocOf(actor))) continue; // #3316: no second battle form; Worm Form's 3x3 space
         scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance })));
         continue;
       }

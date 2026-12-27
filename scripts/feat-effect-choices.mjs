@@ -1,4 +1,5 @@
 import { isResolvableChoices, resolveChoiceSource } from "./choice-resolvers.mjs";
+import { HUGE_SQUARES } from "./battle-form.mjs";
 
 /**
  * #991: pure helpers for the self-effect feats whose linked effect carries a
@@ -221,7 +222,7 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     note: "resistance equal to half your level to one energy type you took damage from within the last minute, for 1 minute",
   }),
   // #3316: the battle-form feats. The pf2e effect does the form; `noOtherBattleForm`: not offered (nor run) while a battle form is
-  // active (battle-form.mjs); `needsSquares`: Worm Form's Huge 4x4 block must fit at the token (its text: "must have enough space to
+  // active (battle-form.mjs); `needsSquares`: Worm Form's Huge 3x3 block must fit at the token (its text: "must have enough space to
   // expand into or the ability is lost"). Choices are the feat texts' (claw/jaws; purple-worm/hybrid), unrestricted. Worm Form has no
   // duration ("You can Dismiss the form") and the AI never Dismisses, so it ends with the combat (own call, flagged in the PR).
   "spirit-guide-form": Object.freeze({
@@ -236,8 +237,8 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     requiresRaging: false,
     endsWithCombat: true,
     noOtherBattleForm: true,
-    needsSquares: Object.freeze({ gw: 4, gh: 4 }),
-    note: "Huge battle form with 40 temporary HP, AC 20 + level and only the form's Strikes: purple worm (reach 15, burrow and swim) or hybrid (reach 10, keeps spellcasting without somatic or material components); needs a free 4x4 space",
+    needsSquares: HUGE_SQUARES,
+    note: "Huge battle form with 40 temporary HP, AC 20 + level and only the form's Strikes: purple worm (reach 15, burrow and swim) or hybrid (reach 10, keeps spellcasting without somatic or material components); needs a free 3x3 space",
   }),
   "turn-aside-ambient-magic": Object.freeze({
     allowDays: false,
