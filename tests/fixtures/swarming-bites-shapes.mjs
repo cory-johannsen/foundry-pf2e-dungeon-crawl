@@ -8,6 +8,7 @@ const reflex = (dc) => ({ type: "reflex", dc });
 const R = 6; // one round, in seconds
 const failed = (conditions) => ({ failure: { conditions }, criticalFailure: { conditions } }); // "a creature that fails its save" = a failure or a critical failure
 
+const ANT_NOTE = (who) => `${who}: a creature Clumsy from this bite that attempts a concentrate or manipulate action must succeed at a DC 5 flat check or the action is lost (roll the check after spending the action, before any effects); the module does not apply that, resolve it by hand.`;
 const FAILED = ["failure", "criticalFailure"]; // "a creature that fails its save is exposed"
 const EVERY = ["criticalSuccess", "success", "failure", "criticalFailure"]; // "plus <affliction>": the exposure is the bite's, not the save's (dispatcher ruling 2026-12-26: RAW-literal, the affliction's own initial save decides)
 
@@ -75,6 +76,14 @@ export const BATCHES = [
       { slug: "bone-skipper-swarm", heldBy: ["Bone Skipper Swarm"], read: "each enemy takes 3d6 piercing (basic Reflex DC 24) plus exposure to marrow rot (every degree)", row: { cost: 1, damage: piercing("3d6"), save: reflex(24), exposure: { affliction: "marrow-rot", on: EVERY } }, limitations: ["Marrow rot affects only creatures with a skeletal system; the module does not check for one: a creature without a skeleton is exposed anyway, and the GM clears it."] },
       { slug: "tick-swarm", heldBy: ["Tick Swarm"], read: "each enemy takes 3d6 piercing (basic Reflex DC 28) plus Cling and exposure to tick fever (every degree); Cling is the swarm's own reaction, a GM note", row: { cost: 1, damage: piercing("3d6"), save: reflex(28), exposure: { affliction: "tick-fever", on: EVERY }, gmNote: "Tick Swarm: Cling (its reaction, 3d6 persistent bleed on a creature that leaves the swarm's space) is not applied by the module; resolve it by hand if a bitten creature leaves." }, limitations: ["Cling is not modelled: the row applies the damage and the exposure and whispers the rest to the GM once per cast."] },
       { slug: "karumzek-swarm", heldBy: ["Karumzek Swarm"], read: "each enemy takes 2d6 piercing (basic Reflex DC 27) plus karumzek venom (every degree)", row: { cost: 1, damage: piercing("2d6"), save: reflex(27), exposure: { affliction: "karumzek-venom", on: EVERY } } },
+    ],
+  },
+  {
+    shape: "the Army Ant family",
+    rows: [
+      { slug: "army-ant-swarm", heldBy: ["Army Ant Swarm"], read: "each enemy takes 3d6 piercing (basic Fortitude DC 21); a creature that fails its save becomes Clumsy 1 for 1 round; the \"flat DC 5 on a concentrate or manipulate action or the action is lost\" rider is a GM note", row: { cost: 1, damage: piercing("3d6"), save: { type: "fortitude", dc: 21 }, degrees: failed([{ slug: "clumsy", value: 1, durationSeconds: R }]), gmNote: ANT_NOTE("Army Ant Swarm") }, limitations: ["The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."] },
+      { slug: "vicious-army-ant-swarm", heldBy: ["Vicious Army Ant Swarm"], read: "each enemy takes 7d6 piercing (basic Fortitude DC 31); a creature that fails its save becomes Clumsy 1 for 1 round; the flat DC 5 lost-action rider is a GM note", row: { cost: 1, damage: piercing("7d6"), save: { type: "fortitude", dc: 31 }, degrees: failed([{ slug: "clumsy", value: 1, durationSeconds: R }]), gmNote: ANT_NOTE("Vicious Army Ant Swarm") }, limitations: ["The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."] },
+      { slug: "apocalypse-ant-swarm", heldBy: ["Apocalypse Ant Swarm"], read: "each enemy takes 7d8 piercing (basic Fortitude DC 39); a creature that fails its save becomes Clumsy 1 for 1 round (1 minute on a critical failure); the flat DC 5 lost-action rider is a GM note", row: { cost: 1, damage: piercing("7d8"), save: { type: "fortitude", dc: 39 }, degrees: { failure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: R }] }, criticalFailure: { conditions: [{ slug: "clumsy", value: 1, durationSeconds: 60 }] } }, gmNote: ANT_NOTE("Apocalypse Ant Swarm") }, limitations: ["The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."] },
     ],
   },
 ];

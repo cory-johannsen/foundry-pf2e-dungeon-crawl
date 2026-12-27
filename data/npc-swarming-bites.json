@@ -1155,6 +1155,147 @@
         "name": "Swarming Bites",
         "descriptionHash": "1c990434442235"
       }
+    },
+    {
+      "key": "swarming-bites|army-ant-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0f190a0d3c918c",
+      "cost": 1,
+      "heldBy": [
+        "Army Ant Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 21
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        }
+      },
+      "gmNote": "Army Ant Swarm: a creature Clumsy from this bite that attempts a concentrate or manipulate action must succeed at a DC 5 flat check or the action is lost (roll the check after spending the action, before any effects); the module does not apply that, resolve it by hand.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 piercing (basic Fortitude DC 21); a creature that fails its save becomes Clumsy 1 for 1 round; the \"flat DC 5 on a concentrate or manipulate action or the action is lost\" rider is a GM note. Carried by: Army Ant Swarm (pathfinder-monster-core).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0f190a0d3c918c"
+      }
+    },
+    {
+      "key": "swarming-bites|vicious-army-ant-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0207ef50288fdd",
+      "cost": 1,
+      "heldBy": [
+        "Vicious Army Ant Swarm"
+      ],
+      "damage": {
+        "formula": "7d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 31
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        }
+      },
+      "gmNote": "Vicious Army Ant Swarm: a creature Clumsy from this bite that attempts a concentrate or manipulate action must succeed at a DC 5 flat check or the action is lost (roll the check after spending the action, before any effects); the module does not apply that, resolve it by hand.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 7d6 piercing (basic Fortitude DC 31); a creature that fails its save becomes Clumsy 1 for 1 round; the flat DC 5 lost-action rider is a GM note. Carried by: Vicious Army Ant Swarm (kingmaker-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0207ef50288fdd"
+      }
+    },
+    {
+      "key": "swarming-bites|apocalypse-ant-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1283a85d396f68",
+      "cost": 1,
+      "heldBy": [
+        "Apocalypse Ant Swarm"
+      ],
+      "damage": {
+        "formula": "7d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 39
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 60
+            }
+          ]
+        }
+      },
+      "gmNote": "Apocalypse Ant Swarm: a creature Clumsy from this bite that attempts a concentrate or manipulate action must succeed at a DC 5 flat check or the action is lost (roll the check after spending the action, before any effects); the module does not apply that, resolve it by hand.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The lost-action rider (flat DC 5 on a concentrate or manipulate action) is not modelled: the row applies the damage and the Clumsy and whispers the rest to the GM once per cast."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 7d8 piercing (basic Fortitude DC 39); a creature that fails its save becomes Clumsy 1 for 1 round (1 minute on a critical failure); the flat DC 5 lost-action rider is a GM note. Carried by: Apocalypse Ant Swarm (strength-of-thousands-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1283a85d396f68"
+      }
     }
   ]
 }
