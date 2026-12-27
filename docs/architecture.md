@@ -1884,6 +1884,7 @@ graph LR
     scripts_called_shot_mjs["called-shot.mjs"]
     scripts_carry_landing_mjs["carry-landing.mjs"]
     scripts_cast_debuff_degree_route_mjs["cast-debuff-degree-route.mjs"]
+    scripts_cast_derived_choices_mjs["cast-derived-choices.mjs"]
     scripts_cat_fall_mjs["cat-fall.mjs"]
     scripts_change_characters_logic_mjs["change-characters-logic.mjs"]
     scripts_change_characters_mjs["change-characters.mjs"]
@@ -2533,7 +2534,9 @@ graph LR
   scripts_agent_candidates_mjs --> scripts_stride_refusal_mjs
   scripts_agent_candidates_mjs --> scripts_immobilized_candidates_mjs
   scripts_agent_candidates_mjs --> scripts_offer_trace_mjs
+  scripts_agent_candidates_mjs --> scripts_cast_derived_choices_mjs
   scripts_agent_feature_state_mjs --> scripts_firearm_state_mjs
+  scripts_agent_feature_state_mjs --> scripts_spellstrike_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_decision_details_mjs
@@ -2783,6 +2786,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_self_effect_summary_mjs
   scripts_combat_leaves_2_mjs --> scripts_marked_toggle_effects_mjs
   scripts_combat_leaves_2_mjs --> scripts_arcane_cascade_type_mjs
+  scripts_combat_leaves_2_mjs --> scripts_cast_derived_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_parry_bonus_mjs
   scripts_combat_leaves_2_mjs --> scripts_multi_pick_choices_mjs
   scripts_combat_leaves_2_mjs --> scripts_sequence_strike_fields_mjs
@@ -4497,6 +4501,7 @@ graph LR
   scripts_multi_pick_choices_mjs --> scripts_combat_primitives_mjs
   scripts_multi_pick_choices_mjs --> scripts_submerged_regions_mjs
   scripts_multi_pick_choices_mjs --> scripts_water_walking_mjs
+  scripts_multi_pick_choices_mjs --> scripts_cast_derived_choices_mjs
   scripts_mundane_item_restore_mjs --> scripts_arcane_consumption_item_mjs
   scripts_natural_invisibility_mjs --> scripts_npc_prose_table_mjs
   scripts_natural_invisibility_mjs --> scripts_clear_flag_mjs
