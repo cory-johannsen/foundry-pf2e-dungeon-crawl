@@ -38,10 +38,9 @@ const EXPORTED = [
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): startCombat, npcFlyAfterStrike, raiseCoordinatedCharge.
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): sequenceStepExecutors, offerReactiveStrikesAgainst, SIEGEBREAKER_CORE.
+// #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): GLIDE_CORE, ALLY_REACTION_GRANT_CORE, timedSelfStateEntries, walkNpcMoveSteps, executeStrideStrikeChain, applyNpcCheckVsDc, applyNpcTimedSelfState, applyNpcTelepathicStride, spellstrikeFeint.
 const IMPORT_BACK = [
-  "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction", "GLIDE_CORE", "ALLY_REACTION_GRANT_CORE",
-  "timedSelfStateEntries", "stepToward", "walkNpcMoveSteps", "executeStrideStrikeChain", "applyNpcCheckVsDc",
-  "applyNpcTimedSelfState", "applyNpcTelepathicStride", "spellstrikeFeint", "executeSuddenCharge",
+  "applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction", "stepToward", "executeSuddenCharge",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 7. */
 const LETS = [];
@@ -49,6 +48,8 @@ const LETS = [];
 const DEFERRED = []; // #2728 PR 8: setSpellshapeDeps / spellshapeDeps moved to combat-strike-executors.mjs
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
+/** #2728 PR 10: seam functions that moved to combat-self-and-casts.mjs (pinned by tests/combat-self-and-casts-moved.test.mjs; only their registration stays in the core). */
+const SEAMS_PR10 = ["computeNpcSelfEntries", "executeNpcSelfCandidate"];
 const SEAMS_MOVED = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAttackTriggeredReaction"];
 /** Seam functions that moved in earlier PRs (PR 6: executeAllyProtectionBody, interceptSpellCasting); only their registrations stay in the core. */
 const SEAMS_EARLIER = ["executeAllyProtectionBody", "interceptSpellCasting"];
@@ -93,7 +94,7 @@ describe("combat-death-and-movement.mjs: where the moved code lives (#2728 PR 7)
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

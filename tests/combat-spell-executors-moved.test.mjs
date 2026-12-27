@@ -36,11 +36,10 @@ const EXPORTED = [
 // #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 // #2728 PR 8: names that only the PR 8 code used are no longer imported back into the core (the new module imports them from here): runDispellingStrikeRider, rollSharedDamageAndSaves.
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): applyRedirectedSpell, applyAuraBasicDamage.
+// #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): DIABOLIC_IMPALEMENT_CORE, costScaledDeps, FALSE_FOE_CORE, executeConstrictLike, executeLastActionFollowUp, executeLastActionDispel, applyNpcEventHistory, applyNpcNearbyCreature.
 const IMPORT_BACK = [
-  "DIABOLIC_IMPALEMENT_CORE", "applyBasicSaveDamage", "costScaledDeps", "FALSE_FOE_CORE", "ownEventDeps", "sustainDepsFor",
-  "UNLEASH_PSYCHE_CORE", "finishDamageBy", "WALL_OF_FIRE_CORE", "executeConstrictLike", "executeLastActionFollowUp",
-  "executeLastActionDispel", "castSpellEntry", "applyNpcEventHistory", "applyNpcNearbyCreature", "castChainSpellAndApplySaves",
-  "castBuffSpellAndApply", "BATTLE_FORM_SPELL_CORE",
+  "applyBasicSaveDamage", "ownEventDeps", "sustainDepsFor", "UNLEASH_PSYCHE_CORE", "finishDamageBy", "WALL_OF_FIRE_CORE",
+  "castSpellEntry", "castChainSpellAndApplySaves", "castBuffSpellAndApply", "BATTLE_FORM_SPELL_CORE",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = ["ownEventDepsOverride"];

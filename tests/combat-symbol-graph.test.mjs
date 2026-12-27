@@ -192,7 +192,9 @@ describe("the real dungeon-combat.mjs", () => {
     expect(total).toBeGreaterThanOrEqual(SERIES_SYMBOL_FLOOR); // dropping a module from the manifest, or deleting a moved symbol, trips this
     for (const [f, c] of perModule) expect(c, `${f} contributes no symbols`).toBeGreaterThanOrEqual(1);
     const names = new Set(symbols.map((s) => s.name));
-    expect(names.has("executeNpcSelfCandidate")).toBe(true);
+    expect(names.has("armAgentTimeout")).toBe(true); // #2728 PR 10: executeNpcSelfCandidate left the core, so the sentinel is the one seam function still declared here
+    expect(perModule.find(([f]) => f === "combat-self-and-casts.mjs")[1]).toBeGreaterThan(0);
+    expect(parseSymbols(readFileSync(join(ROOT, "scripts/combat-self-and-casts.mjs"), "utf8")).some((s) => s.name === "executeNpcSelfCandidate")).toBe(true);
     // The dependency-depth check runs over the core PLUS every series module as one source (#2728): the core alone loses depth as its
     // layers leave it (PR 9 took it from 11 to 10), but the combined graph keeps every cross-module edge (35 deep after PR 9), so the
     // threshold of 10 is NOT lowered.

@@ -121,8 +121,12 @@ describe("dungeon-combat.mjs keeps only the call-throughs (#2388)", () => {
   // #2169: the entries line is now the `...blastVocabulary(...)` spread (tests/two-element-infusion-wiring.test.mjs asserts it): it returns
   // the single-element list as `elementalBlastEntries` together with the Two-Element Infusion lists.
   it("has exactly one import and one dispatch line, each a single line (the entries come through blastVocabulary, #2169)", () => {
-    expect(hits.length).toBe(2);
-    expect(hits.filter((l) => /^import /.test(l)).length).toBe(1);
+    // #2728 PR 10: the combined source (core + series modules) now holds two import lines, one per file that uses the module: the core's
+    // `executeElementalBlast` and combat-self-and-casts.mjs's `blastUnlockEntries` (the entries code moved with the NPC self vocabulary).
+    expect(hits.length).toBe(3);
+    expect(hits.filter((l) => /^import /.test(l)).length).toBe(2);
+    expect(hits.filter((l) => /^import \{ executeElementalBlast \} from/.test(l)).length).toBe(1);
+    expect(hits.filter((l) => /^import \{ blastUnlockEntries \} from/.test(l)).length).toBe(1);
     expect(hits.filter((l) => /candidate\.kind === "elementalBlast".*executeElementalBlast\(/.test(l)).length).toBe(1);
     expect(src.filter((l) => /blastEntries\(/.test(l)).length).toBe(0);
   });
