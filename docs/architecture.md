@@ -3342,6 +3342,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_exit_stage_core_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_shadow_chain_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_scripted_move_mjs
   scripts_dungeon_combat_mjs --> scripts_hat_toss_mjs
   scripts_dungeon_combat_mjs --> scripts_natural_invisibility_mjs
   scripts_dungeon_combat_mjs --> scripts_isolating_lash_mjs
