@@ -89,7 +89,7 @@ import { counteractRank, rollCounteract, parseCounteractStats } from "./countera
 import { isAdjacent, isLivingActor, subjectMatches, parseHealingFormula, lifesenseRangeFeet, sceneIsShadowPlane } from "./npc-reactions-death.mjs";
 import { seedMapCarry, consumeMapCarry } from "./npc-opportune-dodge.mjs";
 import { isHarmfulCondition } from "./npc-reactions-saves.mjs";
-import { frequencySpendUpdate, isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
+import { frequencySpendUpdate, isFrequencyAvailable, dailyUseRecordUpdate } from "./frequency-refill.mjs"; // #2289, #4034
 import { reactionPromptHtml, playerReactionTimeoutMs } from "./player-reactions.mjs";
 import { reawakenEligible } from "./npc-reactions-other-death.mjs";
 import { stashHpBefore, noteCriticalDamage, clearCriticalHint, loadOstoviteTables, cachedOstoviteTables, messageTargets, CRITICAL_HINT_TTL_MS } from "./ostovite-chariot.mjs";
@@ -3003,6 +3003,7 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   // live actor and bakes it into the source so the system never prompts; a
   // stale pick, or a pick on any other feat, fails with nothing spent.
   if (candidate.choice && !choiceConfig) return { performed: false };
+  if (choiceConfig?.oncePerDay && !isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) return { performed: false }; // #4034: the day's use is already recorded
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
     if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
@@ -3054,7 +3055,7 @@ export async function executeSelfEffectFeat(combatant, candidate) {
     console.warn(`#910: posting ${item.name}'s usage card failed:`, err.message);
   }
   // #3335: an hourly use also stamps its refill time (frequency-refill.mjs) and spends from max when that is due; any other frequency spends one use as before.
-  const spend = frequencySpendUpdate(item, globalThis.game?.time?.worldTime);
+  const spend = frequencySpendUpdate(item, globalThis.game?.time?.worldTime) ?? (choiceConfig?.oncePerDay ? dailyUseRecordUpdate(item) : null); // #4034: a once-per-day feat with no frequency records its use
   if (spend && isFrequencyAvailable(item, globalThis.game?.time?.worldTime)) await item.update(spend);
   // #2240: a Magus with Arcane Shroud gains an aftereffect spell on entering Arcane Cascade.
   const shroud = await applyArcaneShroudAftereffect(combatant, item, { fromUuid, sourceOf: agentSelfEffectSource });

@@ -49,6 +49,17 @@ export function frequencyLockUpdate(item, now, seconds) {
   return update;
 }
 
+/**
+ * #4034: a once-per-day feat whose pack item has NO `system.frequency` (Ghost Strike: the prose says once per day, the field is null), so nothing counted its
+ * uses. The record is the item's own day frequency, spent: `{ value: 0, max: 1, per: "day" }`, the shape pf2e's sheet writes with its "add frequency" button.
+ * The offer gates (`isFrequencyAvailable`) then see no use left, and pf2e's rest (`recharge`: a day frequency below max returns to max) restores it, with no
+ * store of the module's own. Null when the item already has a frequency (it spends through `frequencySpendUpdate`) or there is no item.
+ */
+export function dailyUseRecordUpdate(item) {
+  if (!item || item.system?.frequency) return null;
+  return { "system.frequency": { value: 0, max: 1, per: "day" } };
+}
+
 /** The `item.update` data that spends one use (from `max` when the refill is due) and, for an hourly frequency, stamps the next refill; null with no numeric use count. */
 export function frequencySpendUpdate(item, now) {
   const frequency = item?.system?.frequency;
