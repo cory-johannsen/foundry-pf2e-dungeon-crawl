@@ -1645,6 +1645,7 @@ import {
 import { combatantForTokenId, combatantTokenIds } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { areaDamageOptionsFor } from "./area-damage-option.mjs"; // #3385
+import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
 export {
   finishPendingInitiative,
   forceStartPendingInitiative,
@@ -6386,8 +6387,9 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
     // Effect: Cover's reflex modifier is predicated on) and gets standard /
     // greater cover from the area's origin. No `area` -> exactly the old roll.
     const areaSave = options.area && saveSlug === "reflex";
-    const rollArgs = areaSave
-      ? { dc: { value: dc }, createMessage: true, extraRollOptions: ["area-effect"], ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) } // #3650: a per-target modifier (Reflective Arrows' bright-light penalty)
+    const areaOptions = areaEffectOptionsFor({ item: options.spell, area: options.area, save: saveSlug }); // #4005: every save type, not only Reflex
+    const rollArgs = areaOptions.length
+      ? { dc: { value: dc }, createMessage: true, extraRollOptions: areaOptions, ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) } // #3650: a per-target modifier (Reflective Arrows' bright-light penalty)
       : { dc: { value: dc }, createMessage: true, ...(options.modifiers?.length ? { modifiers: options.modifiers } : {}) };
     roll = areaSave
       ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => saveStat.roll(rollArgs))
@@ -15696,7 +15698,10 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
       ...descriptor.traits,
       ...descriptor.traits.filter((t) => t in actionTraits).map((t) => `item:trait:${t}`),
       ...descriptor.rollOptions,
-      ...(areaSave ? ["area-effect"] : []),
+      // #4005: every save type; an Acrobatics-style substitute check is not a save (#1452 pin), and cover below stays Reflex-only
+      ...(["fortitude", "reflex", "will"].includes(chosenSlug)
+        ? areaEffectOptionsFor({ item, area: descriptor.area, save: chosenSlug })
+        : []),
     ]),
   ];
   let timer;

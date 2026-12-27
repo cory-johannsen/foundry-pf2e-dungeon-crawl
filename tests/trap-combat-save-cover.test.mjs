@@ -55,14 +55,14 @@ describe("triggerTrap area Reflex save cover (#1452)", () => {
     expect(wrapper).not.toHaveBeenCalled();
     expect(a.saves.reflex.roll.mock.calls[0][0].extraRollOptions).not.toContain("area-effect");
   });
-  it("area non-reflex save: untouched", async () => {
+  it("area non-reflex save (#4005): carries area-effect like the inline link would, but gets no cover (cover is Reflex-only)", async () => {
     const a = actor("a");
     const hz = tokenDoc({ id: "hz" }, 0, "hz");
     const wrapper = vi.fn(async (_ctx, roll) => roll());
     setTrapSaveCover(wrapper);
     await triggerTrap(hazard(WILL_AREA_DESC), { actor: a, token: {} }, { hazardToken: hz, scene: scene([hz, tokenDoc(a, 1)]) });
     expect(wrapper).not.toHaveBeenCalled();
-    expect(a.saves.will.roll.mock.calls[0][0].extraRollOptions).not.toContain("area-effect");
+    expect(a.saves.will.roll.mock.calls[0][0].extraRollOptions).toContain("area-effect");
   });
   it("no wrapper registered: still rolls (with area-effect)", async () => {
     const a = actor("a");

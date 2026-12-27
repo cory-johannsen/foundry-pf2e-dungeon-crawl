@@ -351,6 +351,7 @@ const GROUPS = [
         "scripts/mandible-frenzy-record.mjs",
         "scripts/swarming-bites.mjs", // #2799
         "scripts/area-damage-option.mjs", // #3385
+        "scripts/area-effect-option.mjs", // #4005
         "scripts/damage-link-options.mjs", // #3636
         "scripts/pleroma-spheres.mjs", // #2981
         "scripts/npc-army-grab-table.mjs", // #2229

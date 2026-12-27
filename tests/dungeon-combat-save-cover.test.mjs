@@ -280,7 +280,7 @@ describe("rollSaveWithReactions options.area", () => {
   it("a non-reflex save with area gets no cover", async () => {
     const { combat, caster, target } = setup({ covers: [[2, 0]] });
     await rollSaveWithReactions(combat, caster, target, "fortitude", 20, { area: { origin: { gx: 0, gy: 0 }, shape: "emanation" } });
-    expect(target.actor.saves.fortitude.calls[0].args).toEqual({ dc: { value: 20 }, createMessage: true });
+    expect(target.actor.saves.fortitude.calls[0].args).toEqual({ dc: { value: 20 }, createMessage: true, extraRollOptions: ["area-effect"] }); // #4005: area-effect for every save type, cover stays Reflex-only
     expect(target.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
@@ -334,11 +334,12 @@ describe("area call sites pass area with the right origin", () => {
     const a = setup({ cx: 1, covers: [[2, 0]] });
     giveSpell(a.caster, spellOf({ type: "burst", value: 10 }));
     await castAreaSpellAndApplySaves(a.caster, [a.target], "sp", "en", "reflex");
-    expect(a.stat.calls[0].args.extraRollOptions).toBeUndefined();
+    expect(a.stat.calls[0].args.extraRollOptions).toEqual(["area-effect"]); // #4005: the spell has an area (pf2e adds the option), the origin is unknown so no cover
+    expect(live(a.stat)).toEqual([[]]);
     const b = setup({ covers: [[2, 0]] });
     giveSpell(b.caster, spellOf({ type: "square", value: 10 }));
     await castAreaSpellAndApplySaves(b.caster, [b.target], "sp", "en", "reflex", { centerType: "self" });
-    expect(b.stat.calls[0].args.extraRollOptions).toBeUndefined();
+    expect(b.stat.calls[0].args.extraRollOptions).toEqual(["area-effect"]); // #4005
     expect(live(b.stat)).toEqual([[]]);
   });
 
