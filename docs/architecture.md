@@ -2251,6 +2251,7 @@ graph LR
     scripts_persistent_siphon_mjs["persistent-siphon.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
+    scripts_player_misfire_button_mjs["player-misfire-button.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
     scripts_pleroma_spheres_mjs["pleroma-spheres.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
@@ -4297,6 +4298,8 @@ graph LR
   scripts_module_mjs --> scripts_forced_actions_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_combat_leaves_mjs
+  scripts_module_mjs --> scripts_player_misfire_button_mjs
+  scripts_module_mjs --> scripts_combat_leaves_mjs
   scripts_module_mjs --> scripts_combat_leaves_4_mjs
   scripts_module_mjs --> scripts_combat_leaves_2_mjs
   scripts_module_mjs --> scripts_hazard_action_trigger_mjs
@@ -4932,6 +4935,9 @@ graph LR
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
+  scripts_player_misfire_button_mjs --> scripts_firearm_state_mjs
+  scripts_player_misfire_button_mjs --> scripts_npc_reactions_mjs
+  scripts_player_misfire_button_mjs --> scripts_instant_backup_mjs
   scripts_pleroma_spheres_mjs --> scripts_npc_prose_table_mjs
   scripts_pleroma_spheres_mjs --> scripts_combat_primitives_mjs
   scripts_pleroma_spheres_mjs --> scripts_placement_mjs
