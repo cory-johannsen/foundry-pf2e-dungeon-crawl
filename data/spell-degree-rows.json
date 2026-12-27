@@ -1230,7 +1230,8 @@
           ],
           "penalties": [],
           "immuneSeconds": null,
-          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Immobilized with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled)."
+          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Immobilized with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled).",
+          "hold": { "condition": "immobilized", "subject": "the stone" }
         },
         "criticalFailure": {
           "none": false,
@@ -1248,7 +1249,8 @@
           ],
           "penalties": [],
           "immuneSeconds": null,
-          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Restrained with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled)."
+          "gmNote": "Clumsy lasts until it moves from its current position (not modelled); it can Escape from Restrained with a check against DC {dc}. Every square adjacent to it is difficult terrain for 1 minute (not modelled).",
+          "hold": { "condition": "restrained", "subject": "the basalt" }
         }
       },
       "reviewer": "worker, #3924, from the pf2e 8.7.2 pack text of Ranage's Circle (rank 4): Critical Success: The target is unaffected. | Success: The target is Clumsy 1 as their feet are bound within stone. This condition lasts until they move from their current position. | Failure: The target is Clumsy 2 and Immobilized as their legs are encased in rock. The clumsy condition lasts until they move from their current position, and they can Escape from being immobilized with a check against your spell DC. | Critical Failure: The target is clumsy 2 and Restrained as nearly their entire body is covered in basalt. The clumsy condition lasts until they move from their current position, and they can Escape from being restrained with a successful check against your spell DC.. Each degree row is what the module applies to the target; a gmNote names what it does not model (the whisper is sent once per target, nothing is applied by a note).",

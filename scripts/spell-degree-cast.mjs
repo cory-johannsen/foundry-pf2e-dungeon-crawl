@@ -12,6 +12,9 @@ import { createCopiesOnEachSegment, troopCondition } from "./troop-segments.mjs"
  * null; timed penalties; `immuneSeconds`; `none`; a `gmNote`), validated by the one degree validator of npc-save-overrides-table.mjs (reused, not copied).
  * #3799: a degree may also carry `turnEndSave: { stat, reduceRounds }` (Paralyze's critical failure): the cast then writes a turn-end ongoing record on the
  * target (`writeTurnEndRecord`) that ongoing-schedule.mjs rolls at the end of each of the target's turns; the field is read here, not by the shared validator.
+ * #3988: a degree may carry `hold: { condition: "immobilized" | "restrained", subject }` (Ranage's Circle: "can Escape ... with a check against your spell DC"): when the
+ * target REALLY gained that condition the cast writes the Escape marker (Solidify Mist's token flag, `core.markHeld`, no zone Region; `core.heldMarker(target)` reads an existing one) with the cast's own spell DC,
+ * so the existing Escape is offered and a success frees the creature. The DC is never stored in the row.
  *
  * `castSpellDegreeRow` casts the spell through the proxy caster's own entry (hazard-cast.mjs builds the proxy; hazard-routine-cast.mjs calls this inside it),
  * rolls each target's save and applies that target's degree row. #2388: this file never imports dungeon-combat.mjs; `core` (dungeon-combat.mjs
@@ -22,6 +25,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const SAVES = ["fortitude", "reflex", "will"];
 const DEGREE_KEYS = ["criticalSuccess", "success", "failure", "criticalFailure"];
 const ROW_KEYS = ["key", "name", "spellUuid", "descriptionHash", "save", "area", "degrees", "reviewer", "fixture"];
+const HOLD_CONDITIONS = ["immobilized", "restrained"];
 const BANNED_DEGREE_KEYS = ["after", "effectItem", "effects"]; // other families' outcome kinds: a spell row is conditions, penalties, an immunity window and a GM note
 const SPELL_UUID_RE = /^Compendium\.pf2e\.spells-srd\.Item\.[A-Za-z0-9]{16}$/;
 const HASH_RE = /^[0-9a-f]{14}$/;
@@ -50,6 +54,16 @@ function turnEndSaveProblems(d, where) {
   return p;
 }
 
+/** #3988: the problems with a degree's `hold` ({ condition, subject }: a held condition the degree applies, and what holds the creature). */
+function holdProblems(d, where) {
+  const h = d.hold;
+  const p = [];
+  const ok = isObj(h) && HOLD_CONDITIONS.includes(h.condition) && nonEmpty(h.subject) && Object.keys(h).length === 2;
+  if (!ok) p.push(`${where}.hold must be { condition: one of ${HOLD_CONDITIONS.join("/")}, subject: a non-empty string } and nothing else`);
+  else if (d.none === true || !(Array.isArray(d.conditions) && d.conditions.some((c) => c?.slug === h.condition))) p.push(`${where}.hold names ${h.condition}, a condition the degree applies`);
+  return p;
+}
+
 /** The problems with one table row (empty when valid). */
 export function spellDegreeEntryProblems(e) {
   if (!isObj(e)) return ["entry must be an object"];
@@ -68,10 +82,11 @@ export function spellDegreeEntryProblems(e) {
       if (!(k in e.degrees)) continue;
       const d = e.degrees[k];
       const where = `degrees.${k}`;
-      const { turnEndSave, ...shared } = isObj(d) ? d : {}; // #3799: the shared degree validator does not know turnEndSave; it is checked here
+      const { turnEndSave, hold, ...shared } = isObj(d) ? d : {}; // #3799, #3988: the shared degree validator does not know turnEndSave or hold; they are checked here
       p.push(...degreeRowProblems(isObj(d) ? shared : d, where));
       if (!isObj(d)) continue;
       if ("turnEndSave" in d) p.push(...turnEndSaveProblems(d, where));
+      if ("hold" in d) p.push(...holdProblems(d, where));
       for (const b of BANNED_DEGREE_KEYS) if (b in d) p.push(`${where}: unknown degree field ${b} (a spell row has conditions, penalties, immuneSeconds and a gmNote)`);
       if (d.none === true && ((d.conditions?.length ?? 0) > 0 || (d.penalties?.length ?? 0) > 0)) p.push(`${where}: a degree with no effect (none) has no conditions or penalties`);
       if (d.none === false && !(d.conditions?.length || d.penalties?.length)) p.push(`${where}: a degree that is not none needs a condition or a penalty`);
@@ -212,6 +227,27 @@ function conditionTaken(degree, applied) {
   return (degree.conditions ?? []).some((c) => took.has(c.value != null ? `${c.slug} ${c.value}` : c.slug));
 }
 
+/**
+ * #3988: records the Escape for a degree's `hold` when the target REALLY gained the condition (applyDegree's text names it bare: not negated, not already
+ * there, not failed). The marker is the burst's (#3718 recordHolds) without a zone Region: `endsWhen: ["escape"]` only, so the Region hooks never free it. A
+ * creature already held (a Solidify Mist or burst marker on its token) keeps that marker. A failure to record is a GM note and never stops the cast.
+ */
+async function recordHold(core, hazard, target, hold, dc, applied, row, notes) {
+  if (!String(applied ?? "").split(", ").includes(hold.condition)) return;
+  const label = `${hold.condition[0].toUpperCase()}${hold.condition.slice(1)}`;
+  try {
+    if (core.heldMarker?.(target)) { // area-move.mjs reaches this file through trap-combat.mjs, so the flag read is the core's, not an import
+      notes.push(`${target.name}: already held by another effect, so ${row.name}'s ${label} has no Escape record; it can Escape ${hold.subject} (DC ${dc}) by hand`);
+      return;
+    }
+    if (typeof core.markHeld !== "function") throw new Error("no way to record a hold");
+    await core.markHeld(target, { escapeDC: dc, sourceId: hazard.id, endsWhen: ["escape"], subject: hold.subject, ...(hold.condition === "immobilized" ? {} : { condition: hold.condition }) });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #3988: recording ${row.name}'s hold on ${target?.name} failed:`, err?.message ?? err);
+    notes.push(`${target?.name}: ${row.name}'s hold could not be recorded (${err?.message ?? err}); remove ${label} by hand when ${hold.subject} let go`);
+  }
+}
+
 /** Runs `fn` with pf2e's check and damage dialogs off (the cast and the saves are the module's own), restoring the user's settings after, also when `fn` throws. */
 async function withDialogsOff(fn) {
   const user = globalThis.game?.user;
@@ -259,11 +295,12 @@ export async function castSpellDegreeRow(core, caster, targets, handle, row, opt
           notes.push(`${target.name}: no save result; resolve ${row.name} by hand`);
           continue;
         }
-        const { gmNote, turnEndSave, ...apply } = structuredClone(degree);
+        const { gmNote, turnEndSave, hold, ...apply } = structuredClone(degree);
         const applied = await core.applyDegree(combat, hazard, item, target, apply, { dc });
         results.push({ targetId: target.id, name: target.name, outcome, applied });
         lines.push(`${esc(target.name)}: ${outcome} (${applied})`);
         if (gmNote) notes.push(`${target.name}: ${gmNote.replaceAll("{dc}", String(dc))}`);
+        if (hold) await recordHold(core, hazard, target, hold, dc, applied, row, notes); // #3988
         if (turnEndSave && !(await writeTurnEndRecord(target, item, degree, { dc, now, applied, hazard, row })) && conditionTaken(degree, applied)) {
           notes.push(`${target.name}: at the end of each of its turns it can attempt a new ${turnEndSave.stat[0].toUpperCase()}${turnEndSave.stat.slice(1)} DC ${dc} save to reduce the remaining duration by ${turnEndSave.reduceRounds} round${turnEndSave.reduceRounds === 1 ? "" : "s"}; a critical success ends it. The module could not record this; apply it by hand.`);
         }

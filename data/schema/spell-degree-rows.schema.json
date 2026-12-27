@@ -50,7 +50,18 @@
         "penalties": { "type": "array", "items": { "$ref": "#/definitions/penalty" } },
         "immuneSeconds": { "$ref": "#/definitions/seconds" },
         "gmNote": { "type": "string", "minLength": 1 },
-        "turnEndSave": { "$ref": "#/definitions/turnEndSave" }
+        "turnEndSave": { "$ref": "#/definitions/turnEndSave" },
+        "hold": { "$ref": "#/definitions/hold" }
+      }
+    },
+    "hold": {
+      "description": "#3988: the degree's condition the target may Escape (the pack text says so): the cast records Solidify Mist's Escape marker with the cast's own spell DC when the target really gained the condition. The condition must be one the degree applies (checked by the module's validator; JSON schema cannot cross-check)",
+      "type": "object",
+      "required": ["condition", "subject"],
+      "additionalProperties": false,
+      "properties": {
+        "condition": { "enum": ["immobilized", "restrained"] },
+        "subject": { "type": "string", "minLength": 1, "pattern": "\\S" }
       }
     },
     "turnEndSave": {

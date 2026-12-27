@@ -4,7 +4,7 @@ import { resolvePf2eDataDir } from "../../tools/lib/pf2e-data-dir.mjs";
 // #3924: what each reviewed debuff-spell row must say, degree by degree, written HERE from the pf2e 8.7.2 pack text (not copied from
 // data/spell-degree-rows.json), so a wrong value in the data fails. `c` = conditions [slug, value, durationSeconds], `p` = penalties
 // [value, selector, durationSeconds] (status type), `note` = a pattern the degree's gmNote must match (null: no gmNote), `save` = turnEndSave
-// [stat, reduceRounds]. A degree with no `c` and no `p` is a `none` degree (pack: "unaffected", or only a rider the module does not model).
+// [stat, reduceRounds], `hold` = { condition, subject } (#3988: the Escape the pack text gives). A degree with no `c` and no `p` is a `none` degree (pack: "unaffected", or only a rider the module does not model).
 const R = 6;
 const M = 60;
 const SP = (s) => [-10, "all-speeds", s]; // "a -10-foot status penalty to its Speed(s)": the module's own Speed selector
@@ -85,8 +85,8 @@ export const EXPECTED = {
   "Ranage's Circle": { save: "fortitude", d: { // the difficult terrain is a cast-level rider, in every degree's note
     criticalSuccess: D([], { note: /difficult terrain for 1 minute/ }),
     success: D([["clumsy", 1, null]], { note: /until it moves.*difficult terrain for 1 minute/ }),
-    failure: D([["clumsy", 2, null], ["immobilized", null, null]], { note: /Escape from Immobilized.*DC \{dc\}.*difficult terrain/ }),
-    criticalFailure: D([["clumsy", 2, null], ["restrained", null, null]], { note: /Escape from Restrained.*DC \{dc\}.*difficult terrain/ }) } },
+    failure: D([["clumsy", 2, null], ["immobilized", null, null]], { note: /Escape from Immobilized.*DC \{dc\}.*difficult terrain/, hold: { condition: "immobilized", subject: "the stone" } }), // #3988: "legs are encased in rock ... can Escape from being immobilized with a check against your spell DC"
+    criticalFailure: D([["clumsy", 2, null], ["restrained", null, null]], { note: /Escape from Restrained.*DC \{dc\}.*difficult terrain/, hold: { condition: "restrained", subject: "the basalt" } }) } }, // #3988: "covered in basalt ... can Escape from being restrained with a successful check against your spell DC"
   "Unending Tears": { save: "will", d: {
     criticalSuccess: U,
     success: D([["dazzled", null, null]], { note: /Interacts to clear its vision/ }),
@@ -112,7 +112,7 @@ export const NOTED = Object.keys(EXPECTED).filter((n) => !FULL.includes(n));
 export function degreeShape(x) {
   const conditions = x.c.map(([slug, value, durationSeconds]) => ({ slug, value, durationSeconds }));
   const penalties = x.p.map(([value, selector, durationSeconds]) => ({ type: "status", value, selectors: [selector], durationSeconds }));
-  return { none: !conditions.length && !penalties.length, conditions, penalties, immuneSeconds: null, ...(x.save ? { turnEndSave: { stat: x.save[0], reduceRounds: x.save[1] } } : {}) };
+  return { none: !conditions.length && !penalties.length, conditions, penalties, immuneSeconds: null, ...(x.save ? { turnEndSave: { stat: x.save[0], reduceRounds: x.save[1] } } : {}), ...(x.hold ? { hold: x.hold } : {}) };
 }
 
 let INDEX = null;
