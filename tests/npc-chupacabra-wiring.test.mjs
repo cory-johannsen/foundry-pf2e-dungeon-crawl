@@ -138,7 +138,7 @@ describe("the extra action over the minute (real seeding and the real permit che
   });
 });
 
-describe("Quickened from another source (#2960: one shared extra action; only a real Quickened condition still blocks the Quickened)", () => {
+describe("Quickened from another source (#2960, #3972: one shared extra action; nothing but its own effect blocks it)", () => {
   it("another restricted Quickened effect: Drained applies AND the second Quickened effect is created", async () => {
     const pc = pcAt("pc", 2, 1);
     const w = chupacabra({ pcs: [pc], preEffects: [{ id: "bc", flags: { [MODULE]: { restrictedQuickened: { restrictTo: ["step", "stride"], round: 2 } } } }] });
@@ -148,14 +148,14 @@ describe("Quickened from another source (#2960: one shared extra action; only a 
     expect(quickened(w)).toHaveLength(1);
     expect(w.effects.filter((e) => e.flags?.[MODULE]?.restrictedQuickened)).toHaveLength(2);
   });
-  it("the plain Quickened condition blocks it too (a creature with a non-restricted Quickened)", async () => {
+  it("a plain Quickened condition no longer blocks it either (#3972): Drained applies and the Quickened effect is created", async () => {
     const pc = pcAt("pc", 2, 1);
     const w = chupacabra({ pcs: [pc] });
     withConditions(w.npc, []);
     w.npc.actor.conditions = [{ slug: "quickened" }];
     await suck(w);
     expect(drainedFx(pc)).toHaveLength(1);
-    expect(quickened(w)).toHaveLength(0);
+    expect(quickened(w)).toHaveLength(1);
   });
 });
 

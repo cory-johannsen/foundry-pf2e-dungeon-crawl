@@ -174,7 +174,7 @@ describe("Middenworm Blood Drain: the real resolution", () => {
     await run(w, it1);
     expect(drained(v.actor)).toBe(1);
   });
-  it("two uses in one turn on two captives drain both but grant ONE extra action (Quickened does not stack)", async () => {
+  it("two uses in one turn on two captives drain both and grant ONE extra action: #3972 two identical effects exist and the seeding merges them into one entry", async () => {
     const it1 = realItem();
     const [a, b] = [pc("a"), pc("b")];
     const w = world(it1, { victims: [a, b], grabbed: ["a", "b"] });
@@ -182,7 +182,12 @@ describe("Middenworm Blood Drain: the real resolution", () => {
     await run(w, it1, "b");
     expect(drained(a.actor)).toBe(1);
     expect(drained(b.actor)).toBe(1);
-    expect(quickenedFlags(w.actor)).toHaveLength(1);
+    const flags = quickenedFlags(w.actor);
+    expect(flags).toHaveLength(2);
+    const combat = { round: 3, turn: 0, combatants: [{ id: "n", actor: { itemTypes: { effect: flags.map((f) => ({ flags: { [MODULE]: { restrictedQuickened: f } } })) } } }] };
+    const seeded = seedRestrictedExtraActions(combat, "n", { extraActions: [] });
+    expect(seeded.extraActions).toHaveLength(1);
+    expect(seeded.extraActions[0].count).toBe(1);
   });
   it("repeated drains of the same victim escalate Drained 1 then 2", async () => {
     const it1 = realItem();

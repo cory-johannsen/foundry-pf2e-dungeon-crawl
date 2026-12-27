@@ -657,6 +657,7 @@ import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; //
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import { dropTroopImmune, segmentLabel, damageActorOf, createOnEachSegment, createOnEachSegmentDetailed, createCopiesOnEachSegment, deleteOnEachSegment, snapshotSegmentCopies, mirrorOfTimedSelfState } from "./troop-segments.mjs"; // #2231, #2530, #3047, #3445
 import { spendReactionFor, stampedEffectSource } from "./extra-reaction.mjs"; // #3609: Create Opening's extra reaction and the effect stamps
+import { grantStrikeBuffExtraAction } from "./restricted-quickened-merge.mjs"; // #3972
 import { troopPresent, selfConditionSlugs, carriedCondition, troopConditionValueOf } from "./combat-condition-reads.mjs"; // #3602: decide-only condition reads cover every troop segment
 import { tumbleThroughDeps } from "./tumble-through.mjs"; // #3610
 import {
@@ -10247,14 +10248,7 @@ async function executeStrikePlusSelfBuff(combat, combatant, item, descriptor, ta
     const buff = params.buff;
     try {
       if (buff.kind === "extraAction") {
-        if (troopPresent(combatant.actor, "quickened", { rethrow: true })) {
-          text.push("already quickened");
-        } else {
-          const turnState = getAgentTurnState(combat, combatant.id);
-          const entry = { count: 1, restrictTo: [...buff.restrictTo], expiresAt: { round: combat.round ?? 0, turn: combat.turn ?? 0 } };
-          await setAgentTurnState(combat, combatant.id, { ...turnState, extraActions: [...(turnState.extraActions ?? []), entry] });
-          text.push(`gains an extra action for ${buff.restrictTo.join(" and ")} only`);
-        }
+        text.push(await grantStrikeBuffExtraAction(combat, combatant, buff, { getAgentTurnState, setAgentTurnState })); // #3972: one extra action for any mix of sources
       } else if (buff.kind === "bonus") {
         await applyTimedPenalty(combatant, item, combatant, { selectors: buff.selectors, type: buff.type, value: buff.value, durationSeconds: 6 });
         text.push(`+${buff.value} ${buff.type} bonus to ${buff.selectors[0] === "ac" ? "AC" : "attack rolls"}`);
@@ -13690,7 +13684,6 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
     // #2370: the Middenworm's restricted Quickened (npc-drain-variants-apply.mjs), read fresh at the moment it is created.
     round: () => combat.round,
-    hasRestrictedQuickened: (round) => (combatant.actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened?.round === round),
     createEffect: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
     now: () => globalThis.game?.time?.worldTime ?? 0, // #2795: the world clock (the 1-day immunity, Devour's minute)
     setImmunityUntil: (victim, seconds) => setNpcAbilityImmunityUntil(combat, item.id, victim.id, (globalThis.game?.time?.worldTime ?? 0) + seconds), // #2795: #1817's post-save immunity, recorded for every outcome

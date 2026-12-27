@@ -8,12 +8,11 @@
  * that ends inside the minute leaves it. It carries the key of the ability that made it, which is also the "not again while quickened in this
  * way" guard (`hasQuickenedBy`).
  *
- * Several restricted Quickened sources are one extra action (#2960, `restricted-quickened-merge.mjs`: "any single action allowed by any of the
- * effects that made you quickened"), so another module-seeded Quickened no longer blocks this one. NAMED LIMIT that remains: a real
- * `quickened` CONDITION (a Haste on an NPC, which the AI turn loop does not read) is not modelled, so `hasQuickenedCondition` still refuses it.
+ * Several Quickened sources are one extra action (#2960/#3972, `restricted-quickened-merge.mjs`: "any single action allowed by any of the effects
+ * that made you quickened"), so neither another module-seeded Quickened nor a real `quickened` condition blocks this one; only this ability's own
+ * effect does (`hasQuickenedBy`). A real condition's own extra action is not modelled by the AI turn loop, so the grant never makes two.
  */
 import { restrictedQuickenedSource } from "./hear-and-understand.mjs";
-import { troopHasCondition } from "./troop-segments.mjs"; // #3480
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -48,12 +47,4 @@ function effectsOf(actor) {
 export function hasQuickenedBy(actor, abilityKey) {
   if (typeof abilityKey !== "string" || !abilityKey) return false;
   return effectsOf(actor).some((e) => e?.flags?.[MODULE_ID]?.quickenedBy === abilityKey);
-}
-
-/** Whether `actor` carries the `quickened` condition (a source the module does not seed). Restricted-Quickened effects do not count (#2960). */
-export function hasQuickenedCondition(actor) {
-  try {
-    return troopHasCondition(actor, "quickened");
-  } catch { /* unreadable: not quickened */ }
-  return false;
 }

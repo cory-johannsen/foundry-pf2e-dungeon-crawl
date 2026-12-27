@@ -2082,7 +2082,7 @@ export function seedRestrictedExtraActions(combat, combatantId, turnState) {
   }
   if (!seeded.length) return turnState;
   // #2960: several sources are ONE extra action (Quickened: any single action allowed by any of the effects); one source is unchanged.
-  return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...mergeExtraActionSeeds(seeded)] };
+  return { ...turnState, extraGranted: true, extraActions: [...(turnState.extraActions ?? []), ...mergeExtraActionSeeds(seeded)] }; // #3972: the turn has had its extra action
 }
 
 /** Corrects `token`'s own stored position to its nearest grid cell if it

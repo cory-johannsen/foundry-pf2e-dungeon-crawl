@@ -10,7 +10,7 @@ const entry = TABLE.find((e) => e.ability === "middenwormDrain");
 const item = { name: "Blood Drain" };
 const mkCombatant = (id, drained = 0) => ({ id, name: id, actor: { id, name: id, drained, system: { attributes: { hp: { value: 20, max: 50, temp: 0 } } } } });
 
-function makeDeps({ outcome = "failure", round = 2, quickenedExists = false, createFails = false, applyResult = true, existsThrows = false } = {}) {
+function makeDeps({ outcome = "failure", round = 2, quickenedExists = false, createFails = false, applyResult = true } = {}) {
   const calls = { saves: [], conditions: [], effects: [], kills: [] };
   return {
     calls,
@@ -25,7 +25,6 @@ function makeDeps({ outcome = "failure", round = 2, quickenedExists = false, cre
     }),
     kill: vi.fn(async (v) => { calls.kills.push(v.id); }),
     round: vi.fn(() => round),
-    hasRestrictedQuickened: vi.fn((r) => { if (existsThrows) throw new Error("x"); return quickenedExists && r === round + 1; }),
     createEffect: vi.fn(async (actor, source) => { if (createFails) throw new Error("boom"); calls.effects.push([actor.id, source]); }),
   };
 }
@@ -106,17 +105,12 @@ describe("the restricted Quickened", () => {
     expect(d.round.mock.invocationCallOrder[0]).toBeGreaterThan(d.rollSaveFor.mock.invocationCallOrder[0]);
     expect(d.calls.effects[0][1].flags["pf2e-dungeon-crawl"].restrictedQuickened.round).toBe(6);
   });
-  it("a second use that turn does not stack a second extra action (Quickened does not stack)", async () => {
+  it("#3972: another Quickened for that round no longer blocks it (the seeding merges every source into one extra action); the effect is created", async () => {
     const d = makeDeps({ round: 2, quickenedExists: true });
     const r = await go(mkCombatant("worm"), mkCombatant("v"), d);
-    expect(d.calls.effects).toEqual([]);
-    expect(r.text).toMatch(/already Quickened/);
-  });
-  it("an unreadable existing-effect check fails closed: no effect, a GM note", async () => {
-    const d = makeDeps({ existsThrows: true });
-    const r = await go(mkCombatant("worm"), mkCombatant("v"), d);
-    expect(d.calls.effects).toEqual([]);
-    expect(r.gmNote).toMatch(/Quickened.*by hand/);
+    expect(d.calls.effects).toHaveLength(1);
+    expect(r.text).toMatch(/Quickened until the end of its next turn/);
+    expect(r.text).not.toMatch(/already Quickened/);
   });
   it("a failing effect creation is a GM note and the Drained still stands", async () => {
     const v = mkCombatant("v");

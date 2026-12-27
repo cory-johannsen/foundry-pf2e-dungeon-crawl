@@ -12,8 +12,7 @@
  *  settle?() (awaited between a condition and a read of the HP it may have lowered);
  *  #2746: growBerries(count) -> number of clusters added (the Drainberry Bush), liveBerries?() -> the live count; createEngorged(userCombatant) ->
  *  true | false (the Strangleroot's Blood Engorged effect); markDrainDecay(victimCombatant) -> true | false (the hourly Drained decrease marker).
- *  #2370 (Middenworm): round() -> the combat round NOW; hasRestrictedQuickened(round) -> boolean (the user already has a restricted Quickened
- *  for that round: Quickened does not stack); createEffect(actor, source) (the effect on the user's own actor).
+ *  #2370 (Middenworm): round() -> the combat round NOW; createEffect(actor, source) (the effect on the user's own actor).
  * Returns `{ performed, text?, tone?, target?, healed?, died?, gmNote? }`; `performed: false` means nothing was spent. Never throws: a
  * failing step is a GM note and the earlier steps stand.
  */
@@ -279,12 +278,10 @@ async function middenworm({ combatant, item, entry, target }, deps) {
   try {
     const round = Number(deps.round()) + 1; // read fresh now, after every await above
     if (!Number.isFinite(round)) throw new Error("the combat round is unreadable");
-    if (deps.hasRestrictedQuickened(round) === true) parts.push(`${user} is already Quickened (it does not stack)`);
-    else {
-      await deps.createEffect(combatant.actor, restrictedQuickenedSource({ name: user, abilityName: item.name, restrictTo: entry.variant.quickened.restrictTo, round }));
-      landed = true;
-      parts.push(`${user} is Quickened until the end of its next turn (${only} only)`);
-    }
+    // #3972: another source's Quickened for that round no longer blocks it: the seeding merges every source into ONE extra action (#2960).
+    await deps.createEffect(combatant.actor, restrictedQuickenedSource({ name: user, abilityName: item.name, restrictTo: entry.variant.quickened.restrictTo, round }));
+    landed = true;
+    parts.push(`${user} is Quickened until the end of its next turn (${only} only)`);
   } catch (err) {
     notes.push(`${user}: Quickened could not be applied (${err?.message ?? err}); add it by hand for its next turn (${only} only, Climb and Swim are not planned by the module).`);
   }
