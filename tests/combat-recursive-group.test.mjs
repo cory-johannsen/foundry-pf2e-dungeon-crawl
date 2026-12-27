@@ -19,7 +19,7 @@ const SEAMS = [
 const CORE = new URL("../scripts/dungeon-combat.mjs", import.meta.url).pathname;
 const src = readFileSync(CORE, "utf8");
 // #2728 PR 3: call sites that moved with their functions (the seam call count is over the core and the moved modules together).
-const withModules = [src, ...["combat-base-reactions.mjs", "combat-ability-reactions.mjs", "combat-spell-executors.mjs", "combat-strike-reactions.mjs", "combat-death-and-movement.mjs", "combat-strike-executors.mjs"].map((f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8"))].join("\n"); // #2728 PR 4: + combat-ability-reactions.mjs; PR 5: + combat-spell-executors.mjs; PR 6: + combat-strike-reactions.mjs
+const withModules = [src, ...["combat-base-reactions.mjs", "combat-ability-reactions.mjs", "combat-spell-executors.mjs", "combat-strike-reactions.mjs", "combat-death-and-movement.mjs", "combat-strike-executors.mjs", "combat-agent-turn.mjs"].map((f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8"))].join("\n"); // #2728 PR 4: + combat-ability-reactions.mjs; PR 5: + combat-spell-executors.mjs; PR 6: + combat-strike-reactions.mjs; PR 11: + combat-agent-turn.mjs (one seam.armAgentTimeout site moved there; the count stays 5)
 
 // The four column-0 load-time statements that hand core functions to other modules (they run while the core loads, so every
 // seam must already be registered when they do).

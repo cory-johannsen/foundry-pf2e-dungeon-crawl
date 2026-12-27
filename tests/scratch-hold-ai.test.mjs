@@ -155,13 +155,15 @@ describe("seam: only call-through lines and imports are added to dungeon-combat.
     const s = readCombatSource();
     const lines = s.split("\n").filter((l) => l.includes("#3082"));
     expect(lines).toEqual([
-      'import { aiTurnsHeld, holdAgentTurn, buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082',
+      // #2728 PR 11: buildHeldPendingTurn's import and its call-through moved to combat-agent-turn.mjs (after the core in the combined source)
+      'import { aiTurnsHeld, holdAgentTurn } from "./scratch-hold-ai.mjs"; // #3082',
       "  if (aiTurnsHeld(combat)) return; // #3082",
       "  if (await holdAgentTurn(combat, combatant, { noteAgentPhase, whisper: whisperGmContent })) return; // #3082",
-      '  return buildHeldPendingTurn(combat, () => timer.time("total", () => buildPendingAgentTurn(combat, timer)), { getAgentTurnState, setAgentTurnState, vocabularyKeys }); // #3082 (held: every vocabulary entry is a candidate)',
       // #2728 PR 9: the cap import and the cap read moved to combat-npc-abilities.mjs, which follows the core in the combined source
       'import { vocabularyCap } from "./vocabulary-caps.mjs"; // #3082',
       "  return entries.slice(0, vocabularyCap(TARGETED_ACTION_VOCABULARY_CAP)); // #3082",
+      'import { buildHeldPendingTurn } from "./scratch-hold-ai.mjs"; // #3082',
+      '  return buildHeldPendingTurn(combat, () => timer.time("total", () => buildPendingAgentTurn(combat, timer)), { getAgentTurnState, setAgentTurnState, vocabularyKeys }); // #3082 (held: every vocabulary entry is a candidate)',
     ]);
   });
 });

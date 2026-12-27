@@ -405,7 +405,9 @@ describe.skipIf(!PACK.ok)("the self cast (#3958)", () => {
 
 describe("the wiring in dungeon-combat.mjs (source pins, #3958)", () => {
   it("pins the import, the core, the dispatch and the argument verbatim", () => {
-    expect(DC).toContain('import { battleFormOfferFor, executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958\n');
+    // #2728 PR 11: the import line is split between the core (executeBattleFormSpell) and combat-agent-turn.mjs (battleFormOfferFor), both in the combined source
+    expect(DC).toContain('import { executeBattleFormSpell } from "./battle-form-spells.mjs"; // #3958\n');
+    expect(DC).toContain('import { battleFormOfferFor } from "./battle-form-spells.mjs"; // #3958\n');
     expect(DC).toContain("const BATTLE_FORM_SPELL_CORE = Object.freeze({ castSpellEntry, fromUuid: (uuid) => fromUuid(uuid), user: () => game.user });\n");
     expect(DC).toContain('  } else if (candidate.type === "castBattleForm") { const result = await executeBattleFormSpell(combat, combatant, candidate, BATTLE_FORM_SPELL_CORE); if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale); executionResult = result; // #3958\n');
     expect(DC).toContain("    battleFormOffer: battleFormOfferFor(combatant), // #3958\n");

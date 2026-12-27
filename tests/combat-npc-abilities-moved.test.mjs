@@ -33,9 +33,9 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): continueManualStrikeDamage, PLEROMA_CORE, TWO_STRIKE_CORE, applyNpcGrabSave, executeFireThenUse, rollSwallowDamage, executeBundleWithBothHitRider, executeMultiStrikeVariant, applySaveSpellOutcomeMarked, castAreaSpellAndApplySavesMarked, applyNpcOwnState, applyNpcFoeAreaDamage, applyNpcDrain, applyNpcDrainSoul, applyNpcSoulFeeding, applyNpcTrapSoul, executeSpellstrikeSupportMarked.
+// #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): computeTargetedActionVocabularyEntries, executeTargetedActionFeat, executeGunslingerFeat.
 const IMPORT_BACK = [
-  "computeTargetedActionVocabularyEntries", "rollAndApplyStrike", "applyAttackSpellOutcome", "saveOutcomeDeps",
-  "executeTargetedActionFeat", "executeGunslingerFeat", "castTierScalingAreaSpellAndApplySaves",
+  "rollAndApplyStrike", "applyAttackSpellOutcome", "saveOutcomeDeps", "castTierScalingAreaSpellAndApplySaves",
   "castAutoHitAreaSpellAndApplyDamage", "executeNpcAbilityCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 9. */

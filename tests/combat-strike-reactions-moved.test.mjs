@@ -43,10 +43,11 @@ const EXPORTED = [
 // #2728 PR 7: names the moved PR 7 code was the core's only user of are no longer imported back into the core (the new module imports them from here).
 // #2728 PR 9: names that only the PR 9 code used are no longer imported back into the core (the new module imports them from here): npcStrikeSeries, executeTargetedStrikeFeat, RELOAD_COMPOSITION_CORE, executeMisfireFeat, SHOT_FEAT_CORE, CALLED_SHOT_CORE.
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): INFESTED_SHADOW_CORE, executeHeldStrike, applyCarryRider, applyPathDamage, executeStrikeAgainstGrabbed, executeExtendedReachStrike, executeTwoTargetStrikes, executeEachInReach, executeStrikePlusSelfBuff, executeStrikeWithBleedOnDamage, executeCastThenStrike, applyNpcReleaseCorpse, applyNpcCorpseMoveBlast.
+// #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): TRICK_SHOT_CORE, executeLunge, executeTwinFeint.
 const IMPORT_BACK = [
   "executeAllyProtectionBody", "interceptSpellCasting", "executeCounterStrikeReaction", "rollAndApplyStrikeAtVariant",
-  "castDualHealAndApply", "TRICK_SHOT_CORE", "executeLunge", "executeTwinFeint", "castDebuffSpellAndApplyCondition",
-  "castMultiStrikeBundleAndApply", "castHealSpellAndApply", "castDualAreaAndApply", "castTargetCountSpellAndApply",
+  "castDualHealAndApply", "castDebuffSpellAndApplyCondition", "castMultiStrikeBundleAndApply", "castHealSpellAndApply",
+  "castDualAreaAndApply", "castTargetCountSpellAndApply",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 6. */
 const LETS = [];
