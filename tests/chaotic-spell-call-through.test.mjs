@@ -11,9 +11,10 @@ const withText = (re) => lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) =
 describe("dungeon-combat.mjs carries only the Chaotic Spell call-through lines", () => {
   it("every line of the feature carries the #2163 marker or is one of the named edits (13 lines in all)", () => {
     const marked = withText(/#2163/);
-    // 1 import, 3 ready-list `damageTypes`, 1 effect branch, 1 CORE doc line, 3 damage-seam lines
-    expect(marked).toHaveLength(9);
-    expect(withText(/^import \{ shapeDamageRoll, applyChaoticEffect, rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1);
+    // 2 imports (#2728 PR 4: the import splits across the core and combat-ability-reactions.mjs), 3 ready-list `damageTypes`, 1 effect branch, 1 CORE doc line, 3 damage-seam lines
+    expect(marked).toHaveLength(10);
+    expect(withText(/^import \{ shapeDamageRoll, applyChaoticEffect \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1);
+    expect(withText(/^import \{ rollChaoticD6, createChaoticSpeedEffect, applyChaoticPersistent \} from "\.\/chaotic-spell\.mjs"/)).toHaveLength(1);
     expect(withText(/damageTypes: spellDamageTypes\(spell\), \/\/ #2163/)).toHaveLength(3);
     expect(withText(/if \(cast\.chaotic\) await applyChaoticEffect\(/)).toHaveLength(1);
     expect(withText(/damageRoll = await shapeDamageRoll\(damageRoll, \{ castOptions, combatant, target, spell, core: CHAOTIC_CORE \}\); \/\/ #2163/)).toHaveLength(3);
