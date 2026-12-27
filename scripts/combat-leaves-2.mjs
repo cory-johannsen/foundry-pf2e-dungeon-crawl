@@ -990,7 +990,7 @@ export function readPendingSoul(combat, combatantId) {
 
 /** #3334: the live facts `restrictChoices` reads for an entry's `choicesFrom` (owned unarmed attacks, water divisor, reloadable firearms). The water
  * divisor reads the turn's `waterActionThisTurn` from the actor's own combatant; any unreadable turn state counts as no water action. */
-function multiPickRestrictCtx(actor, config, combat, combatantId = actor?.combatant?.id) {
+function multiPickRestrictCtx(actor, config, combat, combatantId = actor?.combatant?.id, turnState = null) {
   let waterActionThisTurn = false;
   if (config?.choicesFrom === "waterDivisor") {
     try {
@@ -999,12 +999,13 @@ function multiPickRestrictCtx(actor, config, combat, combatantId = actor?.combat
       waterActionThisTurn = false;
     }
   }
-  return multiPickCtx(actor, config, { combat, waterActionThisTurn, turnState: castTurnState(config, combat, combatantId) });
+  return multiPickCtx(actor, config, { combat, waterActionThisTurn, turnState: castTurnState(config, combat, combatantId, turnState) });
 }
 
 /** #3337: the turn state whose `lastAction.spellCast` an entry with a cast gate or a cast-derived `choicesFrom` reads (null for any other entry, or when it cannot be read). */
-function castTurnState(config, combat, combatantId) {
+function castTurnState(config, combat, combatantId, turnState = null) {
   if (!config?.requiresLastActionCast && config?.choicesFrom !== "castRank" && config?.choicesFrom !== "castInstead") return null;
+  if (turnState && typeof turnState === "object") return turnState; // #4083: the build's own turn state, the object its other cast gates read (one source per build, not a second read of the stored flag)
   try {
     return combat && combatantId ? getAgentTurnState(combat, combatantId) : null;
   } catch {
@@ -1022,7 +1023,7 @@ function castTurnState(config, combat, combatantId) {
  * own pick slug `<slug>:<value>` and `choice: {ruleIndex, value, label}`;
  * a feat without a ChoiceSet yields the one plain entry. Returns scored
  * `{tier, entry}` pairs. */
-export async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isStance }) {
+export async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isStance, turnState = null }) {
   if (typeof effect.toObject !== "function") return [];
   const source = effect.toObject();
   const rules = source.system?.rules ?? [];
@@ -1040,7 +1041,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
   const takenTypes = config.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
   const parryBonus = config.choicesFrom === "parryBonus" ? parryBonusFor(actor, config.parryFeat) : undefined; // #3320
-  const pickCtx = multiPickRestrictCtx(actor, config, actor.combatant?.combat ?? globalThis.game?.combat ?? null); // #3334
+  const pickCtx = multiPickRestrictCtx(actor, config, actor.combatant?.combat ?? globalThis.game?.combat ?? null, actor?.combatant?.id, turnState); // #3334, #4083
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
     legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor, ctx: pickCtx }) : null;

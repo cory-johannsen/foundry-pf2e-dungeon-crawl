@@ -813,7 +813,7 @@ export const __test__movementBlockedEdges = (...args) => movementBlockedEdges(..
  * agent-candidates.mjs's buildFeatVocabulary, sorted by relevance tier
  * (stable, so ties keep item order) and capped. Any item whose data can't
  * be read is excluded, never defaulted to available. */
-export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining) {
+export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining, { turnState = null } = {}) {
   if (actor?.type !== "character") return [];
   const scored = [];
   const items = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])];
@@ -842,7 +842,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
           if (!requirements || !requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) continue;
         }
         if (battleFormGuardRefuses(actor, choiceConfig, tokenDocOf(actor))) continue; // #3316: no second battle form; Worm Form's 3x3 space
-        scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance })));
+        scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance, turnState })));
         continue;
       }
       const rules = effect.system?.rules ?? [];
