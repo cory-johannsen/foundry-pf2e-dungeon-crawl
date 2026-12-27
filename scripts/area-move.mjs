@@ -16,6 +16,7 @@
  */
 import { bestUnarmedStrike } from "./unarmed-escape.mjs"; // #2968
 import { escapeMapModifiers } from "./escape-map.mjs"; // #3161
+import { isHiddenBondedGuardian } from "./bond.mjs"; // #2857
 
 const SIZE_ORDER = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 const SIZE_ALIASES = Object.freeze({
@@ -64,6 +65,7 @@ export function affectedSetInAura(combat, source, opts = {}) {
   const limit = maxSize ? sizeRank(maxSize) : -1;
   for (const other of Array.from(combat?.combatants ?? [])) {
     if (!other || other.id === source?.id || other.isDefeated || !other.token) continue;
+    if (isHiddenBondedGuardian(other)) continue; // #2857: "moves with its host": the blast's save only decides the move, and a hidden guardian is never moved on its own
     if (distanceFeet(center, other.token) > radiusFeet) continue;
     if (!includeAllies && isAlly(source, other)) continue;
     const label = other.name ?? other.id;
