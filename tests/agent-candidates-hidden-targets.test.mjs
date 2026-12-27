@@ -1,7 +1,7 @@
 // #4075: only the families whose executors already roll the DC 11 flat check (Strike, spell attack) are offered against a light-hidden opponent;
 // movement, maneuvers, feats, NPC abilities, save spells and every other builder keep reading the observed list.
 import { describe, it, expect } from "vitest";
-import { buildCandidateList, buildStrikeCandidates, buildAttackSpellCandidates } from "../scripts/agent-candidates.mjs";
+import { buildCandidateList, buildStrikeCandidates } from "../scripts/agent-candidates.mjs";
 
 const seen = { id: "o1", name: "Goblin", distanceSquares: 1, hasLineOfSight: true };
 const hidden = { id: "h1", name: "Shade", distanceSquares: 1, hasLineOfSight: true, visibility: "hidden" };
@@ -19,18 +19,18 @@ describe("builders", () => {
     const [c] = buildStrikeCandidates({ readyActions: [strike], opponents: [seen], mapIncrement: 0 });
     expect(c.summary).toBe("Longsword vs Goblin (variant 0)");
   });
-  it("a spell attack against a hidden opponent says the flat check applies", () => {
-    const [c] = buildAttackSpellCandidates({ readyAttackSpells: [atkSpell], opponents: [hidden], actionsRemaining: 3 });
-    expect(c.summary).toMatch(/hidden.*DC 11/i);
+  it("a spell attack is NOT offered against a hidden opponent (castAttackSpellAndApplyRoll rolls no flat check: named limit)", () => {
+    const out = buildCandidateList({ ...base, opponents: [], hiddenOpponents: [hidden] });
+    expect(out.some((c) => c.type === "castAttack")).toBe(false);
   });
 });
 
 describe("buildCandidateList with hiddenOpponents", () => {
   const list = (extra) => buildCandidateList({ ...base, opponents: [], hiddenOpponents: [hidden], ...extra });
-  it("offers Strike and spell attack against the hidden opponent, nothing else that needs a target", () => {
+  it("offers Strike against the hidden opponent, nothing else that needs a target", () => {
     const out = list();
     const types = out.map((c) => c.type).sort();
-    expect(types).toEqual(["castAttack", "endTurn", "strike"]);
+    expect(types).toEqual(["endTurn", "strike"]);
     expect(out.find((c) => c.type === "strike").targetId).toBe("h1");
   });
   it("offers no stride toward it (movement reads the observed list only)", () => {
@@ -52,7 +52,7 @@ describe("buildCandidateList with hiddenOpponents", () => {
   });
   it("a save spell, a debuff spell and a multi-strike bundle are never offered against it", () => {
     const out = list({ readySpells: [{ id: "s1", slug: "fear", label: "Fear", entryId: "e", cost: 2, rangeSquares: 6 }], readyDebuffSpells: [{ id: "d1", slug: "slow", label: "Slow", entryId: "e", cost: 2, rangeSquares: 6, conditions: {} }] });
-    expect(out.filter((c) => c.targetId === "h1").map((c) => c.type).sort()).toEqual(["castAttack", "strike"]);
+    expect(out.filter((c) => c.targetId === "h1").map((c) => c.type).sort()).toEqual(["strike"]);
   });
   it("with an observed opponent too, both are offered a Strike and the observed one keeps its stride", () => {
     const out = buildCandidateList({ ...base, opponents: [seen], hiddenOpponents: [hidden] });

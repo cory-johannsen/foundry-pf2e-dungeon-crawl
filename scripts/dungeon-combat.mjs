@@ -3051,7 +3051,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
 
   const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant)); // #2175: a duelist's opponents are only the other duelist
-  const hiddenFacts = hiddenOpponentFacts(combat, combatant, filterDuelOpponents(combat, combatant, hiddenTargets(combat, combatant)), { gridSize, gridDistanceFt }); // #4075: light-hidden opponents, offered only to Strike, spell attack and Elemental Blast (they roll the DC 11 flat check)
+  const hiddenFacts = hiddenOpponentFacts(combat, combatant, filterDuelOpponents(combat, combatant, hiddenTargets(combat, combatant)), { gridSize, gridDistanceFt }); // #4075: light-hidden opponents, offered only to Strike and the single Elemental Blast (they roll the DC 11 flat check)
   const rawAllies = combatantAllies(combat, combatant);
   // #91: every opponent-facing ranged/spell target-eligibility check below
   // needs "is there actually a clear shot," not just "is it in range" — a
@@ -5531,7 +5531,7 @@ export async function applyAgentDecision(
         spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castAttack") {
-    const target = resolveAttackTargetForTurn(combat, combatant, candidate.targetId); // #4075: castAttackSpellAndApplyRoll rolls the DC 11 flat check
+    const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
       executionResult = await castAttackSpellAndApplyRoll(
         combatant,

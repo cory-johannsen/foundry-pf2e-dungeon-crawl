@@ -373,8 +373,8 @@ export function resolveOpponentForTurn(combat, combatant, id) {
 }
 
 /**
- * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the Strike and spell-attack executions call it: those, like the Elemental
- * Blast, roll the DC 11 flat check before the attack. Every other executor keeps the observed-only resolver, so a model-supplied id naming a
+ * #4075: `resolveOpponentForTurn` plus the light-hidden opponents. ONLY the Strike execution calls it: it, like the Elemental
+ * Blast, rolls the DC 11 flat check before the attack. Every other executor keeps the observed-only resolver, so a model-supplied id naming a
  * hidden creature is still refused where no flat check exists.
  */
 export function resolveAttackTargetForTurn(combat, combatant, id) {
@@ -388,7 +388,7 @@ export function hiddenTargets(combat, combatant) {
 
 /**
  * #4075: the two shapes the candidate builders read for `targets` (hiddenTargets, already narrowed by the caller): `summaries` is the `opponents` row
- * (flagged `visibility: "hidden"`, which makes a Strike or spell attack name the DC 11 flat check) and `featTargets` is the featTargetOpponents row
+ * (flagged `visibility: "hidden"`, which makes a Strike name the DC 11 flat check) and `featTargets` is the featTargetOpponents row
  * the Elemental Blast reads. Never throws; an unreadable list is empty.
  */
 export function hiddenOpponentFacts(combat, combatant, targets, { gridSize = 100, gridDistanceFt = 5 } = {}) {

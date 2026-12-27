@@ -1,8 +1,8 @@
 // #4075: an attacker with no darkvision (or only low-light vision) got NO offers at all against a creature in total darkness, because
 // detectableOpponents drops every opponent the light model reads as hidden. RAW (pack, conditions/hidden): "A creature you're hidden from ...
 // must succeed at a flat check (DC 11) when targeting you with an attack, spell, or other effect or it fails to affect you. Area effects aren't
-// subject to this flat check." So a light-hidden opponent is a legal target for the families that already roll that check (Strike, spell attack,
-// Elemental Blast). Pack text (Player Core "Light", gm-screen journal): "A creature or object within darkness is Hidden or undetected unless the
+// subject to this flat check." So a light-hidden opponent is a legal target for the families that already roll that check (Strike, Elemental
+// Blast; a spell attack rolls none, so it is not offered). Pack text (Player Core "Light", gm-screen journal): "A creature or object within darkness is Hidden or undetected unless the
 // seeker has darkvision or a precise sense other than vision": low-light vision does NOT see in darkness (it only ignores dim-light concealment).
 // detectableOpponents stays OBSERVED-only: reactions, flanking, off-guard, area sets and every other consumer keep reading it unchanged.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -178,11 +178,12 @@ describe("the pair blast and the infusion read the observed list only (source pi
 
 describe("dungeon-combat.mjs wiring (#4075): exactly the three seams, each one line", () => {
   const src = readCombatSource().split("\n");
-  it("only the strike and castAttack executions resolve through resolveAttackTargetForTurn", () => {
+  it("only the strike execution resolves through resolveAttackTargetForTurn (castAttack rolls no flat check and stays observed-only)", () => {
     const uses = src.filter((l) => /resolveAttackTargetForTurn\(/.test(l));
-    expect(uses.length).toBe(2);
-    expect(uses.some((l) => /const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4075: a light-hidden/.test(l))).toBe(true);
-    expect(uses.some((l) => /castAttackSpellAndApplyRoll rolls the DC 11/.test(l))).toBe(true);
+    expect(uses.length).toBe(1);
+    expect(uses[0]).toMatch(/const target = resolveAttackTargetForTurn\(combat, combatant, candidate\.targetId\); \/\/ #4075: a light-hidden/);
+    const at = src.findIndex((l) => /candidate\.type === "castAttack"/.test(l));
+    expect(src[at + 1]).toMatch(/resolveOpponentForTurn\(/);
   });
   it("the hidden facts feed Strike/spell-attack (hiddenOpponents) and the single blast (deps.hiddenOpponents) only", () => {
     expect(src.filter((l) => /hiddenOpponents: hiddenFacts\.summaries/.test(l)).length).toBe(1);

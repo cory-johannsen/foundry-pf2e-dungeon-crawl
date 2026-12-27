@@ -242,7 +242,7 @@ export function withLightFacts(candidates, facts) {
  * PF2e strike always has exactly 3: no penalty, -4/-5, -8/-10, confirmed
  * live against a real bestiary actor during planning).
  */
-/** #4075: a target the light model reads as hidden to the actor (total darkness, no darkvision): RAW Hidden needs a DC 11 flat check before an attack, which the Strike and spell-attack executors roll. */
+/** #4075: a target the light model reads as hidden to the actor (total darkness, no darkvision): RAW Hidden needs a DC 11 flat check before an attack, which the Strike executor rolls. */
 const hiddenNote = (opponent, text) => (opponent?.visibility === 'hidden' ? `${text} [hidden: DC 11 flat check first]` : text);
 
 export function buildStrikeCandidates({ readyActions, opponents, mapIncrement, riders = [], grabHolds = {} }) {
@@ -708,7 +708,7 @@ export function buildAttackSpellCandidates({ readyAttackSpells, opponents, actio
         id: `castAttack:${spell.slug}:${opponent.id}`, type: 'castAttack',
         spellId: spell.id, entryId: spell.entryId, targetId: opponent.id, cost: spell.cost,
         ...spellFacts(spell),
-        summary: hiddenNote(opponent, `${spell.label} vs ${opponent.name}`)
+        summary: `${spell.label} vs ${opponent.name}`
       });
     }
   }
@@ -2330,7 +2330,7 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
   }
   const candidates = [
     ...withoutRefusedStrides(buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying, takeoff, landMount }), turnState), // #3710: a Stride this turn already refused is not offered again
-    ...buildStrikeCandidates({ readyActions, opponents: [...opponents, ...hiddenOpponents], mapIncrement: turnState.mapIncrement, riders, grabHolds }), // #4075: Strike and spell attack also name a light-hidden opponent (they roll the DC 11 flat check); no other builder reads hiddenOpponents
+    ...buildStrikeCandidates({ readyActions, opponents: [...opponents, ...hiddenOpponents], mapIncrement: turnState.mapIncrement, riders, grabHolds }), // #4075: Strike also names a light-hidden opponent (it rolls the DC 11 flat check); no other builder reads hiddenOpponents
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcAbilityCandidates({ npcAbilityVocabulary, picks: maneuverPicks, opponents }),
@@ -2340,7 +2340,7 @@ export function buildCandidateList({ opponents, hiddenOpponents = [], readyActio
     ...buildNpcSummonCandidates({ npcSummonVocabulary, picks: maneuverPicks }).filter((c) => c.cost <= turnState.actionsRemaining),
     ...buildSpellCandidates({ readySpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining: turnState.actionsRemaining }),
-    ...buildAttackSpellCandidates({ readyAttackSpells, opponents: [...opponents, ...hiddenOpponents], actionsRemaining: turnState.actionsRemaining }),
+    ...buildAttackSpellCandidates({ readyAttackSpells, opponents, actionsRemaining: turnState.actionsRemaining }), // #4075: not hiddenOpponents: castAttackSpellAndApplyRoll rolls no DC 11 flat check
     ...buildDebuffSpellCandidates({ readyDebuffSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaining: turnState.actionsRemaining }),
     ...buildMultiStrikeCandidates({ readyMultiStrikeBundles, opponents, actionsRemaining: turnState.actionsRemaining }),
