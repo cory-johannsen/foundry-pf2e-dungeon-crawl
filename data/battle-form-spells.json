@@ -1,5 +1,2684 @@
 {
   "version": 1,
   "note": "#3958: battle-form spells the AI casts on ITSELF. A row is for an AI-controlled CHARACTER-type actor only (pf2e BattleFormRuleElement.validActorTypes is ['character']: on an NPC the BattleForm does nothing); the NPC offer is the caller's gate. Each row is pinned to the pack spell text by descriptionHash (a changed text drops only its own row) and carries its spell-effect uuids and, per form, the speeds, whether it has a land speed (usable), and per cast-rank tier the size and Strikes, all computed from the pack effect rules by a script, never typed. The ten pack battle-form spells the AI never casts are recorded in tests/fixtures/battle-form-spells-review.json.",
-  "entries": []
+  "entries": [
+    {
+      "key": "battle-form|animal-form",
+      "name": "Animal Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.wp09USMB3GIW1qbp",
+      "descriptionHash": "168f6cca7146cf",
+      "rank": 2,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.iRomn5U1Fq72AI4w",
+          "name": "Spell Effect: Animal Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "animal-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "ape",
+              "rollOption": "animal-form:ape",
+              "speeds": {
+                "climb": 20,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 1,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8
+                    }
+                  ],
+                  "bestStrike": "fist"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12
+                    }
+                  ],
+                  "bestStrike": "fist"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "fist"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "fist",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 7,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "fist"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "bear",
+              "rollOption": "animal-form:bear",
+              "speeds": {
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 9,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 5.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 9.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach"
+                      ],
+                      "averageDamage": 13.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 16
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "bull",
+              "rollOption": "animal-form:bull",
+              "speeds": {
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "horn",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "horn"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "horn",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "horn"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "horn",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    }
+                  ],
+                  "bestStrike": "horn"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "horn",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "horn"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "canine",
+              "rollOption": "animal-form:canine",
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "cat",
+              "rollOption": "animal-form:cat",
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 9,
+                      "dice": 1,
+                      "die": "d10",
+                      "bonus": 1,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 6.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d10",
+                      "bonus": 5,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 10.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d10",
+                      "bonus": 9,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach"
+                      ],
+                      "averageDamage": 14.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 7,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 18
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "crab",
+              "rollOption": "animal-form:crab",
+              "speeds": {
+                "land": 25,
+                "swim": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "big-claw",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [],
+                      "averageDamage": 10
+                    },
+                    {
+                      "name": "little-claw",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "agile"
+                      ],
+                      "averageDamage": 6
+                    }
+                  ],
+                  "bestStrike": "big-claw"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "big-claw",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [],
+                      "averageDamage": 14
+                    },
+                    {
+                      "name": "little-claw",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "agile"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "big-claw"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "big-claw",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    },
+                    {
+                      "name": "little-claw",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "agile",
+                        "reach"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "big-claw"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "big-claw",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    },
+                    {
+                      "name": "little-claw",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d4",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 17
+                    }
+                  ],
+                  "bestStrike": "big-claw"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "crocodile",
+              "rollOption": "animal-form:crocodile",
+              "speeds": {
+                "land": 25,
+                "swim": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    },
+                    {
+                      "name": "tail",
+                      "modifier": 9,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 5.5
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    },
+                    {
+                      "name": "tail",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 9.5
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    },
+                    {
+                      "name": "tail",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach"
+                      ],
+                      "averageDamage": 13.5
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    },
+                    {
+                      "name": "tail",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "deer",
+              "rollOption": "animal-form:deer",
+              "speeds": {
+                "land": 50
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "antler",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8
+                    }
+                  ],
+                  "bestStrike": "antler"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "antler",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12
+                    }
+                  ],
+                  "bestStrike": "antler"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "antler",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "antler"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "antler",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "antler"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "frog",
+              "rollOption": "animal-form:frog",
+              "speeds": {
+                "land": 25,
+                "swim": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 1,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8
+                    },
+                    {
+                      "name": "tongue",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 1,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 6
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12
+                    },
+                    {
+                      "name": "tongue",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 16
+                    },
+                    {
+                      "name": "tongue",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 7,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 21
+                    },
+                    {
+                      "name": "tongue",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d4",
+                      "bonus": 7,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 17
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "orca",
+              "rollOption": "animal-form:orca",
+              "speeds": {
+                "swim": 35
+              },
+              "landSpeed": false,
+              "hasHands": false,
+              "canCast": false,
+              "usable": false,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": [],
+              "reason": "no land speed (swim only): the form cannot walk the grid"
+            },
+            {
+              "value": "seal",
+              "rollOption": "animal-form:seal",
+              "speeds": {
+                "land": 20,
+                "swim": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "grapple"
+                      ],
+                      "averageDamage": 8
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "grapple"
+                      ],
+                      "averageDamage": 12
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach",
+                        "grapple"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15",
+                        "grapple"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "shark",
+              "rollOption": "animal-form:shark",
+              "speeds": {
+                "swim": 35
+              },
+              "landSpeed": false,
+              "hasHands": false,
+              "canCast": false,
+              "usable": false,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 18
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "jaws",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 25
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": [],
+              "reason": "no land speed (swim only): the form cannot walk the grid"
+            },
+            {
+              "value": "snake",
+              "rollOption": "animal-form:snake",
+              "speeds": {
+                "climb": 20,
+                "land": 20,
+                "swim": 20
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 2,
+                  "size": "med",
+                  "armorClass": "16 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 9,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 1,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 6
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                },
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "17 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 5,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 10
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 9,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach"
+                      ],
+                      "averageDamage": 14
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d4",
+                      "bonus": 7,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 17
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "fangs-damage",
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d6",
+                  "damageType": "poison",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Animal Form",
+        "descriptionHash": "168f6cca7146cf"
+      }
+    },
+    {
+      "key": "battle-form|insect-form",
+      "name": "Insect Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.XI6Lzd2B5pernkPd",
+      "descriptionHash": "0a3d2ecb32e462",
+      "rank": 3,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.dQeERSuUeHv9Rib5",
+          "name": "Spell Effect: Insect Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "insect-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "ant",
+              "rollOption": "insect-form:ant",
+              "speeds": {
+                "climb": 30,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 13,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 9
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 13
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "beetle",
+              "rollOption": "insect-form:beetle",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 13,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 13
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 17
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d10",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 24
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "centipede",
+              "rollOption": "insect-form:centipede",
+              "speeds": {
+                "climb": 25,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 13,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 6.5
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 6,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 10.5
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "mandibles",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 11
+                    }
+                  ],
+                  "bestStrike": "mandibles"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": [
+                    "mandibles-damage",
+                    "stinger-damage",
+                    "fangs-damage"
+                  ],
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d4",
+                  "damageType": "poison",
+                  "category": "persistent",
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "mantis",
+              "rollOption": "insect-form:mantis",
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "foreleg",
+                      "modifier": 13,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 11
+                    }
+                  ],
+                  "bestStrike": "foreleg"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "foreleg",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 6,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 15
+                    }
+                  ],
+                  "bestStrike": "foreleg"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "foreleg",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "foreleg"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "scorpion",
+              "rollOption": "insect-form:scorpion",
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "pincer",
+                      "modifier": 13,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile"
+                      ],
+                      "averageDamage": 5.5
+                    },
+                    {
+                      "name": "stinger",
+                      "modifier": 13,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 6.5
+                    }
+                  ],
+                  "bestStrike": "stinger"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "pincer",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 9.5
+                    },
+                    {
+                      "name": "stinger",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 6,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 10.5
+                    }
+                  ],
+                  "bestStrike": "stinger"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "pincer",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-15"
+                      ],
+                      "averageDamage": 9
+                    },
+                    {
+                      "name": "stinger",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 11
+                    }
+                  ],
+                  "bestStrike": "stinger"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": [
+                    "mandibles-damage",
+                    "stinger-damage",
+                    "fangs-damage"
+                  ],
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d4",
+                  "damageType": "poison",
+                  "category": "persistent",
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "spider",
+              "rollOption": "insect-form:spider",
+              "speeds": {
+                "climb": 25,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 13,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 5.5
+                    },
+                    {
+                      "name": "web",
+                      "modifier": 13,
+                      "dice": null,
+                      "die": null,
+                      "bonus": null,
+                      "damageType": null,
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": null
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 9.5
+                    },
+                    {
+                      "name": "web",
+                      "modifier": 16,
+                      "dice": null,
+                      "die": null,
+                      "bonus": null,
+                      "damageType": null,
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": null
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "18 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 2,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-15"
+                      ],
+                      "averageDamage": 9
+                    },
+                    {
+                      "name": "web",
+                      "modifier": 18,
+                      "dice": null,
+                      "die": null,
+                      "bonus": null,
+                      "damageType": null,
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": null
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": [
+                    "mandibles-damage",
+                    "stinger-damage",
+                    "fangs-damage"
+                  ],
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d4",
+                  "damageType": "poison",
+                  "category": "persistent",
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Insect Form",
+        "descriptionHash": "0a3d2ecb32e462"
+      }
+    },
+    {
+      "key": "battle-form|ooze-form",
+      "name": "Ooze Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.0gdZrT9lwO17EIxc",
+      "descriptionHash": "01fc868f6a25a1",
+      "rank": 3,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.ciQhlQbQcarzRYzf",
+          "name": "Spell Effect: Ooze Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "ooze-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "black-pudding",
+              "rollOption": "ooze-form:black-pudding",
+              "speeds": {
+                "climb": 15,
+                "land": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 14,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 16,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 16
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 18,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 8,
+                  "size": "grg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 28,
+                      "dice": 4,
+                      "die": "d6",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 27
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d8",
+                  "damageType": "acid",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "gelatinous-cube",
+              "rollOption": "ooze-form:gelatinous-cube",
+              "speeds": {
+                "land": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "cube-face",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "acid",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8.5
+                    }
+                  ],
+                  "bestStrike": "cube-face"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "cube-face",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "acid",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12.5
+                    }
+                  ],
+                  "bestStrike": "cube-face"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "cube-face",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "acid",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 13
+                    }
+                  ],
+                  "bestStrike": "cube-face"
+                },
+                {
+                  "from": 8,
+                  "size": "grg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "cube-face",
+                      "modifier": 28,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 13,
+                      "damageType": "acid",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "cube-face"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "gray-ooze",
+              "rollOption": "ooze-form:gray-ooze",
+              "speeds": {
+                "climb": 15,
+                "land": 15,
+                "swim": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 8.5
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 12.5
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 13
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 8,
+                  "size": "grg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 28,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 20
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d6",
+                  "damageType": "acid",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "ochre-jelly",
+              "rollOption": "ooze-form:ochre-jelly",
+              "speeds": {
+                "climb": 10,
+                "land": 15
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 3,
+                  "size": "med",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 20,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 14,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 5,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 9.5
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 4,
+                  "size": "lg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 16,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 9,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 13.5
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 5,
+                  "size": "huge",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 40,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 18,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 6,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 15
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                },
+                {
+                  "from": 8,
+                  "size": "grg",
+                  "armorClass": "7 + @actor.level",
+                  "tempHP": 60,
+                  "strikes": [
+                    {
+                      "name": "pseudopod",
+                      "modifier": 28,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 13,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 22
+                    }
+                  ],
+                  "bestStrike": "pseudopod"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": "ternary(gte(@item.level, 5), 2, 1)",
+                  "die": "d8",
+                  "damageType": "acid",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Ooze Form",
+        "descriptionHash": "01fc868f6a25a1"
+      }
+    }
+  ]
 }
