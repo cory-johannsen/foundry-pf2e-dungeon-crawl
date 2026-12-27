@@ -685,6 +685,90 @@
         "name": "Swarming Bites",
         "descriptionHash": "1199eec1ef6f26"
       }
+    },
+    {
+      "key": "swarming-bites|abyssal-bunny-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "099b2f56f85b05",
+      "cost": 1,
+      "heldBy": [
+        "Abyssal Bunny Swarm"
+      ],
+      "damage": {
+        "formula": "1d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 14
+      },
+      "degrees": {
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d6 piercing (basic Reflex DC 14); a creature that CRITICALLY fails its save becomes Clumsy 1 (no stated duration, so none; a plain failure applies nothing). Carried by: Abyssal Bunny Swarm (pfs-season-4-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "099b2f56f85b05"
+      }
+    },
+    {
+      "key": "swarming-bites|vicious-abyssal-bunny-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "07eb5b6ea6b19d",
+      "cost": 1,
+      "heldBy": [
+        "Vicious Abyssal Bunny Swarm"
+      ],
+      "damage": {
+        "formula": "5d4",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 21
+      },
+      "degrees": {
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 1,
+              "durationSeconds": 6
+            }
+          ],
+          "persistent": {
+            "formula": "1d6",
+            "type": "bleed"
+          }
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 5d4 piercing (basic Reflex DC 21); a failure becomes Clumsy 1 for 1 round; on a critical failure the creature ALSO takes 1d6 persistent bleed (applied as written, not doubled). Carried by: Vicious Abyssal Bunny Swarm (pfs-season-4-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "07eb5b6ea6b19d"
+      }
     }
   ]
 }
