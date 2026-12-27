@@ -290,6 +290,7 @@ import {
 import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerShieldWallHooks } from "./shield-wall.mjs"; // #3983
+import { registerBarrierShieldHooks } from "./barrier-shield.mjs"; // #3984
 import { registerTakeCoverHooks } from "./take-cover-watch.mjs"; // #3339
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
@@ -1998,6 +1999,7 @@ safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHook
 safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(Hooks, { isModuleCombat })); // #2586
 safeRegister("registerTakeCoverHooks", () => registerTakeCoverHooks(Hooks)); // #3339: Take Cover ends on a move, an attack roll or Unconscious (active GM client only)
 safeRegister("registerShieldWallHooks", () => registerShieldWallHooks(Hooks)); // #3983: createItem (an ally Raises a Shield) and the wall's re-check hooks, active GM client only
+safeRegister("registerBarrierShieldHooks", () => registerBarrierShieldHooks(Hooks)); // #3984: createItem (the caster's Spell Effect: Shield) and deleteItem, active GM client only
 safeRegister("registerBattleMedicineHooks", () => registerBattleMedicineHooks()); // #2588
 safeRegister("registerNoCauseForAlarmHooks", () => registerNoCauseForAlarmHooks()); // #2589
 safeRegister("registerMonsterHunterHooks", () => registerMonsterHunterHooks()); // #2593

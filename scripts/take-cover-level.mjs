@@ -22,7 +22,7 @@
  *     stack under the first, and cover-calc counts an existing effect at its own level, so the surroundings are read WITHOUT it (the level never
  *     steps up its own effect).
  *
- * The extension point for Barrier Shield (#3984): its text ("you can spend an action to Take Cover to gain standard cover from it") makes the
+ * Barrier Shield (#3984) reads here directly (`barrierShieldFeature`); `opts.extraNearFeatures` is the general extension point: its text ("you can spend an action to Take Cover to gain standard cover from it") makes the
  * barrier a cover FEATURE, not existing standard cover, so it passes `opts.extraNearFeatures` (a count or boolean: eligibility only, never
  * greater by itself; with real standard cover too it is greater as usual). `opts.extraStandardCover` (boolean) is for a source that IS standard
  * cover cover-calc cannot see. Both default to off; neither lets a second Take Cover through.
@@ -34,6 +34,7 @@ import { coverBetween } from "./cover-calc.mjs";
 import { combatantOpponents, livingCoverTokens } from "./combat-leaves.mjs";
 import { coverInputFor } from "./combat-leaves-3.mjs";
 import { shieldWallCoverLevel } from "./shield-wall.mjs";
+import { barrierShieldFeature } from "./barrier-shield.mjs"; // #3984
 import { actorHasCondition, sceneWallBlockedEdges, footprintCells, COVER_EFFECT_SLUG } from "./combat-primitives.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
@@ -143,7 +144,8 @@ export function takeCoverLevel(actor, combat, opts = {}) {
     if (coverEffectsOf(actor).length > 0) return null;
     if (opts?.extraStandardCover === true || shieldWallCoverLevel(actor) === "standard" || standardCoverFromSurroundings(actor, combat)) return "greater";
     if (actorHasCondition(actor, "prone")) return "greater-prone";
-    if (wanted(opts?.extraNearFeatures) || nearCoverFeature(combat, combatant)) return "standard";
+    // #3984: the caster's Barrier Shield is such a feature (standard only; `opts.ignoreBarrier` asks what the level would be without it).
+    if (wanted(opts?.extraNearFeatures) || (opts?.ignoreBarrier !== true && barrierShieldFeature(actor)) || nearCoverFeature(combat, combatant)) return "standard";
     return null;
   } catch {
     return null;
