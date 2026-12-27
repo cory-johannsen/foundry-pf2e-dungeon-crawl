@@ -31,6 +31,7 @@
  *     circumstance AC (the throw-back is out of scope).
  */
 
+import { ENERGY_WARD_HASH, ENERGY_WARD_TYPES, ENERGY_WARD_RESISTANCE, triggeringEnergyType } from "./triggering-damage-type.mjs"; // #3336
 import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
 import { stripHtml } from "./npc-reaction-text.mjs";
 import { descriptionHash } from "./npc-prose-table.mjs"; // #1887: per-row text pin
@@ -454,6 +455,21 @@ export const REACTION_DEFS = Object.freeze([
       !!ctx.takesElectricity &&
       ctx.adjacentOpponentId != null &&
       Number(ctx.incomingDamage) < Number(ctx.reactorHp ?? 0),
+  }),
+  // #3336: Energy Ward (Facetbound Cascader, pf2e 8.7.2): resistance 15 to the triggering damage. Pinned by the item's own description hash
+  // (the sorcerer feat of the same name is another source, #3337); `allowed` is the text's list. Execution: executeEnergyWardReaction
+  // (combat-leaves-2.mjs), reached from executeShieldBlock like every damageIncoming row but Electric Reflexes.
+  Object.freeze({
+    id: "energy-ward",
+    label: "Energy Ward",
+    match: /^Energy Ward$/i,
+    descriptionHashes: Object.freeze([ENERGY_WARD_HASH]),
+    triggers: ["damageIncoming"],
+    kind: "resistTriggeringType",
+    allowed: ENERGY_WARD_TYPES,
+    resistance: ENERGY_WARD_RESISTANCE,
+    priority: 9,
+    policy: (ctx) => triggeringEnergyType(ctx.damageTypes, ENERGY_WARD_TYPES, ctx.damageAmounts) !== null,
   }),
   Object.freeze({
     id: "wing-deflection",
