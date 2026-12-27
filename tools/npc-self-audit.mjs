@@ -120,8 +120,8 @@ export const NEVER_OFFERED_UNMODELED_TARGET = Object.freeze([
  * rows. Sage's Analysis (#3266), Accelerating Inquest (#3267), Conduct the Experiment and Medical Malpractice (#3268) are check-table entries
  * now and no longer listed. */
 export const NEVER_OFFERED_MARKED_TARGET = Object.freeze({
-  "Hunt Prey": MARKED_LEFT_OUT, "Hunt Will": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
-  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT, "Mark for Death": MARKED_LEFT_OUT, // #3233: three of five texts are entries; the Hryngar Skull Collector and Executioner texts are LEFT_OUT
+  "Hunt Prey": MARKED_LEFT_OUT, "Lawbringer": MARKED_LEFT_OUT, "Engaging Duel": MARKED_LEFT_OUT, "Sight Prey": MARKED_LEFT_OUT,
+  "Evoke Fault": MARKED_LEFT_OUT, "Pinpoint Weakness": MARKED_LEFT_OUT, "Stalk Prey": MARKED_LEFT_OUT, // #3352: Hunt Prey is left out only for the Prince of Wolves, Moonstalker and Orc Hunter; Hunt Will and Mark for Death are entries
 });
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec

@@ -23,14 +23,14 @@
   },
   "shapeCounts": {
     "conditionalRider": 18,
-    "handledElsewhere": 233,
+    "handledElsewhere": 237,
     "multiStep": 1,
     "notSelfBuff": 98,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 4,
     "statefulResource": 1,
     "strikeRider": 44,
-    "unmodeledTarget": 58
+    "unmodeledTarget": 54
   },
   "remainder": {
     "ranked": [
@@ -89,8 +89,7 @@
         "ability": "Mark for Death",
         "creatureCount": 5,
         "shape": "handledElsewhere",
-        "blockedBy": null,
-        "neverOffered": "the Hryngar Skull Collector and Executioner texts add 1d12 precision damage the first time each round the creature Strikes the mark, behind a toggleable `first-attack` roll option nothing in the module flips (the same reason Hunt Will is left out); a first-hit driver is its own ticket. The other three Mark for Death texts are entries"
+        "blockedBy": null
       },
       {
         "ability": "Blood Frenzy",
@@ -343,9 +342,9 @@
       {
         "ability": "Hunt Prey",
         "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "44 rows link no effect and bind no TokenMark (their +2 Seek/Track, ignored range penalty and first-hit precision damage hang on a toggleable `hunted-prey` roll option the module never flips); Commander Arsiella Dei links Effect: Hunt Prey but her 1d8 first-hit precision damage is a `first-attack` toggle nothing flips. Only the Ochiastis / The Stag Lord text (no first-hit damage) is fully carried"
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "neverOffered": "the Prince of Wolves designates one OR TWO creatures (the family designates one; a third replaces one of the owner's choice); the Moonstalker's +2 Seek/Track and its 1d8 precision damage hang on a toggleable `hunt-prey` roll option whose damage dice carry no first-hit gate, so flipping it would add the damage to EVERY hit, not the first of a round; the Orc Hunter's +2 Seek/Track hangs on the same `hunt-prey` option (the audit's first-attack table does not drive it). The other Hunt Prey texts are entries, driven by first-attack-toggle.mjs (#3352)"
       },
       {
         "ability": "Icy Protection",
@@ -1328,9 +1327,8 @@
       {
         "ability": "Hunt Will",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "neverOffered": "Effect: Hunt Will's +2 Seek/Track and first-hit 1d8 precision damage hang on toggleable roll options (`target:mark:hunt-will`, `first-attack`) nothing flips, so the benefits would never apply"
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Hunted Fear",
@@ -2453,10 +2451,7 @@
       "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
     },
     "Hunt Prey": {
-      "neverOffered": "44 rows link no effect and bind no TokenMark (their +2 Seek/Track, ignored range penalty and first-hit precision damage hang on a toggleable `hunted-prey` roll option the module never flips); Commander Arsiella Dei links Effect: Hunt Prey but her 1d8 first-hit precision damage is a `first-attack` toggle nothing flips. Only the Ochiastis / The Stag Lord text (no first-hit damage) is fully carried"
-    },
-    "Hunt Will": {
-      "neverOffered": "Effect: Hunt Will's +2 Seek/Track and first-hit 1d8 precision damage hang on toggleable roll options (`target:mark:hunt-will`, `first-attack`) nothing flips, so the benefits would never apply"
+      "neverOffered": "the Prince of Wolves designates one OR TWO creatures (the family designates one; a third replaces one of the owner's choice); the Moonstalker's +2 Seek/Track and its 1d8 precision damage hang on a toggleable `hunt-prey` roll option whose damage dice carry no first-hit gate, so flipping it would add the damage to EVERY hit, not the first of a round; the Orc Hunter's +2 Seek/Track hangs on the same `hunt-prey` option (the audit's first-attack table does not drive it). The other Hunt Prey texts are entries, driven by first-attack-toggle.mjs (#3352)"
     },
     "Hunted Fear": {
       "neverOffered": "one Intimidation roll is shared by every hearing-but-unseeing creature within 60 feet, where the module's Demoralize rolls once per target, and the +4 maze bonus has no maze model"
@@ -2497,9 +2492,6 @@
       "neverOffered": "the text grants each ally in a 5-foot emanation a +2 circumstance bonus to AC but Effect: Living Shields has no rules at all (the +2 AC is missing), and 'if the archon bastion uses Archon's Aegis against an attack against one of the shielded allies, the archon bastion gains the resistance and takes the damage rather than the ally' has no model"
     },
     "Magnificent…!": 1760,
-    "Mark for Death": {
-      "neverOffered": "the Hryngar Skull Collector and Executioner texts add 1d12 precision damage the first time each round the creature Strikes the mark, behind a toggleable `first-attack` roll option nothing in the module flips (the same reason Hunt Will is left out); a first-hit driver is its own ticket. The other three Mark for Death texts are entries"
-    },
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
     "Mortal Reflection": 1684,
@@ -3611,8 +3603,11 @@
       "ability": "Hunt Prey",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Lady Siccale",
@@ -3630,8 +3625,11 @@
       "ability": "Hunt Will",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Omelia",
@@ -6576,8 +6574,11 @@
       "ability": "Mark for Death",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "False Priest",
@@ -8338,8 +8339,11 @@
       "ability": "Mark for Death",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Stoneriver",
