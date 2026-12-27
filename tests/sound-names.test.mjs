@@ -34,6 +34,12 @@ describe("sampleDisplayName: the rules, in order", () => {
     ["a mid-name padded variant number followed by a word is the index, shown at the end", "mix/Fake_0000_Door_Slam_Hard_000_Shut.ogg", "Fake 0000 Door Slam Hard Shut #0"],
     ["only the LAST digit-only token is the index; a trailing one still wins", "mix/fake_02_door_slam_07.ogg", "Fake 02 Door Slam #7"],
     ["a mid-name digit token before the last word", "mix/fake_door_03_shut_hard.ogg", "Fake Door Shut Hard #3"],
+    // round 3 (verifier, shapes only): a leading number (any length) and a non-trailing 4-digit number are part of the name, written as they are
+    ["a leading four-digit token is kept in place", "mix/0000_Fake_Door_Slam.ogg", "0000 Fake Door Slam"],
+    ["a leading four-digit token with a trailing index keeps both", "mix/1984_fake_door_slam_07.ogg", "1984 Fake Door Slam #7"],
+    ["a leading one-digit token is kept in place", "mix/2_fake_door_slam.ogg", "2 Fake Door Slam"],
+    ["a non-trailing 4-digit token that is not first stays; the 1-3 digit one is the index", "mix/fake_0000_door_slam_hard_000_shut.ogg", "Fake 0000 Door Slam Hard Shut #0"],
+    ["a non-trailing 4-digit token alone stays in place", "mix/fake_0420_door_slam.ogg", "Fake 0420 Door Slam"],
   ])("%s", (_n, rest, want) => {
     expect(sampleDisplayName(rest.startsWith("modules/") || !rest.includes("/") ? rest : P(rest))).toBe(want);
   });
@@ -52,6 +58,29 @@ describe("sampleDisplayName: the rules, in order", () => {
       expect(shown.endsWith("…")).toBe(true);
       for (const word of shown.slice(0, -1).split(" ")) expect(word).toHaveLength(w);
     }
+  });
+  it("the limit is measured on the FINAL string (words plus the #N suffix): exactly 60 is kept whole, 61 gets the ellipsis", () => {
+    const five = "abcdefghi_".repeat(5); // five 9-letter words: 50 characters shown with their spaces
+    const sixty = sampleDisplayName(P(`${five}abcdefg_07.ogg`)); // 50 + 7 + " #7" = 60
+    expect(sixty).toBe("Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefg #7");
+    expect(sixty).toHaveLength(60);
+    const sixtyOne = sampleDisplayName(P(`${five}abcdefgh_07.ogg`)); // 50 + 8 + " #7" = 61
+    expect(sixtyOne.endsWith("…")).toBe(true);
+    expect(sixtyOne.length).toBeLessThanOrEqual(60);
+  });
+  it("a name of exactly 60 characters is never given an ellipsis, one of 61 is", () => {
+    const build = (len) => {
+      // words of 'abcdefghi' (9 letters) joined by single spaces, then an index: choose the word count and trailing word length to hit len exactly
+      let text = "Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghi"; // 59 chars
+      return { text, len: text.length };
+    };
+    const base = build(0);
+    expect(base.len).toBe(59);
+    const mkPath = (name) => P(`${name}.ogg`);
+    expect(sampleDisplayName(mkPath("abcdefghi_".repeat(5) + "abcdefghi"))).toBe(base.text); // 59: whole
+    expect(sampleDisplayName(mkPath("abcdefghi_".repeat(5) + "abcdefghij"))).toBe("Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghij"); // 60: whole
+    const sixtyOne = sampleDisplayName(mkPath("abcdefghi_".repeat(5) + "abcdefghijk"));
+    expect(sixtyOne).toBe("Abcdefghi Abcdefghi Abcdefghi Abcdefghi Abcdefghi…"); // 61: ellipsis, cut at the word boundary
   });
   it("a single word longer than the limit is cut hard (the fallback)", () => {
     const shown = sampleDisplayName(P(`${"a".repeat(100)}.ogg`));

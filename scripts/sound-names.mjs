@@ -6,7 +6,7 @@
  * `sampleDisplayName(path)` rules, in order: (1) the last path segment, URI-decoded safely (a malformed escape keeps the raw text), the
  * extension dropped; (2) split on `_`, runs of `-` and spaces, stray separators trimmed; (3) the trailing index: the final run of 1 to 4 digit
  * tokens (or the 1 to 4 digits ending the last token) becomes a variant label, leading zeros dropped, groups joined by a hyphen
- * (`012` -> `#12`, `001-04` -> `#1-4`); with no trailing number, the LAST digit-only token anywhere in the name is the index, shown at the end; (4) case: all-lowercase words are Title Case, mixed-case words are kept, an ALL-CAPS word of 5 or more
+ * (`012` -> `#12`, `001-04` -> `#1-4`); with no trailing number, the LAST 1 to 3 digit token that is not the first token is the index, shown at the end (a leading number and a non-trailing four-digit number stay in place); (4) case: all-lowercase words are Title Case, mixed-case words are kept, an ALL-CAPS word of 5 or more
  * letters becomes Title Case and a short one (4 or fewer) stays as written, a token mixing letters and digits is kept with its first letter
  * capitalised, a decimal (`5.1`) is kept intact; (5) fewer than 3 letters left: the parent folder's readable name is prefixed
  * (`Fake Impacts · Qz #18`); (6) over 60 characters, cut at the last word boundary with an ellipsis (a hard cut only for one word alone over the limit).
@@ -47,7 +47,7 @@ function parts(name) {
   const tail = [];
   while (tokens.length && /^\d{1,4}$/.test(tokens[tokens.length - 1])) tail.unshift(tokens.pop());
   if (!tail.length) {
-    const at = tokens.map((t) => /^\d{1,4}$/.test(t)).lastIndexOf(true); // a variant number that is not trailing: the LAST digit-only token, wherever it sits
+    const at = tokens.map((t, i) => i > 0 && /^\d{1,3}$/.test(t)).lastIndexOf(true); // a variant number that is not trailing: the LAST 1-3 digit token that is not the first token; a leading number and a non-trailing 4-digit one (a year) stay in the name
     if (at >= 0) tail.push(...tokens.splice(at, 1));
   }
   if (!tail.length && tokens.length) {
