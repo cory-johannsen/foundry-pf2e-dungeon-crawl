@@ -44,21 +44,21 @@ const EXPORTED = [
 ];
 /** The moved names the core still uses: imported back into it. */
 const IMPORT_BACK = [
-  "resolveCombat", "nextAgentTimerGeneration", "executeShoveReaction", "executeInvokingReaction", "resolveDarknessReactions",
+  "nextAgentTimerGeneration", "executeShoveReaction", "executeInvokingReaction", "resolveDarknessReactions",
   "applyConditionWithReactions", "rollNpcAbilitySaveDetailed", "rollSaveWithReactions", "executeIronCommand",
   "resolvePlayerShieldBlock", "answerSaveReaction", "CONSUME_SOUL_CORE", "CHANGE_CHARACTERS_CORE", "applyFallToCombatant",
   "resolveDarknessAfterWalk", "crumbleAtDamageSeam", "executeTossMove", "mistEscapeDeps", "withSaveCover", "withCoverBonus",
   "applyOtherTriggeredReactions", "resolveShieldBlockForHit", "runPassiveEquipmentRiders", "fatedDuelDeps", "PISTOL_CORE",
-  "executeForcedMoveOutcome", "demoralizeOnHitDeps", "executeStrikeWithOnHit", "applyNpcAfterStrikeUse",
-  "applyNpcMarkedTarget", "MARK_HOST", "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep",
-  "OSTENTATIOUS_RELOAD_CORE", "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
+  "executeForcedMoveOutcome", "demoralizeOnHitDeps", "executeStrikeWithOnHit", "applyNpcAfterStrikeUse", "applyNpcMarkedTarget",
+  "MARK_HOST", "applyManeuverOutcome", "executeManeuverCandidate", "runKineticJunctionStep", "OSTENTATIOUS_RELOAD_CORE",
+  "requestSoulConfirm", "executeNpcSummonCandidate", "executeDismissSummonCandidate",
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each). */
 const LETS = [
   "agentTimerGenerationSeq", "kineticJunctionOverride", "kineticJunctionRaw", "coverFallbackLogged", "summonRemovalDepth",
 ];
 /** Deferred to later PRs of the series: they stay in the core. */
-const DEFERRED = ["executeAllyProtection", "resolveAllyProtection", "inChampionReaction", "setOwnEventDeps", "ownEventDepsOverride", "setSpellshapeDeps", "spellshapeDeps"];
+const DEFERRED = ["setOwnEventDeps", "ownEventDepsOverride", "setSpellshapeDeps", "spellshapeDeps"];
 const SEAMS = ["applyDefeatIfReducedToZero", "strideByPosture", "executeAllyProtectionBody", "executeAttackTriggeredReaction", "interceptSpellCasting", "armAgentTimeout", "computeNpcSelfEntries", "executeNpcSelfCandidate"];
 
 const names = (src) => new Set(parseSymbols(src).filter((s) => s.kind !== "statement").map((s) => s.name));

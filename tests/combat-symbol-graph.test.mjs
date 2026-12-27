@@ -179,7 +179,7 @@ describe("the real dungeon-combat.mjs", () => {
   it("parses into symbols with a plausible shape (a guard on the tokenizer, not on the numbers)", () => {
     const src = readFileSync(join(ROOT, "scripts/dungeon-combat.mjs"), "utf8");
     const symbols = parseSymbols(src);
-    expect(symbols.length).toBeGreaterThan(300); // the core shrinks as clusters leave it (#2388); a floor that proves the tokenizer found declarations
+    expect(symbols.length).toBeGreaterThan(100); // the core shrinks as clusters leave it (#2388); a floor that proves the tokenizer found declarations
     const names = new Set(symbols.map((s) => s.name));
     expect(names.has("executeNpcSelfCandidate")).toBe(true);
     const deps = symbolDeps(symbols, src);

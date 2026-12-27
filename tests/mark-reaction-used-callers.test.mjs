@@ -14,11 +14,7 @@ const CALLERS = [];
 CALLERS.push(
   ...[
     ["executeCounterStrikeReaction"],
-    ["executeSaveConditionReaction"],
-    ["executeSaveDamageReaction"],
-    ["executeSaveEffectWithDamageReaction"], // #1888 Trip Up
     ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
-    ["executeLiberatingStep"],
     ["executeFastSwallowReaction"],
     ["executeAllyProtectionBody"],
     ["executeDeathReaction"],
@@ -37,6 +33,11 @@ CALLERS.push(
   // #2388: moved to combat-leaves-4.mjs
   { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
   { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
+  // #2728 PR 4: moved to combat-ability-reactions.mjs
+  { file: "combat-ability-reactions.mjs", fn: "executeSaveConditionReaction", sound: "none" },
+  { file: "combat-ability-reactions.mjs", fn: "executeSaveDamageReaction", sound: "none" },
+  { file: "combat-ability-reactions.mjs", fn: "executeSaveEffectWithDamageReaction", sound: "none" }, // #1888 Trip Up
+  { file: "combat-ability-reactions.mjs", fn: "executeLiberatingStep", sound: "none" },
   // #2388: moved to combat-leaves-3.mjs
   { file: "combat-leaves-3.mjs", fn: "executeCrumble", sound: "none" },
   { file: "combat-leaves-3.mjs", fn: "executeSaveReaction", sound: "none" },
