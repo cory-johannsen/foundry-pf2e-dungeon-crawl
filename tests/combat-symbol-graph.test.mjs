@@ -192,7 +192,11 @@ describe("the real dungeon-combat.mjs", () => {
     expect(total).toBeGreaterThanOrEqual(SERIES_SYMBOL_FLOOR); // dropping a module from the manifest, or deleting a moved symbol, trips this
     for (const [f, c] of perModule) expect(c, `${f} contributes no symbols`).toBeGreaterThanOrEqual(1);
     const names = new Set(symbols.map((s) => s.name));
-    expect(names.has("armAgentTimeout")).toBe(true); // #2728 PR 10: executeNpcSelfCandidate left the core, so the sentinel is the one seam function still declared here
+    // #2728 PR 12: armAgentTimeout (the last seam function) left the core, which now DECLARES no symbol at all (parseSymbols finds only column-0
+    // statements), so the core sentinel becomes: the module declares it and the core still holds its registerSeam line (the registration stays here).
+    expect(symbols.filter((s) => s.kind !== "statement").map((s) => s.name)).toEqual([]);
+    expect(parseSymbols(readFileSync(join(ROOT, "scripts/combat-agent-loop.mjs"), "utf8")).some((s) => s.name === "armAgentTimeout")).toBe(true);
+    expect(readFileSync(join(ROOT, "scripts/dungeon-combat.mjs"), "utf8")).toContain('registerSeam("armAgentTimeout", armAgentTimeout);');
     expect(perModule.find(([f]) => f === "combat-self-and-casts.mjs")[1]).toBeGreaterThan(0);
     expect(parseSymbols(readFileSync(join(ROOT, "scripts/combat-self-and-casts.mjs"), "utf8")).some((s) => s.name === "executeNpcSelfCandidate")).toBe(true);
     // The dependency-depth check runs over the core PLUS every series module as one source (#2728): the core alone loses depth as its

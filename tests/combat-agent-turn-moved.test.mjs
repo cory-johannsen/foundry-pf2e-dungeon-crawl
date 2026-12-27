@@ -24,8 +24,9 @@ const EXPORTED = [
   "registerNpcGrabReactions", "getPendingAgentTurn", "measureAgentSetup",
 ];
 /** The moved names the core still uses: imported back into it. */
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): getPendingAgentTurn, skipUnperformedFeat, executeFeatCandidate.
 const IMPORT_BACK = [
-  "getPendingAgentTurn", "skipUnperformedFeat", "executeFeatCandidate",
+
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 11. */
 const LETS = [];
@@ -73,11 +74,12 @@ describe("combat-agent-turn.mjs: where the moved code lives (#2728 PR 11)", () =
     expect(DEFERRED.filter((n) => inMod.has(n))).toEqual([]);
   });
 
-  it("no seam function moved: all eight registrations stay in the core (armAgentTimeout moves in PR 12)", () => {
+  it("no seam function moved: all eight registrations stay in the core (armAgentTimeout moved in PR 12)", () => {
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(inMod.has("armAgentTimeout")).toBe(false); // #2728 PR 12: the last seam function moved to combat-agent-loop.mjs (its registration stays in the core, checked below); the filter on the next line covers the other seams only
+    expect(SEAMS.filter((n) => n !== "armAgentTimeout" && !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

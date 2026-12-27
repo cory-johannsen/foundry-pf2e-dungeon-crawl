@@ -34,9 +34,9 @@ const EXPORTED = [
 /** The moved names the core still uses: imported back into it. */
 // #2728 PR 10: names that only the PR 10 code used are no longer imported back into the core (the new module imports them from here): continueManualStrikeDamage, PLEROMA_CORE, TWO_STRIKE_CORE, applyNpcGrabSave, executeFireThenUse, rollSwallowDamage, executeBundleWithBothHitRider, executeMultiStrikeVariant, applySaveSpellOutcomeMarked, castAreaSpellAndApplySavesMarked, applyNpcOwnState, applyNpcFoeAreaDamage, applyNpcDrain, applyNpcDrainSoul, applyNpcSoulFeeding, applyNpcTrapSoul, executeSpellstrikeSupportMarked.
 // #2728 PR 11: names that only the PR 11 code used are no longer imported back into the core (the new module imports them from here): computeTargetedActionVocabularyEntries, executeTargetedActionFeat, executeGunslingerFeat.
+// #2728 PR 12: names that only the PR 12 code used are no longer imported back into the core (the new module imports them from here): rollAndApplyStrike, applyAttackSpellOutcome, saveOutcomeDeps, castTierScalingAreaSpellAndApplySaves, castAutoHitAreaSpellAndApplyDamage, executeNpcAbilityCandidate.
 const IMPORT_BACK = [
-  "rollAndApplyStrike", "applyAttackSpellOutcome", "saveOutcomeDeps", "castTierScalingAreaSpellAndApplySaves",
-  "castAutoHitAreaSpellAndApplyDamage", "executeNpcAbilityCandidate",
+
 ];
 /** Module-level bindings that moved with ALL their readers and writers (one instance each): none in PR 9. */
 const LETS = [];
@@ -90,7 +90,8 @@ describe("combat-npc-abilities.mjs: where the moved code lives (#2728 PR 9)", ()
     const inMod = names(modSrc);
     const inCore = names(coreSrc);
     expect(SEAMS_MOVED.filter((n) => !inMod.has(n) || inCore.has(n))).toEqual([]);
-    expect(SEAMS.filter((n) => !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
+    expect(inMod.has("armAgentTimeout")).toBe(false); // #2728 PR 12: the last seam function moved to combat-agent-loop.mjs (its registration stays in the core, checked below); the filter on the next line covers the other seams only
+    expect(SEAMS.filter((n) => n !== "armAgentTimeout" && !SEAMS_MOVED.includes(n) && !SEAMS_EARLIER.includes(n) && !SEAMS_PR10.includes(n)).filter((n) => inMod.has(n) || !inCore.has(n))).toEqual([]);
     for (const n of SEAMS) expect(coreSrc).toContain(`registerSeam("${n}", ${n});`);
     expect(modSrc).not.toMatch(/registerSeam\(/);
   });

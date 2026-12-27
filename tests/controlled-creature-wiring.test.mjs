@@ -105,7 +105,10 @@ describe("Spectral Corruption through the real seams", () => {
 // #3531: the fallback turn's call sites in dungeon-combat.mjs (call-through lines only, #2388).
 describe("#3531 playHeuristicTurn call sites", () => {
   const src = readCombatSource();
-  const body = src.slice(src.indexOf("export async function playHeuristicTurn("), src.indexOf("// --- Task 3: external agent-controlled turn decisions"));
+  // #2728 PR 12: playHeuristicTurn moved to combat-agent-loop.mjs, which follows the core in the combined source, so the "// --- Task 3" marker (still in the core) no longer
+  // follows it: the body now ends at the function's own closing brace (the first column-0 `}` line after its start).
+  const bodyStart = src.indexOf("export async function playHeuristicTurn(");
+  const body = src.slice(bodyStart, src.indexOf("\n}\n", bodyStart) + 3);
   it("imports heuristicThrallOrders once and calls it once inside playHeuristicTurn", () => {
     expect(src.match(/\bheuristicThrallOrders\b/g).length).toBe(2); // the import and the one call
     expect(body.match(/heuristicThrallOrders\(combat, combatant, target\.combatant\)/g)).toHaveLength(1);
