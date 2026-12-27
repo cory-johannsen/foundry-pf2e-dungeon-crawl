@@ -17,4 +17,11 @@ export const BATCHES = [
       { slug: "vibrant-pup-swarm", heldBy: ["Vibrant Pup Swarm"], read: "each enemy takes (2d6) piercing (basic Reflex DC 30)", row: { cost: 1, damage: piercing("2d6"), save: reflex(30) } },
     ],
   },
+  {
+    shape: "each creature (audience all)",
+    rows: [
+      { slug: "monkey-swarm", heldBy: ["Monkey Swarm", "Tern Flock"], read: "EACH CREATURE in the swarm's space (allies too) takes 1d8 piercing (basic Reflex DC 18)", row: { cost: 1, damage: piercing("1d8"), save: reflex(18), audience: "all" } },
+      { slug: "sportlebore-swarm", heldBy: ["Sportlebore Swarm"], read: "each creature in the swarm's area (read as its own space; allies too) takes 3d6 piercing (basic Reflex DC 25)", row: { cost: 1, damage: piercing("3d6"), save: reflex(25), audience: "all" }, limitations: ["The text says the swarm's \"area\"; the swarm's own space is the only area modelled."] },
+    ],
+  },
 ];

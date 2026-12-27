@@ -172,6 +172,60 @@
         "name": "Swarming Bites",
         "descriptionHash": "0806f08f415aaa"
       }
+    },
+    {
+      "key": "swarming-bites|monkey-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0e7d7e44364c4f",
+      "cost": 1,
+      "heldBy": [
+        "Monkey Swarm",
+        "Tern Flock"
+      ],
+      "damage": {
+        "formula": "1d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 18
+      },
+      "audience": "all",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; EACH CREATURE in the swarm's space (allies too) takes 1d8 piercing (basic Reflex DC 18). Carried by: Monkey Swarm (pathfinder-bestiary-3), Tern Flock (myth-speaker-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0e7d7e44364c4f"
+      }
+    },
+    {
+      "key": "swarming-bites|sportlebore-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1ed32a6f957df0",
+      "cost": 1,
+      "heldBy": [
+        "Sportlebore Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 25
+      },
+      "audience": "all",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "The text says the swarm's \"area\"; the swarm's own space is the only area modelled."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each creature in the swarm's area (read as its own space; allies too) takes 3d6 piercing (basic Reflex DC 25). Carried by: Sportlebore Swarm (pathfinder-monster-core-2).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1ed32a6f957df0"
+      }
     }
   ]
 }
