@@ -356,6 +356,916 @@
         "cost": 2,
         "descriptionHash": "1b5d7fda322966"
       }
+    },
+    {
+      "key": "marked-target|hunt-prey-117a770d",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "117a770df4f5cf",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Bloody Blade Mercenary"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bloody Blade Mercenary: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "117a770df4f5cf"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-10412c34",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "10412c34ec28a7",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Dmiri Yoltosha"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Dmiri Yoltosha: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "10412c34ec28a7"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-085a23e1",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "085a23e17e9407",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Duergar Slave Lord"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Duergar Slave Lord: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "085a23e17e9407"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-067e176b",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "067e176bf5c327",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Omelia"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Omelia: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "067e176bf5c327"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-122c07f8",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "122c07f866f69a",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Commander Arsiella Dei"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Commander Arsiella Dei: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "122c07f866f69a"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-12045eb7",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "12045eb76f9bbd",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Tanessa Fleer"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tanessa Fleer: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "12045eb76f9bbd"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-04c5a4da",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "04c5a4dad0927e",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Ilverani Sentry"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ilverani Sentry: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "04c5a4dad0927e"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-002123eb",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "002123eb43ffb8",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Drunken Isgeri Slayer"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Drunken Isgeri Slayer: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "002123eb43ffb8"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1e6c6914",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1e6c6914c82845",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Isgeri Slayer"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Isgeri Slayer: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1e6c6914c82845"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0d856813",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0d8568136b4bf8",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Aldori Sister",
+        "Elven Hunter",
+        "Koata Inuu"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Aldori Sister / Elven Hunter (+1): see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0d8568136b4bf8"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-01940c09",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "01940c09b5fa61",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "The Horned Hunter"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of The Horned Hunter: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "01940c09b5fa61"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1314c4dd",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1314c4ddc5e0a4",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Athamaru Hunter"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Hunter: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1314c4ddc5e0a4"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-10603bac",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "10603bacd572d4",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Werebear"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Werebear: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "10603bacd572d4"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-02411911",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "024119114f5535",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Bounty Hunter"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Bounty Hunter: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "024119114f5535"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-09ecc09a",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "09ecc09ab0bc0b",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Blue Streak Ambushers (5-6)"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Blue Streak Ambushers (5-6): see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "09ecc09ab0bc0b"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0fb055b9",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0fb055b9a85638",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Scorched Earth Orc (Scout) (5-6)",
+        "Scorched Earth Orc (Scout) (7-8)"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Scorched Earth Orc (Scout) (5-6) / Scorched Earth Orc (Scout) (7-8): see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0fb055b9a85638"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-10bc5189",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "10bc518928fbb1",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Aspis Veteran Guard"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Aspis Veteran Guard: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "10bc518928fbb1"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1962c4b1",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1962c4b1d9d23c",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Ash Archer"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ash Archer: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1962c4b1d9d23c"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1e518256",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1e51825667130e",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Tadrun (1-2)",
+        "Tadrun (3-4)"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tadrun (1-2) / Tadrun (3-4): see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1e51825667130e"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-046f5f72",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "046f5f72e92aed",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Ninth Army Soldier"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ninth Army Soldier: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "046f5f72e92aed"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-072739dc",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "072739dc86ffb2",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Shobhad Hunter (5-6)",
+        "Shobhad Hunter (7-8)"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shobhad Hunter (5-6) / Shobhad Hunter (7-8): see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "072739dc86ffb2"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-06d7bf90",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "06d7bf905202e0",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Elven Tracker"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Elven Tracker: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "06d7bf905202e0"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1644c003",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1644c003959569",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Recon Patroller"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Recon Patroller: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1644c003959569"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1d71418f",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1d71418f23d566",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Athamaru Pirate"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Pirate: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1d71418f23d566"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0c445e99",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0c445e99a7e3d0",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Athamaru Swab"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Athamaru Swab: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0c445e99a7e3d0"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-183cf134",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "183cf1348154b0",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Naiad Ship Hunter"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Naiad Ship Hunter: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "183cf1348154b0"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0ad90187",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0ad901875df988",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Pakano"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Pakano: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0ad901875df988"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0d601893",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0d6018934db79b",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Burning Mammoth Commando"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Burning Mammoth Commando: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0d6018934db79b"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1c5bd5b2",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1c5bd5b2f482f1",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Hegremon"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hegremon: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1c5bd5b2f482f1"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-17c48183",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "17c4818379cd5d",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Gurlunk"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Gurlunk: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "17c4818379cd5d"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-01201136",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "01201136f7b433",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Shalelu Andosana"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shalelu Andosana: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "01201136f7b433"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-07ce0bec",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "07ce0becee059d",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Spore Thrall"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Spore Thrall: see or hear (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "07ce0becee059d"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-03c0d354",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "03c0d354f0e969",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Shaldar Falls-Far"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Shaldar Falls-Far: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "03c0d354f0e969"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-065afb45",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "065afb45603889",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Ajbal Kimon"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Ajbal Kimon: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "065afb45603889"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-0bea69ed",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "0bea69eda8e2f0",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Alyce Quinley"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Alyce Quinley: see, hear, or otherwise detect (read as see or hear: detection by other senses is not modelled) (seeOrHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option.",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "0bea69eda8e2f0"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-16db0c4e",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "16db0c4e4acf9c",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Inrik Vanderholl"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Inrik Vanderholl: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "16db0c4e4acf9c"
+      }
+    },
+    {
+      "key": "marked-target|hunt-prey-1c1923c2",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "1c1923c266a10e",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeAndHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Wildwood Sentry"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Wildwood Sentry: see and hear (seeAndHear); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "1c1923c266a10e"
+      }
+    },
+    {
+      "key": "marked-target|hunt-will-1e6a9a56",
+      "name": "Hunt Will",
+      "abilitySlug": "hunt-will",
+      "descriptionHash": "1e6a9a5619afa2",
+      "cost": 1,
+      "markSlug": "hunt-will",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 120,
+        "pick": "highestWill"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.9Uwt9cfXOKAl8cD5",
+      "heldBy": [
+        "Moldering Steed"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Moldering Steed: the living creature with the highest Will modifier within 120 feet (any); cost 1; Effect: Hunt Will is one unlimited TokenMark 'hunt-will' and the +2 Seek/Track and the first-hit precision damage hang on its toggleable roll options; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Hunt Will",
+        "cost": 1,
+        "descriptionHash": "1e6a9a5619afa2"
+      }
+    },
+    {
+      "key": "marked-target|mark-for-death-14adedf4",
+      "name": "Mark for Death",
+      "abilitySlug": "mark-for-death",
+      "descriptionHash": "14adedf46ae20b",
+      "cost": 1,
+      "markSlug": "mark-for-death",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.fmV1sTpTeceqsX7j",
+      "heldBy": [
+        "Hryngar Skull Collector"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hryngar Skull Collector: a single creature they can see (see); cost 1; Effect: Mark for Death is one unlimited TokenMark 'mark-for-death'; the first-hit 1d12 precision damage hangs on the toggleable first-attack option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Mark for Death",
+        "cost": 1,
+        "descriptionHash": "14adedf46ae20b"
+      }
+    },
+    {
+      "key": "marked-target|mark-for-death-01438e1e",
+      "name": "Mark for Death",
+      "abilitySlug": "mark-for-death",
+      "descriptionHash": "01438e1e4f3b91",
+      "cost": 1,
+      "markSlug": "mark-for-death",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.fmV1sTpTeceqsX7j",
+      "heldBy": [
+        "Executioner"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Executioner: a single creature they can see (see); cost 1; Effect: Mark for Death is one unlimited TokenMark 'mark-for-death'; the first-hit 1d12 precision damage hangs on the toggleable first-attack option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "Mark for Death",
+        "cost": 1,
+        "descriptionHash": "01438e1e4f3b91"
+      }
+    },
+    {
+      "key": "marked-target|on-the-hunt-0768ad00",
+      "name": "On the Hunt",
+      "abilitySlug": "on-the-hunt",
+      "descriptionHash": "0768ad007afe6e",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Hunter"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Hunter: observing or tracking (read as see: tracking is an exploration activity) (see); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "On the Hunt",
+        "cost": 1,
+        "descriptionHash": "0768ad007afe6e"
+      }
+    },
+    {
+      "key": "marked-target|on-the-hunt-11a5a1a3",
+      "name": "On the Hunt",
+      "abilitySlug": "on-the-hunt",
+      "descriptionHash": "11a5a1a370b843",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Poacher"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Poacher: observing or tracking (read as see: tracking is an exploration activity) (see); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "On the Hunt",
+        "cost": 1,
+        "descriptionHash": "11a5a1a370b843"
+      }
+    },
+    {
+      "key": "marked-target|on-the-hunt-015487b4",
+      "name": "On the Hunt",
+      "abilitySlug": "on-the-hunt",
+      "descriptionHash": "015487b453e76e",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Tracker"
+      ],
+      "reviewer": "#3352 worker, read against the real pf2e 8.7.2 text of Tracker: observing or tracking (read as see: tracking is an exploration activity) (see); cost 1; designates one prey until the ability is used again, so a re-designation ends the old mark (Effect: Hunt Prey, a single unlimited TokenMark 'hunted-prey', the same linked effect the Ochiastis entry uses); the item's own rules carry the +2 Seek/Track and the ignored range penalty behind the toggleable hunted-prey option; the first-hit precision damage is driven by first-attack-toggle.mjs (#3352).",
+      "fixture": {
+        "name": "On the Hunt",
+        "cost": 1,
+        "descriptionHash": "015487b453e76e"
+      }
     }
   ]
 }

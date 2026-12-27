@@ -362,6 +362,7 @@ const GROUPS = [
         "scripts/npc-ally-area-apply.mjs",
         "scripts/npc-marked-target.mjs",
         "scripts/npc-marked-target-apply.mjs",
+        "scripts/first-attack-toggle.mjs",
         "scripts/npc-check-abilities.mjs",
         "scripts/npc-check-self.mjs", // #3215
         "scripts/npc-check-recall.mjs", // #3266

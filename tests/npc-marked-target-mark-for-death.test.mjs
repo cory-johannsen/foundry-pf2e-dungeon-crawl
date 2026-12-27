@@ -19,19 +19,22 @@ const MOD = 'pf2e-dungeon-crawl';
 
 const textOf = (f) => f.item.system.description.value;
 const plain = (f) => textOf(f).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-const mfd = slice.entries.filter((f) => f.name === 'Mark for Death');
+const allMfd = slice.entries.filter((f) => f.name === 'Mark for Death');
+const DRIVEN = ['14adedf46ae20b', '01438e1e4f3b91']; // #3352: the Hryngar Skull Collector and Executioner texts, driven by first-attack-toggle.mjs
+const mfd = allMfd.filter((f) => !DRIVEN.includes(f.descriptionHash));
 const paskis = mfd.find((f) => f.actors.includes('Paskis Nine-Knives'));
 const gray = mfd.find((f) => f.actors.includes('Gray Gardener Assassin'));
 const siora = mfd.find((f) => f.actors.includes('Siora Fallowglade'));
-const hryngar = slice.leftOut.filter((f) => f.name === 'Mark for Death');
+const hryngar = allMfd.filter((f) => DRIVEN.includes(f.descriptionHash));
 const rulesOf = (f) => f.item.system.rules;
 const entryOf = (f) => TABLE.entries.find((e) => e.name === 'Mark for Death' && e.descriptionHash === f.descriptionHash);
 
 describe('Mark for Death entries (#3233)', () => {
-  it('the table validates with the real effect rules and carries the three entries', () => {
+  it('the table validates with the real effect rules and carries the three entries (and #3352 the two first-hit ones)', () => {
     expect(TABLE.problems).toEqual([]);
     expect(mfd).toHaveLength(3);
     expect(TABLE.entries.filter((e) => e.name === 'Mark for Death').map((e) => e.key).sort()).toEqual([
+      'marked-target|mark-for-death-01438e1e', 'marked-target|mark-for-death-14adedf4',
       'marked-target|mark-for-death-gray-gardener', 'marked-target|mark-for-death-paskis', 'marked-target|mark-for-death-siora',
     ]);
   });
@@ -95,16 +98,17 @@ describe('Mark for Death entries (#3233)', () => {
       expect(entryOf(paskis)).not.toBe(entryOf(siora));
     } finally { setMarkedTable(null); }
   });
-  it('the Hryngar Skull Collector and Executioner texts are the LEFT_OUT row and are never matched', () => {
-    const row = LEFT_OUT.find((l) => l.name === 'Mark for Death');
-    expect(row).toMatchObject({ texts: 2, rows: 2 });
-    expect(row.reason).toMatch(/first-attack/);
+  it('#3352: the Hryngar Skull Collector and Executioner texts are entries; their first-attack toggle is the first-attack table\'s, and Mark for Death is no longer left out', () => {
+    expect(LEFT_OUT.find((l) => l.name === 'Mark for Death')).toBeUndefined();
     expect(hryngar.map((f) => f.actors.join())).toEqual(['Hryngar Skull Collector', 'Executioner']);
+    const table = load('data/npc-first-attack-toggles.json').entries;
     setMarkedTable(TABLE.entries);
     try {
       for (const f of hryngar) {
         expect(rulesOf(f).some((r) => r.key === 'RollOption' && r.toggleable && r.option === 'first-attack')).toBe(true);
-        expect(markedEntryFor(f.item)).toBeNull();
+        expect(markedEntryFor(f.item)).toBe(entryOf(f));
+        expect(entryOf(f)).toMatchObject({ cost: 1, target: { requires: 'see' }, markSlug: 'mark-for-death' });
+        expect(table.some((r) => r.name === 'Mark for Death' && r.descriptionHash === f.descriptionHash && r.source === 'mark-for-death')).toBe(true);
       }
     } finally { setMarkedTable(null); }
   });

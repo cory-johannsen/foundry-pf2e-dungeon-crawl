@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { TOGGLE_OPTIONS } from "../scripts/first-attack-toggle.mjs";
 import { validateMarkedTable, markedEntryFor, setMarkedTable, LEFT_OUT } from "../scripts/npc-marked-target.mjs";
 
 // #1760 Task 1: the reviewed marked-target table, pinned per item by descriptionHash, against the real pf2e
@@ -11,6 +12,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const slice = load("tests/fixtures/npc-marked-target-slice.json");
 const raw = load("data/npc-marked-target-abilities.json");
 const schema = load("data/schema/npc-marked-target-abilities.schema.json");
+const firstAttackTable = load("data/npc-first-attack-toggles.json");
 
 const textOf = (f) => f.item.system.description.value;
 const withText = (f, desc) => ({ ...f.item, system: { ...f.item.system, description: { value: desc } } });
@@ -30,14 +32,14 @@ const marks = (rules) => rules.filter((r) => r?.key === "TokenMark");
 afterEach(() => setMarkedTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 14 built texts and the 52 left-out texts, each hashing to its recorded hash", () => {
-    expect(slice.entries).toHaveLength(14);
-    expect(slice.leftOut).toHaveLength(52);
+  it("holds the 57 built texts and the 12 left-out texts, each hashing to its recorded hash", () => {
+    expect(slice.entries).toHaveLength(57);
+    expect(slice.leftOut).toHaveLength(12);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Challenge Foe": 3, "Davai!": 2, Denounce: 1, "Guiding Words": 4, "Hunt Prey": 2, "Magnificent…!": 1, "Mark for Death": 4 });
+    expect(counts).toEqual({ "Challenge Foe": 3, "Davai!": 2, Denounce: 1, "Guiding Words": 4, "Hunt Prey": 44, "Hunt Will": 1, "Magnificent…!": 1, "Mark for Death": 6, "On the Hunt": 3 });
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
-    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(66);
+    expect(new Set([...slice.entries, ...slice.leftOut].map((f) => `${f.name}|${f.descriptionHash}`)).size).toBe(69);
   });
   it("every real name and effect link resolves: each name-form link in a text is an effect of the slice", () => {
     for (const f of [...slice.entries, ...slice.leftOut]) {
@@ -104,8 +106,33 @@ describe("each entry states the constraint, effects and audience its own text na
     "0a9500dfaa3367": { name: "Mark for Death", slug: "mark-for-death", mark: "mark-for-death", target: { requires: "seeAndHear" }, effect: [G, "fmV1sTpTeceqsX7j"], cost: 3 },
     "1b5d7fda322966": { name: "Mark for Death", slug: "mark-for-death", mark: "mark-for-death", target: { requires: "see" }, effect: [G, "fmV1sTpTeceqsX7j"], cost: 2 },
   };
-  it("covers exactly the built texts", () => {
-    expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
+  // #3352: the Hunt Prey / On the Hunt / Hunt Will / Mark for Death texts the first-attack driver now carries. Each is pinned to the
+  // shared effect, cost and mark of its family; the target is derived from the designating sentence of its own real text.
+  const FAMILY = {
+    "Hunt Prey": { slug: "hunt-prey", mark: "hunted-prey", effect: ["feat-effects", "MeXyXqWY9qN42bSQ"] },
+    "On the Hunt": { slug: "on-the-hunt", mark: "hunted-prey", effect: ["feat-effects", "MeXyXqWY9qN42bSQ"] },
+    "Hunt Will": { slug: "hunt-will", mark: "hunt-will", effect: [G, "9Uwt9cfXOKAl8cD5"] },
+    "Mark for Death": { slug: "mark-for-death", mark: "mark-for-death", effect: [G, "fmV1sTpTeceqsX7j"] },
+  };
+  const driven = (e) => !want[e.descriptionHash] && FAMILY[e.name];
+  const requiresOf = (t) => /see and hear/i.test(t) ? "seeAndHear" : /see or hear|see, hear, or otherwise detect/i.test(t) ? "seeOrHear" : /observing/i.test(t) ? "see" : /highest Will modifier/.test(t) ? "any" : /a single creature they can see/.test(t) ? "see" : "?";
+  it("covers exactly the built texts: the reviewed table above plus the driven family", () => {
+    expect([...Object.keys(want), ...entries.filter(driven).map((e) => e.descriptionHash)].sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
+    expect(entries.filter(driven)).toHaveLength(43);
+  });
+  it("each driven entry carries its family's effect, mark and ability slug, costs what its text costs, and states the constraint its text names", () => {
+    for (const e of entries.filter(driven)) {
+      const fam = FAMILY[e.name];
+      const f = fixtureOf(e.descriptionHash);
+      expect(e.abilitySlug, e.key).toBe(fam.slug);
+      expect(e.markSlug, e.key).toBe(fam.mark);
+      expect(e.casterEffectUuid, e.key).toBe(uuidOf(...fam.effect));
+      expect(e.cost, e.key).toBe(f.item.system.actions.value);
+      expect(e.target.requires, e.key).toBe(requiresOf(plain(f)));
+      expect(e.allyEffect, e.key).toBeUndefined();
+      expect(e.target.rangeFeet, e.key).toBe(e.name === "Hunt Will" ? 120 : undefined);
+      expect(e.target.pick, e.key).toBe(e.name === "Hunt Will" ? "highestWill" : undefined);
+    }
   });
   it("name, ability slug, mark slug, constraint, caster effect, ally effect, riders and self-gain equal what was reviewed", () => {
     for (const [hash, w] of Object.entries(want)) {
@@ -123,7 +150,7 @@ describe("each entry states the constraint, effects and audience its own text na
     }
   });
   it("the effect each text links (by name, in the pack it names) is the effect the entry stores by id", () => {
-    for (const e of entries) {
+    for (const e of entries.filter((x) => want[x.descriptionHash])) {
       const f = fixtureOf(e.descriptionHash);
       const links = [...textOf(f).matchAll(/@UUID\[Compendium\.pf2e\.([a-z-]+-effects)\.Item\.([^\]]+)\]/g)].map((m) => `${m[1]}|${m[2]}`);
       if (f.item.system.selfEffect?.uuid) links.push(f.item.system.selfEffect.uuid.replace(/^Compendium\.pf2e\.([a-z-]+-effects)\.Item\./, "$1|"));
@@ -136,7 +163,7 @@ describe("each entry states the constraint, effects and audience its own text na
     for (const e of entries) expect(e.heldBy, e.key).toEqual(fixtureOf(e.descriptionHash).actors);
   });
   it("the range is the 'within N feet' of the text; an entry without one names none, and 'can see' is exactly the sight constraint", () => {
-    for (const e of entries) {
+    for (const e of entries.filter((x) => want[x.descriptionHash])) {
       const t = plain(fixtureOf(e.descriptionHash));
       const feet = /within (\d+) feet/.exec(t);
       expect(e.target.rangeFeet, e.key).toBe(feet ? Number(feet[1]) : undefined);
@@ -190,26 +217,33 @@ describe("the linked effects and the items' own rules carry every benefit the te
   const dice = (rules, over) => rules.find((r) => r.key === "DamageDice" && Object.entries(over).every(([k, v]) => JSON.stringify(r[k]) === JSON.stringify(v)));
   const duration = (e) => effectOf(e).duration;
 
-  it("every effect has exactly one TokenMark with the entry's slug, and neither it nor the item has a toggle nothing flips", () => {
+  it("every effect has exactly one TokenMark with the entry's slug, and neither it nor the item has a toggle nothing flips (#3352: the first-attack table's rows are the toggles that are driven)", () => {
+    const pinned = new Set(firstAttackTable.entries.map((r) => `${r.name}|${r.descriptionHash}`));
+    const driverOptions = new Set(TOGGLE_OPTIONS);
     for (const e of entries) {
       const f = fixtureOf(e.descriptionHash);
       for (const uuid of [e.casterEffectUuid, e.allyEffect?.uuid].filter(Boolean)) {
         const rules = effectRules(uuid);
         expect(marks(rules), e.key).toHaveLength(1);
         expect(marks(rules)[0].slug, e.key).toBe(e.markSlug);
-        expect(rules.filter(isToggle), `${e.key} effect toggles`).toEqual([]);
+        const effectDriven = [...pinned].some((k) => k.startsWith(`${slice.effects[idOf(uuid)].name}|`));
+        expect(rules.filter(isToggle).filter((r) => !(effectDriven && driverOptions.has(r.option))), `${e.key} effect toggles`).toEqual([]);
       }
-      expect(itemRules(f).filter(isToggle), `${e.key} item toggles`).toEqual([]);
+      expect(itemRules(f).filter(isToggle).filter((r) => !(pinned.has(`${e.name}|${e.descriptionHash}`) && driverOptions.has(r.option))), `${e.key} item toggles`).toEqual([]);
       expect(marks(itemRules(f)), `${e.key} item carries no mark of its own`).toEqual([]);
     }
   });
+  const pinnedItem = (e) => firstAttackTable.entries.some((r) => r.name === e.name && r.descriptionHash === e.descriptionHash);
   it("every mark-dependent bonus is predicated on the entry's own mark (so it applies to the marked foe only)", () => {
     for (const e of entries) {
       const f = fixtureOf(e.descriptionHash);
       for (const r of [...effectRules(e.casterEffectUuid), ...itemRules(f)]) {
         if (!["FlatModifier", "DamageDice", "RollOption"].includes(r.key) || r.key === "TokenMark") continue;
+        if (r.key === "RollOption" && r.toggleable && TOGGLE_OPTIONS.includes(r.option)) continue; // #3352: a driven toggle, set only against the marked foe
         const p = JSON.stringify(r.predicate ?? []);
-        expect(p.includes(`target:mark:${e.markSlug}`) || (r.key === "FlatModifier" && /challenge-foe-penalty/.test(r.slug ?? "")), `${e.key}: ${JSON.stringify(r)}`).toBe(true);
+        // #3352: a rule predicated on a driven toggle (hunted-prey, first-attack, precision-edge) applies only while the driver has set it against the mark
+        const onDriven = (pinnedItem(e) || firstAttackTable.entries.some((r) => r.carrier === "effect" && r.name === `Effect: ${e.name}`)) && TOGGLE_OPTIONS.some((o) => (r.predicate ?? []).includes(o));
+        expect(onDriven || p.includes(`target:mark:${e.markSlug}`) || (r.key === "FlatModifier" && /challenge-foe-penalty/.test(r.slug ?? "")), `${e.key}: ${JSON.stringify(r)}`).toBe(true);
       }
     }
   });
@@ -290,7 +324,7 @@ describe("the linked effects and the items' own rules carry every benefit the te
 });
 
 describe("the left-out texts", () => {
-  const names = ["Hunt Prey", "Hunt Will", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault", "Stalk Prey", "Mark for Death"];
+  const names = ["Hunt Prey", "Lawbringer", "Engaging Duel", "Sight Prey", "Hunter's Onslaught", "Pinpoint Weakness", "Evoke Fault", "Stalk Prey"];
   const leftOf = (name) => slice.leftOut.filter((f) => f.name === name);
   const effectNamed = (key) => slice.effects[slice.effectsByName[key]];
   it("are listed once per name with the real text and row counts and a reason naming the missing part", () => {
@@ -301,7 +335,7 @@ describe("the left-out texts", () => {
       expect(l.rows, l.name).toBe(leftOf(l.name).reduce((n, f) => n + f.actors.length, 0));
     }
     expect(Object.fromEntries(LEFT_OUT.map((l) => [l.name, [l.texts, l.rows]]))).toEqual({
-      "Hunt Prey": [40, 45], "Hunt Will": [1, 1], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1], "Stalk Prey": [2, 2], "Mark for Death": [2, 2],
+      "Hunt Prey": [3, 3], Lawbringer: [2, 4], "Engaging Duel": [1, 1], "Sight Prey": [1, 1], "Hunter's Onslaught": [1, 2], "Pinpoint Weakness": [1, 1], "Evoke Fault": [1, 1], "Stalk Prey": [2, 2],
     });
   });
   it("never have an entry, by name and hash or by hash alone", () => {
@@ -312,22 +346,26 @@ describe("the left-out texts", () => {
       expect(built.has(f.descriptionHash), `${f.name} ${f.descriptionHash}`).toBe(false);
     }
   });
-  it("Hunt Prey: 44 rows have no linked effect at all (their benefits hang on a toggle, never a TokenMark); the 45th, Arsiella's, links Effect: Hunt Prey but its 1d8 first-hit rider is a `first-attack` toggle nothing flips", () => {
+  it("Hunt Prey: the Prince of Wolves holds two prey, and the Moonstalker's and Orc Hunter's benefits hang on the `hunt-prey` toggle (the Moonstalker's damage dice carry no first-hit gate)", () => {
     const rows = leftOf("Hunt Prey");
-    const linked = rows.filter((f) => f.item.system.selfEffect?.uuid || /@UUID\[Compendium\.pf2e\.[a-z-]+-effects/.test(textOf(f)));
-    expect(linked.map((f) => f.actors)).toEqual([["Commander Arsiella Dei"]]);
-    expect(itemRules(linked[0]).filter(isToggle).map((r) => r.option)).toContain("first-attack");
-    expect(plain(linked[0])).toMatch(/additional 1d8 precision damage/);
-    for (const f of rows.filter((x) => !linked.includes(x))) {
-      expect(marks(itemRules(f)), f.actors.join()).toEqual([]);
-      expect(itemRules(f).filter(isToggle).length, f.actors.join()).toBeGreaterThan(0);
+    expect(rows.map((f) => f.actors.join()).sort()).toEqual(["Moonstalker", "Orc Hunter", "The Prince of Wolves"]);
+    expect(plain(rows.find((f) => f.actors[0] === "The Prince of Wolves"))).toMatch(/one or two targets/);
+    for (const name of ["Moonstalker", "Orc Hunter"]) {
+      const f = rows.find((x) => x.actors[0] === name);
+      expect(itemRules(f).filter((r) => r.key === "RollOption").map((r) => r.option), name).toEqual(["hunt-prey"]);
     }
+    const moon = itemRules(rows.find((x) => x.actors[0] === "Moonstalker")).find((r) => r.key === "DamageDice");
+    expect(moon.predicate).toEqual(["hunt-prey"]);
+    expect(JSON.stringify(moon)).not.toMatch(/first-attack|precision-edge/);
   });
-  it("Hunt Will: the +2 Seek/Track and the first-hit 1d8 hang on toggleable roll options", () => {
+  it("Hunt Will and the Mark for Death texts that add first-hit damage are entries now (#3352): their toggles are the first-attack table's", () => {
+    const hw = entries.find((e) => e.name === "Hunt Will");
+    expect(hw).toMatchObject({ abilitySlug: "hunt-will", markSlug: "hunt-will", target: { requires: "any", rangeFeet: 120, pick: "highestWill" } });
     const rules = effectNamed("bestiary-effects|Effect: Hunt Will").rules;
     expect(marks(rules)).toHaveLength(1);
     expect(rules.filter(isToggle).map((r) => r.option).sort()).toEqual(["first-attack", "target:mark:hunt-will"]);
     expect(rules.find((r) => r.key === "DamageDice").predicate).toEqual(["first-attack"]);
+    expect(entries.filter((e) => e.name === "Mark for Death")).toHaveLength(5);
   });
   it("Lawbringer: the +10-foot Speed bonus hangs on the `lawbringer-speed` toggle and covers land Speed only", () => {
     const rules = effectNamed("bestiary-effects|Effect: Lawbringer").rules;

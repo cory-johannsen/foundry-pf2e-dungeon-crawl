@@ -311,8 +311,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   // naming the capability that is missing. Challenge Foe is modeled (#3225): all three rows are handledElsewhere (asserted above).
   it('the #1760 unmodeled-target abilities are recorded never offered, each with its missing capability (#3043)', () => {
     const missing = {
-      'Hunt Prey': /toggleable `hunted-prey` roll option/,
-      'Hunt Will': /toggleable roll options/,
+      'Hunt Prey': /Prince of Wolves/, // #3352: three texts remain left out (the others are entries); Hunt Will and Mark for Death are entries now
       Lawbringer: /`lawbringer-speed` roll option/,
       'Engaging Duel': /Unengaged Target/,
       'Sight Prey': /no on-hit effect application/,
@@ -363,7 +362,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       expect(golden.abilityTickets[ability], ability).toBe(owner);
       expect(SCREEN_ABILITY_TICKETS[ability], ability).toBe(owner);
     }
-    const neverOffered = ['Triumphant Roar', '(Nymph Queen) Inspiration', 'Mark for Death', 'Wear Skin', 'Knowledge from the Stars', 'Feast on Fear', 'Festive Rampage', 'Steadfast Formation', 'Repair Ley Pylon', 'Impenetrable Scales']; // #3234: Feed on Sickness is modeled (nearby-creature family), Obvious Flattery is modeled by the single-ally table (#3356)
+    const neverOffered = ['Triumphant Roar', '(Nymph Queen) Inspiration', 'Wear Skin', 'Knowledge from the Stars', 'Feast on Fear', 'Festive Rampage', 'Steadfast Formation', 'Repair Ley Pylon', 'Impenetrable Scales']; // #3234: Feed on Sickness is modeled (nearby-creature family), Obvious Flattery is modeled by the single-ally table (#3356)
     for (const ability of neverOffered) {
       expect(typeof golden.abilityTickets[ability]?.neverOffered, ability).toBe('string');
       expect(SCREEN_ABILITY_TICKETS[ability], ability).toEqual(golden.abilityTickets[ability]);
