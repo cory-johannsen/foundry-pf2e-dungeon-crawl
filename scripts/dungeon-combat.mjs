@@ -15691,7 +15691,10 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
       ...descriptor.traits,
       ...descriptor.traits.filter((t) => t in actionTraits).map((t) => `item:trait:${t}`),
       ...descriptor.rollOptions,
-      ...areaEffectOptionsFor({ item, area: descriptor.area, save: chosenSlug }), // #4005: every save type; the cover below stays Reflex-only
+      // #4005: every save type; an Acrobatics-style substitute check is not a save (#1452 pin), and cover below stays Reflex-only
+      ...(["fortitude", "reflex", "will"].includes(chosenSlug)
+        ? areaEffectOptionsFor({ item, area: descriptor.area, save: chosenSlug })
+        : []),
     ]),
   ];
   let timer;
