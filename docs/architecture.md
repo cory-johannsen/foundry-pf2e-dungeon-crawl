@@ -4704,9 +4704,11 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_damage_link_options_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_move_save_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_trample_mjs
+  scripts_npc_move_save_execute_mjs --> scripts_area_damage_option_mjs
   scripts_npc_move_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_save_mjs --> scripts_npc_move_parse_mjs
   scripts_npc_move_save_mjs --> scripts_npc_trample_mjs
+  scripts_npc_move_save_mjs --> scripts_cloak_of_high_tide_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_npc_nearby_creature_mjs --> scripts_npc_prose_table_mjs
