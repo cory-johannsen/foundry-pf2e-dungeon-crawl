@@ -4,7 +4,7 @@
 
 **Goal:** A troop segment can be flanked: after the system prepares an NPC with the `troop` trait, `system.attributes.flanking.flankable` is true, unless an explicit rule element (the module's Shed Armor effect) turned it off.
 
-**Architecture:** A new leaf `scripts/troop-flankable.mjs` wraps the NPC actor class's `prepareDerivedData`, installed once inside a `Hooks.once("ready")` and guarded like the `applyDamage` wrapper (`__pf2edcWrapped`, `reaction-intercept.mjs:823-874`); after the system's own preparation it sets the flag true for a troop whose value is still the trait-derived false. Nothing is stored. The geometry needs no change: each segment is its own token.
+**Architecture:** A new leaf `scripts/troop-flankable.mjs` wraps the NPC actor class's `prepareBaseData` (the flag is base data, set at `pf2e.mjs:37850` inside `NPCPF2e.prepareBaseData`), installed once inside a `Hooks.once("ready")` and guarded like the `applyDamage` wrapper (`__pf2edcWrapped`, `reaction-intercept.mjs:823-874`); after the system's own preparation it sets the flag true for a troop whose value is still the trait-derived false. Nothing is stored. The geometry needs no change: each segment is its own token.
 
 **Tech Stack:** Foundry VTT 14, PF2e 8.7.2, ESM `scripts/*.mjs`, vitest.
 
@@ -14,10 +14,11 @@
 
 ## Global Constraints
 
-- **Rules text (NPC Core, Troop Defenses):** "You can measure flanking, cover, and the like using the center of any segment." Nothing says a troop cannot be flanked. The system sets `attributes.flanking.flankable = !traits.includes("troop")` (`pf2e.mjs` ~37850); that one flag disables `Token#canFlank`, `isFlanking`, the attack-roll flanking check, the Flanked badge (`flanking-indicator.mjs` only asks `isFlanking`) and `isOffGuardFromFlanking`.
-- **Wrapper:** wraps `CONFIG.Actor.documentClass`'s NPC `prepareDerivedData` (the NPC class, not the base) once; after calling the original, for an actor whose `system.traits.value` (Array; Task 1 confirms live) contains `troop`, sets `system.attributes.flanking.flankable = true` ONLY when an explicit off switch is absent. Rule elements run inside the system's preparation, before the wrapper; the module's Shed Armor writes `flankable: false` through an `ActiveEffectLike` (`npc-timed-self-state.mjs:285`) and must still win. **Found in the code:** the trait-derived false and a rule-element false are the same value, so the test is NOT the value: the wrapper looks for an applied `ActiveEffectLike` rule on the actor whose `path` is `system.attributes.flanking.flankable` (Task 1 settles the reliable read: the actor's `rules` / its effects' `system.rules`).
+- **Rules text (NPC Core, Troop Defenses):** "You can measure flanking, cover, and the like using the center of any segment." Nothing says a troop cannot be flanked. The system sets `attributes.flanking.flankable = !traits.includes("troop")` (`pf2e.mjs:37850`, inside `NPCPF2e.prepareBaseData`); that one flag disables `Token#canFlank`, `isFlanking`, the attack-roll flanking check, the Flanked badge (`flanking-indicator.mjs` only asks `isFlanking`) and `isOffGuardFromFlanking`.
+- **Wrapper:** wraps the NPC class's `prepareBaseData` (from `CONFIG.PF2E.Actor.documentClasses.npc`) once; after calling the original, for an actor whose `system.traits.value` (Array; Task 1 confirms live) contains `troop`, sets `system.attributes.flanking.flankable = true`. **Amended (Task 1 finding):** the flag is BASE data, so rule elements (`ActiveEffectLike`, phase `applyAEs`, from `prepareEmbeddedDocuments`) run AFTER the wrapper; the module's Shed Armor (`npc-timed-self-state.mjs:285`) and All-Around Vision still win with no off-switch detection, and the earlier `prepareDerivedData` draft with its `isExplicitlyNotFlankable` rule read is dropped.
+- **Refresh at ready:** the first install re-prepares already-prepared NPC troops (world actors and troop-flagged scene-token actors; `actor.reset()`, as pf2e does for troop segments) whose flag is not true; per-actor try/catch; no refresh on a second install.
 - **Never throws:** a failing wrapper leaves the system's value. Installs once (a marker like `__pf2edcWrapped`), registered from `module.mjs` through the same `safeRegister` / `Hooks.once("ready")` pattern as its neighbours, no `game` or socket read at module load (module-load test).
-- **Flanking uses the targeted segment** (the specifier's reading, flagged for the owner in the PR body): two allies on opposite sides of that segment's own 10-foot square; the four segments are not merged. The attacker side is unchanged.
+- **Flanking uses the targeted segment** (the specifier's reading, flagged for the owner in the PR body): two allies on opposite sides of that segment's own 10-foot square; the segments are not merged. The attacker side is unchanged.
 - **Left out:** cover from segments. `dungeon-combat.mjs` is not edited. Agents never bump `module.json`. Deployment impact: world reload.
 
 ## Live data shape
@@ -53,7 +54,7 @@
 **Files:** Create the leaf and test; Modify `scripts/module.mjs`.
 
 **Interfaces:**
-- Produces: `installTroopFlankable(deps?): boolean` (installs once, true when the wrapper is in place); `isExplicitlyNotFlankable(actor): boolean` (the off-switch read).
+- Produces: `installTroopFlankable(deps?): boolean` (installs once, true when the wrapper is in place).
 
 - [ ] **Step 1: Write the failing tests** (a troop NPC with `traits.value` an Array containing `troop`, synthetic token actors on a real grid, through the real wrapper): the prepared flag is true for a troop; it stays false for a creature with the Shed Armor `ActiveEffectLike` (also a troop with it); a non-troop is unchanged; two PCs on opposite sides of one 10-foot segment: `isFlanking` true and the attack roll gets off-guard; two on opposite sides of the whole troop but not the targeted segment: not flanking; the Flanked badge on the flanked segment only; a second install does not double wrap; a throwing original leaves the system's value.
 - [ ] **Step 2: Run to verify failure:** `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run tests/troop-flankable.test.mjs tests/flanking-indicator.test.mjs` Expected: FAIL.
@@ -71,7 +72,7 @@
 
 ## Self-review
 
-- Spec coverage: the wrapper leaf and one-time install (Task 2); the off-switch respect (Task 1 read, Task 2); targeted-segment geometry (Task 2 tests); the spec's five tests (Task 2).
+- Spec coverage: the wrapper leaf and one-time install (Task 2); the off-switch respect (by ordering: rule elements run after `prepareBaseData`, tested in Task 2); targeted-segment geometry (Task 2 tests); the spec's five tests (Task 2).
 - Found beyond the spec: the trait-derived false and the rule-element false are the same value, so the spec's "set true only when still the derived false" cannot compare values; the plan reads the explicit `ActiveEffectLike` rule instead.
-- Left to code reads at implementation: Task 1's live trait shape, off-switch read and class lookup.
-- Types: `installTroopFlankable`, `isExplicitlyNotFlankable` are named the same in every task.
+- Left to code reads at implementation: Task 1's live trait shape and class lookup.
+- Types: `installTroopFlankable` is named the same in every task.
