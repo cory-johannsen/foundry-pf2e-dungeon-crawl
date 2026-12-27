@@ -220,6 +220,25 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     choicesFrom: "recentEnergyDamage",
     note: "resistance equal to half your level to one energy type you took damage from within the last minute, for 1 minute",
   }),
+  // #3316: the battle-form feats. The pf2e effect does the form; `noOtherBattleForm`: not offered (nor run) while a battle form is
+  // active (battle-form.mjs); `needsSquares`: Worm Form's Huge 4x4 block must fit at the token (its text: "must have enough space to
+  // expand into or the ability is lost"). Choices are the feat texts' (claw/jaws; purple-worm/hybrid), unrestricted. Worm Form has no
+  // duration ("You can Dismiss the form") and the AI never Dismisses, so it ends with the combat (own call, flagged in the PR).
+  "spirit-guide-form": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    noOtherBattleForm: true,
+    note: "1 minute, once per day: incorporeal, resistance 10 to all damage, darkvision, and your only Strike is the chosen claws or jaws (+29); you cannot use the archetype's other actions meanwhile",
+  }),
+  "worm-form": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    noOtherBattleForm: true,
+    needsSquares: Object.freeze({ gw: 4, gh: 4 }),
+    note: "Huge battle form with 40 temporary HP, AC 20 + level and only the form's Strikes: purple worm (reach 15, burrow and swim) or hybrid (reach 10, keeps spellcasting without somatic or material components); needs a free 4x4 space",
+  }),
   "turn-aside-ambient-magic": Object.freeze({
     allowDays: false,
     requiresRaging: false,

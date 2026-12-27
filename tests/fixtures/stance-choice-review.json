@@ -217,18 +217,18 @@
       "trackers": [3210, 3211, 3212],
       "name": "Spirit Guide Form",
       "featSlugs": ["spirit-guide-form"],
-      "route": "off",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support."
+      "reason": "Claws or jaws (the feat text: an unarmed melee attack of the spirit guide's type, the only attack you can Strike with); the pack's own rule elements replace the Strikes and set +29, resistance 10 and incorporeal. Not offered while any battle form is active, and the archetype's other actions are dropped while it lasts (#3316)."
     },
     {
       "issue": null,
       "trackers": [3210, 3211, 3212],
       "name": "Worm Form",
       "featSlugs": ["worm-form"],
-      "route": "off",
+      "route": "allow",
       "allowedValues": null,
-      "reason": "replace the creature's statistics with fixed ones (+29/+25 attack, AC 20 + level, temp HP); the module has no battle-form support."
+      "reason": "Purple worm or hybrid (the feat text); the pack's BattleForm rule elements replace the statistics and Strikes, and only the hybrid keeps spellcasting (canCast). Offered only when the Huge 4x4 block fits at the token (no wall between its squares, no other token, inside the scene), not while any battle form is active, and it ends with the combat since the AI never Dismisses it (#3316)."
     },
     {
       "issue": null,

@@ -484,6 +484,15 @@ Trance"). The module does not apply Enter Spirit Trance for the character: a pla
 Defense offers one entry per damage type (bludgeoning, piercing, slashing) and Invoke Movement one per movement type (burrow,
 climb, fly, swim); the resistance and the Speed values come from the compendium effect's own rule elements.
 
+### Spirit Guide Form and Worm Form (#3316)
+
+An AI character with the battle-form feats Spirit Guide Form (claws or jaws) or Worm Form (purple worm or hybrid) is offered
+them (2 actions); the pf2e effect does the form itself (statistics, Strikes, size). Neither is offered while any battle form
+is active. Worm Form is offered only when the Huge 4x4 block of squares from the token's top-left is free of walls between
+its squares, other tokens and the scene's edge ("you must have enough space to expand into or the ability is lost"), and it
+ends with the combat because the AI never Dismisses it. In a battle form the AI casts no spells, except the Worm Form hybrid,
+which keeps spellcasting; while Spirit Guide Form lasts it uses none of the Scions of Domora archetype's other actions.
+
 ### Null Field (#3317)
 
 The module records the damage types a creature takes (the types of the roll, when the damage lowered its hit points or

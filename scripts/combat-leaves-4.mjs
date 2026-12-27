@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { battleFormGuardRefuses } from "./battle-form.mjs";
 import { actorIsDeafened, createCopiesOnEachSegment, deleteOnEachSegment, isTroop, troopConditionValue, troopConditions, troopHasCondition } from "./troop-segments.mjs"; // #3445, #3491
 import { findCombatantForSpeaker, findSceneCombatantForSpeaker } from "./save-speaker-combatant.mjs";
 import { hasDamageSignal, damageTakenIn } from "./damage-delta.mjs"; // #2020
@@ -799,6 +800,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
           const requirements = parseFeatRequirements(item.system?.description?.value);
           if (!requirements || !requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) continue;
         }
+        if (battleFormGuardRefuses(actor, choiceConfig, tokenDocOf(actor))) continue; // #3316: no second battle form; Worm Form's 4x4 space
         scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance })));
         continue;
       }
