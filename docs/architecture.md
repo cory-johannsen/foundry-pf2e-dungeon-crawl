@@ -4126,6 +4126,7 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_reactions_mjs --> scripts_pack_links_mjs
   scripts_hazard_reactions_mjs --> scripts_hazard_immunity_mjs
+  scripts_hazard_reactions_mjs --> scripts_hazard_routine_save_mjs
   scripts_hazard_reset_mjs --> scripts_heal_args_mjs
   scripts_hazard_reset_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_routine_cast_mjs --> scripts_hazard_cast_mjs
@@ -4145,6 +4146,7 @@ graph LR
   scripts_hazard_routine_save_mjs --> scripts_area_damage_option_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_immunity_mjs
   scripts_hazard_routine_save_mjs --> scripts_hazard_reset_mjs
+  scripts_hazard_routine_save_mjs --> scripts_npc_reactions_death_mjs
   scripts_hazard_sheet_hint_mjs --> scripts_hazard_flag_hints_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_reactions_mjs
   scripts_hazard_trigger_diagnosis_mjs --> scripts_hazard_area_mjs
