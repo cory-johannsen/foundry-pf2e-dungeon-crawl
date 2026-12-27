@@ -2654,6 +2654,9 @@
       "swamp",
       "cave"
     ],
+    "pathfinder_bestiary_2__vexgit": [
+      "planar"
+    ],
     "pathfinder_bestiary_2__violet_fungus": [
       "forest"
     ],
@@ -7249,6 +7252,9 @@
     ],
     "shared__pathfinder_bestiary_2__jabberwock": [
       "forest"
+    ],
+    "shared__pathfinder_bestiary_2__nuglub": [
+      "planar"
     ],
     "shared__pathfinder_bestiary_3__mithral_golem": [
       "any"
