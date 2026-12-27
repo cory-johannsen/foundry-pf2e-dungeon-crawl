@@ -9,6 +9,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vite
 import { setBlindheimTable, registerBlindheimLightHook, blindheimEntryFor } from "../scripts/blindheim-light.mjs";
 import { setAllySingleTable } from "../scripts/npc-ally-single-table.mjs";
 import { setGatedTable } from "../scripts/npc-gated-self.mjs";
+import { clearArrivals } from "../scripts/token-destination.mjs"; // #3859: the entry check notes the payload destination; one test moves the document less than its payload, which would leak into the next
 import { blindSetup, spotlightItem, bystander, flagOf, pick, pending, turnState, MODULE_ID } from "./helpers/blindheim-fixture.mjs";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -26,7 +27,7 @@ beforeAll(async () => {
   });
   api = await import("../scripts/dungeon-combat.mjs");
 });
-const reset = () => { setBlindheimTable(null); setAllySingleTable(null); setGatedTable(null); };
+const reset = () => { setBlindheimTable(null); setAllySingleTable(null); setGatedTable(null); clearArrivals(); };
 beforeEach(reset);
 afterEach(() => { reset(); vi.restoreAllMocks(); });
 

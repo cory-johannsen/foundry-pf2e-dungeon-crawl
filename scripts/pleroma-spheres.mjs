@@ -34,6 +34,7 @@ import { listOf } from "./spell-region.mjs";
 import { immuneToEffectTraits } from "./effect-trait-immunity.mjs";
 import { isDamageWrapperInstalled, iwrKeysSeen } from "./damage-wrapper-state.mjs"; // #3329
 import { placeToken } from "./scripted-move.mjs"; // #3820
+import { noteArrival, positionOf } from "./token-destination.mjs"; // #3859
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPHERE_FLAG = "pleromaSphere";
@@ -744,7 +745,8 @@ export async function sweepSpheres(scene, worldTime, deps = {}, { ownerTokenId =
     let reason = null;
     if (!ownerTokenId && Number.isFinite(flag.expiresAtWorldTime) && flag.expiresAtWorldTime <= worldTime) reason = "1 minute has passed";
     const owner = tokenOn(scene, flag.ownerTokenId);
-    if (!reason && owner && feetBetween(cellToken(cell, grid), owner, grid, gridFeetOf(scene)) > flag.maxFeetFromOwner) reason = `more than ${flag.maxFeetFromOwner} feet from the pleroma`;
+    // #3859: where the owner WILL be (the pending move destination over the document, which keeps the old square until the animation lands).
+    if (!reason && owner && feetBetween(cellToken(cell, grid), positionOf(owner), grid, gridFeetOf(scene)) > flag.maxFeetFromOwner) reason = `more than ${flag.maxFeetFromOwner} feet from the pleroma`;
     if (!reason) continue;
     const v = await vanishSphere(scene, region, { explode: true, reason }, deps);
     if (v.removed) ended += 1;
@@ -787,6 +789,7 @@ export function registerPleromaHooks(Hooks, core = {}) {
   Hooks.on("deleteCombat", guarded("the combat sphere cleanup", (combat) => removeCombatSpheres(combat?.scene, deps)));
   Hooks.on("updateToken", guarded("the sphere range check", (tokenDoc, changes) => {
     if (!isPositionChange(changes ?? {})) return undefined;
+    noteArrival(tokenDoc, changes); // #3859: first, so the range check reads the destination
     return sweepSpheres(tokenDoc?.parent, worldTime(), deps, { ownerTokenId: tokenDoc?.id });
   }));
 }

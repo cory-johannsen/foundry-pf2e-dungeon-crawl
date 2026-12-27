@@ -22,6 +22,7 @@ import { terrainAt as defaultTerrainAt } from "./terrain.mjs";
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
 import { actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { walksOnWater } from "./water-walking.mjs";
+import { noteArrival, positionOf } from "./token-destination.mjs"; // #3859
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #1201:`;
@@ -65,7 +66,7 @@ export function planSubmersion({ inside, breathes, hasAir, hasRegionAir }) {
 
 /**
  * Brings one token's air in line with its settled position. `deps = {
- * isActiveGm(), pointOf(tokenDoc) -> {x, y, elevation}, createAir(actor) ->
+ * isActiveGm(), pointOf(tokenDoc, at = tokenDoc) -> {x, y, elevation} (`at`: the {x, y, width, height} the token is at or is moving to), createAir(actor) ->
  * {created, rounds}, restoreAir(actor) -> {restored}, announce(html),
  * terrainAt? }`. Never throws; does nothing off the active GM client or for a
  * token with no actor/scene.
@@ -76,7 +77,8 @@ export async function reconcileSubmersion(tokenDoc, deps) {
     const actor = tokenDoc?.actor;
     const scene = tokenDoc?.parent;
     if (!actor || !scene) return null;
-    const inside = submergedState(scene, deps.pointOf(tokenDoc), deps.terrainAt ?? defaultTerrainAt);
+    // #3859: where the token WILL be (the pending move destination over the document, which keeps the old square until the animation lands, longer than the settle delay).
+    const inside = submergedState(scene, deps.pointOf(tokenDoc, positionOf(tokenDoc)), deps.terrainAt ?? defaultTerrainAt);
     const airEffects = findSaveOutcomeEffects(actor, "remainingAir");
     const plan = planSubmersion({
       inside,
@@ -151,7 +153,10 @@ export function registerSubmergedHooks(
 
   hooks.on("createToken", (tokenDoc) => reconcileToken(tokenDoc));
   hooks.on("updateToken", (tokenDoc, changes) => {
-    if (changes && ("x" in changes || "y" in changes || "elevation" in changes)) reconcileToken(tokenDoc);
+    if (changes && ("x" in changes || "y" in changes || "elevation" in changes)) {
+      noteArrival(tokenDoc, changes); // #3859: the reconcile runs after the settle delay and reads this destination, not the document
+      reconcileToken(tokenDoc);
+    }
   });
   for (const name of REGION_HOOKS) hooks.on(name, (doc) => reconcileScene(sceneOf(doc)));
 }

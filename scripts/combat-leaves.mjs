@@ -3345,9 +3345,9 @@ export function installAirActions() {
 export function makeSubmergedDeps() {
   return {
     isActiveGm: isActiveGmClient,
-    pointOf: (t) => {
+    pointOf: (t, at = t) => { // #3859: `at` is the position the token is at or moving to (positionOf); the document's own x/y when omitted
       const grid = t.parent?.grid?.size ?? 100;
-      return { x: t.x + ((t.width ?? 1) * grid) / 2, y: t.y + ((t.height ?? 1) * grid) / 2, elevation: t.elevation ?? 0 };
+      return { x: at.x + ((at.width ?? t.width ?? 1) * grid) / 2, y: at.y + ((at.height ?? t.height ?? 1) * grid) / 2, elevation: t.elevation ?? 0 };
     },
     createAir: (actor) => createRemainingAir(actor, { submerged: true }),
     restoreAir,
