@@ -11,8 +11,10 @@
  *     is one level, so the best one counts), or Shield Wall (`shieldWallCoverLevel`, #3983: its text says the pair "can use it to Take Cover"), or
  *     `opts.extraStandardCover`. Lesser cover (a creature on the line, We Are One's shared space, #3985) is NOT standard: "If you would have
  *     standard cover" does not reach it, so it never steps up, and alone it never makes Take Cover eligible.
- *  2. Prone: "greater-prone" (the pack's choice for a prone creature; its own rules give the bonus to ranged attacks only). Standard cover wins
- *     over it, since greater covers every attack and greater-prone only the ranged ones.
+ *  2. Prone: "greater-prone". RAW a prone creature gains standard cover and greater cover against ranged attacks; the pack effect's greater-prone
+ *     choice gives only the ranged half (its AC FlatModifier needs prone AND a ranged attack), so `takeCoverLevels` turns it into TWO effects, a
+ *     standard one (+2, every attack) and a greater-prone one (+4, ranged only; circumstance bonuses do not stack, the highest applies). Standard
+ *     cover already standing wins over it: greater covers every attack, so one "greater" effect.
  *  3. Near a feature that allows you to take cover: "standard". Read as a scene wall edge on one of the creature's own squares' four sides, or a
  *     living cover item on a neighbouring square (the text does not define a feature: the specifier's call, recorded on #3339), or
  *     `opts.extraNearFeatures`.
@@ -35,7 +37,7 @@ import { shieldWallCoverLevel } from "./shield-wall.mjs";
 import { actorHasCondition, sceneWallBlockedEdges, footprintCells, COVER_EFFECT_SLUG } from "./combat-primitives.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
-/** The flag on a Take Cover effect (`flags[MODULE_ID].takeCover = { level }`): what the ending watch removes. */
+/** The flag on a Take Cover effect (`flags[MODULE_ID].takeCover = { level, group }`; the effects of one Take Cover share `group`): what the ending watch removes, all of them. */
 export const TAKE_COVER_FLAG = "takeCover";
 const COVER_EFFECT_ID_SUFFIX = "I9lfZUiCwMiGogVi";
 
@@ -124,6 +126,11 @@ export function nearCoverFeature(combat, combatant) {
     // unreadable: no feature
   }
   return false;
+}
+
+/** The Effect: Cover levels one Take Cover creates for `level`: ["standard", "greater-prone"] when prone (RAW: standard cover, and greater against ranged attacks), else [level]. */
+export function takeCoverLevels(level) {
+  return level === "greater-prone" ? ["standard", "greater-prone"] : level ? [level] : [];
 }
 
 const wanted = (v) => (typeof v === "number" ? v > 0 : v === true);

@@ -6,7 +6,7 @@
       "name": "Take Cover",
       "route": "offered",
       "packText": "If you would have standard cover, you instead gain greater cover",
-      "reason": "A basic action, offered to the AI as a selfEffect candidate (scripts/take-cover.mjs) with the level derived by takeCoverLevel from cover-calc, so the model never picks a level it has not earned; ends on a move, an attack roll or Unconscious (scripts/take-cover-watch.mjs) and at combat end. Character actors only: the NPC vocabulary has no Take Cover."
+      "reason": "A basic action, offered to the AI as a selfEffect candidate (scripts/take-cover.mjs) with the level derived by takeCoverLevel from cover-calc, so the model never picks a level it has not earned; ends on a move, an attack roll or Unconscious (scripts/take-cover-watch.mjs) and at combat end. A prone creature without standard cover gets two effects (standard + greater-prone), RAW. Character actors only: the NPC vocabulary has no Take Cover."
     },
     {
       "slug": "shield-wall",

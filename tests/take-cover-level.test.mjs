@@ -8,9 +8,11 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
-import { takeCoverLevel, standardCoverFromSurroundings, takeCoverEffectsOf, TAKE_COVER_FLAG } from "../scripts/take-cover-level.mjs";
+import { takeCoverLevel, takeCoverLevels, standardCoverFromSurroundings, takeCoverEffectsOf, TAKE_COVER_FLAG } from "../scripts/take-cover-level.mjs";
 import { takeCoverEntry, executeTakeCover, TAKE_COVER_ID, buildTakeCoverSource } from "../scripts/take-cover.mjs";
 import { onTakeCoverTokenUpdated, onTakeCoverChatMessage, onTakeCoverItemCreated, registerTakeCoverHooks } from "../scripts/take-cover-watch.mjs";
+import { testPredicate } from "../scripts/feat-effect-choices.mjs";
+import { coverBetween } from "../scripts/cover-calc.mjs";
 import { existingCoverLevel } from "../scripts/combat-leaves.mjs";
 import { cleanupAgentSelfEffectsPass } from "../scripts/combat-leaves-3.mjs";
 import { executeSelfEffectFeat } from "../scripts/combat-leaves-2.mjs";
@@ -24,6 +26,7 @@ const check = checkPf2eDataDir();
 if (!check.ok) throw new Error(check.reason);
 const pack = (rel) => JSON.parse(readFileSync(`${check.packsDir}/${rel}`, "utf8"));
 const COVER = pack("other-effects/effect-cover.json");
+const COVER_UUID = `Compendium.pf2e.other-effects.Item.${COVER._id}`; // the real pack id, resolved from the pack
 const PRONE = pack("conditions/prone.json");
 const UNCONSCIOUS = pack("conditions/unconscious.json");
 const RECORD = JSON.parse(readFileSync(new URL("./fixtures/cover-feats-review.json", import.meta.url), "utf8"));
@@ -61,7 +64,7 @@ function addCondition(actor, source) {
 }
 /** The effect-cover item as pf2e builds it: no system.slug in the pack, the sluggified name live, the choice mirrored into rulesSelections. */
 function addCoverEffect(actor, level, bonus, extraFlags = {}) {
-  const it = makeItem(actor, COVER, { type: "effect", slug: "effect-cover", sourceId: "Compendium.pf2e.other-effects.Item.I9lfZUiCwMiGogVi", flags: { pf2e: { rulesSelections: { cover: { level, bonus } } }, ...extraFlags } });
+  const it = makeItem(actor, COVER, { type: "effect", slug: "effect-cover", sourceId: COVER_UUID, _stats: { compendiumSource: COVER_UUID }, flags: { pf2e: { rulesSelections: { cover: { level, bonus } } }, ...extraFlags } });
   actor.items.add(it);
   return it;
 }
@@ -103,7 +106,7 @@ beforeEach(() => {
   globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
   globalThis.game = { users: { activeGM: { isSelf: true } }, i18n: { localize: (k) => k, format: (k) => k }, settings: { get: () => undefined }, combats: [], modules: { get: () => ({ version: "0" }) }, time: { worldTime: 0 } };
   globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
-  globalThis.fromUuid = vi.fn(async (uuid) => (String(uuid).endsWith("I9lfZUiCwMiGogVi") || String(uuid).endsWith("Effect: Cover") ? { name: COVER.name, slug: "effect-cover", toObject: () => structuredClone(COVER) } : null));
+  globalThis.fromUuid = vi.fn(async (uuid) => (String(uuid).endsWith(COVER._id) || String(uuid).endsWith("Effect: Cover") ? { name: COVER.name, slug: "effect-cover", toObject: () => structuredClone(COVER) } : null));
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "debug").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -321,7 +324,7 @@ describe("the offer and the effect it applies", () => {
     const r = await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
     expect(r).toMatchObject({ performed: true, attacks: 0 });
     expect(s.hero.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
-    expect(globalThis.fromUuid).toHaveBeenCalledWith("Compendium.pf2e.other-effects.Item.I9lfZUiCwMiGogVi");
+    expect(globalThis.fromUuid).toHaveBeenCalledWith(COVER_UUID);
     expect(existingCoverLevel(s.hero)).toBe("standard");
     expect(takeCoverEffectsOf(s.hero)).toHaveLength(1);
     expect((await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID })).performed).toBe(false); // a second Take Cover
@@ -333,12 +336,61 @@ describe("the offer and the effect it applies", () => {
     await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
     expect(existingCoverLevel(s.hero)).toBe("greater");
   });
-  it("executeTakeCover at greater-prone for a prone creature (the calculator ignores that level, as the system limits it to ranged attacks)", async () => {
+  it("takeCoverLevels: greater-prone is two effects (standard + greater-prone), every other level one", () => {
+    expect(takeCoverLevels("greater-prone")).toEqual(["standard", "greater-prone"]);
+    expect(takeCoverLevels("standard")).toEqual(["standard"]);
+    expect(takeCoverLevels("greater")).toEqual(["greater"]);
+    expect(takeCoverLevels(null)).toEqual([]);
+  });
+  it("prone without standard cover creates TWO effects (standard + greater-prone) in one call, tagged as one Take Cover", async () => {
     const s = arena({ heroProne: true });
     await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
-    const [fx] = takeCoverEffectsOf(s.hero);
-    expect(fx.flags.pf2e.rulesSelections.cover).toEqual({ bonus: 4, level: "greater-prone" });
-    expect(existingCoverLevel(s.hero)).toBeNull();
+    expect(s.hero.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    const fx = takeCoverEffectsOf(s.hero);
+    expect(fx.map((f) => f.flags.pf2e.rulesSelections.cover).sort((a, b) => a.bonus - b.bonus)).toEqual([{ bonus: 2, level: "standard" }, { bonus: 4, level: "greater-prone" }]);
+    const groups = new Set(fx.map((f) => f.flags[MODULE][TAKE_COVER_FLAG].group));
+    expect(groups.size).toBe(1);
+    expect([...groups][0]).toBeTruthy();
+    for (const f of fx) expect(f.sourceId ?? f._stats?.compendiumSource).toBe(COVER_UUID);
+  });
+  it("those two effects give +2 against melee and +4 against ranged: the pack's own predicates, the highest circumstance bonus applies", () => {
+    const acMod = COVER.system.rules.find((r) => r.key === "FlatModifier" && r.selector === "ac");
+    const bonusFor = (level, bonus, { prone, ranged }) => {
+      const opts = new Set([`self:cover-level:${level}`, `self:cover-bonus:${bonus}`]);
+      if (prone) opts.add("self:condition:prone");
+      if (ranged) opts.add("item:ranged");
+      return testPredicate(acMod.predicate, opts) ? bonus : 0;
+    };
+    const total = (ctx) => Math.max(bonusFor("standard", 2, ctx), bonusFor("greater-prone", 4, ctx));
+    expect(total({ prone: true, ranged: false })).toBe(2);
+    expect(total({ prone: true, ranged: true })).toBe(4);
+    expect(bonusFor("greater-prone", 4, { prone: true, ranged: false })).toBe(0); // greater-prone alone loses the melee half: why there are two
+  });
+  it("existingCoverLevel and coverBetween with the two effects: the calculator reads the standard one (greater-prone is ranged-only and ignored), once", () => {
+    const s = arena({ heroProne: true });
+    addCoverEffect(s.hero, "standard", 2);
+    addCoverEffect(s.hero, "greater-prone", 4);
+    expect(existingCoverLevel(s.hero)).toBe("standard");
+    expect(coverBetween({ attacker: { id: "a", gx: 0, gy: 3, size: "med" }, target: { id: "b", gx: 4, gy: 3, size: "med" }, targetEffectLevel: existingCoverLevel(s.hero) })).toMatchObject({ level: "standard", bonus: 2 });
+  });
+  it("prone WITH standard cover still gives a single greater effect", async () => {
+    const s = arena({ heroProne: true });
+    coverItemToken("barrel", 2, 3);
+    await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+    const fx = takeCoverEffectsOf(s.hero);
+    expect(fx).toHaveLength(1);
+    expect(fx[0].flags.pf2e.rulesSelections.cover).toEqual({ bonus: 4, level: "greater" });
+  });
+  it("a second Take Cover is refused with either of the two effects present", async () => {
+    const s = arena({ heroProne: true });
+    await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+    const [first, second] = takeCoverEffectsOf(s.hero);
+    expect(takeCoverLevel(s.hero, s.combat)).toBeNull();
+    s.hero.items.delete(first);
+    expect(takeCoverLevel(s.hero, s.combat)).toBeNull();
+    s.hero.items.add(first);
+    s.hero.items.delete(second);
+    expect(takeCoverLevel(s.hero, s.combat)).toBeNull();
   });
   it("executeTakeCover spends nothing when the level is gone (stale offer) or the pack effect cannot be read", async () => {
     const s = arena();
@@ -347,6 +399,16 @@ describe("the offer and the effect it applies", () => {
     globalThis.fromUuid = vi.fn(async () => null);
     expect((await executeTakeCover(t.hc, { itemId: TAKE_COVER_ID })).performed).toBe(false);
     expect(t.hero.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a drifted pack effect (no cover ChoiceSet) creates nothing", async () => {
+    const s = arena({ walls: [hWall(3, 6, 4)] });
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => ({ name: "Effect: Cover", system: { rules: [] } }) }));
+    expect((await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID })).performed).toBe(false);
+    expect(s.hero.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("the prone entry's summary names both halves", () => {
+    const s = arena({ heroProne: true });
+    expect(takeCoverEntry(s.hero, 3, s.combat).effectSummary).toMatch(/standard cover \(\+2.*every attack\).*greater cover against ranged attacks.*\+4/);
   });
   it("executeSelfEffectFeat routes the take-cover offer to it (no actor item behind it)", async () => {
     const s = arena({ walls: [hWall(3, 6, 4)] });
@@ -379,6 +441,21 @@ describe("the effect ends", () => {
     await onTakeCoverTokenUpdated(s.ht, { rotation: 90 });
     await onTakeCoverTokenUpdated(s.ht, { hidden: true });
     expect(takeCoverEffectsOf(s.hero)).toHaveLength(1);
+  });
+  it("a prone creature's two effects are both removed by a move, an attack roll and Unconscious", async () => {
+    for (const end of [(s) => onTakeCoverTokenUpdated(s.ht, { x: 5 * G }), (s) => onTakeCoverChatMessage({ actor: s.hero, flags: { pf2e: { context: { type: "attack-roll" } } } }), (s) => onTakeCoverItemCreated(addCondition(s.hero, UNCONSCIOUS))]) {
+      const s = arena({ heroProne: true });
+      await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+      expect(takeCoverEffectsOf(s.hero)).toHaveLength(2);
+      await end(s);
+      expect(takeCoverEffectsOf(s.hero)).toHaveLength(0);
+    }
+  });
+  it("both go at combat end too", async () => {
+    const s = arena({ heroProne: true });
+    await executeTakeCover(s.hc, { itemId: TAKE_COVER_ID });
+    await cleanupAgentSelfEffectsPass(s.combat);
+    expect(takeCoverEffectsOf(s.hero)).toHaveLength(0);
   });
   it("another creature moving leaves it", async () => {
     const s = await covered();

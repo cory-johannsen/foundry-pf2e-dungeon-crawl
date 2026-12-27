@@ -11,7 +11,7 @@
  * `existingCoverLevel` reads. The effect carries `agentSelfEffect` + `endsWithCombat` (the combat-end sweep) and `takeCover` (take-cover-watch.mjs
  * ends it when the creature moves, attacks or falls unconscious). No dungeon-combat.mjs import.
  */
-import { takeCoverLevel, MODULE_ID, TAKE_COVER_FLAG } from "./take-cover-level.mjs";
+import { takeCoverLevel, takeCoverLevels, MODULE_ID, TAKE_COVER_FLAG } from "./take-cover-level.mjs";
 import { selectChoice } from "./feat-effect-choices.mjs";
 import { COVER_EFFECT_UUID } from "./combat-primitives.mjs";
 import { SELF_EFFECT_EXECUTORS } from "./combat-leaves-2.mjs";
@@ -21,7 +21,7 @@ export const TAKE_COVER_ID = "take-cover";
 const SUMMARY = Object.freeze({
   standard: "standard cover (+2 circumstance bonus to AC, to Reflex saves against area effects and to Stealth)",
   greater: "greater cover (+4 circumstance bonus to AC, to Reflex saves against area effects and to Stealth)",
-  "greater-prone": "greater cover against ranged attacks while prone (+4 circumstance bonus to AC against them)",
+  "greater-prone": "standard cover (+2 circumstance bonus to AC against every attack) and greater cover against ranged attacks while prone (+4 against them)",
 });
 
 /** The creature's combat: its combatant's, else the active one (live: `Actor#combatant` is the first combatant of the active combat). */
@@ -52,7 +52,7 @@ export function takeCoverEntry(actor, actionsRemaining, combat = combatOf(actor)
  * The creation data for a Take Cover effect: `effectSource` (the pack's Effect: Cover, `toObject()`) with the ChoiceSet baked to the choice whose
  * level is `level`, flagged for the sweep and the watch. Null when the pack effect has no `cover` ChoiceSet or no such level (a drifted pack).
  */
-export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null } = {}) {
+export function buildTakeCoverSource(effectSource, level, { actorUuid = null, tokenUuid = null, group = null } = {}) {
   const rules = effectSource?.system?.rules ?? [];
   const index = rules.findIndex((r) => r?.key === "ChoiceSet" && r.flag === "cover");
   const value = index >= 0 && Array.isArray(rules[index].choices) ? rules[index].choices.find((c) => c?.value?.level === level)?.value : null;
@@ -64,7 +64,7 @@ export function buildTakeCoverSource(effectSource, level, { actorUuid = null, to
     ...source,
     _stats: { ...source._stats, compendiumSource: COVER_EFFECT_UUID },
     system: { ...source.system, context: { origin: { actor: actorUuid, token: tokenUuid, item: null, spellcasting: null, rollOptions: [] }, target: null, roll: null } },
-    flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level } } },
+    flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, endsWithCombat: true, [TAKE_COVER_FLAG]: { level, group } } },
   };
 }
 
@@ -81,10 +81,12 @@ export async function executeTakeCover(combatant, _candidate = {}) {
     return { performed: false };
   }
   if (typeof effect?.toObject !== "function") return { performed: false };
-  const source = buildTakeCoverSource(effect.toObject(), level, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null });
-  if (!source) return { performed: false };
+  // A prone creature gets two effects (takeCoverLevels), tagged with one group id so the watch and the refusal see them as one Take Cover.
+  const group = `tc-${globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10)}`;
+  const sources = takeCoverLevels(level).map((l) => buildTakeCoverSource(effect.toObject(), l, { actorUuid: actor.uuid ?? null, tokenUuid: combatant.token?.uuid ?? null, group }));
+  if (!sources.length || sources.some((src) => !src)) return { performed: false };
   try {
-    await actor.createEmbeddedDocuments("Item", [source]);
+    await actor.createEmbeddedDocuments("Item", sources);
   } catch (err) {
     console.error(`${MODULE_ID} | #3339: Take Cover's effect could not be created:`, err?.message ?? err);
     return { performed: false };
