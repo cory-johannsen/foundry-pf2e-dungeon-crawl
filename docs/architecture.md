@@ -2010,6 +2010,7 @@ graph LR
     scripts_grab_limb_holds_mjs["grab-limb-holds.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
     scripts_guardian_defenses_mjs["guardian-defenses.mjs"]
+    scripts_guardian_pairing_mjs["guardian-pairing.mjs"]
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hat_toss_mjs["hat-toss.mjs"]
@@ -3772,6 +3773,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_dungeon_retreat_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_deck_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_combat_mjs
+  scripts_dungeon_scene_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_scene_mjs --> scripts_corpse_cleanup_mjs
   scripts_dungeon_scene_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_scene_mjs --> scripts_mythic_points_mjs
@@ -3851,6 +3853,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
   scripts_encounter_generator_mjs --> scripts_scene_level_mjs
+  scripts_encounter_generator_mjs --> scripts_guardian_pairing_mjs
   scripts_encounter_generator_mjs --> scripts_time_of_day_mjs
   scripts_encounter_generator_mjs --> scripts_creature_art_mjs
   scripts_encounter_generator_mjs --> scripts_art_module_mjs
@@ -4027,6 +4030,9 @@ graph LR
   scripts_go_dark_reveal_mjs --> scripts_troop_segments_mjs
   scripts_grab_limb_holds_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_guardian_defenses_mjs --> scripts_bond_mjs
+  scripts_guardian_pairing_mjs --> scripts_bond_mjs
+  scripts_guardian_pairing_mjs --> scripts_bond_lifecycle_mjs
+  scripts_guardian_pairing_mjs --> scripts_combat_primitives_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_ally_reactions_mjs --> scripts_dungeon_critical_deck_mjs
