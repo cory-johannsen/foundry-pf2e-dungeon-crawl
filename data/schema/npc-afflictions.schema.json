@@ -18,7 +18,7 @@
       "required": ["formula", "type"],
       "additionalProperties": false,
       "properties": {
-        "formula": { "type": "string", "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$" },
+        "formula": { "type": "string", "pattern": "^(?:\\d+d\\d+(?:[+-]\\d+)?|\\d+)$" },
         "type": { "type": "string", "minLength": 1 }
       }
     },
@@ -45,7 +45,7 @@
         "name": { "type": "string", "minLength": 1 },
         "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "traits": { "type": "array", "items": { "type": "string" } },
-        "level": { "type": "integer", "minimum": 0 },
+        "level": { "type": "integer", "minimum": -1 },
         "save": {
           "type": "object",
           "required": ["type", "dc"],

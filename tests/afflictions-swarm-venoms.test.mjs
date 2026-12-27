@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { loadAfflictionTable, enterStage, nextSaveDue, resolveAffliction, buildMarkerRecord, MODULE_ID } from "../scripts/afflictions.mjs";
-import { swarmItem, hashOfItem } from "./helpers/swarm-pack.mjs";
+import { loadAfflictionTable, enterStage, nextSaveDue, resolveAffliction, resolveAfflictionForItem, buildMarkerRecord, MODULE_ID } from "../scripts/afflictions.mjs";
+import { swarmItem, swarmDoc, hashOfItem } from "./helpers/swarm-pack.mjs";
 
 // #2799: the two affliction entries the swarms' Swarming Bites expose to, pinned to the REAL pf2e 8.7.2 affliction items.
 const raw = JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8"));
@@ -116,5 +116,81 @@ describe("a dice stage duration", () => {
     for (const patch of [{ duration: 60 }, { durationDice: { formula: "banana", unitSeconds: 3600 } }, { durationDice: { formula: "1d4", unitSeconds: 0 } }, { durationDice: { formula: "1d4" } }]) {
       expect(loadAfflictionTable(withStage(patch), { hashOf: descriptionHash }).disabled.map((d) => d.slug), JSON.stringify(patch)).toContain("flea-fever");
     }
+  });
+});
+
+// #2993: the ten entries (nine afflictions; Spider Swarm Venom has a DC 14 and a DC 13 wording) the other swarms' Swarming Bites expose to, each pinned to the REAL item on its NPC
+// (the carrier's own affliction item text and the NPC's level), with the stage-by-stage numbers typed from that text. "carrier" = the pack actor the text is read from.
+const R = 6;
+const DAY = 86400;
+const stage = (conds, dmg, dur, extra = {}) => ({ conds, dmg, dur, ...extra });
+const NEW = [
+  { slug: "spider-swarm-venom", name: "Spider Swarm Venom", carrier: "Spider Swarm", book: "pathfinder-monster-core", level: 0, traits: ["poison"], save: ["fortitude", 14], maxDuration: 4 * R,
+    stages: [stage(["enfeebled 1"], [["1", "poison"]], R), stage(["enfeebled 1"], [["1d4", "poison"]], R)] },
+  { slug: "spider-swarm-venom-dc13", name: "Spider Swarm Venom", carrier: "Weak Spider Swarm", book: "pfs-season-1-bestiary", level: -1, traits: ["poison"], save: ["fortitude", 13], maxDuration: 4 * R,
+    stages: [stage(["enfeebled 1"], [["1", "poison"]], R), stage(["enfeebled 1"], [["1d4", "poison"]], R)] },
+  { slug: "centipede-swarm-venom", name: "Centipede Swarm Venom", carrier: "Centipede Swarm", book: "pathfinder-monster-core", level: 3, traits: ["poison"], save: ["fortitude", 20], maxDuration: 6 * R,
+    stages: [stage(["off-guard"], [["1d6", "poison"]], R), stage(["clumsy 1", "off-guard"], [["1d8", "poison"]], R)] },
+  { slug: "putrid-plague", name: "Putrid Plague", carrier: "Rat Swarm", book: "pathfinder-monster-core", level: 1, traits: ["disease"], save: ["fortitude", 14],
+    stages: [stage([], [], null, { dice: ["1d4", 3600] }), stage(["sickened 1"], [], DAY, { lock: "sickened" }), stage(["sickened 1", "slowed 1"], [], DAY, { lock: "sickened" }), stage(["unconscious"], [], DAY, { lock: "unconscious" }), stage([], [], null, { death: true })] },
+  { slug: "zombie-plague", name: "Zombie Plague", carrier: "Partially Decomposed Rat Swarm", book: "pfs-season-7-bestiary", level: 1, traits: ["disease", "divine", "void"], save: ["fortitude", 14],
+    stages: [stage([], [], null, { dice: ["1d4", 3600] }), stage(["sickened 1"], [], DAY, { lock: "sickened" }), stage(["sickened 1", "slowed 1"], [], DAY, { lock: "sickened" }), stage(["unconscious"], [], DAY, { lock: "unconscious" }), stage([], [], null, { death: true })] },
+  { slug: "ravenous-sickness", name: "Ravenous Sickness", carrier: "Skeletal Rat Swarm", book: "claws-of-the-tyrant-bestiary", level: 2, traits: ["disease", "unholy"], save: ["fortitude", 20],
+    stages: [stage([], [], DAY), stage([], [["1d6", "void"]], DAY), stage([], [["1d6", "void"]], DAY), stage([], [["1d6", "void"]], DAY), stage([], [], null, { death: true })] },
+  { slug: "pyrexic-malaria", name: "Pyrexic Malaria", carrier: "Fen Mosquito Swarm", book: "pathfinder-monster-core-2", level: 3, traits: ["disease"], save: ["fortitude", 20], onset: 4 * DAY,
+    stages: [stage(["sickened 1"], [], DAY, { lock: "sickened" }), stage(["enfeebled 1", "sickened 1"], [], DAY, { lock: "sickened" }), stage(["enfeebled 1", "sickened 1"], [], DAY, { lock: "sickened" }), stage(["unconscious"], [], DAY), stage([], [], null, { death: true })] },
+  { slug: "marrow-rot", name: "Marrow Rot", carrier: "Bone Skipper Swarm", book: "agents-of-edgewatch-bestiary", level: 6, traits: ["disease"], save: ["fortitude", 24], onset: DAY,
+    stages: [stage(["enfeebled 1"], [], DAY), stage(["enfeebled 2"], [], DAY), stage(["drained 1", "enfeebled 2"], [], DAY)] },
+  { slug: "tick-fever", name: "Tick Fever", carrier: "Tick Swarm", book: "pathfinder-bestiary-2", level: 9, traits: ["disease"], save: ["fortitude", 27], onset: DAY,
+    stages: [stage(["enfeebled 1"], [], DAY), stage(["enfeebled 2"], [], DAY)] },
+  { slug: "karumzek-venom", name: "Karumzek Venom", carrier: "Karumzek Swarm", book: "strength-of-thousands-bestiary", level: 11, traits: ["poison", "virulent"], save: ["fortitude", 28], maxDuration: 6 * R,
+    stages: [stage(["enfeebled 1"], [["4d6", "poison"]], R), stage(["clumsy 1", "enfeebled 2"], [["5d6", "poison"]], R), stage(["clumsy 2", "enfeebled 2"], [["6d6", "poison"]], R)] },
+];
+
+describe.each(NEW)("#2993 $slug ($carrier)", (spec) => {
+  const def = () => table.entries.get(spec.slug);
+  const real = () => swarmItem(spec.carrier, spec.name);
+  it("is loaded and pinned to the real item's text and hash; its level is the carrier's own", () => {
+    expect(table.disabled.filter((d) => d.slug === spec.slug)).toEqual([]);
+    expect(def().reviewed.book).toBe(spec.book);
+    expect(def().reviewed.sourceText).toBe(real().system.description.value);
+    expect(def().reviewed.textHash).toBe(hashOfItem(real()));
+    expect(swarmDoc(spec.carrier).system.details.level.value).toBe(spec.level);
+    expect(def().level).toBe(spec.level);
+    expect(def().name).toBe(spec.name);
+  });
+  it("has the item's own traits, save, onset and maximum duration", () => {
+    expect(def().traits).toEqual(spec.traits);
+    expect(def().save).toEqual({ type: spec.save[0], dc: spec.save[1] });
+    expect(def().onset).toBe(spec.onset);
+    expect(def().maxDuration).toBe(spec.maxDuration);
+    const html = real().system.description.value;
+    expect(html).toMatch(new RegExp(`@Check\\[${spec.save[0]}\\|dc:${spec.save[1]}`));
+  });
+  it("has the item's stages: conditions, damage, length, locks and the death stage", () => {
+    expect(def().stages).toHaveLength(spec.stages.length);
+    spec.stages.forEach((st, i) => {
+      const got = def().stages[i];
+      expect(got.conditions.map((c) => (c.value ? `${c.slug} ${c.value}` : c.slug)).sort(), `stage ${i + 1} conditions`).toEqual([...st.conds].sort());
+      expect((got.damage ?? []).map((d) => [d.formula, d.type]), `stage ${i + 1} damage`).toEqual(st.dmg);
+      expect(got.duration, `stage ${i + 1} duration`).toBe(st.dur ?? undefined);
+      expect(got.durationDice, `stage ${i + 1} dice`).toEqual(st.dice ? { formula: st.dice[0], unitSeconds: st.dice[1] } : undefined);
+      expect(got.lockedCondition, `stage ${i + 1} lock`).toBe(st.lock);
+      expect(got.outcome, `stage ${i + 1} outcome`).toBe(st.death ? "death" : undefined);
+      expect(got.text).toMatch(new RegExp(`^Stage ${i + 1}: `));
+    });
+  });
+  it("one changed word in the real text would disable it (the entry's own hash check)", () => {
+    const changed = structuredClone(raw).map((e) => (e.slug === spec.slug ? { ...e, reviewed: { ...e.reviewed, sourceText: `${e.reviewed.sourceText} x` } } : e));
+    expect(loadAfflictionTable(changed, { hashOf: descriptionHash }).disabled.map((d) => d.slug)).toContain(spec.slug);
+  });
+});
+
+describe("#2993 the Spider Swarm Venom wordings resolve by the carrier's own item", () => {
+  it("the DC 14 and the DC 13 items each resolve to their own entry by the item's own text (the DC 13 entry is also reachable by its slug)", () => {
+    expect(resolveAfflictionForItem("Spider Swarm Venom", swarmItem("Spider Swarm", "Spider Swarm Venom").system.description.value, table, descriptionHash).slug).toBe("spider-swarm-venom");
+    expect(resolveAfflictionForItem("Spider Swarm Venom", swarmItem("Weak Spider Swarm", "Spider Swarm Venom").system.description.value, table, descriptionHash).slug).toBe("spider-swarm-venom-dc13");
+    expect(resolveAffliction("spider-swarm-venom-dc13", table).slug).toBe("spider-swarm-venom-dc13");
+    expect(resolveAffliction("Spider Swarm Venom", table).slug).toBe("spider-swarm-venom"); // a slug is exact: the bare name is the DC 14 wording
   });
 });

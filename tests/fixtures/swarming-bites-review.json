@@ -1,0 +1,292 @@
+{
+  "note": "#2993: every pack item named 'Swarming Bites' in pf2e 8.7.2 (40 creatures and the Promise of Plagues hazard) and what became of it. outcome: done (a row predating #2993), row (a row of data/npc-swarming-bites.json, `row` its key), not an area bite (reason given), not an area bite (hazard). descriptionHash is npc-prose-table.mjs descriptionHash of the pack item's description; tests/swarming-bites-review.test.mjs checks it against the pack and the row.",
+  "items": [
+    {
+      "name": "Abyssal Bunny Swarm",
+      "file": "pfs-season-4-bestiary/4-99/abyssal-bunny-swarm.json",
+      "descriptionHash": "099b2f56f85b05",
+      "outcome": "row",
+      "row": "swarming-bites|abyssal-bunny-swarm"
+    },
+    {
+      "name": "Apocalypse Ant Swarm",
+      "file": "strength-of-thousands-bestiary/book-6-shadows-of-the-ancients/apocalypse-ant-swarm.json",
+      "descriptionHash": "1283a85d396f68",
+      "outcome": "row",
+      "row": "swarming-bites|apocalypse-ant-swarm"
+    },
+    {
+      "name": "Army Ant Swarm",
+      "file": "pathfinder-monster-core/army-ant-swarm.json",
+      "descriptionHash": "0f190a0d3c918c",
+      "outcome": "row",
+      "row": "swarming-bites|army-ant-swarm"
+    },
+    {
+      "name": "Bejeweled Rat Swarm",
+      "file": "pfs-season-5-bestiary/5-04/bejeweled-rat-swarm.json",
+      "descriptionHash": "1199eec1ef6f26",
+      "outcome": "row",
+      "row": "swarming-bites|bejeweled-rat-swarm"
+    },
+    {
+      "name": "Bhanyada Swarm",
+      "file": "stolen-fate-bestiary/book-1-the-choosing/bhanyada-swarm.json",
+      "descriptionHash": "1284b7c9f78478",
+      "outcome": "row",
+      "row": "swarming-bites|bhanyada-swarm"
+    },
+    {
+      "name": "Bone Skipper Swarm",
+      "file": "agents-of-edgewatch-bestiary/book-2-sixty-feet-under/bone-skipper-swarm.json",
+      "descriptionHash": "168eb72a3c9c3f",
+      "outcome": "row",
+      "row": "swarming-bites|bone-skipper-swarm"
+    },
+    {
+      "name": "Bore Worm Swarm",
+      "file": "pathfinder-bestiary-3/bore-worm-swarm.json",
+      "descriptionHash": "12061fa5e9b037",
+      "outcome": "row",
+      "row": "swarming-bites|bore-worm-swarm"
+    },
+    {
+      "name": "Centipede Swarm",
+      "file": "pathfinder-monster-core/centipede-swarm.json",
+      "descriptionHash": "1225916ed99789",
+      "outcome": "row",
+      "row": "swarming-bites|centipede-swarm"
+    },
+    {
+      "name": "Cockroach Swarm",
+      "file": "pathfinder-monster-core-2/cockroach-swarm.json",
+      "descriptionHash": "1459ab5813e16b",
+      "outcome": "row",
+      "row": "swarming-bites|cockroach-swarm"
+    },
+    {
+      "name": "Fen Mosquito Swarm",
+      "file": "pathfinder-monster-core-2/fen-mosquito-swarm.json",
+      "descriptionHash": "082bb0194d6b67",
+      "outcome": "row",
+      "row": "swarming-bites|fen-mosquito-swarm"
+    },
+    {
+      "name": "Flea Swarm",
+      "file": "extinction-curse-bestiary/book-1-the-show-must-go-on/flea-swarm.json",
+      "descriptionHash": "131c347161efa6",
+      "outcome": "done",
+      "row": "swarming-bites|flea-swarm"
+    },
+    {
+      "name": "Gibtas Spawn Swarm",
+      "file": "abomination-vaults-bestiary/book-2-hands-of-the-devil/gibtas-spawn-swarm.json",
+      "descriptionHash": "0f628595bdefe1",
+      "outcome": "row",
+      "row": "swarming-bites|gibtas-spawn-swarm"
+    },
+    {
+      "name": "Hoarding Bat Swarm",
+      "file": "pfs-season-5-bestiary/5-04/hoarding-bat-swarm.json",
+      "descriptionHash": "1459ab5813e16b",
+      "outcome": "row",
+      "row": "swarming-bites|cockroach-swarm"
+    },
+    {
+      "name": "Ice Worm Swarm",
+      "file": "pathfinder-bestiary-3/ice-worm-swarm.json",
+      "descriptionHash": "1f5f6f392e92a6",
+      "outcome": "row",
+      "row": "swarming-bites|ice-worm-swarm"
+    },
+    {
+      "name": "Karumzek Swarm",
+      "file": "strength-of-thousands-bestiary/book-3-hurricanes-howl/karumzek-swarm.json",
+      "descriptionHash": "1c990434442235",
+      "outcome": "row",
+      "row": "swarming-bites|karumzek-swarm"
+    },
+    {
+      "name": "King of Biting Ants",
+      "file": "strength-of-thousands-bestiary/book-5-doorway-to-the-red-star/king-of-biting-ants.json",
+      "descriptionHash": "16216732069825",
+      "outcome": "not an area bite",
+      "reason": "No action cost and no area: a Clumsy rider on persistent damage, not a damage-and-save bite against every creature in the swarm's space."
+    },
+    {
+      "name": "Krooth Hatchlings",
+      "file": "pfs-season-1-bestiary/1-24/krooth-hatchlings.json",
+      "descriptionHash": "187bb6bc15d489",
+      "outcome": "row",
+      "row": "swarming-bites|krooth-hatchlings"
+    },
+    {
+      "name": "Lava Worm Swarm",
+      "file": "pathfinder-bestiary-3/lava-worm-swarm.json",
+      "descriptionHash": "07a6b798a7d740",
+      "outcome": "row",
+      "row": "swarming-bites|lava-worm-swarm"
+    },
+    {
+      "name": "Locust Swarm",
+      "file": "pfs-season-5-bestiary/5-19/locust-swarm.json",
+      "descriptionHash": "151b4f78ad515a",
+      "outcome": "row",
+      "row": "swarming-bites|locust-swarm"
+    },
+    {
+      "name": "Mage-Eater Worm Swarm",
+      "file": "pathfinder-bestiary-3/mage-eater-worm-swarm.json",
+      "descriptionHash": "14707fb1d07b0e",
+      "outcome": "row",
+      "row": "swarming-bites|mage-eater-worm-swarm"
+    },
+    {
+      "name": "Mandragora Swarm",
+      "file": "kingmaker-bestiary/mandragora-swarm.json",
+      "descriptionHash": "160ab60252af83",
+      "outcome": "done",
+      "row": "swarming-bites|mandragora-swarm"
+    },
+    {
+      "name": "Monkey Swarm",
+      "file": "pathfinder-bestiary-3/monkey-swarm.json",
+      "descriptionHash": "0e7d7e44364c4f",
+      "outcome": "row",
+      "row": "swarming-bites|monkey-swarm"
+    },
+    {
+      "name": "Necral Worm Swarm",
+      "file": "pathfinder-bestiary-3/necral-worm-swarm.json",
+      "descriptionHash": "009fac72ee0f74",
+      "outcome": "row",
+      "row": "swarming-bites|necral-worm-swarm"
+    },
+    {
+      "name": "Partially Decomposed Rat Swarm",
+      "file": "pfs-season-7-bestiary/7-08/partially-decomposed-rat-swarm.json",
+      "descriptionHash": "07ca4d376f5180",
+      "outcome": "row",
+      "row": "swarming-bites|partially-decomposed-rat-swarm"
+    },
+    {
+      "name": "Promise of Plagues",
+      "file": "seven-dooms-for-sandpoint-bestiary/promise-of-plagues.json",
+      "descriptionHash": "071bf80c7baf21",
+      "outcome": "not an area bite (hazard)",
+      "reason": "A hazard's trigger and effect, not a creature action: 6d6 piercing, basic Reflex DC 30; the NPC swarm executor never runs hazards."
+    },
+    {
+      "name": "Rat Swarm",
+      "file": "pathfinder-monster-core/rat-swarm.json",
+      "descriptionHash": "152cdb70e130fd",
+      "outcome": "row",
+      "row": "swarming-bites|rat-swarm"
+    },
+    {
+      "name": "Ravenous Locust Swarm",
+      "file": "pfs-season-5-bestiary/5-19/ravenous-locust-swarm.json",
+      "descriptionHash": "0ac049c016e245",
+      "outcome": "row",
+      "row": "swarming-bites|ravenous-locust-swarm"
+    },
+    {
+      "name": "Riptide Octopus Swarm",
+      "file": "myth-speaker-bestiary/book-1-the-acropolis-pyre/riptide-octopus-swarm.json",
+      "descriptionHash": "15928ca0614841",
+      "outcome": "row",
+      "row": "swarming-bites|riptide-octopus-swarm"
+    },
+    {
+      "name": "Sarcovalt Swarm",
+      "file": "hellbreakers-bestiary/sarcovalt-swarm.json",
+      "descriptionHash": "02e5a7e8fe76cc",
+      "outcome": "row",
+      "row": "swarming-bites|sarcovalt-swarm"
+    },
+    {
+      "name": "Silverfish Swarm",
+      "file": "strength-of-thousands-bestiary/book-1-kindled-magic/silverfish-swarm.json",
+      "descriptionHash": "19ec9341789371",
+      "outcome": "row",
+      "row": "swarming-bites|silverfish-swarm"
+    },
+    {
+      "name": "Skeletal Rat Swarm",
+      "file": "claws-of-the-tyrant-bestiary/1-gravelands-survivors/skeletal-rat-swarm.json",
+      "descriptionHash": "0d6f5ff8cf044b",
+      "outcome": "row",
+      "row": "swarming-bites|skeletal-rat-swarm"
+    },
+    {
+      "name": "Skin Beetle Swarm",
+      "file": "gatewalkers-bestiary/book-2-they-watched-the-stars/skin-beetle-swarm.json",
+      "descriptionHash": "1971e2467c2f7a",
+      "outcome": "row",
+      "row": "swarming-bites|skin-beetle-swarm"
+    },
+    {
+      "name": "Spider Swarm",
+      "file": "pathfinder-monster-core/spider-swarm.json",
+      "descriptionHash": "1b73ba5f84ae36",
+      "outcome": "row",
+      "row": "swarming-bites|spider-swarm"
+    },
+    {
+      "name": "Sportlebore Swarm",
+      "file": "pathfinder-monster-core-2/sportlebore-swarm.json",
+      "descriptionHash": "1ed32a6f957df0",
+      "outcome": "row",
+      "row": "swarming-bites|sportlebore-swarm"
+    },
+    {
+      "name": "Tern Flock",
+      "file": "myth-speaker-bestiary/book-1-the-acropolis-pyre/tern-flock.json",
+      "descriptionHash": "0e7d7e44364c4f",
+      "outcome": "row",
+      "row": "swarming-bites|monkey-swarm"
+    },
+    {
+      "name": "Tick Swarm",
+      "file": "pathfinder-bestiary-2/tick-swarm.json",
+      "descriptionHash": "10635be0a492ca",
+      "outcome": "row",
+      "row": "swarming-bites|tick-swarm"
+    },
+    {
+      "name": "Vibrant Pup Swarm",
+      "file": "howl-of-the-wild-bestiary/vibrant-pup-swarm.json",
+      "descriptionHash": "0806f08f415aaa",
+      "outcome": "row",
+      "row": "swarming-bites|vibrant-pup-swarm"
+    },
+    {
+      "name": "Vicious Abyssal Bunny Swarm",
+      "file": "pfs-season-4-bestiary/4-99/vicious-abyssal-bunny-swarm.json",
+      "descriptionHash": "07eb5b6ea6b19d",
+      "outcome": "row",
+      "row": "swarming-bites|vicious-abyssal-bunny-swarm"
+    },
+    {
+      "name": "Vicious Army Ant Swarm",
+      "file": "kingmaker-bestiary/vicious-army-ant-swarm.json",
+      "descriptionHash": "0207ef50288fdd",
+      "outcome": "row",
+      "row": "swarming-bites|vicious-army-ant-swarm"
+    },
+    {
+      "name": "Weak Spider Swarm",
+      "file": "pfs-season-1-bestiary/1-08/weak-spider-swarm.json",
+      "descriptionHash": "08dc462cb8e0b3",
+      "outcome": "row",
+      "row": "swarming-bites|weak-spider-swarm"
+    },
+    {
+      "name": "Young Bloodseeker Swarm",
+      "file": "pfs-season-1-bestiary/1-02/young-bloodseeker-swarm.json",
+      "descriptionHash": "1bdf491066de9e",
+      "outcome": "row",
+      "row": "swarming-bites|young-bloodseeker-swarm"
+    }
+  ]
+}

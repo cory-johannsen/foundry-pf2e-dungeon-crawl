@@ -2,61 +2,339 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "npc-swarming-bites.json (#2799)",
   "type": "object",
-  "required": ["version", "entries"],
+  "required": [
+    "version",
+    "entries"
+  ],
   "additionalProperties": false,
   "properties": {
-    "version": { "type": "integer", "minimum": 1 },
-    "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
   },
   "definitions": {
     "entry": {
       "type": "object",
-      "required": ["key", "name", "descriptionHash", "cost", "heldBy", "damage", "save", "exposure", "reviewer", "fixture"],
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "cost",
+        "heldBy",
+        "damage",
+        "save",
+        "reviewer",
+        "fixture"
+      ],
       "additionalProperties": false,
       "properties": {
-        "key": { "type": "string", "pattern": "^swarming-bites\\|[a-z0-9-]+$" },
-        "name": { "type": "string", "minLength": 1 },
-        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "cost": { "enum": [1, 2, 3] },
-        "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
-        "damage": {
-          "type": "object",
-          "required": ["formula", "type"],
-          "additionalProperties": false,
-          "properties": {
-            "formula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" },
-            "type": { "type": "string", "pattern": "^[a-z]+(-[a-z]+)*$" }
+        "key": {
+          "type": "string",
+          "pattern": "^swarming-bites\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "cost": {
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "heldBy": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
+        },
+        "damage": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/damageEntry"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/damageEntry"
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "persistent"
+                        ],
+                        "properties": {
+                          "persistent": {
+                            "const": true
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "description": "#2993: a list; the first entry is the immediate damage the basic save scales and is not persistent",
+              "additionalItems": {
+                "$ref": "#/definitions/damageEntry"
+              }
+            }
+          ]
         },
         "save": {
           "type": "object",
-          "required": ["type", "dc"],
+          "required": [
+            "type",
+            "dc"
+          ],
           "additionalProperties": false,
-          "properties": { "type": { "enum": ["reflex", "fortitude", "will"] }, "dc": { "type": "integer", "minimum": 1 } }
+          "properties": {
+            "type": {
+              "enum": [
+                "reflex",
+                "fortitude",
+                "will"
+              ]
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "exposure": {
           "type": "object",
-          "required": ["affliction", "on"],
+          "required": [
+            "affliction",
+            "on"
+          ],
           "additionalProperties": false,
           "properties": {
-            "affliction": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-            "on": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["failure", "criticalFailure"] } }
+            "affliction": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "on": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "criticalSuccess",
+                  "success",
+                  "failure",
+                  "criticalFailure"
+                ]
+              }
+            }
           }
         },
         "followUp": {
           "type": "object",
-          "required": ["name", "descriptionHash"],
+          "required": [
+            "name",
+            "descriptionHash"
+          ],
           "additionalProperties": false,
-          "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
         },
-        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "reviewer": { "type": "string", "minLength": 1 },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
         "fixture": {
           "type": "object",
-          "required": ["name", "descriptionHash"],
+          "required": [
+            "name",
+            "descriptionHash"
+          ],
           "additionalProperties": false,
-          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
+          }
+        },
+        "audience": {
+          "enum": [
+            "enemies",
+            "all"
+          ]
+        },
+        "degrees": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "success": {
+              "$ref": "#/definitions/degreeResult"
+            },
+            "failure": {
+              "$ref": "#/definitions/degreeResult"
+            },
+            "criticalFailure": {
+              "$ref": "#/definitions/degreeResult"
+            }
+          }
+        },
+        "tempHpFromDamage": {
+          "type": "boolean"
+        },
+        "gmNote": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "damageEntry": {
+      "type": "object",
+      "required": [
+        "formula",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "formula": {
+          "type": "string",
+          "pattern": "^(\\d+d\\d+([+-]\\d+)?|\\d+)$"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z]+(-[a-z]+)*$"
+        },
+        "persistent": {
+          "type": "boolean"
+        }
+      }
+    },
+    "degreeResult": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "damage": {
+          "type": "object",
+          "required": [
+            "formula",
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "formula": {
+              "type": "string",
+              "pattern": "^(\\d+d\\d+([+-]\\d+)?|\\d+)$"
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z]+(-[a-z]+)*$"
+            }
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "slug"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z]+(-[a-z]+)*$"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "durationSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "untilHealed": {
+                "type": "boolean"
+              }
+            },
+            "if": {
+              "required": [
+                "untilHealed"
+              ],
+              "properties": {
+                "untilHealed": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "value"
+              ],
+              "not": {
+                "required": [
+                  "durationSeconds"
+                ]
+              }
+            }
+          }
+        },
+        "persistent": {
+          "type": "object",
+          "required": [
+            "formula",
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "formula": {
+              "type": "string",
+              "pattern": "^(\\d+d\\d+([+-]\\d+)?|\\d+)$"
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z]+(-[a-z]+)*$"
+            }
+          }
         }
       }
     }

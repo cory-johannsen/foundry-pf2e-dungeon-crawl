@@ -8356,7 +8356,7 @@ function costScaledDeps() {
 /** #2799: the module's combat helpers swarming-bites.mjs takes through its deps bag (it imports no combat module); Blood Drain runs through the grab-save apply. */
 function swarmingBitesDeps(combat, combatant) {
   return {
-    opponents: combatantOpponents, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, afflictions: afflictionDeps,
+    opponents: combatantOpponents, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, afflictions: afflictionDeps, applyDegree: applyNpcAbilityDegree, // #2993: the per-degree conditions of a row
     applyBloodDrain: (followUp, victim) => runFollowUp(combatant, followUp, victim, (item, entry) => applyNpcGrabSave(combat, combatant, item, { entry, target: victim })),
   };
 }
