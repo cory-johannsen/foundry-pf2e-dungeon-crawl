@@ -1521,5 +1521,610 @@
         }
       ]
     }
+  },
+  {
+    "name": "Spider Swarm Venom",
+    "slug": "spider-swarm-venom",
+    "traits": [
+      "poison"
+    ],
+    "level": 0,
+    "save": {
+      "type": "fortitude",
+      "dc": 14
+    },
+    "maxDuration": 24,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1 poison damage and Enfeebled 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d4",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 1d4 poison damage and Enfeebled 1 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core",
+      "textHash": "14968f0c8ff7d4",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:14]</p>\n<hr />\n<p><strong>Maximum Duration</strong> 4 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1[poison]] and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d4[poison]] and enfeebled 1 (1 round)</p>"
+    }
+  },
+  {
+    "name": "Spider Swarm Venom",
+    "slug": "spider-swarm-venom-dc13",
+    "traits": [
+      "poison"
+    ],
+    "level": -1,
+    "save": {
+      "type": "fortitude",
+      "dc": 13
+    },
+    "maxDuration": 24,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1 poison damage and Enfeebled 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d4",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 1d4 poison damage and Enfeebled 1 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pfs-season-1-bestiary",
+      "textHash": "02ac378e0deafe",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:13]</p>\n<p><strong>Maximum Duration</strong> 4 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1[poison]] and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d4[poison]] and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round).</p>"
+    }
+  },
+  {
+    "name": "Centipede Swarm Venom",
+    "slug": "centipede-swarm-venom",
+    "traits": [
+      "poison"
+    ],
+    "level": 3,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "off-guard"
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Off-Guard (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 1
+          },
+          {
+            "slug": "off-guard"
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d8",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 1d8 poison damage, Clumsy 1, and Off-Guard (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core",
+      "textHash": "0060828a4d9a33",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<hr />\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d8[poison]] damage, @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}, and off-guard (1 round)</p>"
+    }
+  },
+  {
+    "name": "Putrid Plague",
+    "slug": "putrid-plague",
+    "traits": [
+      "disease"
+    ],
+    "level": 1,
+    "save": {
+      "type": "fortitude",
+      "dc": 14
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from putrid plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from putrid plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "unconscious",
+        "text": "Stage 4: Unconscious (1 day). Unconscious from putrid plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core",
+      "textHash": "1260eb17c56491",
+      "sourceText": "<p>The @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from putrid plague don't improve on their own until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:14]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect ([[/gmr 1d4 #hours]]{1d4 hours})</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> Sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Zombie Plague",
+    "slug": "zombie-plague",
+    "traits": [
+      "disease",
+      "divine",
+      "void"
+    ],
+    "level": 1,
+    "save": {
+      "type": "fortitude",
+      "dc": 14
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "durationDice": {
+          "formula": "1d4",
+          "unitSeconds": 3600
+        },
+        "text": "Stage 1: carrier with no ill effect (1d4 hours)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 2: Sickened 1 (1 day). Sickened from zombie plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 3: Sickened 1 and Slowed 1 (1 day). Sickened from zombie plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "unconscious",
+        "text": "Stage 4: Unconscious (1 day). Unconscious from zombie plague doesn't improve on its own until the disease is cured."
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pfs-season-7-bestiary",
+      "textHash": "042d1e166d95b8",
+      "sourceText": "<p>The sickened and @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] conditions from zombie plague can't end or be reduced until the disease is cured.</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:14]</p>\n<p><strong>Stage 1</strong> carrier with no ill effect (1d4 hours),</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day),</p>\n<p><strong>Stage 3</strong> sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (1 day),</p>\n<p><strong>Stage 4</strong> unconscious (1 day),</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Ravenous Sickness",
+    "slug": "ravenous-sickness",
+    "traits": [
+      "disease",
+      "unholy"
+    ],
+    "level": 2,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "stages": [
+      {
+        "conditions": [],
+        "duration": 86400,
+        "text": "Stage 1: carrier with no ill effect (1 day)"
+      },
+      {
+        "conditions": [],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "void"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: 1d6 void damage, and the target requires twice as much food for a creature of its size to avoid starvation (1 day). The extra food is not enforced, and neither is the rule that damage from this disease can't be healed until the disease is cured."
+      },
+      {
+        "conditions": [],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "void"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: 1d6 void damage, and the target requires three times as much food for a creature of its size to avoid starvation (1 day). The extra food is not enforced."
+      },
+      {
+        "conditions": [],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "void"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: 1d6 void damage, and the target takes 1 void damage each hour until it eats a full meal (1 day). The hourly 1 void damage is not enforced: apply it by hand."
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead, rising as a skeleton immediately after it devours the flesh off its own bones"
+      }
+    ],
+    "reviewed": {
+      "book": "claws-of-the-tyrant-bestiary",
+      "textHash": "0c6bb723b936fd",
+      "sourceText": "<p>An infected creature can't heal damage it takes from this disease until the disease is cured</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[void]] damage and the target requires twice as much food for a creature of their size to avoid starvation (1 day)</p>\n<p><strong>Stage 3</strong> @Damage[1d6[void]] damage and the target requires three times as much food for a creature of their size to avoid starvation (1 day)</p>\n<p><strong>Stage 4</strong> @Damage[1d6[void]] damage and the target takes @Damage[1[void]] damage each hour until it eats a full meal (1 day)</p>\n<p><strong>Stage 5</strong> dead, rising as a skeleton immediately after it devours the flesh off its own bones.</p>"
+    }
+  },
+  {
+    "name": "Pyrexic Malaria",
+    "slug": "pyrexic-malaria",
+    "traits": [
+      "disease"
+    ],
+    "level": 3,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "onset": 345600,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 1: Sickened 1 (1 day). The victim can't reduce its sickened condition while it's affected by pyrexic malaria."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 2: Enfeebled 1 and Sickened 1 (1 day). The victim can't reduce its sickened condition while it's affected by pyrexic malaria."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          },
+          {
+            "slug": "sickened",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "lockedCondition": "sickened",
+        "text": "Stage 3: as stage 2 (1 day). The victim can't reduce its sickened condition while it's affected by pyrexic malaria."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 4: Unconscious (1 day)"
+      },
+      {
+        "conditions": [],
+        "outcome": "death",
+        "text": "Stage 5: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core-2",
+      "textHash": "08a0ba71ff5a5c",
+      "sourceText": "<p>The victim can't reduce its @UUID[Compendium.pf2e.conditionitems.Item.Sickened] condition while it's affected by pyrexic malaria</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<p><strong>Onset</strong> 4 days</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (1 day)</p>\n<p><strong>Stage 3</strong> as stage 2 (1 day)</p>\n<p><strong>Stage 4</strong> @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] (1 day)</p>\n<p><strong>Stage 5</strong> dead</p>"
+    }
+  },
+  {
+    "name": "Marrow Rot",
+    "slug": "marrow-rot",
+    "traits": [
+      "disease"
+    ],
+    "level": 6,
+    "save": {
+      "type": "fortitude",
+      "dc": 24
+    },
+    "onset": 86400,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 1: Enfeebled 1 (1 day). Marrow rot affects only creatures with a skeletal system; the module does not check for one."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Enfeebled 2 (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 2
+          },
+          {
+            "slug": "drained",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Enfeebled 2 and Drained 1 (1 day)"
+      }
+    ],
+    "reviewed": {
+      "book": "agents-of-edgewatch-bestiary",
+      "textHash": "1f9e38d2641a61",
+      "sourceText": "<p>Marrow rot affects only creatures with a skeletal system</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Onset</strong> 1 day</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} and @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} (1 day)</p>"
+    }
+  },
+  {
+    "name": "Tick Fever",
+    "slug": "tick-fever",
+    "traits": [
+      "disease"
+    ],
+    "level": 9,
+    "save": {
+      "type": "fortitude",
+      "dc": 27
+    },
+    "onset": 86400,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 1: Enfeebled 1 (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Enfeebled 2 (1 day)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-bestiary-2",
+      "textHash": "0ae86443b0c0b2",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:27]</p>\n<p><strong>Onset</strong> 1 day</p>\n<p><strong>Stage 1</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 day).</p>"
+    }
+  },
+  {
+    "name": "Karumzek Venom",
+    "slug": "karumzek-venom",
+    "traits": [
+      "poison",
+      "virulent"
+    ],
+    "level": 11,
+    "save": {
+      "type": "fortitude",
+      "dc": 28
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "4d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 4d6 poison damage and Enfeebled 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 1
+          },
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "5d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 5d6 poison damage, Clumsy 1, and Enfeebled 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 2
+          },
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "6d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: 6d6 poison damage, Clumsy 2, and Enfeebled 2 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "strength-of-thousands-bestiary",
+      "textHash": "0d2b8502f24fbf",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:28]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[4d6[poison]] and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[5d6[poison]], @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}, and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[6d6[poison]], @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2}, and enfeebled 2 (1 round)</p>"
+    }
   }
 ]

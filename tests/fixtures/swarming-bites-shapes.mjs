@@ -8,6 +8,9 @@ const reflex = (dc) => ({ type: "reflex", dc });
 const R = 6; // one round, in seconds
 const failed = (conditions) => ({ failure: { conditions }, criticalFailure: { conditions } }); // "a creature that fails its save" = a failure or a critical failure
 
+const FAILED = ["failure", "criticalFailure"]; // "a creature that fails its save is exposed"
+const EVERY = ["criticalSuccess", "success", "failure", "criticalFailure"]; // "plus <affliction>": the exposure is the bite's, not the save's (dispatcher ruling 2026-12-26: RAW-literal, the affliction's own initial save decides)
+
 export const BATCHES = [
   {
     shape: "plain damage, enemies only",
@@ -57,6 +60,21 @@ export const BATCHES = [
     shape: "persistent damage on a failed save",
     rows: [
       { slug: "riptide-octopus-swarm", heldBy: ["Riptide Octopus Swarm"], read: "each enemy takes 1d4 piercing (basic Reflex DC 16); a creature that fails its save takes 1d4 persistent piercing (failure or critical failure, applied as written)", row: { cost: 1, damage: piercing("1d4"), save: reflex(16), degrees: { failure: { persistent: { formula: "1d4", type: "piercing" } }, criticalFailure: { persistent: { formula: "1d4", type: "piercing" } } } } },
+    ],
+  },
+  {
+    shape: "afflictions",
+    rows: [
+      { slug: "spider-swarm", heldBy: ["Spider Swarm"], read: "each enemy takes 1d4 piercing (basic Reflex DC 14); a creature that fails its save is exposed to spider swarm venom (DC 14)", row: { cost: 1, damage: piercing("1d4"), save: reflex(14), exposure: { affliction: "spider-swarm-venom", on: FAILED } } },
+      { slug: "weak-spider-swarm", heldBy: ["Weak Spider Swarm"], read: "each enemy takes (1d4-1) piercing (basic Reflex DC 13); a creature that fails its save is exposed to spider swarm venom (this swarm's own DC 13 wording)", row: { cost: 1, damage: piercing("1d4-1"), save: reflex(13), exposure: { affliction: "spider-swarm-venom-dc13", on: FAILED } } },
+      { slug: "centipede-swarm", heldBy: ["Centipede Swarm"], read: "each enemy takes 1d8 piercing (basic Reflex DC 20) plus centipede swarm venom (the exposure is not tied to the save: every degree exposes)", row: { cost: 1, damage: piercing("1d8"), save: reflex(20), exposure: { affliction: "centipede-swarm-venom", on: EVERY } } },
+      { slug: "rat-swarm", heldBy: ["Rat Swarm"], read: "each enemy takes 1d6 piercing (basic Reflex DC 17); a creature that fails its save is exposed to putrid plague", row: { cost: 1, damage: piercing("1d6"), save: reflex(17), exposure: { affliction: "putrid-plague", on: FAILED } } },
+      { slug: "partially-decomposed-rat-swarm", heldBy: ["Partially Decomposed Rat Swarm"], read: "each enemy takes 1d6 piercing (basic Reflex DC 17); a creature that fails its save is exposed to zombie plague", row: { cost: 1, damage: piercing("1d6"), save: reflex(17), exposure: { affliction: "zombie-plague", on: FAILED } } },
+      { slug: "skeletal-rat-swarm", heldBy: ["Skeletal Rat Swarm"], read: "each enemy takes 3d4 piercing (basic Fortitude DC 18); a creature that fails this save is exposed to ravenous sickness", row: { cost: 1, damage: piercing("3d4"), save: { type: "fortitude", dc: 18 }, exposure: { affliction: "ravenous-sickness", on: FAILED } } },
+      { slug: "fen-mosquito-swarm", heldBy: ["Fen Mosquito Swarm"], read: "each enemy takes 1d6 piercing (basic Reflex DC 20) and is exposed to pyrexic malaria (every degree); creatures that fail the saving throw also take 1d4 bleed (plain bleed in the pack text, not persistent: immediate damage on a failure or critical failure, applied as written)", row: { cost: 1, damage: piercing("1d6"), save: reflex(20), exposure: { affliction: "pyrexic-malaria", on: EVERY }, degrees: { failure: { damage: { formula: "1d4", type: "bleed" } }, criticalFailure: { damage: { formula: "1d4", type: "bleed" } } } } },
+      { slug: "bone-skipper-swarm", heldBy: ["Bone Skipper Swarm"], read: "each enemy takes 3d6 piercing (basic Reflex DC 24) plus exposure to marrow rot (every degree)", row: { cost: 1, damage: piercing("3d6"), save: reflex(24), exposure: { affliction: "marrow-rot", on: EVERY } }, limitations: ["Marrow rot affects only creatures with a skeletal system; the module does not check for one: a creature without a skeleton is exposed anyway, and the GM clears it."] },
+      { slug: "tick-swarm", heldBy: ["Tick Swarm"], read: "each enemy takes 3d6 piercing (basic Reflex DC 28) plus Cling and exposure to tick fever (every degree); Cling is the swarm's own reaction, a GM note", row: { cost: 1, damage: piercing("3d6"), save: reflex(28), exposure: { affliction: "tick-fever", on: EVERY }, gmNote: "Tick Swarm: Cling (its reaction, 3d6 persistent bleed on a creature that leaves the swarm's space) is not applied by the module; resolve it by hand if a bitten creature leaves." }, limitations: ["Cling is not modelled: the row applies the damage and the exposure and whispers the rest to the GM once per cast."] },
+      { slug: "karumzek-swarm", heldBy: ["Karumzek Swarm"], read: "each enemy takes 2d6 piercing (basic Reflex DC 27) plus karumzek venom (every degree)", row: { cost: 1, damage: piercing("2d6"), save: reflex(27), exposure: { affliction: "karumzek-venom", on: EVERY } } },
     ],
   },
 ];

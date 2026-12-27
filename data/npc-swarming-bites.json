@@ -808,6 +808,353 @@
         "name": "Swarming Bites",
         "descriptionHash": "15928ca0614841"
       }
+    },
+    {
+      "key": "swarming-bites|spider-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1b73ba5f84ae36",
+      "cost": 1,
+      "heldBy": [
+        "Spider Swarm"
+      ],
+      "damage": {
+        "formula": "1d4",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 14
+      },
+      "exposure": {
+        "affliction": "spider-swarm-venom",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d4 piercing (basic Reflex DC 14); a creature that fails its save is exposed to spider swarm venom (DC 14). Carried by: Spider Swarm (pathfinder-monster-core).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1b73ba5f84ae36"
+      }
+    },
+    {
+      "key": "swarming-bites|weak-spider-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "08dc462cb8e0b3",
+      "cost": 1,
+      "heldBy": [
+        "Weak Spider Swarm"
+      ],
+      "damage": {
+        "formula": "1d4-1",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 13
+      },
+      "exposure": {
+        "affliction": "spider-swarm-venom-dc13",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes (1d4-1) piercing (basic Reflex DC 13); a creature that fails its save is exposed to spider swarm venom (this swarm's own DC 13 wording). Carried by: Weak Spider Swarm (pfs-season-1-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "08dc462cb8e0b3"
+      }
+    },
+    {
+      "key": "swarming-bites|centipede-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1225916ed99789",
+      "cost": 1,
+      "heldBy": [
+        "Centipede Swarm"
+      ],
+      "damage": {
+        "formula": "1d8",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "exposure": {
+        "affliction": "centipede-swarm-venom",
+        "on": [
+          "criticalSuccess",
+          "success",
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d8 piercing (basic Reflex DC 20) plus centipede swarm venom (the exposure is not tied to the save: every degree exposes). Carried by: Centipede Swarm (pathfinder-monster-core).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1225916ed99789"
+      }
+    },
+    {
+      "key": "swarming-bites|rat-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "152cdb70e130fd",
+      "cost": 1,
+      "heldBy": [
+        "Rat Swarm"
+      ],
+      "damage": {
+        "formula": "1d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 17
+      },
+      "exposure": {
+        "affliction": "putrid-plague",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d6 piercing (basic Reflex DC 17); a creature that fails its save is exposed to putrid plague. Carried by: Rat Swarm (pathfinder-monster-core).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "152cdb70e130fd"
+      }
+    },
+    {
+      "key": "swarming-bites|partially-decomposed-rat-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "07ca4d376f5180",
+      "cost": 1,
+      "heldBy": [
+        "Partially Decomposed Rat Swarm"
+      ],
+      "damage": {
+        "formula": "1d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 17
+      },
+      "exposure": {
+        "affliction": "zombie-plague",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d6 piercing (basic Reflex DC 17); a creature that fails its save is exposed to zombie plague. Carried by: Partially Decomposed Rat Swarm (pfs-season-7-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "07ca4d376f5180"
+      }
+    },
+    {
+      "key": "swarming-bites|skeletal-rat-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "0d6f5ff8cf044b",
+      "cost": 1,
+      "heldBy": [
+        "Skeletal Rat Swarm"
+      ],
+      "damage": {
+        "formula": "3d4",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 18
+      },
+      "exposure": {
+        "affliction": "ravenous-sickness",
+        "on": [
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d4 piercing (basic Fortitude DC 18); a creature that fails this save is exposed to ravenous sickness. Carried by: Skeletal Rat Swarm (claws-of-the-tyrant-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "0d6f5ff8cf044b"
+      }
+    },
+    {
+      "key": "swarming-bites|fen-mosquito-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "082bb0194d6b67",
+      "cost": 1,
+      "heldBy": [
+        "Fen Mosquito Swarm"
+      ],
+      "damage": {
+        "formula": "1d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 20
+      },
+      "exposure": {
+        "affliction": "pyrexic-malaria",
+        "on": [
+          "criticalSuccess",
+          "success",
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "degrees": {
+        "failure": {
+          "damage": {
+            "formula": "1d4",
+            "type": "bleed"
+          }
+        },
+        "criticalFailure": {
+          "damage": {
+            "formula": "1d4",
+            "type": "bleed"
+          }
+        }
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 1d6 piercing (basic Reflex DC 20) and is exposed to pyrexic malaria (every degree); creatures that fail the saving throw also take 1d4 bleed (plain bleed in the pack text, not persistent: immediate damage on a failure or critical failure, applied as written). Carried by: Fen Mosquito Swarm (pathfinder-monster-core-2).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "082bb0194d6b67"
+      }
+    },
+    {
+      "key": "swarming-bites|bone-skipper-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "168eb72a3c9c3f",
+      "cost": 1,
+      "heldBy": [
+        "Bone Skipper Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 24
+      },
+      "exposure": {
+        "affliction": "marrow-rot",
+        "on": [
+          "criticalSuccess",
+          "success",
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "Marrow rot affects only creatures with a skeletal system; the module does not check for one: a creature without a skeleton is exposed anyway, and the GM clears it."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 piercing (basic Reflex DC 24) plus exposure to marrow rot (every degree). Carried by: Bone Skipper Swarm (agents-of-edgewatch-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "168eb72a3c9c3f"
+      }
+    },
+    {
+      "key": "swarming-bites|tick-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "10635be0a492ca",
+      "cost": 1,
+      "heldBy": [
+        "Tick Swarm"
+      ],
+      "damage": {
+        "formula": "3d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 28
+      },
+      "exposure": {
+        "affliction": "tick-fever",
+        "on": [
+          "criticalSuccess",
+          "success",
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "gmNote": "Tick Swarm: Cling (its reaction, 3d6 persistent bleed on a creature that leaves the swarm's space) is not applied by the module; resolve it by hand if a bitten creature leaves.",
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight.",
+        "Cling is not modelled: the row applies the damage and the exposure and whispers the rest to the GM once per cast."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 3d6 piercing (basic Reflex DC 28) plus Cling and exposure to tick fever (every degree); Cling is the swarm's own reaction, a GM note. Carried by: Tick Swarm (pathfinder-bestiary-2).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "10635be0a492ca"
+      }
+    },
+    {
+      "key": "swarming-bites|karumzek-swarm",
+      "name": "Swarming Bites",
+      "descriptionHash": "1c990434442235",
+      "cost": 1,
+      "heldBy": [
+        "Karumzek Swarm"
+      ],
+      "damage": {
+        "formula": "2d6",
+        "type": "piercing"
+      },
+      "save": {
+        "type": "reflex",
+        "dc": 27
+      },
+      "exposure": {
+        "affliction": "karumzek-venom",
+        "on": [
+          "criticalSuccess",
+          "success",
+          "failure",
+          "criticalFailure"
+        ]
+      },
+      "limitations": [
+        "The swarm's space is the squares its token covers: an enemy sharing any of them is hit, whether or not it could be targeted by line of sight."
+      ],
+      "reviewer": "#2993 worker, read against the real pf2e 8.7.2 item text: 1 action; each enemy takes 2d6 piercing (basic Reflex DC 27) plus karumzek venom (every degree). Carried by: Karumzek Swarm (strength-of-thousands-bestiary).",
+      "fixture": {
+        "name": "Swarming Bites",
+        "descriptionHash": "1c990434442235"
+      }
     }
   ]
 }

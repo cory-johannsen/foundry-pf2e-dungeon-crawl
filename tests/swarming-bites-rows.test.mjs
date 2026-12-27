@@ -77,14 +77,14 @@ async function cast(carrier) {
   const candidate = { type: "npcSelf", family: "swarmingBites", name: "Swarming Bites", itemId: "bites", affectedIds: [] };
   const result = await executeSwarmingBites(combat, swarm, candidate, item, deps);
   const offer = await swarmingBitesEntries(combat, swarm, item, 3, deps);
-  return { result, calls, offer, combat };
+  return { result, calls, offer, combat, victimOf: (id) => combatants.find((c) => c.id === id) };
 }
 
 const cases = BATCHES.flatMap((b) => b.rows.map((r) => [b.shape, r.slug, r]));
 describe("each other-swarm row, executed from its real pack item", () => {
   it.each(cases)("%s: %s", async (_shape, _slug, shape) => {
     const { row } = shape;
-    const { result, calls, offer } = await cast(shape.heldBy[0]);
+    const { result, calls, offer, victimOf } = await cast(shape.heldBy[0]);
     expect(result.performed).toBe(true);
     const list = Array.isArray(row.damage) ? row.damage : [row.damage];
     expect(ROLLS[0], "the immediate damage is ONE roll").toBe(list.filter((d) => !d.persistent).map((d) => `(${d.formula})[${d.type}]`).join(","));
@@ -106,8 +106,14 @@ describe("each other-swarm row, executed from its real pack item", () => {
       const extra = calls.applied.filter((c) => c.id === o && c.formula !== ROLLS[0]);
       expect(extra, `${o} extra damage`).toEqual(degree?.damage ? [{ id: o, outcome: "failure", formula: `(${degree.damage.formula})[${degree.damage.type}]` }] : []);
       const exposed = result.results.find((r) => r.targetId === o).exposure;
-      if (row.exposure?.on.includes(o)) expect(exposed, `${o} exposure`).toMatch(new RegExp(row.exposure.affliction.split("-")[0], "i"));
-      else expect(exposed, `${o} no exposure`).toBeUndefined();
+      const markers = victimOf(o).actor.createEmbeddedDocuments.mock.calls.flatMap(([, docs]) => docs).map((d) => d.flags?.["pf2e-dungeon-crawl"]?.affliction?.slug);
+      if (row.exposure?.on.includes(o)) {
+        expect(exposed, `${o} exposure`).toMatch(new RegExp(row.exposure.affliction.split("-")[0], "i"));
+        expect(markers, `${o}: the affliction marker recorded on the creature`).toEqual([row.exposure.affliction]);
+      } else {
+        expect(exposed, `${o} no exposure`).toBeUndefined();
+        expect(markers, `${o}: no marker`).toEqual([]);
+      }
     }
     if (row.tempHpFromDamage) expect(calls.tempHp).toEqual([{ id: shape.heldBy[0], amount: 70 }]);
     else expect(calls.tempHp).toEqual([]);
