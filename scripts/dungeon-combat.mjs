@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { guidedByTheStarsBeforeSave, livingFortificationAtInitiative } from "./trigger-timed-live.mjs"; // #3319
 import { conditionsForTarget, withThenConditions } from "./npc-coupled-conditions.mjs";
 import { controlDc, withControlExtras, withTechnologyControl } from "./technology-control-combat.mjs"; // #2340
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
@@ -2105,6 +2106,7 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
     },
     initiativeSpell: (combatant) => castInitiativeSpell(combat, combatant, partyIds), // #1903
     warningHoot: (combatant) => warningHootAtInitiative(combat, combatant), // #2051
+    livingFortification: (combatant) => livingFortificationAtInitiative(combat, combatant), // #3319
     howlDeps: (howler) => {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {
@@ -15763,6 +15765,7 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
         : []),
     ]),
   ];
+  await guidedByTheStarsBeforeSave(combatant, target, chosenSlug); // #3319
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve(undefined), NPC_ABILITY_SAVE_TIMEOUT_MS);

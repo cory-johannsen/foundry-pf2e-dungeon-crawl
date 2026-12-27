@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2051: reviewed initiative-timing free actions (Read the Cards, Warning Hoot), pinned to the pf2e 8.7.2 item text by descriptionHash. Read the Cards runs before the initiative roll (applyPreInitiativeActions, npc-ambush.mjs), Warning Hoot after the totals are set (applyInitiativeReactions). Neither goes through resolveReactions.",
+  "note": "#2051: reviewed initiative-timing free actions (Read the Cards, Warning Hoot, Living Fortification #3319), pinned to the pf2e 8.7.2 item text by descriptionHash. Read the Cards runs before the initiative roll (applyPreInitiativeActions, npc-ambush.mjs), Warning Hoot after the totals are set (applyInitiativeReactions). Neither goes through resolveReactions.",
   "entries": [
     {
       "key": "initiative-action|read-the-cards",
@@ -22,6 +22,17 @@
       "fixture": {
         "name": "Warning Hoot",
         "descriptionHash": "1a0d7e44aaea45"
+      }
+    },
+    {
+      "key": "initiative-action|living-fortification",
+      "ability": "livingFortification",
+      "name": "Living Fortification",
+      "descriptionHash": "1b3dd543a266ea",
+      "reviewer": "Checked against the pf2e 8.7.2 text (the gunslinger's Way of the Vanguard initial deed, actions/class/gunslinger): free action, trigger 'You roll initiative', effect: Interact to draw a firearm or crossbow, then position it defensively, as the parry trait, for a +1 circumstance bonus to AC until the end of your first turn, or +2 if the chosen weapon has the parry trait. The module draws a firearm or crossbow the character carries at the ready (or uses one already held) when enough hands are free, preferring a parry weapon, and applies the pack's own Effect: Living Fortification with its bonus choice (2 for a parry weapon, 1 otherwise); the effect ends at the end of the turn. Runs for AI-controlled characters and for non-party creatures; a player-controlled character is never offered. Not modelled: a weapon stowed away rather than carried at the ready is not drawn; with no usable firearm or crossbow nothing happens.",
+      "fixture": {
+        "name": "Living Fortification",
+        "descriptionHash": "1b3dd543a266ea"
       }
     }
   ]

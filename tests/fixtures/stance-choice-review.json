@@ -256,9 +256,9 @@
       "featSlugs": [
         "guided-by-the-stars"
       ],
-      "route": "off",
+      "route": "funnel",
       "allowedValues": null,
-      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
+      "reason": "runs as a pre-roll step in the module's save funnel (#3319): immediately before the module rolls a saving throw for an AI-controlled lizardfolk against a hostile effect, the pack's Effect: Guided by the Stars is created with its saving-throw choice and pf2e's RollTwice (keep higher, removed after the roll) reads it; the once-per-day use is then spent. saving throws only (a skill check is an action the AI chose itself); the +1 night bonus needs night-time and can-see-stars and is never granted underground."
     },
     {
       "issue": null,
@@ -271,9 +271,9 @@
       "featSlugs": [
         "living-fortification"
       ],
-      "route": "off",
+      "route": "initiative",
       "allowedValues": null,
-      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively."
+      "reason": "runs as a reviewed initiative row (#3319, data/npc-initiative-actions.json, scripts/npc-initiative-actions.mjs): when an AI-controlled gunslinger rolls initiative it draws a firearm or crossbow and gains the pack's Effect: Living Fortification, +2 AC with a parry weapon, else +1, until the end of its first turn."
     },
     {
       "issue": null,
@@ -288,7 +288,7 @@
       ],
       "route": "off",
       "allowedValues": null,
-      "reason": "trigger-bound (about to roll, you roll initiative, Recall Knowledge in combat); nothing to offer proactively. Recall Under Pressure also needs a harrow draw."
+      "reason": "never offered (#3319): the trigger is \"You attempt to Recall Knowledge during a combat\" and the benefit turns on \"If the information you recall ends up being helpful and positive in an obvious way before you take your next turn, draw a random harrow card\", a GM judgement the module cannot read; the character AI has no combat Recall Knowledge action of its own to attach the trigger to (it rolls one only inside Magus's Analysis and Monster Hunter), so offering it would spend the once-per-day use for nothing."
     },
     {
       "issue": null,

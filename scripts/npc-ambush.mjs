@@ -339,10 +339,10 @@ export async function applyPreInitiativeActions(combat, combatants, deps) {
  * rolled initiative, recorded on the combat so Quickened can be decided once
  * the order is final. Never throws; with no eligible reactor it does nothing.
  *
- * deps: { rollStealth(actor) -> roll, howlDeps(howler), initiativeSpell?(combatant) -> { cast }, warningHoot?(combatant) -> { hooted } }
+ * deps: { rollStealth(actor) -> roll, howlDeps(howler), initiativeSpell?(combatant) -> { cast }, warningHoot?(combatant) -> { hooted }, livingFortification?(combatant) -> { performed } }
  */
 export async function applyInitiativeReactions(combat, combatants, deps) {
-  const result = { howlers: [], anchorites: [], attunements: [], diplomats: [], hoots: [] };
+  const result = { howlers: [], anchorites: [], attunements: [], diplomats: [], hoots: [], fortifications: [] };
   try {
     for (const howler of deps.stealthNpcs ?? []) {
       try {
@@ -395,6 +395,15 @@ export async function applyInitiativeReactions(combat, combatants, deps) {
         if ((await deps.warningHoot(combatant))?.hooted) result.hoots.push(combatant.id);
       } catch (err) {
         console.error(`${MODULE_ID} | #2051: Warning Hoot failed for ${combatant?.id}:`, err?.message ?? err);
+      }
+    }
+    // #3319: Living Fortification ("You roll initiative"), for non-party creatures and AI-controlled party characters (never a player's).
+    for (const combatant of deps.livingFortification ? combatants : []) {
+      if (deps.partyIds?.has?.(combatant.actor?.id) && combatant.getFlag?.(MODULE_ID, "agentControlled") !== true) continue;
+      try {
+        if ((await deps.livingFortification(combatant))?.performed) result.fortifications.push(combatant.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #3319: Living Fortification failed for ${combatant?.id}:`, err?.message ?? err);
       }
     }
   } catch (err) {

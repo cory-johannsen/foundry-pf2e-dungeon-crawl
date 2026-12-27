@@ -31,9 +31,9 @@ const actorOf = (e) => ({ items: new Collection([e.item, ...(e.suitItem ? [e.sui
 afterEach(() => setInitiativeActionsTable(null));
 
 describe("the shipped table and the real items", () => {
-  it("loads with no problems and holds the two reviewed entries", () => {
+  it("loads with no problems and holds the three reviewed entries", () => {
     expect(problems).toEqual([]);
-    expect(table.map((e) => e.ability).sort()).toEqual(["readTheCards", "warningHoot"]);
+    expect(table.map((e) => e.ability).sort()).toEqual(["livingFortification", "readTheCards", "warningHoot"]);
   });
   it("the slice holds 17 Read the Cards and 2 Warning Hoot items, each hash the entry's", () => {
     expect(cards).toHaveLength(17);
@@ -84,7 +84,7 @@ describe("validateInitiativeActionsTable", () => {
     expect(validateInitiativeActionsTable({}).problems).toHaveLength(1);
   });
   it("every shipped fixture block equals its entry's own name and hash", () => {
-    expect(table).toHaveLength(2);
+    expect(table).toHaveLength(3);
     for (const e of table) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("the JSON schema file parses and names every entry key", () => {

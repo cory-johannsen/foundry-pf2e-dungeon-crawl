@@ -7,13 +7,14 @@
  * text by `descriptionHash`, so a changed text disables only its entry.
  * The Read the Cards step runs before the initiative roll
  * (applyPreInitiativeActions, npc-ambush.mjs) and Warning Hoot after the totals
- * are set (applyInitiativeReactions). A leaf apart from the table load.
+ * are set (applyInitiativeReactions). #3319 adds Living Fortification (gunslinger, "You roll initiative"; trigger-timed-self-effects.mjs),
+ * also run from applyInitiativeReactions. A leaf apart from the table load.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const ABILITIES = Object.freeze(["readTheCards", "warningHoot"]);
+const ABILITIES = Object.freeze(["readTheCards", "warningHoot", "livingFortification"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const ENTRY_KEYS = ["key", "ability", "name", "descriptionHash", "reviewer", "fixture"];
