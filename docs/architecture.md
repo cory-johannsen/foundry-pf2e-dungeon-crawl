@@ -386,7 +386,7 @@ creatures it held at its last turn end; pure `buildEvent` and the predicates
 pinned per item by `descriptionHash`, schema
 `data/schema/npc-event-history-abilities.schema.json`, plus the `LEFT_OUT` list of
 abilities reviewed and never offered) and `npc-event-history-apply.mjs` (injected-deps
-executor and the `endsOnHealing` hook pair). `dungeon-combat.mjs` writes the log at
+executor; #2773: its #1688 `endsOnHealing` hook pair is gone, `until-healed.mjs`'s `endsOnHealingTargets` selects both the `untilHealed` effects and the flagged conditions for the one shared pair). `dungeon-combat.mjs` writes the log at
 the one `recordLastAction` funnel, offers the entries beside `swallowCandidate`
 (`eventHistoryCandidate`) and executes them in `applyNpcEventHistory`;
 `module.mjs` snapshots held-creature HP in the `updateCombat` hook and registers the

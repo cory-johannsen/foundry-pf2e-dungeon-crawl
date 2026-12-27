@@ -5,7 +5,8 @@ import { executeNpcSelfCandidate, eventHistoryCandidate, computeNpcSelfEntries, 
 import { validateEventTable, setEventTable } from '../scripts/npc-event-history.mjs';
 import { setIncomingEndsTable, validateIncomingEndsTable } from '../scripts/incoming-attack-lifecycle.mjs';
 import { appendEvent, rollTurn, buildEvent } from '../scripts/creature-events.mjs';
-import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate, applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
+import { applyEventHistory } from '../scripts/npc-event-history-apply.mjs';
+import { stashHp, handleHpRise } from '../scripts/until-healed.mjs'; // #2773: the shared ends-when-healed pair replaced the #1688 one
 import { conditionItemUuid } from '../scripts/condition-uuid.mjs';
 import { DISTRACTING_HALFLING_TEXT } from '../scripts/tumble-through.mjs';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
@@ -259,13 +260,17 @@ describe('Feed on Blood (#1688)', () => {
       actor.condStore.get('drained').flags[MODULE_ID] = { endsOnHealing: true };
       actor.items = [actor.condStore.get('drained')];
       actor.condStore.get('drained').type = 'condition';
+      // #2773: the shared pair deletes through the actor (one deleteEmbeddedDocuments), not the item's own delete().
+      actor.condStore.get('drained').id = 'drained1';
+      actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => { if (ids.includes('drained1')) actor.condStore.delete('drained'); });
       return actor;
     }
     async function update(actor, hp) {
       const changes = { system: { attributes: { hp: { value: hp } } } };
-      rememberHpBeforeHealingUpdate(actor, changes);
+      const options = {};
+      stashHp(actor, changes, options);
       actor.system.attributes.hp.value = hp;
-      return handleEndsOnHealingActorUpdate(actor, changes, {}, asHealer());
+      return handleHpRise({ actor, changes, options, deps: { isActiveGm: () => asHealer().users.activeGM.isSelf } });
     }
     it('removes the flagged condition when HP rises, by any amount', async () => {
       const t = drainedTarget(10);
@@ -290,8 +295,9 @@ describe('Feed on Blood (#1688)', () => {
     it('temp HP changes are not healing', async () => {
       const t = drainedTarget(10);
       const changes = { system: { attributes: { hp: { temp: 8 } } } };
-      rememberHpBeforeHealingUpdate(t, changes);
-      await handleEndsOnHealingActorUpdate(t, changes, {}, asHealer());
+      const options = {};
+      stashHp(t, changes, options);
+      await handleHpRise({ actor: t, changes, options, deps: { isActiveGm: () => asHealer().users.activeGM.isSelf } });
       expect(t.getCondition('drained')).not.toBeNull();
     });
   });
