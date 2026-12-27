@@ -303,6 +303,43 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     }),
     note: "add up to two traits (two only at legendary Crafting) to a held melee weapon until it deals damage, you stop wielding it or the encounter ends; one weapon at a time",
   }),
+  // #3334: the several-free-picks feats (docs/superpowers/specs/2026-12-26-multi-pick-choice-feats-design.md; record in
+  // tests/fixtures/stance-choice-review.json, group "multi-pick"). Mineral Deposits' effect is unlimited in the pack and the text says "until
+  // the end of your turn": `until: "endOfTurn"` gives the created copy pf2e's own end-of-turn duration (agentSelfEffectSource, #2833).
+  // `choicesFrom: "ownedUnarmed"` keeps only the claw, jaws or tail the actor owns (multi-pick-choices.mjs).
+  "mineral-deposits": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    until: "endOfTurn",
+    choicesFrom: "ownedUnarmed",
+    note: "choose cold iron or silver (adamantine from 17th level) and one of your claw, jaws or tail unarmed attacks: its Strikes count as that metal until the end of your turn (once per hour)",
+  }),
+  // Mutate Weapon needs no restriction code: the pack's target choices are predicated on `living-weapon:<attack>`, so only the Living Weapon attacks the actor has are legal.
+  "mutate-weapon": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    note: "choose one of your Living Weapon attacks: its damage die goes up one step until the end of your turn, and either it gains reach 10 feet or you gain a +1 status bonus to attack rolls with it",
+  }),
+  // The pack's `value` set is the divisor (2 dry, 1 wet); `waterDivisor` picks it from the live facts, and `allowedChoices` is the dry fallback.
+  "shielding-wave": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    choicesFrom: "waterDivisor",
+    allowedChoices: Object.freeze({ value: Object.freeze([2]) }),
+    note: "choose acid or fire: until the start of your next turn, the first damage of that type you take gives resistance of half your level (your level while submerged in water or after a water-trait spell or action this turn)",
+  }),
+  // Exploding Bullet reloads the firearm as part of the action: `reloadsFirearm` names the ChoiceSet flag holding the weapon id (combat-leaves-2.mjs).
+  "exploding-bullet": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: true,
+    choicesFrom: "unloadedFirearm",
+    reloadsFirearm: "explodingBulletWeapon",
+    note: "needs a wielded unloaded firearm that reloads in one action: reloads it with a fire or sonic arcane round whose Strike gains the arcane and energy traits and scatter 5 feet (or +1 splash) until the end of your next turn",
+  }),
 });
 
 /**
@@ -327,6 +364,11 @@ export const restrictChoices = (options, config, ctx = null) => {
     const wanted = ctx.parryBonus === 2 ? [2, "yes"] : [1, "no"];
     return options.filter((o) => wanted.includes(o.value));
   }
+  // #3334: per-flag live narrowing (the other sets of the effect fall through to `allowedChoices`). Without the computed fact nothing is offered
+  // for the owned-attack and firearm sets; the water divisor falls back to the entry's dry `allowedChoices`.
+  if (config?.choicesFrom === "ownedUnarmed" && ctx?.flag === "attack") return options.filter((o) => (ctx.ownedAttacks ?? []).includes(o.value));
+  if (config?.choicesFrom === "unloadedFirearm" && ctx?.flag === config.reloadsFirearm) return options.filter((o) => (ctx.reloadableFirearms ?? []).includes(o.value));
+  if (config?.choicesFrom === "waterDivisor" && ctx?.flag === "value" && (ctx.waterDivisor === 1 || ctx.waterDivisor === 2)) return options.filter((o) => o.value === ctx.waterDivisor);
   if (config?.choicesFrom === "lastSpellCast") {
     if (ctx && ctx.setCount > 1) return [];
     const types = Array.isArray(ctx?.spellTypes) ? ctx.spellTypes : [];
@@ -703,13 +745,13 @@ function applyPicks(effectSource, actor, picks, localize, config, legal, restric
  * (pass `(picks) => legalChoices(source, actor, localize, config, picks)`), so a later set's own predicates apply; a refinement that
  * changes the number of sets drops that branch. Empty when any set has no option.
  */
-export function choiceCombinations(legal, config, refine = null, { actor = null } = {}) {
+export function choiceCombinations(legal, config, refine = null, { actor = null, ctx = null } = {}) {
   const setCount = legal?.length ?? 0;
   if (!setCount) return [];
   const walk = (view, i, picks) => {
     if (i === setCount) return [{ picks }];
     const set = view[i];
-    let options = restrictChoices(set.options, config, { flag: set.flag, setCount });
+    let options = restrictChoices(set.options, config, { ...ctx, flag: set.flag, setCount }); // #3334: ctx carries the live facts of `choicesFrom`
     // #3611: one weapon is modified at a time; the AI offers only the held melee weapon that hits hardest.
     if (i === 0 && config?.weaponPick === "primary") {
       const id = primaryWeaponId(actor, options);
@@ -732,7 +774,7 @@ export function choiceCombinations(legal, config, refine = null, { actor = null 
       const next = [...picks, pick(view[1], first)];
       const nextView = refine ? refine(next) : view;
       if (!nextView || nextView.length !== view.length) continue;
-      const second = restrictChoices(nextView[2].options, config, { flag: nextView[2].flag, setCount: view.length }).find((o) => o.value === b);
+      const second = restrictChoices(nextView[2].options, config, { ...ctx, flag: nextView[2].flag, setCount: view.length }).find((o) => o.value === b);
       if (second) out.push({ picks: [...next, pick(nextView[2], second)] });
     }
     return out;

@@ -76,6 +76,7 @@ import { summarizeEffect, effectDurationLabel, effectRelevanceTier } from "./sel
 import { toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { freshSpellTypes } from "./arcane-cascade-type.mjs"; // #3146
 import { parryBonusFor } from "./parry-bonus.mjs"; // #3320
+import { multiPickCtx } from "./multi-pick-choices.mjs"; // #3334
 import { twoWeaponsOneLoaded, failedStrikeSetsUpFinish, holdsCombinationWeapon } from "./sequence-strike-fields.mjs"; // #3163
 import { CHOICE_EFFECT_ALLOWLIST, CHOICE_ENTRIES_PER_FEAT_CAP, legalChoices, isUnsafeChoiceEffect, applyChoice, restrictChoices, choiceCombinations } from "./feat-effect-choices.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
@@ -101,7 +102,7 @@ import { sameSpeaker, footprintCells, MODULE_ID, partyActorIds, isAgentEligible,
 import { traceTimedHook } from "./timed-hook-trace.mjs"; // #3696
 import { withFirstAttackToggle } from "./first-attack-toggle.mjs"; // #3352
 import { ENERGY_WARD_TYPES, ENERGY_WARD_RESISTANCE, ENERGY_WARD_EFFECT_UUID, triggeringEnergyType, setEnergyWard, applyEnergyWardsWith } from "./triggering-damage-type.mjs"; // #3336
-import { livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
+import { reloadOneInteract, livePlayerReactionOwners, isAiSource, combatantTokens, ambushChatDeps, refreshDisplayCondition, isModuleCombat, maybeBreakStakePick, maybeRevealGoDark, goDarkFlag, REBUILD_SELECTOR, runChariotRebuild, readCandidateFailureThreshold, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, minimumTierRangeSquares, getAbilityRecharge, setAbilityRecharge, getReactionUsed, markReactionUsed, rememberHpBeforeUpdate, closePromptCard, requestEnemyChoiceCard, applyDamageWithAllyResistanceInner, updatePendingReactionMap, currentStoredAgentTurnState, selfEffectFrequencyLabel, featGatingTraits, withKillFacts, hasAbilityImmunity, actorIsSilenced, soulSetting, clearInfusion, hazardousRegionAt, untriggeredTrapNamesAt, mistMarkerOf, freeFromMist, runeMarkerOf, freeFromRuneHold, targetedStrikeActionAllowed, elementalTransformationNow, targetedActionUsable, senseTraitAgainst, readyMeleeStrikeActions, seedRestrictedExtraActions, hasLineOfSight, reportMoveOverlap, deathHandledRounds, freeDeathCancelOffer, pendingBlastsOf, livingCoverTokens, areaOriginFor, readSwallows, carryPlanFor, moveElevationFor, forbiddenCellChecker, moverSpeedsOf, getTurnStrikeLog, applyBestiaryEffect, defaultMarkedToggleGmNote, curseGmDeps, makeSubmergedDeps, whisperAntagonize, getNpcAbilityTurnImmunity, mirrorImmunityFromCombat, removeTrackedCondition, npcAbilityConditionExpired, findManeuverWeapon, agentSelfEffectSource, timedStateOf, timedItemFor, cannotActNow, landAfterTimedFlight, restoreDrainedSoul, purgeEntryFor, announceSummon, removeMarksTargeting, targetEffectDuration, placeReturningToken, tagConditionSource, dismissDepsFor, appendAgentActionRecord, renderAgentTurnCard, agentDisplayName, decisionDetailFields } from "./combat-leaves.mjs";
 import { combatantForTokenId } from "./troop-combatants.mjs"; // #3495
 import { clearFlag } from "./clear-flag.mjs"; // #3517
 import { placeToken } from "./scripted-move.mjs"; // #3820
@@ -986,6 +987,20 @@ export function readPendingSoul(combat, combatantId) {
   }
 }
 
+/** #3334: the live facts `restrictChoices` reads for an entry's `choicesFrom` (owned unarmed attacks, water divisor, reloadable firearms). The water
+ * divisor reads the turn's `waterActionThisTurn` from the actor's own combatant; any unreadable turn state counts as no water action. */
+function multiPickRestrictCtx(actor, config, combat, combatantId = actor?.combatant?.id) {
+  let waterActionThisTurn = false;
+  if (config?.choicesFrom === "waterDivisor") {
+    try {
+      waterActionThisTurn = !!(combat && combatantId) && getAgentTurnState(combat, combatantId)?.waterActionThisTurn === true;
+    } catch {
+      waterActionThisTurn = false;
+    }
+  }
+  return multiPickCtx(actor, config, { combat, waterActionThisTurn });
+}
+
 /** #991: the vocabulary entries of one CHOICE_EFFECT_ALLOWLIST feat (Hunt
  * Runelord, Come and Get Me, Intensified Element Stance): the same #914 gates
  * as any self-effect (already applied by the caller: cost, frequency, traits)
@@ -1013,9 +1028,10 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
   const spellTypes = config.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, actor.combatant?.combat ?? game.combat) : undefined;
   const takenTypes = config.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
   const parryBonus = config.choicesFrom === "parryBonus" ? parryBonusFor(actor, config.parryFeat) : undefined; // #3320
+  const pickCtx = multiPickRestrictCtx(actor, config, actor.combatant?.combat ?? globalThis.game?.combat ?? null); // #3334
   // #3214: several free ChoiceSets: one entry per surviving combination, the choice carrying an ordered `picks` list.
   const combos =
-    legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor }) : null;
+    legal.length > 1 ? choiceCombinations(legal, config, (picks) => legalChoices(source, actor, localizeKey, config, picks), { actor, ctx: pickCtx }) : null;
   if (combos && combos.length > CHOICE_ENTRIES_PER_FEAT_CAP) {
     console.debug(`pf2e-dungeon-crawl | ${item.slug}: ${combos.length} choice combinations exceed CHOICE_ENTRIES_PER_FEAT_CAP (${CHOICE_ENTRIES_PER_FEAT_CAP}); not offered`);
     return [];
@@ -1028,7 +1044,7 @@ export async function choiceSelfEffectEntries(actor, item, effect, config, { cos
         ruleIndex: c.picks[0].ruleIndex,
       }))
     : legal.length
-      ? restrictChoices(legal[0].options, config, { flag: legal[0].flag, setCount: 1, spellTypes, takenTypes, parryBonus }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
+      ? restrictChoices(legal[0].options, config, { ...pickCtx, flag: legal[0].flag, setCount: 1, spellTypes, takenTypes, parryBonus }).slice(0, CHOICE_ENTRIES_PER_FEAT_CAP).map((o) => ({ ...o, ruleIndex: legal[0].ruleIndex }))
       : [null];
   if (!options.length) {
     // #3348: an NPC or hazard has no skill ranks, so a rank-gated ChoiceSet can come up empty; say why instead of dropping it silently.
@@ -1594,6 +1610,7 @@ export function getAgentTurnState(combat, combatantId) {
         extraGranted: stored.extraGranted === true, // #3972: the turn already had its one extra action (a spent one counts)
         commanded: stored.commanded ?? [],
         divineSlotCastThisTurn: stored.divineSlotCastThisTurn ?? false,
+        ...(stored.waterActionThisTurn === true ? { waterActionThisTurn: true } : {}), // #3334: present only once a water-trait action was taken
         // #1188: state stored before this field existed reads the defaults.
         excludedCandidates: stored.excludedCandidates ?? [],
         pendingConfirm: stored.pendingConfirm ?? null,
@@ -1640,6 +1657,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     extraGranted: turnState.extraGranted === true, // #3972
     commanded: turnState.commanded ?? [],
     divineSlotCastThisTurn: turnState.divineSlotCastThisTurn ?? false,
+    ...(turnState.waterActionThisTurn === true ? { waterActionThisTurn: true } : {}), // #3334
     // #1188
     excludedCandidates: turnState.excludedCandidates ?? [],
     pendingConfirm: turnState.pendingConfirm ?? null,
@@ -2977,11 +2995,11 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   const effect = await fromUuid(uuid);
   if (typeof effect?.toObject !== "function") return { performed: false };
 
-  let source = agentSelfEffectSource(combatant, item, effect);
+  const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
+  let source = agentSelfEffectSource(combatant, item, effect, combatant, { until: choiceConfig?.until ?? null }); // #3334: "until the end of your turn" for a pack effect with no end (Mineral Deposits)
   // #991: a choice/Off-Guard-grant feat re-validates its pick against the
   // live actor and bakes it into the source so the system never prompts; a
   // stale pick, or a pick on any other feat, fails with nothing spent.
-  const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
   if (candidate.choice && !choiceConfig) return { performed: false };
   if (choiceConfig) {
     if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
@@ -2997,8 +3015,14 @@ export async function executeSelfEffectFeat(combatant, candidate) {
     const spellTypes = choiceConfig.choicesFrom === "lastSpellCast" ? freshSpellTypes(actor, combatant.combat ?? actor.combatant?.combat ?? game.combat) : undefined; // #3146
     const takenTypes = choiceConfig.choicesFrom === "recentEnergyDamage" ? energyTypesTakenWithin(actor, globalThis.game?.time?.worldTime) : undefined; // #3317
     const parryBonus = choiceConfig.choicesFrom === "parryBonus" ? parryBonusFor(actor, choiceConfig.parryFeat) : undefined; // #3320
-    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { spellTypes, takenTypes, parryBonus });
+    const pickCtx = multiPickRestrictCtx(actor, choiceConfig, combatant.combat ?? actor.combatant?.combat ?? globalThis.game?.combat ?? null, combatant.id); // #3334
+    source = applyChoice(source, actor, candidate.choice, localizeKey, choiceConfig, { ...pickCtx, spellTypes, takenTypes, parryBonus });
     if (!source) return { performed: false };
+    // #3334: Exploding Bullet's "Interact to reload your firearm" comes first; the weapon is the pick just validated against the wielded unloaded one-Interact firearms. A failed reload spends nothing.
+    if (choiceConfig.reloadsFirearm) {
+      const weaponId = source.flags?.pf2e?.rulesSelections?.[choiceConfig.reloadsFirearm];
+      if (typeof weaponId !== "string" || !(await reloadOneInteract(actor, weaponId))) return { performed: false };
+    }
     if (choiceConfig.endsWithCombat) {
       source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
     }

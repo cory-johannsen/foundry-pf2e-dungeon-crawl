@@ -13,7 +13,9 @@ const ownedRows = record.rows.filter((r) => r.group === "owned-item");
 const npcRankRows = record.rows.filter((r) => r.group === "npc-skill-rank");
 // #3360: Inventive Offensive carries `group: "weapon-traits"`.
 const traitRows = record.rows.filter((r) => r.group === "weapon-traits");
-const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits");
+// #3334: the four several-free-picks feats carry `group: "multi-pick"`.
+const multiRows = record.rows.filter((r) => r.group === "multi-pick");
+const rows = record.rows.filter((r) => r.group !== "owned-item" && r.group !== "npc-skill-rank" && r.group !== "weapon-traits" && r.group !== "multi-pick");
 const ROUTES = ["allow", "off", "sequence"]; // #3318: "sequence" = the feat runs as a reviewed strike sequence (feat-action-overrides.mjs), not the choice-effect route
 const ALLOWED_ACTION_FEATS = ["animalistic-brutality", "crash-against-me", "dueling-parry", "elemental-assault", "extravagant-parry", "fulminating-shot", "invoke-defense", "invoke-movement", "null-field", "precious-ammunition", "renewed-vigor", "spirit-guide-form", "turn-aside-ambient-magic", "twin-parry", "worm-form"];
 const OFF_ACTION_FEATS = ["blade-of-the-heart", "channel-elements", "guided-by-the-stars", "living-fortification", "recall-under-pressure"];
@@ -171,5 +173,44 @@ describe("weapon-trait review row (#3360)", () => {
   });
   it("the stance and action-feat checks ignore this row", () => {
     for (const r of traitRows) expect(rows).not.toContain(r);
+  });
+});
+
+// #3334: Mineral Deposits, Mutate Weapon, Shielding Wave, Exploding Bullet. Inventive Offensive (also a several-free-picks feat) was done under #3360.
+describe("multi-pick review rows (#3334)", () => {
+  const SLUGS = ["exploding-bullet", "mineral-deposits", "mutate-weapon", "shielding-wave"];
+  it("has exactly the four feats, each an `allow` row tracked by #3334 with an allow-list entry and the pack text in its reason", () => {
+    expect(multiRows.flatMap((r) => r.featSlugs).sort()).toEqual(SLUGS);
+    for (const r of multiRows) {
+      expect(r.issue, r.name).toBeNull();
+      expect(r.trackers, r.name).toEqual([3334]);
+      expect(r.route, r.name).toBe("allow");
+      expect(r.reason, r.name).toContain("Pack text:");
+      for (const s of r.featSlugs) expect(CHOICE_EFFECT_ALLOWLIST[s], s).toBeTruthy();
+    }
+  });
+  it("each row's allowedValues and choicesFrom equal the allow-list entry (null = no allowedChoices)", () => {
+    for (const r of multiRows) {
+      const entry = CHOICE_EFFECT_ALLOWLIST[r.featSlugs[0]];
+      expect(entry.allowedChoices ?? null, r.name).toEqual(r.allowedValues);
+      expect(entry.choicesFrom, r.name).toBe(r.choicesFrom);
+    }
+  });
+  it("the rows carry the reviewed choicesFrom keys and the entries the reviewed endings", () => {
+    const by = Object.fromEntries(multiRows.map((r) => [r.featSlugs[0], r.choicesFrom ?? null]));
+    expect(by).toEqual({ "exploding-bullet": "unloadedFirearm", "mineral-deposits": "ownedUnarmed", "mutate-weapon": null, "shielding-wave": "waterDivisor" });
+    expect(CHOICE_EFFECT_ALLOWLIST["mineral-deposits"].until).toBe("endOfTurn");
+    expect(CHOICE_EFFECT_ALLOWLIST["exploding-bullet"].reloadsFirearm).toBe("explodingBulletWeapon");
+    for (const s of SLUGS) expect(CHOICE_EFFECT_ALLOWLIST[s].endsWithCombat, s).toBe(true);
+  });
+  it("the named limits are in the rows (Shielding Wave level 1 and every-hit resistance; Exploding Bullet multi-action reloads and volatile spark)", () => {
+    const reason = (slug) => multiRows.find((r) => r.featSlugs.includes(slug)).reason;
+    expect(reason("shielding-wave")).toContain("gives 0 although the text says minimum 1");
+    expect(reason("shielding-wave")).toContain("every hit");
+    expect(reason("exploding-bullet")).toContain("more than one action is not offered");
+    expect(reason("exploding-bullet")).toContain("volatile spark");
+  });
+  it("the stance and action-feat checks ignore these rows", () => {
+    for (const r of multiRows) expect(rows).not.toContain(r);
   });
 });

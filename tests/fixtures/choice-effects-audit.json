@@ -9,9 +9,9 @@
    "spell-effects": 161
   },
   "byStatus": {
-   "allowed": 29,
-   "candidate: list": 13,
-   "candidate: query": 9,
+   "allowed": 33,
+   "candidate: list": 10,
+   "candidate: query": 8,
    "out of scope": 594
   },
   "bySource": {
@@ -4536,10 +4536,10 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: query",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices)",
-   "allowlistOnly": true,
-   "needsNarrowing": true
+   "status": "allowed",
+   "reason": "exploding-bullet is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Exsanguinating Ammunition",
@@ -7057,10 +7057,10 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices); options gated by roll-option predicates",
-   "allowlistOnly": true,
-   "needsNarrowing": true
+   "status": "allowed",
+   "reason": "mineral-deposits is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mirrored Wall",
@@ -7175,10 +7175,10 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts exceed the combination cap, so the entry needs the per-flag object form of allowedChoices); options gated by roll-option predicates",
-   "allowlistOnly": true,
-   "needsNarrowing": true
+   "status": "allowed",
+   "reason": "mutate-weapon is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
+   "needsNarrowing": false
   },
   {
    "name": "Effect: Mythic Allies",
@@ -9123,9 +9123,9 @@
     }
    ],
    "source": "action-feat",
-   "status": "candidate: list",
-   "reason": "2 ChoiceSets (applyChoice takes an ordered pick list, one pick per set; an entry alone admits it, and its option counts fit the combination cap)",
-   "allowlistOnly": true,
+   "status": "allowed",
+   "reason": "shielding-wave is on the AI choice-effect allowlist",
+   "allowlistOnly": false,
    "needsNarrowing": false
   },
   {

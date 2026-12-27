@@ -484,6 +484,7 @@ const GROUPS = [
         "scripts/meteoric-spellstrike.mjs",
         "scripts/arcane-cascade-type.mjs",
         "scripts/parry-bonus.mjs", // #3320
+        "scripts/multi-pick-choices.mjs", // #3334
         "scripts/firearm-state.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
