@@ -7,6 +7,7 @@
  * object to thread through the way every function in that file does.
  */
 import { controlDc, withControlExtras } from "./technology-control-combat.mjs"; // #2340
+import { areaEffectOptionsFor } from "./area-effect-option.mjs"; // #4005
 import {
   parseDisableChecks,
   trapDetectionDC,
@@ -298,7 +299,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
             traits: parsed.traits,
             extraRollOptions: [
               "damaging-effect",
-              ...(areaSave ? ["area-effect"] : []),
+              ...areaEffectOptionsFor({ area: parsed.areaFeet ? "area" : null, text: actionItem?.system?.description?.value, save: parsed.save }), // #4005: every save type
               ...parsed.traits.map((t) => `item:trait:${t}`),
               ...parsed.options,
             ],
