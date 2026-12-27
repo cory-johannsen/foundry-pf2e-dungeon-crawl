@@ -11,7 +11,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const FIXTURE = () => load("tests/fixtures/battle-form-spells-review.json").spells;
 const ROWS = () => load("data/battle-form-spells.json").entries;
 const PACK = checkPf2eDataDir().ok;
-const PENDING = new Set(["Daemon Form", "Demon Form", "Devil Form", "Sacred Form", "Angel Form", "Cosmic Form", "Primal Herd"]); // rows that land in later commits of #3958
+const PENDING = new Set(["Angel Form", "Cosmic Form", "Primal Herd"]); // rows that land in later commits of #3958
 
 /** Every pack spell whose description says "battle form" (the pack's `spells` directory). */
 function battleFormSpells() {

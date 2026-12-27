@@ -5266,6 +5266,914 @@
         "name": "Plant Form",
         "descriptionHash": "1611a53a78b02c"
       }
+    },
+    {
+      "key": "battle-form|daemon-form",
+      "name": "Daemon Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.aSDfGcUOUVGU5m1g",
+      "descriptionHash": "0712e44625dc26",
+      "rank": 6,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.IKdTcUwGtnkvrCed",
+          "name": "Spell Effect: Daemon Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "daemon-form",
+            "prompt": "PF2E.SpecificRule.Prompt.Form"
+          },
+          "forms": [
+            {
+              "value": "lacridaemon",
+              "rollOption": "daemon-form:lacridaemon",
+              "speeds": {
+                "fly": 40,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 21,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "agile",
+                        "magical",
+                        "unarmed",
+                        "unholy"
+                      ],
+                      "averageDamage": 15.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 21,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "magical",
+                        "unarmed",
+                        "unholy"
+                      ],
+                      "averageDamage": 16.5
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "cold",
+                  "category": null,
+                  "conditional": false
+                },
+                {
+                  "selector": "jaws-damage",
+                  "dice": 1,
+                  "die": "d4",
+                  "damageType": "poison",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "leukodaemon",
+              "rollOption": "daemon-form:leukodaemon",
+              "speeds": {
+                "fly": 40,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "agile",
+                        "reach-10",
+                        "unarmed",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "composite-longbow",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "deadly-d10",
+                        "magical",
+                        "propulsive",
+                        "unholy",
+                        "volley-30"
+                      ],
+                      "averageDamage": 21
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "magical",
+                        "reach-10",
+                        "unarmed",
+                        "unholy"
+                      ],
+                      "averageDamage": 23
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "meladaemon",
+              "rollOption": "daemon-form:meladaemon",
+              "speeds": {
+                "fly": 40,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 21,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 0,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-10"
+                      ],
+                      "averageDamage": 4.5
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 10,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "reach-10"
+                      ],
+                      "averageDamage": 21
+                    }
+                  ],
+                  "bestStrike": "jaws"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "spirit",
+                  "category": null,
+                  "conditional": false
+                },
+                {
+                  "selector": "claw-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "void",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "venedaemon",
+              "rollOption": "daemon-form:venedaemon",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "tentacle",
+                      "modifier": 21,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "reach-10",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "tentacle"
+                }
+              ],
+              "extraDamage": []
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Daemon Form",
+        "descriptionHash": "0712e44625dc26"
+      }
+    },
+    {
+      "key": "battle-form|demon-form",
+      "name": "Demon Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.dKbv80rlAWVpz83C",
+      "descriptionHash": "0f5c52d59bdc00",
+      "rank": 6,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.Ptnncwp118gIvmvG",
+          "name": "Spell Effect: Demon Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "demon-form",
+            "prompt": "PF2E.BattleForm.DemonForm.Prompt"
+          },
+          "forms": [
+            {
+              "value": "abrikandilu",
+              "rollOption": "demon-form:abrikandilu",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "20 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "hurled debris",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 6,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "reach-20",
+                        "unholy"
+                      ],
+                      "averageDamage": 13
+                    },
+                    {
+                      "name": "jaws",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "claw"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "brimorak",
+              "rollOption": "demon-form:brimorak",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "20 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "hoof",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 10,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 15
+                    },
+                    {
+                      "name": "longsword",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 10,
+                      "damageType": "slashing",
+                      "traits": [
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "longsword"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": [
+                    "hoof-damage",
+                    "longsword-damage"
+                  ],
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "fire",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "kithangian",
+              "rollOption": "demon-form:kithangian",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "20 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "pincer",
+                      "modifier": 22,
+                      "dice": 1,
+                      "die": "d12",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "magical",
+                        "reach-10",
+                        "unholy"
+                      ],
+                      "averageDamage": 18.5
+                    },
+                    {
+                      "name": "stinger",
+                      "modifier": 22,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "reach-10",
+                        "unholy"
+                      ],
+                      "averageDamage": 16.5
+                    }
+                  ],
+                  "bestStrike": "pincer"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "stinger-damage",
+                  "dice": 2,
+                  "die": "d6",
+                  "damageType": null,
+                  "category": "precision",
+                  "conditional": true
+                }
+              ]
+            },
+            {
+              "value": "vloriak",
+              "rollOption": "demon-form:vloriak",
+              "speeds": {
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "20 + @actor.level",
+                  "tempHP": 30,
+                  "strikes": [
+                    {
+                      "name": "claw",
+                      "modifier": 22,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "slashing",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "tongue",
+                      "modifier": 22,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "acid",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "reach-10",
+                        "unholy"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "claw"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "strike-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "spirit",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "note": "The pack spells Kithangian's size 'large'; normalised to lg.",
+      "fixture": {
+        "name": "Demon Form",
+        "descriptionHash": "0f5c52d59bdc00"
+      }
+    },
+    {
+      "key": "battle-form|devil-form",
+      "name": "Devil Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.dR53f0p15EW7D0xC",
+      "descriptionHash": "0e7dcf5931a90a",
+      "rank": 6,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.83md7JyfA5WnWaOZ",
+          "name": "Spell Effect: Devil Form",
+          "choiceSet": {
+            "flag": null,
+            "rollOption": "devil-form",
+            "prompt": "PF2E.BattleForm.DevilForm.Prompt"
+          },
+          "forms": [
+            {
+              "value": "coarti",
+              "rollOption": "devil-form:coarti",
+              "speeds": {
+                "fly": 40,
+                "land": 25
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "morningstar",
+                      "modifier": 20,
+                      "dice": 2,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "magical",
+                        "unholy",
+                        "versatile-p"
+                      ],
+                      "averageDamage": 19
+                    },
+                    {
+                      "name": "wing",
+                      "modifier": 22,
+                      "dice": 1,
+                      "die": "d6",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "unarmed",
+                        "versatile-p",
+                        "unholy"
+                      ],
+                      "averageDamage": 15.5
+                    }
+                  ],
+                  "bestStrike": "morningstar"
+                }
+              ],
+              "extraDamage": []
+            },
+            {
+              "value": "levaloch",
+              "rollOption": "devil-form:levaloch",
+              "speeds": {
+                "climb": 30,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "trident",
+                      "modifier": 20,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 10,
+                      "damageType": "piercing",
+                      "traits": [
+                        "magical",
+                        "thrown-20",
+                        "unholy"
+                      ],
+                      "averageDamage": 19
+                    }
+                  ],
+                  "bestStrike": "trident"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "trident-damage",
+                  "dice": 2,
+                  "die": "d6",
+                  "damageType": null,
+                  "category": "precision",
+                  "conditional": true
+                }
+              ]
+            },
+            {
+              "value": "sarglagon",
+              "rollOption": "devil-form:sarglagon",
+              "speeds": {
+                "fly": 25,
+                "land": 25,
+                "swim": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "lg",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "fangs",
+                      "modifier": 20,
+                      "dice": 2,
+                      "die": "d10",
+                      "bonus": 10,
+                      "damageType": "piercing",
+                      "traits": [
+                        "unarmed"
+                      ],
+                      "averageDamage": 21
+                    },
+                    {
+                      "name": "tentacle-arm",
+                      "modifier": 20,
+                      "dice": 1,
+                      "die": "d8",
+                      "bonus": 10,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "agile",
+                        "unarmed"
+                      ],
+                      "averageDamage": 14.5
+                    }
+                  ],
+                  "bestStrike": "fangs"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "tentacle-arm-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "poison",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            },
+            {
+              "value": "vordine",
+              "rollOption": "devil-form:vordine",
+              "speeds": {
+                "climb": 30,
+                "land": 30
+              },
+              "landSpeed": true,
+              "hasHands": true,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "22 + @actor.level",
+                  "tempHP": 5,
+                  "strikes": [
+                    {
+                      "name": "hoof",
+                      "modifier": 22,
+                      "dice": 1,
+                      "die": "d4",
+                      "bonus": 12,
+                      "damageType": "bludgeoning",
+                      "traits": [
+                        "unarmed",
+                        "agile",
+                        "magical",
+                        "unholy"
+                      ],
+                      "averageDamage": 14.5
+                    },
+                    {
+                      "name": "trident",
+                      "modifier": 20,
+                      "dice": 2,
+                      "die": "d8",
+                      "bonus": 12,
+                      "damageType": "piercing",
+                      "traits": [
+                        "magical",
+                        "thrown-20",
+                        "unholy"
+                      ],
+                      "averageDamage": 21
+                    },
+                    {
+                      "name": "whip",
+                      "modifier": 20,
+                      "dice": 2,
+                      "die": "d4",
+                      "bonus": 10,
+                      "damageType": "slashing",
+                      "traits": [
+                        "disarm",
+                        "magical",
+                        "nonlethal",
+                        "reach-10",
+                        "trip",
+                        "unholy"
+                      ],
+                      "averageDamage": 15
+                    }
+                  ],
+                  "bestStrike": "trident"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "hoof-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "fire",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "fixture": {
+        "name": "Devil Form",
+        "descriptionHash": "0e7dcf5931a90a"
+      }
+    },
+    {
+      "key": "battle-form|sacred-form",
+      "name": "Sacred Form",
+      "spellUuid": "Compendium.pf2e.spells-srd.Item.MMCQsh12TPaDdPbV",
+      "descriptionHash": "1241501a591e38",
+      "rank": 6,
+      "actions": 2,
+      "duration": "1 minute",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.spell-effects.Item.W4lb3417rNDd9tCq",
+          "name": "Spell Effect: Sacred Form",
+          "choiceSet": null,
+          "forms": [
+            {
+              "value": null,
+              "rollOption": null,
+              "speeds": {
+                "land": 40
+              },
+              "landSpeed": true,
+              "hasHands": false,
+              "canCast": false,
+              "usable": true,
+              "tiers": [
+                {
+                  "from": 6,
+                  "size": "med",
+                  "armorClass": "20 + @actor.level",
+                  "tempHP": 10,
+                  "strikes": [
+                    {
+                      "name": "sacred-armament",
+                      "modifier": 21,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 8,
+                      "damageType": null,
+                      "traits": [],
+                      "averageDamage": 18.5
+                    }
+                  ],
+                  "bestStrike": "sacred-armament"
+                },
+                {
+                  "from": 8,
+                  "size": "lg",
+                  "armorClass": "21 + @actor.level",
+                  "tempHP": 15,
+                  "strikes": [
+                    {
+                      "name": "sacred-armament",
+                      "modifier": 28,
+                      "dice": 3,
+                      "die": "d6",
+                      "bonus": 15,
+                      "damageType": null,
+                      "traits": [
+                        "reach"
+                      ],
+                      "averageDamage": 25.5
+                    }
+                  ],
+                  "bestStrike": "sacred-armament"
+                }
+              ],
+              "extraDamage": [
+                {
+                  "selector": "{item|id}-damage",
+                  "dice": 1,
+                  "die": "d6",
+                  "damageType": "spirit",
+                  "category": null,
+                  "conditional": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reviewer": "worker, #3958, from the pf2e 8.7.2 pack spell text and spell-effect rules",
+      "note": "The spell text says the battle form is the same size as you; the pack effect sets Medium, Large from rank 8. size is the effect's.",
+      "fixture": {
+        "name": "Sacred Form",
+        "descriptionHash": "1241501a591e38"
+      }
     }
   ]
 }
