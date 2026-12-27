@@ -6,6 +6,9 @@
  * So the installer records that it installed, and the wrapper counts every `pf2edcIwr` key it receives; a caller that sent the key can
  * check the count moved. No imports, so any module can read it without a cycle.
  */
+/** #3329: the module-owned, one-shot applyDamage arg key carrying IWR adjustments; defined here (no imports) so any caller can name it without a cycle. */
+export const IWR_ARGS_KEY = "pf2edcIwr";
+
 let installed = false;
 let keysSeen = 0;
 

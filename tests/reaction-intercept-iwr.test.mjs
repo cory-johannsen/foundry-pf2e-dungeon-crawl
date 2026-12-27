@@ -359,7 +359,7 @@ describe("pf2edcIwr one-shot immunity bypass (#3329)", () => {
 
   it.each([
     ["a non-array", { kind: "immunityIgnore", types: "all" }],
-    ["entries of another kind", [{ source: "x", kind: "resistanceReduction", type: "fire", amount: 5, types: "all" }]],
+    ["entries of another kind", [{ source: "x", kind: "weaknessAdd", type: "fire", amount: 5, types: "all" }]],
     ["junk entries", [null, 7, "x"]],
   ])("a malformed key (%s) is ignored", async (_n, bad) => {
     const seen = seeing();
