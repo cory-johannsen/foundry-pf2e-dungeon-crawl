@@ -17,7 +17,7 @@ const EXPECTED = {
     "rollAndApplyStrike", "applySaveSpellOutcome", "castAreaSpellAndApplySaves",
     "castTierScalingAreaSpellAndApplySaves", "castAttackSpellAndApplyRoll", "castAutoHitAreaSpellAndApplyDamage", "executeSpellstrikeSupport",
   ],
-  // #2728 PR 5: the `...Marked` bodies moved here; their hoisted wrappers stay in dungeon-combat.mjs
+  // #2728 PR 5: the `...Marked` bodies moved here; their hoisted wrappers stayed in dungeon-combat.mjs until #2728 PR 6 moved them to combat-strike-reactions.mjs
   "combat-spell-executors.mjs": ["rollAndApplyStrikeAtVariant", "castHealSpellAndApply", "castDualHealAndApply", "castDualAreaAndApply", "castTargetCountSpellAndApply"],
   "combat-primitives.mjs": ["applyNpcSelfHeal"],
   "combat-leaves-4.mjs": ["applyNpcAllyEffect"],
@@ -59,7 +59,7 @@ describe("module-roll marker covers every sound site (#2543)", () => {
       if (!s.decl?.isFunction) { problems.push(`${where}: not inside a top-level function (${s.decl?.name ?? "?"})`); continue; }
       const m = s.decl.name.match(/^(.+)Marked$/);
       if (!m) { problems.push(`${where}: in ${s.decl.name}(), which is not wrapped by withModuleRoll`); continue; }
-      const src = readFileSync(new URL(s.file, SCRIPTS), "utf8") + "\n" + readFileSync(new URL("dungeon-combat.mjs", SCRIPTS), "utf8"); // #2728 PR 5: the wrapper may sit in the core while the body moved
+      const src = readFileSync(new URL(s.file, SCRIPTS), "utf8") + "\n" + readFileSync(new URL("dungeon-combat.mjs", SCRIPTS), "utf8") + "\n" + readFileSync(new URL("combat-strike-reactions.mjs", SCRIPTS), "utf8"); // #2728 PR 5: the wrapper may sit in the core while the body moved; PR 6: or in combat-strike-reactions.mjs
       const wrapper = new RegExp(`function ${m[1]}\\(\\.\\.\\.args\\)\\s*\\{\\s*return withModuleRoll\\(\\(\\) => ${m[1]}Marked\\(\\.\\.\\.args\\)\\);?\\s*\\}`);
       if (!wrapper.test(src)) problems.push(`${where}: ${s.decl.name}() has no \`function ${m[1]}(...args) { return withModuleRoll(...) }\` wrapper`);
     }
@@ -84,6 +84,11 @@ describe("module-roll marker covers every sound site (#2543)", () => {
       const imports = src.match(/import\s*\{[^}]*\bwithModuleRoll\b[^}]*\}\s*from\s*"\.\/module-roll-marker\.mjs"/g) ?? [];
       expect(imports.length, file).toBe(1);
     }
+  });
+  it("combat-strike-reactions.mjs, which holds the five moved wrappers (#2728 PR 6), imports withModuleRoll exactly once", () => {
+    const src = readFileSync(new URL("combat-strike-reactions.mjs", SCRIPTS), "utf8");
+    expect(src.match(/import\s*\{[^}]*\bwithModuleRoll\b[^}]*\}\s*from\s*"\.\/module-roll-marker\.mjs"/g)?.length).toBe(1);
+    for (const n of EXPECTED["combat-spell-executors.mjs"]) expect(src, n).toMatch(new RegExp(`function ${n}\\(\\.\\.\\.args\\) \\{ return withModuleRoll\\(\\(\\) => ${n}Marked\\(\\.\\.\\.args\\)\\); \\}`));
   });
 });
 

@@ -7,7 +7,9 @@ import { readFileSync } from "node:fs";
 const CORE_SRC = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
 // #2728 PR 3: the code that reads and writes the bindings moved to combat-base-reactions.mjs with its callers; the wiring pins read both files.
 const MOD_SRC = readFileSync(new URL("../scripts/combat-base-reactions.mjs", import.meta.url), "utf8");
-const WIRING_SRC = `${CORE_SRC}\n${MOD_SRC}`;
+// #2728 PR 6: setTimedStrikeSeam and the second condition enter/leave pair moved to combat-strike-reactions.mjs.
+const MOD6_SRC = readFileSync(new URL("../scripts/combat-strike-reactions.mjs", import.meta.url), "utf8");
+const WIRING_SRC = `${CORE_SRC}\n${MOD_SRC}\n${MOD6_SRC}`;
 const LEAF_SRC = readFileSync(new URL("../scripts/combat-state.mjs", import.meta.url), "utf8");
 
 const setLog = vi.hoisted(() => []);
