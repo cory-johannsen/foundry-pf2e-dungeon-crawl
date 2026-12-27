@@ -1972,6 +1972,7 @@ graph LR
     scripts_feint_off_guard_effect_mjs["feint-off-guard-effect.mjs"]
     scripts_fire_sources_mjs["fire-sources.mjs"]
     scripts_firearm_state_mjs["firearm-state.mjs"]
+    scripts_first_attack_toggle_mjs["first-attack-toggle.mjs"]
     scripts_flanking_indicator_mjs["flanking-indicator.mjs"]
     scripts_flash_web_mjs["flash-web.mjs"]
     scripts_flurry_of_blows_logic_mjs["flurry-of-blows-logic.mjs"]
@@ -2771,6 +2772,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_timed_hook_trace_mjs
+  scripts_combat_leaves_2_mjs --> scripts_first_attack_toggle_mjs
   scripts_combat_leaves_2_mjs --> scripts_triggering_damage_type_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_2_mjs --> scripts_troop_combatants_mjs
@@ -3870,6 +3872,7 @@ graph LR
   scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
   scripts_fire_sources_mjs --> scripts_spells_in_play_mjs
   scripts_firearm_state_mjs --> scripts_npc_self_parse_mjs
+  scripts_first_attack_toggle_mjs --> scripts_npc_prose_table_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs
   scripts_flash_web_mjs --> scripts_npc_ended_by_mjs
