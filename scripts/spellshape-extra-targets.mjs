@@ -9,7 +9,7 @@ import { readyRange } from "./spellshape-pending.mjs";
 import { degreeVsDc, DEGREE_OUTCOMES } from "./combat-primitives.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { immuneToCriticalHits } from "./npc-move-trailing.mjs";
-import { chebyshevSquares, hasLineOfSight } from "./combat-leaves.mjs";
+import { chebyshevSquares, hasLineOfSight, lightFlatCheckMisses } from "./combat-leaves.mjs";
 import { resolveOpponentForTurn } from "./combat-leaves-4.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -99,6 +99,9 @@ export function lowerRankVariant(spell, rank) {
   return spell?.loadVariant?.({ castRank: rank }) ?? spell;
 }
 
+/** #4107: the concealed / hidden flat check of #4081 (`lightFlatCheckMisses`, the cards say "spell attack"); true when the target is not affected. */
+const spellAttackFlatMiss = (combat, combatant, target) => lightFlatCheckMisses(combat ?? combatant?.combat ?? null, combatant, target, { attackName: "spell attack" });
+
 const acOf = (target) => target?.actor?.attributes?.ac?.value ?? target?.actor?.armorClass?.value ?? null;
 
 // --- Split Shot -----------------------------------------------------------------------------------------------------
@@ -117,13 +120,21 @@ export async function castSplitShot(combat, combatant, candidate, core) {
   return await withDialogsOff(async () => {
     await core.castSpellEntry(combatant, entry, spell, { target: { document: first.token }, createMessage: true });
     if (!second) await postSplitNote(combatant, FALLBACK_NOTE("Split Shot"));
-    await spell.rollAttack(null, 1, { target: first.actor, createMessage: true });
+    // #4107: RAW Concealed (DC 5) / Hidden (DC 11): each target's flat check comes BEFORE the one attack roll; a target that misses it is not affected
+    const firstMissed = await spellAttackFlatMiss(combat, combatant, first);
+    const secondMissed = second ? await spellAttackFlatMiss(combat, combatant, second) : false;
+    if (firstMissed && (!second || secondMissed)) return "failure";
+    await spell.rollAttack(null, 1, { target: (firstMissed ? second : first).actor, createMessage: true });
     const message = game.messages.contents.at(-1);
     const outcome = message?.flags?.pf2e?.context?.outcome ?? null;
     const roll = message?.rolls?.[0];
     const natural = naturalD20(roll);
+    if (firstMissed) {
+      await splitShotSecond(combatant, second, spell, roll?.total, natural, core);
+      return "failure";
+    }
     await core.applyAttackSpellOutcome(combatant, first, spell, outcome, null, { natural });
-    if (second) await splitShotSecond(combatant, second, spell, roll?.total, natural, core);
+    if (second && !secondMissed) await splitShotSecond(combatant, second, spell, roll?.total, natural, core);
     return outcome;
   });
 }
@@ -177,6 +188,7 @@ export async function castSplitHex(combat, combatant, candidate, core) {
     if (!second) await postSplitNote(combatant, FALLBACK_NOTE("Split Hex"));
     const resolveOne = async (target) => {
       if (isSave) return await core.applySaveSpellOutcome(combatant, target, castSpell, entry, candidate.save, null);
+      if (await spellAttackFlatMiss(combat, combatant, target)) return "failure"; // #4107: the flat check comes before this target's attack roll
       await castSpell.rollAttack(null, 1, { target: target.actor, createMessage: true });
       const message = game.messages.contents.at(-1);
       const outcome = message?.flags?.pf2e?.context?.outcome ?? null;
