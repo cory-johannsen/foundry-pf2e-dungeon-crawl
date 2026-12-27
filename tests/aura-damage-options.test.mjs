@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { resolveSiblingCheck } from "../scripts/npc-aura-linked-abilities.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3635: the sibling-linked aura damage carries the `|options:` tail of the aura's own `@Damage` and nothing else.
 // Live-shaped siblings: an action item whose `system.description.value` is the pack's HTML (real Solar Flare from the
@@ -59,7 +60,7 @@ describe("the sibling aura's damage carries its own options (#3635)", () => {
 });
 
 describe("applyAuraBasicDamage forwards exactly the carried options (source pin: dungeon-combat.mjs is frozen, #2388)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   const start = src.indexOf("async function applyAuraBasicDamage(");
   const body = src.slice(start, src.indexOf("\n}\n", start));
   it("passes basic.rollOptions (empty when absent) to applyBasicSaveDamage", () => {

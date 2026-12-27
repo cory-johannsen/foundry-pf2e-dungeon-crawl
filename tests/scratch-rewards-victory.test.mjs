@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { autoResolveIfDecided } from "../scripts/dungeon-combat.mjs";
 import { makeFoundryApi } from "../scripts/foundry-api.mjs";
 import { totalCombatXp } from "../scripts/combat-rewards.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3076: a victory on a `noRewards` scene pays nothing through ANY reward path of resolveCombatInner's victory block
 // (grantPartyXp: XP write, readyToLevelUp flag, XP + level-up chat; moveLootToParty: items, coins; the loot chat card) and posts one note.
@@ -138,7 +139,7 @@ describe("#3076 gate in the victory block", () => {
 });
 
 describe("#3076 dungeon-combat.mjs edit is call-site only (#2388)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("calls the gate once, in the victory condition, and imports it once", () => {
     expect(src.match(/skipScratchRewards/g)).toHaveLength(2);
     expect(src).toMatch(/import \{ skipScratchRewards \} from "\.\/scratch-rewards\.mjs"; \/\/ #3076\n/);

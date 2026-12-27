@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dropRageRestricted, rageExecutionRefusal, rageNote } from '../scripts/npc-rage-execute.mjs';
 import { computeNpcSelfEntries, executeNpcSelfCandidate } from '../scripts/dungeon-combat.mjs';
 import { realRage, rageScene, installRage, cleanupRage, MODULE } from './helpers/rage-harness.mjs';
+import { readCombatSource } from './helpers/combat-source.mjs';
 
 // #1668: the concentrate ban while raging, and Dismiss.
 let state;
@@ -72,7 +73,7 @@ describe('the execution guard and the status note', () => {
     expect(rageExecutionRefusal(actor, candidates[2], itemOf)).toBeNull();
   });
   it('the refusal is wired into the decision path and the note into the context', () => {
-    const src = readFileSync(new URL('../scripts/dungeon-combat.mjs', import.meta.url), 'utf8');
+    const src = readCombatSource();
     expect(src).toMatch(/rageExecutionRefusal\(combatant\.actor, candidate/);
     expect(src).toMatch(/dropRageRestricted\(/);
     expect(src).toMatch(/rageNote\(combatant\.actor\)/);

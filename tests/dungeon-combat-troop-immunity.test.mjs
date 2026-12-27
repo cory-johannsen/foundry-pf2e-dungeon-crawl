@@ -7,6 +7,7 @@ import {
   initAgentTurnState,
 } from "../scripts/agent-candidates.mjs";
 import { troopImmune, filterTroopImmune, dropTroopImmune } from "../scripts/troop-segments.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2231: troops are typically immune to non-damaging effects that target a single creature
 // (Charm, Demoralize). The AI never offers them against a troop. Candidates come from the REAL builders.
@@ -167,7 +168,7 @@ describe("every real pack troop is immune and the AI is not offered Demoralize o
 });
 
 describe("wiring in the candidate pipeline (#2231)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("applies dropTroopImmune to the assembled list in buildPendingAgentTurn, once", () => {
     expect(src).toMatch(/import \{ dropTroopImmune(, [A-Za-z]+)* \} from "\.\/troop-segments\.mjs";/); // #2530 added imports on the same line
     expect(src.match(/dropTroopImmune\(/g)).toHaveLength(1);

@@ -5,6 +5,7 @@ import { grantExtraAction, grantStrikeBuffExtraAction, mergeExtraActionSeeds } f
 import { seedRestrictedExtraActions } from "../scripts/combat-leaves.mjs";
 import { getAgentTurnState, setAgentTurnState } from "../scripts/combat-leaves-2.mjs";
 import { initAgentTurnState, extraActionPermits, applyCandidateToTurnState, liveExtraActions } from "../scripts/agent-candidates.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 const at = { round: 3, turn: 2 };
@@ -120,7 +121,7 @@ describe("grantStrikeBuffExtraAction (the call-through dungeon-combat.mjs makes)
 });
 
 describe("source pins", () => {
-  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const read = (f) => readScriptText(new URL(`../${f}`, import.meta.url), "utf8");
   it("dungeon-combat.mjs calls through to the leaf and no longer pushes the extra action itself or reads the condition for it", () => {
     const dc = read("scripts/dungeon-combat.mjs");
     expect(dc).toMatch(/text\.push\(await grantStrikeBuffExtraAction\(combat, combatant, buff, \{ getAgentTurnState, setAgentTurnState \}\)\);/);

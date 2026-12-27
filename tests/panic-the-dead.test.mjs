@@ -4,6 +4,7 @@ import {
   PANIC_THE_DEAD, isPanicTheDead, panicFeatState, isUndeadActor, panicTheDeadRider, blockedByFearImmunity, startOfNextTurnOf,
   applyPanicTheDead, handlePanicSaveMessage,
 } from "../scripts/panic-the-dead.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2590 Panic the Dead (cleric level 2, pf2e 8.7.2): a Heal that damages an undead whose basic Fortitude save fails also makes it Frightened 1;
 // a critical failure also gives Fleeing until the start of the Cleric's next turn. Mindless undead are not immune for being mindless.
@@ -219,7 +220,7 @@ describe("module wiring", () => {
   it("module.mjs registers the chat hook; the AI save seam calls the rider from rollSaveWithReactions", () => {
     const mod = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(mod).toMatch(/Hooks\.on\("createChatMessage",\s*\(message\)\s*=>\s*onPanicSaveMessage\(message,\s*isModuleRollingSave\)\)/);
-    const core = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const core = readCombatSource();
     expect(core).toContain("panicAfterAiSave(");
   });
 });

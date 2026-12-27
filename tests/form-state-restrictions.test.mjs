@@ -4,10 +4,11 @@ import {
   formDropsCandidate, formRestrictionOf, formExecutionRefusal, formNote, dropFormRestricted,
   CANDIDATE_TYPE_CLASS, FEAT_KIND_CLASS, ITEM_ACTIVATION_ITEM_TYPES,
 } from "../scripts/form-state.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #1554: the cast-spell / activate-item / manipulate-action form restrictions.
 
-const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
 const MODULE_ID = "pf2e-dungeon-crawl";
 const actorIn = (restricts, items = {}, name = "Sand Form") => {
   const form = { slug: "sand-form", name, effectUuid: "Actor.a.Item.fx1", restricts };

@@ -7,6 +7,7 @@ import { sameSideAs, combatantAllies } from "../scripts/combat-primitives.mjs";
 import { combatantOpponents } from "../scripts/combat-leaves.mjs";
 import { areHostile } from "../scripts/force-hostility.mjs";
 import { ability, strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2965 Task 5: the real seams, run together. A Specter's Spectral Corruption (the shipped row, the real item text) turns a critical
 // failure into an unlimited thrall; the real side helpers swap its side; the real pf2e.endTurn / pf2e.startTurn handlers (through
@@ -93,7 +94,7 @@ describe("Spectral Corruption through the real seams", () => {
     const mod = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(mod).toMatch(/registerControlledHooks\(Hooks, \{ isGm: [^}]*deps: controlledCore \}\)/);
     expect(mod).toMatch(/safeRegister\("registerControlledHooks"/);
-    const dc = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const dc = readCombatSource();
     expect(dc).toMatch(/poolOf: actorHpPool, tempHp: writeLargerTempHp, control: applyControlOutcome/);
     for (const [file, re] of [["combat-primitives.mjs", /sameSideAs\(combat, a, b\) \{\n  \[a, b\] = \[sideCombatant/], ["force-hostility.mjs", /\[a, b\] = \[sideCombatant\(combat, a\), sideCombatant\(combat, b\)\]/], ["combat-leaves.mjs", /sideCombatant\(combat, combatant\)\.token\?\.disposition/]]) {
       expect(readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8"), file).toMatch(re);
@@ -103,7 +104,7 @@ describe("Spectral Corruption through the real seams", () => {
 
 // #3531: the fallback turn's call sites in dungeon-combat.mjs (call-through lines only, #2388).
 describe("#3531 playHeuristicTurn call sites", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   const body = src.slice(src.indexOf("export async function playHeuristicTurn("), src.indexOf("// --- Task 3: external agent-controlled turn decisions"));
   it("imports heuristicThrallOrders once and calls it once inside playHeuristicTurn", () => {
     expect(src.match(/\bheuristicThrallOrders\b/g).length).toBe(2); // the import and the one call

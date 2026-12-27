@@ -9,6 +9,7 @@ import { postStrikeRiderReminder } from "../scripts/dungeon-strike-riders.mjs";
 import { ability, strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
 import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
 import { attachItem, drainItem, liveItem } from "./helpers/attach-fixture.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2738 Task 4: the whole path through the REAL seams. A live-shaped Bloodseeker's Barbed Leg Strike hits a Medium host (real
 // applyAgentDecision -> the Strike seam -> resolveAttachRider -> the record flag, Off-Guard effect); the real candidate builder
@@ -185,7 +186,7 @@ describe("the host's Escape through the real decision path (an AI host)", () => 
 // Call-through lines the behavioural tests above do not reach (the AtVariant Strike seam and the module
 // bootstrap): pinned by source so a removed line fails here.
 describe("#2738 call-through lines that no behavioural test reaches", () => {
-  const text = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const text = (rel) => readScriptText(new URL(`../${rel}`, import.meta.url), "utf8");
   it("both Strike seams call resolveAttachRider right after resolveDrainBloodRider", () => {
     const lines = text("scripts/dungeon-combat.mjs").split("\n");
     const drain = lines.flatMap((l, i) => (l.includes("await resolveDrainBloodRider(") ? [i] : []));

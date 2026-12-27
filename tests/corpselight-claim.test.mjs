@@ -8,6 +8,7 @@ import { computeNpcSelfEntries, executeNpcSelfCandidate, applyDefeatIfReducedToZ
 import { wispEndOfTurn, markWispTurnStart } from "../scripts/corpselight-hooks.mjs";
 import { isRemovableCorpse } from "../scripts/corpse-cleanup.mjs";
 import { installGlobals, corpseToken, rec, MODULE } from "./helpers/corpse-exception-harness.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const REAL = JSON.parse(readFileSync(new URL("./fixtures/corpselight-real.json", import.meta.url), "utf8"));
 const FLESHY = "Compendium.pf2e.bestiary-effects.Item.auJ02rr1Jr88oD3Z";
@@ -284,7 +285,7 @@ describe("a hidden claimed corpse is never swept while merged (#2301)", () => {
 
 describe("the wisp-form restriction is wired into the candidate list (#2301)", () => {
   it("dungeon-combat.mjs wraps the final candidate list in dropWispRestricted with the combatant's actor", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     // #2127: the mist-escape restriction wraps it, outermost.
     expect(src).toMatch(/const candidates = mistEscapeCandidates\(dropWispRestricted\(bondedCandidateFilter\(/);
     expect(src).toMatch(/combat\.scene\), combatant\.actor\), combat, combatant\); \/\/ #2127/);

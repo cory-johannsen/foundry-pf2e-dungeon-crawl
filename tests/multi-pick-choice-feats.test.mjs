@@ -8,6 +8,7 @@ import { divineSlotCastRecorded } from "../scripts/agent-feature-state.mjs";
 import { multiPickCtx, ownedUnarmedBases, reloadableFirearmIds, waterDivisorFor } from "../scripts/multi-pick-choices.mjs";
 import { getAgentTurnState, setAgentTurnState } from "../scripts/combat-leaves-2.mjs";
 import { installGlobals, makeCombatant } from "./helpers/feat-execution-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3334: Mineral Deposits, Mutate Weapon, Shielding Wave, Exploding Bullet. Real pack effects and feats (pf2e 8.7.2, read through
 // checkPf2eDataDir), actors in the LIVE shape: getRollOptions() an Array, system.actions an Array of strike data whose `item` carries
@@ -343,7 +344,7 @@ describe("the water-action turn state is stored and read back (#3334)", () => {
     expect(getAgentTurnState(d, "cb1").waterActionThisTurn).toBeUndefined();
   });
   it("dungeon-combat.mjs stores the recorded action in exactly one line beside divineSlotCastThisTurn", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const lines = src.split("\n").filter((l) => l.includes("waterActionThisTurn"));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("if (divineCast.waterActionThisTurn) nextTurnState.waterActionThisTurn = true;");

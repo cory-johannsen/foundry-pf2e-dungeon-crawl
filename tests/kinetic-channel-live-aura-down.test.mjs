@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, afterEach } from "vitest";
 import { computeKineticAuraEntries } from "../scripts/dungeon-combat.mjs";
 import { kineticist, foe, turn, slugItem } from "./helpers/elemental-blast-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 afterEach(() => { delete globalThis.game; });
 
@@ -76,6 +77,6 @@ describe("gate blast rules are read narrowly (#3391)", () => {
     expect(computeKineticAuraEntries(liveActor({ rules: [{ ...airRule, value: "air" }] }), [foe()], turn(3), 5, 2)).toEqual([]);
   });
   it("the combat loop passes the acting combat's round (source pin)", () => {
-    expect(readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8")).toContain("computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt, combat.round)");
+    expect(readCombatSource()).toContain("computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt, combat.round)");
   });
 });

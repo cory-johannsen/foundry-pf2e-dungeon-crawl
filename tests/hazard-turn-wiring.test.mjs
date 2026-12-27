@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2664: the seams stay wired (each is a call-through line in a file that must not grow logic, #2388).
-const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
 describe("hazard turn seams", () => {
   it("combat-leaves skips hazard combatants in the side check and the opponent list", () => {
     const s = src("combat-leaves.mjs");

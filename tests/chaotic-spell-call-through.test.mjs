@@ -2,8 +2,9 @@
 // exactly which lines the file carries, so a later edit that grows it (or moves logic into it) fails here. Source scan only.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
-const SRC = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+const SRC = readCombatSource();
 const lines = SRC.split("\n");
 const withText = (re) => lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) => re.test(l));
 

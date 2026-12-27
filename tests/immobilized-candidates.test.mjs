@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { withoutMoveActions } from "../scripts/immobilized-candidates.mjs";
 import { buildCandidateList, initAgentTurnState } from "../scripts/agent-candidates.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const stride = (posture, id = "o1") => ({ id: `stride:${posture}:${id}`, type: "stride", posture, targetId: id, cost: 1 });
 const walkMove = { id: "npcMove:i1:approach:o1", type: "npcMove", kind: "move", slug: "gallop", traits: [], cost: 2, posture: "approach", targetId: "o1" };
@@ -53,7 +54,7 @@ describe("buildCandidateList with an immobilized creature (#3828)", () => {
 
 describe("the caller passes the live condition check (#3828)", () => {
   it("dungeon-combat.mjs hands buildCandidateList the immobilizing-condition test of the acting creature", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     expect(src).toMatch(/immobilized: actorHasAnyConditionOf\(combatant\.actor, IMMOBILIZING_CONDITION_SLUGS\), \/\/ #3828/);
   });
 });

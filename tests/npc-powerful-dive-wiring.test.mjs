@@ -7,6 +7,7 @@ import { getCreatureLog } from "../scripts/creature-events.mjs";
 import { recordGrab } from "../scripts/dungeon-strike-riders.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2397: the whole chain with the real tables and the real pf2e 8.7.2 texts: the table loads on both paths it is read on,
 // the dive's Grab writes the event, and Punishing Momentum is offered the same turn only for the creature the dive Grabbed.
@@ -167,7 +168,7 @@ describe("#3734: a dive whose claw rider Grabbed the target takes that as its fr
 });
 
 describe("#3734: the held-before snapshot call-through in dungeon-combat.mjs (a dive's own move releases holds, so only the source pins it)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("snapshots what the carrier holds BEFORE the claw Strike and hands it to executeDiveOnHit", () => {
     const snap = src.indexOf("const heldBeforeDive = plan.dive ? heldIdsOf(combat, combatant) : [];");
     const strike = src.indexOf("const outcome = await rollAndApplyStrikeAtVariant(", snap);

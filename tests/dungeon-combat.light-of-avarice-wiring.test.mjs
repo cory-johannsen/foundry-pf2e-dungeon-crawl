@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolvePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { installGlobals, makeCombatant, makeCombat, turnState } from "./helpers/feat-execution-fixture.mjs";
 import { FakeCollection, MID, makeItem, makeActor, loaEffects, immunityEffects, grantedValues, useSpies } from "./helpers/light-of-avarice-world.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 useSpies(vi.fn);
 const PACKS = resolvePf2eDataDir().packsDir;
@@ -119,7 +120,7 @@ describe("Light of Avarice through dungeon-combat (#2353)", () => {
 });
 
 describe("the retch wiring is one line at each seam", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("dungeon-combat.mjs wires the Retch candidates and dispatch, and nothing else of Light of Avarice", () => {
     expect(src.match(/withRetchCandidates\(/g)).toHaveLength(1);
     expect(src.match(/executeRetch\(/g)).toHaveLength(1);

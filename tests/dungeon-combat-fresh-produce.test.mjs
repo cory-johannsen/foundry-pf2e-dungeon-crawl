@@ -19,6 +19,7 @@ import {
 } from "../scripts/fresh-produce-feat.mjs";
 import { FRESH_PRODUCE_HASH, FRESH_PRODUCE_EFFECT_UUID, PRODUCE_FLAG, PRODUCE_CARD_FLAG, produceSource } from "../scripts/fresh-produce.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const data = checkPf2eDataDir();
 const FEAT_FILE = `${data.packsDir}/feats/class/kineticist/level-1/fresh-produce.json`;
@@ -666,7 +667,7 @@ describe("a player's own use (#2170): the use card", () => {
 });
 
 describe("wiring (#2170)", () => {
-  const src = (f) => read(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("module.mjs registers the hooks at load, behind safeRegister, with the GM gate", () => {
     const text = src("module.mjs");
     expect(text).toMatch(/import \{ registerFreshProduceHooks \} from "\.\/fresh-produce-feat\.mjs"/);

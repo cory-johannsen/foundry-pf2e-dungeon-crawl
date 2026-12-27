@@ -10,6 +10,7 @@ import { visibleRecords } from '../scripts/ui/ai-action-log-view.mjs';
 import { logNotOffered } from '../scripts/offered-options-log.mjs';
 import { appendAgentActionRecord, renderAgentTurnCard } from '../scripts/combat-leaves.mjs';
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
+import { readScriptText } from './helpers/combat-source.mjs';
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
 const SLICE = load('tests/fixtures/npc-choose-one-slice.json').entries;
@@ -187,7 +188,7 @@ describe('a decision through the real dispatcher logs what was offered (#2143)',
 });
 
 describe('the production wiring (#2143)', () => {
-  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  const read = (rel) => readScriptText(new URL(`../${rel}`, import.meta.url), 'utf8');
   it('resolveReactions logs after the decision and ownEventDeps supplies logNotOffered', () => {
     const leaves3 = read('scripts/combat-leaves-3.mjs');
     const call = leaves3.indexOf('logOfferedOptions(');

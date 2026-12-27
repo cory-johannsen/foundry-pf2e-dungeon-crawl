@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { liveActor, liveCombatant, liveCombat } from "./helpers/live-grab-combat.mjs";
 import { escapeGrabCandidates, executeEscapeGrab } from "../scripts/escape-grab.mjs";
 import { runEscapeCritFailReaction, escapeRollTriggersReaction } from "../scripts/escape-crit-fail-reaction.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3505: the module's own Escape roll (executeEscapeGrab) critically failing triggers the grabber's Savage / Tear Flesh reaction, the way a
 // player's Escape card does (#1893). Live evidence (ops-verifier, v0.134.467): the AI hero's Escape logged "Fails to Escape (acrobatics vs DC 29,
@@ -100,7 +101,7 @@ describe("executeEscapeGrab calls onCritFail (#3505)", () => {
 
 describe("the dungeon-combat call-through (#3505)", () => {
   it("the escapeGrab branch passes the real collector, resolver and counter-Strike executor", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readCombatSource();
     const line = src.split("\n").find((l) => l.includes("executeEscapeGrab(combat, combatant, candidate"));
     expect(line).toContain("onCritFail: (c) => runEscapeCritFailReaction(combat, c, { collect: collectEscapeCritFailOptions, resolve: resolveReactions, execute: executeCounterStrikeReaction })");
   });

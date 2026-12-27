@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import { buildCandidateList } from "../scripts/agent-candidates.mjs";
 import { loadStrikeRiderTable, setStrikeRiderTable, riderFor, getStrikeRiderTable, conditionFactsOf } from "../scripts/strike-target-riders.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const data = checkPf2eDataDir();
-const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+const src = readCombatSource();
 const cond = (damageType) => ({ slug: "persistent-damage", type: "condition", system: { slug: "persistent-damage", persistent: { damageType } } });
 afterEach(() => { setStrikeRiderTable(null); vi.unstubAllGlobals(); });
 

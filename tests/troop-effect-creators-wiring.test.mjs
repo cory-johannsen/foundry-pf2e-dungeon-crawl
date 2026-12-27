@@ -9,6 +9,7 @@ import { mirrorImmunity } from "../scripts/immunity-effect.mjs";
 import { createMarker } from "../scripts/afflictions.mjs";
 import { wiredFamilies, TROOP_EFFECT_VERDICTS } from "../scripts/troop-effect-verdicts.mjs";
 import { troopCombatant, plainCombatant, makeCombat, stubGlobals } from "./helpers/troop-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #3489: the persistent effect creators of the verdict record. pf2e puts a troop on the grid as several unlinked tokens, each with its own
 // synthetic actor and its own items. LIVE (ops-verifier, Oprak Firestorm Battalion): `combatant.tokens` holds ONE entry; the other segments' actors
@@ -150,7 +151,7 @@ describe("one-actor creators create exactly once on a troop (#3489 verdicts)", (
 });
 
 describe("the dungeon-combat.mjs creators (their one creating line each)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   const bodyOf = (name) => { const i = src.indexOf(`async function ${name}(`); return src.slice(i, src.indexOf("\n}\n", i)); };
   it("castBuffSpellAndApply creates its pack effect on every segment (no e2e fixture exists for the spell cast: pinned here, live-checked by ops-verifier)", () => {
     const body = bodyOf("castBuffSpellAndApply");

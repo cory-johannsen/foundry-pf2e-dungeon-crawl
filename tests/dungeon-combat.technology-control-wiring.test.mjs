@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2340: the dungeon-combat.mjs wiring of Technology Control -- the real Synthetic Khismar item text and the shipped table, the
 // pair read from the combat (opponents as the module reads them), and the marker written on the construct's actor.
@@ -82,7 +83,7 @@ describe.skipIf(data.missing)("Technology Control wiring in dungeon-combat (#234
 
 // Task 2: the construct seams in dungeon-combat.mjs (one line each).
 describe("Technology Control construct seams (#2340)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("both Strike seams pass the extras through withControlExtras", () => {
     expect(src).toMatch(/preAttackAssist\(combat, combatant, target, withControlExtras\(combat, combatant, target, null\)\)/);
     expect(src).toMatch(/preAttackAssist\(combat, combatant, target, withControlExtras\(combat, combatant, target, extras\)\)/);

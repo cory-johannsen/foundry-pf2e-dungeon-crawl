@@ -48,6 +48,7 @@ import { findAfflictions, MODULE_ID } from "../scripts/afflictions.mjs";
 import { exposureSlugsFor, strikeExposureHandled, resolveStrikeExposureRider, settleStrikeExposure, pendingStrikeExposures } from "../scripts/strike-exposure-rider.mjs";
 import { finishOwnDamage } from "../scripts/npc-own-event.mjs";
 import { postStrikeRiderReminder } from "../scripts/dungeon-strike-riders.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // Live shape (checked against the pack and pf2e): `actor.items` is a Collection (iterates values, has find), the Filth Fever ability is an `action`
 // item whose system.slug is null for most carriers (an Array fixture too, for the compendium shape), `attackEffects.value` an Array of slugs.
@@ -299,7 +300,7 @@ describe("the table is loaded only when a Strike's effect reads like an afflicti
 });
 
 describe("dungeon-combat.mjs calls the rider at both landed-Strike sites (#3665, source pin)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("imports it and calls it once beside each resolveAttachRider, with the afflictionDeps function", () => {
     expect(src).toContain('import { resolveStrikeExposureRider } from "./strike-exposure-rider.mjs"');
     const call = "      await resolveAttachRider(combat, combatant, target, strike, outcome); // #2738\n      await resolveStrikeExposureRider(combat, combatant, target, strike, outcome, { afflictions: afflictionDeps }); // #3665\n";

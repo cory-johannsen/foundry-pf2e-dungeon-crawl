@@ -10,6 +10,7 @@ import { checkHealPool, trampleParties } from "../scripts/combat-leaves-2.mjs";
 import { reportMoveOverlap } from "../scripts/combat-leaves.mjs";
 import { shouldDismiss } from "../scripts/aura-linked-save.mjs";
 import { applyDetection } from "../scripts/combat-leaves-4.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3289: every side question reads a controlled creature's side from its CONTROLLER (#2965). The cast: P a party member (token
 // disposition 1), E1 and E2 hostile (-1), T a party-token thrall held by E1 (an unlinked synthetic-actor token with the live record
@@ -146,7 +147,7 @@ for (const shape of ["collection", "array"]) {
 }
 
 describe("call sites that are too heavy to run here keep the side reading in their source", () => {
-  const read = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const read = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("both summon spawns carry the summoner's side", () => {
     const text = read("dungeon-combat.mjs");
     expect(text.match(/disposition: sideCombatant\(combat, combatant\)\.token\?\.disposition \?\? -1,/g)).toHaveLength(2);

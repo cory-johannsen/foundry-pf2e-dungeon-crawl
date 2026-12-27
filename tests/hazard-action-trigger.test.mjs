@@ -6,6 +6,7 @@ import { loadAfflictionTable } from "../scripts/afflictions.mjs";
 import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { fireActionFinished, onActionMessage, bindBarrageButton, isActionUseMessage, actionWasPerformed, triggerHazardStrike, barrageSources, installHazardActionTrigger } from "../scripts/hazard-action-trigger.mjs";
 import { FakeCollection } from "./helpers/hazard-pack.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #3446 Task 2: Continuous Barrage fires at a creature that finishes an action in the gallery's room. The hazard is the REAL pack item, in the LIVE shape
 // (type "hazard", items a Collection, flags behind getFlag, a Strike in system.actions); tokens sit inside / outside a module room tile.
@@ -284,7 +285,7 @@ describe("#3446 Flesset Poison starts on a hit (a hazard Strike's attackEffects 
 
 // The seams stay wired: one wrapped call line in the frozen combat-leaves-2.mjs (#2388), the install and the afflictions core in module.mjs, the routine's darts through the same wrapper.
 describe("#3446 wiring", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("recordAgentAction fires it after the record, wrapped so a failure never reaches the turn; dungeon-combat.mjs only hands over its afflictions deps", () => {
     const s = src("combat-leaves-2.mjs");
     expect(s).toMatch(/import \{ fireActionFinished \} from "\.\/hazard-action-trigger\.mjs";/);

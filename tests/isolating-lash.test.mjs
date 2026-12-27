@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { isolate, releaseIsolation, sweepIsolations, registerIsolationHooks } from "../scripts/isolating-lash.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2758 Task 1: Isolating Lash's imperceptibility. The target and each of its allies are `unnoticed` to each other (both directions)
 // in the detection matrix for 24 seconds; only the pairs this record wrote are undone, each back to the state it had before.
@@ -133,6 +134,6 @@ describe("the hooks", () => {
   });
   it("module.mjs registers them through safeRegister, and dungeon-combat.mjs passes isolate and alliesOf in the strike-save core", () => {
     expect(readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8")).toMatch(/safeRegister\("registerIsolationHooks", \(\) => registerIsolationHooks\(Hooks\)\)/);
-    expect(readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8")).toMatch(/alliesOf: \(c, who\) => isolationAlliesOf\(c, who, sameSideAs\), isolate: isolateFromAllies/);
+    expect(readCombatSource()).toMatch(/alliesOf: \(c, who\) => isolationAlliesOf\(c, who, sameSideAs\), isolate: isolateFromAllies/);
   });
 });

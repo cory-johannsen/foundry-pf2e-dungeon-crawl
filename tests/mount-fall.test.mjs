@@ -9,6 +9,7 @@ import { groundMountsAtEndOfTurn, FLY_ENDS_ON_SURFACE_FLAG } from "../scripts/mo
 import { FLEW_FLAG } from "../scripts/flyer-fall.mjs";
 import { speedsForRank, deriveMountStats } from "../scripts/summon-derive.mjs";
 import { resetCatFallDriftWarning } from "../scripts/cat-fall.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 const MOD = "pf2e-dungeon-crawl";
 const G = 100;
@@ -114,7 +115,7 @@ describe("groundMountsAtEndOfTurn", () => {
 });
 
 describe("wiring", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("module.mjs runs it on the owner's endTurn beside the mount sink, and dungeon-combat.mjs passes FLYER_CORE", () => {
     const mod = src("module.mjs");
     expect(mod).toMatch(/sinkMountsAtEndOfTurn\(encounter \?\? combatant\?\.combat, combatant\);[^\n]*\n[^\n]*\n\s*runMountFallAtEndOfTurn\(combatant, encounter \?\? combatant\?\.combat\);/);

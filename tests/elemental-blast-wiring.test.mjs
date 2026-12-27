@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 import { kineticist, liveAirConfig, blastItem } from "./helpers/elemental-blast-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const SLUG = (el, dt, rng, cost) => `elemental-blast-${el}-${dt}-${rng}-${cost}`;
 class Targets extends Set { first() { return [...this].at(0) ?? null; } }
@@ -115,7 +116,7 @@ describe("Elemental Blast: the dispatch runs the executor and the damage seam", 
 });
 
 describe("dungeon-combat.mjs keeps only the call-throughs (#2388)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8").split("\n");
+  const src = readCombatSource().split("\n");
   const hits = src.filter((l) => /elemental-blast|blastEntries|executeElementalBlast|elementalBlast/.test(l));
   // #2169: the entries line is now the `...blastVocabulary(...)` spread (tests/two-element-infusion-wiring.test.mjs asserts it): it returns
   // the single-element list as `elementalBlastEntries` together with the Two-Element Infusion lists.

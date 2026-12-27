@@ -5,6 +5,7 @@ import { npcMoveDescriptorFor } from "../scripts/combat-leaves-4.mjs";
 import { explainCombatantAbilityGates } from "../scripts/npc-ability-gates.mjs";
 import { validateMoveSaveTable, setMoveSaveTable } from "../scripts/npc-move-save.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 // #2809 wiring: the live-shaped Kongamato with a target, through the REAL descriptor (data row -> moveSaveDescriptor), the real
 // offer (computeNpcMoveEntries), the real planNpcMove and the real executor; only dice and saves are stubbed. It must FAIL while
@@ -91,7 +92,7 @@ describe("the #2970 gate printout", () => {
 });
 
 describe("the call-through in dungeon-combat.mjs", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   it("is one line after the move block's post-move steps, importing takeOptionalEndStrike once and passing executeNpcMoveStrike", () => {
     expect(src.match(/takeOptionalEndStrike/g)).toHaveLength(2); // the import and the one call
     expect(src.match(/^import \{ takeOptionalEndStrike \} from "\.\/npc-optional-end-strike\.mjs";/gm)).toHaveLength(1);

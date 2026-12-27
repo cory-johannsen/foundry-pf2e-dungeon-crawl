@@ -7,6 +7,7 @@ import { describeAgentAction, publicActionLabel } from "../scripts/agent-action-
 import { getCreatureLog } from "../scripts/creature-events.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { takeoffBoard, DIVE_TABLE, installDiveGlobals } from "./helpers/flyer-takeoff-board.mjs";
+import { readScriptText } from "./helpers/combat-source.mjs";
 
 // #2917 wiring: the real candidate builder and decision apply, a live-shaped grounded wyvern (LIVE speed shape), a legal target and 3
 // actions (token update stubbed). The take-off is offered, executed and followed by the dive in the same turn.
@@ -50,7 +51,7 @@ describe("a grounded wyvern's turn: take off, then dive", () => {
 });
 
 describe("source wiring", () => {
-  const src = (f) => readFileSync(new URL(`../scripts/${f}`, import.meta.url), "utf8");
+  const src = (f) => readScriptText(new URL(`../scripts/${f}`, import.meta.url), "utf8");
   it("the decision apply dispatches the take-off posture to takeOff, ahead of the generic Stride", () => {
     const code = src("dungeon-combat.mjs");
     const at = code.indexOf('candidate.type === "stride" && candidate.posture === "takeoff"');

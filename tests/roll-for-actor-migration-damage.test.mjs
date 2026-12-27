@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { executeSpellstrike, computeSpellstrikeVocabularyEntries } from "../scripts/dungeon-combat.mjs";
 import { setPhysicalDiceState, resetPhysicalDiceForTests, handlePhysicalDiceMessage } from "../scripts/roll-for-actor.mjs";
 import { installGlobals, scriptedStrike, spellDoc, magusSetup, targetFixture, real } from "./helpers/magus-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
 const PLAYER = { id: "u-fighter", name: "Fighter", active: true, isGM: false };
@@ -83,7 +84,7 @@ describe("Shattering Spellstrike's force damage (executeSpellstrike -> rollForce
 });
 
 describe("the other migrated damage sites (source guard)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  const src = readCombatSource();
   const body = (name) => {
     const start = src.indexOf(name);
     expect(start, name).toBeGreaterThan(-1);

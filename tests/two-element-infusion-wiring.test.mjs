@@ -9,6 +9,7 @@ import { buildFeatVocabulary, buildFeatCandidates } from "../scripts/agent-candi
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 import { blastItem } from "./helpers/elemental-blast-fixture.mjs";
 import { twoElementActor, fireLive, waterLive } from "./helpers/two-element-fixture.mjs";
+import { readCombatSource } from "./helpers/combat-source.mjs";
 
 const PAIR = "two-element-blast-fire-water-fire-cold-ranged-1-h0";
 const PAIR_H1 = "two-element-blast-fire-water-fire-cold-ranged-1-h1";
@@ -152,7 +153,7 @@ describe("the real seams", () => {
 });
 
 describe("dungeon-combat.mjs keeps only the call-throughs (#2388)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8").split("\n");
+  const src = readCombatSource().split("\n");
   const hits = src.filter((l) => /two-element|blastVocabulary|executeTwoElement|twoElement/.test(l));
   it("has one import, one entries spread and two dispatch lines, each a single line", () => {
     expect(hits.length).toBe(4);
